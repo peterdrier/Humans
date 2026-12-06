@@ -13,9 +13,8 @@ internal sealed class CommunicationPreferencesPanelViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId, bool readOnly = false)
     {
-        var ct = HttpContext.RequestAborted;
-        var prefs = await commPrefService.GetPreferencesReadOnlyAsync(userId, ct);
-        var locked = await CommunicationPreferenceService.GetLockedCategoriesAsync(locks, userId, ct);
+        var prefs = await commPrefService.GetPreferencesReadOnlyAsync(userId);
+        var locked = await CommunicationPreferenceService.GetLockedCategoriesAsync(locks, userId);
 
         return View(new CommunicationPreferencesViewModel
         {

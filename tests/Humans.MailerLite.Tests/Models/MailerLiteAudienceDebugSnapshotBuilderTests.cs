@@ -33,12 +33,11 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
                 new MailerLiteSubscriber("sub-1", "frank@gmail.com", "active",
                     SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
                     UnsubscribedAt: null,
-                    FirstName: "Frank", LastName: null,
                     GroupIds: ["g1"]),
             ]);
         var users = StubUsers([frank]);
 
-        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance, Xunit.TestContext.Current.CancellationToken);
+        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance);
 
         snap.NonPrimary.Should().ContainSingle();
         var row = snap.NonPrimary[0];
@@ -57,7 +56,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
         var audience = StubAudience("k", "Humans - k", members: []);
         var ml = StubMl(groups: [], subscribers: []);
         var users = StubUsers([]);
-        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance, Xunit.TestContext.Current.CancellationToken);
+        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance);
         snap.Expected.Should().BeEmpty();
         snap.CurrentlyInMl.Should().BeEmpty();
     }
@@ -72,7 +71,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
         var ml = StubMl(groups: [], subscribers: []);
         var users = StubUsers([u]);
 
-        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance, Xunit.TestContext.Current.CancellationToken);
+        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance);
 
         snap.Expected.Should().ContainSingle();
         snap.Expected[0].UserId.Should().Be(uid);
@@ -101,7 +100,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
 
         var snapshot = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(
             audience, StubMl(groups: [], subscribers: []), StubUsers([user]),
-            NullLogger.Instance, Xunit.TestContext.Current.CancellationToken);
+            NullLogger.Instance);
 
         snapshot.Expected.Should().ContainSingle().Which.Email.Should().Be("verified@example.com");
         snapshot.ToAdd.Should().ContainSingle().Which.Email.Should().Be("verified@example.com");
@@ -118,7 +117,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
 
         var snapshot = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(
             audience, StubMl(groups: [], subscribers: []), StubUsers([user]),
-            NullLogger.Instance, Xunit.TestContext.Current.CancellationToken);
+            NullLogger.Instance);
 
         snapshot.Expected.Should().BeEmpty();
         snapshot.ToAdd.Should().BeEmpty();
@@ -143,7 +142,6 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
             new(id, email, status,
                 SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
                 UnsubscribedAt: null,
-                FirstName: null, LastName: null,
                 GroupIds: groups);
 
         // Expected: Alice (active member), Carol (bounced member), Dario (junk, not a member).
@@ -159,7 +157,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
             ]);
         var users = StubUsers([alice, bob, carol, dario]);
 
-        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance, Xunit.TestContext.Current.CancellationToken);
+        var snap = await MailerLiteAudienceDebugSnapshotBuilder.BuildAsync(audience, ml, users, NullLogger.Instance);
 
         snap.CurrentlyInMl.Select(r => r.Email).Should().BeEquivalentTo(
             ["alice@example.com", "bob@example.com", "carol@example.com"]);

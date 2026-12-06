@@ -3,7 +3,7 @@ import { ESRI_TILES, MAP_BOUNDS } from '../shared/map-constants.js';
 const el = document.getElementById('map');
 
 export const CONFIG = {
-    YEAR:                parseInt(el.dataset.year, 10),
+    EVENT_ID:            el.dataset.eventId,
     IS_MAP_ADMIN:        el.dataset.isMapAdmin === 'true',
     USER_CAMP_ID:        el.dataset.userCampId || null,
 

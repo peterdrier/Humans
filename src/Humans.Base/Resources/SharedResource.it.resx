@@ -447,6 +447,7 @@
   <data name="Login_Cancelled" xml:space="preserve"><value>L'accesso è stato annullato presso il provider di accesso.</value></data>
   <data name="Login_CookieMissing" xml:space="preserve"><value>Accesso non riuscito: il tuo browser non ha rimandato il cookie di accesso al ritorno dal provider di accesso. Per favore riprova.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Questo account è bloccato. Contatta un amministratore se hai bisogno di aiuto per accedere.</value></data>
+  <data name="Login_AddressErased" xml:space="preserve"><value>Questo indirizzo è stato eliminato dal nostro sistema. Contatta il Consiglio se vuoi tornare.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
     <value>Accesso negato</value>
   </data>
@@ -960,6 +961,8 @@
   <data name="SignInLinkError_AccountNotFound_Message" xml:space="preserve"><value>L'account per cui è stato inviato questo link non esiste più.</value></data>
   <data name="SignInLinkError_SignupFailed_Title" xml:space="preserve"><value>Non siamo riusciti a creare il tuo account</value></data>
   <data name="SignInLinkError_SignupFailed_Message" xml:space="preserve"><value>Non è stato salvato nulla. Apri di nuovo lo stesso link per riprovare.</value></data>
+  <data name="SignInLinkError_Erased_Title" xml:space="preserve"><value>Indirizzo eliminato</value></data>
+  <data name="SignInLinkError_Erased_Message" xml:space="preserve"><value>Questo indirizzo è stato eliminato dal nostro sistema. Contatta il Consiglio se vuoi tornare.</value></data>
   <data name="CompleteSignup_Title" xml:space="preserve">
     <value>Completa la registrazione</value>
   </data>
@@ -1156,7 +1159,7 @@
     <value>Conservati indefinitamente come richiesto dal GDPR</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Anonimizzati dopo un periodo di grazia di 30 giorni</value>
+    <value>Anonimizzati dopo un periodo di grazia di {0} giorni</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>I tuoi diritti</value>

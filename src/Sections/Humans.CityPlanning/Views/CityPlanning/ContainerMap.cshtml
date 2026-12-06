@@ -1,6 +1,6 @@
 @model ContainerMapViewModel
 @{
-    ViewData["Title"] = $"{Localizer["CityPlanning_Admin_ContainerPlacement"]} {Model.Year}";
+    ViewData["Title"] = $"{Localizer["CityPlanning_Admin_ContainerPlacement"]} {Model.EventName}";
     ViewData["BodyClass"] = "city-map-fullscreen";
     // Full-screen map: the member layout for everyone, admin shell or not.
     Layout = "_Layout";
@@ -49,7 +49,7 @@
     <div id="container-sidebar" class="border-end d-flex flex-column overflow-hidden flex-shrink-0">
         <div class="px-3 py-2 border-bottom d-flex flex-column align-items-center gap-2">
             <div>
-                <div class="fw-semibold">@ContainersLocalizer["Containers_Breadcrumb"] @Model.Year</div>
+                <div class="fw-semibold">@ContainersLocalizer["Containers_Breadcrumb"] @Model.EventName</div>
                 @if (!string.IsNullOrEmpty(Model.CampName))
                 {
                     <div class="small text-muted">@Model.CampName</div>
@@ -57,7 +57,7 @@
             </div>
             @if (Model.IsMapAdmin)
             {
-                <a asp-action="Containers" asp-route-year="@Model.Year" class="btn btn-sm btn-outline-secondary">
+                <a asp-action="Containers" asp-route-eventId="@Model.EventId" class="btn btn-sm btn-outline-secondary">
                     <i class="fa-solid fa-edit me-1"></i>@Localizer["CityPlanning_Admin_ManageContainers"]
                 </a>
             }
@@ -79,7 +79,7 @@
     </div>
     <div id="map-container" class="flex-fill position-relative">
         <div id="map" class="city-map-canvas"
-             data-year="@Model.Year"
+             data-event-id="@Model.EventId"
              data-is-map-admin="@Model.IsMapAdmin.ToString().ToLowerInvariant()"
              data-user-camp-id="@Model.UserCampId"
              data-i18n-save-failed="@ContainersLocalizer["Containers_MapSaveFailed"]"

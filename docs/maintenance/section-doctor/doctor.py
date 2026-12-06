@@ -9,11 +9,12 @@
     doctor.py dispatch-log <thread> <model> [agent-type]   record a subagent dispatch
     doctor.py resolve-check <sha>       the commit exists and is on origin/<current branch>
     doctor.py inventory <Section>       every tracked path of the section (Phase 3a), generated ones tagged
+    doctor.py preflight <Section>       mode (light <=2000 lines vs full) and whether Phase 3f has open debt rows
     doctor.py check-run-file <path> --section <Section>   the run file carries every required block and a disposition per inventory path
     doctor.py runfile <Section> [--invocation TEXT] [--budget B]   create the run file, or refresh its coverage and thread tables
     doctor.py comments <Section>    every comment in the section's code, path:line: text (the Comments thread's input)
     doctor.py history <Section>     lines narrating a prior state across docs and comments (the History thread's candidates)
-    doctor.py trace <doc>… [--section X]   the trace gate: every backticked name, route, path and file:line resolved against the tree
+    doctor.py trace <doc>… [--section X]   the trace gate: every backticked name, route, path, File#Symbol and file:line resolved against the tree
     doctor.py blast <symbol>…       repo-wide word-bounded git grep per symbol (blast radius before a strike names one)
     doctor.py review-pack <Section> <what> [--finding TEXT]   capture the uncommitted diff, its blast grep and file heads for the reviewer; name the reviewer agent
 
@@ -262,6 +263,10 @@ def cmd_dispatch_log(a):
 
 
 GENERATED_RE = re.compile(r"(\.Designer\.cs|DbContextModelSnapshot\.cs)$")
+LANG_RESX_RE = re.compile(r"\.[a-z]{2}\.resx$", re.IGNORECASE)
+BINARY_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".svg", ".woff", ".woff2", ".ttf", ".pdf", ".zip", ".bin")
+LIGHT_MODE_MAX_LINES = 2000
+DEBT_ID_RE = re.compile(r"^\s*(?:-\s*)?id:\s*(\S+)", re.M)
 THREADS = ("Shape", "Behavior & bugs", "Controller intent", "Freshness", "Conformance", "Tests",
            "Prose & surface", "History", "Comments", "Inbox")
 RUN_FILE_BLOCKS = ("## Assessment summary", "## Findings", "## Debt verified", "## Worked", "## Skipped",
@@ -282,12 +287,46 @@ def cmd_inventory(a):
         print(f"{path}\tgenerated" if gen else path)
 
 
+def section_nonblank_lines(section):
+    """Non-blank lines across all non-generated text files in the section's inventory
+    (code, docs, comments, default resx, tests; excludes binary assets and translated
+    *.<lang>.resx copies, which parity tests check mechanically)."""
+    total = 0
+    for path, gen in inventory(section):
+        if gen or LANG_RESX_RE.search(path) or path.lower().endswith(BINARY_EXTS) or not os.path.isfile(path):
+            continue
+        total += sum(1 for line in worktree_file(path).splitlines() if line.strip())
+    return total
+
+
+def open_section_debt_rows(section):
+    """Count open rows in `src/Sections/Humans.<Section>/Docs/debt.yml` (0 if file absent or inbox empty)."""
+    sec_path = f"src/Sections/Humans.{section}/Docs/debt.yml"
+    return len(DEBT_ID_RE.findall(worktree_file(sec_path))) if os.path.isfile(sec_path) else 0
+
+
+def cmd_preflight(a):
+    """Deterministic Phase 3a preflight: Light vs Full mode and whether Phase 3f has open section debt."""
+    lines = section_nonblank_lines(a.section)
+    mode = "light" if lines <= LIGHT_MODE_MAX_LINES else "full"
+    cmp = "<=" if mode == "light" else ">"
+    print(f"MODE: {mode} ({lines} non-blank lines {cmp} {LIGHT_MODE_MAX_LINES})")
+    sec_rows = open_section_debt_rows(a.section)
+    if sec_rows == 0:
+        print("DEBT_3F: skip (no open rows in Docs/debt.yml)")
+    else:
+        print(f"DEBT_3F: run ({sec_rows} open row(s) in Docs/debt.yml)")
+
+
 def cmd_check_run_file(a):
     """Coverage is a success criterion: the run file names every inventory path with a
     disposition, every thread with how it ran, and every required block. Lists what is
     missing; non-zero if anything is."""
     text = worktree_file(a.path)
-    missing = [b for b in RUN_FILE_BLOCKS if b not in text and not (b == "## Findings" and "## Ranked findings" in text)]
+    def has_heading(h):
+        return re.search(r"^" + re.escape(h) + r"[ \t]*$", text, re.M) is not None
+    missing = [b for b in RUN_FILE_BLOCKS
+               if not has_heading(b) and not (b == "## Findings" and has_heading("## Ranked findings"))]
     if not re.search(r"Independence check: (pass|fail)", text):
         missing.append("Independence check: pass|fail line")
     for path, _ in inventory(a.section):
@@ -462,6 +501,7 @@ BLAST_GLOBS = ("*.cs", "*.cshtml", "*.resx", "*.json", "*.yml", "*.yaml", "*.js"
                "*.sql", "*.sh", "*.py", "*.md", ":(exclude)docs/reforge/")
 BLAST_CAP = 60
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+SYMBOL_REF_RE = re.compile(r"^((?:[^\s#]+/[^\s#]+|[^\s#]+\.[A-Za-z0-9]{1,6}))#([A-Za-z_][A-Za-z0-9_.<>]*)$")
 LINE_REF_RE = re.compile(r"^((?:[^\s:]+/[^\s:]+|[^\s:]+\.[A-Za-z0-9]{1,6})):(\d+)(?:-\d+)?$")   # a path or a bare file name
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}")
 PROSE_TOKEN_RE = re.compile(r"^[a-z][a-z -]*$")   # `keep`, `not a defect`: words, not names
@@ -515,6 +555,26 @@ def trace_token(tok, doc, section, exclude):
         return ("ok", "commit") if ok else ("MISS", "no such commit")
     if GIT_REF_RE.match(tok):
         return "skip", "a branch or issue reference"
+    sm = SYMBOL_REF_RE.match(tok)
+    if sm:
+        path = _resolve_path(sm.group(1), doc, section)
+        if path is None or not os.path.isfile(path):
+            return "MISS", "no such file"
+        file_lines = worktree_file(path).splitlines()
+        idents = IDENT_RE.findall(sm.group(2))
+        if not idents:
+            return "MISS", "empty symbol reference"
+        first_hit, missing = None, []
+        for ident in idents:
+            pat = re.compile(r"\b" + re.escape(ident) + r"\b")
+            match_line = next(((i, l.strip()) for i, l in enumerate(file_lines, 1) if pat.search(l)), None)
+            if match_line is None:
+                missing.append(ident)
+            elif first_hit is None:
+                first_hit = match_line
+        if missing:
+            return "MISS", f"symbol {', '.join(missing)} not in {path}"
+        return "ok", f"{path}:{first_hit[0]}  {first_hit[1]}"
     m = LINE_REF_RE.match(tok)
     if m:
         path = _resolve_path(m.group(1), doc, section)
@@ -526,6 +586,8 @@ def trace_token(tok, doc, section, exclude):
         cited = lines[n - 1].strip()
         if not re.search(r"[A-Za-z0-9]", cited):   # a blank line or a bare brace: the cite has drifted
             return "CHECK", f"{path}:{n} is blank or punctuation only — the cited statement moved"
+        if doc.replace("\\", "/").endswith("/Docs/health.md"):
+            return "CHECK", f"{path}:{n}  {cited} — prefer File.cs#Symbol or Type.Method over :line in health.md"
         return "ok", f"{path}:{n}  {cited}"
     if " " in tok or PROSE_TOKEN_RE.match(tok) or (tok.startswith(".") and "/" not in tok) or not IDENT_RE.search(tok) \
             or re.match(r"^[a-z]+:", tok) or "<" in tok or tok.startswith("$"):
@@ -563,11 +625,12 @@ def trace_token(tok, doc, section, exclude):
 
 
 def cmd_trace(a):
-    """The trace gate (3c, Phase 7): every backticked name, route, path and file:line in the
-    given docs, resolved against the tree (paths also relative to the doc, to `src/Sections/` and
-    to the section named by `--section` or the doc's own location; a hex token is a commit).
-    A `file:line` cite prints the cited line's text so its resolution can be eyeballed.
-    Prints one line per token; non-zero on any MISS."""
+    """The trace gate (3c, Phase 7): every backticked name, route, path, File#Symbol and
+    file:line in the given docs, resolved against the tree (paths also relative to the doc,
+    to `src/Sections/` and to the section named by `--section` or the doc's own location;
+    a hex token is a commit). A `File#Symbol` cite verifies every symbol segment appears in
+    that file and prints the first matching line; a `file:line` cite in `Docs/health.md`
+    emits CHECK to encourage symbol cites. Prints one line per token; non-zero on any MISS."""
     exclude, seen, misses = set(a.file), set(), 0
     for doc in a.file:
         for tok in BACKTICK_RE.findall(worktree_file(doc)):
@@ -604,14 +667,15 @@ def cmd_blast(a):
         print_blast(s, blast(s))
 
 
-# Reviewer tier per section: the cost of a wrong approval, not the section's size. A section
-# in neither set gets the middle tier. Peter moves sections between rows.
+# Reviewer tier per section: the cost of a wrong approval, not the section's size.
+# Default (and critical sections: identity, auth, money, consent, governance, tickets,
+# teams, onboarding, google, audit, email) gets `doctor-reviewer` (opus high); small
+# low-stakes sections get `doctor-reviewer-light` (opus medium). Escalate a strike on
+# a light section to `doctor-reviewer` when it touches auth, money, or cross-section contracts.
 REVIEW_TIERS = (
-    ("doctor-reviewer-critical", "fable high", {
-        "Users", "Auth", "Backdoor", "Gdpr", "Consent", "Governance", "Finance", "Stripe", "Holded",
-        "Tickets", "TicketTailor", "Teams", "Onboarding", "Google", "Audit", "Email"}),
     ("doctor-reviewer-light", "opus medium", {
-        "Tour", "Guide", "Debug", "Development", "Feedback", "Rideshare", "CityPlanning", "Agent"}),
+        "Tour", "Guide", "Debug", "Development", "Rideshare", "CityPlanning", "Agent",
+        "Search", "LowIncome", "EarlyEntry", "Monitor"}),
 )
 REVIEW_TIER_DEFAULT = ("doctor-reviewer", "opus high")
 SYMBOL_RE = re.compile(r"\b[A-Z][A-Za-z0-9]{2,}\b")
@@ -817,6 +881,7 @@ def main():
     s.add_argument("agent_type", nargs="?"); s.set_defaults(fn=cmd_dispatch_log)
     s = sub.add_parser("resolve-check"); s.add_argument("sha"); s.set_defaults(fn=cmd_resolve_check)
     s = sub.add_parser("inventory"); s.add_argument("section"); s.set_defaults(fn=cmd_inventory)
+    s = sub.add_parser("preflight"); s.add_argument("section"); s.set_defaults(fn=cmd_preflight)
     s = sub.add_parser("check-run-file"); s.add_argument("path"); s.add_argument("--section", required=True)
     s.set_defaults(fn=cmd_check_run_file)
     s = sub.add_parser("runfile"); s.add_argument("section"); s.add_argument("--invocation", default="unattended daily run, no arguments")

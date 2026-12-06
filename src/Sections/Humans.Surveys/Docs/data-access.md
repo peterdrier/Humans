@@ -75,8 +75,14 @@ column) resolves from the cached `UserInfo.LastSignInAt` via the existing
 ### SurveyAudience (Scoped)
 
 No repository or table access. Owns the audience predicates and Asociado eligibility using
-`ITeamService`, `IUserService`, `IGovernanceService`, `ITicketService` and `IShiftView`.
-The same scoped instance serves survey access/approval checks and invitation delivery.
+`ITeamService`, `IUserService`, `IGovernanceService`, `ITicketService` and `IShiftView`, plus the wording check's
+audience facts, which also read `ISystemRoleService` (who reads named answers).
+The same scoped instance serves survey access/approval checks, invitation delivery and the wording check.
+
+### SurveyWordingCheck (Scoped — internal `ISurveyWordingCheck`, `Services/WordingCheck/`)
+
+No repository or table access. Runs the wording check through `ILLMsService` (caller `Surveys`) and saves an accepted
+rewrite through `ISurveyService.UpdateAsync`. Audience facts come from `SurveyAudience`.
 
 ### SurveyInvitationDelivery (Scoped — `ISurveyInvitations`)
 

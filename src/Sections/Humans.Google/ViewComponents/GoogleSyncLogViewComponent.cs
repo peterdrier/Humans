@@ -18,13 +18,12 @@ internal sealed class GoogleSyncLogViewComponent(
 
         try
         {
-            var ct = HttpContext.RequestAborted;
             if (resourceId.HasValue)
-                model.Entries = await syncLog.GetForResourceAsync(resourceId.Value, ct);
+                model.Entries = await syncLog.GetForResourceAsync(resourceId.Value);
             else if (userId.HasValue)
-                model.Entries = await syncLog.GetForUserAsync(userId.Value, ct);
+                model.Entries = await syncLog.GetForUserAsync(userId.Value);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading Google sync log for ResourceId={ResourceId}, UserId={UserId}",
                 resourceId, userId);

@@ -29,7 +29,6 @@ internal sealed class CampsNotificationMeters(
             count += camps
                 .SelectMany(camp => camp.Seasons)
                 .Where(season =>
-                    season.EventSettingsId == eventId &&
                     season.Status is CampSeasonStatus.Active or CampSeasonStatus.Full &&
                     season.IsLead(viewerId))
                 .Sum(season => season.PendingMembers.Count);

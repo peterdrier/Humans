@@ -1,6 +1,6 @@
 ---
 name: Never localize exception messages
-description: Nothing deriving from Exception carries localization without Peter's explicit approval — no resx text in `throw new …(…)`, no resx keys/args on exception types, no mapping `ex.Message` to resx keys.
+description: "No exception carries localization without Peter's approval: no resx text in `throw new`, no resx keys on exception types, no mapping `ex.Message` to resx."
 ---
 
 Never localize exceptions. If it derives from `Exception`, it carries no localization — no resx text, no resx key, no format args for a localizer — without Peter's explicit approval. Exception text is developer-facing English, logged as-is. Do not build an exception message from a resource. Do not translate a caught exception's `Message` for display, either by switching on its English text or by using it as a localizer key.

@@ -36,7 +36,6 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task CampsPages_Render_NoRawKeys()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var eventId = await Factory.SeedActiveEventAsync();
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
@@ -44,15 +43,15 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         using (var scope = Factory.Services.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<Humans.Camps.Services.ICampManagement>()
-                .OpenSeasonAsync(eventId, adminId, ct);
+                .OpenSeasonAsync(eventId, adminId);
         }
 
         foreach (var url in Pages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
 
             html.Should().NotContain("Camp_", $"GET {url} rendered a raw Camps resource key");
             html.Should().NotContain("Camps_", $"GET {url} rendered a raw Camps resource key");
@@ -68,11 +67,10 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task CampsIndex_Renders_OwnCopy()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/Camps", ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Camps")).Content.ReadAsStringAsync();
 
         html.Should().Contain("Barrio Guide",
             because: "Camps_Index_BarrioGuide resolves through IStringLocalizer<CampsResource>");
@@ -90,15 +88,14 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task CampPluralKey_Renders_ResolvesBothSides()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var sectionPage = await (await Client.GetAsync("/Camps/Register", ct))
-            .Content.ReadAsStringAsync(ct);
+        var sectionPage = await (await Client.GetAsync("/Camps/Register"))
+            .Content.ReadAsStringAsync();
         sectionPage.Should().NotContain("Camp_Plural");
 
-        var shellPage = await (await Client.GetAsync("/", ct)).Content.ReadAsStringAsync(ct);
+        var shellPage = await (await Client.GetAsync("/")).Content.ReadAsStringAsync();
         shellPage.Should().NotContain("Camp_Plural");
     }
 
@@ -106,25 +103,24 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
     public async Task CampsPages_Spanish_UseSatelliteAssemblies()
     {
         // HtmlEncoder escapes non-ASCII ("Guía" reaches the body as "Gu&#xED;a"), so the checks stay on ASCII runs.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Camps", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Camps")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/Camps", ct);
+        var response = await Client.GetAsync("/Camps");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("del Barrio");   // Camps_Index_BarrioGuide
         html.Should().Contain("Buscar");       // Camps_Index_SearchLabel

@@ -69,8 +69,8 @@ None — content-only section. No tables, no DbContext, no repository, no migrat
   CSP-legal only because `Views/_ViewImports.cshtml` registers `Humans.Base`'s tag helpers,
   whose `NonceTagHelper` stamps the request nonce on every `<script>`.
 
-The rendered page, its header bar, the Welcome link and the dashboard card are pinned by
-`TourPageRenderTests` in `Humans.Integration.Tests`, a PR check.
+The rendered page, its header bar, the inline script's nonce, the Welcome link and the
+dashboard card are pinned by `TourPageRenderTests` in `Humans.Integration.Tests`, a PR check.
 
 ## Negative Access Rules
 

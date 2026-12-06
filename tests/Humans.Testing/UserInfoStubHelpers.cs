@@ -9,7 +9,7 @@ namespace Humans.Testing;
 
 /// <summary>
 /// Stubs the user-info readers from the test's in-memory Users store: the User, its UserEmails and Profile, empty
-/// collections for the rest.
+/// collections for the rest. Like the real single read, only the raw single read returns an erased row.
 /// </summary>
 internal static class UserInfoStubHelpers
 {
@@ -57,16 +57,23 @@ internal static class UserInfoStubHelpers
         return userService;
     }
 
-    /// <summary>Reuses one shared context. Unknown ids read as null.</summary>
+    /// <summary>Reuses one shared context. Unknown and erased ids read as null from the single read; the raw and batch reads return erased rows.</summary>
     public static T StubGetUserInfoFromContext<T>(this T userService, UsersDbContext dbContext)
         where T : IUserService
     {
         userService
             .GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(callInfo =>
+                new ValueTask<UserInfo?>(Live(Read(dbContext, [callInfo.Arg<Guid>()])).Values.SingleOrDefault()));
+        userService
+            .GetRawUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
                 new ValueTask<UserInfo?>(Read(dbContext, [callInfo.Arg<Guid>()]).Values.SingleOrDefault()));
         return userService;
     }
+
+    private static Dictionary<Guid, UserInfo> Live(Dictionary<Guid, UserInfo> rows) =>
+        rows.Where(r => !r.Value.IsTombstone).ToDictionary();
 
     /// <summary>The users with <paramref name="ids"/>, or every user when null.</summary>
     private static Dictionary<Guid, UserInfo> Read(UsersDbContext db, IEnumerable<Guid>? ids)

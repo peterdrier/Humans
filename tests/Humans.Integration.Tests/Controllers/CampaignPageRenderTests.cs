@@ -21,7 +21,7 @@ public class CampaignPageRenderTests(HumansTestDatabase database) : IntegrationT
     /// and the <c>&lt;vc:human&gt;</c> check asserts nothing. No caching decorator, so seeding through the section's
     /// own context is enough.
     /// </summary>
-    private async Task<Guid> SeedCampaignWithGrantAsync(Guid adminUserId, CancellationToken ct)
+    private async Task<Guid> SeedCampaignWithGrantAsync(Guid adminUserId)
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         using var scope = Factory.Services.CreateScope();
@@ -58,16 +58,15 @@ public class CampaignPageRenderTests(HumansTestDatabase database) : IntegrationT
             AssignedAt = now,
         });
 
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(CancellationToken.None);
         return campaignId;
     }
 
     [HumansFact(Timeout = 120000)]
     public async Task CampaignPages_Render_BindTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var campaignId = await SeedCampaignWithGrantAsync(adminUserId, ct);
+        var campaignId = await SeedCampaignWithGrantAsync(adminUserId);
 
         string[] pages =
         [
@@ -80,10 +79,10 @@ public class CampaignPageRenderTests(HumansTestDatabase database) : IntegrationT
 
         foreach (var url in pages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
 
             // ReSharper can rewrite <vc:name> to <name-view-component>, which also renders inert.
             html.Should().NotContain("-view-component", $"GET {url} left a renamed view-component tag unrendered");
@@ -93,12 +92,11 @@ public class CampaignPageRenderTests(HumansTestDatabase database) : IntegrationT
     [HumansFact(Timeout = 120000)]
     public async Task DetailPage_GrantRecipient_UsesHumanComponent()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var campaignId = await SeedCampaignWithGrantAsync(adminUserId, ct);
+        var campaignId = await SeedCampaignWithGrantAsync(adminUserId);
 
-        var html = await (await Client.GetAsync($"/Campaigns/Admin/{campaignId}", ct))
-            .Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync($"/Campaigns/Admin/{campaignId}"))
+            .Content.ReadAsStringAsync();
 
         html.Should().Contain("Render Test Campaign");
         html.Should().Contain("RENDER-1");

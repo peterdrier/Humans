@@ -14,9 +14,9 @@ internal sealed class EarlyEntryRosterController(
     IUserService userService) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct = default)
+    public async Task<IActionResult> Index()
     {
-        var rows = await earlyEntryService.GetRosterAsync(ct);
+        var rows = await earlyEntryService.GetRosterAsync();
 
         var ordered = rows
             .OrderBy(r => r.EarliestEntryDate)
@@ -27,7 +27,7 @@ internal sealed class EarlyEntryRosterController(
         var vms = new List<EarlyEntryRosterRowVm>(ordered.Count);
         foreach (var r in ordered)
         {
-            var info = await FindUserInfoByIdAsync(r.UserId, ct);
+            var info = await FindUserInfoByIdAsync(r.UserId);
             var legalName = info?.FullName ?? string.Empty;
             vms.Add(new EarlyEntryRosterRowVm(r.UserId, legalName, r.EarliestEntryDate, r.Sources, r.HasMultiple));
         }

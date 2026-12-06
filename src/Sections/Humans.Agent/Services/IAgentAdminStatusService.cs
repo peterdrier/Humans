@@ -5,7 +5,7 @@ namespace Humans.Agent.Services;
 
 internal interface IAgentAdminStatusService : IApplicationService
 {
-    Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken);
+    Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken = default);
 }
 
 internal sealed record AgentAdminStatusReport(
@@ -20,5 +20,4 @@ internal sealed record AgentAdminStatusReport(
     IReadOnlyList<AgentOutcomeBucket> Outcomes7Days,
     IReadOnlyList<AgentTopDoc> TopDocs7Days,
     IReadOnlyList<AgentTopUser> TopUsers7Days,
-    string BalanceUnavailableReason,
     bool SettingsStoreWarm);

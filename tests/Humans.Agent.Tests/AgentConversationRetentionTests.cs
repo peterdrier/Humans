@@ -2,11 +2,10 @@ using AwesomeAssertions;
 using Humans.Agent.Data;
 using Humans.Agent.Domain;
 using Humans.Agent.Services;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
 
@@ -23,15 +22,15 @@ public class AgentConversationRetentionTests
 
         db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(200), LastMessageAt = now - Duration.FromDays(120), Locale = "es" });
         db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(30), LastMessageAt = now - Duration.FromDays(10), Locale = "es" });
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
         var clock = new FakeClock(now);
         var repo = new AgentRepository(db, clock);
         var deleted = await MakeService(repo, clock, retentionDays: 90)
-            .PurgeExpiredConversationsAsync(Xunit.TestContext.Current.CancellationToken);
+            .PurgeExpiredConversationsAsync(CancellationToken.None);
 
         deleted.Should().Be(1);
-        (await db.AgentConversations.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await db.AgentConversations.CountAsync()).Should().Be(1);
     }
 
     private static AgentService MakeService(
@@ -58,8 +57,7 @@ public class AgentConversationRetentionTests
             Substitute.For<IAgentPreloadCorpusBuilder>(),
             Substitute.For<IAgentPromptAssembler>(),
             Substitute.For<IAgentToolDispatcher>(),
-            Substitute.For<IAnthropicClient>(),
-            Options.Create(new AnthropicOptions()),
+            Substitute.For<ILLMsService>(),
             clock,
             NullLogger<AgentService>.Instance,
             Substitute.For<Humans.Users.Contracts.IUserService>());

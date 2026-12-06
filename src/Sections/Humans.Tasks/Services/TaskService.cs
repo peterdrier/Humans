@@ -193,15 +193,14 @@ internal sealed class TaskService(
         if (!snapshot.Tasks.TryGetValue(taskId, out var task))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
 
-        var info = ToInfo(task, snapshot);
         if (!await repository.DeleteAsync(taskId, ct))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
 
         await audit.LogAsync(TasksAuditActions.TaskDeleted, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' on {info.TeamName} deleted with {task.Assignments.Count} person(s) and {task.Dependencies.Count} link(s)",
+            $"Task '{task.Title}' on {TeamName(task, snapshot)} deleted with {task.Assignments.Count} person(s) and {task.Dependencies.Count} link(s)",
             actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
 
-        return new(Removed: info);
+        return new();
     }
 
     public async Task<TaskResult> AssignAsync(Guid taskId, Guid userId, Guid actorUserId, CancellationToken ct = default)
@@ -210,7 +209,7 @@ internal sealed class TaskService(
         if (!snapshot.Tasks.TryGetValue(taskId, out var task))
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is null || person.IsTombstone)
+        if (person is null)
             return Refuse("Tasks_Refusal_NoPerson", actorUserId, taskId);
         userId = person.Id;
         if (task.Assignments.Any(a => a.UserId == userId))
@@ -508,7 +507,7 @@ internal sealed class TaskService(
     private static TaskDateInfo? DateInfo(LocalDate? fixedDate, int? offset, EventSettingsInfo? taskEvent) =>
         fixedDate is null && offset is null
             ? null
-            : new TaskDateInfo(fixedDate, offset, Resolve(new StoredDate(fixedDate, offset), taskEvent));
+            : new TaskDateInfo(offset, Resolve(new StoredDate(fixedDate, offset), taskEvent));
 
     /// <summary>Logs the refusal by its resource key and answers it in the current UI culture.</summary>
     private TaskResult Refuse(string key, Guid actorUserId, Guid? taskId = null)

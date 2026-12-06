@@ -33,13 +33,13 @@ public sealed class TasksThingsToDoTests
             ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test"))
             : new ClaimsPrincipal(new ClaimsIdentity());
 
-        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services, principal, Ct)).ToList();
+        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services, principal)).ToList();
     }
 
     private async Task<Guid> RequestAsync(Guid team, string title, bool hidden = false)
     {
         var task = await _kit.CreateAsync(Input(team: team, title: title, slots: 2, needsApproval: true, hidden: hidden));
-        await _kit.Service.ClaimAsync(task.Id, _sam, Ct);
+        await _kit.Service.ClaimAsync(task.Id, _sam);
         return task.Id;
     }
 
@@ -48,7 +48,7 @@ public sealed class TasksThingsToDoTests
     {
         await RequestAsync(Production, "Bar");
         var second = await RequestAsync(Production, "Stage");
-        await _kit.Service.ClaimAsync(second, Guid.NewGuid(), Ct);
+        await _kit.Service.ClaimAsync(second, Guid.NewGuid());
 
         var entry = (await EntriesAsync(_manager, Production)).Should().ContainSingle().Subject;
 
@@ -109,7 +109,7 @@ public sealed class TasksThingsToDoTests
         var task = await RequestAsync(Production, "Bar");
         (await EntriesAsync(_manager, Production)).Should().ContainSingle();
 
-        await _kit.Service.DeclineRequestAsync(task, _sam, null, _manager, Ct);
+        await _kit.Service.DeclineRequestAsync(task, _sam, null, _manager);
 
         (await EntriesAsync(_manager, Production)).Should().BeEmpty();
     }
@@ -135,7 +135,7 @@ public sealed class TasksThingsToDoTests
     public async Task ConfirmedPeople_AreNotCountedAsWaiting()
     {
         var task = await _kit.CreateAsync(Input(team: Production, slots: 2));
-        await _kit.Service.ClaimAsync(task.Id, _sam, Ct);
+        await _kit.Service.ClaimAsync(task.Id, _sam);
 
         (await EntriesAsync(_manager, Production)).Should().BeEmpty();
     }

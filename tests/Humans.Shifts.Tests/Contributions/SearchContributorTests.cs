@@ -4,7 +4,6 @@ using Humans.Shifts.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
-using Xunit;
 using Humans.Shifts.ViewComponents;
 
 namespace Humans.Shifts.Tests.Contributions;
@@ -22,7 +21,7 @@ public sealed class SearchContributorTests
         var services = new ServiceCollection().AddSingleton(service).AddSingleton(localizer).BuildServiceProvider();
 
         var category = ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
-        var hits = await category.SearchAsync(services, "Kitchen", TestContext.Current.CancellationToken);
+        var hits = await category.SearchAsync(services, "Kitchen", CancellationToken.None);
 
         category.Label(services).Should().Be("Shifts");
         category.ResultComponent.Should().Be<ShiftsSearchResultViewComponent>();

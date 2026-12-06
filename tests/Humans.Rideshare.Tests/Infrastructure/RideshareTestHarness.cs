@@ -85,8 +85,6 @@ public abstract class RideshareTestHarness : IDisposable
     private protected IRouteProvider RouteProvider { get; }
     private protected CapturingLogger<RideshareService> Logger { get; }
 
-    private protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
     private protected RideshareService NewService(IRideshareRepository? repository = null) => new(
         repository ?? new RideshareRepository(DbFactory), RouteProvider, BurnSettings, Users,
@@ -121,7 +119,7 @@ public abstract class RideshareTestHarness : IDisposable
             UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.Settings.Add(settings);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return settings;
     }
 
@@ -157,7 +155,7 @@ public abstract class RideshareTestHarness : IDisposable
             UpdatedAt = now,
         };
         Db.Trips.Add(trip);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return trip;
     }
 
@@ -188,7 +186,7 @@ public abstract class RideshareTestHarness : IDisposable
             UpdatedAt = now,
         };
         Db.Requests.Add(request);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return request;
     }
 
@@ -210,7 +208,7 @@ public abstract class RideshareTestHarness : IDisposable
             CreatedAt = Clock.GetCurrentInstant(),
         };
         Db.Interests.Add(interest);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return interest;
     }
 
@@ -252,7 +250,7 @@ public abstract class RideshareTestHarness : IDisposable
             .ToList();
 
     private static UserInfo UserInfoFor(Guid id, string burnerName) => new(
-        id, burnerName, false, "en", null, Instant.FromUtc(2026, 1, 1, 0, 0),
+        id, burnerName, false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
         null, null, null, null, null, null,
         null, null, null, [], [], null);
 

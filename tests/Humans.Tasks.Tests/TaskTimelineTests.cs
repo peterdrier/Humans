@@ -20,8 +20,8 @@ public sealed class TaskTimelineTests
         string title, LocalDate? start = null, LocalDate? due = null, Guid? team = null, string teamName = "Gate",
         TaskItemStatus status = TaskItemStatus.Todo, params TaskInfo[] waitsOn) =>
         new(Guid.NewGuid(), TeamOwner.Of(team ?? TeamA), teamName, teamName.ToLowerInvariant(), false, title, null, null, null,
-            start is { } s ? new TaskDateInfo(s, null, s) : null,
-            due is { } d ? new TaskDateInfo(d, null, d) : null,
+            start is { } s ? new TaskDateInfo(null, s) : null,
+            due is { } d ? new TaskDateInfo(null, d) : null,
             status, null, SlotPriority.Important, 1, false, null, false, [],
             [.. waitsOn.Select(w => new TaskLinkInfo(w.Id, w.Title, w.Status))]);
 

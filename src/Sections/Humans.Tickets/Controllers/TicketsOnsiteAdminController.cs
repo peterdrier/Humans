@@ -21,13 +21,14 @@ internal sealed class TicketsOnsiteAdminController(
     public async Task<IActionResult> Index(
         [FromQuery] string? camp,
         [FromQuery] string? team,
-        [FromQuery] string? role,
-        CancellationToken ct)
+        [FromQuery] string? role)
     {
         var active = settingsService.GetActiveEventSettings();
-        var year = active?.Year ?? 0;
+        if (active is null)
+            return View("~/Views/Tickets/Admin/Onsite.cshtml",
+                new OnsiteRosterViewModel(null, camp, team, role, [], [], [], []));
 
-        var result = await roster.GetRosterAsync(year, camp, team, role, ct);
+        var result = await roster.GetRosterAsync(active.Id, camp, team, role);
 
         var rows = result.Rows
             .OrderByDescending(r => r.CheckedInAt)
@@ -40,7 +41,7 @@ internal sealed class TicketsOnsiteAdminController(
             .ToList();
 
         var vm = new OnsiteRosterViewModel(
-            Year: year,
+            EventName: active.EventName,
             CampFilter: camp,
             TeamFilter: team,
             RoleFilter: role,

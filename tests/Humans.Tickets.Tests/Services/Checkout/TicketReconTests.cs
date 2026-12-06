@@ -215,7 +215,7 @@ public sealed class TicketReconTests
 
         recon.Balanced.Should().BeFalse();
         recon.Problems.Select(r => (r.Platform?.PlatformOrderId, r.Issues.Single())).Should().BeEquivalentTo([
-            ((string?)null, TicketReconIssue.MissingAtPlatform), ("ev/OTHER", TicketReconIssue.NotRecorded),
+            (null, TicketReconIssue.MissingAtPlatform), ("ev/OTHER", TicketReconIssue.NotRecorded),
         ]);
     }
 
@@ -296,6 +296,6 @@ public sealed class TicketReconTests
     [HumansFact]
     public void Compare_UnreadablePlatform_NeverBalances()
     {
-        TicketReconBuilder.Unreadable(Key, From, To, "down").Balanced.Should().BeFalse();
+        TicketReconBuilder.Unreadable(Key, "down").Balanced.Should().BeFalse();
     }
 }

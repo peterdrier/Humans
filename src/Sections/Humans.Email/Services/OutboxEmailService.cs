@@ -1,7 +1,6 @@
 using System.Diagnostics.Metrics;
 using System.Text.Json;
 using System.Net;
-using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Email.Data;
 using Humans.Email.Domain;

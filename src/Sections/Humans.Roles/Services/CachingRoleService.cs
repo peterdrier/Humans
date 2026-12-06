@@ -66,6 +66,12 @@ internal sealed class CachingRoleService(
     public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));
 
+    public Task<string?> ImportAsync(Owner owner, RoleImport role, Guid? actorUserId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ImportAsync(owner, role, actorUserId, ct));
+
+    public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));
+
     // Static: the erasure-coverage architecture test reads it from an uninitialized instance.
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal) { [RoleService.ExportSection] = null };

@@ -15,7 +15,7 @@ internal sealed class AssemblyVotesCardViewComponent(IAssemblyVoteService votes)
             return Content(string.Empty);
         }
 
-        var all = await votes.GetVotesForMemberAsync(userId, HttpContext.RequestAborted);
+        var all = await votes.GetVotesForMemberAsync(userId);
         return all.Any(v => v.Status == AssemblyVoteStatus.Open) ? View() : Content(string.Empty);
     }
 }

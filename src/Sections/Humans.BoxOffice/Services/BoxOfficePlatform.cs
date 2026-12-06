@@ -282,7 +282,7 @@ internal sealed class BoxOfficePlatform(
         if (charge is not { Paid: true })
             return new RefundResult(RefundState.Failed, null, "The order has no settled payment to refund.");
         // A repeat of a refund whose answer was lost gets that refund's own state, not the cap's refusal.
-        var earlier = (await ListRefundsAsync(session.PaymentIntentId!, ct)).FirstOrDefault(r =>
+        var earlier = (await ListRefundsAsync(session.PaymentIntentId, ct)).FirstOrDefault(r =>
             r.Metadata?.TryGetValue(RefundMetadataKey, out var id) == true
             && string.Equals(id, request.RefundId.ToString(), StringComparison.Ordinal));
         if (earlier is not null)
@@ -394,7 +394,7 @@ internal sealed class BoxOfficePlatform(
     /// The session ids a verified webhook is about: the session itself for <c>checkout.session.*</c>, and for a
     /// charge or refund the sessions of its payment. Empty for an unrelated event; null for an invalid signature.
     /// </summary>
-    internal async Task<IReadOnlyList<string>?> ParseWebhookAsync(string body, string signature, CancellationToken ct)
+    internal async Task<IReadOnlyList<string>?> ParseWebhookAsync(string body, string signature, CancellationToken ct = default)
     {
         Event stripeEvent;
         try

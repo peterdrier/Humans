@@ -35,7 +35,7 @@ public sealed class UsersNotificationMetersTests : IDisposable
         });
         var viewer = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
 
-        var meters = await _sut.GetMetersAsync(viewer, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(viewer, Guid.NewGuid());
 
         meters.Should().HaveCount(expectedMeters);
         if (expectedMeters == 1)

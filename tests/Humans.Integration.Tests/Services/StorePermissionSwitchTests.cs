@@ -5,7 +5,6 @@ using Humans.Permissions.Contracts;
 using Humans.Store.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
 
 namespace Humans.Integration.Tests.Services;
 
@@ -20,7 +19,6 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
     [HumansFact(Timeout = 180000)]
     public async Task TeamOrders_TodaysCoordinators_MatchesOldDepartmentCheck()
     {
-        var ct = TestContext.Current.CancellationToken;
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]
         {
@@ -31,7 +29,7 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
         var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
-        var departments = (await teams.GetTeamsAsync(ct)).Values
+        var departments = (await teams.GetTeamsAsync()).Values
             .Where(t => t.IsActive && !t.IsSystemTeam && t.ParentTeamId is null)
             .ToList();
         var checkedHolding = false;
@@ -41,9 +39,9 @@ public class StorePermissionSwitchTests(HumansTestDatabase database) : Integrati
             foreach (var team in departments)
             {
                 var manages = team.ManagementRoleHolderUserIds?.Contains(userId) == true
-                    || await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId, ct);
+                    || await teams.IsUserCoordinatorOfTeamAsync(team.Id, userId);
                 checkedHolding |= manages;
-                (await permissions.HasAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, team.Id), ct))
+                (await permissions.HasAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, team.Id)))
                     .Should().Be(manages, $"Store.TeamOrders on {team.Name}");
             }
         }

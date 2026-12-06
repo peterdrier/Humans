@@ -142,12 +142,22 @@
                 {
                     <form asp-action="OpenVoting" asp-route-assemblyId="@agenda.Id" method="post">
                         @Html.AntiForgeryToken()
+                        <button type="submit" name="boardOnly" value="true" class="btn btn-outline-primary btn-sm"
+                                data-confirm="Open voting on the @drafts draft item(s) of this assembly now and email the Board only? Each roster is snapshotted and the content is locked. Voting is open for everyone, but only the Board is told; email everyone afterwards from here.">Open voting, email Board only</button>
+                    </form>
+                    <form asp-action="OpenVoting" asp-route-assemblyId="@agenda.Id" method="post">
+                        @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-primary btn-sm"
-                                data-confirm="Open voting on the @drafts draft item(s) of this assembly now? Each roster is snapshotted, the content is locked, and the electorate is emailed.">Open voting</button>
+                                data-confirm="Open voting on the @drafts draft item(s) of this assembly now? Each roster is snapshotted, the content is locked, and the electorate is emailed.">Open voting, email everyone</button>
                     </form>
                 }
                 @if (open > 0)
                 {
+                    <form asp-action="MailVotingOpened" asp-route-assemblyId="@agenda.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-primary btn-sm"
+                                data-confirm="Email everyone on the roster of the @open open item(s) that voting is open? Those already sent this exact text are not mailed again.">Email everyone that voting is open</button>
+                    </form>
                     <form asp-action="StopVoting" asp-route-assemblyId="@agenda.Id" method="post">
                         @Html.AntiForgeryToken()
                         <button type="submit" class="btn btn-danger btn-sm"

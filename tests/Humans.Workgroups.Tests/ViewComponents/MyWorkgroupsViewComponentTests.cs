@@ -30,7 +30,6 @@ public sealed class MyWorkgroupsViewComponentTests
     [Xunit.InlineData(MemberSurface.Tasks, AccountScenario.Missing)]
     public async Task MemberSurfaces_ResolveTheAccountBeforeLoadingWorkgroups(MemberSurface surface, AccountScenario account)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -47,7 +46,7 @@ public sealed class MyWorkgroupsViewComponentTests
                 new WorkgroupMemberInfo(Guid.NewGuid(), WorkgroupMemberRole.Member, joined, null, true)],
             [], [], [], null, null, null);
         var workgroups = Substitute.For<IWorkgroupService>();
-        workgroups.GetForMemberAsync(survivorId, ct).Returns(new[] { group });
+        workgroups.GetForMemberAsync(survivorId).Returns(new[] { group });
         var localizer = Substitute.For<IStringLocalizer<WorkgroupsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         using var services = new ServiceCollection().AddSingleton(users).AddSingleton(workgroups)
@@ -57,7 +56,7 @@ public sealed class MyWorkgroupsViewComponentTests
         {
             if (surface == MemberSurface.Tasks)
             {
-                var tasks = (await ((ISectionThingsToDo)new Section()).EntriesAsync(services, principal, ct)).ToList();
+                var tasks = (await ((ISectionThingsToDo)new Section()).EntriesAsync(services, principal)).ToList();
                 if (account == AccountScenario.Merged)
                     tasks.Should().Contain(entry => entry.Key == $"workgroup-requests-{group.Id}");
                 else tasks.Should().BeEmpty();
@@ -67,7 +66,7 @@ public sealed class MyWorkgroupsViewComponentTests
                 var component = ActivatorUtilities.CreateInstance<MyWorkgroupsViewComponent>(services);
                 component.ViewComponentContext = new ViewComponentContext
                 {
-                    ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = principal, RequestAborted = ct } }
+                    ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { User = principal } }
                 };
                 var result = await component.InvokeAsync();
                 if (account == AccountScenario.Merged)

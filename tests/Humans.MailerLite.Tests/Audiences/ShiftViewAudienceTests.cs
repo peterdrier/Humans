@@ -22,15 +22,15 @@ public class ShiftViewAudienceTests
 
         var views = new Dictionary<Guid, ShiftUserSummary>
         {
-            [build] = ViewWith(build, -3, SignupStatus.Confirmed),
-            [@event] = ViewWith(@event, 2, SignupStatus.Confirmed),
-            [strike] = ViewWith(strike, 8, SignupStatus.Confirmed),
-            [bailed] = ViewWith(bailed, -3, SignupStatus.Bailed),
-            [none] = ShiftUserSummary.Empty(none),
+            [build] = ViewWith(-3, SignupStatus.Confirmed),
+            [@event] = ViewWith(2, SignupStatus.Confirmed),
+            [strike] = ViewWith(8, SignupStatus.Confirmed),
+            [bailed] = ViewWith(-3, SignupStatus.Bailed),
+            [none] = ShiftUserSummary.Empty(),
         };
 
         var members = await NewAudience<HasShiftSetupAudience>(views)
-            .ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+            .ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([build]);
     }
@@ -44,13 +44,13 @@ public class ShiftViewAudienceTests
 
         var views = new Dictionary<Guid, ShiftUserSummary>
         {
-            [build] = ViewWith(build, -3, SignupStatus.Pending),
-            [@event] = ViewWith(@event, 2, SignupStatus.Pending),
-            [strike] = ViewWith(strike, 8, SignupStatus.Pending),
+            [build] = ViewWith(-3, SignupStatus.Pending),
+            [@event] = ViewWith(2, SignupStatus.Pending),
+            [strike] = ViewWith(8, SignupStatus.Pending),
         };
 
         var members = await NewAudience<HasShiftEventAudience>(views)
-            .ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+            .ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([@event]);
     }
@@ -64,13 +64,13 @@ public class ShiftViewAudienceTests
 
         var views = new Dictionary<Guid, ShiftUserSummary>
         {
-            [build] = ViewWith(build, -3, SignupStatus.Confirmed),
-            [@event] = ViewWith(@event, 5, SignupStatus.Confirmed),
-            [strike] = ViewWith(strike, 8, SignupStatus.Confirmed),
+            [build] = ViewWith(-3, SignupStatus.Confirmed),
+            [@event] = ViewWith(5, SignupStatus.Confirmed),
+            [strike] = ViewWith(8, SignupStatus.Confirmed),
         };
 
         var members = await NewAudience<HasShiftStrikeAudience>(views)
-            .ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+            .ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([strike]);
     }
@@ -114,14 +114,13 @@ public class ShiftViewAudienceTests
     /// section resolves the period against the event's offsets before the
     /// summary crosses the boundary, so the test states it directly.
     /// </summary>
-    private static ShiftUserSummary ViewWith(Guid userId, int dayOffset, SignupStatus status)
+    private static ShiftUserSummary ViewWith(int dayOffset, SignupStatus status)
     {
         var period =
             dayOffset < 0 ? ShiftPeriod.Build :
             dayOffset <= EventEndOffset ? ShiftPeriod.Event :
             ShiftPeriod.Strike;
         return ShiftFixtures.UserSummary(
-            userId,
             [ShiftFixtures.Signup(status: status, period: period)]);
     }
 }

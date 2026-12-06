@@ -1,6 +1,6 @@
 ---
 name: debt-sweep-standing-policy
-description: Unattended debt runs (nightly sweep, /debt-sweep, /debt-review) — rule-prescribed contract changes are pre-approved; what closes outright, what is not debt, how a Needs Peter item is written.
+description: "Unattended debt runs (nightly, /debt-sweep, /debt-review): rule-prescribed contract changes are pre-approved; what closes, what isn't debt, how to write Needs Peter."
 ---
 
 Drain the ledger unattended. A shape an existing rule already prescribes is approved by that rule; a row is skipped only after a code check; a question to Peter is answerable cold.
@@ -22,6 +22,5 @@ Drain the ledger unattended. A shape an existing rule already prescribes is appr
 - **D10 Seeds are re-derived.** Ladder seeds/counts come from the detectors each night; fix stale ladder text in the same PR.
 - **D11 Theme bookkeeping.** Add a missing `parked:` key where notes cite Peter; delete retired themes with no analyzer to re-seed them.
 - **D13 Hangfire — just delete shims.** Peter: "Hangfire jobs all register themselves at startup; we do no Hangfire migrations, ever." If an assembly/type moves, the job re-registers under the new name on next boot. No exceptions, including the signatures of methods reached through Enqueue/Schedule: a job still queued across a deploy is dropped, and whatever is still live in the code re-registers itself when the app starts. We keep no continuity in Hangfire storage; a job that cannot survive a restart on its own is a bug in that job, not a reason for a shim. Never write Hangfire compat shims, type remaps or migrations; delete any such shim on sight.
-- **D12 `[Grandfathered]` exception.** A new one is allowed when it makes already-existing debt visible to an analyzer; say so in the commit message.
 
 **Related:** [`reuse-first-change-discipline`](reuse-first-change-discipline.md), [`../architecture/interface-method-additions-are-debt.md`](../architecture/interface-method-additions-are-debt.md), [`debt-ledger-must-shrink`](debt-ledger-must-shrink.md), [`debt-ledger-additions`](debt-ledger-additions.md)

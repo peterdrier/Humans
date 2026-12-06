@@ -47,7 +47,7 @@ sections call; [`Holded.md`](Holded.md) lists who calls what) and `IHoldedAdminS
 `/Holded` pages — summary, accounts, calls by month, account statements, entries). No
 `IMemoryCache`. Syncs run in `Service`, where one in-process
 `SemaphoreSlim` gate per sync kind (ledger, purchase documents, contacts, bank movements)
-serializes runs: the nightly Hangfire job and an admin-triggered sync can otherwise race the
+serializes runs: the nightly Cron job and an admin-triggered sync can otherwise race the
 replace window.
 
 ### HoldedWrite (Scoped — implements `IHoldedWrite`)

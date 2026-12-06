@@ -212,7 +212,7 @@ public sealed class HoldedLedgerSyncTests
         var sync = new Service(repository, _client, _callLog, new FakeClock(FixedNow),
             Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
 
-        var action = () => sync.DrainCallLogAsync(TestContext.Current.CancellationToken);
+        var action = () => sync.DrainCallLogAsync(CancellationToken.None);
         (await action.Should().ThrowAsync<InvalidOperationException>()).Which.InnerException.Should().BeSameAs(canceled);
     }
 
@@ -244,34 +244,32 @@ public sealed class HoldedLedgerSyncTests
     [HumansFact]
     public async Task Sweep_ColdCache_StartsFromInception()
     {
-        var ct = TestContext.Current.CancellationToken;
         StubWindowFetch(
             Dto(1, 1, 40000004, FixedNow, credit: 23m),
             Dto(1, 2, 62900140, FixedNow, debit: 23m));   // NOT creditor-block — cached anyway (full mirror)
-        (await _service.GetLedgerSyncedAtAsync(ct)).Should().BeNull();
+        (await _service.GetLedgerSyncedAtAsync()).Should().BeNull();
 
-        (await _service.SyncLedgerAsync(full: false, ct)).Should().BeTrue();
-        (await _service.GetLedgerSyncedAtAsync(ct)).Should().Be(FixedNow);
+        (await _service.SyncLedgerAsync(full: false)).Should().BeTrue();
+        (await _service.GetLedgerSyncedAtAsync()).Should().Be(FixedNow);
 
         var calls = LedgerCalls();
         calls.Should().ContainSingle();
         calls[0].From.Should().Be(new LocalDate(2020, 1, 1));
         calls[0].To.Should().Be(Today);
 
-        (await _repo.GetLedgerLinesByAccountNumAsync(62900140, ct: ct)).Should().ContainSingle();
-        (await _repo.GetLedgerLinesByAccountNumAsync(40000004, ct: ct)).Should().ContainSingle();
+        (await _repo.GetLedgerLinesByAccountNumAsync(62900140)).Should().ContainSingle();
+        (await _repo.GetLedgerLinesByAccountNumAsync(40000004)).Should().ContainSingle();
     }
 
     [HumansFact]
     public async Task Sweep_WarmCache_UsesTrailingWindow()
     {
-        var ct = TestContext.Current.CancellationToken;
         StubWindowFetch(Dto(1, 1, 40000004, FixedNow, credit: 23m));
-        await _service.SyncLedgerAsync(full: false, ct);   // cold pass fills the cache
+        await _service.SyncLedgerAsync(full: false);   // cold pass fills the cache
         _client.ClearReceivedCalls();
 
         StubWindowFetch(Dto(2, 1, 40000004, FixedNow, credit: 5m));
-        await _service.SyncLedgerAsync(full: false, ct);
+        await _service.SyncLedgerAsync(full: false);
 
         var calls = LedgerCalls();
         calls.Should().ContainSingle();
@@ -282,17 +280,16 @@ public sealed class HoldedLedgerSyncTests
     [HumansFact]
     public async Task Sweep_FullFlag_StartsFromInception()
     {
-        var ct = TestContext.Current.CancellationToken;
         StubWindowFetch(
             Dto(1, 1, 40000004, FixedNow, credit: 23m),
             Dto(2, 1, 40000004, FixedNow, debit: 23m));    // the phantom row
-        await _service.SyncLedgerAsync(full: false, ct);
+        await _service.SyncLedgerAsync(full: false);
 
         // Holded no longer returns the phantom — the full sweep must delete it, not append.
         StubWindowFetch(Dto(1, 1, 40000004, FixedNow, credit: 23m));
-        await _service.SyncLedgerAsync(full: true, ct);
+        await _service.SyncLedgerAsync(full: true);
 
-        var lines = await _repo.GetLedgerLinesByAccountNumAsync(40000004, ct: ct);
+        var lines = await _repo.GetLedgerLinesByAccountNumAsync(40000004);
         lines.Should().ContainSingle();
         lines[0].EntryNumber.Should().Be(1);
     }
@@ -300,7 +297,6 @@ public sealed class HoldedLedgerSyncTests
     [HumansFact]
     public async Task Reconcile_MismatchedAccount_IsRepulled()
     {
-        var ct = TestContext.Current.CancellationToken;
         StubWindowFetch(Dto(1, 1, 40000004, FixedNow, credit: 23m));   // local balance −23
         // Chart says −23 for 40000004 (matches) but −100 for 57200001 (no local lines → drift).
         _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
@@ -310,30 +306,29 @@ public sealed class HoldedLedgerSyncTests
         _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), 57200001, Arg.Any<CancellationToken>())
             .Returns(new List<HoldedLedgerLineDto> { Dto(9, 1, 57200001, FixedNow, credit: 50m) });
 
-        await _service.SyncLedgerAsync(full: false, ct);
+        await _service.SyncLedgerAsync(full: false);
 
         var calls = LedgerCalls();
         calls.Should().Contain(c => c.Account == 57200001);
         calls.Should().NotContain(c => c.Account == 40000004);   // matching account: no re-pull
 
-        var states = await _repo.GetSyncStatesAsync(ct);
+        var states = await _repo.GetSyncStatesAsync();
         var ledgerState = states.Single(s => s.Kind == HoldedSyncKind.FullSync); // cold cache ⇒ full
         ledgerState.LastError.Should().Contain("57200001").And.Contain("-100").And.Contain("-50");
         ledgerState.SyncStatus.Should().Be(HoldedSyncStatus.Idle);               // reported, not failed
 
         // The re-pulled lines landed in the mirror despite the residual.
-        (await _repo.GetLedgerLinesByAccountNumAsync(57200001, ct: ct)).Should().ContainSingle();
+        (await _repo.GetLedgerLinesByAccountNumAsync(57200001)).Should().ContainSingle();
     }
 
     [HumansFact]
     public async Task Reconcile_ArchivedAccounts_AreSkipped()
     {
-        var ct = TestContext.Current.CancellationToken;
         StubWindowFetch();
         _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<HoldedAccountDto> { Account(10000000, -999m, archived: true) });
 
-        await _service.SyncLedgerAsync(full: false, ct);
+        await _service.SyncLedgerAsync(full: false);
 
         LedgerCalls().Should().NotContain(c => c.Account == 10000000);
     }
@@ -341,7 +336,6 @@ public sealed class HoldedLedgerSyncTests
     [HumansFact]
     public async Task Sweep_SecondConcurrent_Skips()
     {
-        var ct = TestContext.Current.CancellationToken;
         var firstStarted = new TaskCompletionSource();
         using var releaseFirst = new SemaphoreSlim(0);
         _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), null, Arg.Any<CancellationToken>())
@@ -355,7 +349,7 @@ public sealed class HoldedLedgerSyncTests
         var inFlight = Task.Run(() => _service.SyncLedgerAsync(full: false, CancellationToken.None), CancellationToken.None);
         await firstStarted.Task;
 
-        (await _service.SyncLedgerAsync(full: true, ct)).Should().BeFalse();
+        (await _service.SyncLedgerAsync(full: true)).Should().BeFalse();
 
         releaseFirst.Release();
         (await inFlight).Should().BeTrue();
@@ -364,16 +358,15 @@ public sealed class HoldedLedgerSyncTests
     [HumansFact]
     public async Task CallLog_Sweep_DrainsIntoRepo()
     {
-        var ct = TestContext.Current.CancellationToken;
         StubWindowFetch();
         _callLog.DrainAll().Returns(new List<HoldedApiCallRecord>
         {
             new(FixedNow, "ListLedgerEntriesAsync", "GET", 200, 42, "minute"),
         });
 
-        await _service.SyncLedgerAsync(full: false, ct);
+        await _service.SyncLedgerAsync(full: false);
 
-        var calls = await _repo.GetApiCallsAsync(ct);
+        var calls = await _repo.GetApiCallsAsync();
         var call = calls.Should().ContainSingle().Subject;
         call.Endpoint.Should().Be("ListLedgerEntriesAsync");
         call.RateLimitRemaining.Should().Be(42);
@@ -403,7 +396,7 @@ public sealed class HoldedLedgerSyncTests
         entry.Level.Should().Be(requestAborted ? LogLevel.Warning : LogLevel.Error);
         if (requestAborted) entry.Exception.Should().BeNull();
         else entry.Exception.Should().BeOfType<OperationCanceledException>();
-        var states = await _repo.GetSyncStatesAsync(TestContext.Current.CancellationToken);
+        var states = await _repo.GetSyncStatesAsync();
         states.Single().SyncStatus.Should().Be(HoldedSyncStatus.Error);
         states.Single().LastError.Should().Contain("ledger fetch cancelled");
     }
@@ -441,55 +434,52 @@ public sealed class HoldedLedgerSyncTests
     {
         var prefix = new string('x', prefixLength);
         var message = prefix + tail;
-        var ct = TestContext.Current.CancellationToken;
         _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), null, Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<HoldedLedgerLineDto>>(_ => throw new HoldedTransientException(message));
 
-        var act = () => _service.SyncLedgerAsync(full: false, ct);
+        var act = () => _service.SyncLedgerAsync(full: false);
         var failure = await act.Should().ThrowAsync<HoldedTransientException>();
         failure.Which.Message.Should().Be(message);
 
-        var states = await _repo.GetSyncStatesAsync(ct);
+        var states = await _repo.GetSyncStatesAsync();
         states.Single().SyncStatus.Should().Be(HoldedSyncStatus.Error);
         states.Single().LastError.Should().Be(prefix + expectedTail);
 
         // And the gate was released — the next sweep is not locked out forever.
         StubWindowFetch();
-        (await _service.SyncLedgerAsync(full: false, ct)).Should().BeTrue();
+        (await _service.SyncLedgerAsync(full: false)).Should().BeTrue();
     }
 
     [HumansFact]
     public async Task Balances_Read_SumsWholeMirror()
     {
-        var ct = TestContext.Current.CancellationToken;
         StubWindowFetch(
             Dto(1, 1, 62900105, Instant.FromUtc(2026, 3, 1, 0, 0), debit: 100m),
             Dto(2, 1, 62900105, Instant.FromUtc(2025, 3, 1, 0, 0), debit: 40m));
-        await _service.SyncLedgerAsync(full: false, ct);
+        await _service.SyncLedgerAsync(full: false);
 
         // Every cached line, whatever its date — reconciliation compares this against Holded's
         // own all-time chart balance, so any date narrowing here would manufacture drift.
-        (await _service.GetAccountBalancesAsync(ct))[62900105].Should().Be(140m);
+        (await _service.GetAccountBalancesAsync())[62900105].Should().Be(140m);
     }
 
     [HumansFact]
     public async Task AccountRepull_OneAccount_ReplacesOnlyItsHistory()
     {
-        var ct = TestContext.Current.CancellationToken;
         var june = Instant.FromUtc(2026, 6, 12, 0, 0);
         StubWindowFetch(
             Dto(1, 1, 57200003, june, credit: 10m),
             Dto(2, 1, 57200003, june, credit: 99m),
             Dto(3, 1, 57200001, june, credit: 5m));
-        await _service.SyncLedgerAsync(full: true, ct);
+        await _service.SyncLedgerAsync(full: true);
 
         _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), 57200003, Arg.Any<CancellationToken>())
             .Returns([Dto(1, 1, 57200003, june, credit: 10m), Dto(4, 1, 57200003, june, credit: 7m)]);
-        (await _service.SyncAccountLedgerAsync(57200003, ct)).Should().BeTrue();
+        (await _service.SyncAccountLedgerAsync(57200003)).Should().BeTrue();
 
         LedgerCalls().Last().Should().Be((new LocalDate(2020, 1, 1), Today, 57200003));
-        (await _repo.GetLedgerLinesByAccountNumAsync(57200003, ct: ct)).Select(l => l.EntryNumber)
+        (await _repo.GetLedgerLinesByAccountNumAsync(57200003)).Select(l => l.EntryNumber)
             .Should().BeEquivalentTo([1, 4]);
-        (await _repo.GetLedgerLinesByAccountNumAsync(57200001, ct: ct)).Should().ContainSingle();
+        (await _repo.GetLedgerLinesByAccountNumAsync(57200001)).Should().ContainSingle();
     }
 }

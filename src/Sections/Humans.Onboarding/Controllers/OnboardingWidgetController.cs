@@ -33,9 +33,9 @@ internal sealed class OnboardingWidgetController(
     private Guid CurrentUserId() =>
         User.GetUserId()!.Value;
 
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var step = await state.GetCurrentStepAsync(CurrentUserId(), ct);
+        var step = await state.GetCurrentStepAsync(CurrentUserId());
         return step switch
         {
             OnboardingWidgetStep.Names => RedirectToAction(nameof(Names)),
@@ -46,10 +46,10 @@ internal sealed class OnboardingWidgetController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Names(CancellationToken ct)
+    public async Task<IActionResult> Names()
     {
         // Prefill from the user's own saved profile, never from OAuth claims, which are unverified.
-        var info = await _userService.GetUserInfoAsync(CurrentUserId(), ct);
+        var info = await _userService.GetUserInfoAsync(CurrentUserId());
         var saved = info?.Profile is null ? null : info;
         return View(new NamesViewModel
         {
@@ -61,13 +61,13 @@ internal sealed class OnboardingWidgetController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Names(NamesViewModel vm, CancellationToken ct)
+    public async Task<IActionResult> Names(NamesViewModel vm)
     {
         if (!ModelState.IsValid)
             return View(vm);
 
         var userId = CurrentUserId();
-        var info = await _userService.GetUserInfoAsync(userId, ct);
+        var info = await _userService.GetUserInfoAsync(userId);
         userId = info?.Id ?? userId;
 
         // Skip the save for an already-named user (stale page or back-button re-POST). Must not be gated
@@ -79,13 +79,13 @@ internal sealed class OnboardingWidgetController(
         // from the current profile.
         var request = BuildNameSaveRequest(vm, info?.Profile);
 
-        var save = await profileEditorService.SaveProfileAsync(userId, request, ct);
+        var save = await profileEditorService.SaveProfileAsync(userId, request);
         if (!save.Succeeded)
         {
             ModelState.AddModelError(string.Empty, localizer["Onboarding_ProfileSaveFailed"]);
             return View(vm);
         }
-        await onboardingService.ProfileSavedAsync(userId, ct);
+        await onboardingService.ProfileSavedAsync(userId);
 
         return RedirectToAction(nameof(Shifts));
     }
@@ -109,17 +109,17 @@ internal sealed class OnboardingWidgetController(
             ProfilePictureData: null, ProfilePictureContentType: null, RemoveProfilePicture: false);
 
     [HttpGet]
-    public async Task<IActionResult> Shifts(string? priority = null, CancellationToken ct = default)
+    public async Task<IActionResult> Shifts(string? priority = null)
     {
         var es = settingsService.GetActiveEventSettings();
         if (es is null)
             return View(OnboardingShiftsStepBuilder.BuildEmpty(priority ?? string.Empty));
 
-        var userId = (await GetCurrentUserInfoAsync(ct))?.Id ?? CurrentUserId();
+        var userId = (await GetCurrentUserInfoAsync())?.Id ?? CurrentUserId();
         // The full event-wide set: the builder's stats line needs it, and it filters for display.
         var urgentShifts = await shiftMgmt.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             es.Id,
-            Flags: ShiftBrowseQueryFlags.IncludeSignups, ViewerUserId: userId), ct);
+            Flags: ShiftBrowseQueryFlags.IncludeSignups, ViewerUserId: userId));
         var vm = OnboardingShiftsStepBuilder.Build(es, urgentShifts, userId, priority ?? string.Empty);
         return View(vm);
     }
@@ -169,15 +169,15 @@ internal sealed class OnboardingWidgetController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Consents(CancellationToken ct)
+    public async Task<IActionResult> Consents()
     {
         var userId = CurrentUserId();
 
         // ConsentService refuses a nameless signer.
-        if (await IsNameMissingAsync(userId, ct))
+        if (await IsNameMissingAsync(userId))
             return RedirectToNamesForStub();
 
-        var step = await onboardingService.GetNextUnsignedConsentAsync(userId, ct);
+        var step = await onboardingService.GetNextUnsignedConsentAsync(userId);
         if (step.Outcome is NextConsentStepOutcome.NothingLeftToSign)
             return RedirectToAction(nameof(Index));
 
@@ -199,9 +199,9 @@ internal sealed class OnboardingWidgetController(
     }
 
     // HasRequiredNameFields, not State == Stub: catches Active profiles with blank names.
-    private async Task<bool> IsNameMissingAsync(Guid userId, CancellationToken ct)
+    private async Task<bool> IsNameMissingAsync(Guid userId)
     {
-        var info = await _userService.GetUserInfoAsync(userId, ct);
+        var info = await _userService.GetUserInfoAsync(userId);
         return info is null || !info.HasRequiredNameFields;
     }
 

@@ -36,7 +36,7 @@ public sealed class ExpiresOnAnalyzer : DiagnosticAnalyzer
     /// would retire HUM0010/HUM0011 silently.
     /// </summary>
     private static readonly string ExpiresOnAttributeFullName =
-        typeof(ExpiresOnAttribute).FullName!;
+        typeof(ExpiresOnAttribute).FullName;
 
     /// <summary>Test hook replacing <c>DateTime.UtcNow.Date</c>. Production code never sets it.</summary>
     /// <remarks>

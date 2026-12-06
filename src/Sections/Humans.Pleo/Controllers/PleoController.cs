@@ -12,13 +12,12 @@ namespace Humans.Pleo.Controllers;
 [Route("Pleo")]
 internal sealed class PleoController(
     IUserService userService,
-    IPleoAdminService pleo,
-    ILogger<PleoController> logger) : HumansControllerBase(userService)
+    IPleoAdminService pleo) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var s = await pleo.GetSummaryAsync(ct);
+        var s = await pleo.GetSummaryAsync();
         return View(s with
         {
             ByAccount = s.ByAccount.OrderBy(a => a.Key, StringComparer.Ordinal).ToList(),
@@ -29,35 +28,26 @@ internal sealed class PleoController(
     [HttpPost("SyncNow")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SyncNow(CancellationToken ct)
+    public async Task<IActionResult> SyncNow()
     {
-        try
+        switch (await pleo.SyncAsync())
         {
-            switch (await pleo.SyncAsync(ct))
-            {
-                case PleoSyncOutcome.Synced: SetSuccess("Pleo mirror refreshed."); break;
-                case PleoSyncOutcome.SyncedWithoutCategories:
-                    SetError("Pleo mirror refreshed, but categories could not be fetched; the error is on the sync card.");
-                    break;
-                case PleoSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
-                default: SetError("Pleo is not configured."); break;
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            logger.LogError(ex, "Pleo sweep failed");
-            SetError("Sync failed; the error is on the sync card.");
+            case PleoSyncOutcome.Synced: SetSuccess("Pleo mirror refreshed."); break;
+            case PleoSyncOutcome.SyncedWithoutCategories:
+                SetError("Pleo mirror refreshed, but categories could not be fetched; the error is on the sync card.");
+                break;
+            case PleoSyncOutcome.Busy: SetInfo("A sweep was already running, so this one was skipped."); break;
+            default: SetError("Pleo is not configured."); break;
         }
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("Entries")]
     public async Task<IActionResult> Entries(
-        string? account, string? cardholder, string? family, bool noReceipt = false, bool unmapped = false,
-        CancellationToken ct = default)
+        string? account, string? cardholder, string? family, bool noReceipt = false, bool unmapped = false)
     {
         var page = await pleo.GetEntriesPageAsync(
-            new PleoEntriesFilter(account, cardholder, family, noReceipt, unmapped), ct);
+            new PleoEntriesFilter(account, cardholder, family, noReceipt, unmapped));
         return View(page with
         {
             Rows = page.Rows.OrderByDescending(r => r.PerformedAt).ThenBy(r => r.Id, StringComparer.Ordinal).ToList(),
@@ -68,16 +58,16 @@ internal sealed class PleoController(
     }
 
     [HttpGet("Entries/{id}")]
-    public async Task<IActionResult> Entry(string id, CancellationToken ct)
+    public async Task<IActionResult> Entry(string id)
     {
-        var entry = await pleo.GetEntryViewAsync(id, ct);
+        var entry = await pleo.GetEntryViewAsync(id);
         return entry is null ? NotFound() : View(entry);
     }
 
     [HttpGet("Entries/{id}/Receipts/{receiptId}")]
-    public async Task<IActionResult> Receipt(string id, string receiptId, CancellationToken ct)
+    public async Task<IActionResult> Receipt(string id, string receiptId)
     {
-        var file = await pleo.GetReceiptFileAsync(id, receiptId, ct);
+        var file = await pleo.GetReceiptFileAsync(id, receiptId);
         if (file is null) return NotFound();
         // The site denies all framing; the entry page embeds this one file, so it alone may be framed by its own origin.
         Response.Headers.XFrameOptions = "SAMEORIGIN";
@@ -86,9 +76,9 @@ internal sealed class PleoController(
     }
 
     [HttpGet("Categories")]
-    public async Task<IActionResult> Categories(string? name = null, string? holdedCode = null, CancellationToken ct = default)
+    public async Task<IActionResult> Categories(string? name = null, string? holdedCode = null)
     {
-        var page = await pleo.GetCategoriesPageAsync(ct);
+        var page = await pleo.GetCategoriesPageAsync();
         ViewData["AddName"] = name;
         ViewData["AddCode"] = holdedCode;
         return View(new PleoCategoriesPage(
@@ -101,30 +91,30 @@ internal sealed class PleoController(
     [HttpPost("Categories/Link")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Link(string? pleoCategoryId, Guid categoryId, CancellationToken ct) =>
-        CategoryActionAsync((userId, c) => pleo.LinkCategoryAsync(pleoCategoryId ?? "", categoryId, userId, c),
-            "Category linked.", ct);
+    public Task<IActionResult> Link(string? pleoCategoryId, Guid categoryId) =>
+        CategoryActionAsync(userId => pleo.LinkCategoryAsync(pleoCategoryId ?? "", categoryId, userId),
+            "Category linked.");
 
     [HttpPost("Categories/Unlink")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Unlink(Guid categoryId, CancellationToken ct) =>
-        CategoryActionAsync((userId, c) => pleo.UnlinkCategoryAsync(categoryId, userId, c), "Category unlinked.", ct);
+    public Task<IActionResult> Unlink(Guid categoryId) =>
+        CategoryActionAsync(userId => pleo.UnlinkCategoryAsync(categoryId, userId), "Category unlinked.");
 
     [HttpPost("Categories/Add")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Add(string name, string holdedCode, CancellationToken ct) =>
-        CategoryActionAsync((userId, c) => pleo.AddCategoryAsync(name ?? "", holdedCode ?? "", userId, c),
-            "Category added.", ct, onError: new { name, holdedCode });
+    public Task<IActionResult> Add(string name, string holdedCode) =>
+        CategoryActionAsync(userId => pleo.AddCategoryAsync(name ?? "", holdedCode ?? "", userId),
+            "Category added.", onError: new { name, holdedCode });
 
     /// <summary>A refused action redirects with <c>onError</c> as route values, which the Categories page refills its form from.</summary>
     private async Task<IActionResult> CategoryActionAsync(
-        Func<Guid, CancellationToken, Task<string?>> action, string success, CancellationToken ct,
-        object? onError = null)
+        Func<Guid, Task<string?>> action, string success,
+         object? onError = null)
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
-        if (await action(userId, ct) is { } error)
+        if (await action(userId) is { } error)
         {
             SetError(error);
             return RedirectToAction(nameof(Categories), onError);

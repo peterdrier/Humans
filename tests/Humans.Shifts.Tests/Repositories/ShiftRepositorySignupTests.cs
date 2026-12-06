@@ -39,10 +39,10 @@ public class ShiftRepositorySignupTests : IDisposable
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(userId, active, SignupStatus.Confirmed));
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(userId, bailed, SignupStatus.Bailed));
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(Guid.NewGuid(), otherUserShift, SignupStatus.Confirmed));
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
         var result = await _repo.GetActiveShiftIdsForUserAsync(
-            userId, [active, bailed, otherUserShift], Xunit.TestContext.Current.CancellationToken);
+            userId, [active, bailed, otherUserShift]);
 
         result.Should().BeEquivalentTo([active]);
     }
@@ -57,9 +57,9 @@ public class ShiftRepositorySignupTests : IDisposable
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(Guid.NewGuid(), shiftA, SignupStatus.Confirmed));
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(Guid.NewGuid(), shiftA, SignupStatus.Pending));
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(Guid.NewGuid(), shiftB, SignupStatus.Cancelled));
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
-        var counts = await _repo.GetConfirmedSignupCountsByShiftAsync([shiftA, shiftB], Xunit.TestContext.Current.CancellationToken);
+        var counts = await _repo.GetConfirmedSignupCountsByShiftAsync([shiftA, shiftB]);
 
         counts[shiftA].Should().Be(2);
         counts.ContainsKey(shiftB).Should().BeFalse();
@@ -68,7 +68,7 @@ public class ShiftRepositorySignupTests : IDisposable
     [HumansFact]
     public async Task GetConfirmedSignupCountsByShiftAsync_EmptyInputReturnsEmpty()
     {
-        var counts = await _repo.GetConfirmedSignupCountsByShiftAsync([], Xunit.TestContext.Current.CancellationToken);
+        var counts = await _repo.GetConfirmedSignupCountsByShiftAsync([]);
         counts.Should().BeEmpty();
     }
 
@@ -79,9 +79,9 @@ public class ShiftRepositorySignupTests : IDisposable
         var shiftId = Guid.NewGuid();
 
         _repo.AddRange([MakeSignup(userId, shiftId, SignupStatus.Pending)]);
-        await _repo.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _repo.SaveChangesAsync();
 
-        (await _shiftsDbContext.ShiftSignups.AsNoTracking().CountAsync(s => s.UserId == userId, Xunit.TestContext.Current.CancellationToken))
+        (await _shiftsDbContext.ShiftSignups.AsNoTracking().CountAsync(s => s.UserId == userId))
             .Should().Be(1);
     }
 
@@ -110,14 +110,14 @@ public class ShiftRepositorySignupTests : IDisposable
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(user2, shiftOtherEs, SignupStatus.Confirmed));
         // Non-confirmed → excluded.
         _shiftsDbContext.ShiftSignups.Add(MakeSignup(pendingUser, shiftDayMinus3A, SignupStatus.Pending));
-        await _shiftsDbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDbContext.SaveChangesAsync();
 
         var confirmed = await _repo.GetUserIdsForDayAsync(
-            esId, -3, ShiftDayUserStatusScope.ConfirmedOnly, Xunit.TestContext.Current.CancellationToken);
+            esId, -3, ShiftDayUserStatusScope.ConfirmedOnly);
         confirmed.Should().BeEquivalentTo([user1, user2]);
 
         var pendingOrConfirmed = await _repo.GetUserIdsForDayAsync(
-            esId, -3, ShiftDayUserStatusScope.PendingOrConfirmed, Xunit.TestContext.Current.CancellationToken);
+            esId, -3, ShiftDayUserStatusScope.PendingOrConfirmed);
         pendingOrConfirmed.Should().BeEquivalentTo([user1, user2, pendingUser]);
     }
 

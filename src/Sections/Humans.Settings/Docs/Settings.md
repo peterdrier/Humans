@@ -14,6 +14,13 @@ App-wide settings: the `settings_system_values` key/value store every section ma
 and write through `ISettingsService`, and `settings_events`, the register of event
 cycles and of which one is active.
 
+## Purpose
+
+- **Purpose.** Settings keeps the values that belong to the whole app rather than to any one section: the register of event cycles (which one is current, its calendar, its early-entry window, the one timezone every event is read in), and a small named-value store other sections use for flags that have no better home yet. It also owns the `/Settings` page, where every section that has something to configure puts a tab.
+- **What good looks like.** One current event at most, cycles that never overlap, every admin change named and audited, and every section that derived a date from an event told at once when it moves. The page knows nothing about any tab's contents.
+- **Deliberate choices.** Everything is held in memory and reloaded on every write, before the change listeners are told. No generic browser over the named-value store. Rows are never deleted in production; a cycle ends by going inactive. The admin list and form are not localized.
+- **Out of scope.** Section-specific knobs (Shifts' browsing switch, Workgroups' Drive root): those live in their own sections and contribute a tab here.
+
 ## Concepts
 
 The event form renders its nullable early-entry close with `ToIso8601` and parses it
@@ -33,7 +40,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   Never hardcode a zone id.
 - **The retention period is global.** One `settings_system_values` key, `Retention:Days`
   (absent means 365, one event cycle), is how long temporary data is kept. The daily
-  `RetentionPeriodJob` (03:40) asks every Base `IRetentionPeriodContributor` to delete
+  `RetentionPeriodJob` (03:45) asks every Base `IRetentionPeriodContributor` to delete
   what is older and audits each deletion with its count (`RetentionPeriodDeleted`); one
   contributor failing does not stop the others, and the run then reports as failed.
   Contributors never read the period. An admin sets it on `/Settings#retention`

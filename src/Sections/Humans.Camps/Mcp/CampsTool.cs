@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using Humans.Camps.Contracts;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Server;

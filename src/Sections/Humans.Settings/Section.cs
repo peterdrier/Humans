@@ -42,7 +42,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        yield return new RecurringJobDescriptor("settings-retention-period", typeof(RetentionPeriodJob), "40 3 * * *",
+        yield return new RecurringJobDescriptor("settings-retention-period", typeof(RetentionPeriodJob), "45 3 * * *",
             "Deletes rows older than the retention period on `/Settings` (365 days by default) from five logs: temporary audit entries, camp map history, gate scans, the Google sync log and the Holded call log. Audits each count.");
     }
 

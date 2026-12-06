@@ -26,7 +26,7 @@ internal sealed class VolunteerTrackingExportService(
     private readonly IUserService _userService = userService;
     private readonly IAuditLogService _audit = audit;
 
-    public async Task<VolunteerExportModel> BuildAsync(VolunteerExportRequest request, CancellationToken ct)
+    public async Task<VolunteerExportModel> BuildAsync(VolunteerExportRequest request, CancellationToken ct = default)
     {
         var eventSettings = await _burnSettingsService.GetByIdAsync(request.EventSettingsId, ct)
             ?? throw new InvalidOperationException($"EventSettings {request.EventSettingsId} not found.");
@@ -73,7 +73,7 @@ internal sealed class VolunteerTrackingExportService(
                         .OrderByDescending(t => t.hours)
                         .ThenBy(t => t.teamName, StringComparer.OrdinalIgnoreCase)
                         .First();
-                    cells[i] = CellState.Worked(winner.teamId, TeamPalette.ColorFor(winner.teamId));
+                    cells[i] = CellState.Worked(TeamPalette.ColorFor(winner.teamId));
                 }
                 else if (d == arrivalDay)
                 {
@@ -84,7 +84,7 @@ internal sealed class VolunteerTrackingExportService(
                     cells[i] = CellState.Empty;
                 }
             }
-            rows[userId] = new HumanRow(userId, playaNames[userId], cells) { FirstShiftDay = firstShiftDay[userId] };
+            rows[userId] = new HumanRow(playaNames[userId], cells) { FirstShiftDay = firstShiftDay[userId] };
         }
 
         var totalTeamHours = perUserPerDay
@@ -98,7 +98,7 @@ internal sealed class VolunteerTrackingExportService(
             {
                 var (teamId, teamName) = g.Key;
                 var humans = g.Select(r => r.Value).ToList();
-                return new DepartmentGroup(teamId, teamName, TeamPalette.ColorFor(teamId), humans)
+                return new DepartmentGroup(teamName, TeamPalette.ColorFor(teamId), humans)
                 {
                     TotalHours = totalTeamHours[teamId]
                 };

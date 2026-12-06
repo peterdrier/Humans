@@ -57,7 +57,7 @@ public class CampAdminViewTests
         };
 
         var html = await RenderAsync("Index", model);
-        var document = await new HtmlParser().ParseDocumentAsync(html, Xunit.TestContext.Current.CancellationToken);
+        var document = await new HtmlParser().ParseDocumentAsync(html);
         var footer = document.QuerySelectorAll("tfoot td").Select(cell => cell.TextContent.Trim()).ToList();
 
         footer.Should().Equal("Totals", "", "8", "6", "", "", "", "11 / 10", "");
@@ -81,7 +81,7 @@ public class CampAdminViewTests
             ]
         };
         var html = await RenderAsync("Members", model, "Camp");
-        var document = await new HtmlParser().ParseDocumentAsync(html, Xunit.TestContext.Current.CancellationToken);
+        var document = await new HtmlParser().ParseDocumentAsync(html);
         var grant = document.QuerySelector("input[name=granted][value=true]")!.ParentElement!.QuerySelector("button")!;
         var revoke = document.QuerySelector("input[name=granted][value=false]")!.ParentElement!.QuerySelector("button")!;
 

@@ -18,15 +18,15 @@ internal sealed class ICalFeedApiController(
     [HttpGet("{userId:guid}/{token:guid}.ics")]
     [AllowAnonymous]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> GetFeed(Guid userId, Guid token, CancellationToken ct)
+    public async Task<IActionResult> GetFeed(Guid userId, Guid token)
     {
         try
         {
-            var ics = await feed.GetFeedIcsAsync(userId, token, ct);
+            var ics = await feed.GetFeedIcsAsync(userId, token);
             if (ics is null) return NotFound();
             return File(System.Text.Encoding.UTF8.GetBytes(ics), "text/calendar");
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to build iCal feed for user {UserId}", userId);
             return StatusCode(StatusCodes.Status500InternalServerError);

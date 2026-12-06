@@ -26,17 +26,15 @@ public sealed class StripeAccountReadTests
         store.Name = "Store";
         var service = Service(account, store);
         account.IsConfigured.Should().BeFalse();
-        (await service.GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now, Ct)).Should().BeNull();
-        (await service.GetAccountPaymentFeeAsync("HiEvents", "pi_1", Ct)).Should().BeNull();
-        (await service.FindAccountPaymentFeeAsync("HiEvents", Order42, Now, Ct)).Should().BeNull();
-        (await service.ListStoreRefundsAsync("pi_1", Ct)).Should().BeNull();
-        (await service.GetStoreChargeAsync("pi_1", Ct)).Should().BeNull();
-        var findings = await service.CheckAccountAsync("HiEvents", Ct);
+        (await service.GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now)).Should().BeNull();
+        (await service.GetAccountPaymentFeeAsync("HiEvents", "pi_1")).Should().BeNull();
+        (await service.FindAccountPaymentFeeAsync("HiEvents", Order42, Now)).Should().BeNull();
+        (await service.ListStoreRefundsAsync("pi_1")).Should().BeNull();
+        (await service.GetStoreChargeAsync("pi_1")).Should().BeNull();
+        var findings = await service.CheckAccountAsync("HiEvents");
         findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
         _requests.Should().BeEmpty();
     }
-
-    private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
     private static readonly Instant Now = Instant.FromUtc(2027, 1, 2, 10, 0);
 
     private readonly IHttpClient _http = Substitute.For<IHttpClient>();
@@ -72,7 +70,7 @@ public sealed class StripeAccountReadTests
         new() { Name = "HiEvents", Id = "acct_hi", KeyVariable = "STRIPE_HIEVENTS_KEY", ApiKey = key };
 
     private static string List(string url, params string[] items) =>
-        $$"""{"object":"list","url":"{{url}}","has_more":false,"data":[{{string.Join(",", items)}}]}""";
+        $$"""{"object":"list","url":"{{url}}","has_more":false,"data":[{{string.Join(',', items)}}]}""";
 
     private static string Intent(string id, string orderId, long? fee = null, string status = "succeeded")
     {
@@ -113,7 +111,7 @@ public sealed class StripeAccountReadTests
             """{"id":"txn_r","object":"balance_transaction","type":"refund","net":-5000}""",
             """{"id":"txn_p","object":"balance_transaction","type":"payout","net":-17160}"""));
 
-        var ledger = await Service(OwnKey()).GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now, Ct);
+        var ledger = await Service(OwnKey()).GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now);
 
         ledger!.Lines.Select(l => (l.Id, l.ReportingCategory, l.AmountMinor, l.FeeMinor, l.Payment?.PaymentIntentId, l.Payment?.Metadata.GetValueOrDefault("order_id")))
             .Should().Equal(
@@ -134,7 +132,7 @@ public sealed class StripeAccountReadTests
         Answer("/v1/payment_intents", List("/v1/payment_intents", Intent("pi_1", "42")));
         Answer("/v1/payouts", List("/v1/payouts"));
 
-        var ledger = await Service(OwnKey()).GetAccountLedgerAsync("HiEvents", Now, Now, Ct);
+        var ledger = await Service(OwnKey()).GetAccountLedgerAsync("HiEvents", Now, Now);
 
         ledger!.Lines.Single().Payment!.Metadata.Should().Contain("order_id", "older-order").And.Contain("event_id", "7");
     }
@@ -153,7 +151,7 @@ public sealed class StripeAccountReadTests
             new CapturingLogger<StripeService>(), _http,
             Options.Create(new StripeMirrorOptions { Accounts = [OwnKey()] }));
 
-        var findings = await service.CheckAccountAsync("HiEvents", Ct, includeCheckout: true);
+        var findings = await service.CheckAccountAsync("HiEvents", includeCheckout: true);
 
         findings.Should().HaveCount(7).And.OnlyContain(f => f.Ok);
         _requests[0].AuthorizationHeader.Parameter.Should().Be("rk_test_tickets");
@@ -167,7 +165,7 @@ public sealed class StripeAccountReadTests
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
             .Returns<StripeResponse>(_ => throw new TaskCanceledException("probe timed out"));
 
-        var findings = await Service(OwnKey()).CheckAccountAsync("HiEvents", Ct);
+        var findings = await Service(OwnKey()).CheckAccountAsync("HiEvents");
 
         findings.Should().OnlyContain(f => !f.Ok && f.Text.Contains("could not be reached"));
     }
@@ -185,7 +183,7 @@ public sealed class StripeAccountReadTests
             new CapturingLogger<StripeService>(), _http,
             Options.Create(new StripeMirrorOptions { Accounts = [OwnKey()] }));
 
-        var findings = await service.CheckAccountAsync("HiEvents", Ct, includeCheckout: true);
+        var findings = await service.CheckAccountAsync("HiEvents", includeCheckout: true);
 
         findings.Should().ContainSingle(f => !f.Ok).Which.Text.Should().Contain("STRIPE_TICKETS_KEY");
         findings.Count(f => f.Ok).Should().Be(6);
@@ -197,13 +195,13 @@ public sealed class StripeAccountReadTests
     {
         var unset = Service(OwnKey(key: ""));
 
-        (await Service().GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now, Ct)).Should().BeNull();
-        (await unset.GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now, Ct)).Should().BeNull();
-        (await unset.GetAccountPaymentFeeAsync("HiEvents", "pi_1", Ct)).Should().BeNull();
-        (await unset.FindAccountPaymentFeeAsync("HiEvents", Order42, Now, Ct)).Should().BeNull();
-        (await Service().CheckAccountAsync("HiEvents", Ct)).Should().ContainSingle()
+        (await Service().GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now)).Should().BeNull();
+        (await unset.GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now)).Should().BeNull();
+        (await unset.GetAccountPaymentFeeAsync("HiEvents", "pi_1")).Should().BeNull();
+        (await unset.FindAccountPaymentFeeAsync("HiEvents", Order42, Now)).Should().BeNull();
+        (await Service().CheckAccountAsync("HiEvents")).Should().ContainSingle()
             .Which.Should().Match<StripeAccountCheck>(c => !c.Ok && c.Text.Contains("no HiEvents entry"));
-        (await unset.CheckAccountAsync("HiEvents", Ct)).Should().ContainSingle()
+        (await unset.CheckAccountAsync("HiEvents")).Should().ContainSingle()
             .Which.Should().Match<StripeAccountCheck>(c => !c.Ok && c.Text.Contains("STRIPE_HIEVENTS_KEY is unset"));
         _requests.Should().BeEmpty();
     }
@@ -215,7 +213,7 @@ public sealed class StripeAccountReadTests
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(new StripeResponse(
             HttpStatusCode.Forbidden, headers.Headers, """{"error":{"type":"invalid_request_error","message":"no scope"}}"""));
 
-        var read = () => Service(OwnKey()).GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now, Ct);
+        var read = () => Service(OwnKey()).GetAccountLedgerAsync("HiEvents", Now - Duration.FromDays(1), Now);
 
         await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*HiEvents*");
     }
@@ -226,7 +224,7 @@ public sealed class StripeAccountReadTests
         Answer("/v1/payment_intents/pi_1", Intent("pi_1", "42", fee: 1440));
         var org = new StripeMirrorAccount { Name = "Pretix", Id = "acct_pretix", ApiKey = "rk_org" };
 
-        (await Service(org).GetAccountPaymentFeeAsync("Pretix", "pi_1", Ct)).Should().Be(1440);
+        (await Service(org).GetAccountPaymentFeeAsync("Pretix", "pi_1")).Should().Be(1440);
 
         var request = _requests.Single();
         Uri.UnescapeDataString(request.Uri.Query).Should().Contain("latest_charge.balance_transaction");
@@ -238,7 +236,7 @@ public sealed class StripeAccountReadTests
     {
         Answer("/v1/payment_intents/search", List("/v1/payment_intents/search", Intent("pi_1", "42", fee: 340)));
 
-        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now - Duration.FromMinutes(2), Ct)).Should().Be(340);
+        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now - Duration.FromMinutes(2))).Should().Be(340);
 
         Uri.UnescapeDataString(_requests.Single().Uri.Query).Replace('+', ' ')
             .Should().Contain("metadata['event_id']:'7' AND metadata['order_id']:'42' AND status:'succeeded'");
@@ -251,7 +249,7 @@ public sealed class StripeAccountReadTests
         Answer("/v1/payment_intents", List("/v1/payment_intents",
             Intent("pi_9", "43", fee: 99), Intent("pi_8", "42", fee: 0, status: "canceled"), Intent("pi_1", "42", fee: 340)));
 
-        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now - Duration.FromMinutes(2), Ct)).Should().Be(340);
+        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now - Duration.FromMinutes(2))).Should().Be(340);
     }
 
     [HumansFact]
@@ -259,7 +257,7 @@ public sealed class StripeAccountReadTests
     {
         Answer("/v1/payment_intents/search", List("/v1/payment_intents/search"));
 
-        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now - Duration.FromDays(30), Ct)).Should().BeNull();
+        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now - Duration.FromDays(30))).Should().BeNull();
         _requests.Should().ContainSingle();
     }
 
@@ -269,8 +267,8 @@ public sealed class StripeAccountReadTests
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
             .Returns<StripeResponse>(_ => throw new HttpRequestException("no route"));
 
-        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now, Ct)).Should().BeNull();
-        (await Service(OwnKey()).GetAccountPaymentFeeAsync("HiEvents", "pi_1", Ct)).Should().BeNull();
+        (await Service(OwnKey()).FindAccountPaymentFeeAsync("HiEvents", Order42, Now)).Should().BeNull();
+        (await Service(OwnKey()).GetAccountPaymentFeeAsync("HiEvents", "pi_1")).Should().BeNull();
     }
 
     [HumansFact]
@@ -286,7 +284,7 @@ public sealed class StripeAccountReadTests
             new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/refunds")),
             new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/disputes")));
 
-        var findings = await Service(OwnKey()).CheckAccountAsync("HiEvents", Ct);
+        var findings = await Service(OwnKey()).CheckAccountAsync("HiEvents");
 
         findings.Should().SatisfyRespectively(
             balance => balance.Should().Match<StripeAccountCheck>(c => c.Ok && c.Text.Contains("STRIPE_HIEVENTS_KEY reads Balance transactions (test mode)")),
@@ -304,7 +302,7 @@ public sealed class StripeAccountReadTests
         _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
             .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, List("/v1/any")));
 
-        var findings = await Service(OwnKey("sk_live_full")).CheckAccountAsync("HiEvents", Ct);
+        var findings = await Service(OwnKey("sk_live_full")).CheckAccountAsync("HiEvents");
 
         findings[0].Should().Match<StripeAccountCheck>(c => !c.Ok && c.Text.Contains("rk_live_"));
         findings.Skip(1).Should().OnlyContain(c => c.Ok);

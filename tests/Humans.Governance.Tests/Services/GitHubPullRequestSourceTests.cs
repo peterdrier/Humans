@@ -14,8 +14,6 @@ public sealed class GitHubPullRequestSourceTests
 {
     private const string PullRequestUrl = "https://github.com/nobodies-collective/legal/pull/42";
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     [HumansTheory]
     [InlineData(PullRequestUrl)]
     [InlineData("https://github.com/nobodies-collective/legal/pull/42/")]
@@ -38,7 +36,7 @@ public sealed class GitHubPullRequestSourceTests
     {
         var source = new StubSource(_ => throw new HttpRequestException("down"));
 
-        (await source.FindAsync(PullRequestUrl, Ct)).Should().BeNull();
+        (await source.FindAsync(PullRequestUrl)).Should().BeNull();
     }
 
     [HumansFact]
@@ -46,8 +44,8 @@ public sealed class GitHubPullRequestSourceTests
     {
         var source = new StubSource(_ => new GitHubPullRequestPreview("Title", "Body", []));
 
-        await source.FindAsync(PullRequestUrl, Ct);
-        var second = await source.FindAsync(PullRequestUrl, Ct);
+        await source.FindAsync(PullRequestUrl);
+        var second = await source.FindAsync(PullRequestUrl);
 
         second!.Title.Should().Be("Title");
         source.Loads.Should().Be(1);
@@ -58,7 +56,7 @@ public sealed class GitHubPullRequestSourceTests
     {
         var source = new StubSource(_ => new GitHubPullRequestPreview("Title", "Body", []));
 
-        (await source.FindAsync("https://example.org/budget.pdf", Ct)).Should().BeNull();
+        (await source.FindAsync("https://example.org/budget.pdf")).Should().BeNull();
         source.Loads.Should().Be(0);
     }
 

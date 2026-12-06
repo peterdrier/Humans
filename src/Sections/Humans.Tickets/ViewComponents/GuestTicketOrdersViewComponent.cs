@@ -15,14 +15,12 @@ public sealed class GuestTicketOrdersViewComponent(
             return Content(string.Empty);
         }
 
-        var ct = HttpContext.RequestAborted;
-
         UserTicketHoldings holdings;
         try
         {
-            holdings = await ticketService.GetUserTicketHoldingsAsync(userId, ct);
+            holdings = await ticketService.GetUserTicketHoldingsAsync(userId);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load ticket orders for guest dashboard, user {UserId}", userId);
             return Content(string.Empty);

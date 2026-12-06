@@ -144,7 +144,7 @@ internal sealed class ContactFieldService(
     }
 
     internal static bool IsValidPhone(string? phone) =>
-        string.IsNullOrWhiteSpace(phone) || phone.TrimStart().StartsWith("+", StringComparison.Ordinal);
+        string.IsNullOrWhiteSpace(phone) || phone.TrimStart().StartsWith('+');
 
     internal static ProfileEditResult? ValidateContactFields(IReadOnlyList<ContactFieldEditDto>? fields)
     {

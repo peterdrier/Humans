@@ -1,3 +1,4 @@
+@using Humans.Settings.Contracts
 @model ProductInputModel
 @{
     var isCreate = Model.Id is null;
@@ -20,12 +21,14 @@
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="row g-3">
-                <div class="col-md-2">
-                    <label asp-for="Year" class="form-label">Year</label>
-                    <input asp-for="Year" class="form-control" />
-                    <span asp-validation-for="Year" class="text-danger small"></span>
+                <div class="col-md-4">
+                    <label asp-for="EventSettingsId" class="form-label">Event</label>
+                    <select asp-for="EventSettingsId" class="form-select"
+                            asp-items="@(new SelectList(Model.Events, nameof(EventSettingsInfo.Id), nameof(EventSettingsInfo.EventName)))">
+                    </select>
+                    <span asp-validation-for="EventSettingsId" class="text-danger small"></span>
                 </div>
-                <div class="col-md-10">
+                <div class="col-md-8">
                     <label asp-for="Name" class="form-label">Name</label>
                     <input asp-for="Name" class="form-control" autofocus />
                     <span asp-validation-for="Name" class="text-danger small"></span>

@@ -2493,7 +2493,7 @@ internal sealed class Service(
                 {
                     entryAmount = 0m;
                     return await RefusedMidBookingAsync(
-                        ex, "journal entry", "creditor account " + transfer.SupplierAccountNum);
+                        ex, "journal entry", "creditor account " + transfer.SupplierAccountNum.ToString(CultureInfo.InvariantCulture));
                 }
             }
         }
@@ -2507,7 +2507,7 @@ internal sealed class Service(
         if (entry is not null)
             refTokens.Add(SepaPayoutTransferRow.JournalEntryRefPrefix
                           + entryAmount.ToString("F2", CultureInfo.InvariantCulture));
-        var refs = refTokens.Count == 0 ? null : string.Join(",", refTokens);
+        var refs = refTokens.Count == 0 ? null : string.Join(',', refTokens);
         try
         {
             await repo.SaveSepaTransferBookingAsync(transfer.Id, now, actorUserId, movement.Id, null, refs, ct);
@@ -2664,7 +2664,7 @@ internal sealed class Service(
             try
             {
                 await repo.SaveSepaTransferPaymentRefsAsync(
-                    transfer.Id, string.Join(",", priorRefs.Concat(paidDocs.Select(p => p.Ref))), ct);
+                    transfer.Id, string.Join(',', priorRefs.Concat(paidDocs.Select(p => p.Ref))), ct);
             }
             catch (Exception ex)
             {
@@ -2814,7 +2814,7 @@ internal sealed class Service(
                     + "{Refused}: {Ids}. The line reads partial, which the sweep does not re-issue — finish "
                     + "it in Holded by hand.",
                     docs.Count - refused.Count, docs.Count, movementId, refused.Count,
-                    string.Join(",", refused.Select(d => d.DocumentId)));
+                    string.Join(',', refused.Select(d => d.DocumentId)));
         }
 
         return incomplete || chunked
@@ -2867,7 +2867,7 @@ internal sealed class Service(
                 + "{Status}; the {Count} id(s) sent: {Ids}. The transfer stays reconcile pending — "
                 + "settle the line in Holded by hand.",
                 movementId, Euros(line.Amount), line.Status, docs.Count,
-                string.Join(",", docs.Select(d => d.DocumentId)));
+                string.Join(',', docs.Select(d => d.DocumentId)));
         else
             logger.LogInformation(
                 "Holded took the reconcile for bank movement {MovementId} but the line reads {Status}; the "

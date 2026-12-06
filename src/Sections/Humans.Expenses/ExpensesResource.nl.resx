@@ -266,6 +266,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Ingediend en goedgekeurd</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Geregistreerd in Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Je hebt nog {0} tegoed</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Het lid heeft nog {0} tegoed</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Inclusief {0} overig (voorgeschoten / correcties in Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} betaald — saldo €0</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} betaald op {1} — saldo €0</value></data>

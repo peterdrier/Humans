@@ -176,6 +176,22 @@ internal static class SurveyDefinitionValidation
                 $"A branching Is/IsNot clause has no option values (the condition would be vacuous). Offending question ids: {string.Join(", ", emptyClauses)}.", string.Join(", ", emptyClauses));
         }
 
+        // An option a later "show if" names must still exist, or that question silently never (or always) shows.
+        var optionValues = questions.ToDictionary(
+            question => question.Id,
+            question => question.Options.Select(option => option.Value).ToHashSet(StringComparer.Ordinal));
+        var missingOptions = questions
+            .Where(question => question.ShowIf?.Clauses.Any(clause =>
+                optionValues.TryGetValue(clause.QuestionId, out var values)
+                && clause.OptionValues.Any(value => !values.Contains(value))) == true)
+            .Select(question => question.Id)
+            .ToList();
+        if (missingOptions.Count > 0)
+        {
+            return new("Surveys_Validation_BranchOptionMissing",
+                $"A branching condition names an option its source question no longer has. Offending question ids: {string.Join(", ", missingOptions)}.", string.Join(", ", missingOptions));
+        }
+
         var types = questions.ToDictionary(question => question.Id, question => question.Type);
         var nonAnswerSources = questions
             .Where(question => question.ShowIf?.Clauses.Any(clause =>

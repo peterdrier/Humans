@@ -23,7 +23,7 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// Written straight to the context: no caching decorator fronts <c>IssuesService</c>. Without a row the list renders
     /// empty and most keys never show.
     /// </summary>
-    private async Task<Guid> SeedIssueAsync(CancellationToken ct)
+    private async Task<Guid> SeedIssueAsync()
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         using var scope = Factory.Services.CreateScope();
@@ -52,21 +52,20 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
             CreatedAt = now,
         });
 
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(CancellationToken.None);
         return issueId;
     }
 
     [HumansFact(Timeout = 120000)]
     public async Task IssuesIndex_Renders_NoRawKeys()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedIssueAsync(ct);
+        await SeedIssueAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Issues", ct);
+        var response = await Client.GetAsync("/Issues");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Issue_", "GET /Issues rendered a raw resource key");
         html.Should().NotContain("Enum_Issue", "GET /Issues rendered a raw enum resource key");
@@ -83,13 +82,12 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     {
         // Category keys render through EnumLocalizationExtensions, not a Localizer[…] call, so a Localizer grep misses
         // them.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Issues/New", ct);
+        var response = await Client.GetAsync("/Issues/New");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Issue_", "GET /Issues/New rendered a raw resource key");
         html.Should().NotContain("Enum_Issue", "GET /Issues/New rendered a raw enum resource key");
@@ -102,16 +100,15 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     public async Task IssueDetail_Renders_ThreadWithHumanComponent()
     {
         // A plain GET redirects to the list; only the page's XHR gets the partial that holds <vc:human>.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var issueId = await SeedIssueAsync(ct);
+        var issueId = await SeedIssueAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/Issues/{issueId}");
         request.Headers.Add("X-Requested-With", "XMLHttpRequest");
-        var response = await Client.SendAsync(request, ct);
+        var response = await Client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Issue_", "the detail partial rendered a raw resource key");
         html.Should().Contain("Conversation");
@@ -123,25 +120,24 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedIssueAsync(ct);
+        await SeedIssueAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Issues", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Issues")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/Issues", ct);
+        var response = await Client.GetAsync("/Issues");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Incidencias");                                   // Issue_PageTitle
         html.Should().Contain("Selecciona una incidencia de la lista");         // Issue_SelectOne

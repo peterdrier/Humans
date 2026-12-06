@@ -3,8 +3,6 @@ using Humans.Agent.Data;
 using Humans.Agent.Services.Stores;
 using NodaTime;
 using Humans.Agent.Models;
-using Humans.Agent.Services.Anthropic;
-using Microsoft.Extensions.Options;
 
 namespace Humans.Agent.Services;
 
@@ -12,10 +10,9 @@ internal sealed class AgentAdminStatusService(
     IAgentRepository repo,
     IAgentSettingsService settings,
     IAgentRateLimitStore rateLimit,
-    IOptions<AnthropicOptions> anthropicOptions,
     IClock clock) : IAgentAdminStatusService
 {
-    public async Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken)
+    public async Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var now = clock.GetCurrentInstant();
         var window24Hours = now - Duration.FromDays(1);
@@ -67,10 +64,6 @@ internal sealed class AgentAdminStatusService(
 
         var topUsers7Days = BuildTopUsers(rows, window7Days, settings1, now);
 
-        var balanceUnavailableReason = string.IsNullOrWhiteSpace(anthropicOptions.Value.AdminApiKey)
-            ? "Admin API key not configured"
-            : "Anthropic does not expose a balance endpoint";
-
         return new AgentAdminStatusReport(
             Usage24Hours: usage24Hours,
             Usage7Days: usage7Days,
@@ -83,7 +76,6 @@ internal sealed class AgentAdminStatusService(
             Outcomes7Days: outcomes7Days,
             TopDocs7Days: topDocs7Days,
             TopUsers7Days: topUsers7Days,
-            BalanceUnavailableReason: balanceUnavailableReason,
             SettingsStoreWarm: settings1.UpdatedAt != Instant.MinValue);
     }
 

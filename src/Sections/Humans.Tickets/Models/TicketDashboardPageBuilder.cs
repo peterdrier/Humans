@@ -12,7 +12,7 @@ internal sealed class TicketDashboardPageBuilder(
 {
     private readonly TicketVendorSettings _settings = settings.Value;
 
-    public async Task<TicketDashboardViewModel> BuildAsync(bool canAccessFinance, CancellationToken ct)
+    public async Task<TicketDashboardViewModel> BuildAsync(bool canAccessFinance, CancellationToken ct = default)
     {
         if (!_settings.IsConfigured)
             return new TicketDashboardViewModel { IsConfigured = false };

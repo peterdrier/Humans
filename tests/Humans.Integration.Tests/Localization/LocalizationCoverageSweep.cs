@@ -37,7 +37,7 @@ public sealed class LocalizationCoverageSweep(
     {
         // Built here, not injected as a fixture, which would pay for the second boot on runs that skip the sweep.
         var connectionString = await database.CloneTemplateAsync(
-            "pseudo_localization", TestContext.Current.CancellationToken);
+            "pseudo_localization", CancellationToken.None);
         await using var factory = new PseudoLocalizationWebApplicationFactory(connectionString);
         await factory.InitializeAsync();
 
@@ -80,7 +80,7 @@ public sealed class LocalizationCoverageSweep(
         HttpResponseMessage response;
         try
         {
-            response = await client.GetAsync(route.Url, TestContext.Current.CancellationToken);
+            response = await client.GetAsync(route.Url);
         }
         catch (Exception ex)
         {
@@ -95,7 +95,7 @@ public sealed class LocalizationCoverageSweep(
         if (!string.Equals(contentType, "text/html", StringComparison.OrdinalIgnoreCase))
             return RouteScanResult.NonHtml(route, status, contentType);
 
-        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync();
         var runs = RenderedTextScanner.ExtractTextRuns(html);
 
         var findings = route.Audience == Audience.Public
@@ -243,7 +243,7 @@ internal static class SweepReport
         var trimmed = run.Trim();
         if (trimmed.Length > MaxRunLength)
             trimmed = trimmed[..MaxRunLength] + "…";
-        return "`" + trimmed.Replace("`", "'", StringComparison.Ordinal) + "`";
+        return "`" + trimmed.Replace('`', '\'') + "`";
     }
 
     private static void AppendList(StringBuilder sb, string heading, IEnumerable<string> items)

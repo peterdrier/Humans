@@ -15,7 +15,6 @@ internal sealed class PreapprovalsEmailPreviews(PreapprovalsEmails emails) : IEm
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
 
         return
         [

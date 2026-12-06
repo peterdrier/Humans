@@ -127,7 +127,7 @@ internal static class PersonSearchMatcher
 
     private static string DisplayLabel(ContactFieldInfo cf) =>
         !string.IsNullOrWhiteSpace(cf.CustomLabel)
-            ? cf.CustomLabel!
+            ? cf.CustomLabel
             : Resources.GetString($"Enum_ContactFieldType_{cf.FieldType}", CultureInfo.CurrentUICulture)
                 ?? cf.FieldType.ToString();
 

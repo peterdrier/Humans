@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;
@@ -28,15 +27,15 @@ public class ShiftDashboardControllerTests
     public async Task Index_Coverage_IsOrderedForDisplay()
     {
         var settings = Event;
-        var empty = new PeriodStaffing(0, 0, 0, 0, 0);
+        var empty = new PeriodStaffing(0, 0, 0);
         SubgroupStaffingRow Subgroup(string name, bool direct, int total, int filled) =>
-            new(name, null, direct, 0, 0, total, filled, total - filled,
+            new(name, null, direct, total, filled, total - filled,
                 empty, empty, empty);
         DepartmentStaffingRow Department(string name, int total, int filled,
             IReadOnlyList<SubgroupStaffingRow> subgroups) =>
-            new(Guid.NewGuid(), name, null, 0, 0, total, filled, total - filled,
+            new(Guid.NewGuid(), name, null, total, filled, total - filled,
                 empty, empty, empty, subgroups);
-        var original = new DashboardOverview(0, 0, 0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0,
+        var original = new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0,
         [
             Department("Filled", 3, 3, []),
             Department("Zero", 0, 0, []),
@@ -80,7 +79,7 @@ public class ShiftDashboardControllerTests
             });
 
         var result = Assert.IsType<ViewResult>(await Controller().Index(
-            null, null, null, null, null, null, null, TestContext.Current.CancellationToken));
+            null, null, null, null, null, null, null));
         var model = Assert.IsType<ShiftDashboardViewModel>(result.Model);
         Assert.Equal(new[] { "Empty", "Zero", "Filled" },
             model.Overview!.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);

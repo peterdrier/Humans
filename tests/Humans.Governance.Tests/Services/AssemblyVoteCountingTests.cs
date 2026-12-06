@@ -341,7 +341,7 @@ public sealed class AssemblyVoteCountingTests
 
         var outcome = AssemblyVoteCounting.ElectInChain([board], later);
 
-        outcome.Branches.Select(b => string.Join(",", b.Assumed.Single().Keys))
+        outcome.Branches.Select(b => string.Join(',', b.Assumed.Single().Keys))
             .Should().BeEquivalentTo("a,b", "a,c", "b,c", "c,d");
     }
 

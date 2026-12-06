@@ -107,11 +107,10 @@ internal sealed record TaskInput(
 /// </summary>
 internal sealed record TaskDateInput(bool IsRelative, LocalDate Date);
 
-/// <summary>A stored date: fixed, or days from the event's gate opening day.</summary>
-/// <param name="Fixed">Set for a fixed date.</param>
+/// <summary>The date shown, with an offset when it is relative to the event's gate opening day.</summary>
 /// <param name="DayOffset">Set for a relative one: day 0 is gate opening, before it is negative.</param>
 /// <param name="Resolved">The calendar date shown. Null for a relative date whose event is unknown.</param>
-internal sealed record TaskDateInfo(LocalDate? Fixed, int? DayOffset, LocalDate? Resolved)
+internal sealed record TaskDateInfo(int? DayOffset, LocalDate? Resolved)
 {
     public bool IsRelative => DayOffset is not null;
 }
@@ -174,8 +173,7 @@ internal sealed record TaskInfo(
 /// <summary>What a write answers.</summary>
 /// <param name="Task">The task after the write. Null after a delete and on a refusal.</param>
 /// <param name="Refusal">Why not, in the current UI culture. Null on success.</param>
-/// <param name="Removed">What a delete removed.</param>
-internal sealed record TaskResult(TaskInfo? Task = null, string? Refusal = null, TaskInfo? Removed = null)
+internal sealed record TaskResult(TaskInfo? Task = null, string? Refusal = null)
 {
     public bool Succeeded => Refusal is null;
 }

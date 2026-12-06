@@ -1,6 +1,6 @@
 ---
 name: Narrow admin/console roles must join the AnyAdminRole policy
-description: A new admin-shell role is declared in its section's `ISectionRoles`; `AnyAdminRole` derives from that, so set `OpensAdminShell: false` only when the role's page lives outside `/Admin`.
+description: "A new admin-shell role is declared in its section's `ISectionRoles`; `AnyAdminRole` derives from it. `OpensAdminShell: false` only when its page is outside `/Admin`."
 ---
 
 When you introduce a new grantable admin/console role (e.g. `CantinaAdmin`), declare it in the section's `Section.cs` through `ISectionRoles` with a `RoleDefinition`. `AnyAdminRole` is built from the catalog (every role with `OpensAdminShell`, the default), so the ADMIN link and the shell admit the holder without a Shell edit.

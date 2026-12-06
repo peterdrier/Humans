@@ -35,7 +35,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     private readonly IGoogleRemovalNotificationService _removalNotifications = Substitute.For<IGoogleRemovalNotificationService>();
     private readonly ITeamResourceGoogleClient _teamResourceClient = Substitute.For<ITeamResourceGoogleClient>();
     private readonly IGoogleSyncLogService _syncLog = Substitute.For<IGoogleSyncLogService>();
-    private readonly IGoogleGroupSync _googleGroupSync = Substitute.For<IGoogleGroupSync>();
+    private readonly IGoogleGroupSyncManagement _googleGroupSync = Substitute.For<IGoogleGroupSyncManagement>();
 
     private readonly GoogleWorkspaceSyncService _syncService;
     private readonly GoogleDriveAccessSyncService _driveSync;
@@ -115,7 +115,6 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
         string inactiveGoogleId,
         bool confirmReactivation)
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
         const string teamName = "Current team name";
         const string prefix = "target";
@@ -124,7 +123,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
         var selectedOldId = SeedGroupResource(teamId, "old-group-id", "Old group", "https://groups.google.com/a/nobodies.team/g/old", now - Duration.FromDays(2));
         var otherManualId = SeedGroupResource(teamId, "manual-group-id", "Manual group", "https://groups.google.com/a/nobodies.team/g/manual", now - Duration.FromDays(1));
         var inactiveId = SeedGroupResource(teamId, inactiveGoogleId, "Stale inactive name", expectedUrl, now - Duration.FromDays(3), isActive: false);
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
             teamId, teamName, null, "current-team", true, false, SystemTeamType.None, false,
@@ -133,9 +132,9 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
                 scheduleRetries: false, syncSource: GoogleSyncSource.ManualSync)
             .Returns(new ResourceSyncDiff { GoogleId = "12345" });
 
-        var result = await _syncService.EnsureTeamGroupAsync(teamId, confirmReactivation, ct);
+        var result = await _syncService.EnsureTeamGroupAsync(teamId, confirmReactivation);
 
-        var rows = await GoogleDb.GoogleResources.AsNoTracking().Where(r => r.TeamId == teamId).ToListAsync(ct);
+        var rows = await GoogleDb.GoogleResources.AsNoTracking().Where(r => r.TeamId == teamId).ToListAsync();
         rows.Should().HaveCount(3);
         rows.Single(r => r.Id == otherManualId).IsActive.Should().BeTrue("manually linked groups remain active");
 
@@ -169,28 +168,27 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansFact]
     public async Task DriveReconcileAllAsync_SoftDeletedTeamWithExtraPermission_RevokesAccessAndDeactivatesResource()
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
         var googleId = CreateGoogleFolder("Doomed Folder");
         const string extraEmail = "ex-member@nobodies.team";
 
         // Simulate a permission that survived from when the team had members.
-        await _drivePermissions.CreatePermissionAsync(googleId, extraEmail, "writer", ct);
+        await _drivePermissions.CreatePermissionAsync(googleId, extraEmail, "writer");
 
         var resourceId = SeedDriveResource(teamId, googleId, "Doomed Folder");
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
         // Team.IsActive = false + no active members (every TeamMember.LeftAt set).
         StubTeams((teamId, IsActive: false, Members: []));
 
-        var result = await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder, GoogleSyncSource.ScheduledSync);
+        var result = await _driveSync.ReconcileAllAsync(SyncAction.Execute, resourceType: GoogleResourceType.DriveFolder, syncSource: GoogleSyncSource.ScheduledSync);
 
         result.Diffs.Should().ContainSingle(d => d.ErrorMessage == null);
 
-        var permissions = await _drivePermissions.ListPermissionsAsync(googleId, ct);
+        var permissions = await _drivePermissions.ListPermissionsAsync(googleId);
         permissions.Permissions.Should().BeEmpty("the extra permission should have been revoked");
 
-        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId, ct);
+        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId);
         row.IsActive.Should().BeFalse("the soft-deleted team's Drive resource should be deactivated for this type");
 
         await _removalNotifications.Received(1).NotifyRemovalAsync(
@@ -227,7 +225,6 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansFact]
     public async Task DriveReconcileAllAsync_SharedGoogleIdGroupErrors_NoRowInGroupIsDeactivated()
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId1 = Guid.NewGuid();
         var teamId2 = Guid.NewGuid();
 
@@ -237,19 +234,19 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
         const string sharedGoogleId = "unregistered-shared-drive-id";
         var resourceId1 = SeedDriveResource(teamId1, sharedGoogleId, "Shared Folder (Team 1)");
         var resourceId2 = SeedDriveResource(teamId2, sharedGoogleId, "Shared Folder (Team 2)");
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
         StubTeams(
             (teamId1, IsActive: false, Members: []),
             (teamId2, IsActive: false, Members: []));
 
-        var result = await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync);
+        var result = await _driveSync.ReconcileAllAsync(SyncAction.Execute, resourceType: GoogleResourceType.DriveFolder, syncSource: GoogleSyncSource.ManualSync);
 
         result.Diffs.Should().ContainSingle(d => d.ErrorMessage != null);
 
         var rows = await GoogleDb.GoogleResources.AsNoTracking()
             .Where(r => r.Id == resourceId1 || r.Id == resourceId2)
-            .ToListAsync(ct);
+            .ToListAsync();
         rows.Should().OnlyContain(r => r.IsActive, "no row in an errored GoogleId group may be deactivated");
         rows.Should().OnlyContain(r => r.ErrorMessage != null);
     }
@@ -257,7 +254,6 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansFact]
     public async Task DriveReconcileAllAsync_PartialErrorWithinTeam_DefersDeactivationForBothRows()
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
 
         var cleanGoogleId = CreateGoogleFolder("Clean Folder");
@@ -265,15 +261,15 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
 
         var cleanResourceId = SeedDriveResource(teamId, cleanGoogleId, "Clean Folder");
         var erroredResourceId = SeedDriveResource(teamId, erroredGoogleId, "Errored Folder");
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
         StubTeams((teamId, IsActive: false, Members: []));
 
-        await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync);
+        await _driveSync.ReconcileAllAsync(SyncAction.Execute, resourceType: GoogleResourceType.DriveFolder, syncSource: GoogleSyncSource.ManualSync);
 
         var rows = await GoogleDb.GoogleResources.AsNoTracking()
             .Where(r => r.Id == cleanResourceId || r.Id == erroredResourceId)
-            .ToListAsync(ct);
+            .ToListAsync();
         rows.Should().OnlyContain(r => r.IsActive,
             "DeactivateResourcesForTeamAsync(team, type) is all-or-nothing; one errored resource must block the clean one too");
     }
@@ -281,26 +277,25 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansFact]
     public async Task DriveReconcileAllAsync_DriveFolderPass_DoesNotDeactivateGroupOrDriveFileRowsForSameTeam()
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
 
         var googleId = CreateGoogleFolder("Folder");
         var folderResourceId = SeedDriveResource(teamId, googleId, "Folder");
         var groupResourceId = SeedDriveResource(teamId, "group-id", "Group", GoogleResourceType.Group);
         var driveFileResourceId = SeedDriveResource(teamId, "file-id", "File", GoogleResourceType.DriveFile);
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
         StubTeams((teamId, IsActive: false, Members: []));
 
-        await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync);
+        await _driveSync.ReconcileAllAsync(SyncAction.Execute, resourceType: GoogleResourceType.DriveFolder, syncSource: GoogleSyncSource.ManualSync);
 
-        var folderRow = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == folderResourceId, ct);
+        var folderRow = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == folderResourceId);
         folderRow.IsActive.Should().BeFalse("the DriveFolder row for the soft-deleted team should be deactivated");
 
-        var groupRow = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == groupResourceId, ct);
+        var groupRow = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == groupResourceId);
         groupRow.IsActive.Should().BeTrue("the Group row must not be flipped by the DriveFolder pass");
 
-        var fileRow = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == driveFileResourceId, ct);
+        var fileRow = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == driveFileResourceId);
         fileRow.IsActive.Should().BeTrue("the DriveFile row must not be flipped by the DriveFolder pass");
     }
 
@@ -310,26 +305,25 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
         // The DriveFile pass must load rows of exactly the requested type: a DriveFolder-only
         // loader filters at the DB, so this pass would load nothing and silently leave
         // soft-deleted teams' linked files shared.
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
         var googleId = CreateGoogleFolder("Doomed File");
         const string extraEmail = "ex-member@nobodies.team";
 
-        await _drivePermissions.CreatePermissionAsync(googleId, extraEmail, "writer", ct);
+        await _drivePermissions.CreatePermissionAsync(googleId, extraEmail, "writer");
 
         var resourceId = SeedDriveResource(teamId, googleId, "Doomed File", GoogleResourceType.DriveFile);
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
         StubTeams((teamId, IsActive: false, Members: []));
 
-        var result = await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFile, GoogleSyncSource.ManualSync);
+        var result = await _driveSync.ReconcileAllAsync(SyncAction.Execute, resourceType: GoogleResourceType.DriveFile, syncSource: GoogleSyncSource.ManualSync);
 
         result.Diffs.Should().ContainSingle(d => d.ErrorMessage == null);
 
-        var permissions = await _drivePermissions.ListPermissionsAsync(googleId, ct);
+        var permissions = await _drivePermissions.ListPermissionsAsync(googleId);
         permissions.Permissions.Should().BeEmpty("the extra permission on the DriveFile should have been revoked");
 
-        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId, ct);
+        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId);
         row.IsActive.Should().BeFalse("the soft-deleted team's DriveFile resource should be deactivated for this type");
     }
 
@@ -339,26 +333,25 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     public async Task DriveReconcileAllAsync_WhenNotAddAndRemove_DoesNotDeactivateOrRevoke(int modeValue)
     {
         var mode = (SyncMode)modeValue;
-        var ct = TestContext.Current.CancellationToken;
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())
             .Returns(mode);
 
         var teamId = Guid.NewGuid();
         var googleId = CreateGoogleFolder("Doomed Folder");
         const string extraEmail = "ex-member@nobodies.team";
-        await _drivePermissions.CreatePermissionAsync(googleId, extraEmail, "writer", ct);
+        await _drivePermissions.CreatePermissionAsync(googleId, extraEmail, "writer");
 
         var resourceId = SeedDriveResource(teamId, googleId, "Doomed Folder");
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
         StubTeams((teamId, IsActive: false, Members: []));
 
-        await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync);
+        await _driveSync.ReconcileAllAsync(SyncAction.Execute, resourceType: GoogleResourceType.DriveFolder, syncSource: GoogleSyncSource.ManualSync);
 
-        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId, ct);
+        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId);
         row.IsActive.Should().BeTrue("deactivation only happens when sync mode is AddAndRemove");
 
-        var permissions = await _drivePermissions.ListPermissionsAsync(googleId, ct);
+        var permissions = await _drivePermissions.ListPermissionsAsync(googleId);
         permissions.Permissions.Should().ContainSingle(p => p.EmailAddress == extraEmail,
             "the extra permission must not be revoked outside AddAndRemove mode");
     }
@@ -369,16 +362,15 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     public async Task SyncSingleResourceAsync_SharedDriveItem_PreservesOtherTeamsMemberAccess(
         GoogleResourceType resourceType)
     {
-        var ct = TestContext.Current.CancellationToken;
         var firstTeam = Guid.NewGuid();
         var secondTeam = Guid.NewGuid();
         var memberId = Guid.NewGuid();
         const string email = "second-team@nobodies.team";
         var googleId = CreateGoogleFolder("Shared Drive item");
-        await _drivePermissions.CreatePermissionAsync(googleId, email, "writer", ct);
+        await _drivePermissions.CreatePermissionAsync(googleId, email, "writer");
         var resourceId = SeedDriveResource(firstTeam, googleId, "First link", resourceType);
         SeedDriveResource(secondTeam, googleId, "Second link", resourceType);
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
         StubTeams(
             (firstTeam, true, []),
             (secondTeam, true,
@@ -402,12 +394,12 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
                 }
             });
 
-        var diff = await _syncService.SyncSingleResourceAsync(resourceId, SyncAction.Execute, ct);
+        var diff = await _syncService.SyncSingleResourceAsync(resourceId, SyncAction.Execute);
 
         diff.ErrorMessage.Should().BeNull();
         diff.Members.Should().ContainSingle().Which.State.Should().Be(MemberSyncState.Correct);
         diff.LinkedTeams.Should().HaveCount(2);
-        var permissions = await _drivePermissions.ListPermissionsAsync(googleId, ct);
+        var permissions = await _drivePermissions.ListPermissionsAsync(googleId);
         permissions.Permissions.Should().ContainSingle(p => p.EmailAddress == email && p.Role == "writer");
         await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(
             default!, default, default, default, default);

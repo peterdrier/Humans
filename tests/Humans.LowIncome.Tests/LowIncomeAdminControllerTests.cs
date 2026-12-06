@@ -28,7 +28,7 @@ public sealed class LowIncomeAdminControllerTests
     private LowIncomeAdminController NewController()
     {
         _users.GetUserInfoAsync(_actor, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(new UserInfo(
-            _actor, "Admin", false, "en", null, Instant.FromUtc(2026, 1, 1, 0, 0),
+            _actor, "Admin", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
             null, null, null, [], [],
             UserFixtures.Profile())));
@@ -70,7 +70,7 @@ public sealed class LowIncomeAdminControllerTests
         var person = Guid.NewGuid();
         var controller = NewController();
 
-        var result = await controller.Grant(person, CancellationToken.None);
+        var result = await controller.Grant(person);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(LowIncomeAdminController.Index));
         await _grants.Received(1).IssueAsync(Section.SourceKey, person, null, _actor, Arg.Any<CancellationToken>());
@@ -86,7 +86,7 @@ public sealed class LowIncomeAdminControllerTests
         _grants.RevokeAsync(Section.SourceKey, person, "Moved away", _actor, Arg.Any<CancellationToken>()).Returns(new GrantRevokeResult(held));
         var controller = NewController();
 
-        await controller.Remove(person, "Moved away", CancellationToken.None);
+        await controller.Remove(person, "Moved away");
 
         if (held) Message(controller, TempDataKeys.SuccessMessage).Should().Contain("removed");
         else Message(controller, TempDataKeys.ErrorMessage).Should().Contain("no Low Income grant");
@@ -103,8 +103,8 @@ public sealed class LowIncomeAdminControllerTests
             .Returns(new GrantRevokeResult(false, GrantWriteRefusal.NoOpenProgram));
         var controller = NewController();
 
-        if (revoke) await controller.Remove(Guid.NewGuid(), null, CancellationToken.None);
-        else await controller.Grant(Guid.NewGuid(), CancellationToken.None);
+        if (revoke) await controller.Remove(Guid.NewGuid(), null);
+        else await controller.Grant(Guid.NewGuid());
 
         Message(controller, TempDataKeys.ErrorMessage).Should().Contain("no open Grants program");
     }
@@ -116,7 +116,7 @@ public sealed class LowIncomeAdminControllerTests
             .Returns(new GrantIssueResult(Guid.Empty, GrantWriteRefusal.RecipientUnavailable));
         var controller = NewController();
 
-        var result = await controller.Grant(Guid.NewGuid(), CancellationToken.None);
+        var result = await controller.Grant(Guid.NewGuid());
 
         result.Should().BeOfType<RedirectToActionResult>();
         Message(controller, TempDataKeys.ErrorMessage).Should().Contain("no longer available");
@@ -131,7 +131,7 @@ public sealed class LowIncomeAdminControllerTests
             .Returns(new GrantRevokeResult(false, GrantWriteRefusal.ReasonTooLong));
         var controller = NewController();
 
-        await controller.Remove(person, new string('x', 501), CancellationToken.None);
+        await controller.Remove(person, new string('x', 501));
 
         Message(controller, TempDataKeys.ErrorMessage).Should().Contain("too long");
         _logger.Warnings.Should().ContainSingle().Which.Should().BeNull();
@@ -153,8 +153,8 @@ public sealed class LowIncomeAdminControllerTests
         var controller = NewController();
         Func<Task> act = async () =>
         {
-            if (revoke) await controller.Remove(Guid.NewGuid(), "Reason", CancellationToken.None);
-            else await controller.Grant(Guid.NewGuid(), CancellationToken.None);
+            if (revoke) await controller.Remove(Guid.NewGuid(), "Reason");
+            else await controller.Grant(Guid.NewGuid());
         };
 
         (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
@@ -167,7 +167,7 @@ public sealed class LowIncomeAdminControllerTests
     {
         var controller = NewController();
 
-        await controller.Grant(null, CancellationToken.None);
+        await controller.Grant(null);
 
         _grants.ReceivedCalls().Should().BeEmpty();
         Message(controller, TempDataKeys.ErrorMessage).Should().NotBeNull();

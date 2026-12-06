@@ -29,6 +29,9 @@ request only when explicitly asked. Where the two conflict, this rule wins.
 
 - Finished a change on a feature branch -> push, then open the PR against
   main on peterdrier/Humans. No confirmation step.
+- The PR body's first line links this session:
+  _Requested by **<name>** · [project thread](<link>)_ linking the Claude project
+  thread if there is one, else the session URL (https://claude.ai/code/session_…).
 - Work that will take further intermediate pushes opens as a draft PR
   (memory/process/wip-prs-as-draft.md), still without asking.
 - Unrelated work gets its own branch and its own PR — that is not a reason

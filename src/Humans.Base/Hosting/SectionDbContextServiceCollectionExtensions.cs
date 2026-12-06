@@ -72,7 +72,7 @@ public static class SectionDbContextServiceCollectionExtensions
         string migrationsHistoryTable)
     {
         npgsqlOptions.UseNodaTime();
-        npgsqlOptions.MigrationsAssembly(contextType.Assembly.GetName().Name!);
+        npgsqlOptions.MigrationsAssembly(contextType.Assembly.GetName().Name);
         npgsqlOptions.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
         npgsqlOptions.MigrationsHistoryTable(migrationsHistoryTable);
     }

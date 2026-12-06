@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using Humans.Base.Extensions;
 using Humans.Base.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -13,6 +12,10 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
 {
     protected IUserService UserService => userService;
 
+    /// <summary>
+    /// The signed-in user's id, read from the auth cookie. A merged or deleted account never reaches an ordinary
+    /// action (the membership filter walls it), so this id needs no lookup; null only on an anonymous request.
+    /// </summary>
     protected Guid? GetCurrentUserId() => User.GetUserId();
 
     protected bool IsAuthenticated()
@@ -20,42 +23,16 @@ public abstract class HumansControllerBase(IUserService userService) : Controlle
         return User.Identity?.IsAuthenticated == true;
     }
 
-    protected async ValueTask<UserInfo?> GetCurrentUserInfoAsync(CancellationToken ct = default)
+    /// <summary>The signed-in user's record, for an action that needs more than <see cref="GetCurrentUserId"/>.</summary>
+    protected async ValueTask<UserInfo?> GetCurrentUserInfoAsync()
     {
         var id = GetCurrentUserId();
-        return id is null ? null : await userService.GetUserInfoAsync(id.Value, ct);
+        return id is null ? null : await userService.GetUserInfoAsync(id.Value);
     }
 
-    protected async ValueTask<UserInfo?> FindUserInfoByIdAsync(Guid userId, CancellationToken ct = default)
+    protected async ValueTask<UserInfo?> FindUserInfoByIdAsync(Guid userId)
     {
-        return await userService.GetUserInfoAsync(userId, ct);
-    }
-
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> RequireCurrentUserAsync(CancellationToken ct = default)
-    {
-        return await ResolveCurrentUserAsync(NotFound, ct);
-    }
-
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrChallengeAsync(CancellationToken ct = default)
-    {
-        return await ResolveCurrentUserAsync(Challenge, ct);
-    }
-
-    protected async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserOrUnauthorizedAsync(CancellationToken ct = default)
-    {
-        return await ResolveCurrentUserAsync(Unauthorized, ct);
-    }
-
-    private async Task<(IActionResult? ErrorResult, UserInfo User)> ResolveCurrentUserAsync(Func<IActionResult> onMissing, CancellationToken ct)
-    {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is not null && user.IsTombstone)
-        {
-            HttpContext.RequestServices?.GetService<ILogger<HumansControllerBase>>()?
-                .LogWarning("Refused current-user resolution for unavailable account {UserId}", user.Id);
-            user = null;
-        }
-        return user is null ? (onMissing(), null!) : (null, user);
+        return await userService.GetUserInfoAsync(userId);
     }
 
     protected void SetSuccess(string message)

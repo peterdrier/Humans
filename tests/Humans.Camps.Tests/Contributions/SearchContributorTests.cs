@@ -3,7 +3,6 @@ using Humans.Base.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
-using Xunit;
 using Humans.Camps.ViewComponents;
 
 namespace Humans.Camps.Tests.Contributions;
@@ -21,7 +20,7 @@ public sealed class SearchContributorTests
         var services = new ServiceCollection().AddSingleton(service).AddSingleton(localizer).BuildServiceProvider();
 
         var category = ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
-        var hits = await category.SearchAsync(services, "Kitchen", TestContext.Current.CancellationToken);
+        var hits = await category.SearchAsync(services, "Kitchen", CancellationToken.None);
 
         category.Label(services).Should().Be("Camps");
         category.ResultComponent.Should().Be<CampsSearchResultViewComponent>();

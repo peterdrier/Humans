@@ -38,7 +38,7 @@ internal sealed class AccountDeletionService(
     /// <summary>An admin may not purge their own account.</summary>
     internal const string PurgeRefusedSelf = "Self";
 
-    public async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, CancellationToken ct = default)
+    public async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, Guid? actorId = null, CancellationToken ct = default)
     {
         var user = await userService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
@@ -48,7 +48,7 @@ internal sealed class AccountDeletionService(
             return new DeletionRequestResult(false, "AlreadyPending");
 
         var now = clock.GetCurrentInstant();
-        var deletionDate = now.Plus(Duration.FromDays(30));
+        var deletionDate = now.Plus(Duration.FromDays(DeletionGracePeriod.Days));
 
         // Held until after the event so the ticket stays usable.
         var eligibleAfter = (await ticketQueryService.GetUserTicketHoldingsAsync(userId, ct)).PostEventHoldDate;
@@ -90,13 +90,15 @@ internal sealed class AccountDeletionService(
 
         await auditLogService.LogAsync(
             UsersAuditActions.MembershipsRevokedOnDeletionRequest, AuditSubjectTypes.User, userId,
-            $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request",
-            userId);
+            actorId is null
+                ? $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request"
+                : $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request made by an admin on their behalf",
+            actorId ?? userId);
 
         logger.LogWarning(
-            "User {UserId} requested account deletion. Scheduled for {DeletionDate} (eligibleAfter {EligibleAfter}). " +
+            "User {UserId} requested account deletion (actor {ActorId}). Scheduled for {DeletionDate} (eligibleAfter {EligibleAfter}). " +
             "Revoked {MembershipCount} memberships and {RoleCount} roles immediately",
-            userId, deletionDate, eligibleAfter, endedMemberships, endedRoles);
+            userId, actorId ?? userId, deletionDate, eligibleAfter, endedMemberships, endedRoles);
 
         // The request and access revocations are committed; confirmation cannot undo them.
         try

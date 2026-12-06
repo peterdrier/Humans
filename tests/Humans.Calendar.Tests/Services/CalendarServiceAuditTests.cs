@@ -9,7 +9,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Calendar.Tests.Services;
 
@@ -50,7 +49,7 @@ public class CalendarServiceAuditTests
                 "Planning", null, null, null, teamId,
                 Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0),
                 false, null, null),
-            actor, TestContext.Current.CancellationToken);
+            actor);
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
@@ -85,7 +84,7 @@ public class CalendarServiceAuditTests
                 "Planning moved", null, null, null, newTeamId,
                 Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0),
                 false, null, null),
-            actor, TestContext.Current.CancellationToken);
+            actor);
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
@@ -103,7 +102,7 @@ public class CalendarServiceAuditTests
         _repo.SoftDeleteAsync(id, Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns((teamId, "Planning"));
 
-        await CreateSut().DeleteEventAsync(id, actor, TestContext.Current.CancellationToken);
+        await CreateSut().DeleteEventAsync(id, actor);
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarEventDeleted, CalendarAuditSubjectTypes.CalendarEvent, id,
@@ -118,7 +117,7 @@ public class CalendarServiceAuditTests
             .Returns(((Guid, string)?)null);
 
         await CreateSut().DeleteEventAsync(
-            Guid.NewGuid(), Guid.NewGuid(), TestContext.Current.CancellationToken);
+            Guid.NewGuid(), Guid.NewGuid());
 
         await _audit.DidNotReceive().LogAsync(
             Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -139,7 +138,7 @@ public class CalendarServiceAuditTests
         });
 
         await CreateSut().CancelOccurrenceAsync(
-            eventId, Instant.FromUtc(2026, 6, 8, 10, 0), actor, TestContext.Current.CancellationToken);
+            eventId, Instant.FromUtc(2026, 6, 8, 10, 0), actor);
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarOccurrenceCancelled, CalendarAuditSubjectTypes.CalendarEvent, eventId,
@@ -164,7 +163,7 @@ public class CalendarServiceAuditTests
             new OverrideOccurrenceDto(
                 Instant.FromUtc(2026, 6, 8, 14, 0), Instant.FromUtc(2026, 6, 8, 15, 0),
                 null, null, null, null),
-            actor, TestContext.Current.CancellationToken);
+            actor);
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarOccurrenceOverridden, CalendarAuditSubjectTypes.CalendarEvent, eventId,

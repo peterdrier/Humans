@@ -39,7 +39,7 @@ public sealed class BackdoorAgentControllerTests
             .Returns(Task.FromResult<IReadOnlyList<AgentConversationTranscriptSnapshot>>([conversation]));
         var controller = new BackdoorAgentController(agent, users);
 
-        var result = await controller.List(ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await controller.List();
 
         var value = result.Should().BeOfType<OkObjectResult>().Which.Value;
         var row = JsonSerializer.SerializeToElement(value).EnumerateArray().Single();

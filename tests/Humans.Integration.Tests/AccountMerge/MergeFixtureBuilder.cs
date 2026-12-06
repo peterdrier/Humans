@@ -586,83 +586,83 @@ public sealed class MergeFixtureBuilder
             apply(_db);
         }
         _pending.Clear();
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
         foreach (var apply in _pendingAuth)
         {
             apply(_authDb);
         }
         _pendingAuth.Clear();
-        await _authDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _authDb.SaveChangesAsync();
 
         foreach (var apply in _pendingNotifications)
         {
             apply(_notificationsDb);
         }
         _pendingNotifications.Clear();
-        await _notificationsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _notificationsDb.SaveChangesAsync();
 
         foreach (var apply in _pendingGovernance)
         {
             apply(_governanceDb);
         }
         _pendingGovernance.Clear();
-        await _governanceDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _governanceDb.SaveChangesAsync();
 
         foreach (var apply in _pendingCampaigns)
         {
             apply(_campaignsDb);
         }
         _pendingCampaigns.Clear();
-        await _campaignsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _campaignsDb.SaveChangesAsync();
 
         foreach (var apply in _pendingBudget)
         {
             apply(_budgetDb);
         }
         _pendingBudget.Clear();
-        await _budgetDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _budgetDb.SaveChangesAsync();
 
         foreach (var apply in _pendingLegal)
         {
             apply(_legalDb);
         }
         _pendingLegal.Clear();
-        await _legalDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _legalDb.SaveChangesAsync();
 
         foreach (var apply in _pendingAuditLog)
         {
             apply(_auditLogDb);
         }
         _pendingAuditLog.Clear();
-        await _auditLogDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _auditLogDb.SaveChangesAsync();
 
         foreach (var apply in _pendingShifts)
         {
             apply(_shiftsDb);
         }
         _pendingShifts.Clear();
-        await _shiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _shiftsDb.SaveChangesAsync();
 
         foreach (var apply in _pendingTeams)
         {
             apply(_teamsDb);
         }
         _pendingTeams.Clear();
-        await _teamsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _teamsDb.SaveChangesAsync();
 
         foreach (var apply in _pendingTickets)
         {
             apply(_ticketsDb);
         }
         _pendingTickets.Clear();
-        await _ticketsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _ticketsDb.SaveChangesAsync();
 
         foreach (var apply in _pendingEmail)
         {
             apply(_emailDb);
         }
         _pendingEmail.Clear();
-        await _emailDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _emailDb.SaveChangesAsync();
     }
 }

@@ -38,8 +38,8 @@ public sealed class TeamRepositoryTests : IDisposable
         var member = new TeamMember { Id = Guid.NewGuid(), TeamId = Guid.NewGuid(), UserId = Guid.NewGuid() };
         var request = new TeamJoinRequest { Id = Guid.NewGuid(), TeamId = member.TeamId, UserId = member.UserId };
         Func<Task<bool>> insert = () => approveRequest
-            ? repo.ApproveRequestWithMemberAsync(request, member, TestContext.Current.CancellationToken)
-            : repo.TryAddMemberAsync(member, TestContext.Current.CancellationToken);
+            ? repo.ApproveRequestWithMemberAsync(request, member)
+            : repo.TryAddMemberAsync(member);
 
         if (duplicate)
             (await insert()).Should().BeFalse();
@@ -63,7 +63,7 @@ public sealed class TeamRepositoryTests : IDisposable
         var repo = new TeamRepository(new TestDbContextFactory<TeamsDbContext>(options));
         var team = new Team { Id = Guid.NewGuid(), Name = "Design", Slug = "design" };
         Func<Task<TeamUpdateConflict>> insert = () => repo.AddTeamWithRequiresApprovalOverrideAsync(
-            team, requiresApproval: true, TestContext.Current.CancellationToken);
+            team, requiresApproval: true);
 
         var expected = (TeamUpdateConflict)expectedValue;
         if (expected != TeamUpdateConflict.None)
@@ -90,7 +90,7 @@ public sealed class TeamRepositoryTests : IDisposable
             .AddInterceptors(new FailedInsert(failure)).Options;
         var repo = new TeamRepository(new TestDbContextFactory<TeamsDbContext>(options));
         var team = new Team { Id = Guid.NewGuid(), Name = "Design", Slug = "design" };
-        Func<Task<TeamUpdateConflict>> update = () => repo.UpdateTeamAsync(team, TestContext.Current.CancellationToken);
+        Func<Task<TeamUpdateConflict>> update = () => repo.UpdateTeamAsync(team);
 
         if (expected != TeamUpdateConflict.None)
             (await update()).Should().Be(expected);
@@ -144,9 +144,9 @@ public sealed class TeamRepositoryTests : IDisposable
         };
 
         (await repo.AddTeamWithRequiresApprovalOverrideAsync(
-            team, requiresApproval, TestContext.Current.CancellationToken)).Should().Be(TeamUpdateConflict.None);
+            team, requiresApproval)).Should().Be(TeamUpdateConflict.None);
 
-        var stored = await repo.GetByIdAsync(team.Id, TestContext.Current.CancellationToken);
+        var stored = await repo.GetByIdAsync(team.Id);
         stored!.RequiresApproval.Should().Be(requiresApproval);
         counter.Saves.Should().Be(1);
     }
@@ -160,11 +160,11 @@ public sealed class TeamRepositoryTests : IDisposable
         var team = await SeedTeamAsync("Page");
         var action = new CallToAction { Text = "Join", Url = "/join", Style = CallToActionStyle.Secondary };
         team.CallsToAction = [action];
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         _dbContext.ChangeTracker.DetectChanges();
         _dbContext.Entry(team).Property(t => t.CallsToAction).IsModified.Should().BeFalse();
-        (await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _dbContext.SaveChangesAsync()).Should().Be(0);
 
         switch (changedField)
         {
@@ -175,8 +175,8 @@ public sealed class TeamRepositoryTests : IDisposable
 
         _dbContext.ChangeTracker.DetectChanges();
         _dbContext.Entry(team).Property(t => t.CallsToAction).IsModified.Should().BeTrue();
-        (await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken)).Should().Be(1);
-        var stored = await _repo.GetByIdAsync(team.Id, TestContext.Current.CancellationToken);
+        (await _dbContext.SaveChangesAsync()).Should().Be(1);
+        var stored = await _repo.GetByIdAsync(team.Id);
         stored!.CallsToAction.Should().ContainSingle().Which.Should().BeEquivalentTo(action);
     }
 
@@ -185,7 +185,7 @@ public sealed class TeamRepositoryTests : IDisposable
     {
         var team = await SeedTeamAsync("Test");
 
-        var result = await _repo.GetByIdAsync(team.Id, TestContext.Current.CancellationToken);
+        var result = await _repo.GetByIdAsync(team.Id);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(team.Id);
@@ -195,7 +195,7 @@ public sealed class TeamRepositoryTests : IDisposable
     [HumansFact]
     public async Task GetByIdAsync_ReturnsNull_WhenMissing()
     {
-        var result = await _repo.GetByIdAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await _repo.GetByIdAsync(Guid.NewGuid());
 
         result.Should().BeNull();
     }
@@ -208,7 +208,7 @@ public sealed class TeamRepositoryTests : IDisposable
         await SeedActiveMemberAsync(team, user);
         await SeedTeamAsync("Sub", parentTeamId: team.Id);
 
-        var result = await _repo.GetByIdWithRelationsAsync(team.Id, TestContext.Current.CancellationToken);
+        var result = await _repo.GetByIdWithRelationsAsync(team.Id);
 
         result.Should().NotBeNull();
         result.Members.Should().HaveCount(1);
@@ -220,7 +220,7 @@ public sealed class TeamRepositoryTests : IDisposable
     {
         await SeedTeamAsync("Test", slug: "test");
 
-        var exists = await _repo.SlugExistsAsync("test", excludingTeamId: null, ct: TestContext.Current.CancellationToken);
+        var exists = await _repo.SlugExistsAsync("test", excludingTeamId: null);
 
         exists.Should().BeTrue();
     }
@@ -230,7 +230,7 @@ public sealed class TeamRepositoryTests : IDisposable
     {
         var team = await SeedTeamAsync("Test", slug: "test");
 
-        var exists = await _repo.SlugExistsAsync("test", excludingTeamId: team.Id, ct: TestContext.Current.CancellationToken);
+        var exists = await _repo.SlugExistsAsync("test", excludingTeamId: team.Id);
 
         exists.Should().BeFalse();
     }
@@ -241,7 +241,7 @@ public sealed class TeamRepositoryTests : IDisposable
         await SeedTeamAsync("Active", isActive: true);
         await SeedTeamAsync("Inactive", isActive: false);
 
-        var all = await _repo.GetAllActiveAsync(TestContext.Current.CancellationToken);
+        var all = await _repo.GetAllActiveAsync();
 
         all.Should().ContainSingle(t => t.Name == "Active");
     }
@@ -260,10 +260,10 @@ public sealed class TeamRepositoryTests : IDisposable
             Role = TeamMemberRole.Member,
             JoinedAt = _clock.GetCurrentInstant()
         };
-        var ok = await _repo.TryAddMemberAsync(member, TestContext.Current.CancellationToken);
+        var ok = await _repo.TryAddMemberAsync(member);
 
         ok.Should().BeTrue();
-        (await _dbContext.TeamMembers.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _dbContext.TeamMembers.CountAsync()).Should().Be(1);
     }
 
     [HumansTheory]
@@ -287,7 +287,7 @@ public sealed class TeamRepositoryTests : IDisposable
         {
             await SeedRoleAssignmentAsync(definition, source);
             expected = await _dbContext.Set<TeamRoleAssignment>().SingleAsync(
-                a => a.TeamMemberId == source.Id, TestContext.Current.CancellationToken);
+                a => a.TeamMemberId == source.Id);
         }
         if (duplicate)
         {
@@ -302,21 +302,21 @@ public sealed class TeamRepositoryTests : IDisposable
             };
             _dbContext.Set<TeamRoleAssignment>().Add(expected);
         }
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
         var now = _clock.GetCurrentInstant();
 
-        await _repo.MarkMemberLeftAsync(source.Id, now, target.Id, TestContext.Current.CancellationToken);
+        await _repo.MarkMemberLeftAsync(source.Id, now, target.Id);
 
         var sourceAfter = await _dbContext.TeamMembers.AsNoTracking().SingleAsync(
-            m => m.Id == source.Id, TestContext.Current.CancellationToken);
+            m => m.Id == source.Id);
         var targetAfter = await _dbContext.TeamMembers.AsNoTracking().SingleAsync(
-            m => m.Id == target.Id, TestContext.Current.CancellationToken);
+            m => m.Id == target.Id);
         sourceAfter.LeftAt.Should().Be(now);
         targetAfter.LeftAt.Should().BeNull();
         targetAfter.Role.Should().Be(coordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member);
         var assignments = await _dbContext.Set<TeamRoleAssignment>().AsNoTracking()
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
         if (expected is null)
             assignments.Should().BeEmpty();
         else
@@ -340,13 +340,13 @@ public sealed class TeamRepositoryTests : IDisposable
         await SeedRoleAssignmentAsync(role, member);
 
         var now = _clock.GetCurrentInstant();
-        var removed = await _repo.MarkMemberLeftAsync(member.Id, now, ct: TestContext.Current.CancellationToken);
+        var removed = await _repo.MarkMemberLeftAsync(member.Id, now);
 
         removed.Should().HaveCount(1);
         _dbContext.ChangeTracker.Clear();
-        var reloaded = await _dbContext.TeamMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id, TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.TeamMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.LeftAt.Should().Be(now);
-        (await _dbContext.Set<TeamRoleAssignment>().CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _dbContext.Set<TeamRoleAssignment>().CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -358,9 +358,9 @@ public sealed class TeamRepositoryTests : IDisposable
         var activeMember = await SeedActiveMemberAsync(team, user);
         var inactiveMember = await SeedActiveMemberAsync(inactiveTeam, user);
         inactiveMember.LeftAt = _clock.GetCurrentInstant();
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var memberships = await _repo.GetActiveMembershipsForGoogleResyncAsync(user.Id, TestContext.Current.CancellationToken);
+        var memberships = await _repo.GetActiveMembershipsForGoogleResyncAsync(user.Id);
 
         memberships.Should().ContainSingle()
             .Which.Should().Be((activeMember.Id, team.Id));
@@ -375,7 +375,6 @@ public sealed class TeamRepositoryTests : IDisposable
         int sourceStatusValue, bool shouldCollapse)
     {
         var sourceStatus = (TeamJoinRequestStatus)sourceStatusValue;
-        var ct = TestContext.Current.CancellationToken;
         var team = await SeedTeamAsync("Merge requests");
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
@@ -405,12 +404,12 @@ public sealed class TeamRepositoryTests : IDisposable
             Status = TeamJoinRequestStatus.Pending,
             RequestedAt = _clock.GetCurrentInstant()
         };
-        await _dbContext.TeamJoinRequests.AddRangeAsync([sourceRequest, targetRequest], ct);
-        await _dbContext.SaveChangesAsync(ct);
+        await _dbContext.TeamJoinRequests.AddRangeAsync([sourceRequest, targetRequest]);
+        await _dbContext.SaveChangesAsync();
 
-        await _repo.ReassignActiveJoinRequestsAsync(source, target, ct);
+        await _repo.ReassignActiveJoinRequestsAsync(source, target);
 
-        var requests = await _dbContext.TeamJoinRequests.AsNoTracking().ToListAsync(ct);
+        var requests = await _dbContext.TeamJoinRequests.AsNoTracking().ToListAsync();
         requests.Should().ContainSingle(r => r.Id == targetRequest.Id
             && r.UserId == target && r.Status == TeamJoinRequestStatus.Pending);
         requests.Should().NotContain(r => r.UserId == source);
@@ -424,7 +423,7 @@ public sealed class TeamRepositoryTests : IDisposable
             requests.Should().ContainSingle(r => r.Id == sourceRequest.Id
                 && r.UserId == target && r.Status == sourceStatus && r.Message == "Source request");
             var history = await _dbContext.TeamJoinRequestStateHistories.AsNoTracking()
-                .SingleAsync(h => h.TeamJoinRequestId == sourceRequest.Id, ct);
+                .SingleAsync(h => h.TeamJoinRequestId == sourceRequest.Id);
             history.Status.Should().Be(sourceStatus);
             history.ChangedByUserId.Should().Be(source);
             history.Notes.Should().Be("Recorded transition");
@@ -445,9 +444,9 @@ public sealed class TeamRepositoryTests : IDisposable
             RequestedAt = _clock.GetCurrentInstant()
         };
         _dbContext.TeamJoinRequests.Add(request);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var withdrew = await _repo.WithdrawRequestAsync(request.Id, user.Id, _clock.GetCurrentInstant(), TestContext.Current.CancellationToken);
+        var withdrew = await _repo.WithdrawRequestAsync(request.Id, user.Id, _clock.GetCurrentInstant());
 
         withdrew.Should().Be(TeamJoinRequestStatus.Approved);
     }
@@ -466,14 +465,14 @@ public sealed class TeamRepositoryTests : IDisposable
             RequestedAt = _clock.GetCurrentInstant()
         };
         _dbContext.TeamJoinRequests.Add(request);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var now = _clock.GetCurrentInstant();
-        var withdrew = await _repo.WithdrawRequestAsync(request.Id, user.Id, now, TestContext.Current.CancellationToken);
+        var withdrew = await _repo.WithdrawRequestAsync(request.Id, user.Id, now);
 
         withdrew.Should().Be(TeamJoinRequestStatus.Pending);
         _dbContext.ChangeTracker.Clear();
-        var reloaded = await _dbContext.TeamJoinRequests.AsNoTracking().FirstAsync(r => r.Id == request.Id, TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.TeamJoinRequests.AsNoTracking().FirstAsync(r => r.Id == request.Id);
         reloaded.Status.Should().Be(TeamJoinRequestStatus.Withdrawn);
         reloaded.ResolvedAt.Should().Be(now);
     }
@@ -486,13 +485,13 @@ public sealed class TeamRepositoryTests : IDisposable
         var member = await SeedActiveMemberAsync(team, user);
 
         var now = _clock.GetCurrentInstant();
-        var closedUsers = await _repo.DeactivateTeamAsync(team.Id, now, TestContext.Current.CancellationToken);
+        var closedUsers = await _repo.DeactivateTeamAsync(team.Id, now);
 
         closedUsers.Should().BeEquivalentTo([user.Id]);
         _dbContext.ChangeTracker.Clear();
-        var t = await _dbContext.Teams.AsNoTracking().FirstAsync(x => x.Id == team.Id, TestContext.Current.CancellationToken);
+        var t = await _dbContext.Teams.AsNoTracking().FirstAsync(x => x.Id == team.Id);
         t.IsActive.Should().BeFalse();
-        var m = await _dbContext.TeamMembers.AsNoTracking().FirstAsync(x => x.Id == member.Id, TestContext.Current.CancellationToken);
+        var m = await _dbContext.TeamMembers.AsNoTracking().FirstAsync(x => x.Id == member.Id);
         m.LeftAt.Should().Be(now);
     }
 
@@ -511,9 +510,9 @@ public sealed class TeamRepositoryTests : IDisposable
                 UserId = Guid.NewGuid(),
                 ProjectName = "P",
             });
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var grants = await _repo.GetEarlyEntryGrantsAsync(TestContext.Current.CancellationToken);
+        var grants = await _repo.GetEarlyEntryGrantsAsync();
 
         grants.Should().ContainSingle().Which.TeamId.Should().Be(active.Id);
     }
@@ -530,12 +529,12 @@ public sealed class TeamRepositoryTests : IDisposable
         await SeedRoleAssignmentAsync(role, m1);
 
         var now = _clock.GetCurrentInstant();
-        var count = await _repo.RevokeAllMembershipsAsync(user.Id, now, TestContext.Current.CancellationToken);
+        var count = await _repo.RevokeAllMembershipsAsync(user.Id, now);
 
         count.Should().Be(2);
         _dbContext.ChangeTracker.Clear();
-        (await _dbContext.TeamMembers.AsNoTracking().CountAsync(m => m.UserId == user.Id && m.LeftAt == null, TestContext.Current.CancellationToken)).Should().Be(0);
-        (await _dbContext.Set<TeamRoleAssignment>().AsNoTracking().CountAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _dbContext.TeamMembers.AsNoTracking().CountAsync(m => m.UserId == user.Id && m.LeftAt == null)).Should().Be(0);
+        (await _dbContext.Set<TeamRoleAssignment>().AsNoTracking().CountAsync()).Should().Be(0);
     }
 
     private async Task<Team> SeedTeamAsync(
@@ -556,7 +555,7 @@ public sealed class TeamRepositoryTests : IDisposable
             UpdatedAt = _clock.GetCurrentInstant()
         };
         _dbContext.Teams.Add(team);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return team;
     }
 
@@ -586,7 +585,7 @@ public sealed class TeamRepositoryTests : IDisposable
             JoinedAt = _clock.GetCurrentInstant()
         };
         _dbContext.TeamMembers.Add(member);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return member;
     }
 
@@ -607,7 +606,7 @@ public sealed class TeamRepositoryTests : IDisposable
             UpdatedAt = _clock.GetCurrentInstant()
         };
         _dbContext.Set<TeamRoleDefinition>().Add(def);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return def;
     }
 
@@ -635,6 +634,6 @@ public sealed class TeamRepositoryTests : IDisposable
             AssignedByUserId = member.UserId
         };
         _dbContext.Set<TeamRoleAssignment>().Add(assignment);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
     }
 }

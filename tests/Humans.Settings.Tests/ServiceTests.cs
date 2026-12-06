@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
 using NSubstitute;
-using TestContext = Xunit.TestContext;
 
 namespace Humans.Settings.Tests;
 
@@ -50,20 +49,19 @@ public sealed class ServiceTests
     [HumansFact]
     public async Task TimeZoneSave_WithNoEvents_StillClearsTheSnapshot()
     {
-        var ct = TestContext.Current.CancellationToken;
         _repository.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([]);
-        (await _cache.GetTimeZoneIdAsync(ct)).Should().Be("Europe/Madrid");
+        (await _cache.GetTimeZoneIdAsync()).Should().Be("Europe/Madrid");
 
         _repository.GetValueAsync(SettingKeys.EventTimeZoneId, Arg.Any<CancellationToken>()).Returns("Atlantic/Canary");
-        await _cache.SaveTimeZoneAsync("Atlantic/Canary", Actor, ct);
+        await _cache.SaveTimeZoneAsync("Atlantic/Canary", Actor);
 
-        (await _cache.GetTimeZoneIdAsync(ct)).Should().Be("Atlantic/Canary");
+        (await _cache.GetTimeZoneIdAsync()).Should().Be("Atlantic/Canary");
     }
 
     [HumansFact]
     public async Task SaveRetentionDaysAsync_ZeroDays_Refused()
     {
-        var result = await BuildSut().SaveRetentionDaysAsync(0, Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().SaveRetentionDaysAsync(0, Actor);
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceive().SetValueAsync(RetentionPeriod.Key, Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -72,10 +70,9 @@ public sealed class ServiceTests
     [HumansFact]
     public async Task SaveRetentionDaysAsync_Saved_AuditsPreviousPeriod()
     {
-        var ct = TestContext.Current.CancellationToken;
         _repository.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([]);
 
-        var result = await BuildSut().SaveRetentionDaysAsync(90, Actor, ct);
+        var result = await BuildSut().SaveRetentionDaysAsync(90, Actor);
 
         result.Succeeded.Should().BeTrue();
         await _repository.Received(1).SetValueAsync(RetentionPeriod.Key, "90", Arg.Any<CancellationToken>());
@@ -86,18 +83,17 @@ public sealed class ServiceTests
     [HumansFact]
     public async Task EventReads_NoWrite_ComeFromMemory()
     {
-        var ct = TestContext.Current.CancellationToken;
         var first = MakeEntity(Guid.NewGuid());
         var second = MakeEntity(Guid.NewGuid());
         _repository.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([first]);
-        await ((IHostedService)_cache).StartAsync(ct);
+        await ((IHostedService)_cache).StartAsync(CancellationToken.None);
 
         (_cache.GetActiveEventSettings())!.Id.Should().Be(first.Id);
         _repository.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([second]);
         (_cache.GetActiveEventSettings())!.Id.Should().Be(first.Id, "a read must not reach the repository");
         await _repository.Received(1).GetAllEventSettingsAsync(Arg.Any<CancellationToken>());
 
-        await _cache.SaveTimeZoneAsync("Atlantic/Canary", Actor, ct);
+        await _cache.SaveTimeZoneAsync("Atlantic/Canary", Actor);
 
         (_cache.GetActiveEventSettings())!.Id.Should().Be(second.Id, "a write must reload the snapshot");
     }
@@ -105,21 +101,20 @@ public sealed class ServiceTests
     [HumansFact]
     public async Task ValueReads_NoWrite_ComeFromMemory()
     {
-        var ct = TestContext.Current.CancellationToken;
         _repository.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([]);
         _repository.GetAllValuesAsync(Arg.Any<CancellationToken>()).Returns(
             new Dictionary<string, string>(StringComparer.Ordinal) { [SettingKeys.IsEmailSendingPaused] = "false" });
 
-        (await _cache.GetValueAsync(SettingKeys.IsEmailSendingPaused, ct)).Should().Be("false");
-        (await _cache.GetValueAsync(SettingKeys.IsEmailSendingPaused, ct)).Should().Be("false");
+        (await _cache.GetValueAsync(SettingKeys.IsEmailSendingPaused)).Should().Be("false");
+        (await _cache.GetValueAsync(SettingKeys.IsEmailSendingPaused)).Should().Be("false");
         await _repository.Received(1).GetAllValuesAsync(Arg.Any<CancellationToken>());
         await _repository.DidNotReceive().GetValueAsync(SettingKeys.IsEmailSendingPaused, Arg.Any<CancellationToken>());
 
         _repository.GetAllValuesAsync(Arg.Any<CancellationToken>()).Returns(
             new Dictionary<string, string>(StringComparer.Ordinal) { [SettingKeys.IsEmailSendingPaused] = "true" });
-        await _cache.SetValueAsync(SettingKeys.IsEmailSendingPaused, "true", ct);
+        await _cache.SetValueAsync(SettingKeys.IsEmailSendingPaused, "true");
 
-        (await _cache.GetValueAsync(SettingKeys.IsEmailSendingPaused, ct)).Should().Be("true");
+        (await _cache.GetValueAsync(SettingKeys.IsEmailSendingPaused)).Should().Be("true");
     }
 
     private static EventSettings MakeEntity(Guid id, bool isActive = true) => new()
@@ -146,7 +141,6 @@ public sealed class ServiceTests
     [Xunit.InlineData("seed", 2)]
     public async Task EventWrite_LostSaveAcknowledgement_NotifiesAffectedEvents(string operation, int failedSave)
     {
-        var ct = TestContext.Current.CancellationToken;
         var previous = MakeEntity(Guid.NewGuid());
         var next = MakeEntity(Guid.NewGuid(), isActive: false);
         next.GateOpeningDate = new LocalDate(2027, 7, 9);
@@ -154,7 +148,7 @@ public sealed class ServiceTests
         await using (var seed = new SettingsDbContext(options))
         {
             seed.EventSettings.AddRange(previous, next);
-            await seed.SaveChangesAsync(ct);
+            await seed.SaveChangesAsync();
         }
         var failure = new IOException("Persistence acknowledgement failed");
         var writeOptions = new DbContextOptionsBuilder<SettingsDbContext>(options)
@@ -166,13 +160,13 @@ public sealed class ServiceTests
         { GateOpeningDate = next.GateOpeningDate, EventName = "Revised" };
         Func<Task> write = operation switch
         {
-            "save" => async () => { await service.SaveEventSettingsAsync(draft, Actor, ct); }
+            "save" => async () => { await service.SaveEventSettingsAsync(draft, Actor); }
             ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary", Actor, ct); }
+            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary", Actor); }
             ,
-            "activate" => async () => { await service.ActivateEventSettingsAsync(next.Id, Actor, ct); }
+            "activate" => async () => { await service.ActivateEventSettingsAsync(next.Id, Actor); }
             ,
-            _ => () => service.CreateActiveEventAsync(draft, ct),
+            _ => () => service.CreateActiveEventAsync(draft),
         };
 
         (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -191,15 +185,15 @@ public sealed class ServiceTests
         switch (operation)
         {
             case "save":
-                (await verify.EventSettings.FindAsync([next.Id], ct))!.EventName.Should().Be("Revised");
+                (await verify.EventSettings.FindAsync([next.Id]))!.EventName.Should().Be("Revised");
                 break;
             case "timezone":
-                (await verify.Settings.SingleAsync(ct)).Value.Should().Be("Atlantic/Canary");
+                (await verify.Settings.SingleAsync()).Value.Should().Be("Atlantic/Canary");
                 break;
             case "activate":
             case "seed":
-                (await verify.EventSettings.FindAsync([previous.Id], ct))!.Status.Should().Be(EventSettingsStatus.Inactive);
-                (await verify.EventSettings.FindAsync([next.Id], ct))!.Status.Should().Be(
+                (await verify.EventSettings.FindAsync([previous.Id]))!.Status.Should().Be(EventSettingsStatus.Inactive);
+                (await verify.EventSettings.FindAsync([next.Id]))!.Status.Should().Be(
                     string.Equals(operation, "seed", StringComparison.Ordinal) && failedSave == 1
                         ? EventSettingsStatus.Inactive : EventSettingsStatus.Active);
                 break;
@@ -222,7 +216,6 @@ public sealed class ServiceTests
     [Xunit.InlineData("activate")]
     public async Task EventWrite_AuditFailure_StillNotifiesAffectedEvents(string operation)
     {
-        var ct = TestContext.Current.CancellationToken;
         var previous = MakeEntity(Guid.NewGuid());
         var next = MakeEntity(Guid.NewGuid(), isActive: false);
         next.GateOpeningDate = new LocalDate(2027, 7, 9);
@@ -238,12 +231,12 @@ public sealed class ServiceTests
             "save" => async () =>
             {
                 await service.SaveEventSettingsAsync(
-                MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate }, Actor, ct);
+                MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate }, Actor);
             }
             ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary", Actor, ct); }
+            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary", Actor); }
             ,
-            _ => async () => { await service.ActivateEventSettingsAsync(next.Id, Actor, ct); }
+            _ => async () => { await service.ActivateEventSettingsAsync(next.Id, Actor); }
         };
 
         (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -263,7 +256,7 @@ public sealed class ServiceTests
         var row = MakeEntity(id);
         _repository.GetEventSettingsByIdAsync(row.Id, Arg.Any<CancellationToken>()).Returns(row);
 
-        var dto = await BuildSut().GetEventSettingsByIdAsync(row.Id, TestContext.Current.CancellationToken);
+        var dto = await BuildSut().GetEventSettingsByIdAsync(row.Id);
 
         dto.Should().NotBeNull();
         dto.Id.Should().Be(id);
@@ -288,7 +281,7 @@ public sealed class ServiceTests
         var entity = MakeEntity(Guid.NewGuid());
         _repository.GetEventSettingsByIdAsync(entity.Id, Arg.Any<CancellationToken>()).Returns(entity);
 
-        var dto = await BuildSut().GetEventSettingsByIdAsync(entity.Id, TestContext.Current.CancellationToken);
+        var dto = await BuildSut().GetEventSettingsByIdAsync(entity.Id);
 
         dto!.EarlyEntryCapacity.Should().NotBeSameAs(entity.EarlyEntryCapacity);
         dto.BarriosEarlyEntryAllocation.Should().NotBeSameAs(entity.BarriosEarlyEntryAllocation);
@@ -309,7 +302,7 @@ public sealed class ServiceTests
         _repository.GetEventSettingsByIdAsync(unknown, Arg.Any<CancellationToken>())
             .Returns((EventSettings?)null);
 
-        var dto = await BuildSut().GetEventSettingsByIdAsync(unknown, TestContext.Current.CancellationToken);
+        var dto = await BuildSut().GetEventSettingsByIdAsync(unknown);
 
         dto.Should().BeNull();
     }
@@ -323,7 +316,7 @@ public sealed class ServiceTests
         _repository.GetEventSettingsByIdAsync(id, Arg.Any<CancellationToken>())
             .Returns(MakeEntity(id, isActive: false));
 
-        var dto = await BuildSut().GetEventSettingsByIdAsync(id, TestContext.Current.CancellationToken);
+        var dto = await BuildSut().GetEventSettingsByIdAsync(id);
 
         dto!.Id.Should().Be(id);
         dto.Status.Should().Be(EventSettingsStatus.Inactive);
@@ -336,7 +329,7 @@ public sealed class ServiceTests
         entity.BarriosEarlyEntryAllocation = null;
         _repository.GetEventSettingsByIdAsync(entity.Id, Arg.Any<CancellationToken>()).Returns(entity);
 
-        var dto = await BuildSut().GetEventSettingsByIdAsync(entity.Id, TestContext.Current.CancellationToken);
+        var dto = await BuildSut().GetEventSettingsByIdAsync(entity.Id);
 
         dto!.BarriosEarlyEntryAllocation.Should().BeNull();
     }
@@ -360,7 +353,7 @@ public sealed class ServiceTests
             Status: EventSettingsStatus.Inactive);
         _repository.GetValueAsync(SettingKeys.EventTimeZoneId, Arg.Any<CancellationToken>()).Returns("Atlantic/Canary");
 
-        await BuildSut().SaveEventSettingsAsync(dto, Actor, TestContext.Current.CancellationToken);
+        await BuildSut().SaveEventSettingsAsync(dto, Actor);
 
         await _repository.Received(1).UpsertEventSettingsAsync(
             Arg.Is<EventSettings>(e =>
@@ -398,7 +391,7 @@ public sealed class ServiceTests
             EarlyEntryClose: null,
             Status: EventSettingsStatus.Inactive);
 
-        await BuildSut().SaveEventSettingsAsync(dto, Actor, TestContext.Current.CancellationToken);
+        await BuildSut().SaveEventSettingsAsync(dto, Actor);
 
         await _auditLog.Received(1).LogAsync(
             SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventSettings, id,
@@ -431,7 +424,7 @@ public sealed class ServiceTests
     public async Task EventWrites_RejectCalendarOverflowBeforeChangingRows(bool seed, bool endOverflow)
     {
         var current = MakeEntity(Guid.NewGuid());
-        _repository.GetActiveEventSettingsAsync(TestContext.Current.CancellationToken).Returns(current);
+        _repository.GetActiveEventSettingsAsync().Returns(current);
         var settings = MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with
         {
             BuildStartOffset = endOverflow ? -25 : int.MinValue,
@@ -440,13 +433,13 @@ public sealed class ServiceTests
         var sut = BuildSut();
         if (seed)
         {
-            var act = () => sut.CreateActiveEventAsync(settings, TestContext.Current.CancellationToken);
+            var act = () => sut.CreateActiveEventAsync(settings);
             await act.Should().ThrowAsync<InvalidOperationException>()
                 .WithMessage("Event dates must stay within the supported calendar range.");
         }
         else
         {
-            var result = await sut.SaveEventSettingsAsync(settings, Actor, TestContext.Current.CancellationToken);
+            var result = await sut.SaveEventSettingsAsync(settings, Actor);
             result.Succeeded.Should().BeFalse();
             result.ErrorMessage.Should().Be("Event dates must stay within the supported calendar range.");
         }
@@ -466,7 +459,7 @@ public sealed class ServiceTests
     public async Task EventWrites_RejectInvertedWindowsBeforeChangingRows(bool seed, int eventEnd, int strikeEnd)
     {
         var current = MakeEntity(Guid.NewGuid());
-        _repository.GetActiveEventSettingsAsync(TestContext.Current.CancellationToken).Returns(current);
+        _repository.GetActiveEventSettingsAsync().Returns(current);
         var settings = MakeDto(Guid.NewGuid(), EventSettingsStatus.Inactive) with
         {
             EventEndOffset = eventEnd,
@@ -478,12 +471,12 @@ public sealed class ServiceTests
             : "Strike end must be on or after event end.";
         if (seed)
         {
-            var act = () => sut.CreateActiveEventAsync(settings, TestContext.Current.CancellationToken);
+            var act = () => sut.CreateActiveEventAsync(settings);
             await act.Should().ThrowAsync<InvalidOperationException>().WithMessage(error);
         }
         else
         {
-            var result = await sut.SaveEventSettingsAsync(settings, Actor, TestContext.Current.CancellationToken);
+            var result = await sut.SaveEventSettingsAsync(settings, Actor);
             result.Succeeded.Should().BeFalse();
             result.ErrorMessage.Should().Be(error);
         }
@@ -506,7 +499,7 @@ public sealed class ServiceTests
             StrikeEndOffset = strikeEnd,
         };
 
-        var result = await BuildSut().SaveEventSettingsAsync(settings, Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().SaveEventSettingsAsync(settings, Actor);
 
         result.Succeeded.Should().BeTrue();
         await _repository.Received(1).UpsertEventSettingsAsync(
@@ -524,7 +517,7 @@ public sealed class ServiceTests
         // BuildStartOffset is -25 on MakeDto; -26 is earlier still.
         var result = await BuildSut().SaveEventSettingsAsync(
             MakeDto(id, EventSettingsStatus.Inactive, earlyEntryStartOffset: -26),
-            Actor, TestContext.Current.CancellationToken);
+            Actor);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Early entry start offset must be between build start and 0 (exclusive).");
@@ -539,7 +532,7 @@ public sealed class ServiceTests
 
         var result = await BuildSut().SaveEventSettingsAsync(
             MakeDto(id, EventSettingsStatus.Inactive, earlyEntryStartOffset: 0),
-            Actor, TestContext.Current.CancellationToken);
+            Actor);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Early entry start offset must be between build start and 0 (exclusive).");
@@ -554,7 +547,7 @@ public sealed class ServiceTests
 
         await BuildSut().SaveEventSettingsAsync(
             MakeDto(id, EventSettingsStatus.Inactive, earlyEntryStartOffset: -7),
-            Actor, TestContext.Current.CancellationToken);
+            Actor);
 
         await _repository.Received(1).UpsertEventSettingsAsync(
             Arg.Is<EventSettings>(e => e.EarlyEntryStartOffset == -7), Now, Arg.Any<CancellationToken>());
@@ -566,7 +559,7 @@ public sealed class ServiceTests
         var id = Guid.NewGuid();
 
         await BuildSut().SaveEventSettingsAsync(
-            MakeDto(id, EventSettingsStatus.Inactive), Actor, TestContext.Current.CancellationToken);
+            MakeDto(id, EventSettingsStatus.Inactive), Actor);
 
         await _repository.Received(1).UpsertEventSettingsAsync(
             Arg.Is<EventSettings>(e => e.EarlyEntryStartOffset == null), Now, Arg.Any<CancellationToken>());
@@ -581,7 +574,7 @@ public sealed class ServiceTests
 
         await BuildSut().SaveEventSettingsAsync(
             MakeDto(id, EventSettingsStatus.Inactive, earlyEntryStartOffset: -7),
-            Actor, TestContext.Current.CancellationToken);
+            Actor);
 
         // The id rides along: Shifts evicts that event's dashboard aggregates with it.
         _listenerOne.Received(1).EventSettingsChanged(id);
@@ -599,7 +592,7 @@ public sealed class ServiceTests
         var id = Guid.NewGuid();
 
         await BuildSut().CreateActiveEventAsync(
-            MakeDto(id, EventSettingsStatus.Active), TestContext.Current.CancellationToken);
+            MakeDto(id, EventSettingsStatus.Active));
 
         _listenerOne.Received(1).EventSettingsChanged(id);
         _listenerTwo.Received(1).EventSettingsChanged(id);
@@ -612,7 +605,7 @@ public sealed class ServiceTests
         _repository.AnyOtherActiveEventSettingsAsync(id, Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await BuildSut().SaveEventSettingsAsync(
-            MakeDto(id, EventSettingsStatus.Active), Actor, TestContext.Current.CancellationToken);
+            MakeDto(id, EventSettingsStatus.Active), Actor);
 
         result.Succeeded.Should().BeFalse();
         _listenerOne.DidNotReceive().EventSettingsChanged(Arg.Any<Guid>());
@@ -626,7 +619,7 @@ public sealed class ServiceTests
         _repository.AnyOtherActiveEventSettingsAsync(id, Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await BuildSut().SaveEventSettingsAsync(
-            MakeDto(id, EventSettingsStatus.Active), Actor, TestContext.Current.CancellationToken);
+            MakeDto(id, EventSettingsStatus.Active), Actor);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Only one event settings row can be Active at a time — deactivate the current one first.");
@@ -645,7 +638,7 @@ public sealed class ServiceTests
         _repository.AnyOtherActiveEventSettingsAsync(id, Arg.Any<CancellationToken>()).Returns(false);
 
         await BuildSut().SaveEventSettingsAsync(
-            MakeDto(id, EventSettingsStatus.Active), Actor, TestContext.Current.CancellationToken);
+            MakeDto(id, EventSettingsStatus.Active), Actor);
 
         await _repository.Received(1).UpsertEventSettingsAsync(
             Arg.Is<EventSettings>(e => e.Status == EventSettingsStatus.Active),
@@ -659,7 +652,7 @@ public sealed class ServiceTests
         var id = Guid.NewGuid();
 
         await BuildSut().SaveEventSettingsAsync(
-            MakeDto(id, EventSettingsStatus.Inactive), Actor, TestContext.Current.CancellationToken);
+            MakeDto(id, EventSettingsStatus.Inactive), Actor);
 
         await _repository.DidNotReceive().AnyOtherActiveEventSettingsAsync(
             Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -678,7 +671,7 @@ public sealed class ServiceTests
             GateOpeningDate = new LocalDate(2026, 8, 12),
         };
 
-        var result = await BuildSut().SaveEventSettingsAsync(settings, Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().SaveEventSettingsAsync(settings, Actor);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Nowhere 2026").And.Contain("2026-06-14 to 2026-07-18");
@@ -698,7 +691,7 @@ public sealed class ServiceTests
             .Returns([MakeEntity(Guid.NewGuid()), deleted, own]);
         var settings = MakeDto(id, EventSettingsStatus.Inactive) with { GateOpeningDate = new LocalDate(2027, 7, 8) };
 
-        var result = await BuildSut().SaveEventSettingsAsync(settings, Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().SaveEventSettingsAsync(settings, Actor);
 
         result.Succeeded.Should().BeTrue();
     }
@@ -712,7 +705,7 @@ public sealed class ServiceTests
         _repository.GetEventSettingsByIdAsync(next.Id, Arg.Any<CancellationToken>()).Returns(next);
         _repository.SetActiveEventSettingsAsync(next.Id, Now, Arg.Any<CancellationToken>()).Returns([previous, next]);
 
-        var result = await BuildSut().ActivateEventSettingsAsync(next.Id, Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().ActivateEventSettingsAsync(next.Id, Actor);
 
         result.Succeeded.Should().BeTrue();
         await _repository.DidNotReceiveWithAnyArgs().UpsertEventSettingsAsync(default!, default);
@@ -736,7 +729,7 @@ public sealed class ServiceTests
             _repository.GetEventSettingsByIdAsync(id, Arg.Any<CancellationToken>()).Returns(deleted);
         }
 
-        var result = await BuildSut().ActivateEventSettingsAsync(id, Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().ActivateEventSettingsAsync(id, Actor);
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().SetActiveEventSettingsAsync(default, default);
@@ -752,7 +745,7 @@ public sealed class ServiceTests
         var id = Guid.NewGuid();
 
         await BuildSut().SaveEventSettingsAsync(
-            MakeDto(id, EventSettingsStatus.Inactive), Actor, TestContext.Current.CancellationToken);
+            MakeDto(id, EventSettingsStatus.Inactive), Actor);
 
         await _repository.Received(1).UpsertEventSettingsAsync(
             Arg.Is<EventSettings>(e => e.Id == id), Now, Arg.Any<CancellationToken>());
@@ -764,10 +757,10 @@ public sealed class ServiceTests
         _repository.GetValueAsync("Feature:Enabled", Arg.Any<CancellationToken>()).Returns("true");
         var sut = BuildSut();
 
-        (await sut.GetValueAsync("Feature:Enabled", TestContext.Current.CancellationToken))
+        (await sut.GetValueAsync("Feature:Enabled"))
             .Should().Be("true");
 
-        await sut.SetValueAsync("Feature:Enabled", "false", TestContext.Current.CancellationToken);
+        await sut.SetValueAsync("Feature:Enabled", "false");
 
         await _repository.Received(1).SetValueAsync(
             "Feature:Enabled", "false", Arg.Any<CancellationToken>());
@@ -782,7 +775,7 @@ public sealed class ServiceTests
         _repository.GetEventSettingsByIdAsync(row.Id, Arg.Any<CancellationToken>()).Returns(row);
         _repository.GetValueAsync(SettingKeys.EventTimeZoneId, Arg.Any<CancellationToken>()).Returns("Atlantic/Canary");
 
-        var dto = await BuildSut().GetEventSettingsByIdAsync(row.Id, TestContext.Current.CancellationToken);
+        var dto = await BuildSut().GetEventSettingsByIdAsync(row.Id);
 
         dto!.TimeZoneId.Should().Be("Atlantic/Canary");
     }
@@ -795,7 +788,7 @@ public sealed class ServiceTests
         _repository.GetAllEventSettingsAsync(Arg.Any<CancellationToken>())
             .Returns([MakeEntity(first), MakeEntity(second, isActive: false)]);
 
-        var result = await BuildSut().SaveTimeZoneAsync("Atlantic/Canary", Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().SaveTimeZoneAsync("Atlantic/Canary", Actor);
 
         result.Succeeded.Should().BeTrue();
         await _repository.Received(1).SetValueAsync(SettingKeys.EventTimeZoneId, "Atlantic/Canary", Arg.Any<CancellationToken>());
@@ -810,7 +803,7 @@ public sealed class ServiceTests
     [HumansFact]
     public async Task SaveTimeZoneAsync_UnknownZone_IsRefused()
     {
-        var result = await BuildSut().SaveTimeZoneAsync("Mars/Olympus", Actor, TestContext.Current.CancellationToken);
+        var result = await BuildSut().SaveTimeZoneAsync("Mars/Olympus", Actor);
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);

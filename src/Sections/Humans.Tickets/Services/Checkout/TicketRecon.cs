@@ -213,7 +213,7 @@ internal static class TicketReconBuilder
             null);
     }
 
-    public static TicketRecon Unreadable(string platformKey, Instant from, Instant to, string error)
+    public static TicketRecon Unreadable(string platformKey, string error)
     {
         var none = new TicketReconTotals(0, 0, 0, 0, 0);
         return new TicketRecon(platformKey, none, none, 0, [], [], error);

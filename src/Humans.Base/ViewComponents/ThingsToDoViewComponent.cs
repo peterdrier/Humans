@@ -22,10 +22,10 @@ public class ThingsToDoViewComponent(
         {
             try
             {
-                var contributed = await contributor.EntriesAsync(services, UserClaimsPrincipal, HttpContext.RequestAborted);
+                var contributed = await contributor.EntriesAsync(services, UserClaimsPrincipal);
                 entries.AddRange(contributed.ToList());
             }
-            catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+            catch (Exception ex)
             {
                 logger.LogError(ex, "Failed to load ThingsToDo entries from {Contributor}", contributor.GetType().Name);
             }

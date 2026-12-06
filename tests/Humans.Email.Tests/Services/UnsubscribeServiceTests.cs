@@ -50,7 +50,7 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken("new-token")
             .Returns((TokenValidationStatus.Valid, userId, MessageCategory.Marketing));
 
-        var result = await _service.ValidateTokenAsync("new-token", TestContext.Current.CancellationToken);
+        var result = await _service.ValidateTokenAsync("new-token");
 
         result.IsValid.Should().BeTrue();
         result.IsExpired.Should().BeFalse();
@@ -65,7 +65,7 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken("expired-token")
             .Returns((TokenValidationStatus.Expired, Guid.Empty, MessageCategory.Marketing));
 
-        var result = await _service.ValidateTokenAsync("expired-token", TestContext.Current.CancellationToken);
+        var result = await _service.ValidateTokenAsync("expired-token");
 
         result.IsValid.Should().BeFalse();
         result.IsExpired.Should().BeTrue();
@@ -86,7 +86,7 @@ public class UnsubscribeServiceTests
             .ToTimeLimitedDataProtector();
         var legacyToken = protector.Protect(userId.ToString(), TimeSpan.FromDays(90));
 
-        var result = await _service.ValidateTokenAsync(legacyToken, TestContext.Current.CancellationToken);
+        var result = await _service.ValidateTokenAsync(legacyToken);
 
         result.IsValid.Should().BeTrue();
         result.IsLegacy.Should().BeTrue();
@@ -105,7 +105,7 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken(Arg.Any<string>())
             .Returns((TokenValidationStatus.Invalid, Guid.Empty, MessageCategory.Marketing));
 
-        var result = await _service.ValidateTokenAsync(token!, TestContext.Current.CancellationToken);
+        var result = await _service.ValidateTokenAsync(token!);
 
         result.IsValid.Should().BeFalse();
         result.IsExpired.Should().BeFalse();
@@ -122,7 +122,7 @@ public class UnsubscribeServiceTests
             .ToTimeLimitedDataProtector();
         var token = protector.Protect("not-a-guid", TimeSpan.FromDays(90));
 
-        var result = await _service.ValidateTokenAsync(token, TestContext.Current.CancellationToken);
+        var result = await _service.ValidateTokenAsync(token);
 
         result.IsValid.Should().BeFalse();
         result.IsExpired.Should().BeFalse();
@@ -137,7 +137,7 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken("new-token")
             .Returns((TokenValidationStatus.Valid, userId, MessageCategory.Marketing));
 
-        var result = await _service.ValidateTokenAsync("new-token", TestContext.Current.CancellationToken);
+        var result = await _service.ValidateTokenAsync("new-token");
 
         result.IsValid.Should().BeFalse();
     }
@@ -151,7 +151,7 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken("new-token")
             .Returns((TokenValidationStatus.Valid, userId, MessageCategory.Marketing));
 
-        var result = await _service.ConfirmUnsubscribeAsync("new-token", "MagicLink", TestContext.Current.CancellationToken);
+        var result = await _service.ConfirmUnsubscribeAsync("new-token", "MagicLink");
 
         result.IsValid.Should().BeTrue();
         await _preferenceService.Received(1).UpdatePreferenceAsync(
@@ -168,7 +168,7 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken("new-token")
             .Returns((TokenValidationStatus.Valid, mergedId, MessageCategory.Marketing));
 
-        var result = await _service.ValidateTokenAsync("new-token", TestContext.Current.CancellationToken);
+        var result = await _service.ValidateTokenAsync("new-token");
 
         result.IsValid.Should().BeTrue();
         result.UserId.Should().Be(survivorId);
@@ -184,58 +184,12 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken("new-token")
             .Returns((TokenValidationStatus.Valid, mergedId, MessageCategory.Marketing));
 
-        await _service.ConfirmUnsubscribeAsync("new-token", "MagicLink", TestContext.Current.CancellationToken);
+        await _service.ConfirmUnsubscribeAsync("new-token", "MagicLink");
 
         await _preferenceService.Received(1).UpdatePreferenceAsync(
             survivorId, MessageCategory.Marketing, true, "MagicLink", Arg.Any<CancellationToken>());
         await _preferenceService.DidNotReceive().UpdatePreferenceAsync(
             mergedId, Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [InlineData(false, "anonymized")]
-    [InlineData(true, "anonymized")]
-    [InlineData(false, "deleted")]
-    [InlineData(true, "deleted")]
-    [InlineData(false, "local")]
-    [InlineData(true, "local")]
-    public async Task ConfirmUnsubscribeAsync_ErasedAccount_DoesNotRecreatePreferences(bool legacy, string kind)
-    {
-        var userId = Guid.NewGuid();
-        var erasedUser = CreateUserInfo(new User
-        {
-            Id = userId,
-            DisplayName = "Deleted User",
-            Email = $"deleted-{userId:N}@deleted.local"
-        });
-        erasedUser = kind switch
-        {
-            "deleted" => erasedUser with { IsGdprAnonymized = false, IdentityEmailColumn = null, State = UserState.Deleted },
-            "local" => erasedUser with { IsGdprAnonymized = false, IdentityEmailColumn = "erased@gdpr.local" },
-            _ => erasedUser,
-        };
-        erasedUser.IsTombstone.Should().BeTrue();
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(erasedUser);
-        var token = "pre-erasure-token";
-        if (legacy)
-        {
-            token = _dataProtection.CreateProtector("CampaignUnsubscribe").ToTimeLimitedDataProtector()
-                .Protect(userId.ToString(), TimeSpan.FromDays(90));
-            _preferenceService.ValidateUnsubscribeToken(token)
-                .Returns((TokenValidationStatus.Invalid, Guid.Empty, MessageCategory.Marketing));
-        }
-        else
-        {
-            _preferenceService.ValidateUnsubscribeToken(token)
-                .Returns((TokenValidationStatus.Valid, userId, MessageCategory.Marketing));
-        }
-
-        var result = await _service.ConfirmUnsubscribeAsync(token, "OneClick", TestContext.Current.CancellationToken);
-
-        result.IsValid.Should().BeFalse();
-        result.UserId.Should().BeNull();
-        await _preferenceService.DidNotReceive().UpdatePreferenceAsync(
-            Arg.Any<Guid>(), Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -244,7 +198,7 @@ public class UnsubscribeServiceTests
         _preferenceService.ValidateUnsubscribeToken(Arg.Any<string>())
             .Returns((TokenValidationStatus.Invalid, Guid.Empty, MessageCategory.Marketing));
 
-        var result = await _service.ConfirmUnsubscribeAsync("garbage", "MagicLink", TestContext.Current.CancellationToken);
+        var result = await _service.ConfirmUnsubscribeAsync("garbage", "MagicLink");
 
         result.IsValid.Should().BeFalse();
         await _preferenceService.DidNotReceive().UpdatePreferenceAsync(

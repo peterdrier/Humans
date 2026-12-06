@@ -27,6 +27,9 @@ internal enum EmailConfirmationState
 
     /// <summary>A merge is needed but one of the two accounts is rejected, suspended by an admin or being deleted.</summary>
     MergeBlocked,
+
+    /// <summary>The address belongs to an erased account: confirming refused and removed the pending row.</summary>
+    Erased,
 }
 
 /// <summary>What <see cref="EmailConfirmationService.ReadAsync"/> found behind a link.</summary>
@@ -118,6 +121,8 @@ internal sealed class EmailConfirmationService(
         var (_, emailId) = ParseToken(token)!.Value;
         var update = await userService.UpdateUserEmailAsync(
             signedInUserId, emailId, new UserEmailUpdateCommand(MarkVerified: true), ct);
+        if (string.Equals(update.ErrorKey, UserService.ErasedErrorKey, StringComparison.Ordinal))
+            return new(EmailConfirmationState.Erased, signedInUserId, confirmation.Email);
         if (!update.Succeeded)
         {
             logger.LogWarning("Email confirmation refused for user {UserId}, email row {EmailId}: {Reason}",

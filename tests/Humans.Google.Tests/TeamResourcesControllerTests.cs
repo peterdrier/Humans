@@ -292,7 +292,7 @@ public class TeamResourcesControllerTests
             .AddAuthorizationCore(options => options.AddPolicy(TeamsPolicies.Read,
                 policy => policy.RequireRole(TeamsRoles.TeamsAdmin, RoleNames.Board, RoleNames.Admin)))
             .AddSingleton<IAuthorizationHandler>(new TeamResourceAuthorizationHandler(
-                _resources, _users, new HttpContextAccessor { HttpContext = http }))
+                _resources, _users))
             .BuildServiceProvider()
             .GetRequiredService<IAuthorizationService>();
         return new TeamResourcesController(_users, _teams, _resources, authorization, _sync,

@@ -28,7 +28,7 @@ public sealed class TeamResourceGoogleClientTests
         using var cloudIdentity = new CloudIdentityService(CreateInitializer(handler));
         var client = CreateClient(cloudIdentity);
 
-        var result = await client.LookupGroupAsync(submittedEmail, TestContext.Current.CancellationToken);
+        var result = await client.LookupGroupAsync(submittedEmail);
 
         result.Error.Should().BeNull();
         result.Group.Should().Be(new ResolvedGroup("12345", resolvedEmail, "Crew", url));
@@ -43,7 +43,7 @@ public sealed class TeamResourceGoogleClientTests
         using var cloudIdentity = new CloudIdentityService(CreateInitializer(handler));
         var client = CreateClient(cloudIdentity);
 
-        var result = await client.LookupGroupAsync("crew@nobodies.team", TestContext.Current.CancellationToken);
+        var result = await client.LookupGroupAsync("crew@nobodies.team");
 
         result.Group.Should().BeNull();
         result.Error.Should().NotBeNull();
@@ -56,7 +56,7 @@ public sealed class TeamResourceGoogleClientTests
     {
         var client = new StubTeamResourceGoogleClient(NullLogger<StubTeamResourceGoogleClient>.Instance);
 
-        var result = await client.LookupGroupAsync(email, TestContext.Current.CancellationToken);
+        var result = await client.LookupGroupAsync(email);
 
         result.Group!.NormalizedEmail.Should().Be(email);
         result.Group.DisplayUrl.Should().Be(url);
@@ -79,13 +79,13 @@ public sealed class TeamResourceGoogleClientTests
         {
             if (string.Equals(boundary, "Drive", StringComparison.Ordinal))
             {
-                var result = await client.GetDriveItemAsync("folder-1", expectFolder: true, TestContext.Current.CancellationToken);
+                var result = await client.GetDriveItemAsync("folder-1", expectFolder: true);
                 result.Item.Should().BeNull();
                 error = result.Error;
             }
             else
             {
-                var result = await client.LookupGroupAsync("crew@nobodies.team", TestContext.Current.CancellationToken);
+                var result = await client.LookupGroupAsync("crew@nobodies.team");
                 result.Group.Should().BeNull();
                 error = result.Error;
             }
@@ -108,8 +108,8 @@ public sealed class TeamResourceGoogleClientTests
             }), NullLogger<TeamResourceGoogleClient>.Instance, Substitute.For<IGoogleDrivePermissionsClient>());
         async Task LookupAsync()
         {
-            if (drive) await client.GetDriveItemAsync("folder-1", expectFolder: true, TestContext.Current.CancellationToken);
-            else await client.LookupGroupAsync("crew@nobodies.team", TestContext.Current.CancellationToken);
+            if (drive) await client.GetDriveItemAsync("folder-1", expectFolder: true);
+            else await client.LookupGroupAsync("crew@nobodies.team");
         }
 
         var act = LookupAsync;
@@ -145,7 +145,7 @@ public sealed class TeamResourceGoogleClientTests
         var valid = string.Equals(resourceName, "groups/abc123", StringComparison.Ordinal);
         if (path is GroupResourceNamePath.Link)
         {
-            var result = await CreateClient(sdk).LookupGroupAsync("crew@nobodies.team", TestContext.Current.CancellationToken);
+            var result = await CreateClient(sdk).LookupGroupAsync("crew@nobodies.team");
             error = result.Error;
             id = result.Group?.NumericId;
         }
@@ -157,13 +157,13 @@ public sealed class TeamResourceGoogleClientTests
                 .SetValue(client, sdk);
             if (creating)
             {
-                var result = await client.CreateGroupAsync("crew@nobodies.team", "Crew", "Crew group", TestContext.Current.CancellationToken);
+                var result = await client.CreateGroupAsync("crew@nobodies.team", "Crew", "Crew group");
                 error = result.Error;
                 id = result.GroupNumericId;
             }
             else
             {
-                var result = await client.LookupGroupIdAsync("crew@nobodies.team", TestContext.Current.CancellationToken);
+                var result = await client.LookupGroupIdAsync("crew@nobodies.team");
                 error = result.Error;
                 id = result.GroupNumericId;
             }

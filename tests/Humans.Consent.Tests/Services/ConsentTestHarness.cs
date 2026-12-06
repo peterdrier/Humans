@@ -37,7 +37,7 @@ public abstract class ConsentTestHarness : IDisposable
             teamId,
             name,
             Description: null,
-            Slug: name.ToLowerInvariant().Replace(" ", "-", StringComparison.Ordinal),
+            Slug: name.ToLowerInvariant().Replace(' ', '-'),
             IsActive: true,
             IsSystemTeam: false,
             SystemTeamType: SystemTeamType.None,

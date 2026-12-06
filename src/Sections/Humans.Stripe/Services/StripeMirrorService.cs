@@ -275,7 +275,7 @@ internal sealed class StripeMirrorService(
         // A payout's own row carries its id too; only the rows it paid out count as linked.
         var linked = transactions
             .Where(t => t.PayoutId is not null && !Is(t, "payout"))
-            .ToLookup(t => t.PayoutId!, StringComparer.Ordinal);
+            .ToLookup(t => t.PayoutId, StringComparer.Ordinal);
 
         var rows = payouts
             .Where(p => string.IsNullOrEmpty(account) || string.Equals(p.AccountId, account, StringComparison.Ordinal))

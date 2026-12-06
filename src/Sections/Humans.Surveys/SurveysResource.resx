@@ -131,7 +131,6 @@
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>This binding Asociado vote is locked.</value></data>
   <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Once it opened, its questions, wording, settings, dates, audience and invitation copy became read-only. You may still preview it, close it, inspect participation, and—after close—mark ranked options unavailable for recounting.</value></data>
-  <data name="Surveys_Admin_Builder_EditingLanguage" xml:space="preserve"><value>Editing language:</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Survey</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Title</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Intro</value></data>
@@ -159,8 +158,6 @@
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>Email message</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Questions</value></data>
   <data name="Surveys_Admin_Builder_AddQuestion" xml:space="preserve"><value>+ Add question</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslateTitle" xml:space="preserve"><value>Saves, then machine-translates fields still missing in other languages from the default language. Existing text is never overwritten — review before opening.</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslate" xml:space="preserve"><value>Save + translate missing</value></data>
   <data name="Surveys_Admin_Builder_SaveReview" xml:space="preserve"><value>Save and review recipients</value></data>
   <data name="Surveys_Admin_Builder_SaveSurvey" xml:space="preserve"><value>Save survey</value></data>
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Columns</value></data>
@@ -307,15 +304,6 @@
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>A "Logged in since" cutoff date is required for the LoggedInSince audience.</value>
   </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationsFilled" xml:space="preserve">
-    <value>Survey saved; {0} missing translation(s) pre-filled — review them before opening.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_NoTranslationsNeeded" xml:space="preserve">
-    <value>Survey saved — no missing translations to fill.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationFailed" xml:space="preserve">
-    <value>Survey saved, but translation failed. Please try again.</value>
-  </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve"><value>Please complete: {0}</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
@@ -426,4 +414,56 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Answer a survey</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>“{0}” is waiting for your answers.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Answer</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Wording check</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Untitled survey</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>This check uses an AI model (Anthropic) to look for bias and for wording people may read differently. It is advice only. Questions should not ask for personal data.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>Checking the wording…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>The wording check could not be loaded. You can still go ahead.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Back to editing</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>No problems found in the wording.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>The check said nothing about this question.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>What a respondent will hear</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Outside the survey's purpose</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Suggested rewrite</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Use this rewrite</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Rewrite saved. Its other languages were cleared, so translate the survey again.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>The rewrite no longer fits this survey.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Question {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Survey title</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Introduction</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Required</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Optional</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Scale {0} to {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>The wording check could not run: the AI account is out of credit. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>The wording check could not run ({0}). You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>The AI model declined to check this survey. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>The wording check was cut off before it finished. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>The wording check returned an answer that could not be read. You can still go ahead.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Leading wording</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Built-in assumption</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Two questions in one</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Vague or local terms</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Agree/disagree statement</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Negatives</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>Question and answers do not fit</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Gaps or overlaps in the choices</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Forced answer</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Wanting to look good</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Framing</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Hard to recall</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>A branching condition names an option its question no longer has. Affected question IDs: {0}.</value></data>
+  <data name="Surveys_Translate_Title" xml:space="preserve"><value>Translate</value></data>
+  <data name="Surveys_Translate_BackToCheck" xml:space="preserve"><value>Back to the check</value></data>
+  <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Languages</value></data>
+  <data name="Surveys_Translate_Missing" xml:space="preserve"><value>missing</value></data>
+  <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Fill blanks by machine translation</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} translation(s) filled. Review them before the survey goes out.</value></data>
+  <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Every language is already filled.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>Machine translation failed. Please try again.</value></data>
+  <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Translations saved.</value></data>
+  <data name="Surveys_Translate_Save" xml:space="preserve"><value>Save {0}</value></data>
+  <data name="Surveys_Translate_Question" xml:space="preserve"><value>Question {0}</value></data>
+  <data name="Surveys_Translate_Option" xml:space="preserve"><value>Option</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Nothing to translate yet. Write the survey first.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Write the survey in {0} and check it before translating. Changing a text in {0} clears its translations, so they never describe words that are gone. A language left blank shows the {0} text.</value></data>
 </root>

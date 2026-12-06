@@ -45,7 +45,6 @@ internal sealed record TeamRosterSlotSummary(
     bool IsPublic);
 
 internal sealed record MyTeamMembershipSummary(
-    Guid TeamId,
     string TeamName,
     string TeamSlug,
     bool IsSystemTeam,
@@ -78,7 +77,6 @@ internal sealed record TeamPageChildTeamMemberSummary(
 
 internal sealed record TeamPageTeamSummary(
     Guid Id,
-    string Name,
     string DisplayName,
     string? Description,
     string Slug,
@@ -115,6 +113,12 @@ internal sealed record TeamPageDetailResult(
 internal interface ITeamPageService : IApplicationService
 {
     Task<TeamDirectoryResult> GetTeamDirectoryAsync(Guid? userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Global team search. A pasted id of a hidden team resolves only for Admin, Board and TeamsAdmin.
+    /// </summary>
+    Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
+        Guid? userId, string query, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<TeamRosterSlotSummary>> GetRosterAsync(
         string? priority,

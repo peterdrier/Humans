@@ -6,7 +6,6 @@ using Humans.Governance.Data;
 using NodaTime;
 using Humans.Governance.Services.Dtos;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Base.Constants;
 using MemberApplication = Humans.Governance.Domain.Application;
@@ -500,7 +499,7 @@ internal sealed class ApplicationDecisionService(
         try
         {
             var user = await userService.GetUserInfoAsync(application.UserId, cancellationToken);
-            if (user is null || user.IsTombstone)
+            if (user is null)
             {
                 logger.LogWarning("Skipping {DecisionName} email for application {ApplicationId}: user {UserId} is unavailable",
                     decisionName, application.Id, application.UserId);
@@ -569,7 +568,6 @@ internal sealed class ApplicationDecisionService(
         return applications
             .Select(application => new UserApplicationSnapshot(
                 application.Id,
-                application.UserId,
                 application.Status,
                 application.MembershipTier,
                 application.SubmittedAt,

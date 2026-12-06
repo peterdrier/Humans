@@ -29,7 +29,7 @@ internal sealed class TeamsEmails(
         var items = resources.OrderBy(r => r.Name, StringComparer.Ordinal).ToList();
         return items.Count > 0
             ? localizer["Teams_Email_ResourcesSection",
-                string.Join("\n", items.Select(r =>
+                string.Join('\n', items.Select(r =>
                     !string.IsNullOrEmpty(r.Url)
                         ? $"<li><a href=\"{Encode(r.Url)}\">{Encode(r.Name)}</a></li>"
                         : $"<li>{Encode(r.Name)}</li>"))]

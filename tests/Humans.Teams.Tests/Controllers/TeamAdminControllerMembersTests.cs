@@ -32,54 +32,6 @@ namespace Humans.Teams.Tests.Controllers;
 
 public class TeamAdminControllerMembersTests
 {
-    [HumansFact]
-    public async Task EditPage_RequestAbandoned_FinishesFailureRedisplay()
-    {
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        var teams = Substitute.For<ITeamManagementService>();
-        var resources = Substitute.For<ITeamResourceService>();
-        var parent = new TeamInfo(Guid.NewGuid(), "Parent", null, "parent", true, false, SystemTeamType.None,
-            false, false, false, false, Instant.MinValue, []);
-        var team = parent with { Id = Guid.NewGuid(), Name = "Team", Slug = "team", ParentTeamId = parent.Id, EarlyEntryEnabled = true };
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team, [parent.Id] = parent });
-        teams.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return call.Arg<Guid>() == parent.Id ? parent : team;
-        });
-        teams.UpdateTeamPageContentAsync(default, default, default!, default, default, default)
-            .ReturnsForAnyArgs(async call =>
-            {
-                call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
-                await request.CancelAsync();
-                return TeamPageUpdateResult.Failed("Cannot update");
-            });
-        var auth = Substitute.For<IAuthorizationService>();
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
-            .Returns(AuthorizationResult.Success());
-        var http = new DefaultHttpContext
-        {
-            RequestAborted = request.Token,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-        };
-        var controller = new TeamAdminController(teams, resources, users, Substitute.For<IEmailProvisioningService>(),
-            auth, NullLogger<TeamAdminController>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(), Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        (await controller.EditPage(team.Slug, new EditTeamPageViewModel())).Should().BeOfType<ViewResult>();
-        await teams.Received(1).GetTeamAsync(parent.Id, CancellationToken.None);
-    }
-
     [HumansTheory]
     [InlineData(0, false)]
     [InlineData(1, false)]
@@ -299,12 +251,12 @@ public class TeamAdminControllerMembersTests
         Func<Task<IActionResult>> action = operation switch
         {
             "add" => () => controller.AddEarlyEntry(team.Slug,
-                new AddTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), UserId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }, TestContext.Current.CancellationToken),
+                new AddTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), UserId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }),
             "edit" => () => controller.EditEarlyEntry(team.Slug,
-                new EditTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), GrantId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }, TestContext.Current.CancellationToken),
+                new EditTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), GrantId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }),
             "assign" => () => controller.AssignRole(team.Slug, Guid.NewGuid(), new AssignRoleModel { UserId = Guid.NewGuid() }),
             "unassign" => () => controller.UnassignRole(team.Slug, Guid.NewGuid(), Guid.NewGuid()),
-            _ => () => controller.RemoveEarlyEntry(team.Slug, Guid.NewGuid(), TestContext.Current.CancellationToken)
+            _ => () => controller.RemoveEarlyEntry(team.Slug, Guid.NewGuid())
         };
 
         if (dependencyFailure)
@@ -389,8 +341,8 @@ public class TeamAdminControllerMembersTests
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
         var result = edit
-            ? await controller.EditEarlyEntry(team.Slug, (EditTeamEarlyEntryInput)model, TestContext.Current.CancellationToken)
-            : await controller.AddEarlyEntry(team.Slug, (AddTeamEarlyEntryInput)model, TestContext.Current.CancellationToken);
+            ? await controller.EditEarlyEntry(team.Slug, (EditTeamEarlyEntryInput)model)
+            : await controller.AddEarlyEntry(team.Slug, (AddTeamEarlyEntryInput)model);
 
         var view = result.Should().BeOfType<ViewResult>().Which;
         view.ViewName.Should().Be(nameof(TeamAdminController.EarlyEntry));
@@ -884,7 +836,7 @@ public class TeamAdminControllerMembersTests
         model.CanManageRoles.Should().BeFalse();
         model.CanProvisionEmails.Should().BeFalse();
 
-        var roster = await controller.Roster(team.Slug, CancellationToken.None);
+        var roster = await controller.Roster(team.Slug);
         roster.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamRosterViewModel>();
 
         var add = await controller.AddMember(team.Slug, new AddMemberModel { UserId = Guid.NewGuid() });

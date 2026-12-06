@@ -15,22 +15,22 @@ internal sealed class CronController(
     ICronService cron) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromQuery] CronTab tab, CancellationToken ct) =>
-        View(await cron.GetOverviewAsync(ct) with { Tab = tab });
+    public async Task<IActionResult> Index([FromQuery] CronTab tab) =>
+        View(await cron.GetOverviewAsync() with { Tab = tab });
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> Job(string id, CancellationToken ct) =>
-        await cron.GetJobRunsAsync(id, ct) is { } runs ? View(runs) : NotFound();
+    public async Task<IActionResult> Job(string id) =>
+        await cron.GetJobRunsAsync(id) is { } runs ? View(runs) : NotFound();
 
     [HttpPost("{id}/RunNow")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RunNow(string id, string? returnTo, CancellationToken ct)
+    public async Task<IActionResult> RunNow(string id, string? returnTo)
     {
         if (GetCurrentUserId() is not { } userId)
             return Challenge();
 
-        switch (await cron.RunNowAsync(id, userId, ct))
+        switch (await cron.RunNowAsync(id, userId))
         {
             case RunNowResult.NotFound:
                 return NotFound();

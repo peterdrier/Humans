@@ -21,11 +21,10 @@ internal sealed class ConsentEmails(
     public EmailMessage ReConsentsRequired(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, string? culture = null)
         => Localized(culture, () =>
         {
-            ArgumentNullException.ThrowIfNull(documentNames);
             var subject = documentNames.Count == 1
                 ? localizer["Consent_Email_ReConsentRequired_Subject_Single", documentNames[0]]
                 : L("Consent_Email_ReConsentRequired_Subject_Multiple");
-            var docsHtml = string.Join("\n", documentNames.Select(d => $"<li><strong>{Encode(d)}</strong></li>"));
+            var docsHtml = string.Join('\n', documentNames.Select(d => $"<li><strong>{Encode(d)}</strong></li>"));
             return new EmailMessage(userEmail, userName, userId,
                 subject,
                 localizer["Consent_Email_ReConsentsRequired_Body", Encode(userName), docsHtml, _settings.BaseUrl],
@@ -35,8 +34,7 @@ internal sealed class ConsentEmails(
     public EmailMessage ReConsentReminder(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, int daysRemaining, string? culture = null)
         => Localized(culture, () =>
         {
-            ArgumentNullException.ThrowIfNull(documentNames);
-            var docsHtml = string.Join("\n", documentNames.Select(d => $"<li>{Encode(d)}</li>"));
+            var docsHtml = string.Join('\n', documentNames.Select(d => $"<li>{Encode(d)}</li>"));
             return new EmailMessage(userEmail, userName, userId,
                 localizer["Consent_Email_ReConsentReminder_Subject", daysRemaining],
                 localizer["Consent_Email_ReConsentReminder_Body", Encode(userName), daysRemaining, docsHtml, _settings.BaseUrl],

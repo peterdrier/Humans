@@ -30,7 +30,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
-using Xunit;
 using Humans.Events.Data;
 using Humans.Surveys.Data;
 using Humans.Google.Data;
@@ -217,7 +216,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             await using (var db = section.CreateContext(connectionString))
             {
                 await SectionMigrationRunner.MigrateAsync(
-                    db, section.SentinelTable, NullLogger.Instance, NoSnapshot, TestContext.Current.CancellationToken);
+                    db, section.SentinelTable, NullLogger.Instance, NoSnapshot, CancellationToken.None);
                 tables = SectionTables(db);
                 migrationCount = db.Database.GetMigrations().Count();
             }
@@ -253,7 +252,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
         {
             await using var db = CreateSectionContext<UsersDbContext>(connectionString);
             await SectionMigrationRunner.MigrateAsync(
-                db, "users", NullLogger.Instance, NoSnapshot, TestContext.Current.CancellationToken);
+                db, "users", NullLogger.Instance, NoSnapshot, CancellationToken.None);
         }
 
         int migrationCount;
@@ -282,7 +281,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             .UseNpgsql(connectionString, npgsql =>
             {
                 npgsql.UseNodaTime();
-                npgsql.MigrationsAssembly(typeof(UsersDbContext).Assembly.GetName().Name!);
+                npgsql.MigrationsAssembly(typeof(UsersDbContext).Assembly.GetName().Name);
                 npgsql.MigrationsHistoryTable(historyTable);
             })
             .LogTo(commandLog.Add)
@@ -294,7 +293,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             .ToList();
 
         var frontier = await DatabaseMigrationHostedService.CollectPendingFrontierAsync(
-            [db], TestContext.Current.CancellationToken);
+            [db], CancellationToken.None);
 
         frontier.Should().BeEquivalentTo(expected);
 
@@ -318,7 +317,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
         await using (var db = CreateSectionContext<UsersDbContext>(freshConnection))
         {
             await SectionMigrationRunner.MigrateAsync(
-                db, "users", NullLogger.Instance, NoSnapshot, TestContext.Current.CancellationToken);
+                db, "users", NullLogger.Instance, NoSnapshot, CancellationToken.None);
             tables = SectionTables(db);
         }
 
@@ -340,7 +339,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             {
                 npgsql.UseNodaTime();
                 // Must match what AddSectionDbContext configures at runtime.
-                npgsql.MigrationsAssembly(typeof(TContext).Assembly.GetName().Name!);
+                npgsql.MigrationsAssembly(typeof(TContext).Assembly.GetName().Name);
                 npgsql.MigrationsHistoryTable(SectionMigrationsHistory.TableFor<TContext>());
             })
             .Options;
@@ -356,7 +355,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             .ToList();
 
     private Task<string> CreateDatabaseAsync(string name) =>
-        database.CreateEmptyDatabaseAsync(name, TestContext.Current.CancellationToken);
+        database.CreateEmptyDatabaseAsync(name, CancellationToken.None);
 
     /// <summary>
     /// The current cumulative model, no history. For "tables exist, history empty" use
@@ -366,7 +365,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     {
         await using var db = CreateSectionContext<UsersDbContext>(connectionString);
         var script = db.Database.GenerateCreateScript();
-        await db.Database.ExecuteSqlRawAsync(script, TestContext.Current.CancellationToken);
+        await db.Database.ExecuteSqlRawAsync(script);
     }
 
     /// <summary>
@@ -383,7 +382,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
         var sqlGenerator = db.GetService<IMigrationsSqlGenerator>();
         var commands = sqlGenerator.Generate(baseline.UpOperations, baseline.TargetModel);
         foreach (var command in commands)
-            await db.Database.ExecuteSqlRawAsync(command.CommandText, TestContext.Current.CancellationToken);
+            await db.Database.ExecuteSqlRawAsync(command.CommandText);
     }
 
     private static Task<long> HistoryCountAsync(string connectionString, string sectionName) =>
@@ -393,10 +392,10 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     private static async Task<T?> ScalarAsync<T>(string connectionString, string sql)
     {
         await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
-        var result = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+        var result = await command.ExecuteScalarAsync();
         return (T?)result;
     }
 
@@ -408,7 +407,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
     {
         var rows = new List<string>();
         await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await connection.OpenAsync();
 
         await using (var columns = connection.CreateCommand())
         {
@@ -420,8 +419,8 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
                 WHERE table_schema = 'public' AND table_name = @table
                 """;
             columns.Parameters.AddWithValue("table", table);
-            await using var reader = await columns.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            await using var reader = await columns.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
                 rows.Add("column:" + reader.GetString(0));
         }
 
@@ -432,8 +431,8 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
                 WHERE schemaname = 'public' AND tablename = @table
                 """;
             indexes.Parameters.AddWithValue("table", table);
-            await using var reader = await indexes.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            await using var reader = await indexes.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
                 rows.Add("index:" + reader.GetString(0));
         }
 
@@ -447,8 +446,8 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
                 WHERE n.nspname = 'public' AND t.relname = @table
                 """;
             constraints.Parameters.AddWithValue("table", table);
-            await using var reader = await constraints.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            await using var reader = await constraints.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
                 rows.Add("constraint:" + reader.GetString(0));
         }
 
@@ -462,8 +461,8 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
                 WHERE n.nspname = 'public' AND t.relname = @table AND NOT tg.tgisinternal
                 """;
             triggers.Parameters.AddWithValue("table", table);
-            await using var reader = await triggers.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            await using var reader = await triggers.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
                 rows.Add("trigger:" + reader.GetString(0));
         }
 

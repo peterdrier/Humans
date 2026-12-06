@@ -17,12 +17,6 @@ internal sealed class PleoSyncJob(IPleoAdminService pleo, ILogger<PleoSyncJob> l
             logger.LogWarning("Nightly Pleo sweep interrupted by shutdown");
             throw;
         }
-        catch (PleoPermanentException ex)
-        {
-            // A 4xx is the key's limit, so Hangfire's retries would only repeat it; the sync row already holds the error.
-            logger.LogWarning("Nightly Pleo sweep failed permanently; not retrying: {Reason}", ex.Message);
-            return;
-        }
 
         switch (outcome)
         {

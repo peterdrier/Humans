@@ -13,6 +13,12 @@ internal interface IRoleRepository : IRepository
     /// <summary>Saves the role's own fields; assignments are untouched.</summary>
     Task UpdateAsync(Role role, CancellationToken ct = default);
 
+    /// <summary>
+    /// One save: inserts the role when <paramref name="isNew"/>, otherwise saves its own fields, then inserts
+    /// <paramref name="added"/>. False when a slot or a person is already taken, or the id is.
+    /// </summary>
+    Task<bool> SaveWithAssignmentsAsync(Role role, bool isNew, IReadOnlyList<RoleAssignment> added, CancellationToken ct = default);
+
     Task<bool> DeleteAsync(Guid roleId, CancellationToken ct = default);
 
     /// <summary>False when the slot or the person is already taken on that role.</summary>

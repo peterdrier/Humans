@@ -57,8 +57,7 @@ public class TicketTailorServiceWriteTests
 
         var service = TicketTailorTestHost.CreateService(handler);
         var codes = await service.GenerateDiscountCodesAsync(
-            new DiscountCodeSpec(Count: 2, DiscountType: type, DiscountValue: value, ExpiresAt: expiry),
-            TestContext.Current.CancellationToken);
+            new DiscountCodeSpec(Count: 2, DiscountType: type, DiscountValue: value, ExpiresAt: expiry));
 
         codes.Should().Equal("NOBO-ONE", "NOBO-TWO");
         handler.Requests.Should().HaveCount(2);
@@ -88,7 +87,7 @@ public class TicketTailorServiceWriteTests
         var service = TicketTailorTestHost.CreateService(handler);
 
         var generate = () => service.GenerateDiscountCodesAsync(
-            new DiscountCodeSpec(1, DiscountType.Percentage, 25m, null), TestContext.Current.CancellationToken);
+            new DiscountCodeSpec(1, DiscountType.Percentage, 25m, null));
 
         var failure = await generate.Should().ThrowAsync<HttpRequestException>();
         failure.Which.Message.Should().Contain("missing required code");

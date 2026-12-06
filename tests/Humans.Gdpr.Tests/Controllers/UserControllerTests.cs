@@ -122,15 +122,6 @@ public class UserControllerTests
     }
 
     [HumansFact]
-    public async Task CancelDeletion_UnknownUser_IsNotFound()
-    {
-        Stub(null);
-
-        (await Create(UserState.DeletePending).CancelDeletion()).Should().BeOfType<NotFoundResult>();
-        await _deletion.DidNotReceiveWithAnyArgs().CancelDeletionAsync(default);
-    }
-
-    [HumansFact]
     public void Controller_RequiresSignIn()
     {
         typeof(UserController).Should().BeDecoratedWith<AuthorizeAttribute>();

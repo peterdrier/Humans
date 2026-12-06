@@ -68,6 +68,11 @@ else if (Model.State == EmailConfirmationState.MergeBlocked)
     </div>
     <a asp-controller="ProfileEmails" asp-action="Emails" class="btn btn-outline-secondary">@Localizer["Users_VerifyEmail_GoToSettings"]</a>
 }
+else if (Model.State == EmailConfirmationState.Erased)
+{
+    <div class="alert alert-warning" role="alert">@Localizer["Users_Email_Erased"]</div>
+    <a asp-controller="ProfileEmails" asp-action="Emails" class="btn btn-outline-secondary">@Localizer["Users_VerifyEmail_GoToSettings"]</a>
+}
 else
 {
     <div class="alert alert-danger" role="alert">@Localizer["Users_ConfirmEmail_Invalid"]</div>

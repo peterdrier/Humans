@@ -4,8 +4,7 @@ using Humans.Base.Enums;
 namespace Humans.Google.Contracts;
 
 /// <summary>
-/// Group membership only: Drive access removal waits for <c>GoogleResourceReconciliationJob</c>. A scoped execute
-/// that hits a Google API failure reschedules itself after the retry delay, up to the cap.
+/// Group membership only: Drive access removal waits for <c>GoogleResourceReconciliationJob</c>.
 /// </summary>
 public interface IGoogleGroupSync
 {
@@ -20,14 +19,5 @@ public interface IGoogleGroupSync
     Task<SyncPreviewResult> ReconcileAllAsync(
         SyncAction action,
         CancellationToken ct = default,
-        GoogleSyncSource syncSource = GoogleSyncSource.ScheduledSync);
-
-    [ExternalWrite]
-    Task<ResourceSyncDiff> ReconcileOneAsync(
-        string groupKey,
-        SyncAction action,
-        CancellationToken ct = default,
-        int retryAttempt = 0,
-        bool scheduleRetries = true,
         GoogleSyncSource syncSource = GoogleSyncSource.ScheduledSync);
 }

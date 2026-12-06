@@ -25,24 +25,21 @@ internal sealed class OnsiteRosterService : IOnsiteRosterService
     }
 
     public async Task<OnsiteRosterResult> GetRosterAsync(
-        int year,
+        Guid eventSettingsId,
         string? campFilter,
         string? teamFilter,
         string? roleFilter,
         CancellationToken ct = default)
     {
-        if (year <= 0)
-            return new OnsiteRosterResult([], [], [], []);
-
         var onsite = (await _participations.GetAllParticipationsAsync(ct))
-            .Where(p => p.Year == year && p.OnsiteSince is not null)
+            .Where(p => p.EventSettingsId == eventSettingsId && p.OnsiteSince is not null)
             .ToList();
         if (onsite.Count == 0)
             return new OnsiteRosterResult([], [], [], []);
 
         var onsiteIds = onsite.Select(o => o.UserId).ToHashSet();
 
-        var campNamesByUserId = await BuildCampNamesAsync(year, onsiteIds, ct);
+        var campNamesByUserId = await BuildCampNamesAsync(eventSettingsId, onsiteIds, ct);
         var teamNamesByUserId = await BuildTeamNamesAsync(onsiteIds, ct);
         var roleNamesByUserId = await BuildRoleNamesAsync(onsiteIds, ct);
 
@@ -78,10 +75,10 @@ internal sealed class OnsiteRosterService : IOnsiteRosterService
     }
 
     private async Task<Dictionary<Guid, HashSet<string>>> BuildCampNamesAsync(
-        int year, HashSet<Guid> onsiteIds, CancellationToken ct)
+        Guid eventSettingsId, HashSet<Guid> onsiteIds, CancellationToken ct)
     {
         var result = new Dictionary<Guid, HashSet<string>>();
-        var camps = await _camps.GetCampsForYearAsync(year, ct);
+        var camps = await _camps.GetCampsForEventAsync(eventSettingsId, ct);
         foreach (var camp in camps)
         {
             foreach (var season in camp.Seasons)

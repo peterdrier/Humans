@@ -64,7 +64,8 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             service,
             Substitute.For<Humans.Google.Contracts.ITeamResourceService>(),
             _systemRoleService,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>());
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
+            Infrastructure.TestRoles.With());
     }
 
     [HumansTheory]
@@ -76,7 +77,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         team.IsActive = isActive;
         SeedTeams(team);
 
-        var result = await _pages.GetTeamDetailAsync(team.Slug, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync(team.Slug, Guid.NewGuid());
 
         result.Should().NotBeNull();
         result.CanCurrentUserJoin.Should().Be(isActive);
@@ -88,7 +89,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var team = MakeTeam("Public", isPublicPage: true);
         SeedTeams(team);
 
-        var result = await _pages.GetTeamDetailAsync("public", userId: null, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync("public", userId: null);
 
         result.Should().NotBeNull();
         result.Team.Slug.Should().Be("public");
@@ -108,8 +109,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         ];
         SeedTeams(team);
 
-        var result = await _pages.GetTeamDetailAsync("public", authenticated ? Guid.NewGuid() : null,
-            Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync("public", authenticated ? Guid.NewGuid() : null);
 
         result!.Team.CallsToAction.Should().ContainSingle().Which.Url.Should().Be("/join");
         team.CallsToAction.Should().HaveCount(3);
@@ -121,7 +121,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var team = MakeTeam("Hidden", isPublicPage: true, isHidden: true);
         SeedTeams(team);
 
-        var result = await _pages.GetTeamDetailAsync("hidden", userId: null, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync("hidden", userId: null);
 
         result.Should().BeNull();
     }
@@ -148,7 +148,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         _systemRoleService.IsUserAdminAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
         _systemRoleService.IsUserTeamsAdminAsync(memberId, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _pages.GetTeamDetailAsync("alpha", memberId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync("alpha", memberId);
 
         result.Should().NotBeNull();
         result.IsAuthenticated.Should().BeTrue();
@@ -164,7 +164,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         team.CustomSlug = "branded";
         SeedTeams(team);
 
-        var result = await _pages.GetTeamDetailAsync("Branded", userId: null, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync("Branded", userId: null);
 
         result.Should().NotBeNull();
         result.Team.Slug.Should().Be("original");
@@ -186,7 +186,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         _systemRoleService.IsUserAdminAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
         _systemRoleService.IsUserTeamsAdminAsync(viewerId, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _pages.GetTeamDetailAsync("department", viewerId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync("department", viewerId);
 
         result.Should().NotBeNull();
         result.ChildTeams.Should().ContainSingle(c => c.Id == child.Id);
@@ -214,8 +214,8 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         _systemRoleService.IsUserTeamsAdminAsync(viewer, Arg.Any<CancellationToken>()).Returns(string.Equals(role, TeamsRoles.TeamsAdmin, StringComparison.Ordinal));
         Guid? userId = string.Equals(role, "anonymous", StringComparison.Ordinal) ? null : viewer;
 
-        var rootPage = await _pages.GetTeamDetailAsync(root.Slug, userId, Xunit.TestContext.Current.CancellationToken);
-        var childPage = await _pages.GetTeamDetailAsync(child.Slug, userId, Xunit.TestContext.Current.CancellationToken);
+        var rootPage = await _pages.GetTeamDetailAsync(root.Slug, userId);
+        var childPage = await _pages.GetTeamDetailAsync(child.Slug, userId);
 
         rootPage.Should().NotBeNull();
         childPage.Should().NotBeNull();
@@ -238,7 +238,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         privateChild.ParentTeamId = parent.Id;
         SeedTeams(parent, publicChild, hiddenChild, privateChild);
 
-        var result = await _pages.GetTeamDetailAsync("dept", userId: null, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+        var result = await _pages.GetTeamDetailAsync("dept", userId: null);
 
         result.Should().NotBeNull();
         result.ChildTeams.Select(c => c.Id).Should().BeEquivalentTo([publicChild.Id]);
@@ -264,8 +264,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             });
         SeedTeams(parent, zeta, alpha);
 
-        var page = await _pages.GetTeamPageDetailAsync("department", Guid.NewGuid(),
-            Xunit.TestContext.Current.CancellationToken);
+        var page = await _pages.GetTeamPageDetailAsync("department", Guid.NewGuid());
 
         var member = page!.SubteamMembers.Should().ContainSingle().Subject;
         member.UserId.Should().Be(memberId);
@@ -278,7 +277,6 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
     public async Task TeamPage_SubteamRoleTitles_UsePublicManagementDefinitionsFromTheMemberSnapshot()
     {
         using var culture = new CultureScope("de");
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var parent = MakeTeam("Department");
         var child = MakeTeam("Child");
         var privateRoleChild = MakeTeam("Private role");
@@ -300,7 +298,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
                 JoinedAt = team.CreatedAt,
             });
         SeedTeams(parent, child, privateRoleChild);
-        var teams = (await _innerTeamService.GetTeamsAsync(ct)).ToDictionary(pair => pair.Key, pair => pair.Value);
+        var teams = (await _innerTeamService.GetTeamsAsync()).ToDictionary(pair => pair.Key, pair => pair.Value);
         TeamRoleDefinitionSnapshot Definition(string name, int sortOrder, bool management = true, bool visible = true) =>
             new(Guid.NewGuid(), child.Id, child.Name, child.Slug, name, null, 1, null, [], sortOrder,
                 management, RolePeriod.YearRound, visible, []);
@@ -316,7 +314,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         };
         _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 
-        var page = await _pages.GetTeamPageDetailAsync(parent.Slug, Guid.NewGuid(), ct);
+        var page = await _pages.GetTeamPageDetailAsync(parent.Slug, Guid.NewGuid());
 
         page.Should().NotBeNull();
         page.SubteamLeads.Single(lead => string.Equals(lead.ChildTeamName, child.Name, StringComparison.Ordinal)).RoleTitle.Should().Be("Ärea");

@@ -3,7 +3,6 @@ using Humans.Tickets.Contracts;
 using Humans.Tickets.Services;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Services;
 
@@ -21,7 +20,7 @@ public sealed class TicketEmailLockTests
             Order(otherId, "other-buyer@example.com", Attendee(userId, "second@example.com")),
         ]));
 
-        var locked = await new TicketEmailLock(tickets).GetLockedAddressesAsync(userId, TestContext.Current.CancellationToken);
+        var locked = await new TicketEmailLock(tickets).GetLockedAddressesAsync(userId);
 
         locked.Should().BeEquivalentTo(["buyer@example.com", "attendee@example.com", "second@example.com"]);
     }

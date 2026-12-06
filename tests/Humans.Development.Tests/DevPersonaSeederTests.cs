@@ -8,6 +8,7 @@ using Humans.Consent.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
+using Humans.Roles.Contracts;
 using Humans.Base.Enums;
 using Humans.Development.Services;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -34,6 +35,7 @@ public class DevPersonaSeederTests
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
     private readonly ITeamWrite _teamsWrite = Substitute.For<ITeamWrite>();
     private readonly ITeamSeeding _teamSeeding = Substitute.For<ITeamSeeding>();
+    private readonly IRoleSeeding _roleSeeding = Substitute.For<IRoleSeeding>();
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IUserWrite _userWrite = Substitute.For<IUserWrite>();
@@ -64,6 +66,7 @@ public class DevPersonaSeederTests
         _teams,
         _teamsWrite,
         _teamSeeding,
+        _roleSeeding,
         _systemTeamSync,
         _users,
         _userWrite,
@@ -256,6 +259,26 @@ public class DevPersonaSeederTests
         await _profileEditor.DidNotReceive().SaveProfileAsync(
             Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>());
     }
+
+    [HumansFact]
+    public async Task EnsureCoordinatorTeamsAsync_Department_SeedsRolesCoordinator()
+    {
+        var coordinator = Guid.NewGuid();
+        var department = Team("dev-test-department");
+        _teams.GetTeamBySlugAsync("dev-test-department", Arg.Any<CancellationToken>()).Returns(department);
+        _teams.GetTeamBySlugAsync("dev-test-subteam", Arg.Any<CancellationToken>()).Returns(Team("dev-test-subteam"));
+
+        await BuildSut().EnsureCoordinatorTeamsAsync(coordinator);
+
+        await _roleSeeding.Received(1).SeedCoordinatorsAsync(
+            TeamOwner.Of(department.Id), Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { coordinator })),
+            Arg.Any<CancellationToken>());
+    }
+
+    private static TeamInfo Team(string slug) => new(
+        Guid.NewGuid(), slug, null, slug, IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: true,
+        IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false, CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
+        Members: []);
 
     [HumansFact]
     public async Task ResetLegalNamesAsync_KeepsBurnerName()

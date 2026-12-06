@@ -212,7 +212,7 @@ internal sealed class PreapprovalService(
     internal async Task<UserInfo?> ResolveAvailablePersonAsync(Guid userId, CancellationToken ct)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is not null && !person.IsTombstone) return person;
+        if (person is not null) return person;
         logger.LogWarning("Preapproval write refused for unavailable person {UserId}", userId);
         return null;
     }
@@ -223,7 +223,6 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult<Guid>> CreateProgramAsync(
         ProgramSave save, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         if (Validate(save, existing: null) is { } refusal) return new(Refusal: refusal);
         var account = await ResolveAccountAsync(save.HoldedAccountNumber, keep: null, ct);
         if (account is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.AccountNotFound));
@@ -270,7 +269,6 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult> UpdateProgramAsync(
         Guid programId, ProgramSave save, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         if (Validate(save, program) is { } refusal) return new(refusal);
@@ -429,7 +427,6 @@ internal sealed class PreapprovalService(
     public async Task<PreapprovalMutationResult<IReadOnlyList<Guid>>> IssueManyAsync(
         Guid programId, IReadOnlyList<Guid> beneficiaryUserIds, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(beneficiaryUserIds);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: new PreapprovalRefusal(PreapprovalErrorKeys.NotFound));
         if (program.Kind != ProgramKind.FixedPerPerson)

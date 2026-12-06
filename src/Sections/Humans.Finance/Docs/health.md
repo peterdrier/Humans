@@ -124,7 +124,7 @@ Humans.Finance/
     CashFlowService.cs         shape H
     PaymentDetailsService.cs   shapes I and J for the IBAN
     I*.cs                      the internal interfaces
-  Jobs/                        two Hangfire shims: booking sweep, recon
+  Jobs/                        booking sweep (Hangfire), recon (Cron)
   Domain/                      the entities and their enums
   Data/                        two repositories over one context, the tables
   Resources/                   the pain.001.001.09 schema the file is validated against

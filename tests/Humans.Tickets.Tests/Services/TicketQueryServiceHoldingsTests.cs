@@ -57,7 +57,7 @@ public sealed class TicketQueryServiceHoldingsTests
     [HumansFact]
     public async Task Holdings_NoOrdersOrAttendees_ReturnsEmpty()
     {
-        var result = await _service.GetUserTicketHoldingsAsync(UserA, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetUserTicketHoldingsAsync(UserA);
         result.OrderCount.Should().Be(0);
         result.Tickets.Should().BeEmpty();
     }
@@ -105,7 +105,7 @@ public sealed class TicketQueryServiceHoldingsTests
                 attendeeMatchedAOrder3
             ]);
 
-        var result = await _service.GetUserTicketHoldingsAsync(UserA, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetUserTicketHoldingsAsync(UserA);
 
         result.OrderCount.Should().Be(2);
         result.Tickets.Should().HaveCount(2);
@@ -139,7 +139,7 @@ public sealed class TicketQueryServiceHoldingsTests
         _ticketRepo.GetAttendeesVisibleToUserAsync(UserA, Arg.Any<CancellationToken>())
             .Returns([voided, active]);
 
-        var result = await _service.GetUserTicketHoldingsAsync(UserA, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetUserTicketHoldingsAsync(UserA);
 
         result.Tickets.Should().HaveCount(2);
         result.Tickets.Should().ContainSingle(t => t.Status == TicketAttendeeStatus.Valid);
@@ -181,7 +181,7 @@ public sealed class TicketQueryServiceHoldingsTests
         _ticketRepo.GetAttendeesVisibleToUserAsync(UserA, Arg.Any<CancellationToken>())
             .Returns([mine, someoneElses, unmatched]);
 
-        var result = await _service.GetUserTicketHoldingsAsync(UserA, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetUserTicketHoldingsAsync(UserA);
 
         var row = result.Tickets.Should().ContainSingle().Subject;
         row.AttendeeId.Should().Be(mine.Id);
@@ -202,7 +202,7 @@ public sealed class TicketQueryServiceHoldingsTests
         _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns([UserWithVerifiedEmail(UserA, "Ada@GoogleMail.com")]);
         _ticketRepo.GetValidAttendeeEmailsAsync(Arg.Any<CancellationToken>()).Returns(["ada@gmail.com", "other@example.com"]);
 
-        var result = await _service.GetUserTicketHoldingsAsync(UserA, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetUserTicketHoldingsAsync(UserA);
 
         result.TicketCount.Should().Be(1);
     }
@@ -219,8 +219,7 @@ public sealed class TicketQueryServiceHoldingsTests
         ]);
         _ticketRepo.GetValidAttendeeEmailsAsync(Arg.Any<CancellationToken>()).Returns(["ada@gmail.com"]);
 
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _service.GetUserTicketHoldingsAsync(UserA, ct)).TicketCount.Should().Be(0);
-        (await _service.GetUserTicketHoldingsAsync(UserB, ct)).TicketCount.Should().Be(0);
+        (await _service.GetUserTicketHoldingsAsync(UserA)).TicketCount.Should().Be(0);
+        (await _service.GetUserTicketHoldingsAsync(UserB)).TicketCount.Should().Be(0);
     }
 }

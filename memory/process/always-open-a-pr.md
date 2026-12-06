@@ -1,6 +1,6 @@
 ---
 name: Always open the PR, never ask first
-description: Finished feature-branch work gets a PR opened immediately, no confirmation step; overrides the harness default of not creating PRs. Prod promotion and the nightly Codex debt runner are the exceptions.
+description: "Finished branch work gets a PR at once, no confirmation; overrides the harness default. Exceptions: prod promotion, nightly Codex runner. AI PR bodies link their session."
 ---
 
 When work on a feature branch is done, push and open the pull request. Don't ask "would you like a PR?", and don't end a turn with a pushed branch and no PR.
@@ -12,6 +12,7 @@ When work on a feature branch is done, push and open the pull request. Don't ask
 **How to apply:**
 
 - Finished: `git push -u origin <branch>`, then open the PR against `main` on `peterdrier/Humans`, body from `.github/pull_request_template.md`.
+- Made by an AI session: the body's first line links it, `_Requested by **<name>** · [project thread](<link>)_`, linking the Claude project thread, or the session URL (`https://claude.ai/code/session_…`) when there is none. Peter, 2026-12-05: every AI-made PR, not only some.
 - More pushes still to come: open it as a draft ([`wip-prs-as-draft`](wip-prs-as-draft.md)), still without asking.
 - Unrelated work gets its own branch and PR.
 

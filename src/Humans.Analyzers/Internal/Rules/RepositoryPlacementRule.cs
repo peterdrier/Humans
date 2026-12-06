@@ -29,8 +29,7 @@ internal static class RepositoryPlacementRule
 
     public static void Analyze(
         SymbolAnalysisContext context,
-        INamedTypeSymbol? repositoryMarker,
-        INamedTypeSymbol? grandfatheredAttr)
+        INamedTypeSymbol? repositoryMarker)
     {
         if (repositoryMarker is null)
             return;
@@ -51,7 +50,7 @@ internal static class RepositoryPlacementRule
         context.ReportDiagnostic(Diagnostic.Create(
             descriptor: Rule,
             location: type.Locations.Length > 0 ? type.Locations[0] : Location.None,
-            effectiveSeverity: GrandfatheredCheck.EffectiveSeverity(type, grandfatheredAttr, DiagnosticId),
+            effectiveSeverity: DiagnosticSeverity.Error,
             additionalLocations: null,
             properties: null,
             messageArgs: [type.Name]));

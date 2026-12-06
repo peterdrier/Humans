@@ -44,7 +44,7 @@ internal sealed class DietaryProfileService(
     public async Task<string?> SaveAsync(Guid userId, DietaryProfileInfo answers, CancellationToken ct = default)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is null || person.IsTombstone)
+        if (person is null)
             return "Cantina_Dietary_SaveFailed";
 
         // The controller checks first, field-targeted; this is the backstop for other callers.
@@ -83,7 +83,7 @@ internal sealed class DietaryProfileService(
     public async Task<string?> DeclineAsync(Guid userId, CancellationToken ct = default)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is null || person.IsTombstone)
+        if (person is null)
             return "Cantina_Dietary_SaveFailed";
 
         await repo.UpsertAsync(new DietaryProfile

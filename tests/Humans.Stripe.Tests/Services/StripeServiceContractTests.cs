@@ -34,10 +34,10 @@ public class StripeServiceContractTests
         service.IsConfigured.Should().BeFalse();
         service.IsStoreCheckoutConfigured.Should().BeFalse();
         settings.IsWebhookRegistrarConfigured.Should().BeFalse();
-        (await service.GetPaymentDetailsAsync("pi_test_x", TestContext.Current.CancellationToken)).Should().BeNull();
-        (await service.ListStoreCheckoutSessionsAsync(TestContext.Current.CancellationToken)).Should().BeNull();
+        (await service.GetPaymentDetailsAsync("pi_test_x")).Should().BeNull();
+        (await service.ListStoreCheckoutSessionsAsync()).Should().BeNull();
         var create = () => service.CreateCheckoutSessionAsync(Guid.NewGuid(), 1m, "https://humans.test/success", "https://humans.test/cancel",
-            null, "Order", TestContext.Current.CancellationToken);
+            null, "Order");
         await create.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stripe Store key is not configured.");
         http.ReceivedCalls().Should().BeEmpty();
     }
@@ -86,8 +86,8 @@ public class StripeServiceContractTests
         var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }),
             new CapturingLogger<StripeService>(), http);
 
-        (await service.GetPaymentDetailsAsync("pi_async", TestContext.Current.CancellationToken)).Should().BeNull();
-        var available = await service.GetPaymentDetailsAsync("pi_async", TestContext.Current.CancellationToken);
+        (await service.GetPaymentDetailsAsync("pi_async")).Should().BeNull();
+        var available = await service.GetPaymentDetailsAsync("pi_async");
 
         available.Should().NotBeNull();
         available.StripeFee.Should().Be(1.23m);
@@ -111,7 +111,7 @@ public class StripeServiceContractTests
         var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }),
             new CapturingLogger<StripeService>(), http);
 
-        var available = await service.GetPaymentDetailsAsync("pi_zero", TestContext.Current.CancellationToken);
+        var available = await service.GetPaymentDetailsAsync("pi_zero");
 
         available.Should().NotBeNull();
         available.StripeFee.Should().Be(0m);
@@ -138,7 +138,7 @@ public class StripeServiceContractTests
         var log = new CapturingLogger<StripeService>();
         var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }), log, http);
 
-        var details = await service.GetPaymentDetailsAsync("pi_all", TestContext.Current.CancellationToken);
+        var details = await service.GetPaymentDetailsAsync("pi_all");
 
         details.Should().NotBeNull();
         details.StripeFee.Should().Be(1.20m);
@@ -165,7 +165,7 @@ public class StripeServiceContractTests
         var log = new CapturingLogger<StripeService>();
         var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }), log, http);
 
-        var details = await service.GetPaymentDetailsAsync("pi_new", TestContext.Current.CancellationToken);
+        var details = await service.GetPaymentDetailsAsync("pi_new");
 
         details.Should().NotBeNull();
         details.StripeFee.Should().Be(1.00m);
@@ -215,7 +215,7 @@ public class StripeServiceContractTests
             .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload.ToJsonString()));
         var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }),
             new CapturingLogger<StripeService>(), http);
-        var read = () => service.GetPaymentDetailsAsync("pi_currency", TestContext.Current.CancellationToken);
+        var read = () => service.GetPaymentDetailsAsync("pi_currency");
 
         if (!omitted && string.Equals(currency, "eur", StringComparison.OrdinalIgnoreCase))
         {
@@ -398,12 +398,11 @@ public class StripeServiceContractTests
     [HumansFact]
     public async Task Reads_KeyLacksScope_ReturnNull()
     {
-        var ct = TestContext.Current.CancellationToken;
         var tickets = Answering(new StripeSettings { TicketsKey = "rk_test_t" }, HttpStatusCode.Forbidden, PermissionErrorBody);
         var store = Answering(new StripeSettings { StoreKey = "rk_test_s" }, HttpStatusCode.Forbidden, PermissionErrorBody);
 
-        (await tickets.GetPaymentDetailsAsync("pi_x", ct)).Should().BeNull();
-        (await store.ListStoreCheckoutSessionsAsync(ct)).Should().BeNull();
+        (await tickets.GetPaymentDetailsAsync("pi_x")).Should().BeNull();
+        (await store.ListStoreCheckoutSessionsAsync()).Should().BeNull();
     }
 
     [HumansTheory]
@@ -412,14 +411,13 @@ public class StripeServiceContractTests
     [InlineData(HttpStatusCode.InternalServerError, "api_error")]
     public async Task Calls_OtherStripeFailure_Throw(HttpStatusCode status, string type)
     {
-        var ct = TestContext.Current.CancellationToken;
         var body = $$$"""{"error":{"type":"{{{type}}}","message":"boom"}}""";
         var settings = new StripeSettings { TicketsKey = "rk_test_t", StoreKey = "rk_test_s" };
 
-        var paymentDetails = () => Answering(settings, status, body).GetPaymentDetailsAsync("pi_x", ct);
-        var list = () => Answering(settings, status, body).ListStoreCheckoutSessionsAsync(ct);
+        var paymentDetails = () => Answering(settings, status, body).GetPaymentDetailsAsync("pi_x");
+        var list = () => Answering(settings, status, body).ListStoreCheckoutSessionsAsync();
         var create = () => Answering(settings, status, body).CreateCheckoutSessionAsync(
-            Guid.NewGuid(), 10m, "https://x/ok", "https://x/no", null, "Order", ct);
+            Guid.NewGuid(), 10m, "https://x/ok", "https://x/no", null, "Order");
 
         await paymentDetails.Should().ThrowAsync<StripeException>();
         await list.Should().ThrowAsync<StripeException>();
@@ -432,7 +430,7 @@ public class StripeServiceContractTests
         var svc = Answering(new StripeSettings { StoreKey = "rk_test_s" }, HttpStatusCode.Forbidden, PermissionErrorBody);
 
         var act = () => svc.CreateCheckoutSessionAsync(
-            Guid.NewGuid(), 10m, "https://x/ok", "https://x/no", null, "Order", TestContext.Current.CancellationToken);
+            Guid.NewGuid(), 10m, "https://x/ok", "https://x/no", null, "Order");
 
         await act.Should().ThrowAsync<StripeException>();
     }
@@ -451,7 +449,7 @@ public class StripeServiceContractTests
             new CapturingLogger<StripeService>(), http);
 
         var result = await svc.CreateCheckoutSessionAsync(Guid.NewGuid(), 30m, "https://x/ok", "https://x/no", null,
-            "Order", TestContext.Current.CancellationToken, Guid.NewGuid(), "cs_paid");
+            "Order", checkoutAttemptId: Guid.NewGuid(), supersededSessionId: "cs_paid");
 
         result.SessionId.Should().Be("cs_paid");
         result.Status.Should().Be("complete");
@@ -473,7 +471,7 @@ public class StripeServiceContractTests
             new CapturingLogger<StripeService>(), http);
 
         var result = await svc.CreateCheckoutSessionAsync(Guid.NewGuid(), 20m, "https://x/ok", "https://x/no", null,
-            "Order", TestContext.Current.CancellationToken, Guid.NewGuid());
+            "Order", checkoutAttemptId: Guid.NewGuid());
 
         result.Status.Should().Be("expired");
         result.Url.Should().BeNull();
@@ -485,7 +483,7 @@ public class StripeServiceContractTests
         var svc = Answering(new StripeSettings { TicketsKey = "rk_test_t" }, HttpStatusCode.OK,
             """{"id":"pi_none","object":"payment_intent","latest_charge":null}""");
 
-        (await svc.GetPaymentDetailsAsync("pi_none", TestContext.Current.CancellationToken)).Should().BeNull();
+        (await svc.GetPaymentDetailsAsync("pi_none")).Should().BeNull();
     }
 
     [HumansFact]
@@ -497,7 +495,7 @@ public class StripeServiceContractTests
               {"id":"cs_usd","object":"checkout.session","currency":"usd","amount_total":1000,"created":1750000000}]}
             """);
 
-        var act = () => svc.ListStoreCheckoutSessionsAsync(TestContext.Current.CancellationToken);
+        var act = () => svc.ListStoreCheckoutSessionsAsync();
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*EUR*");
     }
@@ -508,7 +506,7 @@ public class StripeServiceContractTests
         var svc = Answering(new StripeSettings { StoreKey = "rk_test_s" }, HttpStatusCode.OK,
             """{"object":"list","url":"/v1/checkout/sessions","has_more":false,"data":[]}""");
 
-        (await svc.ListStoreCheckoutSessionsAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await svc.ListStoreCheckoutSessionsAsync()).Should().BeEmpty();
     }
 
     private static string SessionPayload(
@@ -541,7 +539,6 @@ public class StripeServiceContractTests
     [HumansFact]
     public async Task StoreRefunds_NoStoreAccount_ReturnNull()
     {
-        var ct = TestContext.Current.CancellationToken;
         var http = Substitute.For<IHttpClient>();
         using var headers = new HttpResponseMessage();
         var requests = new List<StripeRequest>();
@@ -554,12 +551,12 @@ public class StripeServiceContractTests
         var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
             Options.Create(new StripeMirrorOptions { Accounts = [store] }));
 
-        var refunds = await svc.ListStoreRefundsAsync("pi_x", ct);
+        var refunds = await svc.ListStoreRefundsAsync("pi_x");
 
         refunds.Should().ContainSingle().Which.Should().Be(
             new StoreRefundData("re_1", "pi_x", 120.50m, "succeeded", NodaTime.Instant.FromUnixTimeSeconds(1756720800)));
         requests.Should().ContainSingle().Which.StripeHeaders["Stripe-Context"].Should().Be("acct_store");
         svc.StorePaymentDashboardUrl("pi_x").Should().Be("https://dashboard.stripe.com/acct_store/payments/pi_x");
-        (await Build().Service.ListStoreRefundsAsync("pi_x", ct)).Should().BeNull();
+        (await Build().Service.ListStoreRefundsAsync("pi_x")).Should().BeNull();
     }
 }

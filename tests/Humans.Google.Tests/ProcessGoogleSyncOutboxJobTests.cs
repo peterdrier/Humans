@@ -1,8 +1,6 @@
 using Humans.Google.Services;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
-using Humans.Base.Interfaces;
-using Humans.Google.Contracts;
 using Humans.Google.Jobs;
 using NSubstitute;
 

@@ -17,15 +17,15 @@ internal sealed class CampComplianceController(
     IUserService userService) : HumansControllerBase(userService)
 {
     [HttpGet("Compliance")]
-    public async Task<IActionResult> Compliance(Guid? eventSettingsId, CancellationToken ct)
+    public async Task<IActionResult> Compliance(Guid? eventSettingsId)
     {
-        var settings = await campService.GetSettingsAsync(ct);
+        var settings = await campService.GetSettingsAsync();
         var events = settings.Events.OrderByDescending(e => e.GateOpeningDate).ToList();
         var resolvedEventId = eventSettingsId
             ?? settings.ActiveEventSettingsId
             ?? events.FirstOrDefault()?.EventSettingsId;
         var matrix = resolvedEventId is { } id
-            ? await campRoleService.BuildComplianceMatrixAsync(id, ct)
+            ? await campRoleService.BuildComplianceMatrixAsync(id)
             : null;
         if (matrix is null) return NotFound();
 

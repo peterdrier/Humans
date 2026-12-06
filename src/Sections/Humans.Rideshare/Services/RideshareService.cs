@@ -105,7 +105,7 @@ internal sealed class RideshareService(
         inverse.RouteGeoJson = await RouteAsync(inverse.Direction, member, reversedWaypoints, destination, ct);
 
         await repository.AddTripsAsync([original, inverse], ct);
-        return new(original.Id);
+        return new();
     }
 
     public async Task<RideshareMutationResult> UpdateOfferAsync(Guid tripId, Guid actorUserId, TripSave save, CancellationToken ct = default)
@@ -195,7 +195,7 @@ internal sealed class RideshareService(
         Apply(request, save, pickup);
 
         await repository.AddRequestAsync(request, ct);
-        return new(request.Id);
+        return new();
     }
 
     public async Task<RideshareMutationResult> UpdateRequestAsync(Guid requestId, Guid actorUserId, RequestSave save, CancellationToken ct = default)
@@ -510,7 +510,7 @@ internal sealed class RideshareService(
         }
 
         await InterestReceivedAsync(interest, trip, request);
-        return new(interest.Id);
+        return new();
     }
 
     public async Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default)
@@ -725,7 +725,7 @@ internal sealed class RideshareService(
             var recipient = await users.GetUserInfoAsync(recipientUserId, CancellationToken.None);
             var preferredLanguage = recipient?.PreferredLanguage;
             var language = preferredLanguage.IsSupportedCultureCode()
-                ? preferredLanguage!
+                ? preferredLanguage
                 : CultureCatalog.DefaultCultureCode;
             string title, body, actionLabel;
             // CultureScope so ambient-culture formatting (ToWeekdayDayMonth) follows the recipient too.

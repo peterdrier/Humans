@@ -59,6 +59,12 @@ All six roster, reveal and CSV actions reject malformed offset binding with HTTP
 
 Numeric offsets must also fit the requested day or full seven-day window within the supported ISO calendar, and leave room for integer navigation and arrival arithmetic even without an active event. The roster service returns no roster for an invalid window before cohort or dietary reads and before disclosure audit; all six actions map that refusal to HTTP 400. Valid empty windows, negative build offsets and current-period defaults retain their existing behavior.
 
+### CSV layout
+
+The weekly CSV starts with a week/date summary, followed by a blank separator and one row per human under `Name,ArrivesOn,NoShift,Dietary,Allergies,AllergyOther,Intolerances,IntoleranceOther`. Arrival and no-shift dates use invariant ISO dates; list values are joined within one CSV cell. `CantinaRosterCsvWriter` owns the serialization.
+
+Weekly files are named `cantina-roster-week-of-<date>.csv`; daily matrices use `cantina-day-<date>-matrix.csv`. The date is the week's Monday or the selected day, with `unknown` when there is no active event. The daily matrix's columns and totals use the same projection as its HTML view.
+
 ## Actors & Roles
 
 | Actor | Capabilities |
@@ -73,18 +79,13 @@ Numeric offsets must also fit the requested day or full seven-day window within 
 
 ## Invariants
 
-- Dietary save and decline actions honour request cancellation while resolving the
-  account, before saving. Once started, either mutation finishes independently of
-  the browser request; mutation failures retain the form's existing error handling.
-  Both writes resolve archived IDs to the survivor and refuse missing or tombstoned
-  accounts before storing answers or an opt-out. Refusals report save failure without
-  recreating erased data or claiming success.
+- Once started, either mutation finishes independently of the browser request; mutation failures retain the form's existing error handling. Both writes resolve archived IDs to the survivor and refuse missing or tombstoned accounts before storing answers or an opt-out. Refusals report save failure without recreating erased data or claiming success.
 
 - Roster exports and health reveals resolve the signed-in account before loading
   personal rows and audit the surviving account ID after a merge. Missing accounts
   receive 401; cancellation during account lookup stops before roster work.
 
-- The section’s things-to-do contribution forwards caller cancellation through all data reads. Aborted reads propagate instead of being logged or converted into missing prompts. The shared collector materializes each contributor's entries before appending, so an enumeration failure drops that contributor's whole batch while retaining healthy contributors; request cancellation still propagates.
+- The section’s things-to-do contribution forwards caller cancellation through all data reads. Aborted reads propagate instead of being logged or converted into missing prompts.
 
 - **Dietary info is opt-in and never blocks a shift signup** (nobodies-collective/Humans#2104). No signup path — the `/Shifts` day toggle, range signup, onboarding widget, Voluntell — consults Cantina. The roster tolerates humans with empty dietary fields (declined members count as unanswered).
 - **Cantina reports facts; callers decide whether to ask.** `ICantinaService` exposes only the profile (`HasPreference`, `DeclinedToAnswer`); it has no "should prompt" read. Each prompt (Cantina's dashboard nudge, Users' medical prompt, Cantina's `/Shifts` banner) composes its own gate from those facts plus what it owns: today each hides on a preference or a decline. See [`dietary-nudge`](features/dietary-nudge.md).

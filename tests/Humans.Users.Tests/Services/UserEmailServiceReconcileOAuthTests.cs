@@ -93,7 +93,7 @@ public class UserEmailServiceReconcileOAuthTests
 
         var result = await _service.ReconcileOAuthIdentityAsync(
             userId, Provider, ProviderKey,
-            claimEmail: "Alice@Example.com", claimEmailVerified: true, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            claimEmail: "Alice@Example.com", claimEmailVerified: true);
 
         result.Outcome.Should().Be(ReconcileOutcome.NoChange);
         result.AffectedRowId.Should().Be(rowId);
@@ -126,7 +126,7 @@ public class UserEmailServiceReconcileOAuthTests
 
         var result = await _service.ReconcileOAuthIdentityAsync(
             userId, Provider, ProviderKey,
-            claimEmail: "new@example.com", claimEmailVerified: true, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            claimEmail: "new@example.com", claimEmailVerified: true);
 
         result.Outcome.Should().Be(ReconcileOutcome.EmailRewritten);
         result.AffectedRowId.Should().Be(rowId);
@@ -183,7 +183,7 @@ public class UserEmailServiceReconcileOAuthTests
 
         var result = await _service.ReconcileOAuthIdentityAsync(
             userId, Provider, ProviderKey,
-            claimEmail: "New@Example.com", claimEmailVerified: true, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            claimEmail: "New@Example.com", claimEmailVerified: true);
 
         result.Outcome.Should().Be(ReconcileOutcome.TagMoved);
         result.AffectedRowId.Should().Be(siblingId);
@@ -231,7 +231,7 @@ public class UserEmailServiceReconcileOAuthTests
 
         var result = await _service.ReconcileOAuthIdentityAsync(
             userId, Provider, ProviderKey,
-            claimEmail: "Match@Example.com", claimEmailVerified: true, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            claimEmail: "Match@Example.com", claimEmailVerified: true);
 
         result.Outcome.Should().Be(ReconcileOutcome.TagMoved);
         result.AffectedRowId.Should().Be(siblingId);
@@ -263,7 +263,7 @@ public class UserEmailServiceReconcileOAuthTests
 
         var result = await _service.ReconcileOAuthIdentityAsync(
             userId, Provider, ProviderKey,
-            claimEmail: "new@example.com", claimEmailVerified: true, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            claimEmail: "new@example.com", claimEmailVerified: true);
 
         result.Outcome.Should().Be(ReconcileOutcome.NewRowCreated);
         planned.Should().NotBeNull();
@@ -318,7 +318,7 @@ public class UserEmailServiceReconcileOAuthTests
         var result = await _service.ReconcileOAuthIdentityAsync(
             signingUserId, Provider, ProviderKey,
             claimEmail: "shared@example.com",
-            claimEmailVerified: claimEmailVerified, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            claimEmailVerified: claimEmailVerified);
 
         result.Outcome.Should().Be(ReconcileOutcome.CrossUserBlocked);
         result.BlockingUserId.Should().Be(otherUserId);

@@ -13,15 +13,15 @@ internal sealed class GuestController(
     IUserService userService,
     IOnboardingWidgetState widgetState) : HumansControllerBase(userService)
 {
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(cancellationToken);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
         {
             return Challenge();
         }
 
-        var step = await widgetState.GetCurrentStepAsync(user.Id, cancellationToken);
+        var step = await widgetState.GetCurrentStepAsync(user.Id);
         if (step != OnboardingWidgetStep.Complete)
         {
             return RedirectToAction("Index", "OnboardingWidget");

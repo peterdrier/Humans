@@ -51,11 +51,11 @@ public sealed class SystemRolesControllerTests
 
     private readonly IStringLocalizer<SharedResource> _localizer;
 
-    private SystemRolesController BuildController(CancellationToken aborted = default)
+    private SystemRolesController BuildController()
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, ActorId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "test"));
-        var http = new DefaultHttpContext { User = principal, RequestAborted = aborted };
+        var http = new DefaultHttpContext { User = principal };
         return new SystemRolesController(
             _users, _roles, _write, _clock, _authorization, _catalog, NullLogger<SystemRolesController>.Instance, _localizer)
         {
@@ -71,7 +71,7 @@ public sealed class SystemRolesControllerTests
     }
 
     private static ValueTask<UserInfo?> UserAsync(Guid id) => new(new UserInfo(
-        id, "Member", false, "en", null, Instant.FromUnixTimeSeconds(0),
+        id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
         null, null, null, null, null, null,
         null, null, null, [], [], null));
 
@@ -82,14 +82,13 @@ public sealed class SystemRolesControllerTests
     [HumansFact]
     public async Task Roles_RendersFilteredRoster()
     {
-        using var source = new CancellationTokenSource();
         var summary = new SystemRoleSummarySnapshot(
             Guid.NewGuid(), TargetId, "m@example.org", "Member", RoleNames.Board,
             Now - Duration.FromDays(1), null, "n", ActorId, "Actor");
-        _roles.GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, source.Token)
+        _roles.GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, Arg.Any<CancellationToken>())
             .Returns(([summary], 51));
 
-        var result = await BuildController(source.Token).Roles(RoleNames.Board, showInactive: true, page: 2);
+        var result = await BuildController().Roles(RoleNames.Board, showInactive: true, page: 2);
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         view.ViewName.Should().BeNull();
@@ -98,22 +97,21 @@ public sealed class SystemRolesControllerTests
         model.ShowInactive.Should().BeTrue();
         model.TotalCount.Should().Be(51);
         model.SystemRoles.Should().ContainSingle().Which.IsActive.Should().BeTrue();
-        await _roles.Received(1).GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, source.Token);
+        await _roles.Received(1).GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task AddRoleGet_ListsAssignableRoles()
     {
         GivenKnownUsers();
-        using var source = new CancellationTokenSource();
 
-        var result = await BuildController(source.Token).AddRole(TargetId);
+        var result = await BuildController().AddRole(TargetId);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<CreateSystemRoleViewModel>().Subject;
         model.UserId.Should().Be(TargetId);
         model.AvailableRoles.Should().Equal(SystemRoleRules.Assignable(BuildController().User, _catalog));
-        await _users.Received(1).GetRawUserInfoAsync(TargetId, source.Token);
+        await _users.Received(1).GetRawUserInfoAsync(TargetId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -167,7 +165,7 @@ public sealed class SystemRolesControllerTests
             .Should().NotContain(RoleNames.Board);
         (await BuildController().AddRole(TargetId, new CreateSystemRoleViewModel { RoleName = RoleNames.Board }))
             .Should().BeOfType<RedirectToActionResult>();
-        (await BuildController().RevokeRole(TargetId, seatId, null)).Should().BeOfType<RedirectToActionResult>();
+        (await BuildController().RevokeRole(seatId, null)).Should().BeOfType<RedirectToActionResult>();
 
         await _write.DidNotReceiveWithAnyArgs().AssignRoleAsync(default, default!, default, default);
         await _write.DidNotReceiveWithAnyArgs().RevokeRoleAsync(default, default, default);
@@ -211,7 +209,7 @@ public sealed class SystemRolesControllerTests
         GivenAuthorization(TeamsRoles.TeamsAdmin, succeeds: true);
         _write.RevokeRoleAsync(roleId, ActorId, "done", Arg.Any<CancellationToken>()).Returns(new SystemRoleResult(true));
 
-        var result = await BuildController().RevokeRole(Guid.NewGuid(), roleId, "done");
+        var result = await BuildController().RevokeRole(roleId, "done");
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be("AdminDetail");
@@ -225,7 +223,7 @@ public sealed class SystemRolesControllerTests
     {
         GivenKnownUsers();
 
-        (await BuildController().RevokeRole(TargetId, Guid.NewGuid(), null)).Should().BeOfType<NotFoundResult>();
+        (await BuildController().RevokeRole(Guid.NewGuid(), null)).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -237,7 +235,7 @@ public sealed class SystemRolesControllerTests
             .Returns(new SystemRoleDetailSnapshot(TargetId, RoleNames.Admin, "Member"));
         GivenAuthorization(RoleNames.Admin, succeeds: false);
 
-        var result = await BuildController().RevokeRole(TargetId, roleId, null);
+        var result = await BuildController().RevokeRole(roleId, null);
 
         result.Should().BeOfType<NotFoundResult>();
         await _write.DidNotReceive().RevokeRoleAsync(

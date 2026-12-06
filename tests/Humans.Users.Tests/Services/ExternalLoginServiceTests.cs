@@ -2,6 +2,9 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
+using Humans.Users.Data.Repositories;
+using Humans.Users.Helpers;
+using NodaTime;
 using Humans.Users.Services;
 using Humans.Users.Tests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -54,6 +57,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
             _userManager,
             _userService,
             _userEmailService,
+            new ErasedAddressService(new UserRepository(DbFactory, Clock), AuditLog),
             Clock,
             NullLogger<ExternalLoginService>.Instance);
     }
@@ -126,8 +130,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: providerSignInSucceeded,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         result.SignInUserId.Should().BeNull();
@@ -155,8 +158,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -184,8 +186,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -215,8 +216,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         (await _userManager.FindByLoginAsync(Provider, providerKey)).Should().BeNull();
@@ -242,8 +242,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: missingUserId),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: missingUserId));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         result.SignInUserId.Should().BeNull();
@@ -269,8 +268,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: true,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -298,8 +296,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: true,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().Be(activeTarget.Id);
@@ -325,8 +322,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().Be(existingUser.Id);
@@ -349,8 +345,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().NotBeNull();
@@ -359,5 +354,47 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
         (await _userManager.FindByLoginAsync(Provider, providerKey))!.Id.Should().Be(createdId);
         await _userEmailService.Received(1).ReconcileOAuthIdentityAsync(
             createdId, Provider, providerKey, "new@example.com", true, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task CompleteExternalLogin_ErasedAddress_CreatesNothing()
+    {
+        await SeedErasedAsync("Erased.Human+x@gmail.com");
+
+        var result = await _service.CompleteExternalLoginAsync(
+            new ExternalLoginAttempt(MakeLoginInfo("sub-erased", "erasedhuman@gmail.com"), "erasedhuman@gmail.com",
+                "Erased", EmailVerified: true, ProviderSignInSucceeded: false, ProviderSignInLockedOut: false,
+                CurrentUserId: null),
+            Xunit.TestContext.Current.CancellationToken);
+
+        result.Outcome.Should().Be(ExternalLoginOutcome.ErasedAddress);
+        (await _userManager.FindByLoginAsync(Provider, "sub-erased")).Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task CompleteExternalLogin_LinkErasedAddress_AddsNoLogin()
+    {
+        var current = new User { Id = Guid.NewGuid(), UserName = "current", BurnerName = "Current" };
+        (await _userManager.CreateAsync(current)).Succeeded.Should().BeTrue();
+        await SeedErasedAsync("old@example.com");
+
+        var result = await _service.CompleteExternalLoginAsync(
+            new ExternalLoginAttempt(MakeLoginInfo("sub-old", "old@example.com"), "old@example.com", "Old",
+                EmailVerified: true, ProviderSignInSucceeded: false, ProviderSignInLockedOut: false,
+                CurrentUserId: current.Id),
+            Xunit.TestContext.Current.CancellationToken);
+
+        result.Outcome.Should().Be(ExternalLoginOutcome.ErasedAddress);
+        (await _userManager.FindByLoginAsync(Provider, "sub-old")).Should().BeNull();
+    }
+
+    private async Task SeedErasedAsync(string email)
+    {
+        Db.ErasedAddresses.Add(new ErasedAddress
+        {
+            Fingerprint = ErasedAddressFingerprint.Compute(email),
+            ErasedOn = new LocalDate(2026, 12, 20),
+        });
+        await Db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
     }
 }

@@ -145,16 +145,6 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header">Anthropic balance</div>
-    <div class="card-body">
-        <p class="mb-1 text-muted">Balance unavailable — @report.BalanceUnavailableReason.</p>
-        <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
-            Open Anthropic Console
-        </a>
-    </div>
-</div>
-
-<div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>Unanswered turns (last 7d)</span>
         <a asp-controller="Agent" asp-action="Conversations" asp-route-unansweredOnly="true" class="btn btn-outline-secondary btn-sm">
@@ -218,3 +208,4 @@
     </div>
 </div>
 
+<p class="text-muted small">Every model call the app makes, and the out-of-credit warning, are on <a href="/LLMs">LLMs</a>.</p>

@@ -11,11 +11,7 @@
 
 `[ExpiresOn("yyyy-MM-dd", graceDays: 7, reason: "...")]` decorates any symbol with a removal deadline. The build clock drives diagnostics from warning to error on that date, so deprecations cannot accumulate indefinitely the way `[Obsolete]` warnings do.
 
-## Business Context
-
-`[Obsolete]` is open-ended. A deprecation tagged in 2024 produces the same warning in 2026, and the warning blends into background noise. New code occasionally adds new callers because the warning is the same one that has been there for two years. Eventually the deprecated thing has more callers than when it was first marked, defeating the deprecation.
-
-`[ExpiresOn]` ships a clock. The deadline lives in source, in the same place a maintainer would look. The build progressively breaks on schedule whether or not anyone is paying attention. Two weeks out for the typical case — long enough for a normal migration, short enough that the deadline survives in working memory.
+Unlike open-ended Obsolete warnings, the deadline escalates on the build machine's UTC date. The attribute has no runtime behavior.
 
 ## Escalation Contract
 
@@ -67,14 +63,6 @@ Combine with `[Obsolete]` when both apply — `[Obsolete]` carries the migration
 
 `[ExpiresOn]` lives in `Humans.Base.Attributes` so any layer can use it; the attribute has no runtime behavior.
 
-## Currently Set Deadlines
+## Finding current deadlines
 
-None currently applied in the codebase.
-
-`User.NormalizedEmail` carried `[ExpiresOn("2026-09-01", ...)]` for #635 until
-G5 lane 3b (nobodies-collective/Humans#866) dropped it: the attribute lives in
-`Humans.Base`, and the leaf that then declared `User` was referenced by Base, so the
-dated escalation couldn't come along. The member still carries a plain `[Obsolete]`
-with the issue link — only the HUM0010/HUM0011 escalation is gone. `User` now lives in
-`Humans.Base` itself, so `[ExpiresOn]` can be restored, or `NormalizedEmail` deleted
-outright per #635.
+Read current `[ExpiresOn]` declarations in source rather than keeping a second inventory here. Ordinary `[Obsolete]` members do not gain a deadline unless the attribute is explicitly applied.

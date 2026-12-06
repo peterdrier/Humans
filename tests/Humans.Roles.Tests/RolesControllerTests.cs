@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Globalization;
 using Humans.Roles.Models;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -128,8 +127,8 @@ public sealed class RolesControllerTests
         var form = (RoleForm)binding.Model!;
 
         var result = editing
-            ? await controller.Edit("Team", "team", "role", form, TestContext.Current.CancellationToken)
-            : await controller.Add("Team", "team", form, TestContext.Current.CancellationToken);
+            ? await controller.Edit("Team", "team", "role", form)
+            : await controller.Add("Team", "team", form);
 
         if (valid)
         {

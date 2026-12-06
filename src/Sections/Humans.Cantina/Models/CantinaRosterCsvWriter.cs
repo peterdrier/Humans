@@ -10,8 +10,6 @@ internal static class CantinaRosterCsvWriter
 {
     public static byte[] Write(WeeklyRosterDto roster)
     {
-        ArgumentNullException.ThrowIfNull(roster);
-
         return HumansCsv.WriteBytes(csv =>
         {
             if (roster.WeekStartDate is not null && roster.WeekEndDate is not null)

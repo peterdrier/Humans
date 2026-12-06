@@ -29,7 +29,7 @@ public class EarlyEntryServiceTests
             ProviderReturning(new EarlyEntryGrant(alice, new LocalDate(2026, 7, 1), "Shift: Power")),
         });
 
-        var roster = await sut.GetRosterAsync(Xunit.TestContext.Current.CancellationToken);
+        var roster = await sut.GetRosterAsync();
 
         roster.Should().HaveCount(2);
         var aliceRow = roster.Single(r => r.UserId == alice);
@@ -52,8 +52,8 @@ public class EarlyEntryServiceTests
             ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 5), "Camp: Flags")),
         });
 
-        var roster = await sut.GetRosterAsync(Xunit.TestContext.Current.CancellationToken);
-        var mine = await sut.GetForUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var roster = await sut.GetRosterAsync();
+        var mine = await sut.GetForUserAsync(userId);
 
         roster.Should().ContainSingle();
         roster[0].EarliestEntryDate.Should().Be(new LocalDate(2026, 7, 5));
@@ -75,7 +75,7 @@ public class EarlyEntryServiceTests
             ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "camp: flags")),
         });
 
-        var roster = await sut.GetRosterAsync(Xunit.TestContext.Current.CancellationToken);
+        var roster = await sut.GetRosterAsync();
 
         roster[0].Sources.Should().Equal("Camp: Flags", "camp: flags");
         roster[0].HasMultiple.Should().BeTrue();
@@ -94,14 +94,14 @@ public class EarlyEntryServiceTests
             ProviderReturning(shiftGrant),
         });
 
-        var found = await sut.GetForUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var found = await sut.GetForUserAsync(userId);
         found.Should().NotBeNull();
         found.UserId.Should().Be(userId);
         found.HasMultiple.Should().BeTrue();
         found.EarliestEntryDate.Should().Be(new LocalDate(2026, 7, 1));
         found.Sources.Should().Equal("Camp: Flags", "Shift: Power");
 
-        var notFound = await sut.GetForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var notFound = await sut.GetForUserAsync(Guid.NewGuid());
         notFound.Should().BeNull();
     }
 
@@ -111,7 +111,6 @@ public class EarlyEntryServiceTests
         // Nothing outlives the request scope, so a grant written or revoked shows on the
         // next request without the writing section telling this one; within one request
         // the providers are read once.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var grant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 1), "Camp: Flags");
         var provider = Substitute.For<IEarlyEntryProvider>();
@@ -120,11 +119,11 @@ public class EarlyEntryServiceTests
             Task.FromResult<IReadOnlyList<EarlyEntryGrant>>([grant]));
 
         var firstRequest = new EarlyEntryService([provider]);
-        (await firstRequest.GetForUserAsync(userId, ct)).Should().BeNull();
-        (await firstRequest.GetRosterAsync(ct)).Should().BeEmpty();
+        (await firstRequest.GetForUserAsync(userId)).Should().BeNull();
+        (await firstRequest.GetRosterAsync()).Should().BeEmpty();
 
         var nextRequest = new EarlyEntryService([provider]);
-        (await nextRequest.GetForUserAsync(userId, ct))!.EarliestEntryDate.Should().Be(new LocalDate(2026, 7, 1));
+        (await nextRequest.GetForUserAsync(userId))!.EarliestEntryDate.Should().Be(new LocalDate(2026, 7, 1));
 
         await provider.Received(2).GetEarlyEntriesAsync(Arg.Any<CancellationToken>());
     }

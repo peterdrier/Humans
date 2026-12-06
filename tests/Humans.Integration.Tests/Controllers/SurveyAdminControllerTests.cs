@@ -27,9 +27,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var createResp = await Client.GetAsync("/Survey/Admin/Create", Xunit.TestContext.Current.CancellationToken);
+        var createResp = await Client.GetAsync("/Survey/Admin/Create");
         createResp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var token = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken));
+        var token = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync());
         token.Should().NotBeNullOrEmpty();
 
         // OpensAt uses the browser's seconds-less format; ClosesAt has seconds, as some pickers send. Both must bind.
@@ -37,7 +37,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("__RequestVerificationToken", token),
             ("Title[en]", $"Integration test survey {Guid.NewGuid():N}"),
             ("OpensAt", "2026-07-14T10:30"),
-            ("ClosesAt", "2026-08-01T18:45:30")), Xunit.TestContext.Current.CancellationToken);
+            ("ClosesAt", "2026-08-01T18:45:30")));
 
         // A model-binding failure re-renders the builder as 200; success redirects to Edit/{id}.
         ((int)saveResp.StatusCode).Should().BeOneOf(
@@ -52,7 +52,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SurveysDbContext>();
         var survey = await db.Surveys.AsNoTracking()
-            .FirstAsync(s => s.Id == surveyId, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(s => s.Id == surveyId);
 
         survey.OpensAt.Should().Be(
             new LocalDateTime(2026, 7, 14, 10, 30).InZoneLeniently(Madrid).ToInstant());
@@ -70,17 +70,16 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         var saveResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
             ("__RequestVerificationToken", token),
             ("Title[en]", title),
-            ("AudienceType", nameof(SurveyAudienceType.Team))),
-            Xunit.TestContext.Current.CancellationToken);
+            ("AudienceType", nameof(SurveyAudienceType.Team))));
 
         saveResp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await saveResp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var html = await saveResp.Content.ReadAsStringAsync();
         html.Should().Contain("Choose a team for the Team audience.");
 
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SurveysDbContext>();
         var surveys = await db.Surveys.AsNoTracking()
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         surveys.Any(s => s.Title.Values.Values.Contains(title, StringComparer.Ordinal))
             .Should().BeFalse();
     }
@@ -96,8 +95,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("__RequestVerificationToken", token),
             ("Title[en]", title),
             ("AudienceType", nameof(SurveyAudienceType.AllActiveMembers)),
-            ("submitAction", "save-review")),
-            Xunit.TestContext.Current.CancellationToken);
+            ("submitAction", "save-review")));
 
         ((int)saveResp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
@@ -110,18 +108,18 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SurveysDbContext>();
         var survey = await db.Surveys.AsNoTracking()
-            .FirstAsync(s => s.Id == surveyId, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(s => s.Id == surveyId);
         survey.AudienceType.Should().Be(SurveyAudienceType.AllActiveMembers);
 
-        var sendResp = await Client.GetAsync(location, Xunit.TestContext.Current.CancellationToken);
+        var sendResp = await Client.GetAsync(location);
         sendResp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var sendHtml = await sendResp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var sendHtml = await sendResp.Content.ReadAsStringAsync();
         var sendToken = ExtractAntiForgeryToken(sendHtml);
         sendToken.Should().NotBeNullOrEmpty();
 
         var openResp = await Client.PostAsync($"/Survey/Admin/Open/{surveyId}", BuildForm(
             ("__RequestVerificationToken", sendToken),
-            ("continueToSend", "true")), Xunit.TestContext.Current.CancellationToken);
+            ("continueToSend", "true")));
 
         ((int)openResp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
@@ -132,24 +130,23 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Save_ExistingSurvey_UpdatesInvitationCopy()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var createToken = await GetCreateTokenAsync();
 
         var createResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
             ("__RequestVerificationToken", createToken),
             ("Title[en]", $"Invitation update {Guid.NewGuid():N}"),
             ("InvitationEmailSubject[en]", "Initial subject"),
-            ("InvitationEmailMessage[en]", "Initial message")), ct);
+            ("InvitationEmailMessage[en]", "Initial message")));
         var surveyId = ExtractSurveyId(createResp);
 
-        var editResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}", ct);
-        var editToken = ExtractAntiForgeryToken(await editResp.Content.ReadAsStringAsync(ct));
+        var editResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}");
+        var editToken = ExtractAntiForgeryToken(await editResp.Content.ReadAsStringAsync());
         var updateResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
             ("__RequestVerificationToken", editToken!),
             ("Id", surveyId.ToString()),
             ("Title[en]", "Invitation update"),
             ("InvitationEmailSubject[en]", "Choose our weekend"),
-            ("InvitationEmailMessage[en]", "**Tell us what works.**")), ct);
+            ("InvitationEmailMessage[en]", "**Tell us what works.**")));
 
         ((int)updateResp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
@@ -157,7 +154,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SurveysDbContext>();
         var survey = await db.Surveys.AsNoTracking()
-            .SingleAsync(candidate => candidate.Id == surveyId, ct);
+            .SingleAsync(candidate => candidate.Id == surveyId);
         survey.InvitationEmailSubject.Resolve("en", "en").Should().Be("Choose our weekend");
         survey.InvitationEmailMessage.Resolve("en", "en").Should().Be("**Tell us what works.**");
     }
@@ -166,9 +163,8 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Save_Grid_PersistsRowsColumnsMode()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var createResp = await Client.GetAsync("/Survey/Admin/Create", ct);
-        var token = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync(ct));
+        var createResp = await Client.GetAsync("/Survey/Admin/Create");
+        var token = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync());
         var questionId = Guid.NewGuid();
 
         var saveResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
@@ -195,9 +191,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].GridRows[monday].Label[en]", "Monday"),
             ("Questions[grid].GridRows.Index", "tuesday"),
             ("Questions[grid].GridRows[tuesday].Value", "tuesday"),
-            ("Questions[grid].GridRows[tuesday].Label[en]", "Tuesday")), ct);
+            ("Questions[grid].GridRows[tuesday].Label[en]", "Tuesday")));
 
-        var saveHtml = await saveResp.Content.ReadAsStringAsync(ct);
+        var saveHtml = await saveResp.Content.ReadAsStringAsync();
         var validationMessages = Regex.Matches(
                 saveHtml,
                 "<li>(?<message>.*?)</li>",
@@ -221,7 +217,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         var question = (await db.Surveys.AsNoTracking()
                 .Include(survey => survey.Questions)
                 .ThenInclude(q => q.Options)
-                .SingleAsync(survey => survey.Id == surveyId, ct))
+                .SingleAsync(survey => survey.Id == surveyId))
             .Questions.Should().ContainSingle().Subject;
 
         question.Id.Should().Be(questionId);
@@ -237,7 +233,6 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Save_QuestionOrder_IsPersisted()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var firstId = Guid.NewGuid();
         var secondId = Guid.NewGuid();
         var createToken = await GetCreateTokenAsync();
@@ -260,11 +255,11 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[second].RankedAllowEqualRanks", "true"),
             ("Questions[second].RankedAllowReject", "false"),
             ("Questions[second].ShowIfCombine", "All"),
-            ("Questions[second].Prompt[en]", "Second")), ct);
+            ("Questions[second].Prompt[en]", "Second")));
         var surveyId = ExtractSurveyId(createResp);
 
-        var editResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}", ct);
-        var editToken = ExtractAntiForgeryToken(await editResp.Content.ReadAsStringAsync(ct));
+        var editResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}");
+        var editToken = ExtractAntiForgeryToken(await editResp.Content.ReadAsStringAsync());
         var reorderResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
             ("__RequestVerificationToken", editToken!),
             ("Id", surveyId.ToString()),
@@ -284,7 +279,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[first].RankedAllowEqualRanks", "true"),
             ("Questions[first].RankedAllowReject", "false"),
             ("Questions[first].ShowIfCombine", "All"),
-            ("Questions[first].Prompt[en]", "First")), ct);
+            ("Questions[first].Prompt[en]", "First")));
 
         ((int)reorderResp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
@@ -295,7 +290,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             .Where(question => question.SurveyId == surveyId)
             .OrderBy(question => question.Order)
             .Select(question => question.Id)
-            .ToListAsync(ct);
+            .ToListAsync();
 
         questionIds.Should().ContainInOrder(secondId, firstId);
     }
@@ -304,7 +299,6 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Save_InformationBlock_PreviewRenders()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var token = await GetCreateTokenAsync();
         var questionId = Guid.NewGuid();
         var answerQuestionId = Guid.NewGuid();
@@ -344,7 +338,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         AddField("Questions[answer].Prompt[en]", "Which date works?");
         AddField("Questions[answer].IsRequired", "true");
 
-        var saveResp = await Client.PostAsync("/Survey/Admin/Save", form, ct);
+        var saveResp = await Client.PostAsync("/Survey/Admin/Save", form);
         var surveyId = ExtractSurveyId(saveResp);
 
         List<string> storagePaths;
@@ -353,7 +347,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             var db = scope.ServiceProvider.GetRequiredService<SurveysDbContext>();
             var questions = (await db.Surveys.AsNoTracking()
                     .Include(survey => survey.Questions)
-                    .SingleAsync(survey => survey.Id == surveyId, ct))
+                    .SingleAsync(survey => survey.Id == surveyId))
                 .Questions;
             questions.Should().HaveCount(2);
             var question = questions.Single(candidate => candidate.Id == questionId);
@@ -368,9 +362,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         }
 
         var preview = await Client.GetAsync(
-            $"/Survey/Admin/Preview/{surveyId}/Page?page=1", ct);
+            $"/Survey/Admin/Preview/{surveyId}/Page?page=1");
         preview.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await preview.Content.ReadAsStringAsync(ct);
+        var html = await preview.Content.ReadAsStringAsync();
         html.Should().Contain("<strong>Read this before choosing.</strong>");
         html.Should().Contain("Fire risk");
         html.Should().Contain("Rain");
@@ -398,9 +392,8 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Save_GridWithoutSelectionMode_IsRejected()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var createResp = await Client.GetAsync("/Survey/Admin/Create", ct);
-        var token = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync(ct));
+        var createResp = await Client.GetAsync("/Survey/Admin/Create");
+        var token = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync());
 
         var saveResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
             ("__RequestVerificationToken", token!),
@@ -418,10 +411,10 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Options[column].Label[en]", "Available"),
             ("Questions[grid].GridRows.Index", "row"),
             ("Questions[grid].GridRows[row].Value", "row-1"),
-            ("Questions[grid].GridRows[row].Label[en]", "Monday")), ct);
+            ("Questions[grid].GridRows[row].Label[en]", "Monday")));
 
         saveResp.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await saveResp.Content.ReadAsStringAsync(ct))
+        (await saveResp.Content.ReadAsStringAsync())
             .Should().Contain("must choose a selection mode");
     }
 
@@ -429,17 +422,16 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Save_ClientGridIds_AddsGrid()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var createResp = await Client.GetAsync("/Survey/Admin/Create", ct);
-        var createToken = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync(ct));
+        var createResp = await Client.GetAsync("/Survey/Admin/Create");
+        var createToken = ExtractAntiForgeryToken(await createResp.Content.ReadAsStringAsync());
         var initialSaveResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
             ("__RequestVerificationToken", createToken!),
-            ("Title[en]", $"Grid update integration survey {Guid.NewGuid():N}")), ct);
+            ("Title[en]", $"Grid update integration survey {Guid.NewGuid():N}")));
         var surveyId = ExtractSurveyId(initialSaveResp);
 
-        var editResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}", ct);
-        var editToken = ExtractAntiForgeryToken(await editResp.Content.ReadAsStringAsync(ct));
+        var editResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}");
+        var editToken = ExtractAntiForgeryToken(await editResp.Content.ReadAsStringAsync());
         var questionId = Guid.NewGuid();
         var columnId = Guid.NewGuid();
 
@@ -462,7 +454,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Options[column].Label[en]", "Available"),
             ("Questions[grid].GridRows.Index", "row"),
             ("Questions[grid].GridRows[row].Value", "row-1"),
-            ("Questions[grid].GridRows[row].Label[en]", "Monday")), ct);
+            ("Questions[grid].GridRows[row].Label[en]", "Monday")));
 
         ((int)updateResp.StatusCode).Should().BeOneOf(
             [(int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect]);
@@ -472,15 +464,15 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         var question = (await db.Surveys.AsNoTracking()
                 .Include(survey => survey.Questions)
                 .ThenInclude(q => q.Options)
-                .SingleAsync(survey => survey.Id == surveyId, ct))
+                .SingleAsync(survey => survey.Id == surveyId))
             .Questions.Should().ContainSingle().Subject;
 
         question.Id.Should().Be(questionId);
         question.Options.Should().ContainSingle(option => option.Id == columnId);
         question.GridRows.Should().ContainSingle(row => row.Value == "row-1");
 
-        var secondEditResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}", ct);
-        var secondEditToken = ExtractAntiForgeryToken(await secondEditResp.Content.ReadAsStringAsync(ct));
+        var secondEditResp = await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}");
+        var secondEditToken = ExtractAntiForgeryToken(await secondEditResp.Content.ReadAsStringAsync());
         var secondColumnId = Guid.NewGuid();
         var addColumnResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
             ("__RequestVerificationToken", secondEditToken!),
@@ -505,7 +497,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Options[second-column].Label[en]", "Preferred"),
             ("Questions[grid].GridRows.Index", "row"),
             ("Questions[grid].GridRows[row].Value", "row-1"),
-            ("Questions[grid].GridRows[row].Label[en]", "Monday")), ct);
+            ("Questions[grid].GridRows[row].Label[en]", "Monday")));
 
         ((int)addColumnResp.StatusCode).Should().BeOneOf(
             [(int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect]);
@@ -514,7 +506,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         var updatedQuestion = (await db.Surveys.AsNoTracking()
                 .Include(survey => survey.Questions)
                 .ThenInclude(q => q.Options)
-                .SingleAsync(survey => survey.Id == surveyId, ct))
+                .SingleAsync(survey => survey.Id == surveyId))
             .Questions.Should().ContainSingle().Subject;
         updatedQuestion.Options.Select(option => option.Id)
             .Should().BeEquivalentTo([columnId, secondColumnId]);
@@ -524,7 +516,6 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Preview_Routes_RenderSharedNotice()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var token = await GetCreateTokenAsync();
         var title = $"Preview render {Guid.NewGuid():N}";
 
@@ -540,7 +531,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[question].RankedAllowEqualRanks", "true"),
             ("Questions[question].RankedAllowReject", "false"),
             ("Questions[question].ShowIfCombine", "All"),
-            ("Questions[question].Prompt[en]", "Preview question")), ct);
+            ("Questions[question].Prompt[en]", "Preview question")));
         var surveyId = ExtractSurveyId(saveResp);
 
         foreach (var route in new[]
@@ -550,9 +541,9 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
                      $"/Survey/Admin/Preview/{surveyId}/ThankYou",
                  })
         {
-            var response = await Client.GetAsync(route, ct);
+            var response = await Client.GetAsync(route);
             response.StatusCode.Should().Be(HttpStatusCode.OK, because: $"{route} must render fully");
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain("Preview only.");
             html.Should().Contain("Send preview email to me");
 
@@ -572,7 +563,7 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
         var previewTokens = scope.ServiceProvider.GetRequiredService<SurveyPreviewTokenProvider>();
         var emailToken = previewTokens.Create(surveyId, "fr");
         var emailEntry = await Client.GetAsync(
-            $"/Survey/Answer?t={Uri.EscapeDataString(emailToken)}", ct);
+            $"/Survey/Answer?t={Uri.EscapeDataString(emailToken)}");
         ((int)emailEntry.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Found, (int)HttpStatusCode.Redirect);
         emailEntry.Headers.Location!.ToString()
@@ -584,7 +575,6 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     public async Task Preview_QuestionControls_ClearLegendFirst()
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var token = await GetCreateTokenAsync();
 
         var saveResp = await Client.PostAsync("/Survey/Admin/Save", BuildForm(
@@ -615,12 +605,12 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
             ("Questions[grid].Options[morning].Label[en]", "Morning"),
             ("Questions[grid].GridRows.Index", "saturday"),
             ("Questions[grid].GridRows[saturday].Value", "saturday"),
-            ("Questions[grid].GridRows[saturday].Label[en]", "Saturday")), ct);
+            ("Questions[grid].GridRows[saturday].Label[en]", "Saturday")));
         var surveyId = ExtractSurveyId(saveResp);
 
-        var preview = await Client.GetAsync($"/Survey/Admin/Preview/{surveyId}/Page?page=1", ct);
+        var preview = await Client.GetAsync($"/Survey/Admin/Preview/{surveyId}/Page?page=1");
         preview.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await preview.Content.ReadAsStringAsync(ct);
+        var html = await preview.Content.ReadAsStringAsync();
 
         var firstCheckbox = html.IndexOf("id=\"q0_friday\"", StringComparison.Ordinal);
         var choiceBindingField = html.IndexOf("name=\"Answers[0].QuestionId\"", StringComparison.Ordinal);
@@ -639,10 +629,10 @@ public class SurveyAdminControllerTests(HumansTestDatabase database) : Integrati
     private async Task<string> GetCreateTokenAsync()
     {
         var createResp = await Client.GetAsync(
-            "/Survey/Admin/Create", Xunit.TestContext.Current.CancellationToken);
+            "/Survey/Admin/Create");
         createResp.StatusCode.Should().Be(HttpStatusCode.OK);
         var token = ExtractAntiForgeryToken(
-            await createResp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken));
+            await createResp.Content.ReadAsStringAsync());
         token.Should().NotBeNullOrEmpty();
         return token;
     }

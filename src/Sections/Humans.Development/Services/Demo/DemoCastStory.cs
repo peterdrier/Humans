@@ -62,7 +62,7 @@ internal sealed class DemoCastStory(
             var number = n;
             await world.EnsureAsync(
                 DemoCast.HumanKey(number),
-                async (id, _) => await userService.GetUserInfoAsync(id) is { IsTombstone: false },
+                async (id, _) => await userService.GetUserInfoAsync(id) is not null,
                 (planned, token) => CreateAsync(planned, number, world, token),
                 ct);
         }

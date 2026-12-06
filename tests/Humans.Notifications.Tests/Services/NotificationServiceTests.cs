@@ -57,19 +57,18 @@ public class NotificationServiceTests : IDisposable
     {
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
         await _emitter.SendAsync(TestSources.TeamUpdate, NotificationClass.Informational,
-            NotificationPriority.Normal, "Source notice", [source], cancellationToken: ct);
+            NotificationPriority.Normal, "Source notice", [source]);
         await _emitter.SendAsync(TestSources.TeamUpdate, NotificationClass.Informational,
-            NotificationPriority.Normal, "Target notice", [target], cancellationToken: ct);
+            NotificationPriority.Normal, "Target notice", [target]);
         var inbox = new NotificationInboxService(_repo, TestSources.Registry, _clock);
-        (await inbox.GetUnreadBadgeCountsAsync(source, ct)).Should().Be((0, 1));
-        (await inbox.GetUnreadBadgeCountsAsync(target, ct)).Should().Be((0, 1));
+        (await inbox.GetUnreadBadgeCountsAsync(source)).Should().Be((0, 1));
+        (await inbox.GetUnreadBadgeCountsAsync(target)).Should().Be((0, 1));
 
-        await _service.ReassignAsync(source, target, Guid.NewGuid(), _clock.GetCurrentInstant(), ct);
+        await _service.ReassignAsync(source, target, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
 
-        (await inbox.GetUnreadBadgeCountsAsync(source, ct)).Should().Be((0, 0));
-        (await inbox.GetUnreadBadgeCountsAsync(target, ct)).Should().Be((0, 2));
+        (await inbox.GetUnreadBadgeCountsAsync(source)).Should().Be((0, 0));
+        (await inbox.GetUnreadBadgeCountsAsync(target)).Should().Be((0, 2));
     }
 
     [HumansFact]
@@ -85,8 +84,7 @@ public class NotificationServiceTests : IDisposable
         var service = new NotificationService(emitter, repo,
             _systemRoleService, NullLogger<NotificationService>.Instance);
 
-        var act = () => service.ReassignAsync(source, target, Guid.NewGuid(), _clock.GetCurrentInstant(),
-            TestContext.Current.CancellationToken);
+        var act = () => service.ReassignAsync(source, target, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
 
         (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
     }
@@ -108,11 +106,11 @@ public class NotificationServiceTests : IDisposable
             NotificationPriority.Normal,
             "New tier application submitted",
             "Board",
-            actionUrl: "/Governance/BoardVoting", cancellationToken: TestContext.Current.CancellationToken);
+            actionUrl: "/Governance/BoardVoting");
 
         var notifications = await _notificationsDb.Notifications
             .Include(n => n.Recipients)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
 
         notifications.Should().HaveCount(1);
         var notification = notifications.Single();
@@ -133,10 +131,10 @@ public class NotificationServiceTests : IDisposable
             .Returns([archivedId, survivorId, missingId]);
 
         await _service.SendToRoleAsync(TestSources.Approval, NotificationClass.Actionable,
-            NotificationPriority.Normal, "Update", "Board", cancellationToken: TestContext.Current.CancellationToken);
+            NotificationPriority.Normal, "Update", "Board");
 
         var notification = await _notificationsDb.Notifications.Include(n => n.Recipients)
-            .SingleAsync(TestContext.Current.CancellationToken);
+            .SingleAsync();
         notification.TargetGroupName.Should().Be("Board");
         notification.Recipients.Should().ContainSingle().Which.UserId.Should().Be(survivorId);
     }
@@ -151,11 +149,10 @@ public class NotificationServiceTests : IDisposable
         var detail = string.Concat(Enumerable.Repeat("🚀", 2000));
 
         await _service.SendToRoleAsync(TestSources.Approval,
-            NotificationClass.Actionable, NotificationPriority.Normal, title, "Board", detail,
-            cancellationToken: TestContext.Current.CancellationToken);
+            NotificationClass.Actionable, NotificationPriority.Normal, title, "Board", detail);
 
         var notification = await _notificationsDb.Notifications.Include(n => n.Recipients)
-            .SingleAsync(TestContext.Current.CancellationToken);
+            .SingleAsync();
         notification.Title.Should().Be(string.Concat(title.EnumerateRunes().Take(199)) + "…");
         notification.Body.Should().Be(string.Concat((title + "\n\n" + detail).EnumerateRunes().Take(1999)) + "…");
         notification.TargetGroupName.Should().Be("Board");
@@ -181,11 +178,11 @@ public class NotificationServiceTests : IDisposable
             NotificationClass.Informational,
             NotificationPriority.Normal,
             "Heads up",
-            "Board", cancellationToken: TestContext.Current.CancellationToken);
+            "Board");
 
         var notification = await _notificationsDb.Notifications
             .Include(n => n.Recipients)
-            .SingleAsync(TestContext.Current.CancellationToken);
+            .SingleAsync();
         notification.Recipients.Select(r => r.UserId).Should().BeEquivalentTo([allowed]);
     }
 
@@ -214,11 +211,11 @@ public class NotificationServiceTests : IDisposable
             NotificationClass.Actionable,
             NotificationPriority.Normal,
             "Act on this",
-            "Board", cancellationToken: TestContext.Current.CancellationToken);
+            "Board");
 
         var notification = await _notificationsDb.Notifications
             .Include(n => n.Recipients)
-            .SingleAsync(TestContext.Current.CancellationToken);
+            .SingleAsync();
         notification.Recipients.Single().UserId.Should().Be(holder);
     }
 
@@ -240,9 +237,9 @@ public class NotificationServiceTests : IDisposable
             NotificationClass.Informational,
             NotificationPriority.Normal,
             "Heads up",
-            "Board", cancellationToken: TestContext.Current.CancellationToken);
+            "Board");
 
-        (await _notificationsDb.Notifications.AnyAsync(TestContext.Current.CancellationToken))
+        (await _notificationsDb.Notifications.AnyAsync())
             .Should().BeFalse();
     }
 }

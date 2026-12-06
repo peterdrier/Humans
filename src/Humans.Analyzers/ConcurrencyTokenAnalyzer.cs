@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Linq;
-using Humans.Analyzers.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -55,17 +54,15 @@ public sealed class ConcurrencyTokenAnalyzer : DiagnosticAnalyzer
 
     private static void OnCompilationStart(CompilationStartAnalysisContext context)
     {
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
-
         context.RegisterOperationAction(
-            ctx => AnalyzeInvocation(ctx, grandfatheredAttr),
+            AnalyzeInvocation,
             OperationKind.Invocation);
         context.RegisterSymbolAction(
-            ctx => AnalyzeAttributedSymbol(ctx, grandfatheredAttr),
+            AnalyzeAttributedSymbol,
             SymbolKind.Field, SymbolKind.Property);
     }
 
-    private static void AnalyzeInvocation(OperationAnalysisContext context, INamedTypeSymbol? grandfatheredAttr)
+    private static void AnalyzeInvocation(OperationAnalysisContext context)
     {
         if (IsInMigration(context.ContainingSymbol, context.Operation.Syntax.SyntaxTree.FilePath))
             return;
@@ -82,18 +79,16 @@ public sealed class ConcurrencyTokenAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var severity = EffectiveSeverity(context.ContainingSymbol?.ContainingType, grandfatheredAttr);
-
         context.ReportDiagnostic(Diagnostic.Create(
             descriptor: Rule,
             location: op.Syntax.GetLocation(),
-            effectiveSeverity: severity,
+            effectiveSeverity: DiagnosticSeverity.Error,
             additionalLocations: null,
             properties: null,
             messageArgs: method.Name));
     }
 
-    private static void AnalyzeAttributedSymbol(SymbolAnalysisContext context, INamedTypeSymbol? grandfatheredAttr)
+    private static void AnalyzeAttributedSymbol(SymbolAnalysisContext context)
     {
         if (IsInMigration(context.Symbol, context.Symbol.Locations.FirstOrDefault()?.SourceTree?.FilePath))
             return;
@@ -107,22 +102,15 @@ public sealed class ConcurrencyTokenAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            var severity = EffectiveSeverity(context.Symbol.ContainingType, grandfatheredAttr);
-
             context.ReportDiagnostic(Diagnostic.Create(
                 descriptor: Rule,
                 location: PreferAttributeLocation(attr, context.Symbol),
-                effectiveSeverity: severity,
+                effectiveSeverity: DiagnosticSeverity.Error,
                 additionalLocations: null,
                 properties: null,
                 messageArgs: attrType.Name));
         }
     }
-
-    private static DiagnosticSeverity EffectiveSeverity(INamedTypeSymbol? containingType, INamedTypeSymbol? grandfatheredAttr) =>
-        containingType is not null
-            ? GrandfatheredCheck.EffectiveSeverity(containingType, grandfatheredAttr, DiagnosticId)
-            : DiagnosticSeverity.Error;
 
     private static bool IsInMigration(ISymbol? symbol, string? filePath)
     {

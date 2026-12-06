@@ -21,7 +21,7 @@ public sealed class MemberOutboxControllerTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IEmailOutboxManagement _outbox = Substitute.For<IEmailOutboxManagement>();
 
-    private MemberOutboxController BuildController(Guid? signedInAs, CancellationToken aborted = default)
+    private MemberOutboxController BuildController(Guid? signedInAs)
     {
         var claims = signedInAs is { } id ? new[] { new Claim(ClaimTypes.NameIdentifier, id.ToString()) } : [];
         return new MemberOutboxController(_users, _outbox)
@@ -31,7 +31,6 @@ public sealed class MemberOutboxControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")),
-                    RequestAborted = aborted,
                 },
             },
         };
@@ -39,7 +38,7 @@ public sealed class MemberOutboxControllerTests
 
     private void GivenKnownUser(Guid id) =>
         _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new UserInfo(
-            id, "Member", false, "en", null, Instant.FromUnixTimeSeconds(0),
+            id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
             null, null, null, [], [], null));
 
@@ -64,15 +63,6 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public async Task MyOutbox_UnknownAccount_IsNotFound()
-    {
-        var result = await BuildController(UserId).MyOutbox();
-
-        result.Should().BeOfType<NotFoundResult>();
-        await _outbox.DidNotReceive().GetMessagesForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task MyOutbox_IsNotFound_WhenNobodyIsSignedIn()
     {
         var result = await BuildController(null).MyOutbox();
@@ -88,7 +78,7 @@ public sealed class MemberOutboxControllerTests
         _outbox.GetMessagesForUserAsync(target, Arg.Any<CancellationToken>()).Returns([Message(target)]);
 
         var controller = BuildController(UserId);
-        var result = await controller.AdminOutbox(target, CancellationToken.None);
+        var result = await controller.AdminOutbox(target);
 
         result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("Outbox");
         ((object?)controller.ViewBag.HumanId).Should().Be(target);

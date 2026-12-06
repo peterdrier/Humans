@@ -35,10 +35,9 @@ public sealed class CampsNotificationMetersTests : IDisposable
         var leadId = Guid.NewGuid();
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>())
             .Returns([CampWithPendingRequest(leadId)], [CampWithPendingRequest(leadId), CampWithPendingRequest(leadId)]);
-        var ct = TestContext.Current.CancellationToken;
 
-        var first = await _sut.GetMetersAsync(Viewer, leadId, ct);
-        var second = await _sut.GetMetersAsync(Viewer, leadId, ct);
+        var first = await _sut.GetMetersAsync(Viewer, leadId);
+        var second = await _sut.GetMetersAsync(Viewer, leadId);
 
         var meter = first.Should().ContainSingle().Subject;
         meter.Title.Should().Be("1 human wants to join your camp");
@@ -55,7 +54,7 @@ public sealed class CampsNotificationMetersTests : IDisposable
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>())
             .Returns([CampWithPendingRequest(Guid.NewGuid())]);
 
-        var meters = await _sut.GetMetersAsync(Viewer, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var meters = await _sut.GetMetersAsync(Viewer, Guid.NewGuid());
 
         meters.Should().BeEmpty();
     }
@@ -77,13 +76,12 @@ public sealed class CampsNotificationMetersTests : IDisposable
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns([CampWithPendingRequest(leadId)]);
         _camps.GetCampsForEventAsync(otherOpenId, Arg.Any<CancellationToken>())
             .Returns([CampWithPendingRequest(leadId, otherOpenId)]);
-        var ct = TestContext.Current.CancellationToken;
 
-        var meters = await _sut.GetMetersAsync(Viewer, leadId, ct);
+        var meters = await _sut.GetMetersAsync(Viewer, leadId);
 
         meters.Should().ContainSingle().Which.Count.Should().Be(2);
-        await _camps.Received(1).GetCampsForEventAsync(CurrentEventId, ct);
-        await _camps.Received(1).GetCampsForEventAsync(otherOpenId, ct);
+        await _camps.Received(1).GetCampsForEventAsync(CurrentEventId);
+        await _camps.Received(1).GetCampsForEventAsync(otherOpenId);
         await _camps.DidNotReceive().GetCampsForEventAsync(closedId, Arg.Any<CancellationToken>());
     }
 

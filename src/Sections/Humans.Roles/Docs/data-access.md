@@ -15,7 +15,7 @@ Repository: `IRoleRepository`.
 | role_definitions | R/W (create, update, delete) |
 | role_assignments | R/W (assign, unassign, remove on owner exit, erasure, merge reassignment) |
 
-Implements `IRoleManagementService`, which carries `IRoleService` / `IRoleWrite`, plus the
+Implements `IRoleManagementService`, which carries `IRoleService` / `IRoleWrite` / `IRoleSeeding`, plus the
 GDPR export slice `Roles` and the merge reassignment that the decorator exposes. Owner trees come
 from every `IOwnerKind`, owner listings from every `IRoleOwner`, permission choices from every
 `ISectionPermissions`, display names from `IEntityNameContributor`. Cross-section calls via
@@ -30,4 +30,4 @@ service) over the keyed inner `RoleService`, resolved in a fresh scope per call.
 `GetRolesAsync` and `GetHoldingsAsync` from the cache; every other read passes through. Every
 write, erasure and merge runs through the inner service and then `Clear()`s the whole cache, even
 when the write fails after committing. Registered as `IRoleManagementService`, `IRoleService`,
-`IRoleWrite`, `IPermissionSource`, `IUserDataContributor`, `IUserMerge` and `ICacheStats`.
+`IRoleWrite`, `IRoleSeeding`, `IPermissionSource`, `IUserDataContributor`, `IUserMerge` and `ICacheStats`.

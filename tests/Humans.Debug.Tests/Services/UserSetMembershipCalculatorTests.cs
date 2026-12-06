@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Email.Contracts;
 using AwesomeAssertions;
 using Humans.Debug.Services;
@@ -40,7 +41,7 @@ public class UserSetMembershipCalculatorTests
         StubShifts(hasShift: [u2.Id]);
 
         var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences, Xunit.TestContext.Current.CancellationToken);
+            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
 
         result.TotalUsers.Should().Be(3);
         result.CountsByMask[3].Should().Be(1); // Profile | Ticket
@@ -61,7 +62,7 @@ public class UserSetMembershipCalculatorTests
         StubShifts(hasShift: []);
 
         var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences, Xunit.TestContext.Current.CancellationToken);
+            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
 
         result.MarketingOptInsCount.Should().Be(1);
     }
@@ -76,7 +77,7 @@ public class UserSetMembershipCalculatorTests
         StubShifts(hasShift: [profileTicketShift.Id]);
 
         var result = await UserSetMembershipCalculator.BuildAsync(
-            snapshot, _burnSettings, _shiftView, _tickets, _preferences, Xunit.TestContext.Current.CancellationToken);
+            snapshot, _burnSettings, _shiftView, _tickets, _preferences);
 
         result.ProfilesCount.Should().Be(2);
         result.TicketsCount.Should().Be(1);
@@ -93,7 +94,7 @@ public class UserSetMembershipCalculatorTests
                     id => id,
                     id => hasShift.Contains(id)
                         ? new ShiftUserSummary([], [MakeActiveSignup()])
-                        : ShiftUserSummary.Empty(id));
+                        : ShiftUserSummary.Empty());
                 return new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(dict);
             });
 
@@ -117,9 +118,11 @@ public class UserSetMembershipCalculatorTests
         AbsoluteStart: Instant.FromUtc(2026, 8, 1, 0, 0),
         AbsoluteEnd: Instant.FromUtc(2026, 8, 1, 8, 0));
 
+    private static Guid EventIdOf(int year) => new(year, 0, 0, new byte[8]);
+
     private static EventSettingsInfo MakeBurnSettings(int year) => new(
-        Id: Guid.NewGuid(),
-        EventName: "Elsewhere " + year,
+        Id: EventIdOf(year),
+        EventName: "Elsewhere " + year.ToString(CultureInfo.InvariantCulture),
         Year: year,
         TimeZoneId: "Europe/Madrid",
         GateOpeningDate: new LocalDate(year, 7, 1),
@@ -140,7 +143,7 @@ public class UserSetMembershipCalculatorTests
         if (ticketYear.HasValue)
         {
             _ticketRows.Add(new EventParticipationInfo(
-                id, ticketYear.Value, ParticipationStatus.Ticketed, ParticipationSource.AdminBackfill, null, null));
+                id, EventIdOf(ticketYear.Value), ticketYear.Value, ParticipationStatus.Ticketed, ParticipationSource.AdminBackfill, null, null));
         }
 
         if (marketingOptedOut.HasValue)

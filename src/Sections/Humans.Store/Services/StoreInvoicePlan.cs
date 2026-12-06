@@ -168,6 +168,6 @@ internal sealed record StoreInvoicePlan(
             notes.Add(string.Create(CultureInfo.InvariantCulture,
                 $"Deposit returned: EUR {r.AmountEur:0.00} on {r.ReturnedAt.InUtc().Date.ToInvariantDate()}")
                 + (r.ProductName is { } name ? $" ({name})" : string.Empty));
-        return string.Join("\n", notes);
+        return string.Join('\n', notes);
     }
 }

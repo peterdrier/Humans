@@ -17,7 +17,6 @@ using System.Resources;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tasks.Tests;
 
@@ -122,15 +121,13 @@ internal sealed class TaskTestKit
 
     public async Task<TaskInfo> CreateAsync(TaskInput? input = null)
     {
-        var result = await Service.CreateAsync(input ?? Input(), Actor, TestContext.Current.CancellationToken);
+        var result = await Service.CreateAsync(input ?? Input(), Actor);
         return result.Task ?? throw new InvalidOperationException(result.Refusal);
     }
 
     public async Task SetStatusAsync(Guid taskId, TaskItemStatus status, string? note = null) =>
-        (await Service.SetStatusAsync(taskId, status, note, Actor, TestContext.Current.CancellationToken))
+        (await Service.SetStatusAsync(taskId, status, note, Actor))
             .Succeeded.Should().BeTrue();
-
-    public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static TeamInfo Team(Guid id, string name, string slug, bool hidden = false, bool system = false, bool active = true) => new(
         id, name, null, slug, active, system, SystemTeamType.None, RequiresApproval: false,

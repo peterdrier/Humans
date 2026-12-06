@@ -6,6 +6,8 @@
 | `SurveyAdminController` | Class | Any signed-in Human with an approved profile | `PolicyNames.AppAccess` (survey authoring at `/Survey/Admin` — author-scoped index, `Create`, `Edit`, `Save`, `Submit`, `Preview`, `PreviewPage`, `PreviewThankYou`, `PreviewEmail`, `SendPreviewEmail`, `Results`, `ExportCsv`, `ExportJson` inherit the class policy, then `SurveyOperationRequirement` enforces per-survey access — see handler below) |
 | `SurveyAdminController` | Action | `SurveysAdmin, Board, Admin` | `SurveysPolicies.Read` (`Queue`, `Official`, `Send` GET); Board sees the queue and recipients without the approve, reject, open or send controls |
 | `SurveyAdminController` | Action | `SurveysAdmin, Admin` | `SurveysPolicies.Manage` (`Approve`, `Reject`, `Open`, `Close`, `Send` POST (`SendInvites`), `RankedAvailability`) |
+| `SurveyAdminController` | Action | Owner of a Draft; Surveys Admin or Admin on a Draft or `PendingApproval` survey | `Check`, `CheckResult` (class policy, then in the action: `SurveyOperation.Submit`, or Manage with the matching status); `AcceptRewrite` needs `SurveyOperation.Edit` |
+| `SurveyAdminController` | Action | Whoever may edit the survey (`SurveyOperation.Edit`); never an Asociado vote out of Draft | `Translate`, `SaveTranslations`, `FillTranslations` |
 | `BackdoorSurveysController` (in `Humans.Backdoor`) | Class | `[AllowAnonymous]` + `[ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]` (personal-key auth) | `BackdoorApiKeyAuthFilter` (key-authed agent read API at `/api/backdoor/surveys` — `List`, `Definition`, `Responses`, `Aggregates`; reads this section through `ISurveyAnalysisRead`) |
 
 ## Resource-Based Authorization Handler

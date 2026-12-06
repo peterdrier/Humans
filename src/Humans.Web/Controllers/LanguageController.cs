@@ -12,7 +12,7 @@ public class LanguageController(IUserWrite userService) : Controller
 {
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetLanguage(string culture, string? returnUrl, CancellationToken ct)
+    public async Task<IActionResult> SetLanguage(string culture, string? returnUrl)
     {
         if (!culture.IsSupportedCultureCode())
         {
@@ -27,7 +27,7 @@ public class LanguageController(IUserWrite userService) : Controller
         if (User.Identity?.IsAuthenticated == true
             && User.GetUserId() is { } userId)
         {
-            await userService.SetPreferredLanguageAsync(userId, culture, ct);
+            await userService.SetPreferredLanguageAsync(userId, culture);
         }
 
         return Url.IsLocalUrl(returnUrl)

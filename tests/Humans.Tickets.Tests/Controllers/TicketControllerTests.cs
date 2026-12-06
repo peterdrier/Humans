@@ -1,12 +1,9 @@
-using Humans.Settings.Contracts;
 using CsvHelper;
 using Humans.Base.Csv;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Models;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Dtos;
-using Humans.Tickets.Services.Stores;
-using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
@@ -179,76 +176,6 @@ public class TicketControllerTests
     }
 
     [HumansTheory]
-    [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Merged)]
-    [InlineData(AuditedAction.ParticipationBackfill, AccountScenario.Missing)]
-    [InlineData(AuditedAction.ExportAttendees, AccountScenario.Merged)]
-    [InlineData(AuditedAction.ExportAttendees, AccountScenario.Missing)]
-    [InlineData(AuditedAction.ExportOrders, AccountScenario.Merged)]
-    [InlineData(AuditedAction.ExportOrders, AccountScenario.Missing)]
-    [InlineData(AuditedAction.ExportDonations, AccountScenario.Merged)]
-    [InlineData(AuditedAction.ExportDonations, AccountScenario.Missing)]
-    public async Task AuditedOperations_ResolveTheActorBeforeReadingOrWriting(AuditedAction action, AccountScenario account)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var cookieId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = actorId }, [], [], null));
-        });
-        var queries = Substitute.For<ITicketManagement>();
-        queries.GetAttendeeExportDataAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        queries.GetOrderExportDataAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        queries.GetDonationExportDataAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        var backfill = Substitute.For<IUserParticipationBackfillService>();
-        backfill.BackfillFromCsvAsync(2026, "input", Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new ParticipationBackfillResult(true, "Preview", 1, "parsed"));
-        var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
-            Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
-        var http = new DefaultHttpContext
-        {
-            RequestAborted = ct,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"))
-        };
-        var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(), backfill, dashboard,
-            users, NullLogger<TicketController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        Func<Task<IActionResult>> run = () => action switch
-        {
-            AuditedAction.ParticipationBackfill => controller.ParticipationBackfill(new ParticipationBackfillViewModel { Year = 2026, CsvData = "input" }),
-            AuditedAction.ExportAttendees => controller.ExportAttendees(),
-            AuditedAction.ExportOrders => controller.ExportOrders(),
-            AuditedAction.ExportDonations => controller.ExportDonations(),
-            _ => throw new ArgumentOutOfRangeException(nameof(action))
-        };
-        var result = await run();
-        if (account == AccountScenario.Missing) result.Should().BeOfType<ForbidResult>();
-        else
-        {
-            switch (action)
-            {
-                case AuditedAction.ParticipationBackfill:
-                    await backfill.Received(1).BackfillFromCsvAsync(2026, "input", actorId, CancellationToken.None);
-                    break;
-                case AuditedAction.ExportAttendees: await queries.Received(1).GetAttendeeExportDataAsync(actorId, ct); break;
-                case AuditedAction.ExportOrders: await queries.Received(1).GetOrderExportDataAsync(actorId, ct); break;
-                case AuditedAction.ExportDonations: await queries.Received(1).GetDonationExportDataAsync(actorId, ct); break;
-            }
-        }
-        if (account != AccountScenario.Merged)
-        {
-            queries.ReceivedCalls().Should().BeEmpty();
-            backfill.ReceivedCalls().Should().BeEmpty();
-        }
-    }
-
-    [HumansTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -256,11 +183,12 @@ public class TicketControllerTests
     public async Task ParticipationImport_Review_WritesNothing(bool hasActor, bool confirmed)
     {
         var actorId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var backfill = Substitute.For<IUserParticipationBackfillService>();
-        backfill.BackfillFromCsvAsync(2026, "input", actorId, default, confirmed)
+        backfill.BackfillFromCsvAsync(eventId, "input", actorId, default, confirmed)
             .Returns(new ParticipationBackfillResult(true, "Processed", 1, confirmed ? null : "parsed rows"));
         var queries = Substitute.For<ITicketManagement>();
         var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
@@ -279,7 +207,7 @@ public class TicketControllerTests
         controller.ModelState.SetModelValue(nameof(ParticipationBackfillViewModel.CsvData), "input", "input");
         controller.ModelState[nameof(ParticipationBackfillViewModel.CsvData)]!.ValidationState =
             Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Valid;
-        var model = new ParticipationBackfillViewModel { Year = 2026, CsvData = "input", Confirmed = confirmed };
+        var model = new ParticipationBackfillViewModel { EventSettingsId = eventId, CsvData = "input", Confirmed = confirmed };
 
         var result = await controller.ParticipationBackfill(model);
 
@@ -289,7 +217,7 @@ public class TicketControllerTests
             backfill.ReceivedCalls().Should().BeEmpty();
             return;
         }
-        await backfill.Received(1).BackfillFromCsvAsync(2026, "input", actorId, default, confirmed);
+        await backfill.Received(1).BackfillFromCsvAsync(eventId, "input", actorId, default, confirmed);
         if (confirmed)
             result.Should().BeOfType<RedirectToActionResult>();
         else

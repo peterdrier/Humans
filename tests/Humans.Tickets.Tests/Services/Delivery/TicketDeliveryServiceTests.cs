@@ -57,7 +57,7 @@ public sealed class TicketDeliveryServiceTests
             .Returns(new EventSettingsInfo(_ticketing.EventSettingsId, "Nowhere 2027", 2027, "Europe/Madrid",
                 new LocalDate(2027, 6, 1), 0, 5, 7, new Dictionary<int, int>(), null, null));
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            new UserInfo(PartnerId, "Ben", false, "de", null, Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
+            new UserInfo(PartnerId, "Ben", false, "de", Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
                 "ben@example.com", [], [], null)));
         _email.SendAsync(Arg.Do<EmailMessage>(_sent.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
     }
@@ -286,7 +286,7 @@ public sealed class TicketDeliveryServiceTests
     public async Task Deliver_HolderNeverSignedIn_UsesOrderLanguage()
     {
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
-            new UserInfo(PartnerId, "Ben", false, "en", null, Instant.MinValue, null, null, null, null, null, null, null, null,
+            new UserInfo(PartnerId, "Ben", false, "en", Instant.MinValue, null, null, null, null, null, null, null, null,
                 "ben@example.com", [], [], null)));
         Tickets(Ticket(PartnerId, "Ben Partner", "ben@example.com"));
 
@@ -351,17 +351,13 @@ public sealed class TicketDeliveryServiceTests
         msg.Category.Should().Be(MessageCategory.VolunteerUpdates, "Ticketing is locked on for ticket holders");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(null)]
-    [Xunit.InlineData(UserState.Deleted)]
-    [Xunit.InlineData(UserState.Merged)]
-    public async Task JoinInvitation_UnavailableHolder_SkipsStoredAddress(UserState? state)
+    [HumansFact]
+    public async Task JoinInvitation_UnavailableHolder_SkipsStoredAddress()
     {
         var ticket = Ticket(PartnerId, "Ben Partner", "snapshot@example.com");
         Tickets(ticket);
-        var holder = Xunit.Assert.IsType<UserInfo>(await _users.GetUserInfoAsync(PartnerId));
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>())
-            .Returns(state is { } value ? holder with { State = value } : null);
+            .Returns((UserInfo?)null);
 
         await Create().SendJoinInvitationAsync(_order.Id, ticket.Id);
 

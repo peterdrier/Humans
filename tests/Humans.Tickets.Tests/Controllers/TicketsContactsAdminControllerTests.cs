@@ -66,7 +66,7 @@ public class TicketsContactsAdminControllerTests
 
         var (controller, _) = NewController(import);
 
-        var result = await controller.Index(Xunit.TestContext.Current.CancellationToken);
+        var result = await controller.Index();
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         var vm = view.Model.Should().BeOfType<ContactImportPreviewViewModel>().Subject;
@@ -85,14 +85,14 @@ public class TicketsContactsAdminControllerTests
                 Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new AttendeeImportResult(
                 TotalAttempted: 1, UsersCreated: 1, AttachedToExistingVerified: 0,
-                UnverifiedRowsDeletedAndUserCreated: 0, AmbiguousSkipped: 0, NoEmailSkipped: 0,
+                UnverifiedRowsDeletedAndUserCreated: 0, AmbiguousSkipped: 0, NoEmailSkipped: 0, ErasedSkipped: 0,
                 VanishedBetweenPlanAndApply: 0, Errors: 0,
                 Elapsed: Duration.FromSeconds(1)));
 
         var (controller, currentUser) = NewController(import);
 
         var selectedId = Guid.NewGuid();
-        var result = await controller.Apply([selectedId], Xunit.TestContext.Current.CancellationToken);
+        var result = await controller.Apply([selectedId]);
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(TicketsContactsAdminController.Index));
@@ -111,7 +111,7 @@ public class TicketsContactsAdminControllerTests
         var import = Substitute.For<IAttendeeContactImportService>();
         var (controller, _) = NewController(import);
 
-        var result = await controller.Apply([], Xunit.TestContext.Current.CancellationToken);
+        var result = await controller.Apply([]);
 
         result.Should().BeOfType<RedirectToActionResult>();
         controller.TempData[TempDataKeys.ErrorMessage].Should().NotBeNull();

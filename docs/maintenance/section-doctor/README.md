@@ -73,11 +73,11 @@ scheduled run lives here.
 
 | File | Governs |
 |---|---|
-| `doctor.py` | the mechanics: `rundir`, `mark`, `push` (origin gate), `commit` (prose gate), `prose-gate`, `dispatch-log`, `inventory`, `runfile`, `check-run-file`, `resolve-check`; the extractors `comments`, `history`, `trace`, `blast`, `review-pack` — each replaces reading the tree for one question |
+| `doctor.py` | the mechanics: `rundir`, `mark`, `push` (origin gate), `commit` (prose gate), `prose-gate`, `dispatch-log`, `inventory`, `preflight`, `runfile`, `check-run-file`, `resolve-check`; the extractors `comments`, `history`, `trace`, `blast`, `review-pack` — each replaces reading the tree for one question |
 | `select-section.py` | Phase 2's selection maths — never re-derived in-band |
 | `cost-report.py` | Phase 7's cost table from the phase log and the `thread:` markers |
 | `threads/CONTRACT.md` + `threads/<lens>.md` | what a dispatched thread reads and returns; one file per lens |
-| `.claude/agents/doctor-reader.md`, `doctor-reviewer*.md` | the reading-thread agent and the reviewer tiers (the only place model and effort are pinned); `REVIEW_TIERS` in `doctor.py` maps a section to its tier |
+| `.claude/agents/doctor-reader.md`, `doctor-reviewer.md`, `doctor-reviewer-light.md` | the reading-thread agent and the reviewer tiers (the only place model and effort are pinned); `REVIEW_TIERS` in `doctor.py` maps a section to its tier |
 
 Every subcommand derives the run from its branch, so nothing depends on shell state surviving
 between tool calls. **Every commit is `doctor.py commit` and every push is `doctor.py push`** —
@@ -150,9 +150,11 @@ exit "${PIPESTATUS[0]}"
 (Without `gh`, write the same `[{number, headRefName, title}]` shape from the GitHub MCP tools;
 the script reads each PR's files from git itself.) The script needs only git — no build, no
 reforge — and computes the blocked set (sections with an open `section-doctor/` PR or a recent
-pushed branch), the feature-active down-rank, and the pick: the section changed since its last
-run with the highest age-plus-churn priority. A section with no run yet ranks from the commit
-that created it, the whole section as churn, after a one-week cool-down. It prints `SECTION:` /
+pushed branch), the feature-active soft penalty (ignoring wide cross-cutting PRs), and the pick:
+the section with the highest age-plus-non-sweep-churn priority (with small-section LOC floored,
+repo-wide sweep commits excluded from churn, and sweep-only/trivial re-doctors deferred until
+they age past the quiet-section window). A section with no run yet ranks from the commit
+that created it, with a full churn bonus, after a one-week cool-down. It prints `SECTION:` /
 `BASE:` / `RATIONALE:` / `UPCOMING:`. Obey its verdicts — never pick by judgment: `ALL BLOCKED`
 (exit 3) and `NOTHING CHANGED` (exit 2) end the run with nothing written (locally, remove the
 worktree). `--section` skips the pick but still runs `--blocked-only`; a blocked section stops
@@ -176,11 +178,14 @@ summary of the scans. A re-doctor (`BASE:` present, or under `--section` the com
 the section's newest run file) keeps the full inventory but reads `git diff BASE..HEAD` in full and
 skims the rest; the previous target and `health.md` history say what was already judged.
 
-**3a Inventory.** `doctor.py inventory <Section>` — every tracked path of the section, its
+**3a Inventory and preflight.** `doctor.py inventory <Section>` — every tracked path of the section, its
 Contracts leaf, its test project and its guide page, with `*.Designer.cs` and
-`*DbContextModelSnapshot.cs` tagged generated (migration `.cs` files are not). Assign every other
-path to at least one thread; a file no thread claims is a hole in the thread set, not a file to
-skip. `check-run-file` (Phase 7) refuses a run file that leaves a path without a disposition.
+`*DbContextModelSnapshot.cs` tagged generated (migration `.cs` files are not). Run
+`doctor.py preflight <Section>` right after: it prints `MODE: light` (section fits whole in context:
+non-generated text lines, excluding translated `*.<lang>.resx` copies, at or under 2,000) or
+`MODE: full`, and `DEBT_3F: skip` or `DEBT_3F: run`. Assign every non-generated path to at least
+one thread; a file no thread claims is a hole in the thread set, not a file to skip.
+`check-run-file` (Phase 7) refuses a run file that leaves a path without a disposition.
 
 **3b Behavior first, tool-free.** Read the section for what it *does*, in its user's words: the
 external surface grouped into question-shapes (not listed — the grouping is what makes collapse
@@ -197,10 +202,11 @@ list: essential complexity and settled decisions, with why — large-and-blessed
 here, never as debt. No generated-by subtitle; the History table is the only dated content.
 
 *Trace gate, before 3d and again before Phase 4:* `doctor.py trace <health.md>` resolves every
-backticked name, route, path and `file:line` the target names against the tree — a `MISS` is a
-false claim unless the name sits in deliberately-not-done, a `CHECK` (a route whose literal is
-not in the code) is read by hand; every invariant
-cites the `file:line` that enforces it — a bullet with no enforcement site is not an invariant
+backticked name, route, path and `File.cs#Symbol` cite the target names against the tree — a
+`MISS` is a false claim unless the name sits in deliberately-not-done, a `CHECK` (a route whose
+literal is not in the code, or a legacy `:line` cite) is read by hand; every invariant
+cites the enforcing symbol (`File.cs#Symbol` or `Type.Method`, never a `:line` number, which
+shifts on every edit) — a bullet with no enforcement site is not an invariant
 and moves to seams, deliberately-not-done, or out. A claim taken from the section's own prose is traced like any
 other. Part 1 never restates an invariant part 4 owns. A test this run adds that contradicts an
 invariant line is a hard stop: one of them is wrong, find out which. Regenerate the target every
@@ -208,26 +214,35 @@ run and diff it against the previous one; the run file says whether the section 
 earlier target was wrong.
 
 **3d Threads.** Each thread is a lens over the same inventory and returns a disposition for every
-file it claims. Tool runs — reforge `surface-score --format compact --group <Section>`, the
-`section-conformance.yml` detectors, InspectCode — execute as background commands on the main
-thread; their output is written under `$RUNDIR/assessment/` and handed to the thread that
-classifies it, never re-run inside a subagent. The same for the extractors: `doctor.py comments`
-and `doctor.py history` write the Comments and History threads' whole input there, so those
-threads read a few hundred lines instead of every source file. Reading threads dispatch (small main-thread context
-is worth more than any model swap); Shape and Behavior & bugs stay on main.
+file it claims. Deterministic commands — the `section-conformance.yml` detectors and the
+extractors `doctor.py comments` and `doctor.py history` — run on the main thread; their output is
+written under `$RUNDIR/assessment/` and handed to the thread that classifies it, never re-run
+inside a subagent. CI's PR Surface Report already runs `reforge surface-score`, so Phase 3d does
+not run `surface-score` or InspectCode locally.
 
-| Thread | Runs as | Lens |
-|---|---|---|
-| Shape | main | `/simplify`'s method against the target: shape mismatches, duplicated pipelines, pass-throughs, over-general options, dead and over-exposed surface, per-method external-caller counts |
-| Behavior & bugs | main | walk each flow against the invariants; run real shipped content (markdown, resx, templates, seed data) through the real pipeline; read the auth paths by hand |
-| Controller intent | `doctor-reader` (opus low) | `threads/controller-intent.md` |
-| Freshness | `doctor-reader` (opus low) | `threads/freshness.md` |
-| Conformance | detectors on main + haiku | `threads/conformance.md` |
-| Tests | `doctor-reader` (opus low) | `threads/tests.md` |
-| Prose & surface | background + haiku | `threads/prose-surface.md` |
-| History | `doctor-reader` (opus low) | `threads/history.md`, over `doctor.py history <Section>` |
-| Comments | `doctor-reader` (opus low) | `threads/comments.md`, over `doctor.py comments <Section>` |
-| Inbox | fetch on main + `doctor-reader` (opus low) | `threads/inbox.md` |
+- **Full mode (`MODE: full`):** dispatch the reading threads below (small main-thread context is
+  worth more than any model swap); Shape and Behavior & bugs stay on main. Skip the `Conformance`
+  haiku dispatch whenever every detector returns zero hits for this section (record `detectors on
+  main; clean`).
+- **Light mode (`MODE: light`):** the section fits whole in context, so main works Shape, Behavior
+  & bugs, Controller intent, History, Comments and Prose & surface itself (still running
+  `doctor.py history`, `doctor.py comments` and the conformance detectors on main, and recording
+  `main (light mode)` in `## Threads`). Dispatch **Freshness** and **Tests** (and **Inbox** when
+  open issues exist; **Conformance** haiku only on detector hits) so independent eyes still check
+  docs and test coverage without polluting the main read.
+
+| Thread | Full mode | Light mode | Lens |
+|---|---|---|---|
+| Shape | main | main | `/simplify`'s method against the target: shape mismatches, duplicated pipelines, pass-throughs, over-general options, dead and over-exposed surface, per-method external-caller counts |
+| Behavior & bugs | main | main | walk each flow against the invariants; run real shipped content (markdown, resx, templates, seed data) through the real pipeline; read the auth paths by hand |
+| Controller intent | `doctor-reader` (opus low) | main (light mode) | `threads/controller-intent.md` |
+| Freshness | `doctor-reader` (opus low) | `doctor-reader` (opus low) | `threads/freshness.md` |
+| Conformance | detectors on main + haiku on hits | detectors on main + haiku on hits | `threads/conformance.md` |
+| Tests | `doctor-reader` (opus low) | `doctor-reader` (opus low) | `threads/tests.md` |
+| Prose & surface | haiku | main (light mode) | `threads/prose-surface.md` |
+| History | `doctor-reader` (opus low) | main (light mode) | `threads/history.md`, over `doctor.py history <Section>` |
+| Comments | `doctor-reader` (opus low) | main (light mode) | `threads/comments.md`, over `doctor.py comments <Section>` |
+| Inbox | fetch on main + `doctor-reader` (opus low) | fetch on main; dispatch only if issues found | `threads/inbox.md` |
 
 A dispatched prompt is short: line one `thread: <Name>`; the section; its inventory slice (members,
 routes and keys listed, never counted); a deadline; and the absolute `$WORKTREE` paths of
@@ -255,7 +270,10 @@ run's own conduct — which threads ran on what model, counts, what was struck, 
 happened — is read back from `$RUNDIR/assessment/`, the phase log or `git log`, never restated
 from a compaction summary. After any compaction, re-read this file's remaining phases.
 
-**3f Verify and close existing debt.** `doctor.py mark phase3f verify-debt`. The run has just read
+**3f Verify and close existing debt.** If `doctor.py preflight <Section>` printed `DEBT_3F: skip`
+(no `Docs/debt.yml` or empty `inbox: []`), skip this phase outright — do not call
+`doctor.py mark phase3f` and record `"No open rows in Docs/debt.yml (preflight skipped 3f)."`
+under `## Debt verified`. Otherwise run `doctor.py mark phase3f verify-debt`. The run has just read
 the whole section, so it is the cheapest moment there will be to notice that a debt row is no longer
 true — and the producer of these rows is the only honest closer of them. Before Phase 4 files
 anything, read `src/Sections/Humans.<X>/Docs/debt.yml` and give every row that is not already closed
@@ -329,9 +347,11 @@ job selects it: `Humans.Integration.Tests` is excluded from CI by design
 changes (deletions beyond plainly-dead code, structural moves) go through the reviewer gate:
 `doctor.py review-pack <Section> "<what>" --finding "<checkpoint entry>"` captures the
 uncommitted diff, the blast grep of every name it removes and the head of every touched file
-under `$RUNDIR/review/`, and prints which reviewer this section gets — `doctor-reviewer-critical`
-(fable high) where a wrong approval costs the most, `doctor-reviewer` (opus high) by default,
-`doctor-reviewer-light` (opus medium) for small low-stakes sections. Dispatch that agent
+under `$RUNDIR/review/`, and prints which reviewer this section gets — `doctor-reviewer`
+(opus high) by default (including all critical sections: identity, auth, money, consent,
+governance, tickets, teams, onboarding, google, audit, email), or `doctor-reviewer-light`
+(opus medium) for small low-stakes sections. Escalate a strike on a light section to
+`doctor-reviewer` when it touches auth, money, or cross-section contracts. Dispatch that agent
 (`thread: review <what>`, the pack's absolute path; a plain subagent on the same model with
 `threads/review.md` if the type is unavailable): score-blind, default-reject, judging the pack.
 **No strike edits while a verdict is pending** — the reviewer judges the tree it was shown or its
@@ -345,7 +365,11 @@ greps the exact string repo-wide — abbreviations too — and fixes or enumerat
 updates the freshness trigger in the same pass. A delete greps each removed name across `*.cs` and
 `*.md` before it commits, then re-reads the header comment of every file it cut from. A section
 doc opened at all is read end to end against the code; its Cross-Section Dependencies come from the
-`.csproj`, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **When the doc and the
+`.csproj`, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **One home per fact:**
+when a section doc or `data-access.md` drifts on a duplicated inventory or owner list that the code
+already states, delete the duplicate copy (or keep only the rule and a pointer) instead of refreshing
+prose that will drift again; mechanical trigger-driven doc refreshes belong to `freshness-sweep`.
+**When the doc and the
 code disagree and the code looks wrong, change neither** — the pair goes to Needs-Peter.
 
 **UI strikes.** An unattended cloud run never boots the app — no Postgres, no Docker, no
@@ -415,10 +439,10 @@ this skill are not Needs-Peter items and not atoms; the bar for them is below.
 ### Phase 7: PR
 
 Self-review the run's own new prose against the gates: `doctor.py prose-gate --base origin/main`,
-`doctor.py trace <run file> <health.md> --section <X>` (every symbol, route and path resolves; every "only",
-"never" and "always" is checked by hand; each `file:line` cite prints its source line — a cite written
-in 3c and moved by the strike lands on a brace or the statement next door, so trace runs last, after
-the tree stops moving), and the render rule (a claim about what a page shows traces to the `.cshtml`). Then
+`doctor.py trace <run file> <health.md> --section <X>` (every symbol, route, path and
+`File.cs#Symbol` cite resolves, and `health.md` carries no `:line` cites; every "only",
+"never" and "always" is checked by hand; trace runs last, after the tree stops moving), and the
+render rule (a claim about what a page shows traces to the `.cshtml`). Then
 `doctor.py check-run-file <run file> --section <X>`, `dotnet format whitespace Humans.slnx --verify-no-changes`, the full
 test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
 

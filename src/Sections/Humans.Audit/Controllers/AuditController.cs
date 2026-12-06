@@ -19,7 +19,7 @@ internal sealed class AuditController(
     public async Task<IActionResult> Index(string? filter, int page = 1)
     {
         var pageSize = 50;
-        var result = await auditViewer.GetPageAsync(filter, page, pageSize, HttpContext.RequestAborted);
+        var result = await auditViewer.GetPageAsync(filter, page, pageSize);
 
         var viewModel = new AuditLogListViewModel
         {

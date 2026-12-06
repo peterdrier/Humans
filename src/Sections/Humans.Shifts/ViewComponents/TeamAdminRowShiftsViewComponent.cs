@@ -12,7 +12,7 @@ internal sealed class TeamAdminRowShiftsViewComponent(IShiftManagement shifts, I
         var activeEvent = settings.GetActiveEventSettings();
         var pending = activeEvent is null
             ? 0
-            : (await shifts.GetShiftsSummaryAsync(activeEvent.Id, [teamId], HttpContext.RequestAborted))?.PendingCount ?? 0;
+            : (await shifts.GetShiftsSummaryAsync(activeEvent.Id, [teamId]))?.PendingCount ?? 0;
         return View(new TeamAdminRowShiftsViewModel(slug, pending));
     }
 }

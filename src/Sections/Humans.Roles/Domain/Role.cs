@@ -1,5 +1,5 @@
+using Humans.Roles.Contracts;
 using Humans.Base.Attributes;
-using Humans.Teams.Contracts;
 using NodaTime;
 
 namespace Humans.Roles.Domain;

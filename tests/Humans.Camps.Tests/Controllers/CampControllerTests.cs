@@ -65,7 +65,7 @@ public class CampControllerTests
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
-            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
+            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(false));
         var controller = BuildController(senderId);
         controller.HttpContext.RequestServices = services;
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal) { ["Message"] = "Hello" };
@@ -102,7 +102,6 @@ public class CampControllerTests
     [InlineData(ContactSurface.Send)]
     public async Task Contact_ActiveEvent_UsesItsSeason(ContactSurface surface)
     {
-        using var request = new CancellationTokenSource();
         var senderId = Guid.NewGuid();
         var activeLead = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Active camp", CampSeasonStatus.Active, activeLead);
@@ -119,9 +118,8 @@ public class CampControllerTests
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
-            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
+            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(false));
         var controller = BuildController(senderId);
-        controller.HttpContext.RequestAborted = request.Token;
         var model = new CampContactViewModel { Message = "Hello", CampName = "Posted name", IncludeContactInfo = false };
         if (surface == ContactSurface.Redisplay) controller.ModelState.AddModelError("Message", "Required");
 
@@ -142,7 +140,7 @@ public class CampControllerTests
                 .Subject.CampName.Should().Be("Active camp");
             _contacts.ReceivedCalls().Should().BeEmpty();
         }
-        await _camps.Received(1).GetSettingsAsync(request.Token);
+        await _camps.Received(1).GetSettingsAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -166,7 +164,7 @@ public class CampControllerTests
             .Returns(viewer == ContactViewer.Other ? AuthorizationResult.Failed() : AuthorizationResult.Success());
         _contacts.SendFacilitatedMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
-            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(true, false));
+            Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>()).Returns(new CampContactResult(false));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var controller = BuildController(userId);
         if (viewer is ContactViewer.Admin or ContactViewer.CampsAdmin)
@@ -190,18 +188,6 @@ public class CampControllerTests
             result.Should().BeOfType<RedirectToActionResult>();
             _contacts.ReceivedCalls().Should().ContainSingle();
         }
-    }
-
-    [HumansFact]
-    public async Task Contact_MissingActor_CannotLoadTheForm()
-    {
-        var camp = MakeCamp("alpha", "Alpha", CampSeasonStatus.Active);
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
-
-        var result = await BuildController(Guid.NewGuid()).Contact(camp.Slug);
-
-        result.Should().BeOfType<UnauthorizedResult>();
-        _contacts.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -332,9 +318,8 @@ public class CampControllerTests
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
         _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>()).Returns(new CampMemberRequestResult(Guid.NewGuid(), default, "Requested", CampMemberRequestNoticeLevel.Success));
+        _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>()).Returns(new CampMemberRequestResult("Requested", CampMemberRequestNoticeLevel.Success));
         var controller = BuildController(actorId);
-        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
 
         Assert.IsType<RedirectToActionResult>(await controller.RequestMembership(camp.Slug));
 
@@ -353,7 +338,6 @@ public class CampControllerTests
         var memberId = Guid.NewGuid();
         _camps.WithdrawCampMembershipRequestAsync(memberId, actorId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
         var controller = BuildController(actorId);
-        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
 
         Assert.IsType<RedirectToActionResult>(await controller.WithdrawMembershipRequest(camp.Slug, memberId));
 
@@ -372,7 +356,6 @@ public class CampControllerTests
         var memberId = Guid.NewGuid();
         _camps.LeaveCampAsync(memberId, actorId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
         var controller = BuildController(actorId);
-        controller.HttpContext.RequestAborted = TestContext.Current.CancellationToken;
 
         Assert.IsType<RedirectToActionResult>(await controller.LeaveMembership(camp.Slug, memberId));
 
@@ -380,10 +363,10 @@ public class CampControllerTests
     }
 
     [HumansFact]
-    public async Task Register_LegacyInfo_UsesActiveYear()
+    public async Task Register_LegacyInfo_UsesRegistrationEvent()
     {
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
-        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>())
+        _cityPlanning.GetLegacyRegistrationInfoAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns("Registration instructions");
         var controller = BuildController(Guid.NewGuid());
 
@@ -397,11 +380,9 @@ public class CampControllerTests
     [HumansFact]
     public async Task Register_InvalidPost_LoadsRegistrationInfo()
     {
-        var ct = TestContext.Current.CancellationToken;
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
-        _cityPlanning.GetLegacyRegistrationInfoAsync(2026, Arg.Any<CancellationToken>()).Returns("Registration instructions");
+        _cityPlanning.GetLegacyRegistrationInfoAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>()).Returns("Registration instructions");
         var controller = BuildController(Guid.NewGuid());
-        controller.HttpContext.RequestAborted = ct;
         controller.ModelState.AddModelError("Name", "Required");
         Func<Task<IActionResult>> load = () => controller.Register(new CampRegisterViewModel());
         (await load()).Should().BeOfType<ViewResult>();
@@ -420,7 +401,7 @@ public class CampControllerTests
         {
             Events = [.. settings.Events.Select(e => e.Year == 2026 ? e with { RegistrationInfo = campsInfo } : e)],
         });
-        _cityPlanning.GetLegacyRegistrationInfoAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns("From City Planning");
+        _cityPlanning.GetLegacyRegistrationInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("From City Planning");
 
         (await BuildController(Guid.NewGuid()).Register()).Should().BeOfType<ViewResult>()
             .Which.ViewData["RegistrationInfo"].Should().Be(campsInfo);
@@ -816,7 +797,7 @@ public class CampControllerTests
             .Returns(AuthorizationResult.Success());
         var controller = BuildController();
 
-        var result = await controller.Index(new CampFilterViewModel { KidsFriendly = true, ShowLeadPositions = true }, TestContext.Current.CancellationToken);
+        var result = await controller.Index(new CampFilterViewModel { KidsFriendly = true, ShowLeadPositions = true });
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<CampIndexViewModel>().Subject;
@@ -830,7 +811,7 @@ public class CampControllerTests
         await _camps.Received(1).GetCampsForEventAsync(EventIdFor(2026), Arg.Any<CancellationToken>());
 
         _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([matching]);
-        var apiResult = await new CampApiController(_camps).GetCamps(2026, TestContext.Current.CancellationToken);
+        var apiResult = await new CampApiController(_camps).GetCamps(2026);
         apiResult.Should().BeOfType<OkObjectResult>().Which.Value.Should()
             .BeAssignableTo<IReadOnlyList<CampPublicSummary>>().Which.Single().ImageUrl.Should().Be("/cover.jpg");
     }
@@ -842,7 +823,7 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), CampsPolicies.Read)
             .Returns(AuthorizationResult.Failed());
 
-        var result = await BuildController().Index(new CampFilterViewModel { ShowLeadPositions = true }, TestContext.Current.CancellationToken);
+        var result = await BuildController().Index(new CampFilterViewModel { ShowLeadPositions = true });
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampIndexViewModel>()
             .Which.Camps.Single().LeadPositionPills.Should().BeEmpty();
@@ -863,7 +844,7 @@ public class CampControllerTests
         controller.ModelState.AddModelError(
             "ShowLeadPositions", $"The value '{garbage}' is not valid for ShowLeadPositions.");
 
-        var result = await controller.Index(new CampFilterViewModel(), TestContext.Current.CancellationToken);
+        var result = await controller.Index(new CampFilterViewModel());
 
         result.Should().BeOfType<ViewResult>();
         controller.ModelState.Should().BeEmpty(
@@ -880,7 +861,7 @@ public class CampControllerTests
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(userId)));
         var controller = BuildController(userId);
 
-        var result = await controller.Index(null, TestContext.Current.CancellationToken);
+        var result = await controller.Index(null);
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<CampIndexViewModel>().Subject;
@@ -890,19 +871,19 @@ public class CampControllerTests
     }
 
     [HumansTheory]
-    [InlineData(nameof(CampMemberRequestOutcome.Created), nameof(CampMemberRequestNoticeLevel.Success), "Camps_Flash_RequestCreated", TempDataKeys.SuccessMessage)]
-    [InlineData(nameof(CampMemberRequestOutcome.AlreadyActive), nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyActive", TempDataKeys.InfoMessage)]
-    [InlineData(nameof(CampMemberRequestOutcome.AlreadyPending), nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyPending", TempDataKeys.InfoMessage)]
-    [InlineData(nameof(CampMemberRequestOutcome.NoOpenSeason), nameof(CampMemberRequestNoticeLevel.Error), "Camps_Flash_RequestNoOpenSeason", TempDataKeys.ErrorMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Success), "Camps_Flash_RequestCreated", TempDataKeys.SuccessMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyActive", TempDataKeys.InfoMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Info), "Camps_Flash_RequestAlreadyPending", TempDataKeys.InfoMessage)]
+    [InlineData(nameof(CampMemberRequestNoticeLevel.Error), "Camps_Flash_RequestNoOpenSeason", TempDataKeys.ErrorMessage)]
     public async Task RequestMembership_RendersLocalizedOutcome(
-        string outcome, string noticeLevel, string messageKey, string tempDataKey)
+        string noticeLevel, string messageKey, string tempDataKey)
     {
         var userId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(MakeUserInfo(userId)));
         _camps.RequestCampMembershipAsync(camp.Id, userId, Arg.Any<CancellationToken>())
-            .Returns(new CampMemberRequestResult(Guid.NewGuid(), Enum.Parse<CampMemberRequestOutcome>(outcome), messageKey, Enum.Parse<CampMemberRequestNoticeLevel>(noticeLevel)));
+            .Returns(new CampMemberRequestResult(messageKey, Enum.Parse<CampMemberRequestNoticeLevel>(noticeLevel)));
         const string translated = "Solicitud de incorporación traducida";
         _campsLocalizer[messageKey].Returns(new LocalizedString(messageKey, translated));
         var controller = BuildController(userId);
@@ -922,7 +903,6 @@ public class CampControllerTests
     [InlineData(false, true, false)]
     public async Task EarlyEntry_MissingOrMalformedDecision_DoesNotWrite(bool? granted, bool malformed, bool canManage)
     {
-        var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -930,13 +910,13 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(canManage ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.SetEarlyEntryAsync(camp.Id, Arg.Any<Guid>(), Arg.Any<bool>(), actorId, ct)
+        _camps.SetEarlyEntryAsync(camp.Id, Arg.Any<Guid>(), Arg.Any<bool>(), actorId)
             .Returns(SetEarlyEntryOutcome.Success);
         var controller = BuildController(actorId);
         if (malformed)
             controller.ModelState.AddModelError("granted", "Not a Boolean");
 
-        var result = await controller.SetMemberEarlyEntry(camp.Slug, Guid.NewGuid(), granted, ct);
+        var result = await controller.SetMemberEarlyEntry(camp.Slug, Guid.NewGuid(), granted);
 
         if (canManage)
             result.Should().BeOfType<BadRequestObjectResult>();
@@ -950,7 +930,6 @@ public class CampControllerTests
     [InlineData(false)]
     public async Task EarlyEntry_ExplicitDecision_IsPreserved(bool granted)
     {
-        var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
@@ -959,12 +938,12 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.SetEarlyEntryAsync(camp.Id, memberId, granted, actorId, ct).Returns(SetEarlyEntryOutcome.Success);
+        _camps.SetEarlyEntryAsync(camp.Id, memberId, granted, actorId).Returns(SetEarlyEntryOutcome.Success);
 
-        var result = await BuildController(actorId).SetMemberEarlyEntry(camp.Slug, memberId, granted, ct);
+        var result = await BuildController(actorId).SetMemberEarlyEntry(camp.Slug, memberId, granted);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        await _camps.Received(1).SetEarlyEntryAsync(camp.Id, memberId, granted, actorId, ct);
+        await _camps.Received(1).SetEarlyEntryAsync(camp.Id, memberId, granted, actorId);
     }
 
     [HumansTheory]
@@ -974,7 +953,6 @@ public class CampControllerTests
     [InlineData(true, false)]
     public async Task MemberShortcuts_MalformedEvent_DoesNotWrite(bool assignRole, bool canManage)
     {
-        var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Full, year: 2029);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -987,8 +965,8 @@ public class CampControllerTests
         var userId = Guid.NewGuid();
 
         var result = assignRole
-            ? await controller.AssignRoleByUser(camp.Slug, Guid.NewGuid(), userId, ct, eventSettingsId: null)
-            : await controller.AddMember(camp.Slug, userId, ct, eventSettingsId: null);
+            ? await controller.AssignRoleByUser(camp.Slug, Guid.NewGuid(), userId, eventSettingsId: null)
+            : await controller.AddMember(camp.Slug, userId, eventSettingsId: null);
 
         if (canManage)
             result.Should().BeOfType<BadRequestObjectResult>();
@@ -1005,7 +983,6 @@ public class CampControllerTests
     [InlineData(true, false)]
     public async Task MemberShortcuts_PreserveTheDisplayedEvent(bool assignRole, bool eventShown)
     {
-        var ct = TestContext.Current.CancellationToken;
         Guid? eventSettingsId = eventShown ? Event2029.EventSettingsId : null;
         var actorId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Full, year: 2029);
@@ -1019,14 +996,14 @@ public class CampControllerTests
         var controller = BuildController(actorId);
 
         var result = assignRole
-            ? await controller.AssignRoleByUser(camp.Slug, roleId, userId, ct, eventSettingsId)
-            : await controller.AddMember(camp.Slug, userId, ct, eventSettingsId);
+            ? await controller.AssignRoleByUser(camp.Slug, roleId, userId, eventSettingsId)
+            : await controller.AddMember(camp.Slug, userId, eventSettingsId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["eventSettingsId"].Should().Be(eventSettingsId);
         if (assignRole)
-            await _camps.Received(1).AddMemberWithRoleAsync(camp.Id, roleId, userId, actorId, ct, eventSettingsId);
+            await _camps.Received(1).AddMemberWithRoleAsync(camp.Id, roleId, userId, actorId, eventSettingsId: eventSettingsId);
         else
-            await _camps.Received(1).AddCampMemberToActiveSeasonAsync(camp.Id, userId, actorId, ct, eventSettingsId);
+            await _camps.Received(1).AddCampMemberToActiveSeasonAsync(camp.Id, userId, actorId, eventSettingsId: eventSettingsId);
     }
 
     [HumansTheory]
@@ -1034,7 +1011,6 @@ public class CampControllerTests
     [InlineData(true)]
     public async Task AssignRole_UsesTheMembersOwnSeasonWithinTheCamp(bool foreignMember)
     {
-        var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var member = MakeSeasonMember(Guid.NewGuid());
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
@@ -1054,37 +1030,15 @@ public class CampControllerTests
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var roleId = Guid.NewGuid();
 
-        var result = await BuildController(actorId).AssignRole(camp.Slug, roleId, member.Id, ct);
+        var result = await BuildController(actorId).AssignRole(camp.Slug, roleId, member.Id);
 
         if (foreignMember)
             await _roles.DidNotReceiveWithAnyArgs().AssignAsync(default, default, default, default);
         else
         {
-            await _roles.Received(1).AssignAsync(target.Id, roleId, member.Id, actorId, ct);
+            await _roles.Received(1).AssignAsync(target.Id, roleId, member.Id, actorId);
             result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["eventSettingsId"].Should().Be(Event2027.EventSettingsId);
         }
-    }
-
-    [HumansFact]
-    public async Task AddMember_PropagatesRequestCancellation()
-    {
-        var actorId = Guid.NewGuid();
-        var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<CampInfo?>(camp));
-        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(actorId)));
-        _authorization.AuthorizeAsync(
-                Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        _camps.AddCampMemberToActiveSeasonAsync(camp.Id, Arg.Any<Guid>(), actorId, cancellation.Token)
-            .Returns(Task.FromCanceled<AddCampMemberOutcome>(cancellation.Token));
-
-        var act = () => BuildController(actorId).AddMember(camp.Slug, Guid.NewGuid(), cancellation.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]
@@ -1098,7 +1052,7 @@ public class CampControllerTests
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(userId)));
         var controller = BuildController(userId);
 
-        var result = await controller.Index(null, TestContext.Current.CancellationToken);
+        var result = await controller.Index(null);
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<CampIndexViewModel>().Subject;
@@ -1174,7 +1128,6 @@ public class CampControllerTests
     [InlineData(nameof(CampController.UnassignRole), false)]
     public async Task SeasonWrites_ReturnToTheAffectedEvent(string action, bool succeeded)
     {
-        var ct = TestContext.Current.CancellationToken;
         var actorId = Guid.NewGuid();
         var member = MakeSeasonMember(actorId);
         var camp = MakeCamp("garden", "Default event", CampSeasonStatus.Active, actorId);
@@ -1201,12 +1154,12 @@ public class CampControllerTests
         _camps.ApproveCampMemberAsync(camp.Id, member.Id, actorId).Returns(membershipResult);
         _camps.RejectCampMemberAsync(camp.Id, member.Id, actorId).Returns(membershipResult);
         _camps.RemoveCampMemberAsync(camp.Id, member.Id, actorId).Returns(membershipResult);
-        _camps.SetEarlyEntryAsync(camp.Id, member.Id, true, actorId, ct)
+        _camps.SetEarlyEntryAsync(camp.Id, member.Id, true, actorId)
             .Returns(succeeded ? SetEarlyEntryOutcome.Success : SetEarlyEntryOutcome.SlotCapExceeded);
         var assignmentId = Guid.NewGuid();
-        _roles.GetAssignmentByIdAsync(assignmentId, ct)
+        _roles.GetAssignmentByIdAsync(assignmentId)
             .Returns(new CampRoleAssignmentInfo(selected.Id));
-        _roles.UnassignAsync(assignmentId, actorId, ct).Returns(succeeded);
+        _roles.UnassignAsync(assignmentId, actorId).Returns(succeeded);
         var controller = BuildController(actorId);
 
         var result = action switch
@@ -1225,8 +1178,8 @@ public class CampControllerTests
             nameof(CampController.ApproveMembership) => await controller.ApproveMembership(camp.Slug, member.Id),
             nameof(CampController.RejectMembership) => await controller.RejectMembership(camp.Slug, member.Id),
             nameof(CampController.RemoveMembership) => await controller.RemoveMembership(camp.Slug, member.Id),
-            nameof(CampController.SetMemberEarlyEntry) => await controller.SetMemberEarlyEntry(camp.Slug, member.Id, true, ct),
-            nameof(CampController.UnassignRole) => await controller.UnassignRole(camp.Slug, assignmentId, ct),
+            nameof(CampController.SetMemberEarlyEntry) => await controller.SetMemberEarlyEntry(camp.Slug, member.Id, true),
+            nameof(CampController.UnassignRole) => await controller.UnassignRole(camp.Slug, assignmentId),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         };
 
@@ -1270,14 +1223,13 @@ public class CampControllerTests
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [memberId] = MakeUserInfo(memberId) });
         _shiftView.GetUsersAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, ShiftUserSummary> { [memberId] = MakeShiftUserSummary(memberId) });
+            .Returns(new Dictionary<Guid, ShiftUserSummary> { [memberId] = MakeShiftUserSummary() });
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
         _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new CampRolesPanelData([]));
 
-        var result = await BuildController(leadId).Members(camp.Slug, selected.EventSettingsId,
-            TestContext.Current.CancellationToken);
+        var result = await BuildController(leadId).Members(camp.Slug, selected.EventSettingsId);
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<CampEditViewModel>().Subject;
         model.ActiveMembers.Should().ContainSingle().Which.UserId.Should().Be(memberId);
@@ -1285,7 +1237,7 @@ public class CampControllerTests
         if (selected.IsPublic)
         {
             model.RolesPanel.Should().NotBeNull();
-            await _roles.Received(1).BuildPanelAsync(selected.Id, TestContext.Current.CancellationToken);
+            await _roles.Received(1).BuildPanelAsync(selected.Id);
         }
         else
         {
@@ -1329,9 +1281,9 @@ public class CampControllerTests
         _roles.BuildPanelAsync(season.Id, Arg.Any<CancellationToken>())
             .Returns(new CampRolesPanelData([
                 new(new CampRoleDefinition { Id = Guid.NewGuid(), Name = "Zebra", SortOrder = 1 }, [
-                    new CampRolesPanelSlot(Guid.NewGuid(), members[0].Id, zeroShiftMemberId)
+                    new CampRolesPanelSlot(Guid.NewGuid(), zeroShiftMemberId)
                     { AssignedAt = earliest.Plus(Duration.FromDays(1)) },
-                    new CampRolesPanelSlot(Guid.NewGuid(), members[1].Id, oneShiftMemberId)
+                    new CampRolesPanelSlot(Guid.NewGuid(), oneShiftMemberId)
                     { AssignedAt = earliest },
                 ], 0, false, 2),
                 new(new CampRoleDefinition { Id = Guid.NewGuid(), Name = "Alpha", SortOrder = 1 }, [], 1, false, 0),
@@ -1341,10 +1293,9 @@ public class CampControllerTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(
                 new Dictionary<Guid, ShiftUserSummary>
                 {
-                    [zeroShiftMemberId] = MakeShiftUserSummary(zeroShiftMemberId),
-                    [oneShiftMemberId] = MakeShiftUserSummary(oneShiftMemberId, SignupStatus.Confirmed),
+                    [zeroShiftMemberId] = MakeShiftUserSummary(),
+                    [oneShiftMemberId] = MakeShiftUserSummary(SignupStatus.Confirmed),
                     [fivePlusShiftMemberId] = MakeShiftUserSummary(
-                        fivePlusShiftMemberId,
                         SignupStatus.Confirmed,
                         SignupStatus.Pending,
                         SignupStatus.Confirmed,
@@ -1355,7 +1306,7 @@ public class CampControllerTests
 
         var controller = BuildController(leadUserId);
 
-        var result = await controller.Members(camp.Slug, null, TestContext.Current.CancellationToken);
+        var result = await controller.Members(camp.Slug, null);
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<CampEditViewModel>().Subject;
@@ -1384,7 +1335,7 @@ public class CampControllerTests
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
-        var result = await BuildController().Details(pending.Slug, TestContext.Current.CancellationToken);
+        var result = await BuildController().Details(pending.Slug);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -1401,7 +1352,7 @@ public class CampControllerTests
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
-        var result = await BuildController().SeasonDetails(withdrawn.Slug, EventIdFor(2026), TestContext.Current.CancellationToken);
+        var result = await BuildController().SeasonDetails(withdrawn.Slug, EventIdFor(2026));
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -1425,7 +1376,7 @@ public class CampControllerTests
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
 
-        var result = await BuildController(leadUserId).Details(pending.Slug, TestContext.Current.CancellationToken);
+        var result = await BuildController(leadUserId).Details(pending.Slug);
 
         result.Should().BeOfType<ViewResult>();
     }
@@ -1460,7 +1411,7 @@ public class CampControllerTests
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
 
-        var result = await BuildController(leadUserId).Details(future.Slug, TestContext.Current.CancellationToken);
+        var result = await BuildController(leadUserId).Details(future.Slug);
 
         result.Should().BeOfType<ViewResult>(
             because: "the lead of a not-yet-public camp must reach their own camp page");
@@ -1505,7 +1456,7 @@ public class CampControllerTests
             .Returns(AuthorizationResult.Success());
 
         var result = await BuildController(leadUserId)
-            .SeasonDetails(renewal.Slug, EventIdFor(2027), TestContext.Current.CancellationToken);
+            .SeasonDetails(renewal.Slug, EventIdFor(2027));
 
         result.Should().BeOfType<ViewResult>(
             because: "a lead must reach their camp's not-yet-approved renewal season");
@@ -1534,7 +1485,7 @@ public class CampControllerTests
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
-        var result = await BuildController().Details(camp.Slug, TestContext.Current.CancellationToken);
+        var result = await BuildController().Details(camp.Slug);
 
         var vm = result.Should().BeOfType<ViewResult>().Subject.Model!;
         vm.Should().BeOfType<CampDetailViewModel>().Which.ImageUrls.Should().Equal("/cover.jpg", "/later.jpg");
@@ -1751,9 +1702,8 @@ public class CampControllerTests
             Images: [],
             HistoricalNames: []);
 
-    private static ShiftUserSummary MakeShiftUserSummary(Guid userId, params SignupStatus[] statuses) =>
+    private static ShiftUserSummary MakeShiftUserSummary(params SignupStatus[] statuses) =>
         ShiftFixtures.UserSummary(
-            userId,
             [.. statuses.Select(status => ShiftFixtures.Signup(status: status))]);
 
     private static UserInfo MakeUserInfo(Guid userId) =>

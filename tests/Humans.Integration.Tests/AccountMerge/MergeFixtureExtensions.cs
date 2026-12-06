@@ -72,7 +72,7 @@ public static class MergeFixtureExtensions
         };
         db.AccountMergeRequests.Add(request);
 
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
         return request.Id;
     }
 
@@ -124,7 +124,7 @@ public static class MergeFixtureExtensions
             UpdatedAt = now,
         };
         db.Profiles.Add(profile);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
         return userId;
     }

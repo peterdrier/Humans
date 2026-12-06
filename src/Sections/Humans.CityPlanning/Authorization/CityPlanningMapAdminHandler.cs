@@ -11,7 +11,7 @@ namespace Humans.CityPlanning.Authorization;
 /// CampAdmin/Admin, else city-planning team members. Team membership is not a claim, so this has to be a requirement
 /// rather than a role policy.
 /// </summary>
-internal sealed class CityPlanningMapAdminHandler(ICityPlanningService cityPlanning, IUserService users, IHttpContextAccessor httpContextAccessor)
+internal sealed class CityPlanningMapAdminHandler(ICityPlanningService cityPlanning, IUserService users)
     : AuthorizationHandler<CityPlanningMapAdminRequirement>
 {
     protected override async Task HandleRequirementAsync(
@@ -30,11 +30,10 @@ internal sealed class CityPlanningMapAdminHandler(ICityPlanningService cityPlann
         if (userIdClaim is null || !Guid.TryParse(userIdClaim.Value, out var userId))
             return;
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var viewer = await users.GetUserInfoAsync(userId, ct);
+        var viewer = await users.GetUserInfoAsync(userId);
         if (viewer is null) return;
 
-        if (await cityPlanning.IsCityPlanningTeamMemberAsync(viewer.Id, ct))
+        if (await cityPlanning.IsCityPlanningTeamMemberAsync(viewer.Id))
             context.Succeed(requirement);
     }
 }

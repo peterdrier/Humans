@@ -5,8 +5,6 @@ using Humans.Agent.Services.Stores;
 using NodaTime;
 using NSubstitute;
 using Humans.Agent.Domain;
-using Humans.Agent.Services.Anthropic;
-using Microsoft.Extensions.Options;
 using Humans.Agent.Contracts;
 
 namespace Humans.Agent.Tests;
@@ -34,9 +32,9 @@ public class AgentAdminStatusServiceTests
         // 30d-only: one message at now-25d
         SeedMessage(db, convB.Id, now - Duration.FromDays(25),
             prompt: 200, output: 100, cached: 0, fetched: ["agent"]);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock).GetStatusAsync();
 
         // 24h: one message, one unique user, prompt=100, output=50, cached=200
         report.Usage24Hours.MessageCount.Should().Be(1);
@@ -78,9 +76,9 @@ public class AgentAdminStatusServiceTests
             AgentToolNames.FetchFeatureSpec + ":my-feature",
             AgentToolNames.Handoff,
         ]);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, new FakeClock(now)).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, new FakeClock(now)).GetStatusAsync();
 
         report.TopDocs7Days.Should().HaveCount(3);
         report.TopDocs7Days.Should().ContainSingle(d => d.Slug == AgentToolNames.FetchSectionDoc + ":Users" && d.Count == 3);
@@ -117,9 +115,9 @@ public class AgentAdminStatusServiceTests
             role: AgentRole.Assistant, outcome: AgentTurnOutcome.LimitReached, durationMs: 0);
         SeedMessage(db, conv.Id, now - Duration.FromMinutes(5), prompt: 5, output: 3, cached: 0,
             role: AgentRole.Assistant, outcome: AgentTurnOutcome.Failed, durationMs: 0);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock).GetStatusAsync();
 
         // Average/p95 computed only over the two real assistant turns (1000ms, 2000ms).
         report.Usage24Hours.AverageTurnMs.Should().Be(1500);
@@ -146,24 +144,13 @@ public class AgentAdminStatusServiceTests
             role: AgentRole.User, durationMs: 0);
         SeedMessage(db, conv.Id, now - Duration.FromMinutes(10), prompt: 0, output: 0, cached: 0,
             role: AgentRole.Assistant, outcome: AgentTurnOutcome.LimitReached, durationMs: 0);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock).GetStatusAsync();
 
         report.Usage24Hours.MessageCount.Should().Be(2);
         report.Usage24Hours.AverageTurnMs.Should().Be(0);
         report.Usage24Hours.P95TurnMs.Should().Be(0);
-    }
-
-    [HumansFact]
-    public async Task Balance_NoAdminKey_IsUnavailable()
-    {
-        await using var db = InMemoryDb();
-        var clock = new FakeClock(Instant.FromUtc(2026, 5, 17, 12, 0));
-
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
-
-        report.BalanceUnavailableReason.Should().Be("Admin API key not configured");
     }
 
     [HumansFact]
@@ -179,7 +166,7 @@ public class AgentAdminStatusServiceTests
             DailyMessageCap: 30, HourlyMessageCap: 10, DailyTokenCap: 50_000,
             RetentionDays: 90, UpdatedAt: Instant.MinValue));
 
-        var report = await BuildService(db, clock, settings: settings).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock, settings: settings).GetStatusAsync();
         report.SettingsStoreWarm.Should().BeFalse();
     }
 
@@ -190,11 +177,10 @@ public class AgentAdminStatusServiceTests
         var now = Instant.FromUtc(2026, 11, 24, 12, 0);
         var conv = SeedConversation(db, Guid.NewGuid(), now);
         SeedMessage(db, conv.Id, now, 0, 0, 0, fetched: [AgentToolNames.LegacyHandoff]);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
         var rows = await new AgentRepository(db, new FakeClock(now)).ListAllConversationsWithMessagesAsync(
-            unansweredOnly: false, handoffsOnly: true, userId: null, take: 50, skip: 0,
-            Xunit.TestContext.Current.CancellationToken);
+            unansweredOnly: false, handoffsOnly: true, userId: null, take: 50, skip: 0, CancellationToken.None);
 
         rows.Should().ContainSingle().Which.Id.Should().Be(conv.Id);
     }
@@ -206,7 +192,7 @@ public class AgentAdminStatusServiceTests
         settings ??= MakeSettings();
         var repo = new AgentRepository(db, clock);
         var rate = new AgentRateLimitStore();
-        return new AgentAdminStatusService(repo, settings, rate, Options.Create(new AnthropicOptions()), clock);
+        return new AgentAdminStatusService(repo, settings, rate, clock);
     }
 
     private static IAgentSettingsService MakeSettings()

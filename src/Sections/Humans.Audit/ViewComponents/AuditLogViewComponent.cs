@@ -48,14 +48,13 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
         try
         {
             var entries = await ResolveAsync(
-                subjectType, subjectId, subjectIds, userId, actionList, limit, includeTargets,
-                HttpContext.RequestAborted);
+                subjectType, subjectId, subjectIds, userId, actionList, limit, includeTargets);
 
             model.Entries = since.HasValue
                 ? entries.Where(e => e.OccurredAt >= since.Value).ToList()
                 : entries;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading audit log entries for SubjectType={SubjectType}, SubjectId={SubjectId}, UserId={UserId}",
                 subjectType, subjectId, userId);
@@ -71,8 +70,7 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
         Guid? userId,
         IReadOnlyList<string>? actionList,
         int limit,
-        bool includeTargets,
-        CancellationToken ct)
+        bool includeTargets)
     {
         // Non-null but empty means "no matches", never "drop the id filter": a zero-line Store
         // order would otherwise render every product's price changes.
@@ -85,12 +83,12 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
             foreach (var id in subjectIds.Distinct())
             {
                 merged.AddRange(await auditViewer.GetFilteredAsync(
-                    subjectType, id, userId, actionList, limit, includeTargets, ct));
+                    subjectType, id, userId, actionList, limit, includeTargets));
             }
             return merged.OrderByDescending(e => e.OccurredAt).Take(limit).ToList();
         }
 
-        return await auditViewer.GetFilteredAsync(subjectType, subjectId, userId, actionList, limit, includeTargets, ct);
+        return await auditViewer.GetFilteredAsync(subjectType, subjectId, userId, actionList, limit, includeTargets);
     }
 
     private static string ViewNameFor(string layout) => layout switch

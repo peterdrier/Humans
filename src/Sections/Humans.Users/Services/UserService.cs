@@ -40,15 +40,38 @@ internal sealed class UserService(
             "it indicates a DI registration mistake — IUserManagement should resolve " +
             "to CachingUserService.");
 
-    public async Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    public async Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default)
     {
         // Own data only; the cross-section cascade is IAccountDeletionService's.
-        if (await repo.GetByIdAsync(userId, ct) is null)
-            return null;
+        var user = await repo.GetByIdAsync(userId, ct);
+        if (user is null)
+            return false;
 
-        await repo.RemoveUserEmailsAsync(userId, ct);
+        await repo.EraseUserEmailsAsync(userId, await ErasedFingerprintsAsync(user, ct),
+            clock.GetCurrentInstant().InUtc().Date, ct);
         return await repo.ApplyExpiredDeletionAnonymizationAsync(userId, ct);
+    }
+
+    /// <summary>
+    /// Verified addresses and the legacy <c>users.Email</c>, which provisioning still matches on. Unverified rows
+    /// stay out (anyone can type someone else's address), and so do fake accounts, whose demo addresses come back.
+    /// </summary>
+    private async Task<IReadOnlyCollection<byte[]>> ErasedFingerprintsAsync(User user, CancellationToken ct)
+    {
+        if (user.MarkedFakeAt is not null)
+            return [];
+
+        var addresses = (await repo.GetUserEmailsByUserIdAsync(user.Id, ct))
+            .Where(e => e.IsVerified)
+            .Select(e => e.Email)
+            .Append(user.IdentityEmailColumn);
+        return addresses
+            .Where(ErasedAddressFingerprint.IsRecordable)
+            .Select(a => ErasedAddressFingerprint.Normalize(a!))
+            .Distinct(StringComparer.Ordinal)
+            .Select(ErasedAddressFingerprint.Compute)
+            .ToList();
     }
 
     public Task<IReadOnlyList<Guid>> GetAccountsDueForAnonymizationAsync(
@@ -158,7 +181,10 @@ internal sealed class UserService(
             [Profile] = null,
             [MergedProfiles] = null,
             [ContactFields] = null,
-            [UserEmails] = null,
+            [UserEmails] =
+                "Erased. A one-way fingerprint of each confirmed address and the day it was erased stay on the " +
+                "erased list, with no link to the account, so imports and sign-ups never bring the person back " +
+                "(legitimate interest, Art. 6(1)(f)). An Admin removes one on request.",
             [VolunteerHistory] = null,
             [Languages] = null
         };
@@ -461,6 +487,12 @@ internal sealed class UserService(
             UpdatedAt = profile.UpdatedAt.ToIso8601()
         };
 
+    /// <summary>The address belongs to an erased account; only an Admin can take it off the list.</summary>
+    internal const string ErasedErrorKey = "Users_Email_Erased";
+
+    private async Task<bool> IsErasedAsync(string email, CancellationToken ct) =>
+        await repo.GetErasedOnAsync(ErasedAddressFingerprint.Compute(email), ct) is not null;
+
     private static readonly TrackedLock EmailAdditionLock = new("UserService.EmailAddition");
 
     public async Task<UserEmailAddResult> AddUserEmailAsync(
@@ -474,6 +506,10 @@ internal sealed class UserService(
 
         if (email.Length > 256 || !new EmailAddressAttribute().IsValid(email))
             return Refuse("Validation_EmailAddress");
+
+        // An unverified add proves nothing and stays allowed; its confirmation is refused instead.
+        if (command.IsVerified && await IsErasedAsync(email, ct))
+            return Refuse(ErasedErrorKey);
 
         using var addition = await EmailAdditionLock.AcquireAsync(logger, ct);
         var rows = await repo.GetUserEmailsByAddressAsync(normalizedEmail, alternateEmail, ct);
@@ -538,6 +574,15 @@ internal sealed class UserService(
 
             if (email.IsVerified || email.Provider is not null)
                 return new UpdateEmailResult(false, "Users_Profile_InvalidVerificationLink");
+
+            if (await IsErasedAsync(email.Email, ct))
+            {
+                // Not left behind in clear on an account it can never be confirmed on.
+                await repo.RemoveUserEmailAsync(email, ct);
+                logger.LogWarning("Verification refused for user {UserId}, email row {EmailId}: address was erased",
+                    userId, emailId);
+                return new UpdateEmailResult(false, ErasedErrorKey);
+            }
 
             email.IsVerified = true;
             email.UpdatedAt = clock.GetCurrentInstant();

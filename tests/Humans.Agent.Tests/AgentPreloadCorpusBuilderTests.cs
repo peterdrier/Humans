@@ -20,7 +20,7 @@ public class AgentPreloadCorpusBuilderTests
     public async Task Build_Index_ListsEverySectionTheReaderServes()
     {
         var builder = MakeBuilder();
-        var text = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var text = await builder.BuildAsync();
 
         var reader = new AgentSectionDocReader(
             new StubSource(), new MemoryCache(new MemoryCacheOptions()),
@@ -33,7 +33,7 @@ public class AgentPreloadCorpusBuilderTests
     public async Task Index_Sections_OmitBodies()
     {
         var builder = MakeBuilder();
-        var text = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var text = await builder.BuildAsync();
 
         // Section bodies have these subheadings; the index must not include them.
         text.Should().NotContain("## Invariants");
@@ -45,7 +45,7 @@ public class AgentPreloadCorpusBuilderTests
     public async Task Index_CommunityFilesExist_IncludesFaqBlock()
     {
         var builder = MakeBuilder(communityFiles: ["FAQ-general"]);
-        var text = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var text = await builder.BuildAsync();
 
         text.Should().Contain("Community FAQ");
         text.Should().Contain("**FAQ-general**");
@@ -56,7 +56,7 @@ public class AgentPreloadCorpusBuilderTests
     public async Task CommunityIndex_Keywords_AreRendered()
     {
         var builder = MakeBuilder(communityFiles: ["FAQ-general"]);
-        var text = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var text = await builder.BuildAsync();
 
         text.Should().Contain("covers: kw-FAQ-general, alpha, beta");
     }
@@ -65,7 +65,7 @@ public class AgentPreloadCorpusBuilderTests
     public async Task Index_NoCommunityFiles_OmitsFaqBlock()
     {
         var builder = MakeBuilder(communityFiles: []);
-        var text = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var text = await builder.BuildAsync();
 
         text.Should().NotContain("Community FAQ");
     }
@@ -76,14 +76,14 @@ public class AgentPreloadCorpusBuilderTests
         var files = new List<string> { "FAQ-general" };
         var builder = MakeBuilder(communityFiles: files);
 
-        var before = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var before = await builder.BuildAsync();
         before.Should().Contain("**FAQ-general**");
         before.Should().NotContain("**FAQ-comms**");
 
         files.Add("FAQ-comms");
-        await builder.ReloadAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await builder.ReloadAllAsync();
 
-        var after = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var after = await builder.BuildAsync();
         after.Should().Contain("**FAQ-comms**");
     }
 
@@ -96,13 +96,13 @@ public class AgentPreloadCorpusBuilderTests
         var source = new StubSource { CommunityFiles = ["topic"], FailingRead = failingRead };
         var builder = MakeBuilder(source: source);
 
-        var degraded = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var degraded = await builder.BuildAsync();
         degraded.Should().NotContain(string.Equals(failingRead, "Onboarding", StringComparison.Ordinal) ? "**Onboarding**" : "**topic**");
         source.FailingRead = null;
-        var recovered = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var recovered = await builder.BuildAsync();
         recovered.Should().ContainAll("**Onboarding**", "**topic**");
         source.FailingRead = "listing";
-        (await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken))
+        (await builder.BuildAsync())
             .Should().BeSameAs(recovered, "complete corpora remain cached");
     }
 
@@ -114,24 +114,23 @@ public class AgentPreloadCorpusBuilderTests
         var files = new List<string> { "topic" };
         var source = new StubSource { CommunityFiles = files };
         var builder = MakeBuilder(source: source);
-        var original = await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken);
+        var original = await builder.BuildAsync();
         files.Add("new-topic");
         source.FailingRead = failingRead;
 
-        (await builder.ReloadAllAsync(Xunit.TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await builder.ReloadAllAsync()).Should().BeFalse();
 
-        (await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken))
+        (await builder.BuildAsync())
             .Should().BeSameAs(original);
         source.FailingRead = null;
-        (await builder.ReloadAllAsync(Xunit.TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await builder.BuildAsync(Xunit.TestContext.Current.CancellationToken))
+        (await builder.ReloadAllAsync()).Should().BeTrue();
+        (await builder.BuildAsync())
             .Should().Contain("**new-topic**");
     }
 
     [HumansFact]
     public async Task Build_PendingAfterReload_IsDiscarded()
     {
-        var token = Xunit.TestContext.Current.CancellationToken;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var source = Substitute.For<IGuideContentSource>();
@@ -146,17 +145,17 @@ public class AgentPreloadCorpusBuilderTests
         {
             if (++fetches != 1) return Task.FromResult("# Fresh community");
             started.SetResult();
-            return pending.Task.WaitAsync(token);
+            return pending.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
         });
         var builder = MakeBuilder(source: source);
 
-        var oldBuild = builder.BuildAsync(token);
-        await started.Task.WaitAsync(token);
-        (await builder.ReloadAllAsync(token)).Should().BeTrue();
+        var oldBuild = builder.BuildAsync();
+        await started.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        (await builder.ReloadAllAsync()).Should().BeTrue();
         pending.SetResult("# Old community");
-        await oldBuild.WaitAsync(token);
+        await oldBuild.WaitAsync(Xunit.TestContext.Current.CancellationToken);
 
-        (await builder.BuildAsync(token))
+        (await builder.BuildAsync())
             .Should().Contain("Fresh community").And.NotContain("Old community");
     }
 

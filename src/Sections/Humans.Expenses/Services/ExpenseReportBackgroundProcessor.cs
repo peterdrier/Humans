@@ -436,7 +436,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
             1 => $"Pushed to Holded as purchase document {pushedDocIds[0]}.",
             _ => $"Pushed to Holded as purchase documents {string.Join(", ", pushedDocIds)}.",
         };
-        var full = notes.Count == 0 ? summary : $"{summary} {string.Join(" ", notes)}";
+        var full = notes.Count == 0 ? summary : $"{summary} {string.Join(' ', notes)}";
         // AuditLogEntry.Description caps at 4,000 chars (job-name prefix included) and a failed
         // insert is swallowed, so an oversized summary loses the audit entry entirely.
         return full.Truncate(3500, "…");

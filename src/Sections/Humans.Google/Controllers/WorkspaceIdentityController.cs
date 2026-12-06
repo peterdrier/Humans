@@ -23,39 +23,38 @@ internal sealed class WorkspaceIdentityController(
     [HttpPost("WorkspaceEmail")]
     [ValidateAntiForgeryToken]
     [AllowBeforeActiveMembership]
-    public async Task<IActionResult> Set(Guid emailId, CancellationToken ct)
+    public async Task<IActionResult> Set(Guid emailId)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
-        await SetAsync(user, emailId, user.Id, ct);
+        await SetAsync(user, emailId, user.Id);
         return RedirectToAction("Emails", "ProfileEmails");
     }
 
     [HttpPost("Admin/{id:guid}/WorkspaceEmail")]
     [Authorize(Policy = UsersPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AdminSet(Guid id, Guid emailId, CancellationToken ct)
+    public async Task<IActionResult> AdminSet(Guid id, Guid emailId)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Forbid();
 
-        var target = await FindUserInfoByIdAsync(id, ct);
+        var target = await FindUserInfoByIdAsync(id);
         if (target is null || target.Id != id)
             return NotFound();
 
-        await SetAsync(target, emailId, actor.Id, ct);
+        await SetAsync(target, emailId, actorId);
         return RedirectToAction("AdminEmails", "ProfileEmails", new { id });
     }
 
-    private async Task SetAsync(UserInfo target, Guid emailId, Guid actorId, CancellationToken ct)
+    private async Task SetAsync(UserInfo target, Guid emailId, Guid actorId)
     {
         var address = target.UserEmails.FirstOrDefault(e => e.Id == emailId)?.Email;
         var refusal = address is null
             ? WorkspaceIdentityRefusal.NotTheirEmail
-            : await identities.SetAsync(target.Id, address, actorId, ct);
+            : await identities.SetAsync(target.Id, address, actorId);
         if (refusal is null)
         {
             SetSuccess(localizer["Google_Identity_Updated"].Value);

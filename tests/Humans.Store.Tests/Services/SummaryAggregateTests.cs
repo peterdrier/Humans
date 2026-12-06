@@ -31,22 +31,26 @@ public class SummaryAggregateTests
 
     public SummaryAggregateTests()
     {
+        var burn = BurnFixtures.Burn(year: 2026);
+        _shifts.GetActiveEventSettings().Returns(burn);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([burn]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe,
-            new CatalogService(_repo, _audit, _clock, _holded, NullLogger<CatalogService>.Instance), NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
     }
 
     [HumansFact]
     public async Task Summary_EmptyYear_IsEmpty()
     {
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([]);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         result.Year.Should().Be(2026);
         result.ByCounterparty.Should().BeEmpty();
@@ -62,7 +66,7 @@ public class SummaryAggregateTests
         var productId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([MakeCampInfo(seasonId, "Camp Alpha", "alpha")]);
 
         var product = new Product
@@ -77,7 +81,7 @@ public class SummaryAggregateTests
             OrderableUntil = new LocalDate(2026, 12, 31),
             IsActive = true
         };
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns([product]);
 
         var order = new Order
@@ -115,7 +119,7 @@ public class SummaryAggregateTests
                 Arg.Any<CancellationToken>())
             .Returns([order]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         // By-counterparty
         result.ByCounterparty.Should().HaveCount(1);
@@ -138,7 +142,6 @@ public class SummaryAggregateTests
         result.CrossTab.Products[0].TotalQty.Should().Be(3);
         result.CrossTab.Counterparties.Should().HaveCount(1);
         result.CrossTab.Counterparties[0].CounterpartyName.Should().Be("Camp Alpha");
-        result.CrossTab.Counterparties[0].TotalQty.Should().Be(3);
         result.CrossTab.Counterparties[0].QtyByProduct[productId].Should().Be(3);
     }
 
@@ -148,13 +151,13 @@ public class SummaryAggregateTests
         var (seasonA, seasonB) = (Guid.NewGuid(), Guid.NewGuid());
         var (productX, productY) = (Guid.NewGuid(), Guid.NewGuid());
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([
                 MakeCampInfo(seasonA, "Camp Alpha", "alpha"),
                 MakeCampInfo(seasonB, "Camp Bravo", "bravo")
             ]);
 
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product { Id = productX, Year = 2026, Name = "X", Description = "x",
                 UnitPriceEur = 5m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true },
             new Product { Id = productY, Year = 2026, Name = "Y", Description = "y",
@@ -186,7 +189,7 @@ public class SummaryAggregateTests
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([orderA, orderB]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         // By-item totals
         result.ByItem.Single(i => i.ProductId == productX).TotalQty.Should().Be(6);
@@ -199,13 +202,12 @@ public class SummaryAggregateTests
         colY.TotalQty.Should().Be(1);
 
         // Cross-tab row totals
-        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Alpha", StringComparison.Ordinal)).TotalQty.Should().Be(3);
-        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Bravo", StringComparison.Ordinal)).TotalQty.Should().Be(4);
+        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Alpha", StringComparison.Ordinal)).QtyByProduct.Values.Sum().Should().Be(3);
+        result.CrossTab.Counterparties.Single(r => string.Equals(r.CounterpartyName, "Camp Bravo", StringComparison.Ordinal)).QtyByProduct.Values.Sum().Should().Be(4);
 
-        // Sum of all cells == sum of column totals == sum of row totals
+        // Sum of all cells == sum of column totals
         var cellSum = result.CrossTab.Counterparties.Sum(r => r.QtyByProduct.Values.Sum());
         cellSum.Should().Be(result.CrossTab.Products.Sum(c => c.TotalQty));
-        cellSum.Should().Be(result.CrossTab.Counterparties.Sum(r => r.TotalQty));
     }
 
     [HumansFact]
@@ -215,9 +217,9 @@ public class SummaryAggregateTests
         var deadProductId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([MakeCampInfo(seasonId, "Camp Z", "z")]);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product { Id = deadProductId, Year = 2026, Name = "Retired", Description = "x",
                 UnitPriceEur = 1m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = false }
         ]);
@@ -238,7 +240,7 @@ public class SummaryAggregateTests
                 }
             ]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         result.ByItem.Should().ContainSingle(i => i.ProductId == deadProductId && i.TotalQty == 2);
         result.CrossTab.Products.Should().ContainSingle(p => p.ProductId == deadProductId);
@@ -253,13 +255,13 @@ public class SummaryAggregateTests
         var (orderPaid, orderPartial, orderUnpaid) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var productId = Guid.NewGuid();
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([
                 MakeCampInfo(seasonPaid, "Paid", "p"),
                 MakeCampInfo(seasonPartial, "Partial", "pa"),
                 MakeCampInfo(seasonUnpaid, "Unpaid", "u")
             ]);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product { Id = productId, Year = 2026, Name = "P", Description = "x",
                 UnitPriceEur = 10m, VatRatePercent = 0m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true }
         ]);
@@ -294,7 +296,7 @@ public class SummaryAggregateTests
                 Order(orderUnpaid, seasonUnpaid, qty: 1, paid: 0m)    // due 10, paid  0  → balance 10  (unpaid)
             ]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         var paidRow = result.ByCounterparty.Single(r => r.OrderId == orderPaid);
         paidRow.TotalDueEur.Should().Be(20m);
@@ -319,11 +321,11 @@ public class SummaryAggregateTests
         var productId = Guid.NewGuid();
         var orderId = Guid.NewGuid();
 
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([MakeCampInfo(seasonId, "Camp Alpha", "alpha")]);
 
         // Catalog price dropped to 8 after the line was added at 10.
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
             new Product { Id = productId, Year = 2026, Name = "Tent", Description = "x",
                 UnitPriceEur = 8m, VatRatePercent = 21m, OrderableUntil = new LocalDate(2026,12,31), IsActive = true }
         ]);
@@ -346,7 +348,7 @@ public class SummaryAggregateTests
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([order]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         // 3 × 8 = 24.00 + 21% VAT 5.04 = 29.04 — the live total the order page
         // shows for an Open order, not the 36.30 the add-time snapshot would give.
@@ -364,16 +366,16 @@ public class SummaryAggregateTests
         // exclude it (defence-in-depth — the repo filter is the primary gate).
         var inYear = Guid.NewGuid();
         var outOfYear = Guid.NewGuid();
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([MakeCampInfo(inYear, "InYear", "iy")]);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([]);
         _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([
                 new Order { Id = Guid.NewGuid(), CampSeasonId = outOfYear, State = OrderState.Open }
             ]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         result.ByCounterparty.Should().BeEmpty();
         result.CrossTab.Counterparties.Should().BeEmpty();
@@ -387,7 +389,7 @@ public class SummaryAggregateTests
         var seasonId = Guid.NewGuid();
         var productId = Guid.NewGuid();
         var secondProductId = sameProduct ? productId : Guid.NewGuid();
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns([MakeCampInfo(seasonId, "Large order", "large")]);
         var products = new[] { productId, secondProductId }.Distinct().Select(id => new Product
         {
@@ -398,7 +400,7 @@ public class SummaryAggregateTests
             OrderableUntil = new LocalDate(2026, 12, 31),
             IsActive = true
         }).ToList();
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(products);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
         var order = new Order
         {
             Id = Guid.NewGuid(),
@@ -417,13 +419,13 @@ public class SummaryAggregateTests
         _repo.GetOrdersForCampSeasonsAsync(
             Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([order]);
 
-        var result = await _service.GetStoreSummaryAsync(2026, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetStoreSummaryAsync(null);
 
         const long expected = 2L * int.MaxValue;
         result.ByItem.Sum(item => item.TotalQty).Should().Be(expected);
         result.CrossTab.Products.Sum(column => column.TotalQty).Should().Be(expected);
         var row = result.CrossTab.Counterparties.Should().ContainSingle().Subject;
-        row.TotalQty.Should().Be(expected);
+        row.QtyByProduct.Values.Sum().Should().Be(expected);
         foreach (var product in products)
         {
             var quantity = sameProduct ? expected : int.MaxValue;

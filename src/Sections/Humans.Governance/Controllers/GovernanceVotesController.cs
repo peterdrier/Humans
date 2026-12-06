@@ -26,23 +26,21 @@ internal sealed class GovernanceVotesController(
     ILogger<GovernanceVotesController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var votes = await voteService.GetVotesForMemberAsync(user.Id, ct);
+        var votes = await voteService.GetVotesForMemberAsync(userId);
         return View("~/Views/Governance/Votes/Index.cshtml", votes.OrderByDescending(v => v.Status == AssemblyVoteStatus.Open)
                 .ThenByDescending(v => v.ClosesAt).ToList());
     }
 
     [HttpGet("{voteId:guid}")]
-    public async Task<IActionResult> Details(Guid voteId, CancellationToken ct)
+    public async Task<IActionResult> Details(Guid voteId)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var vote = await voteService.GetVoteForMemberAsync(voteId, user.Id, ct);
+        var vote = await voteService.GetVoteForMemberAsync(voteId, userId);
         if (vote is null) return NotFound();
 
         var rankedOptions = vote.Kind == AssemblyVoteKind.RankedChoice
@@ -53,14 +51,14 @@ internal sealed class GovernanceVotesController(
         {
             Vote = vote,
             RankedOptions = rankedOptions,
-            NextItem = await NextItemAsync(vote, ct)
+            NextItem = await NextItemAsync(vote)
         });
     }
 
-    private async Task<GeneralAssemblyAgendaItem?> NextItemAsync(AssemblyVoteDetail vote, CancellationToken ct)
+    private async Task<GeneralAssemblyAgendaItem?> NextItemAsync(AssemblyVoteDetail vote)
     {
         if (vote.OwnBallot is null || vote.GeneralAssemblyId is not { } assemblyId) return null;
-        var agenda = await voteService.GetAgendaAsync(assemblyId, IsViewerBoardOrAdmin(), ct);
+        var agenda = await voteService.GetAgendaAsync(assemblyId, IsViewerBoardOrAdmin());
         return agenda?.Items
             .SkipWhile(i => i.VoteId != vote.Id).Skip(1)
             .FirstOrDefault(i => i.Status != AssemblyVoteStatus.Draft);
@@ -72,17 +70,16 @@ internal sealed class GovernanceVotesController(
     /// </summary>
     [HttpPost("{voteId:guid}/Ballot")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Ballot(Guid voteId, AssemblyBallotFormViewModel model, CancellationToken ct)
+    public async Task<IActionResult> Ballot(Guid voteId, AssemblyBallotFormViewModel model)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
         if (voteId != model.VoteId) return NotFound();
 
         if (model.Choice == AssemblyBallotChoice.Ranked && !ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed ballot form for vote {VoteId} by {UserId}", voteId, user.Id);
+            logger.LogWarning("Rejected malformed ballot form for vote {VoteId} by {UserId}", voteId, userId);
             SetError(localizer["Governance_Votes_BallotInvalid"].Value);
-            return await RedisplayBallotAsync(voteId, user.Id, model, ct);
+            return await RedisplayBallotAsync(voteId, userId, model);
         }
 
         // Two options at the same rank is an ambiguous ballot, and it stops here: projecting
@@ -90,7 +87,7 @@ internal sealed class GovernanceVotesController(
         if (model.HasDuplicateRanks())
         {
             SetError(localizer["Governance_Votes_BallotDuplicateRanks"].Value);
-            return await RedisplayBallotAsync(voteId, user.Id, model, ct);
+            return await RedisplayBallotAsync(voteId, userId, model);
         }
 
         // No choice posted at all is an empty ballot, not an affirmative one.
@@ -100,7 +97,7 @@ internal sealed class GovernanceVotesController(
             return RedirectToAction(nameof(Details), new { voteId });
         }
 
-        var outcome = await voteService.CastBallotAsync(voteId, user.Id, choice, model.ToRanking(), ct);
+        var outcome = await voteService.CastBallotAsync(voteId, userId, choice, model.ToRanking());
 
         switch (outcome)
         {
@@ -126,12 +123,11 @@ internal sealed class GovernanceVotesController(
     }
 
     [HttpGet("{voteId:guid}/Results")]
-    public async Task<IActionResult> Results(Guid voteId, CancellationToken ct)
+    public async Task<IActionResult> Results(Guid voteId)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var results = await voteService.GetResultsAsync(voteId, user.Id, IsViewerBoardOrAdmin(), ct);
+        var results = await voteService.GetResultsAsync(voteId, userId, IsViewerBoardOrAdmin());
         if (results is null) return NotFound();
 
         return View("~/Views/Governance/Votes/Results.cshtml", results);
@@ -144,12 +140,11 @@ internal sealed class GovernanceVotesController(
     /// nobody's ballot.
     /// </remarks>
     [HttpGet("{voteId:guid}/Results.csv")]
-    public async Task<IActionResult> ResultsCsv(Guid voteId, CancellationToken ct)
+    public async Task<IActionResult> ResultsCsv(Guid voteId)
     {
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var results = await voteService.GetResultsAsync(voteId, user.Id, viewerIsBoardOrAdmin: false, ct);
+        var results = await voteService.GetResultsAsync(voteId, userId, viewerIsBoardOrAdmin: false);
         if (results is null) return NotFound();
 
         var bytes = WriteResultsCsv(results);
@@ -163,9 +158,9 @@ internal sealed class GovernanceVotesController(
     /// from the stored ballot, so a voter fixing one duplicated rank keeps the rest of the order.
     /// </summary>
     private async Task<IActionResult> RedisplayBallotAsync(
-        Guid voteId, Guid userId, AssemblyBallotFormViewModel model, CancellationToken ct)
+        Guid voteId, Guid userId, AssemblyBallotFormViewModel model)
     {
-        var vote = await voteService.GetVoteForMemberAsync(voteId, userId, ct);
+        var vote = await voteService.GetVoteForMemberAsync(voteId, userId);
         if (vote is null) return NotFound();
 
         if (!vote.IsOnRoster)

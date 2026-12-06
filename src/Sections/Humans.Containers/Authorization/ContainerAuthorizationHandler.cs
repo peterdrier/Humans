@@ -12,8 +12,7 @@ internal sealed class ContainerAuthorizationHandler(
     ICampService campService,
     ICityPlanningService cityPlanningService,
     ISettingsService settingsService,
-    IUserService users,
-    IHttpContextAccessor httpContextAccessor)
+    IUserService users)
     : AuthorizationHandler<ContainerOperationRequirement, ContainerAuthorizationTarget>
 {
     protected override async Task HandleRequirementAsync(
@@ -33,32 +32,30 @@ internal sealed class ContainerAuthorizationHandler(
             return;
         }
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var viewer = await users.GetUserInfoAsync(userId, ct);
+        var viewer = await users.GetUserInfoAsync(userId);
         if (viewer is null) return;
 
-        if (await cityPlanningService.IsCityPlanningTeamMemberAsync(viewer.Id, ct))
+        if (await cityPlanningService.IsCityPlanningTeamMemberAsync(viewer.Id))
         {
             context.Succeed(requirement);
             return;
         }
 
-        // No year and no active event: nothing to authorize.
-        var activeYear = settingsService.GetActiveEventSettings() is { Year: > 0 } active ? active.Year : (int?)null;
-        if ((resource.Year ?? activeYear) is not { } year)
+        // No event and no active event: nothing to authorize.
+        if ((resource.EventSettingsId ?? settingsService.GetActiveEventSettings()?.Id) is not { } eventSettingsId)
         {
             return;
         }
 
-        var camp = (await campService.GetCampsForYearAsync(year, ct))
+        var camp = (await campService.GetCampsForEventAsync(eventSettingsId))
             .FirstOrDefault(c => c.Id == resource.CampId);
-        if (camp?.Seasons.Any(s => s.Year == year && s.IsLead(viewer.Id)) != true)
+        if (camp?.Seasons.Any(s => s.EventSettingsId == eventSettingsId && s.IsLead(viewer.Id)) != true)
         {
             return;
         }
 
         if (requirement.Operation == ContainerOperation.Place
-            && !await cityPlanningService.IsContainerPlacementOpenAsync(year, ct))
+            && !await cityPlanningService.IsContainerPlacementOpenAsync(eventSettingsId))
         {
             return;
         }

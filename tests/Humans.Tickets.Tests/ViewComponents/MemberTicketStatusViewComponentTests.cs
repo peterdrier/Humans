@@ -70,14 +70,15 @@ public sealed class MemberTicketStatusViewComponentTests
     }
 
     [HumansFact]
-    public async Task InvokeAsync_InSeason_RendersTheCardWithTheEventYear()
+    public async Task InvokeAsync_InSeason_RendersTheCardWithTheEvent()
     {
-        _settings.GetActiveEventSettings().Returns(Event(isOffSeason: false));
+        var active = Event(isOffSeason: false);
+        _settings.GetActiveEventSettings().Returns(active);
 
         var result = await BuildSut().InvokeAsync();
 
         var model = (MemberTicketStatusViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
-        model.EventYear.Should().Be(2026);
+        model.EventSettingsId.Should().Be(active.Id);
     }
 
     [HumansTheory]

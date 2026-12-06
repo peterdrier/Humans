@@ -148,8 +148,6 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
 internal sealed record CampMemberLookup(Guid CampSeasonId, Guid UserId, CampMemberStatus Status);
 
 internal sealed record CampMemberRequestResult(
-    Guid CampMemberId,
-    CampMemberRequestOutcome Outcome,
     string MessageKey,
     CampMemberRequestNoticeLevel NoticeLevel);
 
@@ -180,18 +178,6 @@ internal sealed record CampUpdateResult(bool Succeeded, string? ErrorKey)
     public static CampUpdateResult Success() => new(true, null);
 
     public static CampUpdateResult Failure(string errorMessage) => new(false, errorMessage);
-}
-
-internal enum CampMemberRequestOutcome
-{
-    /// <summary>A new pending request was created.</summary>
-    Created,
-    /// <summary>An existing pending request already existed for the human.</summary>
-    AlreadyPending,
-    /// <summary>The human is already an active member of the camp for this season.</summary>
-    AlreadyActive,
-    /// <summary>No open season for the camp — the request was not created.</summary>
-    NoOpenSeason
 }
 
 internal enum CampMemberRequestNoticeLevel

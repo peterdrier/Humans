@@ -1,0 +1,29 @@
+using Humans.Base.Authorization;
+using Humans.Base.Controllers;
+using Humans.LLMs.Services;
+using Humans.Users.Contracts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Humans.LLMs.Controllers;
+
+[Authorize(Policy = PolicyNames.BoardOrAdmin)]
+[Route("LLMs")]
+internal sealed class LLMsController(
+    IUserService userService,
+    ILLMsCallLogService log) : HumansControllerBase(userService)
+{
+    [HttpGet("")]
+    public async Task<IActionResult> Index() => View(await log.GetDashboardAsync());
+
+    [HttpPost("DefaultModel")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DefaultModel(string model)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Forbid();
+        await log.SetDefaultModelAsync(model, actorId);
+        SetSuccess("Default model saved.");
+        return RedirectToAction(nameof(Index));
+    }
+}

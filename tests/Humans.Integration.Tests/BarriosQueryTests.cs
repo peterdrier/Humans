@@ -17,19 +17,19 @@ public class BarriosQueryTests(HumansTestDatabase database) : IntegrationTestBas
         using (var warmScope = Factory.Services.CreateScope())
         {
             var users = warmScope.ServiceProvider.GetRequiredService<IUserService>();
-            await users.GetAllUserInfosAsync(Xunit.TestContext.Current.CancellationToken);
+            await users.GetAllUserInfosAsync();
         }
 
         // Pay any one-time auth/culture/claims costs from sign-in before measuring
         // the page reload itself.
-        var warmResponse = await Client.GetAsync("/", Xunit.TestContext.Current.CancellationToken);
+        var warmResponse = await Client.GetAsync("/");
         warmResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         using var scope = Factory.Services.CreateScope();
         var queryStats = scope.ServiceProvider.GetRequiredService<QueryStatistics>();
         queryStats.Reset();
 
-        var response = await Client.GetAsync("/Barrios", Xunit.TestContext.Current.CancellationToken);
+        var response = await Client.GetAsync("/Barrios");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var userSelects = queryStats.GetSnapshot()

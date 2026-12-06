@@ -24,17 +24,17 @@ internal sealed class GateController(
     ILogger<GateController> logger) : HumansControllerBase(users)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var settings = await gate.GetSettingsAsync(ct);
+        var settings = await gate.GetSettingsAsync();
         var asOf = InstantPattern.ExtendedIso.Format(clock.GetCurrentInstant());
         return View(new GateIndexViewModel(asOf, settings.CutoffConfigured));
     }
 
     [HttpGet("Evaluate")]
-    public async Task<IActionResult> Evaluate(string barcode, CancellationToken ct)
+    public async Task<IActionResult> Evaluate(string barcode)
     {
-        var result = await gate.EvaluateAsync(barcode, ct);
+        var result = await gate.EvaluateAsync(barcode);
         return PartialView("_VerdictCard", GateScanCardViewModel.FromEvaluation(result));
     }
 
@@ -43,10 +43,9 @@ internal sealed class GateController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decision(
         string barcode, bool? idConfirmed, bool childWithAdult, bool overrideEarly,
-        string? supervisorPin, string? laneId, CancellationToken ct)
+        string? supervisorPin, string? laneId)
     {
-        var scanner = await GetCurrentUserInfoAsync(ct);
-        if (scanner is null)
+        if (GetCurrentUserId() is not { } scannerId)
             return Unauthorized();
 
         if (!ModelState.IsValid || idConfirmed is not { } confirmed)
@@ -54,14 +53,14 @@ internal sealed class GateController(
             var problem = ModelState.IsValid
                 ? "no idConfirmed value"
                 : "malformed " + string.Join(", ", ModelState.Where(e => e.Value?.Errors.Count > 0).Select(e => e.Key));
-            logger.LogWarning("Rejected gate decision from scanner {ScannerId}: {Problem}", scanner.Id, problem);
+            logger.LogWarning("Rejected gate decision from scanner {ScannerId}: {Problem}", scannerId, problem);
             return BadRequest();
         }
 
         var decision = await gate.RecordDecisionAsync(
             new GateDecisionInput(barcode, confirmed, childWithAdult, laneId,
                 ClientScanAt: null, Note: null, OverrideEarly: overrideEarly, SupervisorPin: supervisorPin),
-            scanner.Id, ct);
+            scannerId);
 
         if (decision.InputTooLong) return BadRequest();
 
@@ -69,9 +68,9 @@ internal sealed class GateController(
     }
 
     [HttpGet("Find")]
-    public async Task<IActionResult> Find(string? q, CancellationToken ct)
+    public async Task<IActionResult> Find(string? q)
     {
-        var matches = (await gate.FindTicketsByNameAsync(q, ct))
+        var matches = (await gate.FindTicketsByNameAsync(q))
             .OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         return PartialView("_FindResults", new GateFindResultsViewModel(q?.Trim() ?? string.Empty, matches));
@@ -80,13 +79,12 @@ internal sealed class GateController(
     [HttpPost("Undo")]
     [Authorize(Policy = PolicyNames.GateAdmit)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Undo(string barcode, string? supervisorPin, CancellationToken ct)
+    public async Task<IActionResult> Undo(string barcode, string? supervisorPin)
     {
-        var scanner = await GetCurrentUserInfoAsync(ct);
-        if (scanner is null)
+        if (GetCurrentUserId() is not { } scannerId)
             return Unauthorized();
 
-        var result = await gate.UndoAdmitAtGateAsync(barcode, supervisorPin, scanner.Id, ct);
+        var result = await gate.UndoAdmitAtGateAsync(barcode, supervisorPin, scannerId);
         return PartialView("_VerdictCard", GateScanCardViewModel.FromUndo(result, barcode));
     }
 
@@ -94,7 +92,7 @@ internal sealed class GateController(
     [HttpPost("Admin")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = TicketsPolicies.Manage)]
-    public async Task<IActionResult> Admin(GateSettingsViewModel model, CancellationToken ct)
+    public async Task<IActionResult> Admin(GateSettingsViewModel model)
     {
         if (!ModelState.IsValid)
         {
@@ -109,7 +107,7 @@ internal sealed class GateController(
             return Redirect("/Settings#gate");
         }
 
-        await gate.SaveSettingsAsync(new GateSettingsDto(parsed.Value), ct);
+        await gate.SaveSettingsAsync(new GateSettingsDto(parsed.Value));
         SetSuccess("Gate settings saved.");
         return Redirect("/Settings#gate");
     }

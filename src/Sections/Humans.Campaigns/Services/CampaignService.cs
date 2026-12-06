@@ -464,22 +464,22 @@ internal sealed class CampaignService(
     {
         var campaign = await repository.FindForMutationAsync(campaignId, ct);
         if (campaign is null)
-            return new CampaignSendWaveResult(false, "NotFound");
+            return new CampaignSendWaveResult("NotFound");
 
         if (campaign.Status != CampaignStatus.Active)
-            return new CampaignSendWaveResult(false, "NotActive");
+            return new CampaignSendWaveResult("NotActive");
 
         var (users, _) = await GetWaveRecipientsAsync(campaignId, teamId, ct);
         var eligibleUserIds = users.Keys.ToList();
 
         if (eligibleUserIds.Count == 0)
-            return new CampaignSendWaveResult(true, SentCount: 0);
+            return new CampaignSendWaveResult(SentCount: 0);
 
         var availableCodes = await repository.GetAvailableCodesAsync(
             campaignId, eligibleUserIds.Count, ct);
 
         if (availableCodes.Count < eligibleUserIds.Count)
-            return new CampaignSendWaveResult(false, "NotEnoughCodes",
+            return new CampaignSendWaveResult("NotEnoughCodes",
                 CodesNeeded: eligibleUserIds.Count, CodesAvailable: availableCodes.Count);
 
         var now = clock.GetCurrentInstant();
@@ -558,7 +558,7 @@ internal sealed class CampaignService(
             }
         }
 
-        return new CampaignSendWaveResult(true, SentCount: eligibleUserIds.Count, EnqueueFailedCount: failedCount);
+        return new CampaignSendWaveResult(SentCount: eligibleUserIds.Count, EnqueueFailedCount: failedCount);
     }
 
     public async Task ResendToGrantAsync(Guid actorUserId, Guid grantId, CancellationToken ct = default)

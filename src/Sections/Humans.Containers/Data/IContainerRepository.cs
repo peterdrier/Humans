@@ -18,8 +18,11 @@ internal interface IContainerRepository : IRepository
     Task<IReadOnlyList<ContainerImage>> GetImagesAsync(
         IReadOnlyCollection<Guid> containerIds, CancellationToken ct = default);
 
-    Task<ContainerPlacement?> GetPlacementAsync(Guid containerId, int year, CancellationToken ct = default);
-    Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(int? year, CancellationToken ct = default);
+    Task<ContainerPlacement?> GetPlacementAsync(Guid containerId, PlacementEventKey key, CancellationToken ct = default);
+
+    /// <summary>Every event's placements when <paramref name="key"/> is null.</summary>
+    Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(PlacementEventKey? key, CancellationToken ct = default);
+
     Task UpsertPlacementAsync(ContainerPlacement placement, CancellationToken ct = default);
 
     /// <summary>
@@ -27,7 +30,19 @@ internal interface IContainerRepository : IRepository
     /// container is missing.
     /// </summary>
     Task<ContainerPlacement> SavePlacementGeometryAsync(
-        Guid containerId, int year, string geoJson, Instant now, CancellationToken ct = default);
+        Guid containerId, PlacementEventKey key, string geoJson, Instant now, CancellationToken ct = default);
 
-    Task DeletePlacementAsync(Guid containerId, int year, CancellationToken ct = default);
+    Task DeletePlacementAsync(Guid containerId, PlacementEventKey key, CancellationToken ct = default);
+
+    /// <summary>Placements from before events were tracked: container and year.</summary>
+    Task<IReadOnlyList<(Guid ContainerId, int Year)>> GetUnstampedPlacementsAsync(CancellationToken ct = default);
+
+    /// <summary>Stamps each unstamped placement of a listed year with that year's event; returns rows written.</summary>
+    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
+
+/// <summary>
+/// An event's placements: those stamped with <see cref="EventSettingsId"/>, plus, when
+/// <see cref="OwnsUnstampedRows"/>, the unstamped ones of <see cref="Year"/>.
+/// </summary>
+internal readonly record struct PlacementEventKey(Guid EventSettingsId, int Year, bool OwnsUnstampedRows);

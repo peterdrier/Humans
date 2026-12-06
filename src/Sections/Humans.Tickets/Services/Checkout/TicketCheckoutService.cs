@@ -1336,7 +1336,7 @@ internal sealed partial class TicketCheckoutService(
         Guid userId, Guid askerId, Guid settingsId, Instant now, CancellationToken ct)
     {
         if (await users.GetUserInfoAsync(userId, ct) is not { } person
-            || person.IsTombstone || person.IsFake || person.State is UserState.DeletePending or UserState.Rejected)
+            || person.IsFake || person.State is UserState.DeletePending or UserState.Rejected)
             return (null, "NotFound");
         if (person.Id == askerId)
             return (null, "IsYou");
@@ -1807,7 +1807,7 @@ internal sealed partial class TicketCheckoutService(
         var provisioned = rows.Count == 1
             ? await provisioning.ReplaceUnverifiedEmailAsync(rows[0].UserId, rows[0].Id, address, displayName: null, ContactSource.Manual, ct)
             : await provisioning.FindOrCreateUserByEmailAsync(address, displayName: null, ContactSource.Manual, ct);
-        return (provisioned.UserId, null);
+        return provisioned.UserId is null ? (null, "the address cannot take a ticket") : (provisioned.UserId, null);
     }
 
     /// <summary>On the order's timeline and in the audit log, where the ticketing team reviews what automation left them.</summary>

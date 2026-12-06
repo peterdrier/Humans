@@ -24,24 +24,23 @@ internal sealed class GuestDataController(
 {
     [HttpGet("Gdpr/Guest/DownloadData")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public async Task<IActionResult> DownloadData(CancellationToken ct)
+    public async Task<IActionResult> DownloadData()
     {
-        var (noCurrentUser, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (noCurrentUser is not null)
-            return noCurrentUser;
+        if (GetCurrentUserId() is not { } userId)
+            return Challenge();
 
         try
         {
-            var export = await gdprService.ExportForUserAsync(user.Id, ct);
+            var export = await gdprService.ExportForUserAsync(userId);
 
             var bytes = GdprExportSerializer.Serialize(export);
             var fileName = $"nobodies-data-export-{clock.GetCurrentInstant().ToDateTimeUtc().ToInvariantDate()}.json";
 
             return File(bytes, "application/json", fileName);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to export data for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to export data for user {UserId}", userId);
             SetError(sharedLocalizer["Error_TryAgainLater"].Value);
             return RedirectToAction("Index", "Guest");
         }
@@ -51,13 +50,12 @@ internal sealed class GuestDataController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return Challenge();
 
         try
         {
-            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(user.Id));
+            var flash = DeletionRequestFlash.From(await accountDeletionService.RequestDeletionAsync(userId));
             if (flash.Success)
                 SetSuccess(flash.Format(localizer));
             else
@@ -65,7 +63,7 @@ internal sealed class GuestDataController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to process deletion request for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to process deletion request for user {UserId}", userId);
             SetError(localizer["Gdpr_Deletion_RequestFailed"].Value);
         }
 
@@ -76,11 +74,10 @@ internal sealed class GuestDataController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelDeletion()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return Challenge();
 
-        var result = await accountDeletionService.CancelDeletionAsync(user.Id);
+        var result = await accountDeletionService.CancelDeletionAsync(userId);
         if (!result.Success)
         {
             SetError(string.Equals(result.ErrorKey, "NoDeletionPending", StringComparison.Ordinal)

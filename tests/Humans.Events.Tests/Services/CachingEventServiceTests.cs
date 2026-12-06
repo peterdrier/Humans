@@ -47,64 +47,61 @@ public sealed class CachingEventServiceTests
     [InlineData(true, true)]
     public async Task Population_CannotRestoreAnEventRemovedByAMember(bool fullRefresh, bool resubmit)
     {
-        var ct = TestContext.Current.CancellationToken;
         var before = Approved("Existing event");
         SeedApproved(before);
-        if (fullRefresh) await _service.WarmAllAsync(ct);
+        if (fullRefresh) await _service.WarmAllAsync();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = new TaskCompletionSource<IReadOnlyList<ApprovedEventView>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), ct)
-            .Returns(async _ => { started.SetResult(); return await pending.Task.WaitAsync(ct); });
+        _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>())
+            .Returns(async _ => { started.SetResult(); return await pending.Task.WaitAsync(TestContext.Current.CancellationToken); });
         var population = fullRefresh
-            ? _service.EraseForUserAsync(Guid.NewGuid(), ct)
-            : _service.WarmAllAsync(ct);
-        await started.Task.WaitAsync(ct);
-        _inner.ResubmitAsync(before.Id, Arg.Any<EventEdit>(), ct).Returns(new EventSaveResult());
+            ? _service.EraseForUserAsync(Guid.NewGuid(), CancellationToken.None)
+            : _service.WarmAllAsync();
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        _inner.ResubmitAsync(before.Id, Arg.Any<EventEdit>()).Returns(new EventSaveResult());
         Task change = resubmit
             ? _service.ResubmitAsync(before.Id,
-                new EventEdit(before.CategoryId, null, "Edited", "Description", before.StartAt, 60, null, null, false, null, null), ct)
-            : _service.WithdrawEventAsync(before.Id, ct);
+                new EventEdit(before.CategoryId, null, "Edited", "Description", before.StartAt, 60, null, null, false, null, null))
+            : _service.WithdrawEventAsync(before.Id);
         pending.SetResult([before]);
 
-        await Task.WhenAll(population, change).WaitAsync(ct);
+        await Task.WhenAll(population, change).WaitAsync(TestContext.Current.CancellationToken);
 
-        (await _service.GetApprovedEventByIdAsync(before.Id, ct)).Should().BeNull();
-        (await _service.GetApprovedEventsAsync(null, null, null, null, [], ct)).Should().BeEmpty();
+        (await _service.GetApprovedEventByIdAsync(before.Id)).Should().BeNull();
+        (await _service.GetApprovedEventsAsync(null, null, null, null, [])).Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task CachedRead_WaitsForTheRunningProjectionRefresh()
     {
-        var ct = TestContext.Current.CancellationToken;
         var before = Approved("Existing event");
         SeedApproved(before);
-        await _service.WarmAllAsync(ct);
+        await _service.WarmAllAsync();
         var survivor = Guid.NewGuid();
         var after = before with { SubmitterUserId = survivor };
         var pending = new TaskCompletionSource<IReadOnlyList<ApprovedEventView>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), ct).Returns(pending.Task);
-        var refresh = _service.ReassignAsync(before.SubmitterUserId, survivor, Guid.NewGuid(), before.StartAt, ct);
-        var read = _service.GetApprovedEventByIdAsync(before.Id, ct);
+        _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>()).Returns(pending.Task);
+        var refresh = _service.ReassignAsync(before.SubmitterUserId, survivor, Guid.NewGuid(), before.StartAt, CancellationToken.None);
+        var read = _service.GetApprovedEventByIdAsync(before.Id);
         pending.SetResult([after]);
 
-        await refresh.WaitAsync(ct);
+        await refresh.WaitAsync(TestContext.Current.CancellationToken);
 
-        (await read.WaitAsync(ct))!.SubmitterUserId.Should().Be(survivor);
+        (await read.WaitAsync(TestContext.Current.CancellationToken))!.SubmitterUserId.Should().Be(survivor);
     }
 
     [HumansFact]
     public async Task FailedColdLoad_ReleasesTheCoordinatorForTheNextRead()
     {
-        var ct = TestContext.Current.CancellationToken;
         var failure = new IOException("Categories unavailable");
-        _inner.GetAllCategoriesAsync(ct).Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure));
-        var read = () => _service.GetActiveCategoriesAsync(ct);
+        _inner.GetAllCategoriesAsync().Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure));
+        var read = () => _service.GetActiveCategoriesAsync();
         (await read.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
-        _inner.GetAllCategoriesAsync(ct).Returns([]);
+        _inner.GetAllCategoriesAsync().Returns([]);
         var fresh = Approved("Recovered");
         SeedApproved(fresh);
 
-        (await _service.GetApprovedEventByIdAsync(fresh.Id, ct).WaitAsync(ct)).Should().Be(fresh);
+        (await _service.GetApprovedEventByIdAsync(fresh.Id).WaitAsync(TestContext.Current.CancellationToken)).Should().Be(fresh);
     }
 
     [HumansTheory]
@@ -114,16 +111,15 @@ public sealed class CachingEventServiceTests
     {
         var approved = Approved("Existing event");
         SeedApproved(approved);
-        var ct = TestContext.Current.CancellationToken;
-        await _service.GetApprovedEventsAsync(null, null, null, null, [], ct);
+        await _service.GetApprovedEventsAsync(null, null, null, null, []);
         var expected = new EventSaveResult(refused ? "Events_CategoryUnavailable" : null);
-        _inner.ResubmitAsync(approved.Id, Arg.Any<EventEdit>(), ct).Returns(expected);
+        _inner.ResubmitAsync(approved.Id, Arg.Any<EventEdit>()).Returns(expected);
 
         var result = await _service.ResubmitAsync(approved.Id,
-            new EventEdit(Guid.NewGuid(), null, "Edited", "Description", default, 60, null, null, false, null, null), ct);
+            new EventEdit(Guid.NewGuid(), null, "Edited", "Description", default, 60, null, null, false, null, null));
 
         result.Should().BeSameAs(expected);
-        var remaining = await _service.GetApprovedEventsAsync(null, null, null, null, [], ct);
+        var remaining = await _service.GetApprovedEventsAsync(null, null, null, null, []);
         remaining.Count.Should().Be(refused ? 1 : 0);
     }
 
@@ -142,7 +138,7 @@ public sealed class CachingEventServiceTests
             : Approved("Sunset Yoga");
         SeedApproved(expected, Approved("Fire Cooking", "Unrelated workshop"));
 
-        var results = await _service.GetApprovedEventsAsync(null, null, null, query, [], TestContext.Current.CancellationToken);
+        var results = await _service.GetApprovedEventsAsync(null, null, null, query, []);
 
         results.Should().ContainSingle().Which.Id.Should().Be(expected.Id);
     }
@@ -152,7 +148,7 @@ public sealed class CachingEventServiceTests
     {
         SeedApproved(Approved("Sunset Yoga"));
 
-        var hits = await _service.SearchAsync("Sunset Yoga", 10, TestContext.Current.CancellationToken);
+        var hits = await _service.SearchAsync("Sunset Yoga", 10);
 
         hits.Should().ContainSingle().Which.Score.Should().Be(StringSearchExtensions.ExactNameScore);
     }
@@ -162,7 +158,7 @@ public sealed class CachingEventServiceTests
     {
         SeedApproved(Approved("Sunset Yoga Session"));
 
-        var hits = await _service.SearchAsync("Sunset", 10, TestContext.Current.CancellationToken);
+        var hits = await _service.SearchAsync("Sunset", 10);
 
         hits.Should().ContainSingle().Which.Score.Should().Be(StringSearchExtensions.PrefixNameScore);
     }
@@ -172,7 +168,7 @@ public sealed class CachingEventServiceTests
     {
         SeedApproved(Approved("Morning Sunset Yoga"));
 
-        var hits = await _service.SearchAsync("Sunset", 10, TestContext.Current.CancellationToken);
+        var hits = await _service.SearchAsync("Sunset", 10);
 
         hits.Should().ContainSingle().Which.Score.Should().Be(StringSearchExtensions.ContainsNameScore);
     }
@@ -187,7 +183,7 @@ public sealed class CachingEventServiceTests
             Approved("Meditation Circle", description: "Guided breathing for beginners"),
             Approved("Sunrise Hike", description: "A gentle Sunset walk up the ridge"));
 
-        var hits = await _service.SearchAsync("Sunset", 10, TestContext.Current.CancellationToken);
+        var hits = await _service.SearchAsync("Sunset", 10);
 
         var hit = hits.Should().ContainSingle().Subject;
         hit.Title.Should().Be("Sunrise Hike");
@@ -201,7 +197,7 @@ public sealed class CachingEventServiceTests
             Approved("Alpha", description: "Sunset"), // description exact match
             Approved("Beta", description: "A calm Sunset walk")); // description contains match
 
-        var hits = await _service.SearchAsync("Sunset", 10, TestContext.Current.CancellationToken);
+        var hits = await _service.SearchAsync("Sunset", 10);
 
         hits.Should().HaveCount(2);
         var exact = hits.Single(h => string.Equals(h.Title, "Alpha", StringComparison.Ordinal)).Score;
@@ -220,7 +216,7 @@ public sealed class CachingEventServiceTests
         var contains = Approved("Morning Sunset");
         SeedApproved(Approved("Aardvark", "Sunset"), contains, prefix, exact);
 
-        var hits = await _service.SearchAsync("Sunset", max, TestContext.Current.CancellationToken);
+        var hits = await _service.SearchAsync("Sunset", max);
 
         hits.Select(hit => hit.EventId).Should().BeEquivalentTo(
             new[] { exact.Id, prefix.Id, contains.Id }.Take(max));
@@ -232,7 +228,7 @@ public sealed class CachingEventServiceTests
         var wanted = Approved("Anything");
         SeedApproved(wanted, Approved("Something Else"));
 
-        var hits = await _service.SearchAsync(wanted.Id.ToString(), 10, TestContext.Current.CancellationToken);
+        var hits = await _service.SearchAsync(wanted.Id.ToString(), 10);
 
         var hit = hits.Should().ContainSingle().Subject;
         hit.EventId.Should().Be(wanted.Id);
@@ -246,14 +242,14 @@ public sealed class CachingEventServiceTests
         // erasure edits a row the cache is already serving.
         var before = Approved("Sunset Yoga") with { Host = "Ada" };
         SeedApproved(before);
-        (await _service.GetApprovedEventByIdAsync(before.Id, TestContext.Current.CancellationToken))!
+        (await _service.GetApprovedEventByIdAsync(before.Id))!
             .Host.Should().Be("Ada");
 
         SeedApproved(before with { Host = null });
-        await _service.EraseForUserAsync(before.SubmitterUserId, TestContext.Current.CancellationToken);
+        await _service.EraseForUserAsync(before.SubmitterUserId, CancellationToken.None);
 
         await _inner.Received(1).EraseForUserAsync(before.SubmitterUserId, Arg.Any<CancellationToken>());
-        (await _service.GetApprovedEventByIdAsync(before.Id, TestContext.Current.CancellationToken))!
+        (await _service.GetApprovedEventByIdAsync(before.Id))!
             .Host.Should().BeNull();
     }
 
@@ -263,17 +259,17 @@ public sealed class CachingEventServiceTests
         // The merge fold re-points the submitter of an approved event the cache is serving.
         var before = Approved("Sunset Yoga");
         SeedApproved(before);
-        (await _service.GetApprovedEventByIdAsync(before.Id, TestContext.Current.CancellationToken))!
+        (await _service.GetApprovedEventByIdAsync(before.Id))!
             .SubmitterUserId.Should().Be(before.SubmitterUserId);
 
         var survivor = Guid.NewGuid();
         var actor = Guid.NewGuid();
         var now = Instant.FromUtc(2026, 6, 1, 12, 0);
         SeedApproved(before with { SubmitterUserId = survivor });
-        await _service.ReassignAsync(before.SubmitterUserId, survivor, actor, now, TestContext.Current.CancellationToken);
+        await _service.ReassignAsync(before.SubmitterUserId, survivor, actor, now, CancellationToken.None);
 
         await _inner.Received(1).ReassignAsync(before.SubmitterUserId, survivor, actor, now, Arg.Any<CancellationToken>());
-        (await _service.GetApprovedEventByIdAsync(before.Id, TestContext.Current.CancellationToken))!
+        (await _service.GetApprovedEventByIdAsync(before.Id))!
             .SubmitterUserId.Should().Be(survivor);
     }
 
@@ -286,62 +282,60 @@ public sealed class CachingEventServiceTests
     [InlineData("events", true)]
     public async Task CategoryUpdate_Fails_ReloadsCache(string stage, bool cancelled)
     {
-        var ct = TestContext.Current.CancellationToken;
         var before = Approved("Sunset Yoga");
         var category = new EventCategoryView(before.CategoryId, "Music", "music", false, 1, true, 1);
-        _inner.GetAllCategoriesAsync(ct).Returns([category]);
+        _inner.GetAllCategoriesAsync().Returns([category]);
         SeedApproved(before);
-        (await _service.GetApprovedEventByIdAsync(before.Id, ct))!.CategoryIsSensitive.Should().BeFalse();
-        (await _service.GetCategoryAsync(category.Id, ct))!.IsSensitive.Should().BeFalse();
+        (await _service.GetApprovedEventByIdAsync(before.Id))!.CategoryIsSensitive.Should().BeFalse();
+        (await _service.GetCategoryAsync(category.Id))!.IsSensitive.Should().BeFalse();
 
         var after = before with { CategoryIsSensitive = true };
         var updatedCategory = category with { IsSensitive = true };
-        _inner.GetAllCategoriesAsync(ct).Returns([updatedCategory]);
+        _inner.GetAllCategoriesAsync().Returns([updatedCategory]);
         SeedApproved(after);
         Exception failure = cancelled
-            ? new OperationCanceledException(ct)
+            ? new OperationCanceledException()
             : new InvalidOperationException("Post-write dependency failed");
         var edit = new EventCategory { Id = category.Id, Name = "Music", Slug = "music", IsSensitive = true };
         switch (stage)
         {
             case "mutation":
-                _inner.UpdateCategoryAsync(edit, ct).Returns(Task.FromException(failure));
+                _inner.UpdateCategoryAsync(edit).Returns(Task.FromException(failure));
                 break;
             case "category":
-                _inner.GetAllCategoriesAsync(ct).Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure));
+                _inner.GetAllCategoriesAsync().Returns(Task.FromException<IReadOnlyList<EventCategoryView>>(failure));
                 break;
             default:
-                _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), ct)
+                _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>())
                     .Returns(Task.FromException<IReadOnlyList<ApprovedEventView>>(failure));
                 break;
         }
 
-        Func<Task> update = () => _service.UpdateCategoryAsync(edit, ct);
+        Func<Task> update = () => _service.UpdateCategoryAsync(edit);
         (await update.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
 
         // Recover the dependency; both slices must reload rather than serving the old projection.
-        _inner.GetAllCategoriesAsync(ct).Returns([updatedCategory]);
+        _inner.GetAllCategoriesAsync().Returns([updatedCategory]);
         SeedApproved(after);
-        (await _service.GetApprovedEventByIdAsync(before.Id, ct))!.CategoryIsSensitive.Should().BeTrue();
-        (await _service.GetCategoryAsync(category.Id, ct))!.IsSensitive.Should().BeTrue();
+        (await _service.GetApprovedEventByIdAsync(before.Id))!.CategoryIsSensitive.Should().BeTrue();
+        (await _service.GetCategoryAsync(category.Id))!.IsSensitive.Should().BeTrue();
     }
 
     [HumansFact]
     public async Task FailedCategoryDelete_ReloadsTheRemovedLookup()
     {
-        var ct = TestContext.Current.CancellationToken;
         var category = new EventCategoryView(Guid.NewGuid(), "Music", "music", false, 1, true, 0);
-        _inner.GetAllCategoriesAsync(ct).Returns([category]);
+        _inner.GetAllCategoriesAsync().Returns([category]);
         SeedApproved();
-        (await _service.GetCategoryAsync(category.Id, ct)).Should().NotBeNull();
+        (await _service.GetCategoryAsync(category.Id)).Should().NotBeNull();
 
-        _inner.GetAllCategoriesAsync(ct).Returns([]);
+        _inner.GetAllCategoriesAsync().Returns([]);
         var failure = new InvalidOperationException("Post-write dependency failed");
-        _inner.DeleteCategoryAsync(category.Id, ct).Returns(Task.FromException<(bool deleted, int linkedCount)>(failure));
-        Func<Task> delete = () => _service.DeleteCategoryAsync(category.Id, ct);
+        _inner.DeleteCategoryAsync(category.Id).Returns(Task.FromException<(bool deleted, int linkedCount)>(failure));
+        Func<Task> delete = () => _service.DeleteCategoryAsync(category.Id);
         (await delete.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
 
-        (await _service.GetCategoryAsync(category.Id, ct)).Should().BeNull();
+        (await _service.GetCategoryAsync(category.Id)).Should().BeNull();
     }
 
     private static ApprovedEventView Approved(string title, string description = "Anything at all") => new(
@@ -362,49 +356,48 @@ public sealed class CachingEventServiceTests
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<EventGuideSettingsView?>(before));
 
-        var first = await _service.GetGuideSettingsAsync(TestContext.Current.CancellationToken);
+        var first = await _service.GetGuideSettingsAsync();
         first!.TimeZoneId.Should().Be("Europe/Madrid");
 
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<EventGuideSettingsView?>(after));
 
         // Without the listener the cached projection is served forever.
-        var stale = await _service.GetGuideSettingsAsync(TestContext.Current.CancellationToken);
+        var stale = await _service.GetGuideSettingsAsync();
         stale!.TimeZoneId.Should().Be("Europe/Madrid");
 
         (_service).EventSettingsChanged(Guid.NewGuid());
 
-        var fresh = await _service.GetGuideSettingsAsync(TestContext.Current.CancellationToken);
+        var fresh = await _service.GetGuideSettingsAsync();
         fresh!.TimeZoneId.Should().Be("Atlantic/Canary");
     }
 
     [HumansFact]
     public async Task EventSettingsChanged_OverlappingRefreshesCannotRetainTheOlderProjection()
     {
-        var token = TestContext.Current.CancellationToken;
         var old = GuideSettings("Europe/Madrid");
         var fresh = GuideSettings("Atlantic/Canary");
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<EventGuideSettingsView?>(old));
-        await _service.GetGuideSettingsAsync(token);
+        await _service.GetGuideSettingsAsync();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(async _ =>
         {
             started.SetResult();
-            await release.Task.WaitAsync(token);
+            await release.Task.WaitAsync(TestContext.Current.CancellationToken);
             return (EventGuideSettingsView?)old;
         });
         _service.EventSettingsChanged(Guid.NewGuid());
-        var oldRead = _service.GetGuideSettingsAsync(token);
-        await started.Task.WaitAsync(token);
+        var oldRead = _service.GetGuideSettingsAsync();
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<EventGuideSettingsView?>(fresh));
         _service.EventSettingsChanged(Guid.NewGuid());
-        var freshRead = _service.GetGuideSettingsAsync(token);
+        var freshRead = _service.GetGuideSettingsAsync();
         release.SetResult();
-        await Task.WhenAll(oldRead, freshRead).WaitAsync(token);
+        await Task.WhenAll(oldRead, freshRead).WaitAsync(TestContext.Current.CancellationToken);
 
-        (await _service.GetGuideSettingsAsync(token))!.TimeZoneId.Should().Be("Atlantic/Canary");
+        (await _service.GetGuideSettingsAsync())!.TimeZoneId.Should().Be("Atlantic/Canary");
     }
 
     [HumansFact]
@@ -416,20 +409,20 @@ public sealed class CachingEventServiceTests
         var after = GuideSettings("Atlantic/Canary");
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<EventGuideSettingsView?>(before));
-        (await _service.GetGuideSettingsAsync(TestContext.Current.CancellationToken))!
+        (await _service.GetGuideSettingsAsync())!
             .TimeZoneId.Should().Be("Europe/Madrid");
 
         (_service).EventSettingsChanged(Guid.NewGuid());
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns<EventGuideSettingsView?>(_ => throw new OperationCanceledException());
 
-        var failed = () => _service.GetGuideSettingsAsync(TestContext.Current.CancellationToken);
+        var failed = () => _service.GetGuideSettingsAsync();
         await failed.Should().ThrowAsync<OperationCanceledException>();
 
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<EventGuideSettingsView?>(after));
 
-        var fresh = await _service.GetGuideSettingsAsync(TestContext.Current.CancellationToken);
+        var fresh = await _service.GetGuideSettingsAsync();
         fresh!.TimeZoneId.Should().Be("Atlantic/Canary");
     }
 

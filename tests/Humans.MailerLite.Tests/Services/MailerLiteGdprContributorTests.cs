@@ -14,7 +14,6 @@ namespace Humans.MailerLite.Tests.Services;
 /// </summary>
 public class MailerLiteGdprContributorTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly IMailerLiteService _mailerLite = Substitute.For<IMailerLiteService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
@@ -49,7 +48,7 @@ public class MailerLiteGdprContributorTests
     }
 
     private Task EraseAsync() =>
-        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, Ct);
+        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, CancellationToken.None);
 
     [HumansFact]
     public async Task EraseForUserAsync_ArchivedId_KeepsSurvivorsSubscriptions()

@@ -109,7 +109,7 @@ public class FinanceOverviewServiceTests
     [HumansFact]
     public async Task StripeLinkSettings_Accounts_ListShownOrLinked()
     {
-        var (ledger, _, _) = await LinkService().GetStripeLinkSettingsAsync(TestContext.Current.CancellationToken);
+        var (ledger, _, _) = await LinkService().GetStripeLinkSettingsAsync();
 
         ledger.Select(a => a.Number).Should().Equal(44100001, 44100002, 44100003);
     }
@@ -119,17 +119,16 @@ public class FinanceOverviewServiceTests
     {
         var service = LinkService();
         var actor = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
 
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }, actor, ct))
+        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }, actor))
             .Should().NotBeNull();
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }, actor, ct))
+        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }, actor))
             .Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
             Arg.Any<IReadOnlyDictionary<int, string>>(), Arg.Any<CancellationToken>());
 
         (await service.SaveStripeLinksAsync(new Dictionary<int, string?>
-        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" }, actor, ct)).Should().BeNull();
+        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" }, actor)).Should().BeNull();
 
         await _repo.Received(1).ReplaceStripeLedgerLinksAsync(
             Arg.Is<IReadOnlyDictionary<int, string>>(d =>
@@ -153,7 +152,7 @@ public class FinanceOverviewServiceTests
         var links = new Dictionary<int, string?> { [0] = account, [44100001] = "acct_store" };
         if (includeOtherInvalid) links[44100004] = "acct_store";
 
-        var refusal = await service.SaveStripeLinksAsync(links, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var refusal = await service.SaveStripeLinksAsync(links, Guid.NewGuid());
 
         refusal.Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
@@ -212,7 +211,7 @@ public class FinanceOverviewServiceTests
             {
                 ViewContext = new ViewContext
                 {
-                    HttpContext = new DefaultHttpContext { RequestAborted = TestContext.Current.CancellationToken }
+                    HttpContext = new DefaultHttpContext()
                 }
             }
         };
@@ -359,9 +358,9 @@ public class FinanceOverviewServiceTests
     public void BuildBudget_ComparesExpenseCategoriesOnly()
     {
         var yearId = Guid.NewGuid();
-        var sound = Category(yearId, "Sound", -100m);
-        var bar = Category(yearId, "Bar", -200m);
-        var tickets = Category(yearId, "Tickets", 1000m);
+        var sound = Category("Sound", -100m);
+        var bar = Category("Bar", -200m);
+        var tickets = Category("Tickets", 1000m);
         var year = new BudgetYearDetail(yearId, "2026", "2026", BudgetYearStatus.Active, false,
             [new BudgetGroupDetail(Guid.NewGuid(), yearId, "G", 0, false, false, false, null, [sound, bar, tickets])]);
 
@@ -381,7 +380,7 @@ public class FinanceOverviewServiceTests
         {
             var id = Guid.NewGuid();
             return new BudgetGroupDetail(id, yearId, $"Group {sortOrder}", sortOrder, false, false, false, null,
-                [Category(id, $"Category {sortOrder}", -100m)]);
+                [Category($"Category {sortOrder}", -100m)]);
         }).ToList();
         var year = new BudgetYearDetail(yearId, "2026", "2026", BudgetYearStatus.Active, false,
             groups.AsEnumerable().Reverse().ToList());
@@ -400,6 +399,6 @@ public class FinanceOverviewServiceTests
             HasDuplicateDocuments: duplicates)
         { NotPayableReason = reason };
 
-    private static BudgetCategoryDetail Category(Guid yearId, string name, decimal allocated) =>
+    private static BudgetCategoryDetail Category(string name, decimal allocated) =>
         new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0, []);
 }

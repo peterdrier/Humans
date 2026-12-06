@@ -1,6 +1,6 @@
 using Humans.Audit.Contracts;
 using Humans.Agent.Data;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using NodaTime;
 using Humans.Agent.Domain;
@@ -12,7 +12,7 @@ internal sealed class AgentSettingsService(
     IAgentSettingsStore store,
     IClock clock,
     IAuditLogService audit,
-    IAnthropicClient anthropic,
+    ILLMsService anthropic,
     ILogger<AgentSettingsService> logger)
     : IAgentSettingsService
 {
@@ -28,7 +28,7 @@ internal sealed class AgentSettingsService(
             store.Set(row);
     }
 
-    public async Task UpdateAsync(Action<AgentSettings> mutator, Guid actorUserId, CancellationToken cancellationToken)
+    public async Task UpdateAsync(Action<AgentSettings> mutator, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var row = await repo.UpdateSettingsAsync(mutator, clock.GetCurrentInstant(), cancellationToken);
         store.Set(row);
@@ -38,7 +38,7 @@ internal sealed class AgentSettingsService(
             $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}", actorUserId);
     }
 
-    public async Task<AgentModelOptions> GetModelOptionsAsync(CancellationToken cancellationToken)
+    public async Task<AgentModelOptions> GetModelOptionsAsync(CancellationToken cancellationToken = default)
     {
         var saved = store.Current.Model;
         var live = await GetLiveModelsAsync(cancellationToken);
@@ -50,7 +50,7 @@ internal sealed class AgentSettingsService(
         return new AgentModelOptions(models, live is not null);
     }
 
-    private async Task<IReadOnlyList<AnthropicModelInfo>?> GetLiveModelsAsync(CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<LLMModelInfo>?> GetLiveModelsAsync(CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(ModelListTimeout);

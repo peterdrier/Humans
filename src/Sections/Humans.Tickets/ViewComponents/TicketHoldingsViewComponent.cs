@@ -19,7 +19,7 @@ public sealed class TicketHoldingsViewComponent(
             return Content(string.Empty);
 
         var showEmpty = viewMode == ProfileCardViewMode.Admin;
-        var holdings = await queryService.GetUserTicketHoldingsAsync(userId, HttpContext.RequestAborted);
+        var holdings = await queryService.GetUserTicketHoldingsAsync(userId);
 
         if (!showEmpty && holdings.OrderCount == 0 && holdings.Tickets.Count == 0)
         {
@@ -29,7 +29,7 @@ public sealed class TicketHoldingsViewComponent(
                 : Content(string.Empty);
         }
 
-        var earlyEntry = await earlyEntryService.GetForUserAsync(userId, HttpContext.RequestAborted);
+        var earlyEntry = await earlyEntryService.GetForUserAsync(userId);
 
         var stubs = holdings.Tickets
             .Select(t => TicketStubInfo.From(t, earlyEntry?.EarliestEntryDate))

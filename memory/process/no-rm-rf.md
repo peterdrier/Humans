@@ -1,6 +1,6 @@
 ---
 name: no-rm-rf
-description: HARD RULE. Deleting a directory, clearing bin/obj, or removing a worktree: never `rm -rf` or any recursive forced delete. `dotnet clean` for build output, `git worktree remove` for worktrees.
+description: "HARD RULE. Never `rm -rf` or any recursive forced delete. `dotnet clean` for build output, `git worktree remove` for worktrees."
 ---
 
 `rm -rf` and every equivalent (`Remove-Item -Recurse -Force`, `rd /s /q`, `robocopy /MIR`, `find … -exec rm`) is never allowed, for anything. A hook blocks it; a past session destroyed files this way.

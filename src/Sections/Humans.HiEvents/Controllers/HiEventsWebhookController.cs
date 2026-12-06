@@ -23,7 +23,7 @@ internal sealed class HiEventsWebhookController(
 {
     [HttpPost("")]
     [IgnoreAntiforgeryToken]
-    public async Task<IActionResult> Receive(CancellationToken ct)
+    public async Task<IActionResult> Receive()
     {
         var secret = settings.Value.WebhookSecret;
         if (string.IsNullOrEmpty(secret))
@@ -35,7 +35,7 @@ internal sealed class HiEventsWebhookController(
         string body;
         using (var reader = new StreamReader(Request.Body))
         {
-            body = await reader.ReadToEndAsync(ct);
+            body = await reader.ReadToEndAsync();
         }
 
         if (!HiEventsWebhookSignature.IsValid(body, Request.Headers["Signature"].ToString(), secret))
@@ -52,8 +52,7 @@ internal sealed class HiEventsWebhookController(
         // Applying an order change can write to the platform; a sender that hangs up must not tear it.
         await platformEvents.PlatformOrderChangedAsync(
             HiEventsPlatform.PlatformKey,
-            HiEventsPlatform.ToPlatformOrderId(order.EventId, order.OrderId),
-            CancellationToken.None);
+            HiEventsPlatform.ToPlatformOrderId(order.EventId, order.OrderId));
 
         return Ok();
     }

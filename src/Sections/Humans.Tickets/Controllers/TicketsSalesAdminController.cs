@@ -32,73 +32,72 @@ internal sealed class TicketsSalesAdminController(
     ILogger<TicketsSalesAdminController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var events = await settings.GetAllEventSettingsAsync(ct);
-        var allSettings = await checkout.ListTicketingSettingsAsync(ct);
+        var events = await settings.GetAllEventSettingsAsync();
+        var allSettings = await checkout.ListTicketingSettingsAsync();
         return View("~/Views/Tickets/Admin/Sales/Index.cshtml", new SalesAdminIndexViewModel(
             allSettings, events, PlatformsForDisplay, clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date));
     }
 
     [HttpGet("Platforms")]
-    public async Task<IActionResult> Platforms(CancellationToken ct) =>
-        View("~/Views/Tickets/Admin/Sales/Platforms.cshtml", await PlatformsModelAsync(ct));
+    public async Task<IActionResult> Platforms() =>
+        View("~/Views/Tickets/Admin/Sales/Platforms.cshtml", await PlatformsModelAsync());
 
     [HttpGet("Edit/{id:guid?}")]
-    public async Task<IActionResult> Edit(Guid? id, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid? id)
     {
-        var ticketing = id is { } existing ? await checkout.GetTicketingSettingsAsync(existing, ct) : null;
+        var ticketing = id is { } existing ? await checkout.GetTicketingSettingsAsync(existing) : null;
         if (id is not null && ticketing is null)
             return NotFound();
         return View("~/Views/Tickets/Admin/Sales/Edit.cshtml",
-            await EditModelAsync(SalesEditForm.From(ticketing, orgTimeZone.Zone), null, ct));
+            await EditModelAsync(SalesEditForm.From(ticketing, orgTimeZone.Zone), null));
     }
 
     [HttpPost("Edit/{id:guid?}")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(Guid? id, SalesEditForm form, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid? id, SalesEditForm form)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed ticketing settings form for {SettingsId} by {UserId}", id, user.Id);
+            logger.LogWarning("Rejected malformed ticketing settings form for {SettingsId} by {UserId}", id, userId);
             return BadRequest(ModelState);
         }
 
         var (save, parseError) = form.ToSave(id, orgTimeZone.Zone);
         if (parseError is not null)
-            logger.LogWarning("Rejected ticketing settings form for {SettingsId} by {UserId}: {Refusal}", id, user.Id, parseError);
-        var result = save is null ? new CheckoutMutationResult(parseError) : await checkout.SaveTicketingSettingsAsync(save, user.Id, ct);
+            logger.LogWarning("Rejected ticketing settings form for {SettingsId} by {UserId}: {Refusal}", id, userId, parseError);
+        var result = save is null ? new CheckoutMutationResult(parseError) : await checkout.SaveTicketingSettingsAsync(save, userId);
         if (!result.Succeeded)
-            return View("~/Views/Tickets/Admin/Sales/Edit.cshtml", await EditModelAsync(form, result.Refusal, ct));
+            return View("~/Views/Tickets/Admin/Sales/Edit.cshtml", await EditModelAsync(form, result.Refusal));
 
         SetSuccess("Ticketing settings saved.");
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("{id:guid}/Orders")]
-    public async Task<IActionResult> Orders(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Orders(Guid id)
     {
-        var ticketing = await checkout.GetTicketingSettingsAsync(id, ct);
+        var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
-        IReadOnlyList<TicketCheckoutOrder> orders = (await checkout.GetOrdersForSettingsAsync(id, ct))
+        IReadOnlyList<TicketCheckoutOrder> orders = (await checkout.GetOrdersForSettingsAsync(id))
             .OrderByDescending(order => order.CreatedAt).ToList();
-        var eventName = (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId, ct))?.EventName
+        var eventName = (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId))?.EventName
             ?? ticketing.EventSettingsId.ToString();
         return View("~/Views/Tickets/Admin/Sales/Orders.cshtml", (ticketing, eventName, orders));
     }
 
     [HttpGet("Order/{id:guid}")]
-    public async Task<IActionResult> Order(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Order(Guid id)
     {
         // Picks up refunds made in the platform's own dashboard.
-        if (await checkout.RefreshOrderAsync(id, ct) is null)
+        if (await checkout.RefreshOrderAsync(id) is null)
             return NotFound();
-        var detail = await checkout.GetOrderDetailAsync(id, ct);
+        var detail = await checkout.GetOrderDetailAsync(id);
         if (detail is null)
             return NotFound();
         return View("~/Views/Tickets/Admin/Sales/Order.cshtml", detail with
@@ -111,24 +110,23 @@ internal sealed class TicketsSalesAdminController(
     [HttpPost("Order/{id:guid}/Refund")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Refund(Guid id, [BindRequired] string? amount, string? reason, CancellationToken ct)
+    public async Task<IActionResult> Refund(Guid id, [BindRequired] string? amount, string? reason)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed refund form for order {OrderId} by {UserId}", id, user.Id);
+            logger.LogWarning("Rejected malformed refund form for order {OrderId} by {UserId}", id, userId);
             return BadRequest(ModelState);
         }
         if (!SalesEditForm.TryMinor(amount, out var amountMinor) || amountMinor <= 0)
         {
-            logger.LogWarning("Rejected refund amount for order {OrderId} by {UserId}", id, user.Id);
+            logger.LogWarning("Rejected refund amount for order {OrderId} by {UserId}", id, userId);
             SetError("Enter a valid positive refund amount. Nothing was refunded.");
             return RedirectToAction(nameof(Order), new { id });
         }
 
-        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty, user.Id, CancellationToken.None); // a refund sent must be recorded even after a disconnect
+        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty, userId);
         if (result.Succeeded)
             SetSuccess("Refund sent.");
         else
@@ -140,12 +138,11 @@ internal sealed class TicketsSalesAdminController(
     [HttpPost("Order/{id:guid}/Resend")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Resend(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Resend(Guid id)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await delivery.ResendAsync(id, user.Id, ct);
+        var result = await delivery.ResendAsync(id, userId);
         if (result.Succeeded)
             SetSuccess("Ticket emails and the receipt are queued again.");
         else
@@ -158,7 +155,7 @@ internal sealed class TicketsSalesAdminController(
     /// organisation's time zone, <paramref name="to"/> included; the default is the last 30 days.
     /// </summary>
     [HttpGet("Recon")]
-    public async Task<IActionResult> Recon(string? platform, string? from, string? to, bool all, CancellationToken ct)
+    public async Task<IActionResult> Recon(string? platform, string? from, string? to, bool all)
     {
         var zone = orgTimeZone.Zone;
         var today = clock.GetCurrentInstant().InZone(zone).Date;
@@ -167,7 +164,7 @@ internal sealed class TicketsSalesAdminController(
         if (fromDate > toDate)
             (fromDate, toDate) = (toDate, fromDate);
 
-        var inUse = await reconService.GetPlatformsInUseAsync(ct);
+        var inUse = await reconService.GetPlatformsInUseAsync();
         var keys = string.IsNullOrWhiteSpace(platform) ? inUse : [platform];
         var start = fromDate.AtStartOfDayInZone(zone).ToInstant();
         var end = toDate.PlusDays(1).AtStartOfDayInZone(zone).ToInstant();
@@ -175,10 +172,10 @@ internal sealed class TicketsSalesAdminController(
         var payments = new Dictionary<string, TicketPaymentRecon>(StringComparer.Ordinal);
         foreach (var key in keys)
         {
-            if (await reconService.ReconcilePlatformAsync(key, start, end, ct) is not { } recon)
+            if (await reconService.ReconcilePlatformAsync(key, start, end) is not { } recon)
                 return NotFound();
             recons.Add(recon);
-            if (await reconService.ReconcilePaymentsAsync(key, start, end, ct) is { } payment)
+            if (await reconService.ReconcilePaymentsAsync(key, start, end) is { } payment)
                 payments[key] = payment;
         }
 
@@ -192,11 +189,11 @@ internal sealed class TicketsSalesAdminController(
     private IReadOnlyList<PlatformInfo> PlatformsForDisplay =>
         reconService.Platforms.OrderBy(platform => platform.Key, StringComparer.Ordinal).ToList();
 
-    private async Task<PlatformsViewModel> PlatformsModelAsync(CancellationToken ct) =>
-        new(PlatformsForDisplay, await checkout.ListTicketingSettingsAsync(ct), await settings.GetAllEventSettingsAsync(ct), null);
+    private async Task<PlatformsViewModel> PlatformsModelAsync() =>
+        new(PlatformsForDisplay, await checkout.ListTicketingSettingsAsync(), await settings.GetAllEventSettingsAsync(), null);
 
-    private async Task<SalesEditViewModel> EditModelAsync(SalesEditForm form, string? error, CancellationToken ct) =>
-        new(form, error, await settings.GetAllEventSettingsAsync(ct), await grants.GetProgramSummariesAsync(ct), PlatformsForDisplay,
+    private async Task<SalesEditViewModel> EditModelAsync(SalesEditForm form, string? error) =>
+        new(form, error, await settings.GetAllEventSettingsAsync(), await grants.GetProgramSummariesAsync(), PlatformsForDisplay,
             orgTimeZone.Zone);
 }
 

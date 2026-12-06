@@ -1,121 +1,33 @@
 <!-- freshness:triggers
   src/Sections/Humans.Shifts/Services/WorkloadService.cs
-  src/Sections/Humans.Shifts/Services/IWorkloadService.cs
   src/Sections/Humans.Shifts/Services/Dtos/WorkloadReport.cs
   src/Sections/Humans.Shifts/Controllers/ShiftWorkloadAdminController.cs
-  src/Sections/Humans.Shifts/Views/ShiftWorkloadAdmin/Index.cshtml
+  src/Sections/Humans.Shifts/Views/ShiftWorkloadAdmin/**
 -->
 <!-- freshness:flag-on-change
-  Workload math (Confirmed-only hours, MaxVolunteers cap, all-day window),
-  pending-vs-confirmed split, role-hours mapping (RolePeriod → column;
-  per-holder annual estimate; dept planned = estimate × slots), or scope of
-  admin-only/hidden inclusion may have changed.
+  Workload inclusion, shift and role-hour totals, display ordering or report access changed.
 -->
 
 # Workload Dashboard
 
-## Business Context
-
-Coordinators and admins balancing the event need an at-a-glance view of "who is doing how much" so they can spot burnout candidates (too many confirmed hours), idle volunteers (no signups), and under-staffed departments (low coverage). The existing `/Shifts/Dashboard` answers operational questions per-department; this view answers the cross-event distribution question — sliced three ways on one page.
-
-Asked by Peter for the 2026 cycle. Combines **shift-based** workload (Confirmed shift hours) with **role-based** workload — each `TeamRoleDefinition.EstimatedHours` (whole hours per year) a person holds, mapped to the column matching the role's `RolePeriod`. Year-round roles get their own column; Build/Event/Strike roles fold into the matching shift-period column.
+At `/Shifts/Admin/Workload`, Admin, Board and ShiftsAdmin balance the active event by comparing people, departments and rotas. This combines scheduled shift work with current team-role estimates, so operators can spot heavy commitments and staffing gaps.
 
 ## User Stories
 
 ### US-WL.1: Admin Sees Per-Person Workload
-
-**As an** Admin / Board / ShiftsAdmin
-**I want to** see every volunteer with shift signups or role assignments, with their hours split by period and Pending count
-**So that** I can identify volunteers nearing burnout and volunteers who have queued work but no approved work
-
-**Acceptance Criteria:**
-- Row per user with `≥ 1` Pending/Confirmed signup **or** a role assignment carrying estimated hours, for the active event; role rows also appear before any shifts exist
-- Columns: Display name, Confirmed signup count, Pending signup count, Year-round / Build / Event / Strike hours, Total
-- Confirmed shift hours land in their shift period's column; a held role's `EstimatedHours` (full annual estimate, per holder) lands in the column matching the role's `RolePeriod`
-- Pending signups do **not** contribute to hours (no burnout inflation from queued work)
-- Display order: descending by Total hours, then ascending by display name (sort is applied in the controller, not the service)
-- Click a column header to re-sort asc/desc client-side
+Compare confirmed work and pending requests, with Year-round, Build, Event and Strike hours. Include people holding estimated role work even before the event has any shifts, and re-sort columns to inspect different workloads.
 
 ### US-WL.2: Admin Sees Per-Rota Coverage
-
-**As an** Admin / Board / ShiftsAdmin
-**I want to** see every rota with shifts in the active event, with planned/filled slots and hours, coverage %, and Pending count
-**So that** I can find rotas that still need fills
-
-**Acceptance Criteria:**
-- Row per rota with at least one shift in the active event
-- Includes shifts on `AdminOnly = true` and rotas with `IsVisibleToVolunteers = false` (admin view; coordinators need full visibility for balancing)
-- Columns: Department, Rota, Shifts (count), Planned slots, Filled slots, Coverage %, Planned hours, Filled hours, Pending signups
-- `FilledSlots` and `FilledHours` cap at `MaxVolunteers` per shift, same as the department roll-up
-- All-day shifts contribute the standard **08:00–18:00** window's duration (10 h), not `Shift.Duration`
-- Default order: team name ascending, then rota name ascending (sort is applied in the controller)
-- Client-side column sort
+Find rotas that need more people by comparing planned and filled slots/hours, coverage and pending requests. Include hidden rotas and admin-only shifts for this operational review.
 
 ### US-WL.3: Admin Sees Per-Department Roll-Up
+Compare each owning team's planned and filled work, including role estimates, while keeping slot coverage specific to shifts. Include teams with role estimates even when they have no event shifts.
 
-**As an** Admin / Board / ShiftsAdmin
-**I want to** see every department with planned vs filled slots and hours, plus coverage %
-**So that** I can find departments that are under-staffed at the planning level
+## Functional Contract
 
-**Acceptance Criteria:**
-- Row per department: any team owning at least one rota with shifts in the event, **or** owning a role with estimated hours
-- Columns: Department, Rota count, Shift count, Planned slots, Filled slots, Coverage %, Planned hours, Filled hours
-- `FilledSlots` and `FilledHours` cap at `MaxVolunteers` per shift (over-enrolled shifts cannot drive coverage above 100 %)
-- Role estimates fold into `Planned hours` (estimate × slots) and `Filled hours` (estimate × assigned slots); slot counts and Coverage % stay shift-only
-- Default order: team name ascending (sort is applied in the controller)
-- Client-side column sort
-
-## Data Model
-
-No new tables. Derived from existing `shift_event_settings`, `shift_rotas`, `shifts`, `shift_signups`, `teams`, and team role definitions/assignments (`TeamRoleDefinition.EstimatedHours` + `RolePeriod`, read via the cached `TeamInfo` projection).
-
-### Hour math
-
-```
-# Shift hours
-hours       = shift.IsAllDay ? (AllDayWindowEnd − AllDayWindowStart) : shift.Duration.TotalHours
-planned    += hours × shift.MaxVolunteers              # per-department, and per-rota one level deeper
-filled     += hours × min(confirmed, MaxVolunteers)    # per-department, and per-rota one level deeper
-confirmed  += hours                                    # per-user, only for Confirmed signups, by shift period
-
-# Role hours (estimate = TeamRoleDefinition.EstimatedHours, whole hours/year)
-per-user   += estimate                                 # each holder, into the role's RolePeriod column
-planned    += estimate × SlotCount                     # per-department
-filled     += estimate × assignedSlotCount             # per-department
-```
-
-Pending signups contribute to the per-user `PendingSignupCount` only, never to hours. Roles with a null `EstimatedHours` contribute nothing. Roles on **deactivated** teams are excluded (deactivation doesn't clear role assignments, so stale holders would otherwise leak in). Role assignments are current holders (no per-event-year history); role hours show only when the active event has at least one shift.
-
-### Inclusion rule
-
-The admin workload view includes every shift on every rota in the active event — **including** `AdminOnly` shifts and rotas with `IsVisibleToVolunteers = false`. Diverges from the public `/Shifts` view (which hides both); justified because coordinators need full visibility for balancing.
-
-## Routes
-
-| Route | Purpose | Auth |
-|---|---|---|
-| `GET /Shifts/Admin/Workload` | Workload dashboard (tabbed) | `ShiftsPolicies.Read` (Admin / Board / ShiftsAdmin) |
-
-Lives under `/Shifts/Admin/*` per `memory/architecture/no-admin-url-section.md`. Surfaced in the admin sidebar under the "Shifts" group.
-
-## Authorization
-
-Gated to `ShiftsPolicies.Read` at the controller — the same policy that controls the privileged sub-panels on the existing `/Shifts/Dashboard`. Department coordinators do **not** see this view (they have per-department visibility on `/Shifts/Dashboard` already).
-
-## Architecture
-
-`WorkloadService` reads active-event shifts and signups through `IShiftRotaRows.GetEventShiftsAsync`, after resolving the calendar through `EventCalendarResolver`. It holds no repository. Names and role hours come from `ITeamService.GetTeamsAsync` and `IUserService.GetUserInfosAsync`; the cached `TeamInfo` projection carries role definitions and assignment holder ids.
-
-**Cache:** No service-level cache. `CachingShiftService` supplies the section's cached rota rows and refreshes them after mutations, so workload totals need no parallel cache key.
-
-**Display sort:** The service returns unsorted lists; `ShiftWorkloadAdminController.Index` applies the default ordering before passing the report to the view. Per `memory/architecture/display-sort-in-controllers.md` — sorting in the service would leak presentation into the data layer.
-
-## Deferred — Year filter
-
-- **Year filter** — there is no multi-year surface on `IShiftManagement` today. The view uses the active event. Easy follow-up once a year-based lookup lands.
+[Shifts invariants](../Shifts.md#invariants) owns shift/role inclusion, hour arithmetic, role-period mapping and default display ordering. [Routing](../Shifts.md#routing) owns the restricted endpoint. The report uses the active event and current role holders; it has no year filter or historical role-assignment projection.
 
 ## Related Features
 
-- [Shift Management](shift-management.md) — workload reads source data through the same rota cache (`IShiftRotaRows`).
-- [Department Coverage Pies](department-coverage-pies.md) — same shape (planned/filled hours) but volunteer-facing and on `/Shifts`.
-- Section invariants: [`src/Sections/Humans.Shifts/Docs/Shifts.md`](../Shifts.md).
+- [Shift Management](shift-management.md)
+- [Department Coverage Pies](department-coverage-pies.md) — a volunteer-facing view with different inclusion rules

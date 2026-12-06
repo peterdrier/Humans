@@ -19,5 +19,6 @@ internal sealed class ContainerPlacementConfiguration : IEntityTypeConfiguration
         builder.Property(p => p.PlacementImageFileName).HasMaxLength(256);
 
         builder.HasIndex(p => p.Year);
+        builder.HasIndex(p => p.EventSettingsId);
     }
 }

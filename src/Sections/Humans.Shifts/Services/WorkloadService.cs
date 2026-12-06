@@ -4,6 +4,8 @@ using Humans.Teams.Contracts;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Data;
 using Humans.Users.Contracts;
+using Humans.Roles.Contracts;
+using RolePeriod = Humans.Roles.Contracts.RolePeriod;
 
 namespace Humans.Shifts.Services;
 
@@ -11,6 +13,7 @@ namespace Humans.Shifts.Services;
 internal sealed class WorkloadService(
     IShiftRotaRows rotaRows,
     ITeamService teamService,
+    IRoleService roleService,
     IUserService userService,
     EventCalendarResolver calendarResolver) : IWorkloadService
 {
@@ -31,15 +34,15 @@ internal sealed class WorkloadService(
             .Where(allTeams.ContainsKey)
             .ToDictionary(id => id, id => allTeams[id]);
 
-        var rolePersonHours = BuildRolePersonHours(allTeams);
-        var roleDeptHours = BuildRoleDeptHours(allTeams);
+        var roles = ActiveRoles(allTeams, await roleService.GetRolesAsync(ct));
+        var rolePersonHours = BuildRolePersonHours(roles);
+        var roleDeptHours = BuildRoleDeptHours(roles);
 
         var byRota = BuildByRota(entries, teamLookup);
         var byDepartment = BuildByDepartment(entries, teamLookup, roleDeptHours);
         var byPerson = await BuildByPersonAsync(entries, calendar, rolePersonHours, ct);
 
         return new WorkloadReport(
-            EventSettingsId: calendar.Id,
             EventYear: calendar.Year,
             ByPerson: byPerson,
             ByRota: byRota,
@@ -81,7 +84,6 @@ internal sealed class WorkloadService(
                 var totals = SumShiftWorkload(g);
                 var teamName = teamLookup.TryGetValue(rota.TeamId, out var team) ? team.Name : "(unknown)";
                 return new WorkloadByRotaRow(
-                    RotaId: rota.Id,
                     RotaName: rota.Name,
                     TeamName: teamName,
                     ShiftCount: g.Count(),
@@ -108,7 +110,6 @@ internal sealed class WorkloadService(
                     : ("(unknown)", string.Empty);
                 var rotaCount = g.Select(e => e.Rota.Id).Distinct().Count();
                 return new WorkloadByDepartmentRow(
-                    TeamId: g.Key,
                     TeamName: teamName,
                     TeamSlug: teamSlug,
                     RotaCount: rotaCount,
@@ -129,7 +130,6 @@ internal sealed class WorkloadService(
                     FilledHours = existing.FilledHours + role.FilledHours,
                 }
                 : new WorkloadByDepartmentRow(
-                    TeamId: teamId,
                     TeamName: role.TeamName,
                     TeamSlug: role.TeamSlug,
                     RotaCount: 0,
@@ -218,24 +218,38 @@ internal sealed class WorkloadService(
 
     private sealed record RoleDeptHours(string TeamName, string TeamSlug, decimal PlannedHours, decimal FilledHours);
 
-    // Deactivation doesn't clear role assignments, so a retired team's stale holders would otherwise leak in.
-    private static IEnumerable<TeamRoleDefinitionSnapshot> ActiveRoles(
-        IReadOnlyDictionary<Guid, TeamInfo> allTeams) =>
-        allTeams.Values
+    private sealed record TeamRoleHours(
+        Guid TeamId, string TeamName, string TeamSlug, int SlotCount, int? EstimatedHours, RolePeriod Period,
+        IReadOnlyList<Guid> HolderIds);
+
+    // Old Teams roles still to move, plus Roles' team roles. Deactivation doesn't clear old role assignments, so a
+    // retired team's stale holders would otherwise leak in.
+    private static List<TeamRoleHours> ActiveRoles(
+        IReadOnlyDictionary<Guid, TeamInfo> allTeams, IReadOnlyList<RoleInfo> roles)
+    {
+        var old = allTeams.Values
             .Where(t => t.IsActive)
-            .SelectMany(t => t.RoleDefinitions ?? []);
+            .SelectMany(t => t.RoleDefinitions ?? [])
+            .Select(r => new TeamRoleHours(r.TeamId, r.TeamName, r.TeamSlug, r.SlotCount, r.EstimatedHours,
+                (RolePeriod)(int)r.Period,
+                r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>().ToList()));
+        var moved = roles
+            .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal)
+                        && allTeams.TryGetValue(r.Owner.Id, out var team) && team.IsActive)
+            .Select(r => new TeamRoleHours(r.Owner.Id, allTeams[r.Owner.Id].Name, allTeams[r.Owner.Id].Slug,
+                r.SlotCount, r.EstimatedHours, r.Period, r.Holders.Select(h => h.UserId).ToList()));
+        return [.. old, .. moved];
+    }
 
     // Each holder gets the role's full annual estimate.
-    private static Dictionary<Guid, RolePersonHours> BuildRolePersonHours(
-        IReadOnlyDictionary<Guid, TeamInfo> allTeams)
+    private static Dictionary<Guid, RolePersonHours> BuildRolePersonHours(IEnumerable<TeamRoleHours> roles)
     {
         var perUser = new Dictionary<Guid, RolePersonHours>();
-        foreach (var role in ActiveRoles(allTeams))
+        foreach (var role in roles)
         {
             if (role.EstimatedHours is not { } est) continue;
-            foreach (var assignment in role.Assignments)
+            foreach (var userId in role.HolderIds)
             {
-                if (assignment.AssignedUserId is not { } userId) continue;
                 perUser.TryGetValue(userId, out var h);
                 h ??= new RolePersonHours(0, 0, 0, 0);
                 perUser[userId] = role.Period switch
@@ -250,20 +264,18 @@ internal sealed class WorkloadService(
         return perUser;
     }
 
-    private static Dictionary<Guid, RoleDeptHours> BuildRoleDeptHours(
-        IReadOnlyDictionary<Guid, TeamInfo> allTeams)
+    private static Dictionary<Guid, RoleDeptHours> BuildRoleDeptHours(IEnumerable<TeamRoleHours> roles)
     {
         var perTeam = new Dictionary<Guid, RoleDeptHours>();
-        foreach (var role in ActiveRoles(allTeams))
+        foreach (var role in roles)
         {
             if (role.EstimatedHours is not { } est) continue;
-            var assigned = role.Assignments.Count(a => a.AssignedUserId.HasValue);
             perTeam.TryGetValue(role.TeamId, out var h);
             h ??= new RoleDeptHours(role.TeamName, role.TeamSlug, 0, 0);
             perTeam[role.TeamId] = h with
             {
                 PlannedHours = h.PlannedHours + (decimal)est * role.SlotCount,
-                FilledHours = h.FilledHours + (decimal)est * assigned,
+                FilledHours = h.FilledHours + (decimal)est * role.HolderIds.Count,
             };
         }
         return perTeam;

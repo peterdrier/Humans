@@ -76,8 +76,6 @@ public abstract class PreapprovalsTestHarness : IDisposable
     private protected IAuditLogService AuditLog { get; }
     private protected CapturingLogger<PreapprovalService> Logger { get; }
 
-    private protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     /// <summary>The service over the real repository and the substitutes above.</summary>
     private protected PreapprovalService NewService(PreapprovalsEmails? emailFactory = null) => new(
         FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), Users, Finance, NewNotices(emailFactory), AuditLog, Clock, Logger);
@@ -99,7 +97,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
     {
         var userId = id ?? Guid.NewGuid();
         _users[userId] = new UserInfo(
-            userId, burnerName, false, language, null, Instant.FromUtc(2026, 1, 1, 0, 0),
+            userId, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
             null, null, null, [], [],
             UserFixtures.Profile())
@@ -137,7 +135,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
         foreach (var manager in managers)
             program.Managers.Add(new ProgramManager { ProgramId = program.Id, UserId = manager, AddedByUserId = program.CreatedByUserId, AddedAt = now });
         Db.Programs.Add(program);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return program;
     }
 
@@ -163,7 +161,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
             UpdatedAt = now
         };
         Db.Grants.Add(grant);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
         return grant;
     }
@@ -171,7 +169,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
     private protected async Task<PreapprovalGrant> ReadGrantAsync(Guid id)
     {
         await using var db = OpenContext();
-        return await db.Grants.AsNoTracking().SingleAsync(g => g.Id == id, Ct);
+        return await db.Grants.AsNoTracking().SingleAsync(g => g.Id == id);
     }
 
     public void Dispose()

@@ -42,7 +42,7 @@ public sealed class SurveyAuthorizationHandlerTests
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new SurveyAuthorizationHandler(users, new HttpContextAccessor());
+        _handler = new SurveyAuthorizationHandler(users);
     }
 
     private static readonly Guid AuthorId = Guid.NewGuid();
@@ -63,7 +63,6 @@ public sealed class SurveyAuthorizationHandlerTests
     [Xunit.InlineData(OwnershipOperation.Preview, OwnershipAccount.Stranger)]
     public async Task Handle_CookieAccount_GrantsOnlyMergedSurvivor(OwnershipOperation operation, OwnershipAccount account)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var cookieId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -74,7 +73,7 @@ public sealed class SurveyAuthorizationHandlerTests
         });
         using var services = new ServiceCollection().AddSingleton(users)
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext { RequestAborted = ct } }).BuildServiceProvider();
+            { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
         var handler = ActivatorUtilities.CreateInstance<SurveyAuthorizationHandler>(services);
         var op = operation switch
         {

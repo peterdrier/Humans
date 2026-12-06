@@ -66,15 +66,14 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task Post_BrowserSessionWithoutKey_Returns401()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var baseUri = await StartAsync(ct);
+        var baseUri = await StartAsync();
         using var http = new HttpClient();
         using var body = new StringContent(
             """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", Encoding.UTF8, "application/json");
         http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         http.DefaultRequestHeaders.Accept.ParseAdd("text/event-stream");
 
-        var response = await http.PostAsync(new Uri(baseUri, Section.McpPath), body, ct);
+        var response = await http.PostAsync(new Uri(baseUri, Section.McpPath), body);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -82,11 +81,10 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task Hello_AdminKey_ReturnsOwnerSignedInWithKey()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _users.GetUserInfoAsync(_admin, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_admin, displayName: "Peter"));
-        await using var client = await ConnectAsync(AdminKey, ct);
+        await using var client = await ConnectAsync(AdminKey);
 
-        var result = await client.CallToolAsync("hello", cancellationToken: ct);
+        var result = await client.CallToolAsync("hello");
 
         var hello = Json(result);
         hello.GetProperty("userId").GetGuid().Should().Be(_admin);
@@ -99,10 +97,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task ListTools_OwnerOutsideToolScope_HidesTool()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await using var client = await ConnectAsync(TasksKey, ct);
+        await using var client = await ConnectAsync(TasksKey);
 
-        var tools = await client.ListToolsAsync(cancellationToken: ct);
+        var tools = await client.ListToolsAsync();
 
         tools.Should().NotContain(t => t.Name == "hello");
     }
@@ -110,10 +107,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task CallTool_OwnerOutsideToolScope_Refused()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await using var client = await ConnectAsync(TasksKey, ct);
+        await using var client = await ConnectAsync(TasksKey);
 
-        var call = () => client.CallToolAsync("hello", cancellationToken: ct).AsTask();
+        var call = () => client.CallToolAsync("hello").AsTask();
 
         (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*You may not use this tool*");
     }
@@ -121,10 +117,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task ListTools_ToolWithoutScope_HiddenFromAdmin()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await using var client = await ConnectAsync(AdminKey, ct, extraTool: true);
+        await using var client = await ConnectAsync(AdminKey, extraTool: true);
 
-        var tools = await client.ListToolsAsync(cancellationToken: ct);
+        var tools = await client.ListToolsAsync();
 
         tools.Select(t => t.Name).Should().NotContain("unscoped");
     }
@@ -132,10 +127,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task CallTool_AuthorizeLabel_RunsAsKeyOwnerNotBrowser()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await using var client = await ConnectAsync(TasksKey, ct, extraTool: true);
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var result = await client.CallToolAsync("whoami", cancellationToken: ct);
+        var result = await client.CallToolAsync("whoami");
 
         result.IsError.Should().NotBe(true);
         result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text.Should().Be(_tasksManager.ToString());
@@ -144,10 +138,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task ListTools_PolicyNotMet_HidesTool()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await using var client = await ConnectAsync(TasksKey, ct, extraTool: true);
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var tools = await client.ListToolsAsync(cancellationToken: ct);
+        var tools = await client.ListToolsAsync();
 
         tools.Select(t => t.Name).Should().Contain("whoami").And.NotContain("admin_only");
     }
@@ -155,12 +148,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task CallTool_PolicyNotMet_Refused()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await using var client = await ConnectAsync(TasksKey, ct, extraTool: true);
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
         var call = async () =>
         {
-            var result = await client.CallToolAsync("admin_only", cancellationToken: ct);
+            var result = await client.CallToolAsync("admin_only");
             if (result.IsError == true) throw new McpProtocolException("refused", McpErrorCode.InvalidRequest);
         };
 
@@ -170,10 +162,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task CallTool_ToolWithoutScope_Refused()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await using var client = await ConnectAsync(AdminKey, ct, extraTool: true);
+        await using var client = await ConnectAsync(AdminKey, extraTool: true);
 
-        var call = () => client.CallToolAsync("unscoped", cancellationToken: ct).AsTask();
+        var call = () => client.CallToolAsync("unscoped").AsTask();
 
         (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*You may not use this tool*");
     }
@@ -181,17 +172,16 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task Post_NoCredentials_PointsToResourceMetadata()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var baseUri = await StartAsync(ct);
+        var baseUri = await StartAsync();
         using var http = new HttpClient();
 
-        var response = await PostToolsListAsync(http, baseUri, ct);
+        var response = await PostToolsListAsync(http, baseUri);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         var challenge = response.Headers.WwwAuthenticate.ToString();
         challenge.Should().Contain("resource_metadata=");
         var metadata = await http.GetFromJsonAsync<JsonElement>(
-            new Uri(baseUri, "/.well-known/oauth-protected-resource"), ct);
+            new Uri(baseUri, "/.well-known/oauth-protected-resource"));
         metadata.GetProperty("resource").GetString().Should().Be(new Uri(baseUri, Section.McpPath).ToString());
         metadata.GetProperty("authorization_servers")[0].GetString().Should().StartWith(baseUri.ToString().TrimEnd('/'));
     }
@@ -199,13 +189,12 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task SignIn_Approved_HelloSaysSignInWithHumans()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _keys.AdmitsAsync(BrowserSession.UserId, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
-        var baseUri = await StartAsync(ct);
+        var baseUri = await StartAsync();
 
-        var tokens = await SignInAsync(baseUri, ct);
-        await using var client = await ConnectWithTokenAsync(baseUri, tokens.AccessToken, ct);
-        var result = await client.CallToolAsync("hello", cancellationToken: ct);
+        var tokens = await SignInAsync(baseUri);
+        await using var client = await ConnectWithTokenAsync(baseUri, tokens.AccessToken);
+        var result = await client.CallToolAsync("hello");
 
         var hello = Json(result);
         hello.GetProperty("userId").GetGuid().Should().Be(BrowserSession.UserId);
@@ -215,40 +204,38 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task Revoke_Connection_TokensRefused()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var baseUri = await StartAsync(ct);
-        var tokens = await SignInAsync(baseUri, ct);
+        var baseUri = await StartAsync();
+        var tokens = await SignInAsync(baseUri);
 
         var connections = _app!.Services.CreateScope().ServiceProvider.GetRequiredService<IBackdoorConnectionService>();
         var viewer = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, BrowserSession.UserId.ToString())], BrowserSession.SchemeName));
-        var connection = (await connections.ListAsync(viewer, ct)).Single();
-        (await connections.RevokeAsync(connection.Id, viewer, ct)).Should().BeTrue();
+        var connection = (await connections.ListAsync(viewer)).Single();
+        (await connections.RevokeAsync(connection.Id, viewer)).Should().BeTrue();
 
         using var http = new HttpClient();
         http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
-        (await PostToolsListAsync(http, baseUri, ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await PostToolsListAsync(http, baseUri)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         var refresh = await http.PostAsync(new Uri(baseUri, "/" + Section.TokenPath), new FormUrlEncodedContent(
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["grant_type"] = "refresh_token",
                 ["refresh_token"] = tokens.RefreshToken,
                 ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
-            }), ct);
+            }));
         refresh.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [HumansFact]
     public async Task Post_BothCredentials_Returns401()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var baseUri = await StartAsync(ct);
-        var tokens = await SignInAsync(baseUri, ct);
+        var baseUri = await StartAsync();
+        var tokens = await SignInAsync(baseUri);
         using var http = new HttpClient();
         http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
         http.DefaultRequestHeaders.Add(BackdoorApiKeyHandler.HeaderName, AdminKey);
 
-        var response = await PostToolsListAsync(http, baseUri, ct);
+        var response = await PostToolsListAsync(http, baseUri);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -256,11 +243,10 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [HumansFact]
     public async Task Decide_DenyWithReplayedAllow_Refused()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var baseUri = await StartAsync(ct);
+        var baseUri = await StartAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
         var authorize = AuthorizeUri(baseUri, Challenge(NewVerifier()));
-        var html = await (await http.GetAsync(authorize, ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await http.GetAsync(authorize)).Content.ReadAsStringAsync();
         var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["token"].Value;
         var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Query)
             .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))
@@ -268,58 +254,55 @@ public sealed class McpEndpointTests : IAsyncDisposable
             .Append(new("decision", "deny"))
             .Append(new("__RequestVerificationToken", antiforgery));
 
-        var response = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form), ct);
+        var response = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form));
 
         response.Headers.Location!.Query.Should().Contain("error=access_denied");
-        (await _oauth.GetConnectionsAsync(ct)).Should().BeEmpty();
+        (await _oauth.GetConnectionsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Decide_Deny_Refused()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var baseUri = await StartAsync(ct);
+        var baseUri = await StartAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
         var authorize = AuthorizeUri(baseUri, Challenge(NewVerifier()));
-        var html = await (await http.GetAsync(authorize, ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await http.GetAsync(authorize)).Content.ReadAsStringAsync();
         var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["token"].Value;
         var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Query)
             .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))
             .Append(new("decision", "deny"))
             .Append(new("__RequestVerificationToken", antiforgery));
 
-        var response = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form), ct);
+        var response = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form));
 
         response.Headers.Location!.Query.Should().Contain("error=access_denied");
-        (await _oauth.GetConnectionsAsync(ct)).Should().BeEmpty();
+        (await _oauth.GetConnectionsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Authorize_OtherResource_Refused()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var baseUri = await StartAsync(ct);
+        var baseUri = await StartAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
 
         var response = await http.GetAsync(
-            AuthorizeUri(baseUri, Challenge(NewVerifier()), "https://elsewhere.example/mcp"), ct);
+            AuthorizeUri(baseUri, Challenge(NewVerifier()), "https://elsewhere.example/mcp"));
 
         response.Headers.Location!.Query.Should().Contain("error=invalid_target");
-        (await _oauth.GetConnectionsAsync(ct)).Should().BeEmpty();
+        (await _oauth.GetConnectionsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Authorize_PersonNoScopeAdmits_Forbidden()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _keys.MayConnectAsync(BrowserSession.UserId, Arg.Any<CancellationToken>()).Returns(false);
-        var baseUri = await StartAsync(ct);
+        var baseUri = await StartAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
 
-        var response = await http.GetAsync(AuthorizeUri(baseUri, Challenge(NewVerifier())), ct);
+        var response = await http.GetAsync(AuthorizeUri(baseUri, Challenge(NewVerifier())));
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await _oauth.GetConnectionsAsync(ct)).Should().BeEmpty();
+        (await _oauth.GetConnectionsAsync()).Should().BeEmpty();
     }
 
     public async ValueTask DisposeAsync()
@@ -335,18 +318,18 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private static JsonElement Json(ModelContextProtocol.Protocol.CallToolResult result) =>
         JsonDocument.Parse(result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text).RootElement;
 
-    private async Task<McpClient> ConnectAsync(string key, CancellationToken ct, bool extraTool = false)
+    private async Task<McpClient> ConnectAsync(string key, bool extraTool = false)
     {
-        var baseUri = await StartAsync(ct, extraTool);
+        var baseUri = await StartAsync(extraTool);
         var transport = new HttpClientTransport(new HttpClientTransportOptions
         {
             Endpoint = new Uri(baseUri, Section.McpPath),
             AdditionalHeaders = new Dictionary<string, string>(StringComparer.Ordinal) { [BackdoorApiKeyHandler.HeaderName] = key },
         });
-        return await McpClient.CreateAsync(transport, ProbeWithoutTimeout, cancellationToken: ct);
+        return await McpClient.CreateAsync(transport, ProbeWithoutTimeout);
     }
 
-    private async Task<Uri> StartAsync(CancellationToken ct, bool extraTool = false)
+    private async Task<Uri> StartAsync(bool extraTool = false)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -379,29 +362,29 @@ public sealed class McpEndpointTests : IAsyncDisposable
         _app.UseAuthorization();
         _app.MapControllers();
         Section.MapMcp(_app);
-        await _app.StartAsync(ct);
+        await _app.StartAsync();
         return new Uri(_app.Urls.Single());
     }
 
     private sealed record Tokens(string AccessToken, string RefreshToken);
 
     /// <summary>The Claude app's side of "Sign in with Humans": approval page, Allow, then the code for tokens.</summary>
-    private static async Task<Tokens> SignInAsync(Uri baseUri, CancellationToken ct)
+    private static async Task<Tokens> SignInAsync(Uri baseUri)
     {
         var verifier = NewVerifier();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
 
         var authorize = AuthorizeUri(baseUri, Challenge(verifier));
-        var page = await http.GetAsync(authorize, ct);
+        var page = await http.GetAsync(authorize);
         page.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await page.Content.ReadAsStringAsync(ct);
+        var html = await page.Content.ReadAsStringAsync();
         var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["token"].Value;
 
         var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Query)
             .ToDictionary(p => p.Key, p => p.Value.ToString(), StringComparer.Ordinal);
         form["decision"] = "allow";
         form["__RequestVerificationToken"] = antiforgery;
-        var allowed = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form), ct);
+        var allowed = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form));
         allowed.StatusCode.Should().Be(HttpStatusCode.Redirect);
         allowed.Headers.Location!.ToString().Should().StartWith(BackdoorOAuthClients.Claude.RedirectUri);
         var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(allowed.Headers.Location.Query)["code"].ToString();
@@ -414,8 +397,8 @@ public sealed class McpEndpointTests : IAsyncDisposable
                 ["redirect_uri"] = BackdoorOAuthClients.Claude.RedirectUri,
                 ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
                 ["code_verifier"] = verifier,
-            }), ct);
-        var body = await exchange.Content.ReadFromJsonAsync<JsonElement>(ct);
+            }));
+        var body = await exchange.Content.ReadFromJsonAsync<JsonElement>();
         exchange.StatusCode.Should().Be(HttpStatusCode.OK, body.ToString());
         return new Tokens(body.GetProperty("access_token").GetString()!, body.GetProperty("refresh_token").GetString()!);
     }
@@ -441,17 +424,17 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
     private static string Base64Url(byte[] bytes) => System.Buffers.Text.Base64Url.EncodeToString(bytes);
 
-    private static async Task<McpClient> ConnectWithTokenAsync(Uri baseUri, string accessToken, CancellationToken ct)
+    private static async Task<McpClient> ConnectWithTokenAsync(Uri baseUri, string accessToken)
     {
         var transport = new HttpClientTransport(new HttpClientTransportOptions
         {
             Endpoint = new Uri(baseUri, Section.McpPath),
             AdditionalHeaders = new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = $"Bearer {accessToken}" },
         });
-        return await McpClient.CreateAsync(transport, ProbeWithoutTimeout, cancellationToken: ct);
+        return await McpClient.CreateAsync(transport, ProbeWithoutTimeout);
     }
 
-    private static Task<HttpResponseMessage> PostToolsListAsync(HttpClient http, Uri baseUri, CancellationToken ct)
+    private static Task<HttpResponseMessage> PostToolsListAsync(HttpClient http, Uri baseUri)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, Section.McpPath))
         {
@@ -459,7 +442,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         };
         request.Headers.Accept.ParseAdd("application/json");
         request.Headers.Accept.ParseAdd("text/event-stream");
-        return http.SendAsync(request, ct);
+        return http.SendAsync(request);
     }
 
     /// <summary>Sections' controllers are internal, which MVC skips; the Shell adds them, this adds the one under test.</summary>

@@ -357,9 +357,7 @@ Settings and Register an existing group on first setup or after clearing the que
 - Refused and Withdrawn require non-empty `Reasons`.
 - Admin actions through the shared decision handler reject binding errors after actor resolution and before mutation. A malformed disposition cannot default to Accepted; no system log, audit or notification is emitted for a rejected form.
 - Apply, register-edit and admin-bootstrap forms require explicit deliverable kind, audience and sensitivity values. Missing choices redisplay field errors and log a Warning before mutation; explicit zero-valued enum choices and `false` remain valid. Admin bootstrap posts its existing sensitivity default explicitly. Binding feedback uses the shared localized validation messages in all supported cultures.
-- Registration creates the Drive subfolder before the status flips; a folder-creation
-  failure leaves the group Applied so the Secretary can retry. Application and both
-  registration paths run to completion independently of request cancellation. Both are marked `[ExternalWrite]`, and their admin write calls explicitly pass `CancellationToken.None`; authorization and form reads retain the request token.
+- Registration creates the Drive subfolder before the status flips; a folder-creation failure leaves the group Applied so the Secretary can retry. Application and both registration paths run to completion independently of request cancellation.
 - Reactivation reverses Dormant fully: status, Drive access (write again), and `Reasons`
   cleared.
 - The 14-day application clock and the 30-day update clock are notices only — see the daily
@@ -392,6 +390,7 @@ Settings and Register an existing group on first setup or after clearing the que
   after the group leaves Active (`RequireAcceptsMemberWork` on the responding calls too).
 - A group's Slug never collides with a reserved route segment (`apply`, `admin`).
 - Both Board/Admin budget forms require an explicit budget checkbox value. Enabling a budget also requires a valid create/link account choice; omissions and unknown choices cannot clear a budget or create a Holded account. Clearing a budget needs no account choice. The initial registration form selects create; rejected submissions retain their choices.
+- Budget forms show the proposed `Workgroups / {Name}` account name and offer create or link-existing; a bound account defaults to keeping that binding. The existing-account picker uses the Holded chart mirror's non-archived expense accounts (60000000–69999999), not just Finance's managed/category registry. The budget card shows the allocation and account number only to Board/Admin.
 - Budget: amount ≥ 0 or null, fits the existing decimal(18,2) column, and must be whole cents (at most two decimal places; trailing zeroes are valid). Updates and existing-group registration refuse oversized amounts and fractional cents before Finance, Drive creation or persistence, using literal feedback on the Board/Admin-only forms. Refused/Withdrawn rejected; Finance is called before
   anything is written, so a failed create or an unknown account number changes nothing;
   the first account bound is created as "Workgroups / {Name}" or linked to an existing
@@ -547,15 +546,7 @@ should end is the Board's decision, taken on the register in front of them.
 **Owned tables:** `workgroups`, `workgroup_members`, `workgroup_meetings`,
 `workgroup_log_entries`, `workgroup_documents`, `workgroup_document_comments`, `workgroup_settings`
 **Status:** (A) Migrated — new section, built in this shape from day one.
-
-`MyWorkgroupsViewComponent` supplies the member-dashboard list and passes
-`HttpContext.RequestAborted` to its owned `GetForMemberAsync` read.
-`GovernanceWorkgroupsViewComponent` does the same for its register read. Register,
-admin-queue and Governance-card coordinator lists, document editor/comment attribution,
-and activity-history authors render member IDs through the shared Human component
-without profile links. They use its localized missing-member fallback; document editor
-attribution preserves the existing localized sentence and date. Only details-page
-picker labels and roster profile badges load a member dictionary.
+`MyWorkgroupsViewComponent` supplies the member-dashboard list. Register, admin-queue and Governance-card coordinator lists, document editor/comment attribution, and activity-history authors render member IDs through the shared Human component without profile links. They use its localized missing-member fallback; document editor attribution preserves the existing localized sentence and date. Only details-page picker labels and roster profile badges load a member dictionary.
 
 ### Cross-section read interface
 

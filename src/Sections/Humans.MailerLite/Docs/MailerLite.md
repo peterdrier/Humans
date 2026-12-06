@@ -13,7 +13,7 @@ Orchestrates Humans ↔ MailerLite synchronisation. Inbound import + outbound au
 
 ## Concepts
 
-- **MailerLite subscriber** — a row in ML's `subscribers` collection. Has `status ∈ {active, unsubscribed, unconfirmed, bounced, junk}` and `subscribed_at` / `unsubscribed_at` / `opted_in_at` timestamps. Tracks the `groups` the subscriber belongs to. Humans reads subscription and unsubscription timestamps for preference reconciliation; the connector omits the unused vendor source and opt-in timestamp.
+- **MailerLite subscriber** — a row in ML's `subscribers` collection. Has `status ∈ {active, unsubscribed, unconfirmed, bounced, junk}` and `subscribed_at` / `unsubscribed_at` / `opted_in_at` timestamps. Tracks the `groups` the subscriber belongs to. Humans reads subscription and unsubscription timestamps for preference reconciliation; the connector omits unused vendor names, source and opt-in timestamp.
 - **Consumed vendor timestamps** parse strictly as UTC with Base’s `MailerLiteTimestampPattern`; missing, null or empty values stay null, and invalid values fail parsing.
 - **Import plan** — the classified result of pulling the MailerLite `Website` group's subscribers and matching against Humans's user/email/preference state, plus a Humans-side pass that flags Marketing opt-ins the prior whole-account import wrongly set (see **Reset**). Built fresh on every preview/commit; never persisted between runs.
 - **Apply** — executes an import plan: creates contacts, attaches verified users, deletes unverified UserEmail rows that block contact creation, updates Marketing preferences per the conflict rule, resets (deletes → null) Marketing flags caught by the reset pass, writes one summary audit.
@@ -73,6 +73,10 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 
 - Audience debug tables normalize the requested page and allowed page size once before slicing. Rows and pager state use the same available page, including the last page for oversized requests and page one for empty tables.
 
+- Audience debug shows expected members, current group members, proposed additions, proposed removals and a non-primary-address diagnostic. Current members include suppressed subscribers; additions exclude suppressed addresses, while removals include suppressed members even when expected, matching Apply. The diagnostic matches verified Users addresses and compares the subscribed address with `UserInfo.PrimaryEmail`; it is separate from the canonical `UserInfo.Email` used for expected membership and has no independent apply path.
+- Debug tables have independent page, size, sort and direction state. Allowed sizes are 20/50/100/200, default 20; name is the default sort, email is available everywhere, and subscription time only for the current-member list. Apply confirms add/remove counts and posts to the existing audience Sync action; dashboard Refresh updates the remote snapshot.
+
+
 - `IMailerLiteService` exposes reads + narrow outbound writes: `CreateGroupAsync`, `AssignSubscriberToGroupAsync`, `UnassignSubscriberFromGroupAsync`, `BulkImportSubscribersToGroupAsync`, and `DeleteSubscriberAsync` (GDPR Article 17 erasure, nobodies-collective/Humans#853).
 - Audience-management writes target an ML group whose `Name` starts with `"Humans - "`; `MailerLiteClient` runtime-rejects those against non-`"Humans - "` groups with `InvalidOperationException` (pinned by `MailerLiteClientWriteGuardTests`). `DeleteSubscriberAsync` takes no group — erasure targets a subscriber, not a group, so the group guard does not apply.
 - All `IMailerLiteAudience` implementations target group names starting with `"Humans - "`. Pinned by `MailerLiteArchitectureTests.AllAudiences_UseHumansPrefix`. Audience keys and group names are unique across registrations (pinned by `Audiences_GroupNames_AreUnique`).
@@ -81,7 +85,7 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 - Neither service reads `audit_log_entries`. Sync state is read from the section's own table; audit descriptions are prose, never serialized JSON.
 - No `IMailerLiteAudience` may claim the reserved `import-reconciliation` key (pinned by `MailerLiteArchitectureTests.Audiences_GroupNames_AreUnique`).
 - `mailerlite_sync_states` holds exactly one row per key. The repository's check-and-insert runs under a striped `TrackedLock` keyed on the sync key (the daily job and an admin's "Sync Audience" click can land together); there is no DB unique index. `ComputeAllStatsAsync` groups by key and takes the most recent rather than assuming uniqueness, so a duplicate shows the newest row instead of 500ing the dashboard (pinned by `ComputeAllStatsAsync_DuplicateKeyRows_ShowsTheNewest`).
-- Import matching prefers a single verified owner. Multiple verified owners or multiple unverified matching email rows (including aliases on one owner) are skipped without deleting emails, provisioning a contact, or changing marketing preferences. Only a single unverified match is eligible for replacement. Apply delegates deletion and provisioning to Users' atomic replacement operation; failed provisioning leaves the original address intact and counts an error.
+- Import matching prefers a single verified owner. Multiple verified owners or multiple unverified matching email rows (including aliases on one owner) are skipped without deleting emails, provisioning a contact, or changing marketing preferences. Only a single unverified match is eligible for replacement. Apply delegates deletion and provisioning to Users' atomic replacement operation; failed provisioning leaves the original address intact and counts an error. An address on Users' erased list provisions nothing: the row is counted as erased-skipped in the summary and the original address stays.
 - The import (`MailerLiteImportService`) ingests **only** the MailerLite group named `Website` (resolved by name; throws if the group is absent) — never the whole account. The reset pass excludes anyone in that group of any status, since the import already owns their pref (active → opt-in, unsubscribed/bounced → opt-out). Both preview and apply fold case and `gmail.com`/`googlemail.com` aliases when checking Website membership, matching the verified-address lookup, so an alias cannot produce a conflicting reset. Pinned by `MailerLiteImportServiceWebsiteScopeTests`.
 - Every write to `CommunicationPreference[Marketing]` goes through Email's `ICommunicationPreferenceWrite` — `UpdatePreferenceAsync` for opt state, `ResetPreferenceAsync` to clear it (→ null) — and produces a `CommunicationPreferenceChanged` audit entry on real state changes (not idempotent confirms).
 - `ApplyAsync` is idempotent: a second run against unchanged ML+Humans state writes zero per-row entries and exactly one `MailerLiteReconciliationCompleted` summary entry.
@@ -113,8 +117,8 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 
 ## Triggers
 
-- Manual audience-sync actor lookups observe request cancellation before entering the remote-sync timeout handlers. Once sync begins it uses `CancellationToken.None`; an HTTP timeout still produces the timeout banner even if the request has since been abandoned.
-- Import Commit resolves the actor through Users before building the plan. A merged session uses the surviving account ID; a missing account returns 401. The lookup and plan build observe request cancellation, while remote apply uses `CancellationToken.None`.
+- Manual audience sync uses `CancellationToken.None`; an HTTP timeout produces the timeout banner.
+- Import Commit resolves the actor through Users before building the plan. A merged session uses the surviving account ID; a missing account returns 401.
 - When an admin commits an import → one `MailerLiteReconciliationCompleted` audit entry attributed to that resolved admin, with counts (no PII), after the section’s sync state is saved.
 - When `ApplyAsync` flips `Marketing.OptedOut` → existing `CommunicationPreferenceChanged` audit fires through `CommunicationPreferenceService`.
 - When `ApplyAsync` creates a contact → existing `ContactCreated` audit through `AccountProvisioningService`.
@@ -122,7 +126,7 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 
 ## Cross-Section Dependencies
 
-The section references the contracts leaves `Humans.Users.Contracts`, `Humans.Email.Contracts`,
+The section references `Humans.Email` and the contracts leaves `Humans.Users.Contracts`,
 `Humans.Tickets.Contracts` and the `Humans.Shifts` section (its public `Contracts/` types), plus `Humans.Base` (which carries the
 audit append path and the GDPR contributor seam). The
 communication-preference interfaces live in `Humans.Email.Contracts` (Users decomposition commit 14).

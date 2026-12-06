@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Users.Models;
 using Microsoft.AspNetCore.Hosting;
 // @e2e: board.spec.ts
@@ -39,20 +40,19 @@ internal sealed class UsersAdminController(
         string? filter,
         string sort = "name",
         string dir = "asc",
-        int page = 1,
-        CancellationToken ct = default)
+        int page = 1)
     {
         search = search?.Trim();
-        var allUsers = await _userService.GetAllRawUserInfosAsync(ct).ConfigureAwait(false);
+        var allUsers = await _userService.GetAllRawUserInfosAsync().ConfigureAwait(false);
         var allUserIds = allUsers.Select(u => u.Id).ToList();
         var notificationEmails =
-            await userEmailService.GetNotificationEmailsByUserIdsAsync(allUserIds, ct);
+            await userEmailService.GetNotificationEmailsByUserIdsAsync(allUserIds);
 
         IReadOnlySet<Guid>? searchUserIds = null;
         if (!string.IsNullOrWhiteSpace(search))
         {
             var searchResults = await _userService.SearchUsersAsync(
-                search, PersonSearchFields.AdminAll, limit: int.MaxValue, ct);
+                search, PersonSearchFields.AdminAll, limit: int.MaxValue);
 
             var byEmail = allUsers
                 .Where(u =>
@@ -70,7 +70,7 @@ internal sealed class UsersAdminController(
         IReadOnlySet<Guid>? googleRejectedUserIds = null;
         if (string.Equals(filter, AdminHumanListAssembler.GoogleRejectedFilter, StringComparison.OrdinalIgnoreCase))
         {
-            googleRejectedUserIds = (await googleIdentities.GetWorkspaceIdentitiesAsync(allUserIds, ct))
+            googleRejectedUserIds = (await googleIdentities.GetWorkspaceIdentitiesAsync(allUserIds))
                 .Where(kv => kv.Value.Status == GoogleEmailStatus.Rejected)
                 .Select(kv => kv.Key)
                 .ToHashSet();
@@ -95,14 +95,14 @@ internal sealed class UsersAdminController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> AdminDetail(Guid id, CancellationToken ct)
+    public async Task<IActionResult> AdminDetail(Guid id)
     {
-        var info = await _userService.GetRawUserInfoAsync(id, ct);
+        var info = await _userService.GetRawUserInfoAsync(id);
         if (info is null)
             return NotFound();
 
-        var userEmails = await userEmailService.GetEntitiesByUserIdAsync(id, ct);
-        var consentCount = await consentService.GetConsentRecordCountAsync(id, ct);
+        var userEmails = await userEmailService.GetEntitiesByUserIdAsync(id);
+        var consentCount = await consentService.GetConsentRecordCountAsync(id);
 
         var viewModel = AdminHumanDetailViewModelBuilder.Build(
             info,
@@ -117,11 +117,10 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SuspendHuman(Guid id, string? notes)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
-        var result = await humanLifecycleService.SuspendAsync(id, currentUser.Id, notes);
+        var result = await humanLifecycleService.SuspendAsync(id, currentUserId, notes);
         if (!result.Success)
             return NotFound();
 
@@ -134,11 +133,10 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnsuspendHuman(Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
-        var result = await humanLifecycleService.UnsuspendAsync(id, currentUser.Id);
+        var result = await humanLifecycleService.UnsuspendAsync(id, currentUserId);
         if (!result.Success)
             return NotFound();
 
@@ -151,11 +149,10 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectSignup(Guid id, string? reason)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return Unauthorized();
 
-        var result = await onboardingService.RejectSignupAsync(id, currentUser.Id, reason);
+        var result = await onboardingService.RejectSignupAsync(id, currentUserId, reason);
         if (!result.Success)
         {
             if (string.Equals(result.ErrorKey, "ReviewTextTooLong", StringComparison.Ordinal))
@@ -178,31 +175,45 @@ internal sealed class UsersAdminController(
     // Stricter than the class-level Board-or-Admin gate.
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [HttpGet("Audience")]
-    public async Task<IActionResult> Audience(int? year, CancellationToken ct)
+    public async Task<IActionResult> Audience(int? year)
     {
-        try
-        {
-            var segmentation = await audienceService.GetAudienceSegmentationAsync(year, ct);
+        var segmentation = await audienceService.GetAudienceSegmentationAsync(year);
 
-            var model = new AudienceSegmentationViewModel
-            {
-                TotalAccounts = segmentation.TotalAccounts,
-                WithTicket = segmentation.WithTicket,
-                WithProfile = segmentation.WithProfile,
-                WithBoth = segmentation.WithBoth,
-                WithNeither = segmentation.WithNeither,
-                AvailableYears = segmentation.AvailableYears.OrderByDescending(availableYear => availableYear).ToList(),
-                SelectedYear = segmentation.SelectedYear,
-            };
-
-            return View(model);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        var model = new AudienceSegmentationViewModel
         {
-            logger.LogError(ex, "Error loading audience segmentation data");
-            SetError("Failed to load audience segmentation data.");
-            return RedirectToAction("Index", "Admin");
+            TotalAccounts = segmentation.TotalAccounts,
+            WithTicket = segmentation.WithTicket,
+            WithProfile = segmentation.WithProfile,
+            WithBoth = segmentation.WithBoth,
+            WithNeither = segmentation.WithNeither,
+            AvailableYears = segmentation.AvailableYears.OrderByDescending(availableYear => availableYear).ToList(),
+            SelectedYear = segmentation.SelectedYear,
+        };
+
+        return View(model);
+    }
+
+    // For a person who asked by email; it starts their own request, with the same grace period and cancel.
+    [HttpPost("{id:guid}/RequestDeletion")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestDeletionOnBehalf(Guid id)
+    {
+        if (GetCurrentUserId() is not { } currentUserId)
+            return Unauthorized();
+
+        var result = await accountDeletionService.RequestDeletionAsync(id, currentUserId);
+        if (string.Equals(result.ErrorKey, "AlreadyPending", StringComparison.Ordinal))
+        {
+            SetError("A deletion is already pending for this human.");
+            return RedirectToAction(nameof(AdminDetail), new { id });
         }
+
+        if (!result.Success)
+            return NotFound();
+
+        SetSuccess($"Deletion requested. It runs on {result.EffectiveDeletionDate?.ToDateTimeUtc().ToDate()} unless they cancel.");
+        return RedirectToAction(nameof(AdminDetail), new { id });
     }
 
     // Dev/QA only.
@@ -212,11 +223,11 @@ internal sealed class UsersAdminController(
     public async Task<IActionResult> PurgeHuman(Guid id)
     {
         // Before the purge collapses the identity.
-        var displayName = (await _userService.GetRawUserInfoAsync(id, HttpContext.RequestAborted))?.BurnerName;
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var displayName = (await _userService.GetRawUserInfoAsync(id))?.BurnerName;
+        var currentUserId = GetCurrentUserId();
 
         // AccountDeletionService.PurgeAsync owns the production and self-purge refusals.
-        var result = await accountDeletionService.PurgeAsync(id, currentUser?.Id);
+        var result = await accountDeletionService.PurgeAsync(id, currentUserId);
         if (string.Equals(result.ErrorKey, AccountDeletionService.PurgeRefusedSelf, StringComparison.Ordinal))
         {
             SetError("You cannot purge your own account.");
@@ -228,7 +239,7 @@ internal sealed class UsersAdminController(
 
         logger.LogWarning(
             "Admin {AdminId} purged human {HumanId} ({DisplayName}) in {Environment}",
-            currentUser?.Id, id, displayName, environment.EnvironmentName);
+            currentUserId, id, displayName, environment.EnvironmentName);
 
         SetSuccess($"Purged {displayName}. They will get a fresh account on next login.");
         return RedirectToAction(nameof(AdminList));

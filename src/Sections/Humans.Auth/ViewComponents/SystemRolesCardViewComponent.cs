@@ -24,7 +24,7 @@ public sealed class SystemRolesCardViewComponent(
             return Content(string.Empty);
 
         var now = clock.GetCurrentInstant();
-        var assignments = await systemRoles.GetByUserIdAsync(userId, HttpContext.RequestAborted);
+        var assignments = await systemRoles.GetByUserIdAsync(userId);
 
         return View(new SystemRolesCardViewModel(
             userId,

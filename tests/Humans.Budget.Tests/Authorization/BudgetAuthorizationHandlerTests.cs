@@ -9,7 +9,6 @@ using Humans.Budget.Contracts;
 using Humans.Base.Constants;
 using Humans.Budget.Authorization;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 
@@ -29,7 +28,7 @@ public sealed class BudgetAuthorizationHandlerTests
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new BudgetAuthorizationHandler(_permissions, _users, new HttpContextAccessor());
+        _handler = new BudgetAuthorizationHandler(_permissions, _users);
         Holds(UserId);
     }
 

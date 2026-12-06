@@ -52,12 +52,14 @@ public class EndpointAuthorizationTests
     public static TheoryData<Type, string?, string> CriticalEndpointPolicies => new()
     {
         { typeof(UsersAdminController), "PurgeHuman", "AdminOnly" },
+        { typeof(UsersAdminController), "RequestDeletionOnBehalf", "AdminOnly" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "Logs", "BoardOrAdmin" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "Configuration", "BoardOrAdmin" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "DbStats", "BoardOrAdmin" },
         { SectionType("Humans.Debug.Controllers.DebugController"), "CacheStats", "BoardOrAdmin" },
         { typeof(UsersAdminController), "Audience", "AdminOnly" },
         { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
+        { typeof(UsersAdminErasedAddressesController), null, "AdminOnly" },
         { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
         { typeof(AdminController), "Index", "AnyAdminRole" },
         { SectionType("Humans.Audit.Controllers.AuditController"), "Index", "BoardOrAdmin" },

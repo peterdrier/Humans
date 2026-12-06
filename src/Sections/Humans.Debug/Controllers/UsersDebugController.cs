@@ -28,18 +28,17 @@ internal sealed class UsersDebugController(
 
     [HttpGet("")]
     public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize,
-                               string sort = "displayName", string dir = "asc",
-                               CancellationToken ct = default)
+                               string sort = "displayName", string dir = "asc")
     {
         pageSize = pageSize.ClampPageSize(MinPageSize, MaxPageSize);
         if (page < 1) page = 1;
 
-        var snapshot = await _userService.GetAllRawUserInfosAsync(ct);
-        var reviews = await consentService.GetConsentReviewsAsync(ct);
+        var snapshot = await _userService.GetAllRawUserInfosAsync();
+        var reviews = await consentService.GetConsentReviewsAsync();
         // Any-year Ticketed/Attended participation — diagnostic only.
-        var ticketHolders = (await tickets.GetAllParticipationsAsync(ct))
+        var ticketHolders = (await tickets.GetAllParticipationsAsync())
             .Where(p => p.HasTicket).Select(p => p.UserId).ToHashSet();
-        var marketing = await preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, ct);
+        var marketing = await preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing);
         var allRows = snapshot
             .Select(u => UserDebugRow.From(u, reviews.GetValueOrDefault(u.Id), ticketHolders.Contains(u.Id),
                 marketing.GetValueOrDefault(u.Id)?.OptedOut))

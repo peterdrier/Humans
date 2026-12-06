@@ -17,7 +17,6 @@ public sealed class CachingRideshareServiceTests
     private static readonly LocalDate July3 = new(2026, 7, 3);
     private static readonly Guid Event2026 = Guid.NewGuid();
     private static readonly Guid Event2027 = Guid.NewGuid();
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly IRideshareService _inner = Substitute.For<IRideshareService>();
     private readonly CachingRideshareService _service;
@@ -39,8 +38,8 @@ public sealed class CachingRideshareServiceTests
     [HumansFact]
     public async Task GetSnapshot_SecondRead_IsFromCache()
     {
-        var first = await _service.GetSnapshotAsync(Event2026, Ct);
-        var second = await _service.GetSnapshotAsync(Event2026, Ct);
+        var first = await _service.GetSnapshotAsync(Event2026);
+        var second = await _service.GetSnapshotAsync(Event2026);
 
         second.Should().BeSameAs(first);
         await _inner.Received(1).GetSnapshotAsync(Event2026, Arg.Any<CancellationToken>());
@@ -52,23 +51,23 @@ public sealed class CachingRideshareServiceTests
         var old = new RideshareSnapshot(Event2026, "Event", null, [], [], []);
         var current = new RideshareSnapshot(Event2026, "Event", null, [], [], []);
         var pending = new TaskCompletionSource<RideshareSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _inner.GetSnapshotAsync(Event2026, Ct).Returns(pending.Task, Task.FromResult(current));
-        var read = _service.GetSnapshotAsync(Event2026, Ct);
+        _inner.GetSnapshotAsync(Event2026).Returns(pending.Task, Task.FromResult(current));
+        var read = _service.GetSnapshotAsync(Event2026);
 
-        await _service.CancelOfferAsync(Guid.NewGuid(), Guid.NewGuid(), Ct);
+        await _service.CancelOfferAsync(Guid.NewGuid(), Guid.NewGuid());
 
         pending.SetResult(old);
         (await read).Should().BeSameAs(old);
-        (await _service.GetSnapshotAsync(Event2026, Ct)).Should().BeSameAs(current);
-        await _inner.Received(2).GetSnapshotAsync(Event2026, Ct);
+        (await _service.GetSnapshotAsync(Event2026)).Should().BeSameAs(current);
+        await _inner.Received(2).GetSnapshotAsync(Event2026);
     }
 
     [HumansFact]
     public async Task GetSnapshot_CachesEachYearSeparately()
     {
-        (await _service.GetSnapshotAsync(Event2026, Ct)).EventSettingsId.Should().Be(Event2026);
-        (await _service.GetSnapshotAsync(Event2027, Ct)).EventSettingsId.Should().Be(Event2027);
-        await _service.GetSnapshotAsync(Event2026, Ct);
+        (await _service.GetSnapshotAsync(Event2026)).EventSettingsId.Should().Be(Event2026);
+        (await _service.GetSnapshotAsync(Event2027)).EventSettingsId.Should().Be(Event2027);
+        await _service.GetSnapshotAsync(Event2026);
 
         await _inner.Received(1).GetSnapshotAsync(Event2026, Arg.Any<CancellationToken>());
         await _inner.Received(1).GetSnapshotAsync(Event2027, Arg.Any<CancellationToken>());
@@ -78,22 +77,22 @@ public sealed class CachingRideshareServiceTests
     public async Task SaveSettings_Succeeds_ClearsCache()
     {
         var settings = new SettingsSave("Elsewhere", 43.2, -2.4, July3, July3, July3, July3);
-        var before = await _service.GetSnapshotAsync(Event2026, Ct);
+        var before = await _service.GetSnapshotAsync(Event2026);
 
-        await _service.SaveSettingsAsync(Event2026, settings, Guid.NewGuid(), Ct);
+        await _service.SaveSettingsAsync(Event2026, settings, Guid.NewGuid());
 
-        (await _service.GetSnapshotAsync(Event2026, Ct)).Should().NotBeSameAs(before);
-        await _inner.Received(2).GetSnapshotAsync(Event2026, Ct);
+        (await _service.GetSnapshotAsync(Event2026)).Should().NotBeSameAs(before);
+        await _inner.Received(2).GetSnapshotAsync(Event2026);
     }
 
     [HumansFact]
     public async Task EraseForUser_Forwarded_ClearsCache()
     {
         var userId = Guid.NewGuid();
-        await _service.GetSnapshotAsync(Event2026, Ct);
+        await _service.GetSnapshotAsync(Event2026);
 
-        await _service.EraseForUserAsync(userId, Ct);
-        await _service.GetSnapshotAsync(Event2026, Ct);
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
+        await _service.GetSnapshotAsync(Event2026);
 
         await _inner.Received(1).EraseForUserAsync(userId, Arg.Any<CancellationToken>());
         await _inner.Received(2).GetSnapshotAsync(Event2026, Arg.Any<CancellationToken>());
@@ -107,8 +106,8 @@ public sealed class CachingRideshareServiceTests
         {
             var actor = Guid.NewGuid();
             var settings = new SettingsSave("Elsewhere", 43.2, -2.4, July3, July3, July3, July3);
-            _inner.SaveSettingsAsync(Event2026, settings, actor, Ct).Returns(Task.FromException<RideshareMutationResult>(failure));
-            return () => _service.SaveSettingsAsync(Event2026, settings, actor, Ct);
+            _inner.SaveSettingsAsync(Event2026, settings, actor).Returns(Task.FromException<RideshareMutationResult>(failure));
+            return () => _service.SaveSettingsAsync(Event2026, settings, actor);
         });
 
     [HumansTheory]
@@ -118,32 +117,32 @@ public sealed class CachingRideshareServiceTests
         CheckFailedWriteAsync(cancelled, failure =>
         {
             var actor = Guid.NewGuid();
-            _inner.EraseForUserAsync(actor, Ct).Returns(Task.FromException(failure));
-            return () => _service.EraseForUserAsync(actor, Ct);
+            _inner.EraseForUserAsync(actor, CancellationToken.None).Returns(Task.FromException(failure));
+            return () => _service.EraseForUserAsync(actor, CancellationToken.None);
         });
 
     private async Task CheckFailedWriteAsync(bool cancelled, Func<Exception, Func<Task>> prepare)
     {
         Exception failure = cancelled
-            ? new OperationCanceledException(Ct)
+            ? new OperationCanceledException()
             : new InvalidOperationException("Post-write dependency failed");
         var write = prepare(failure);
 
-        var before = await _service.GetSnapshotAsync(Event2026, Ct);
-        var otherYear = await _service.GetSnapshotAsync(Event2027, Ct);
+        var before = await _service.GetSnapshotAsync(Event2026);
+        var otherYear = await _service.GetSnapshotAsync(Event2027);
         (await write.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
 
-        (await _service.GetSnapshotAsync(Event2026, Ct)).Should().NotBeSameAs(before);
-        (await _service.GetSnapshotAsync(Event2027, Ct)).Should().NotBeSameAs(otherYear);
-        await _inner.Received(2).GetSnapshotAsync(Event2026, Ct);
-        await _inner.Received(2).GetSnapshotAsync(Event2027, Ct);
+        (await _service.GetSnapshotAsync(Event2026)).Should().NotBeSameAs(before);
+        (await _service.GetSnapshotAsync(Event2027)).Should().NotBeSameAs(otherYear);
+        await _inner.Received(2).GetSnapshotAsync(Event2026);
+        await _inner.Received(2).GetSnapshotAsync(Event2027);
     }
 
     [HumansFact]
     public async Task GetSnapshot_WithNoEvent_IsNotCached()
     {
-        await _service.GetSnapshotAsync(null, Ct);
-        await _service.GetSnapshotAsync(null, Ct);
+        await _service.GetSnapshotAsync(null);
+        await _service.GetSnapshotAsync(null);
 
         await _inner.Received(2).GetSnapshotAsync(null, Arg.Any<CancellationToken>());
     }
@@ -151,10 +150,10 @@ public sealed class CachingRideshareServiceTests
     [HumansFact]
     public async Task AnEventSettingsChange_ClearsTheSnapshots()
     {
-        await _service.GetSnapshotAsync(Event2026, Ct);
+        await _service.GetSnapshotAsync(Event2026);
 
         _service.EventSettingsChanged(Event2027);
-        await _service.GetSnapshotAsync(Event2026, Ct);
+        await _service.GetSnapshotAsync(Event2026);
 
         await _inner.Received(2).GetSnapshotAsync(Event2026, Arg.Any<CancellationToken>());
     }

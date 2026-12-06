@@ -9,8 +9,6 @@ internal static class ProfileEditViewModelBuilder
         UserInfo info,
         bool preview)
     {
-        ArgumentNullException.ThrowIfNull(info);
-
         var profile = info.Profile;
 
         var hasCustomPicture = profile?.HasCustomPicture == true;

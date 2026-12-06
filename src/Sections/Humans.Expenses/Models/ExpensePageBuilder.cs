@@ -96,7 +96,7 @@ internal sealed class ExpensePageBuilder(
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> ResolveBookingLabelsAsync(
-        IReadOnlyList<ExpenseReportDto> reports, CancellationToken ct)
+        IReadOnlyList<ExpenseReportDto> reports, CancellationToken ct = default)
     {
         var labels = new Dictionary<Guid, string>();
         if (reports.Count == 0) return labels;
@@ -158,6 +158,6 @@ internal sealed class ExpensePageBuilder(
     {
         var iban = await finance.GetIbanAsync(userId, ct);
         var hasIban = !string.IsNullOrEmpty(iban);
-        return (hasIban, hasIban ? IbanFormatter.Mask(iban!) : null);
+        return (hasIban, hasIban ? IbanFormatter.Mask(iban) : null);
     }
 }

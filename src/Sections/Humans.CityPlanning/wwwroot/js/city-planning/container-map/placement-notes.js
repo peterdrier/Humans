@@ -64,7 +64,7 @@ async function onSubmit(e) {
     err.classList.add('d-none');
     saveBtn.disabled = true;
     try {
-        const result = await updatePlacementNotes(containerId, CONFIG.YEAR, new FormData(_form));
+        const result = await updatePlacementNotes(containerId, CONFIG.EVENT_ID, new FormData(_form));
         _onSaved?.(containerId, {
             placementNotes: result.placementNotes ?? null,
             placementImageUrl: result.placementImageUrl ?? null,

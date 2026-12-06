@@ -58,7 +58,7 @@ public class HoldedClientSalesDocumentTests
         });
 
         var id = await Make(handler).CreateSalesDocumentAsync(
-            kind, Input(), TestContext.Current.CancellationToken);
+            kind, Input());
 
         id.Should().Be("doc-9");
         body.Should().Contain("\"contact_id\":\"contact-1\"");
@@ -96,7 +96,7 @@ public class HoldedClientSalesDocumentTests
         });
 
         var ids = await Make(handler).FindSalesDocumentIdsByTagAsync(
-            kind, "humans-order-2", TestContext.Current.CancellationToken);
+            kind, "humans-order-2");
 
         ids.Should().Equal("doc-2", "doc-4");
     }
@@ -115,7 +115,7 @@ public class HoldedClientSalesDocumentTests
             $$"""{"items":[{"tags":["humans-order-1"]{{identity}}}],"has_more":false}"""));
 
         var act = async () => await Make(handler).FindSalesDocumentIdsByTagAsync(
-            HoldedSalesDocumentKind.Invoice, "humans-order-1", TestContext.Current.CancellationToken);
+            HoldedSalesDocumentKind.Invoice, "humans-order-1");
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -134,7 +134,7 @@ public class HoldedClientSalesDocumentTests
         });
 
         await Make(handler).ApproveSalesDocumentAsync(
-            kind, "doc-9", TestContext.Current.CancellationToken);
+            kind, "doc-9");
     }
 
     [HumansFact]
@@ -152,7 +152,7 @@ public class HoldedClientSalesDocumentTests
         });
 
         var doc = await Make(handler).GetSalesDocumentAsync(
-            HoldedSalesDocumentKind.Invoice, "doc-9", TestContext.Current.CancellationToken);
+            HoldedSalesDocumentKind.Invoice, "doc-9");
 
         doc.Id.Should().Be("doc-9");
         doc.DocNumber.Should().Be("2026-0007");
@@ -174,7 +174,7 @@ public class HoldedClientSalesDocumentTests
         """;
 
         var doc = await Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json))).GetSalesDocumentAsync(
-            HoldedSalesDocumentKind.Invoice, "doc-9", TestContext.Current.CancellationToken);
+            HoldedSalesDocumentKind.Invoice, "doc-9");
 
         doc.Tax.Should().Be(10.50m);
         doc.Lines.Should().Equal(
@@ -195,7 +195,7 @@ public class HoldedClientSalesDocumentTests
             logger, new HoldedCallLog(), new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), FixedOrgTimeZone.Madrid);
 
         var doc = await client.GetSalesDocumentAsync(
-            HoldedSalesDocumentKind.Invoice, "doc-9", TestContext.Current.CancellationToken);
+            HoldedSalesDocumentKind.Invoice, "doc-9");
 
         doc.Total.Should().Be(6.05m);
         doc.Lines.Should().BeEmpty();
@@ -213,7 +213,7 @@ public class HoldedClientSalesDocumentTests
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, json));
 
         var act = async () => await Make(handler).GetSalesDocumentAsync(
-            kind, "doc-9", TestContext.Current.CancellationToken);
+            kind, "doc-9");
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -227,7 +227,7 @@ public class HoldedClientSalesDocumentTests
     {
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, $$"""{"id":"{{id}}","total":"0.00"}"""));
 
-        var act = async () => await Make(handler).GetSalesDocumentAsync(kind, "doc-9", TestContext.Current.CancellationToken);
+        var act = async () => await Make(handler).GetSalesDocumentAsync(kind, "doc-9");
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -240,7 +240,7 @@ public class HoldedClientSalesDocumentTests
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, "{\"total\":\"0.00\"}"));
 
         var document = await Make(handler).GetSalesDocumentAsync(
-            kind, "doc-9", TestContext.Current.CancellationToken);
+            kind, "doc-9");
 
         document.Total.Should().Be(0m);
         document.Id.Should().Be("doc-9");
@@ -259,8 +259,7 @@ public class HoldedClientSalesDocumentTests
 
         await Make(handler).CreateSalesDocumentAsync(
             HoldedSalesDocumentKind.SalesReceipt,
-            Input() with { ContactId = null },
-            TestContext.Current.CancellationToken);
+            Input() with { ContactId = null });
 
         body.Should().NotContain("contact_id");
         body.Should().Contain("\"contact_name\":\"Camp Frio SL\"");

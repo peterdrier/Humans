@@ -2,13 +2,12 @@ using Humans.Base.Authorization;
 using Humans.Gdpr.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
-using Humans.Teams.Contracts;
 using NodaTime;
 
 namespace Humans.Roles.Services;
 
 /// <summary>Roles' whole surface inside the section: the public reads and write plus role management.</summary>
-internal interface IRoleManagementService : IRoleService, IRoleWrite
+internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeeding
 {
     // GDPR and merge: the caching decorator carries IUserDataContributor and IUserMerge and forwards here.
     Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct);

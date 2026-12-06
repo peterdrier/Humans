@@ -54,7 +54,7 @@ public sealed class GuestDataControllerTests
         _gdpr.ExportForUserAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new GdprExport("2026-10-03T00:00:00Z", _userId, [], new Dictionary<string, object?>(StringComparer.Ordinal)));
 
-        var result = await Sut().DownloadData(TestContext.Current.CancellationToken);
+        var result = await Sut().DownloadData();
 
         var file = result.Should().BeOfType<FileContentResult>().Subject;
         file.ContentType.Should().Be("application/json");
@@ -69,7 +69,7 @@ public sealed class GuestDataControllerTests
             .Returns(Task.FromException<GdprExport>(new InvalidOperationException("contributor failed")));
         var ctrl = Sut();
 
-        var redirect = (await ctrl.DownloadData(TestContext.Current.CancellationToken))
+        var redirect = (await ctrl.DownloadData())
             .Should().BeOfType<RedirectToActionResult>().Subject;
 
         (redirect.ActionName, redirect.ControllerName).Should().Be(("Index", "Guest"));
@@ -79,7 +79,7 @@ public sealed class GuestDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_Success_RedirectsWithDate()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 6, 15, 0, 0)));
         var ctrl = Sut();
 
@@ -92,7 +92,7 @@ public sealed class GuestDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_AlreadyPending_ShowsTheSpecificError()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(false, "AlreadyPending"));
         var ctrl = Sut();
 
@@ -132,7 +132,7 @@ public sealed class GuestDataControllerTests
     {
         var ctrl = Sut(signedIn: false);
 
-        (await ctrl.DownloadData(TestContext.Current.CancellationToken)).Should().BeOfType<ChallengeResult>();
+        (await ctrl.DownloadData()).Should().BeOfType<ChallengeResult>();
         (await ctrl.RequestDeletion()).Should().BeOfType<ChallengeResult>();
         (await ctrl.CancelDeletion()).Should().BeOfType<ChallengeResult>();
         _gdpr.ReceivedCalls().Should().BeEmpty();

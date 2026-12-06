@@ -127,8 +127,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected IAuditLogService AuditLog { get; }
     private protected CapturingLogger<WorkgroupService> Logger { get; }
 
-    private protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
     private protected WorkgroupService NewService(IWorkgroupRepository? repository = null) => new(
         repository ?? new WorkgroupRepository(DbFactory), Users, Surveys, Roles, Settings, GoogleSyncRead,
@@ -202,7 +200,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
         });
 
         Db.Workgroups.Add(workgroup);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return workgroup;
     }
 
@@ -220,7 +218,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             LeftAt = leftAt,
             IsPending = isPending ? true : null
         });
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
     }
 
     private protected async Task<WorkgroupLogEntry> AddLogEntryAsync(
@@ -242,7 +240,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             UpdatedAt = now
         };
         Db.LogEntries.Add(entry);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return entry;
     }
 
@@ -264,7 +262,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             UpdatedAt = startUtc
         };
         Db.Meetings.Add(meeting);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return meeting;
     }
 
@@ -296,7 +294,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             UpdatedAt = now
         };
         Db.Documents.Add(document);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return document;
     }
 
@@ -318,13 +316,13 @@ public abstract class WorkgroupsTestHarness : IDisposable
             CreatedAt = createdAt ?? Clock.GetCurrentInstant()
         };
         Db.Comments.Add(comment);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return comment;
     }
 
     private static UserInfo UserInfoFor(
         Guid id, string burnerName, ProfileInfo? profile, string language) => new(
-        id, burnerName, false, language, null, Instant.FromUtc(2026, 1, 1, 0, 0),
+        id, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
         null, null, null, null, null, null,
         null, null, $"{id}@example.org", [], [],
         profile ?? UserFixtures.Profile());

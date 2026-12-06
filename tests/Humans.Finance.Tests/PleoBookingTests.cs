@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Finance.Data;
@@ -85,7 +86,7 @@ public class PleoBookingTests
             .ReturnsForAnyArgs(c => { _uploads.Add(c.Arg<PleoReceiptUpload>()); return Task.CompletedTask; });
 
         _write.EnsureExpenseAccountAsync(default, default!)
-            .ReturnsForAnyArgs(c => new HoldedExpenseAccountOutcome("acc-" + c.Arg<int>(), false));
+            .ReturnsForAnyArgs(c => new HoldedExpenseAccountOutcome("acc-" + c.Arg<int>().ToString(CultureInfo.InvariantCulture), false));
         _write.CreatePurchaseDocumentAsync(default!).ReturnsForAnyArgs(c =>
         {
             _created.Add(c.Arg<HoldedPurchaseDocumentInput>());

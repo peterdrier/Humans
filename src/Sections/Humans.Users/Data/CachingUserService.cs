@@ -140,7 +140,7 @@ internal sealed class CachingUserService(
         // holding only this one row would stamp an empty chain onto a survivor.
         await EnsureWarmedAsync(ct).ConfigureAwait(false);
         var row = await GetAsync(userId, ct).ConfigureAwait(false);
-        return row is null ? null : Stamp(Resolve(row));
+        return row is not null && Resolve(row) is { IsTombstone: false } resolved ? Stamp(resolved) : null;
     }
 
     /// <inheritdoc cref="IUserService.GetRawUserInfoAsync" />
@@ -169,9 +169,7 @@ internal sealed class CachingUserService(
     public async Task<IReadOnlyCollection<UserInfo>> GetAllUserInfosAsync(CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct).ConfigureAwait(false);
-        // Tombstones are omitted — one entry per living human. Merge tombstones and
-        // GDPR-erased rows alike: outside Users a merge chain does not exist. Both stay
-        // reachable by id through GetUserInfoAsync.
+        // Merge tombstones and GDPR-erased rows alike: outside Users a merge chain does not exist.
         return Values.Where(r => !r.IsTombstone).Select(Stamp).ToArray();
     }
 
@@ -590,8 +588,10 @@ internal sealed class CachingUserService(
         MutateAsync(async () =>
         {
             var updated = await WithInnerAsync(inner => inner.UpdateUserEmailAsync(userId, emailId, command, ct));
-            // The flag change committed; finish the read-through refresh before returning to its caller.
-            if (updated.Succeeded) await RefreshUserEmailsAsync(userId, CancellationToken.None);
+            // The flag change committed, or an erased address's pending row was removed; finish the read-through
+            // refresh before returning to its caller.
+            if (updated.Succeeded || string.Equals(updated.ErrorKey, UserService.ErasedErrorKey, StringComparison.Ordinal))
+                await RefreshUserEmailsAsync(userId, CancellationToken.None);
             return updated;
         });
 
@@ -620,12 +620,12 @@ internal sealed class CachingUserService(
             return result;
         });
 
-    public Task<ExpiredDeletionAnonymizationResult?> ApplyExpiredDeletionAnonymizationAsync(
+    public Task<bool> ApplyExpiredDeletionAnonymizationAsync(
         Guid userId, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.ApplyExpiredDeletionAnonymizationAsync(userId, ct));
-            if (result is not null) await RefreshEntryAsync(userId);
+            if (result) await RefreshEntryAsync(userId);
             return result;
         });
 

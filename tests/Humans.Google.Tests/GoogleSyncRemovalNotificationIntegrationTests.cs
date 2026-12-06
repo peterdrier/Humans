@@ -122,7 +122,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfoFixtures.FromUser(user, user.UserEmails.ToList()));
 
-        await _syncService.ReconcileOneAsync(TestGroupEmail, SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        await _syncService.ReconcileOneAsync(TestGroupEmail, SyncAction.Execute);
 
         // The builder is sealed with no interface, so the sent message is the assertion surface.
         await _emailService.Received(1).SendAsync(
@@ -151,7 +151,7 @@ public sealed class GoogleSyncRemovalNotificationIntegrationTests
         _groupMembership.DeleteMembershipAsync("groups/01abc/memberships/m1", Arg.Any<CancellationToken>())
             .Returns(new GoogleClientError(StatusCode: 500, RawMessage: "boom"));
 
-        await _syncService.ReconcileOneAsync(TestGroupEmail, SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        await _syncService.ReconcileOneAsync(TestGroupEmail, SyncAction.Execute);
 
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
     }

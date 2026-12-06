@@ -7,7 +7,6 @@ using AwesomeAssertions;
 using Humans.Base.Configuration;
 using Humans.Google.Health;
 using Humans.Google.Services;
-using Humans.Google.Services.Workspace;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -57,9 +56,9 @@ public sealed class GoogleCredentiallessProductionTests
         drive.Should().BeSameAs(scope.ServiceProvider.GetRequiredService<IGoogleSyncManagement>());
         foreach (var action in new[] { SyncAction.Preview, SyncAction.Execute })
         {
-            (await drive.ReconcileAllAsync(action, Xunit.TestContext.Current.CancellationToken,
-                GoogleResourceType.DriveFolder, GoogleSyncSource.ManualSync)).Diffs.Should().BeEmpty();
-            (await drive.ReconcileOneAsync("folder", action, Xunit.TestContext.Current.CancellationToken))
+            (await drive.ReconcileAllAsync(action,
+                resourceType: GoogleResourceType.DriveFolder, syncSource: GoogleSyncSource.ManualSync)).Diffs.Should().BeEmpty();
+            (await drive.ReconcileOneAsync("folder", action))
                 .GoogleId.Should().Be("folder");
         }
         outbox.ReceivedCalls().Should().BeEmpty();
@@ -75,8 +74,7 @@ public sealed class GoogleCredentiallessProductionTests
             NullLogger<GoogleWorkspaceHealthCheck>.Instance);
 
         var result = await check.CheckHealthAsync(
-            new HealthCheckContext(),
-            Xunit.TestContext.Current.CancellationToken);
+            new HealthCheckContext());
 
         result.Status.Should().Be(HealthStatus.Degraded);
         result.Description.Should().Be("Google Workspace not configured");

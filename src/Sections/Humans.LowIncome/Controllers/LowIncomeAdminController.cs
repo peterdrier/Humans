@@ -28,23 +28,23 @@ internal sealed class LowIncomeAdminController(
     [HttpPost("Grant")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Grant(Guid? userId, CancellationToken ct) =>
+    public Task<IActionResult> Grant(Guid? userId) =>
         ActAsync(nameof(Grant), userId, async (person, actor) =>
         {
-            var result = await grants.IssueAsync(Section.SourceKey, person, sourceRef: null, actor, ct);
+            var result = await grants.IssueAsync(Section.SourceKey, person, sourceRef: null, actor);
             return result.Succeeded ? (true, "Low Income grant given") : (false, RefusalMessage(result.Refusal));
-        }, ct);
+        });
 
     [HttpPost("Remove")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Remove(Guid? userId, string? reason, CancellationToken ct) =>
+    public Task<IActionResult> Remove(Guid? userId, string? reason) =>
         ActAsync(nameof(Remove), userId, async (person, actor) =>
         {
-            var result = await grants.RevokeAsync(Section.SourceKey, person, reason, actor, ct);
+            var result = await grants.RevokeAsync(Section.SourceKey, person, reason, actor);
             if (!result.Succeeded) return (false, RefusalMessage(result.Refusal));
             return result.Revoked ? (true, "Low Income grant removed") : (false, "That person holds no Low Income grant.");
-        }, ct);
+        });
 
     private static string RefusalMessage(GrantWriteRefusal refusal) => refusal switch
     {
@@ -55,23 +55,22 @@ internal sealed class LowIncomeAdminController(
     };
 
     private async Task<IActionResult> ActAsync(
-        string action, Guid? userId, Func<Guid, Guid, Task<(bool Ok, string Message)>> act, CancellationToken ct)
+        string action, Guid? userId, Func<Guid, Guid, Task<(bool Ok, string Message)>> act)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
         if (userId is not { } person)
         {
             SetError("Pick a person first.");
             return RedirectToAction(nameof(Index));
         }
 
-        var (ok, message) = await act(person, user.Id);
+        var (ok, message) = await act(person, actorId);
         if (ok)
             SetSuccess(message);
         else
         {
             logger.LogWarning("Low Income {Action} refused for person {UserId}, actor {ActorId}: {Reason}",
-                action, person, user.Id, message);
+                action, person, actorId, message);
             SetError(message);
         }
         return RedirectToAction(nameof(Index));
