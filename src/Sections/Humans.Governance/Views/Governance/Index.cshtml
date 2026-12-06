@@ -42,59 +42,16 @@
     <div class="col-lg-8">
         @foreach (var assembly in Model.UpcomingAssemblies)
         {
-            <div class="card mb-4">
-                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span class="fw-semibold">
-                        @Localizer["Governance_Assembly_Title"]
-                        @if (assembly.AnnouncedAt is null)
-                        {
-                            <span class="badge bg-warning text-dark ms-1">@Localizer["Governance_Assembly_NotAnnounced"]</span>
-                        }
-                    </span>
-                    <a asp-action="Assembly" asp-route-assemblyId="@assembly.Id" class="small">@Localizer["Governance_Assembly_FullAgenda"]</a>
-                </div>
-                <div class="card-body">
-                    <p class="mb-2">
-                        <strong>@assembly.StartsAt.ToDate(orgZone)</strong> · @assembly.StartsAt.ToTime(orgZone) ·
-                        @if (assembly.MeetingUrl is { } meetingUrl)
-                        {
-                            <a href="@meetingUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Assembly_JoinMeeting"]</a>
-                        }
-                        else
-                        {
-                            @assembly.Location
-                        }
-                    </p>
-                    @if (assembly.Items.Count == 0)
-                    {
-                        <p class="small text-muted mb-0">@Localizer["Governance_Assembly_NoItems"]</p>
-                    }
-                    else
-                    {
-                        <ol class="mb-0 ps-3">
-                            @foreach (var item in assembly.Items)
-                            {
-                                <li>@item.Title</li>
-                            }
-                        </ol>
-                    }
-                </div>
-            </div>
+            <partial name="~/Views/Governance/_AssemblyCard.cshtml" model="assembly" />
         }
 
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">@Localizer["Governance_NeedsDecision"]</span>
-                <a asp-controller="GovernanceVotes" asp-action="Index" class="small">@Localizer["Governance_AllVotes"]</a>
-            </div>
-            @if (Model.OpenVotes.Count == 0 && Model.UnvotedApplicationCount == 0)
-            {
-                <div class="card-body">
-                    <empty-state class="mb-0">@Localizer["Governance_NothingToDecide"]</empty-state>
+        @if (Model.OpenVotes.Count > 0 || Model.UnvotedApplicationCount > 0)
+        {
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">@Localizer["Governance_NeedsDecision"]</span>
+                    <a asp-controller="GovernanceVotes" asp-action="Index" class="small">@Localizer["Governance_AllVotes"]</a>
                 </div>
-            }
-            else
-            {
                 <ul class="list-group list-group-flush">
                     @foreach (var vote in Model.OpenVotes)
                     {
@@ -105,9 +62,7 @@
                             <div class="flex-grow-1">
                                 <a asp-controller="GovernanceVotes" asp-action="Details" asp-route-voteId="@vote.Id" class="fw-semibold text-decoration-none">@vote.Title</a>
                                 <div class="small text-muted">
-                                    @(vote.GeneralAssemblyId is null
-                                        ? Localizer["Governance_Votes_ClosesAt", vote.ClosesAt.ToDateTime(orgZone)]
-                                        : Localizer["Governance_Votes_EndsDuringAssembly"])
+                                    @Localizer["Governance_Votes_ClosesAt", vote.ClosesAt.ToDateTime(orgZone)]
                                     · @Localizer["Governance_Votes_Turnout", voted, roster]
                                     @if (vote.IsOnRoster)
                                     {
@@ -129,8 +84,8 @@
                         </li>
                     }
                 </ul>
-            }
-        </div>
+            </div>
+        }
 
         @* Sections contribute their governance-layer tiles here; Governance names none of them. *@
         <vc:chrome-slot name="@Humans.Base.Interfaces.ChromeSlots.GovernanceDashboard" />

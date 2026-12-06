@@ -798,7 +798,6 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} ja és a la Junta.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} no és a la Junta.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Pendent de decisió</value></data>
-  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Ara mateix no hi ha res obert per decidir.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Totes les votacions</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Vota</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Sol·licituds de nivell pendents del teu vot: {0}</value></data>
@@ -999,9 +998,6 @@
   <data name="Governance_Votes_CsvPreferSecond" xml:space="preserve">
     <value>Paperetes amb la segona per sobre</value>
   </data>
-  <data name="Governance_Votes_NextItem" xml:space="preserve">
-    <value>Punt següent de l’ordre del dia: {0}</value>
-  </data>
   <data name="Governance_Votes_SupportHeading" xml:space="preserve">
     <value>A favor i en contra</value>
   </data>
@@ -1046,4 +1042,36 @@
   <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
     <value>Notes opcionals...</value>
   </data>
+  <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>La votació és oberta</value></data>
+  <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vota ara</value></data>
+  <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Revisa els teus vots</value></data>
+  <data name="Governance_Flow_VotedOn" xml:space="preserve"><value>Has votat {0} de {1}</value></data>
+  <data name="Governance_Flow_YouVoted" xml:space="preserve"><value>Has votat</value></data>
+  <data name="Governance_Flow_NotVotedYet" xml:space="preserve"><value>Encara sense votar</value></data>
+  <data name="Governance_Flow_Crumb" xml:space="preserve"><value>Votació</value></data>
+  <data name="Governance_Flow_ItemOf" xml:space="preserve"><value>Punt {0} de {1}</value></data>
+  <data name="Governance_Flow_OpenOne" xml:space="preserve"><value>1 punt és obert a votació</value></data>
+  <data name="Governance_Flow_OpenCount" xml:space="preserve"><value>{0} punts són oberts a votació</value></data>
+  <data name="Governance_Flow_Recorded" xml:space="preserve"><value>El teu vot sobre {0} està registrat.</value></data>
+  <data name="Governance_Flow_ChangeIt" xml:space="preserve"><value>Canvia'l</value></data>
+  <data name="Governance_Flow_TextHeading" xml:space="preserve"><value>Sobre què votes</value></data>
+  <data name="Governance_Flow_AlreadyVoted" xml:space="preserve"><value>Ja has votat aquest punt. A sota hi ha el teu vot actual. Canvia'l i desa, o deixa'l com està.</value></data>
+  <data name="Governance_Flow_YourVote" xml:space="preserve"><value>El teu vot</value></data>
+  <data name="Governance_Flow_RecordContinue" xml:space="preserve"><value>Registra el meu vot i continua</value></data>
+  <data name="Governance_Flow_RecordFinish" xml:space="preserve"><value>Registra el meu vot i acaba</value></data>
+  <data name="Governance_Flow_Save" xml:space="preserve"><value>Desa el meu vot</value></data>
+  <data name="Governance_Flow_Skip" xml:space="preserve"><value>Salta sense votar</value></data>
+  <data name="Governance_Flow_Keep" xml:space="preserve"><value>Deixa el meu vot com està</value></data>
+  <data name="Governance_Flow_Footer" xml:space="preserve"><value>La votació acaba durant l'assemblea. Fins aleshores pots canviar qualsevol vot.</value></data>
+  <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>Els teus vots</value></data>
+  <data name="Governance_Flow_AllIn" xml:space="preserve"><value>Els teus vots estan registrats</value></data>
+  <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>Falta el teu vot en un punt</value></data>
+  <data name="Governance_Flow_Missing" xml:space="preserve"><value>Falta el teu vot en {0} punts</value></data>
+  <data name="Governance_Flow_VotedAll" xml:space="preserve"><value>Has votat els {0} punts.</value></data>
+  <data name="Governance_Flow_VotedSome" xml:space="preserve"><value>Has votat {0} de {1} punts.</value></data>
+  <data name="Governance_Flow_VoteOn" xml:space="preserve"><value>Vota {0}. {1}</value></data>
+  <data name="Governance_Flow_Back" xml:space="preserve"><value>Torna a Governança</value></data>
+  <data name="Governance_Flow_Change" xml:space="preserve"><value>Canvia</value></data>
+  <data name="Governance_Flow_DidNotVote" xml:space="preserve"><value>No vas votar</value></data>
+  <data name="Governance_Flow_ChangeVote" xml:space="preserve"><value>Canvia el teu vot</value></data>
 </root>
