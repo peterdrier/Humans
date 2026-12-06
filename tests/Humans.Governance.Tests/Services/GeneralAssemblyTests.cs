@@ -51,6 +51,22 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetUpcomingAgendasAsync_StartedWithOpenItem_StaysListed()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var itemId = await AddItemAsync(assemblyId, "Budget", 1);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == itemId);
+        stored.Status = AssemblyVoteStatus.Open;
+        await _fx.Db.SaveChangesAsync();
+        _fx.Db.ChangeTracker.Clear();
+        _fx.Clock.Advance(Duration.FromDays(15) + Duration.FromHours(1));
+
+        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: false))
+            .Select(a => a.Id).Should().Equal(assemblyId);
+    }
+
+    [HumansFact]
     public async Task GetAgendaAsync_Announced_ListsDraftsInAgendaOrder()
     {
         var assemblyId = await CreateAssemblyAsync();

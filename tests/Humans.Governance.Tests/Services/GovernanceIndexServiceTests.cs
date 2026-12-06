@@ -184,6 +184,20 @@ public sealed class GovernanceIndexServiceTests
         data.OpenVotes.Should().BeEquivalentTo([later, sooner]);
     }
 
+    [HumansFact]
+    public async Task GetIndexDataAsync_AssemblyVote_IsLeftOut()
+    {
+        var userId = Guid.NewGuid();
+        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
+        var standalone = Vote(AssemblyVoteStatus.Open, 10);
+        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([standalone, Vote(AssemblyVoteStatus.Open, 11) with { GeneralAssemblyId = Guid.NewGuid() }]);
+
+        var data = await CreateService().GetIndexDataAsync(userId);
+
+        data.OpenVotes.Should().Equal(standalone);
+    }
+
     [HumansTheory]
     [InlineData(true, 3)]
     [InlineData(false, 0)]
