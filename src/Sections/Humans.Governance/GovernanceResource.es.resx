@@ -798,6 +798,7 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} ya está en la Junta.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} no está en la Junta.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Pendiente de decisión</value></data>
+  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Ahora mismo no hay nada abierto para decidir.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Todas las votaciones</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Votar</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Solicitudes de nivel pendientes de tu voto: {0}</value></data>

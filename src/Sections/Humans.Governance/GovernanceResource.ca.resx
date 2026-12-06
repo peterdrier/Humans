@@ -798,6 +798,7 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} ja és a la Junta.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} no és a la Junta.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Pendent de decisió</value></data>
+  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Ara mateix no hi ha res obert per decidir.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Totes les votacions</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Vota</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Sol·licituds de nivell pendents del teu vot: {0}</value></data>

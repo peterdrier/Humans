@@ -798,6 +798,7 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} zit al in het bestuur.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} zit niet in het bestuur.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Wacht op een besluit</value></data>
+  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Er staat op dit moment niets open voor een besluit.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Alle stemmingen</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Stemmen</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Lidmaatschapsaanvragen die op jouw stem wachten: {0}</value></data>

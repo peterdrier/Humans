@@ -798,6 +798,7 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} ist bereits im Vorstand.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} ist nicht im Vorstand.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Entscheidung nötig</value></data>
+  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Derzeit steht nichts zur Entscheidung an.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Alle Abstimmungen</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Abstimmen</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Mitgliedschaftsanträge, die auf deine Stimme warten: {0}</value></data>
