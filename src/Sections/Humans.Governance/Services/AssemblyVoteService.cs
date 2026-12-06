@@ -2264,6 +2264,33 @@ internal sealed class AssemblyVoteService(
         return message.RecipientEmail;
     }
 
+    public async Task<EmailMessage?> GetVotingOpenedAsync(Guid assemblyId, Guid userId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null
+            || !(await users.GetUserInfosAsync([userId], ct)).TryGetValue(userId, out var info)
+            || info.IsTombstone || string.IsNullOrWhiteSpace(info.Email)) return null;
+
+        var language = info.PreferredLanguage.IsSupportedCultureCode()
+            ? info.PreferredLanguage : CultureCatalog.DefaultCultureCode;
+        var items = AgendaVotes(await repository.GetAllAsync(ct), assembly.Id)
+            .Where(v => v.Status is AssemblyVoteStatus.Draft or AssemblyVoteStatus.Open)
+            .Select(v => (EmailTitle(v, language), (IReadOnlyList<string>)
+                [.. v.Options.OrderBy(o => o.Order).Select(o => o.Label.Resolve(language, v.OfficialCulture))]))
+            .ToList();
+        return messages.GeneralAssemblyVotingOpened(
+            info.Id, info.Email, info.BurnerName, assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime,
+            items, true, AgendaUrl(assembly.Id), language);
+    }
+
+    public async Task<string?> MailVotingOpenedToAsync(Guid assemblyId, Guid userId, CancellationToken ct = default)
+    {
+        // No content delivery id: a trial copy must not count as this member's voting-opened email.
+        if (await GetVotingOpenedAsync(assemblyId, userId, ct) is not { } message) return null;
+        await email.SendAsync(message, ct);
+        return message.RecipientEmail;
+    }
+
     private EmailMessage Announcement(
         GeneralAssembly assembly, IReadOnlyList<AssemblyVote> items, UserInfo info, string address, string language) =>
         messages.GeneralAssemblyAnnounced(
@@ -2282,7 +2309,22 @@ internal sealed class AssemblyVoteService(
     {
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return (AssemblyVoteActionResult.NotFound, null, null, 0);
-        if (assembly.AnnouncedAt is null) return (AssemblyVoteActionResult.NotAnnounced, null, null, 0);
+        if (assembly.AnnouncedAt is null)
+        {
+            // A Board-only opening of an unpublished agenda would open votes members cannot find.
+            if (mailBoardOnly) return (AssemblyVoteActionResult.NotAnnounced, null, null, 0);
+
+            // Announce and open in one email, for an assembly convened outside Humans: the
+            // voting-opened email links the agenda, so it is published before anything opens.
+            assembly.AnnouncedAt = clock.GetCurrentInstant();
+            if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ItemClosesAt(assembly), ct))
+                return (AssemblyVoteActionResult.NotFound, null, null, 0);
+            await audit.LogAsync(
+                GovernanceAuditActions.GeneralAssemblyAnnounced, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+                $"Published the General Assembly of {assembly.StartsAt.ToIso8601()} by opening its voting; "
+                + "no separate announcement email was sent.",
+                adminUserId);
+        }
 
         var opened = new List<Guid>();
         try
