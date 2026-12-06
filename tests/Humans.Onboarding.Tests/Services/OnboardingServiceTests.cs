@@ -375,7 +375,7 @@ public sealed class OnboardingServiceTests
         var detail = new ConsentReviewDetail(
             unsignedVersionId, "Code of Conduct", "2.0",
             new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "content" },
-            Instant.FromUtc(2026, 1, 1, 0, 0), ChangesSummary: null,
+            ChangesSummary: null,
             HasAlreadyConsented: false, ConsentedAt: null, UserFullName: null);
         _consentService.GetConsentReviewDetailAsync(unsignedVersionId, userId, Arg.Any<CancellationToken>())
             .Returns(detail);

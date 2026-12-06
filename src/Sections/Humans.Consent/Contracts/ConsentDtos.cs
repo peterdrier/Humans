@@ -13,7 +13,6 @@ public sealed record ConsentReviewDetail(
     string DocumentName,
     string VersionNumber,
     IReadOnlyDictionary<string, string> Content,
-    Instant EffectiveFrom,
     string? ChangesSummary,
     bool HasAlreadyConsented,
     Instant? ConsentedAt,
