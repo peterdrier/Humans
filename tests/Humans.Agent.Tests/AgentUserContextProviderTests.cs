@@ -209,7 +209,6 @@ public class AgentUserContextProviderTests
         // Pre-built view: the inner ShiftViewService filters Signups to the
         // active event, so tests with no active event still pass an empty view.
         var view = ShiftFixtures.UserSummary(
-            userId,
             signups: activeEvent is null ? [] : signups);
         shiftView.GetUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<ShiftUserSummary>(view));

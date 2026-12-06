@@ -19,10 +19,10 @@ public class HasShiftAudienceTests
 
         var audience = NewAudience(new Dictionary<Guid, ShiftUserSummary>
         {
-            [userA] = ViewWith(userA, SignupStatus.Confirmed),
-            [userB] = ViewWith(userB, SignupStatus.Pending),
-            [userC] = ViewWith(userC, SignupStatus.Cancelled),
-            [userD] = ShiftUserSummary.Empty(userD),
+            [userA] = ViewWith(SignupStatus.Confirmed),
+            [userB] = ViewWith(SignupStatus.Pending),
+            [userC] = ViewWith(SignupStatus.Cancelled),
+            [userD] = ShiftUserSummary.Empty(),
         });
 
         var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
@@ -63,6 +63,6 @@ public class HasShiftAudienceTests
         return new HasShiftAudience(shiftView, users, MarketingPreferenceStubs.For());
     }
 
-    private static ShiftUserSummary ViewWith(Guid userId, SignupStatus status) =>
-        ShiftFixtures.UserSummary(userId, [ShiftFixtures.Signup(status: status)]);
+    private static ShiftUserSummary ViewWith(SignupStatus status) =>
+        ShiftFixtures.UserSummary([ShiftFixtures.Signup(status: status)]);
 }

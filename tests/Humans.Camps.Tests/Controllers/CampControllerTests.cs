@@ -1223,7 +1223,7 @@ public class CampControllerTests
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [memberId] = MakeUserInfo(memberId) });
         _shiftView.GetUsersAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, ShiftUserSummary> { [memberId] = MakeShiftUserSummary(memberId) });
+            .Returns(new Dictionary<Guid, ShiftUserSummary> { [memberId] = MakeShiftUserSummary() });
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
         _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -1293,10 +1293,9 @@ public class CampControllerTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(
                 new Dictionary<Guid, ShiftUserSummary>
                 {
-                    [zeroShiftMemberId] = MakeShiftUserSummary(zeroShiftMemberId),
-                    [oneShiftMemberId] = MakeShiftUserSummary(oneShiftMemberId, SignupStatus.Confirmed),
+                    [zeroShiftMemberId] = MakeShiftUserSummary(),
+                    [oneShiftMemberId] = MakeShiftUserSummary(SignupStatus.Confirmed),
                     [fivePlusShiftMemberId] = MakeShiftUserSummary(
-                        fivePlusShiftMemberId,
                         SignupStatus.Confirmed,
                         SignupStatus.Pending,
                         SignupStatus.Confirmed,
@@ -1703,9 +1702,8 @@ public class CampControllerTests
             Images: [],
             HistoricalNames: []);
 
-    private static ShiftUserSummary MakeShiftUserSummary(Guid userId, params SignupStatus[] statuses) =>
+    private static ShiftUserSummary MakeShiftUserSummary(params SignupStatus[] statuses) =>
         ShiftFixtures.UserSummary(
-            userId,
             [.. statuses.Select(status => ShiftFixtures.Signup(status: status))]);
 
     private static UserInfo MakeUserInfo(Guid userId) =>

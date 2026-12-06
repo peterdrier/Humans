@@ -229,7 +229,7 @@ foreach (var contributor in SectionDiscoveryExtensions.DiscoverImplementations<I
 healthChecks.AddHangfire(
     options => options.MinimumAvailableServers = hangfireServerEnabled ? 1 : null, name: "hangfire");
 
-builder.Services.AddHumansInfrastructure(builder.Configuration, builder.Environment, configRegistry);
+builder.Services.AddHumansInfrastructure(builder.Configuration, configRegistry);
 
 builder.Services.AddResponseCompression(options =>
 {

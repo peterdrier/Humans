@@ -38,8 +38,7 @@ Humans.Development/
 │   └── DevSeedController.cs   # Fixture seeding surface + seed page
 ├── Services/
 │   ├── DevPersonaSeeder.cs           # Persona create + EnsureActive repair
-│   ├── DevelopmentCampRoleSeeder.cs  # Camp-role definitions seeder
-│   └── DevelopmentAuditSubjectTypes.cs           # Persisted "Profile" discriminator
+│   └── DevelopmentCampRoleSeeder.cs  # Camp-role definitions seeder
 ├── Views/
 │   ├── DevLogin/Users.cshtml
 │   ├── DevSeed/Index.cshtml          # The seed page the admin nav links to
@@ -111,9 +110,6 @@ Humans.Development/
 - **`docker-entrypoint.sh` (Ops) is the only place that can distinguish a per-PR preview from
   QA.** Both run `Staging`; the entrypoint sets `DevAuth__AllowAdmin=true` inside the same block
   that switches the connection string to the throwaway per-PR database.
-- **`DevelopmentAuditSubjectTypes.Profile = "Profile"` is a persisted-string data contract**, matched by exact
-  equality on read. Never regenerate from `nameof` — Users' `Profile` is internal, so this
-  section cannot spell it anyway.
 - **Persona slugs, the persona list and the slug reverse lookup share one list and one
   kebab-case helper** (`DevPersonaSeeder.RoleNameValues`, `DevPersonaSeeder.PascalToKebab`), so
   they cannot disagree.

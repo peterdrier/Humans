@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Base.Attributes;
@@ -143,21 +144,25 @@ public class ViewComponentSlotContractTests
     [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
     private sealed record FakeArgsWithExtraProperty(Guid UserId, string Extra);
 
+    [SuppressMessage("Style", "IDE0060", Justification = "The Invoke signature is what the test reads.")]
     private sealed class FakeMissingArgumentViewComponent : ViewComponent
     {
         public IViewComponentResult Invoke([UsedImplicitly] Guid userId, [UsedImplicitly] string requiredButUnsupplied) => Content(string.Empty);
     }
 
+    [SuppressMessage("Style", "IDE0060", Justification = "The Invoke signature is what the test reads.")]
     private sealed class FakeNoArgsViewComponent : ViewComponent
     {
         public IViewComponentResult Invoke([UsedImplicitly] Guid? optional = null) => Content(string.Empty);
     }
 
+    [SuppressMessage("Style", "IDE0060", Justification = "The Invoke signature is what the test reads.")]
     private sealed class FakeOptionalTypeMismatchViewComponent : ViewComponent
     {
         public IViewComponentResult Invoke([UsedImplicitly] Guid? userId = null) => Content(string.Empty);
     }
 
+    [SuppressMessage("Style", "IDE0060", Justification = "The Invoke signature is what the test reads.")]
     private sealed class FakeSingleParameterViewComponent : ViewComponent
     {
         public IViewComponentResult Invoke([UsedImplicitly] Guid userId) => Content(string.Empty);

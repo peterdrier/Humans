@@ -134,7 +134,7 @@
     <details class="card mb-3">
         <summary class="card-header">Budget (Board/Admin)</summary>
         <div class="card-body">
-            <form method="post" asp-controller="WorkgroupsAdmin" asp-action="Budget" asp-route-id="@w.Id" asp-route-slug="@w.Slug">
+            <form method="post" asp-controller="WorkgroupsAdmin" asp-action="Budget" asp-route-id="@w.Id">
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" id="budget-has" name="HasBudget" value="true" @(w.HasBudget ? "checked" : "") />
                     <input type="hidden" name="HasBudget" value="false" />

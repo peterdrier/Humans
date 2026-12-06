@@ -21,7 +21,7 @@ public sealed record ShiftUserSummary(
         Signups.Any(s => s.IsActive && s.Period == period);
 
     /// <summary>For unknown ids or no active event.</summary>
-    public static ShiftUserSummary Empty(Guid userId) => new([], []);
+    public static ShiftUserSummary Empty() => new([], []);
 }
 
 public sealed record ShiftTagPreferenceInfo(Guid ShiftTagId);

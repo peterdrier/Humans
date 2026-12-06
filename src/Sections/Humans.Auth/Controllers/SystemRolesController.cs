@@ -128,7 +128,7 @@ internal sealed class SystemRolesController(
     [HttpPost("Auth/Admin/{id:guid}/Roles/{roleId:guid}/Revoke")]
     [Authorize(Policy = UsersPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevokeRole(Guid id, Guid roleId, string? notes)
+    public async Task<IActionResult> RevokeRole(Guid roleId, string? notes)
     {
         var systemRole = await systemRoleManagement.GetByIdAsync(roleId);
 

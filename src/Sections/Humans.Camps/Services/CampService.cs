@@ -860,7 +860,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             camp.IsSwissCamp,
             camp.TimesAtNowhere,
             camp.Seasons
-                .Select(s => CreateCampSeasonInfo(s, camp.Slug, includeEarlyEntryGrantCount: true, roles: roles))
+                .Select(s => CreateCampSeasonInfo(s, includeEarlyEntryGrantCount: true, roles: roles))
                 .ToList())
         {
             WebOrSocialUrl = camp.WebOrSocialUrl,
@@ -877,7 +877,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
     internal static CampSeasonInfo CreateCampSeasonInfo(
         CampSeason season,
-        string campSlug,
         bool includeEarlyEntryGrantCount = false,
         CampRoleProjection? roles = null)
     {
@@ -1058,7 +1057,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         var roles = await GetRoleProjectionForYearsAsync([season.Year], cancellationToken);
         return CreateCampSeasonInfo(
             season,
-            season.Camp?.Slug ?? string.Empty,
             roles: roles);
     }
 

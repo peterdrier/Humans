@@ -254,14 +254,14 @@ public class ExpenseReportServiceHoldedOutboxTests
         {
             Lines =
             [
-                MakeLineWithAttachment(report.Id, "first.pdf", 0, alreadyPushed),
-                MakeLineWithAttachment(report.Id, "second.pdf", 1, notYetPushed),
+                MakeLineWithAttachment("first.pdf", 0, alreadyPushed),
+                MakeLineWithAttachment("second.pdf", 1, notYetPushed),
             ],
         };
     }
 
     private static ExpenseLineDto MakeLineWithAttachment(
-        Guid reportId, string fileName, int sortOrder, Instant? holdedUploadedAt)
+        string fileName, int sortOrder, Instant? holdedUploadedAt)
     {
         var attachmentId = Guid.NewGuid();
         return new ExpenseLineDto
@@ -419,10 +419,10 @@ public class ExpenseReportServiceHoldedOutboxTests
     {
         // Proof rows back an invoice line for review only — Holded gets the invoice line and the
         // invoice file, never the proofs.
-        var invoiceLine = MakeLineWithAttachment(Guid.NewGuid(), "invoice.pdf", 0, holdedUploadedAt: null)
+        var invoiceLine = MakeLineWithAttachment("invoice.pdf", 0, holdedUploadedAt: null)
             with
         { LineType = ExpenseLineType.Invoice, Amount = 1000m };
-        var proofLine = MakeLineWithAttachment(Guid.NewGuid(), "proof.pdf", 1, holdedUploadedAt: null)
+        var proofLine = MakeLineWithAttachment("proof.pdf", 1, holdedUploadedAt: null)
             with
         { ParentLineId = invoiceLine.Id, Amount = 400m };
 
@@ -885,10 +885,10 @@ public class ExpenseReportServiceHoldedOutboxTests
     {
         // The cap is spent before the second receipt: Holded holds no record of it at all, so
         // the skip must be loud — named in the audit entry, never silent.
-        var line1 = MakeLineWithAttachment(Guid.NewGuid(), "first.pdf", 0, holdedUploadedAt: null)
+        var line1 = MakeLineWithAttachment("first.pdf", 0, holdedUploadedAt: null)
             with
         { Amount = 100m };
-        var line2 = MakeLineWithAttachment(Guid.NewGuid(), "second.pdf", 1, holdedUploadedAt: null)
+        var line2 = MakeLineWithAttachment("second.pdf", 1, holdedUploadedAt: null)
             with
         { Amount = 100m };
         var report = MakeReport() with
@@ -937,7 +937,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             Total = 800m,
             MaxAmount = 1m,
             Lines = Enumerable.Range(0, 8).Select(i =>
-                MakeLineWithAttachment(Guid.NewGuid(), $"receipt-{i}.pdf", i, holdedUploadedAt: null)
+                MakeLineWithAttachment($"receipt-{i}.pdf", i, holdedUploadedAt: null)
                     with
                 { Description = description, Amount = 100m }).ToList(),
         };

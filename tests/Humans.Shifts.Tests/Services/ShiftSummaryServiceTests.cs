@@ -191,17 +191,17 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     public async Task BuildSummaryAsync_Rows_ShareOneEventRoster()
     {
         var otherEventId = Guid.NewGuid();
-        var current = MakeSeason(_fuego, "fuego", "Current event camp") with
+        var current = MakeSeason(_fuego, "Current event camp") with
         {
             EventSettingsId = _event.Id,
             Members = new[] { _userA, _userB }.Select(id => new CampSeasonMemberInfo(
                 Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList()
         };
-        var prior = MakeSeason(_fuego, "fuego", "Other event camp") with { EventSettingsId = otherEventId };
+        var prior = MakeSeason(_fuego, "Other event camp") with { EventSettingsId = otherEventId };
         var camp = MakeCamp(_fuego, "fuego", "Unused") with { Seasons = [prior, current] };
         var otherOnly = MakeCamp(_tiny, "tiny", "Other event only") with
         {
-            Seasons = [MakeSeason(_tiny, "tiny", "Other event only") with { EventSettingsId = otherEventId }]
+            Seasons = [MakeSeason(_tiny, "Other event only") with { EventSettingsId = otherEventId }]
         };
         _campService.GetCampsForYearAsync(PublicYear, Arg.Any<CancellationToken>()).Returns([camp, otherOnly]);
         _campService.GetCampsForEventAsync(_event.Id, Arg.Any<CancellationToken>())
@@ -383,7 +383,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             Members: [],
             ParentTeamId: team.ParentTeamId);
 
-    private CampSeasonInfo MakeSeason(Guid campId, string slug, string name) =>
+    private CampSeasonInfo MakeSeason(Guid campId, string name) =>
         new(Guid.NewGuid(), campId, PublicYear, null,
             name, string.Empty, string.Empty, [], CampSeasonStatus.Active,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
@@ -392,7 +392,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
 
     private CampInfo MakeCamp(Guid campId, string slug, string name, params Guid[] memberIds) =>
         new(campId, slug, "e@example.com", "+34 600 000 000", false, 0,
-            [MakeSeason(campId, slug, name) with
+            [MakeSeason(campId, name) with
             {
                 Members = memberIds.Select(id => new CampSeasonMemberInfo(
                     Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList()
