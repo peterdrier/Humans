@@ -296,6 +296,6 @@ public sealed class TicketReconTests
     [HumansFact]
     public void Compare_UnreadablePlatform_NeverBalances()
     {
-        TicketReconBuilder.Unreadable(Key, From, To, "down").Balanced.Should().BeFalse();
+        TicketReconBuilder.Unreadable(Key, "down").Balanced.Should().BeFalse();
     }
 }

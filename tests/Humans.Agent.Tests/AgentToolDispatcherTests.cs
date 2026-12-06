@@ -603,7 +603,7 @@ public class AgentToolDispatcherTests
         Guid userId, IReadOnlyList<ShiftSignupSummary> signups)
     {
         var view = Substitute.For<IShiftView>();
-        var record = ShiftFixtures.UserSummary(userId, signups);
+        var record = ShiftFixtures.UserSummary(signups);
         view.GetUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<ShiftUserSummary>(record));
         return view;

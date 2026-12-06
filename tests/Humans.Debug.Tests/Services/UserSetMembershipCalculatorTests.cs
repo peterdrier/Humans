@@ -93,7 +93,7 @@ public class UserSetMembershipCalculatorTests
                     id => id,
                     id => hasShift.Contains(id)
                         ? new ShiftUserSummary([], [MakeActiveSignup()])
-                        : ShiftUserSummary.Empty(id));
+                        : ShiftUserSummary.Empty());
                 return new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(dict);
             });
 

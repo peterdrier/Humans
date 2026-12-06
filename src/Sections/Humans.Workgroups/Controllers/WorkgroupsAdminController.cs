@@ -116,7 +116,7 @@ internal sealed class WorkgroupsAdminController(
 
     [HttpPost("{id:guid}/Budget")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Budget(Guid id, WorkgroupBudgetFormViewModel model, string slug)
+    public async Task<IActionResult> Budget(Guid id, WorkgroupBudgetFormViewModel model)
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
 

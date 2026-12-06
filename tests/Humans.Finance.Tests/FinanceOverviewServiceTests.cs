@@ -358,9 +358,9 @@ public class FinanceOverviewServiceTests
     public void BuildBudget_ComparesExpenseCategoriesOnly()
     {
         var yearId = Guid.NewGuid();
-        var sound = Category(yearId, "Sound", -100m);
-        var bar = Category(yearId, "Bar", -200m);
-        var tickets = Category(yearId, "Tickets", 1000m);
+        var sound = Category("Sound", -100m);
+        var bar = Category("Bar", -200m);
+        var tickets = Category("Tickets", 1000m);
         var year = new BudgetYearDetail(yearId, "2026", "2026", BudgetYearStatus.Active, false,
             [new BudgetGroupDetail(Guid.NewGuid(), yearId, "G", 0, false, false, false, null, [sound, bar, tickets])]);
 
@@ -380,7 +380,7 @@ public class FinanceOverviewServiceTests
         {
             var id = Guid.NewGuid();
             return new BudgetGroupDetail(id, yearId, $"Group {sortOrder}", sortOrder, false, false, false, null,
-                [Category(id, $"Category {sortOrder}", -100m)]);
+                [Category($"Category {sortOrder}", -100m)]);
         }).ToList();
         var year = new BudgetYearDetail(yearId, "2026", "2026", BudgetYearStatus.Active, false,
             groups.AsEnumerable().Reverse().ToList());
@@ -399,6 +399,6 @@ public class FinanceOverviewServiceTests
             HasDuplicateDocuments: duplicates)
         { NotPayableReason = reason };
 
-    private static BudgetCategoryDetail Category(Guid yearId, string name, decimal allocated) =>
+    private static BudgetCategoryDetail Category(string name, decimal allocated) =>
         new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0, []);
 }

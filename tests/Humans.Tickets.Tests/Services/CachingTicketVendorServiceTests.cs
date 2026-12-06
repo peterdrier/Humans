@@ -32,13 +32,13 @@ public sealed class CachingTicketVendorServiceTests
             NullLogger<CachingTicketVendorService>.Instance);
     }
 
-    private static VendorEventSummaryDto MakeSummary(string eventId, int sold = 10) =>
+    private static VendorEventSummaryDto MakeSummary(int sold = 10) =>
         new(EventName: "Test Event", TotalCapacity: 100, TicketsSold: sold, TicketsRemaining: 100 - sold);
 
     [HumansFact]
     public async Task GetEventSummaryAsync_Miss_CallsInnerOnce()
     {
-        var summary = MakeSummary("ev_test");
+        var summary = MakeSummary();
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>()).Returns(Task.FromResult(summary));
 
         var result = await _decorator.GetEventSummaryAsync("ev_test");
@@ -51,7 +51,7 @@ public sealed class CachingTicketVendorServiceTests
     public async Task GetEventSummaryAsync_Hit_DoesNotCallInnerAgain()
     {
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MakeSummary("ev_test")));
+            .Returns(Task.FromResult(MakeSummary()));
 
         var first = await _decorator.GetEventSummaryAsync("ev_test");
         var second = await _decorator.GetEventSummaryAsync("ev_test");
@@ -64,9 +64,9 @@ public sealed class CachingTicketVendorServiceTests
     public async Task GetOrdersAsync_EvictsThatEventsSummaryOnly()
     {
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MakeSummary("ev_test", sold: 1)), Task.FromResult(MakeSummary("ev_test", sold: 2)));
+            .Returns(Task.FromResult(MakeSummary(sold: 1)), Task.FromResult(MakeSummary(sold: 2)));
         _inner.GetEventSummaryAsync("ev_other", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MakeSummary("ev_other")));
+            .Returns(Task.FromResult(MakeSummary()));
         _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<VendorOrderDto>>([]));
 
@@ -86,7 +86,7 @@ public sealed class CachingTicketVendorServiceTests
     public async Task GetOrdersAsync_FailedPull_KeepsCachedSummary()
     {
         _inner.GetEventSummaryAsync("ev_test", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MakeSummary("ev_test")));
+            .Returns(Task.FromResult(MakeSummary()));
         _inner.GetOrdersAsync(null, "ev_test", Arg.Any<CancellationToken>())
             .Returns(Task.FromException<IReadOnlyList<VendorOrderDto>>(new HttpRequestException("vendor down")));
 
@@ -103,8 +103,8 @@ public sealed class CachingTicketVendorServiceTests
     [Xunit.InlineData(true)]
     public async Task GetEventSummaryAsync_LoadBeforeInvalidation_SkipsCache(bool expired)
     {
-        var old = MakeSummary("ev_test", sold: 1);
-        var current = MakeSummary("ev_test", sold: 2);
+        var old = MakeSummary(sold: 1);
+        var current = MakeSummary(sold: 2);
         var pending = new TaskCompletionSource<VendorEventSummaryDto>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (expired)
         {

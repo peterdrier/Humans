@@ -46,8 +46,7 @@ public class GdprExportDependencyInjectionTests
         Extensions.InfrastructureServiceCollectionExtensions
             .AddHumansInfrastructure(
                 services,
-                config,
-                new StubHostEnvironment());
+                config);
 
         var contributorDescriptors = services
             .Where(d => d.ServiceType == typeof(IUserDataContributor))
@@ -72,8 +71,7 @@ public class GdprExportDependencyInjectionTests
         Extensions.InfrastructureServiceCollectionExtensions
             .AddHumansInfrastructure(
                 services,
-                BuildMinimalConfiguration(),
-                new StubHostEnvironment());
+                BuildMinimalConfiguration());
 
         services.Should().ContainSingle(d => d.ServiceType == typeof(IGdprService),
             "the GDPR subject-rights orchestrator must be registered exactly once");
@@ -91,8 +89,7 @@ public class GdprExportDependencyInjectionTests
         Extensions.InfrastructureServiceCollectionExtensions
             .AddHumansInfrastructure(
                 services,
-                config,
-                new StubHostEnvironment());
+                config);
 
         // GetUninitializedObject skips the constructor, so no runtime dependency is touched.
         foreach (var type in expectedContributorTypes)
@@ -139,14 +136,5 @@ public class GdprExportDependencyInjectionTests
         var builder = new ConfigurationBuilder();
         builder.Add(new MemoryConfigurationSource { InitialData = inMemory });
         return builder.Build();
-    }
-
-    private sealed class StubHostEnvironment : Microsoft.Extensions.Hosting.IHostEnvironment
-    {
-        public string EnvironmentName { get; set; } = "Development";
-        public string ApplicationName { get; set; } = "Humans.Web";
-        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
-        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; }
-            = new Microsoft.Extensions.FileProviders.NullFileProvider();
     }
 }

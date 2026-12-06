@@ -53,7 +53,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         else
         {
             var result = await controller.Budget(Guid.NewGuid(),
-                new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "1.005" }, "group");
+                new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "1.005" });
             result.Should().BeOfType<RedirectToActionResult>();
             controller.TempData[TempDataKeys.ErrorMessage].Should().Be(message);
         }
@@ -113,7 +113,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
         if (bootstrap) await controller.RegisterExisting((RegisterExistingViewModel)model);
-        else await controller.Budget(Guid.NewGuid(), (WorkgroupBudgetFormViewModel)model, "group");
+        else await controller.Budget(Guid.NewGuid(), (WorkgroupBudgetFormViewModel)model);
 
         controller.ModelState.IsValid.Should().Be(valid);
         if (!valid)
@@ -263,7 +263,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             .Returns(Task.FromException<WorkgroupMutationResult>(failure));
         var controller = MakeAdminController("Test", service: service);
         Func<Task<IActionResult>> act = budget
-            ? () => controller.Budget(id, new WorkgroupBudgetFormViewModel { HasBudget = false }, "group")
+            ? () => controller.Budget(id, new WorkgroupBudgetFormViewModel { HasBudget = false })
             : () => controller.Disposition(id, WorkgroupDisposition.Noted, "Noted");
 
         (await act.Should().ThrowAsync<KeyNotFoundException>()).Which.Should().BeSameAs(failure);
@@ -370,8 +370,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var sut = MakeAdminController(nameof(WorkgroupsAdminController.Budget));
 
         var result = await sut.Budget(workgroup.Id,
-            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "900", AccountMode = "create" },
-            workgroup.Slug);
+            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "900", AccountMode = "create" });
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ControllerName.Should().Be("Workgroups");
@@ -388,8 +387,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var sut = MakeAdminController(nameof(WorkgroupsAdminController.Budget));
 
         var result = await sut.Budget(workgroup.Id,
-            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "10", AccountMode = "create" },
-            workgroup.Slug);
+            new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "10", AccountMode = "create" });
 
         result.Should().BeOfType<RedirectToActionResult>();
         sut.TempData.Should().ContainKey(TempDataKeys.ErrorMessage);

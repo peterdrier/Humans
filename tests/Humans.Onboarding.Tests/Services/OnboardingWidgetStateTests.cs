@@ -26,7 +26,7 @@ public class OnboardingWidgetStateTests
         _consents.GetConsentedVersionIdsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid>());
         _shiftView.GetUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => new ValueTask<ShiftUserSummary>(ShiftUserSummary.Empty(call.ArgAt<Guid>(0))));
+            .Returns(new ValueTask<ShiftUserSummary>(ShiftUserSummary.Empty()));
     }
 
     private OnboardingWidgetState BuildSut() =>
@@ -161,7 +161,6 @@ public class OnboardingWidgetStateTests
         _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
         _shiftView.GetUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<ShiftUserSummary>(ShiftFixtures.UserSummary(
-                userId,
                 [ShiftFixtures.Signup(shiftId: shiftId, status: SignupStatus.Pending)])));
 
         var step = await BuildSut().GetCurrentStepAsync(inputId);

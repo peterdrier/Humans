@@ -64,7 +64,7 @@ public class TicketNoShiftsAudienceTests
         SignupStatus status)
     {
         var userA = Guid.NewGuid();
-        var summary = ShiftFixtures.UserSummary(userA, [ShiftFixtures.Signup(status: status)]);
+        var summary = ShiftFixtures.UserSummary([ShiftFixtures.Signup(status: status)]);
         summary.HasShift.Should().BeFalse(
             $"{status} must not count as a committed shift — only Pending and Confirmed do");
 
@@ -98,8 +98,8 @@ public class TicketNoShiftsAudienceTests
                     map[id] = summaryOverrides is not null && summaryOverrides.TryGetValue(id, out var over)
                         ? over
                         : shiftCommitted.Contains(id)
-                            ? ViewWithShift(id)
-                            : ShiftUserSummary.Empty(id);
+                            ? ViewWithShift()
+                            : ShiftUserSummary.Empty();
                 }
                 return new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(map);
             });
@@ -128,8 +128,7 @@ public class TicketNoShiftsAudienceTests
                 Status: TicketAttendeeStatus.Valid,
                 MatchedUserId: userId)])).ToList();
 
-    private static ShiftUserSummary ViewWithShift(Guid userId) =>
+    private static ShiftUserSummary ViewWithShift() =>
         ShiftFixtures.UserSummary(
-            userId,
             [ShiftFixtures.Signup(status: SignupStatus.Confirmed)]);
 }

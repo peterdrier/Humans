@@ -53,7 +53,7 @@ public sealed class TicketPaymentReconTests
         _entries.Add(new PaymentLedgerEntry($"txn_{_entries.Count}", Mid, kind, amount, fee, orderId, null));
 
     private TicketPaymentRecon Build(bool sharedAccount = false) =>
-        TicketPaymentReconBuilder.Build(Key, From, To, new PaymentLedger(_entries, _payouts), _orders, sharedAccount: sharedAccount);
+        TicketPaymentReconBuilder.Build(Key, new PaymentLedger(_entries, _payouts), _orders, sharedAccount: sharedAccount);
 
     [HumansFact]
     public void Recon_UnknownOrderOutsideProduction_IsSetApart()
@@ -208,6 +208,6 @@ public sealed class TicketPaymentReconTests
     [HumansFact]
     public void Recon_UnreadableAccount_NeverBalances()
     {
-        TicketPaymentReconBuilder.Unreadable(Key, From, To, "down").Balanced.Should().BeFalse();
+        TicketPaymentReconBuilder.Unreadable(Key, "down").Balanced.Should().BeFalse();
     }
 }

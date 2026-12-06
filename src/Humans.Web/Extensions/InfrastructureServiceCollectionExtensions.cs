@@ -16,7 +16,6 @@ public static class InfrastructureServiceCollectionExtensions
     public static IServiceCollection AddHumansInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
-        IHostEnvironment environment,
         ConfigurationRegistry? configRegistry = null)
     {
         // MVC caches metadata across requests; defer resource lookups until binding
