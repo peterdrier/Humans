@@ -75,9 +75,7 @@ internal sealed class DebugController(
                 .OrderBy(kv => kv.Key)
                 .Select(kv => new HttpErrorCountRow(kv.Key, kv.Value))
                 .ToList(),
-            Entries: snapshot.Recent.Select(e => new HttpErrorRow(
-                e.Timestamp.ToDateTimeUtc(), e.StatusCode, e.Method, e.Url,
-                e.IpAddress, e.UserId, e.ClientLabel, e.UserAgent)).ToList());
+            Entries: snapshot.Recent);
 
         return View(vm);
     }
@@ -88,9 +86,9 @@ internal sealed class DebugController(
     [HttpPost("Maintenance/ClearHangfireLocks")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClearHangfireLocks(CancellationToken ct)
+    public async Task<IActionResult> ClearHangfireLocks()
     {
-        var deleted = await databaseDiagnostics.ClearHangfireLocksAsync(ct);
+        var deleted = await databaseDiagnostics.ClearHangfireLocksAsync();
 
         logger.LogWarning("Admin cleared {Count} stale Hangfire locks", deleted);
         SetSuccess($"Cleared {deleted} Hangfire lock(s). Restart the app to re-register recurring jobs.");
@@ -146,9 +144,9 @@ internal sealed class DebugController(
     [HttpGet("DbVersion")]
     [AllowAnonymous]
     [Produces("application/json")]
-    public async Task<IActionResult> DbVersion(CancellationToken ct)
+    public async Task<IActionResult> DbVersion()
     {
-        var status = await databaseDiagnostics.GetMigrationStatusAsync(ct);
+        var status = await databaseDiagnostics.GetMigrationStatusAsync();
 
         return Ok(new
         {
@@ -161,8 +159,8 @@ internal sealed class DebugController(
     }
 
     [HttpGet("Database")]
-    public async Task<IActionResult> Database(CancellationToken ct) =>
-        View(await databaseDiagnostics.GetDatabaseInfoAsync(ct));
+    public async Task<IActionResult> Database() =>
+        View(await databaseDiagnostics.GetDatabaseInfoAsync());
 
     [HttpGet("DbStats")]
     public IActionResult DbStats()
@@ -296,17 +294,6 @@ internal sealed class DebugController(
 
         var entries = registry.GetTimings()
             .OrderByDescending(t => t.TotalMs)
-            .Select(t => new TimingEntryViewModel
-            {
-                Operation = t.Key,
-                Count = t.Count,
-                LastMs = Math.Round(t.LastMs, 2),
-                AvgMs = Math.Round(t.AvgMs, 2),
-                MinMs = Math.Round(t.MinMs, 2),
-                MaxMs = Math.Round(t.MaxMs, 2),
-                TotalMs = Math.Round(t.TotalMs, 2),
-                LastAtUtc = t.LastAt.ToDateTimeUtc(),
-            })
             .ToList();
 
         return View(entries);

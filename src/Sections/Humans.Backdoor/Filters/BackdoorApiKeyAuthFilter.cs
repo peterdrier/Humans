@@ -27,7 +27,7 @@ internal sealed class BackdoorApiKeyAuthFilter(
         }
 
         var scope = context.ActionDescriptor.EndpointMetadata.OfType<BackdoorScopeAttribute>().FirstOrDefault();
-        if (scope is null || !await keys.AdmitsAsync(userId, scope.Scope, context.HttpContext.RequestAborted))
+        if (scope is null || !await keys.AdmitsAsync(userId, scope.Scope))
         {
             context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
             return;

@@ -20,7 +20,7 @@ public sealed class WorkspaceIdentityCardViewComponent(
         if (viewMode != ProfileCardViewMode.Admin)
             return Content(string.Empty);
 
-        var identity = await identities.GetWorkspaceIdentityAsync(userId, HttpContext.RequestAborted);
+        var identity = await identities.GetWorkspaceIdentityAsync(userId);
         var isAdmin = (await authorization.AuthorizeAsync(UserClaimsPrincipal, PolicyNames.AdminOnly)).Succeeded;
         return View(new WorkspaceIdentityCardViewModel(
             userId, identity?.Email, identity?.Status ?? GoogleEmailStatus.Unknown, isAdmin));

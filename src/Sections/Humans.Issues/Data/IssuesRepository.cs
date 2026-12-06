@@ -121,6 +121,46 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
             .Where(i => i.ReporterUserId == userId || i.Comments.Any(c => c.SenderUserId == userId))
             .ToListAsync(ct), ct);
 
+    public async Task<int> ReassignToUserAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+
+        foreach (var issue in await db.Issues
+                     .Where(i => i.ReporterUserId == sourceUserId || i.AssigneeUserId == sourceUserId)
+                     .ToListAsync(ct))
+        {
+            if (issue.ReporterUserId == sourceUserId)
+                db.Entry(issue).Property(nameof(Issue.ReporterUserId)).CurrentValue = targetUserId;
+            if (issue.AssigneeUserId == sourceUserId) issue.AssigneeUserId = targetUserId;
+        }
+
+        foreach (var comment in await db.IssueComments.Where(c => c.SenderUserId == sourceUserId).ToListAsync(ct))
+            db.Entry(comment).Property(nameof(IssueComment.SenderUserId)).CurrentValue = targetUserId;
+
+        return await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountRowsForUsersAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        var issueIds = await db.Issues.AsNoTracking()
+            .Where(i => userIds.Contains(i.ReporterUserId)
+                        || (i.AssigneeUserId != null && userIds.Contains(i.AssigneeUserId.Value)))
+            .Select(i => new { i.ReporterUserId, i.AssigneeUserId })
+            .ToListAsync(ct);
+        var senderIds = await db.IssueComments.AsNoTracking()
+            .Where(c => c.SenderUserId != null && userIds.Contains(c.SenderUserId.Value))
+            .Select(c => c.SenderUserId!.Value)
+            .ToListAsync(ct);
+        return issueIds
+            .SelectMany(i => new[] { i.ReporterUserId, i.AssigneeUserId ?? Guid.Empty })
+            .Concat(senderIds)
+            .Where(userIds.Contains)
+            .GroupBy(id => id)
+            .ToDictionary(g => g.Key, g => g.Count());
+    }
+
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);

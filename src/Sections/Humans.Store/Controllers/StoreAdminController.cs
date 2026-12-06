@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Store.Contracts;
 using Humans.Store.Services;
 using Humans.Store.Services.Dtos;
@@ -16,60 +17,63 @@ namespace Humans.Store.Controllers;
 internal sealed class StoreAdminController(
     Service storeService,
     CatalogService catalogService,
+    StoreEvents events,
     IUserService userService) : HumansControllerBase(userService)
 {
     private const decimal SpanishStandardVatRatePercent = 21m;
 
     [HttpGet("Catalog")]
-    public async Task<IActionResult> Catalog(CancellationToken ct)
+    public async Task<IActionResult> Catalog(Guid? eventSettingsId)
     {
-        var year = storeService.GetCurrentEventYear();
-        var products = (await catalogService.GetAllProductsForYearAsync(year, ct))
+        var (key, eventName) = await events.SelectAsync(eventSettingsId);
+        var products = (await catalogService.GetAllProductsForEventAsync(key))
             .OrderByDescending(p => p.IsActive)
             .ThenBy(p => p.Name, StringComparer.Ordinal)
             .ToList();
-        return View(new CatalogAdminViewModel { Year = year, Products = products });
+        return View(new CatalogAdminViewModel
+        {
+            EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
+            EventSettingsId = key.EventSettingsId,
+            Events = await events.ListAsync(),
+            Products = products
+        });
     }
 
     [HttpGet("Summary")]
-    public async Task<IActionResult> Summary(int? year, CancellationToken ct)
+    public async Task<IActionResult> Summary(Guid? eventSettingsId)
     {
-        var defaultYear = storeService.GetCurrentEventYear();
-        var selectedYear = year ?? defaultYear;
-
-        var summary = await storeService.GetStoreSummaryAsync(selectedYear, ct);
-        return View(summary);
+        var summary = await storeService.GetStoreSummaryAsync(eventSettingsId);
+        return View(new SummaryViewModel(summary, await events.ListAsync()));
     }
 
     [HttpGet("Payments")]
-    public async Task<IActionResult> Payments(CancellationToken ct)
+    public async Task<IActionResult> Payments()
     {
-        var report = await storeService.GetStripeReconciliationAsync(ct);
+        var report = await storeService.GetStripeReconciliationAsync();
         var rows = report.Rows
             .OrderByDescending(r => r.RequiresReview)
             .ThenByDescending(r => r.CreatedAt)
             .ToList();
-        return View(new PaymentsReconciliationViewModel { Report = report, Rows = rows });
+        return View(report with { Rows = rows });
     }
 
     [HttpGet("Transfers")]
     public async Task<IActionResult> Transfers(
-        int? year, [FromServices] StoreTransferBooking transferBooking, CancellationToken ct)
+        int? year, [FromServices] StoreTransferBooking transferBooking)
     {
         var selectedYear = year ?? storeService.GetCurrentEventYear();
-        return View(await transferBooking.GetPlanAsync(selectedYear, ct));
+        return View(await transferBooking.GetPlanAsync(selectedYear));
     }
 
     [HttpPost("Transfers/Book")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BookTransfers(
-        int year, [FromServices] StoreTransferBooking transferBooking, CancellationToken ct)
+        int year, [FromServices] StoreTransferBooking transferBooking)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var (lines, refused) = await transferBooking.BookAsync(year, user.Id, ct);
+        var (lines, refused) = await transferBooking.BookAsync(year, userId);
         var posted = lines.Count(l => l.Outcome != TransferOutcome.Failed);
         var failed = lines.Where(l => l.Outcome == TransferOutcome.Failed).ToList();
         if (refused is not null) SetError(refused + (lines.Count > 0 ? $" {posted} entr(ies) posted first." : ""));
@@ -82,21 +86,20 @@ internal sealed class StoreAdminController(
     }
 
     [HttpGet("OrderYears")]
-    public async Task<IActionResult> OrderYears(CancellationToken ct)
+    public async Task<IActionResult> OrderYears()
     {
-        var report = await storeService.GetOrderYearRepairReportAsync(ct);
+        var report = await storeService.GetOrderYearRepairReportAsync();
         return View(report);
     }
 
     [HttpPost("OrderYears/Repair")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RepairOrderYears(CancellationToken ct)
+    public async Task<IActionResult> RepairOrderYears()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var repaired = await storeService.RepairOrderYearsAsync(user.Id, ct);
+        var repaired = await storeService.RepairOrderYearsAsync(userId);
         if (repaired == 0)
             SetInfo("No resolvable legacy order years remain.");
         else
@@ -105,21 +108,20 @@ internal sealed class StoreAdminController(
     }
 
     [HttpGet("PaymentMethods")]
-    public async Task<IActionResult> PaymentMethods(CancellationToken ct)
+    public async Task<IActionResult> PaymentMethods()
     {
-        var rows = await storeService.GetPaymentMethodRepairRowsAsync(ct);
+        var rows = await storeService.GetPaymentMethodRepairRowsAsync();
         return View(rows);
     }
 
     [HttpPost("PaymentMethods/Repair")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RepairPaymentMethods(CancellationToken ct)
+    public async Task<IActionResult> RepairPaymentMethods()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var repaired = await storeService.RepairPaymentMethodNamesAsync(user.Id, ct);
+        var repaired = await storeService.RepairPaymentMethodNamesAsync(userId);
         if (repaired == 0)
             SetInfo("No payments need their method copied.");
         else
@@ -130,14 +132,13 @@ internal sealed class StoreAdminController(
     [HttpPost("Payments/RecordMissing")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RecordMissingPayments(CancellationToken ct)
+    public async Task<IActionResult> RecordMissingPayments()
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await storeService.RecordMissingStripePaymentsAsync(user.Id, ct);
+        var result = await storeService.RecordMissingStripePaymentsAsync(userId);
         if (result.RecordedCount > 0)
-            SetSuccess($"Recorded {result.RecordedCount} Stripe payment(s) totalling €{result.TotalEur:0.00}.");
+            SetSuccess(string.Create(CultureInfo.InvariantCulture, $"Recorded {result.RecordedCount} Stripe payment(s) totalling €{result.TotalEur:0.00}."));
         else
             SetInfo("No missing Stripe payments to record — Stripe and the Store ledger are already reconciled.");
         return RedirectToAction(nameof(Payments));
@@ -145,31 +146,32 @@ internal sealed class StoreAdminController(
 
     [HttpGet("Catalog/Edit")]
     [Authorize(Policy = StorePolicies.Manage)]
-    public async Task<IActionResult> Edit(CancellationToken ct)
+    public async Task<IActionResult> Edit()
     {
-        var year = storeService.GetCurrentEventYear();
+        var key = await events.CurrentAsync();
         var model = new ProductInputModel
         {
-            Year = year,
+            EventSettingsId = key.EventSettingsId,
             VatRatePercent = SpanishStandardVatRatePercent,
-            OrderableUntil = $"{year}-12-31",
+            OrderableUntil = $"{key.Year}-12-31",
             IsActive = true,
-            AccountChoices = await catalogService.GetAccountChoicesAsync(ct)
+            Events = await events.ListAsync(),
+            AccountChoices = await catalogService.GetAccountChoicesAsync()
         };
         return View("CatalogEdit", model);
     }
 
     [HttpGet("Catalog/Edit/{id:guid}")]
     [Authorize(Policy = StorePolicies.Manage)]
-    public async Task<IActionResult> Edit(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Edit(Guid id)
     {
-        var p = await catalogService.GetProductAsync(id, ct);
+        var p = await catalogService.GetProductAsync(id);
         if (p is null) return NotFound();
 
         var model = new ProductInputModel
         {
             Id = p.Id,
-            Year = p.Year,
+            EventSettingsId = p.EventSettingsId ?? (await events.ForRowAsync(null, p.Year)).EventSettingsId,
             Name = p.Name,
             Description = p.Description,
             UnitPriceEur = p.UnitPriceEur,
@@ -180,7 +182,8 @@ internal sealed class StoreAdminController(
             HoldedTransferAccountNum = p.HoldedTransferAccountNum,
             OrderableUntil = LocalDatePattern.Iso.Format(p.OrderableUntil),
             IsActive = p.IsActive,
-            AccountChoices = await catalogService.GetAccountChoicesAsync(ct)
+            Events = await events.ListAsync(),
+            AccountChoices = await catalogService.GetAccountChoicesAsync()
         };
         return View("CatalogEdit", model);
     }
@@ -188,19 +191,19 @@ internal sealed class StoreAdminController(
     [HttpPost("Catalog/Save")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(ProductInputModel input, CancellationToken ct)
+    public async Task<IActionResult> Save(ProductInputModel input)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        input.AccountChoices = await catalogService.GetAccountChoicesAsync(ct);
+        input.AccountChoices = await catalogService.GetAccountChoicesAsync();
+        input.Events = await events.ListAsync();
         if (!ModelState.IsValid)
             return View("CatalogEdit", input);
 
         var result = await catalogService.SaveProductWithResultAsync(
             new ProductSaveRequest(
                 input.Id,
-                input.Year,
+                input.EventSettingsId ?? Guid.Empty,
                 input.Name,
                 input.Description,
                 input.UnitPriceEur,
@@ -211,8 +214,7 @@ internal sealed class StoreAdminController(
                 input.HoldedRevenueAccountNum,
                 input.HoldedExpenseAccountNum,
                 input.HoldedTransferAccountNum),
-            user.Id,
-            ct);
+            userId);
 
         if (!result.Succeeded)
         {
@@ -221,49 +223,48 @@ internal sealed class StoreAdminController(
         }
 
         SetSuccess(result.Created ? "Product created." : "Product updated.");
-        return RedirectToAction(nameof(Catalog));
+        return RedirectToAction(nameof(Catalog), new { eventSettingsId = input.EventSettingsId });
     }
 
     [HttpGet("Catalog/Accounts")]
     [Authorize(Policy = StorePolicies.Manage)]
-    public async Task<IActionResult> Accounts(int? year, CancellationToken ct)
-    {
-        var selectedYear = year ?? storeService.GetCurrentEventYear();
-        return View("CatalogAccounts", await BuildAccountsViewAsync(selectedYear, posted: null, ct));
-    }
+    public async Task<IActionResult> Accounts(Guid? eventSettingsId) =>
+        View("CatalogAccounts", await BuildAccountsViewAsync(eventSettingsId, posted: null));
 
     [HttpPost("Catalog/Accounts")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveAccounts(int year, List<CatalogAccountsInput> rows, CancellationToken ct)
+    public async Task<IActionResult> SaveAccounts(Guid? eventSettingsId, List<CatalogAccountsInput> rows)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
+        var (key, _) = await events.SelectAsync(eventSettingsId);
         var result = await catalogService.SaveAccountsAsync(
-            year, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList(), user.Id, ct);
+            key, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList(), userId);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Refusal!);
-            return View("CatalogAccounts", await BuildAccountsViewAsync(year, rows, ct));
+            return View("CatalogAccounts", await BuildAccountsViewAsync(eventSettingsId, rows));
         }
 
         SetSuccess("Accounts saved.");
-        return RedirectToAction(nameof(Accounts), new { year });
+        return RedirectToAction(nameof(Accounts), new { eventSettingsId });
     }
 
     private async Task<CatalogAccountsViewModel> BuildAccountsViewAsync(
-        int year, IReadOnlyList<CatalogAccountsInput>? posted, CancellationToken ct)
+        Guid? eventSettingsId, IReadOnlyList<CatalogAccountsInput>? posted)
     {
-        var products = (await catalogService.GetAllProductsForYearAsync(year, ct))
+        var (key, eventName) = await events.SelectAsync(eventSettingsId);
+        var products = (await catalogService.GetAllProductsForEventAsync(key))
             .OrderByDescending(p => p.IsActive)
             .ThenBy(p => p.Name, StringComparer.Ordinal)
             .ToList();
         var postedById = (posted ?? []).GroupBy(r => r.ProductId).ToDictionary(g => g.Key, g => g.First());
         return new CatalogAccountsViewModel
         {
-            Year = year,
-            Choices = await catalogService.GetAccountChoicesAsync(ct),
+            EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
+            EventSettingsId = key.EventSettingsId,
+            Choices = await catalogService.GetAccountChoicesAsync(),
             Rows = products.Select((p, i) => postedById.TryGetValue(p.Id, out var r)
                     ? new CatalogAccountsRow(i, p, r.Income, r.Cost, r.TeamUsage)
                     : new CatalogAccountsRow(i, p, p.HoldedRevenueAccountNum, p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum))
@@ -275,14 +276,13 @@ internal sealed class StoreAdminController(
     [HttpPost("Settings")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveSettings(StoreSettingsViewModel model, CancellationToken ct)
+    public async Task<IActionResult> SaveSettings(StoreSettingsViewModel model)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var result = ModelState.IsValid
             ? await catalogService.SaveSettingsAsync(
-                new StoreSettingsDto(model.StripeGatewayTreasuryId, model.SimplifiedInvoiceThresholdEur), user.Id, ct)
+                new StoreSettingsDto(model.StripeGatewayTreasuryId, model.SimplifiedInvoiceThresholdEur), userId)
             : AdminMutationResult.Refused("Invalid store settings.");
         if (result.Succeeded)
             SetSuccess("Store settings saved.");
@@ -294,16 +294,15 @@ internal sealed class StoreAdminController(
     [HttpPost("Catalog/Deactivate/{id:guid}")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Deactivate(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Deactivate(Guid id, Guid? eventSettingsId)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await catalogService.DeactivateProductAsync(id, user.Id, ct);
+        var result = await catalogService.DeactivateProductAsync(id, userId);
         if (result.Succeeded)
             SetSuccess("Product deactivated.");
         else
             SetError(result.Refusal!);
-        return RedirectToAction(nameof(Catalog));
+        return RedirectToAction(nameof(Catalog), new { eventSettingsId });
     }
 }

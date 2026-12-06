@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Services.Checkout;
 
@@ -15,10 +14,9 @@ public sealed class TicketCheckoutServiceEventErasureTests : CheckoutServiceFixt
     {
         _ticketing.PlatformEventRef = "nowhere2027";
         _clock.Reset(HoldPassed);
-        var ct = TestContext.Current.CancellationToken;
 
-        (await _service.EraseHeldEventDataAsync(ct)).Should().Be(1);
-        (await _service.EraseHeldEventDataAsync(ct)).Should().Be(0);
+        (await _service.EraseHeldEventDataAsync()).Should().Be(1);
+        (await _service.EraseHeldEventDataAsync()).Should().Be(0);
 
         await _platform.Received(1).EraseEventPersonalDataAsync("nowhere2027", Arg.Any<CancellationToken>());
         _repo.Settings.Single().PersonalDataErasedAt.Should().Be(HoldPassed);
@@ -31,7 +29,7 @@ public sealed class TicketCheckoutServiceEventErasureTests : CheckoutServiceFixt
     {
         _clock.Reset(HoldPassed - Duration.FromDays(1));
 
-        (await _service.EraseHeldEventDataAsync(TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _service.EraseHeldEventDataAsync()).Should().Be(0);
 
         await _platform.DidNotReceive().EraseEventPersonalDataAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
@@ -42,19 +40,18 @@ public sealed class TicketCheckoutServiceEventErasureTests : CheckoutServiceFixt
         _sync.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(5);
         _clock.Reset(Instant.FromUtc(2027, 6, 15, 5, 0));
 
-        (await _service.EraseHeldEventDataAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _service.EraseHeldEventDataAsync()).Should().Be(1);
     }
 
     [HumansFact]
     public async Task EraseHeldEventData_PlatformFails_RetriesNextRun()
     {
         _clock.Reset(HoldPassed);
-        var ct = TestContext.Current.CancellationToken;
         _platform.EraseEventPersonalDataAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new HttpRequestException("down")), Task.CompletedTask);
 
-        (await _service.EraseHeldEventDataAsync(ct)).Should().Be(0);
+        (await _service.EraseHeldEventDataAsync()).Should().Be(0);
         _repo.Settings.Single().PersonalDataErasedAt.Should().BeNull();
-        (await _service.EraseHeldEventDataAsync(ct)).Should().Be(1);
+        (await _service.EraseHeldEventDataAsync()).Should().Be(1);
     }
 }

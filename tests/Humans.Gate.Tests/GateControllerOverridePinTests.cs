@@ -31,45 +31,7 @@ public class GateControllerOverridePinTests
         _users.GetUserInfoAsync(_gateAccount, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _gateAccount }, [], [], null));
         _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new GateDecisionResult(GateVerdict.AdmittedEarlyOverride, "Guest", IsEarly: true, null));
-    }
-
-    [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    [InlineData(AccountScenario.Cancelled)]
-    public async Task Decision_Actor_ResolvesToSurvivingAccount(AccountScenario account)
-    {
-        var controller = BuildController();
-        var survivor = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        controller.HttpContext.RequestAborted = request.Token;
-        _users.GetUserInfoAsync(_gateAccount, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivor }, [], [], null));
-        });
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
-        Func<Task<IActionResult>> invoke = () => controller.Decision(Barcode, true, false, false, null, null, request.Token);
-
-        if (account == AccountScenario.Cancelled)
-            await invoke.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
-            (await invoke()).Should().BeOfType<UnauthorizedResult>();
-        else
-        {
-            await invoke();
-            var call = _gate.ReceivedCalls().Should().ContainSingle().Subject;
-            call.GetArguments()[1].Should().Be(survivor);
-            call.GetArguments()[^1].Should().Be(request.Token);
-            return;
-        }
-
-        _gate.ReceivedCalls().Should().BeEmpty();
-        controller.TempData.Should().BeEmpty();
+            .Returns(new GateDecisionResult(GateVerdict.AdmittedEarlyOverride, "Guest", IsEarly: true));
     }
 
     private GateController BuildController()
@@ -88,7 +50,7 @@ public class GateControllerOverridePinTests
 
     private Task<IActionResult> DecideAsync(GateController c, bool overrideEarly = false, bool child = false, string? pin = null) =>
         c.Decision(Barcode, idConfirmed: false, childWithAdult: child, overrideEarly: overrideEarly,
-            supervisorPin: pin, laneId: null, TestContext.Current.CancellationToken);
+            supervisorPin: pin, laneId: null);
 
     private static GateScanCardViewModel CardOf(IActionResult result) =>
         Assert.IsType<GateScanCardViewModel>(Assert.IsType<PartialViewResult>(result).Model);
@@ -108,7 +70,7 @@ public class GateControllerOverridePinTests
         if (invalidField is not null) controller.ModelState.AddModelError(invalidField, "Invalid boolean.");
 
         var result = await controller.Decision(Barcode, idConfirmed, childWithAdult: false,
-            overrideEarly: false, supervisorPin: null, laneId: null, TestContext.Current.CancellationToken);
+            overrideEarly: false, supervisorPin: null, laneId: null);
 
         if (authenticated) Assert.IsType<BadRequestResult>(result);
         else Assert.IsType<UnauthorizedResult>(result);
@@ -120,11 +82,10 @@ public class GateControllerOverridePinTests
     public async Task Decision_OverlongInput_ReturnsBadRequest()
     {
         _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false, null, InputTooLong: true));
+            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false, InputTooLong: true));
         var controller = BuildController();
 
-        var result = await controller.Decision(Barcode, true, false, false, null, null,
-            TestContext.Current.CancellationToken);
+        var result = await controller.Decision(Barcode, true, false, false, null, null);
 
         result.Should().BeOfType<BadRequestResult>();
     }
@@ -135,7 +96,7 @@ public class GateControllerOverridePinTests
         var controller = BuildController();
 
         await controller.Decision(Barcode, idConfirmed: true, childWithAdult: false,
-            overrideEarly: false, supervisorPin: null, laneId: null, TestContext.Current.CancellationToken);
+            overrideEarly: false, supervisorPin: null, laneId: null);
 
         await _gate.Received(1).RecordDecisionAsync(
             Arg.Is<GateDecisionInput>(i => i.IdConfirmed), _gateAccount, Arg.Any<CancellationToken>());
@@ -165,7 +126,7 @@ public class GateControllerOverridePinTests
     {
         var failure = (GateOverrideFailure)failureValue;
         _gate.RecordDecisionAsync(Arg.Any<GateDecisionInput>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false, null,
+            .Returns(new GateDecisionResult(GateVerdict.Unresolved, null, false,
                 OverrideFailure: failure, RetryAfterSeconds: failure == GateOverrideFailure.LockedOut ? 60 : null));
 
         var card = CardOf(await DecideAsync(BuildController(), overrideEarly: !child, child: child, pin: "0000"));

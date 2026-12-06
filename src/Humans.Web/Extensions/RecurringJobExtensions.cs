@@ -32,7 +32,13 @@ public static class RecurringJobExtensions
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(job.Cron))
+                if (CronJobIds.All.Contains(job.Id))
+                {
+                    // Cron runs it now. Removed by name on every boot, because the sweep below is skipped whenever
+                    // any schedule fails, and a job left in both schedulers would run twice.
+                    manager.RemoveIfExists(job.Id);
+                }
+                else if (string.IsNullOrWhiteSpace(job.Cron))
                 {
                     // Opt-in job with no schedule configured. Drop any entry left from when
                     // it was switched on, so clearing the setting really stops the job.

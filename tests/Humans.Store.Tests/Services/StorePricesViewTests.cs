@@ -61,7 +61,7 @@ public class StorePricesViewTests
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(CultureCatalog.CanonicalLegalCultureCode);
         var product = new ProductDto(Guid.NewGuid(), 2026, "Ice", "", 100, 10.5m, null,
             new LocalDate(2026, 7, 1), true);
-        var index = await RenderAsync("Index", new IndexViewModel { Year = 2026, Catalog = [product] });
+        var index = await RenderAsync("Index", new IndexViewModel { EventLabel = "2026", Catalog = [product] });
 
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
         index.Should().Contain(HtmlEncoder.Default.Encode($" + {vat}% "));
@@ -100,7 +100,7 @@ public class StorePricesViewTests
             state, null, null, null, null, null, null, [], [], 0, 0, 0, 0, 0, Instant.FromUtc(2026, 7, 1, 0, 0));
         var html = await RenderAsync("Index", new IndexViewModel
         {
-            Year = 2026,
+            EventLabel = "2026",
             Counterparties = [new CounterpartyOrders(OrderCounterpartyType.Camp, campId, "Camp", [order])],
             CanManageByCounterparty = new Dictionary<Guid, bool> { [campId] = false },
         });
@@ -149,7 +149,7 @@ public class StorePricesViewTests
                  new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Team, "Team",
                     OrderState.Open, 9000m, 0m, 0m)], [], new CrossTabDto([], []));
 
-        var html = await RenderAsync("Summary", model, viewPath: "/Views/StoreAdmin/Summary.cshtml");
+        var html = await RenderAsync("Summary", new SummaryViewModel(model, []), viewPath: "/Views/StoreAdmin/Summary.cshtml");
 
         var footer = html[html.IndexOf("<tfoot", StringComparison.Ordinal)..];
         footer = footer[..footer.IndexOf("</tfoot>", StringComparison.Ordinal)];
@@ -173,14 +173,13 @@ public class StorePricesViewTests
         int status, bool orphan, bool expectedSuccess)
     {
         var now = Instant.FromUtc(2026, 6, 4, 12, 0);
-        var row = new StripeReconciliationRow("cs", "pi", 100m, now, Guid.NewGuid(), "Camp", (StripeReconciliationStatus)status);
+        var row = new StripeReconciliationRow("pi", 100m, now, Guid.NewGuid(), "Camp", (StripeReconciliationStatus)status);
         var report = new StripeReconciliationReport(true, true, true, [row],
             orphan ? [new StripeOrphanPayment("pi_orphan", Guid.NewGuid(), "Camp", 100m, now)] : []);
         report.IsReconciled.Should().Be(expectedSuccess);
         report.RecordedFailedCount.Should().Be(status == (int)StripeReconciliationStatus.RecordedFailed ? 1 : 0);
-        var model = new PaymentsReconciliationViewModel { Report = report, Rows = [] };
 
-        var html = await RenderAsync("Payments", model, viewPath: "/Views/StoreAdmin/Payments.cshtml");
+        var html = await RenderAsync("Payments", report, viewPath: "/Views/StoreAdmin/Payments.cshtml");
 
         html.Contains("Stripe and the ledger are reconciled.", StringComparison.Ordinal).Should().Be(expectedSuccess);
     }

@@ -8,7 +8,7 @@ internal sealed class EmailPauseSettingsTabViewComponent(IEmailOutboxManagement 
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var isPaused = await outboxService.IsEmailPausedAsync(HttpContext.RequestAborted);
+        var isPaused = await outboxService.IsEmailPausedAsync();
         return View(isPaused);
     }
 }

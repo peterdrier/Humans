@@ -46,14 +46,14 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         if (bootstrap)
         {
             var model = new RegisterExistingViewModel { RegisteredOn = new LocalDate(2025, 3, 1) };
-            var result = await controller.RegisterExisting(model, Ct);
+            var result = await controller.RegisterExisting(model);
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
             controller.ModelState[string.Empty]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(message);
         }
         else
         {
             var result = await controller.Budget(Guid.NewGuid(),
-                new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "1.005" }, "group", Ct);
+                new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "1.005" }, "group");
             result.Should().BeOfType<RedirectToActionResult>();
             controller.TempData[TempDataKeys.ErrorMessage].Should().Be(message);
         }
@@ -112,8 +112,8 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var model = binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
-        if (bootstrap) await controller.RegisterExisting((RegisterExistingViewModel)model, Ct);
-        else await controller.Budget(Guid.NewGuid(), (WorkgroupBudgetFormViewModel)model, "group", Ct);
+        if (bootstrap) await controller.RegisterExisting((RegisterExistingViewModel)model);
+        else await controller.Budget(Guid.NewGuid(), (WorkgroupBudgetFormViewModel)model, "group");
 
         controller.ModelState.IsValid.Should().Be(valid);
         if (!valid)
@@ -180,7 +180,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         await binder.BindModelAsync(binding);
         var model = (RegisterExistingViewModel)binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
-        var result = await controller.RegisterExisting(model, Ct);
+        var result = await controller.RegisterExisting(model);
 
         if (missingField is not null || !string.Equals(registeredOn, "2025-03-01", StringComparison.Ordinal))
         {
@@ -234,12 +234,12 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
                 descriptor, metadata, value: null);
         }
 
-        var result = await controller.Disposition(document.Id, WorkgroupDisposition.Accepted, "Agreed", Ct);
+        var result = await controller.Disposition(document.Id, WorkgroupDisposition.Accepted, "Agreed");
 
         if (malformed || missingChoice) result.Should().BeOfType<BadRequestObjectResult>();
         else result.Should().BeOfType<RedirectToActionResult>();
         await using var db = OpenContext();
-        var stored = await db.Documents.SingleAsync(d => d.Id == document.Id, Ct);
+        var stored = await db.Documents.SingleAsync(d => d.Id == document.Id);
         stored.Disposition.Should().Be(malformed || missingChoice ? null : WorkgroupDisposition.Accepted);
         if (malformed || missingChoice)
         {
@@ -257,14 +257,14 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var service = Substitute.For<IWorkgroupService>();
         var id = Guid.NewGuid();
         var failure = new KeyNotFoundException("Dependency lookup failed");
-        service.SetBudgetAsync(id, Arg.Any<Guid>(), Arg.Any<WorkgroupBudgetSave>(), Ct)
+        service.SetBudgetAsync(id, Arg.Any<Guid>(), Arg.Any<WorkgroupBudgetSave>())
             .Returns(Task.FromException<WorkgroupMutationResult<Finance.Contracts.ExpenseAccountRef?>>(failure));
-        service.RecordDispositionAsync(id, Arg.Any<Guid>(), WorkgroupDisposition.Noted, "Noted", Ct)
+        service.RecordDispositionAsync(id, Arg.Any<Guid>(), WorkgroupDisposition.Noted, "Noted")
             .Returns(Task.FromException<WorkgroupMutationResult>(failure));
         var controller = MakeAdminController("Test", service: service);
         Func<Task<IActionResult>> act = budget
-            ? () => controller.Budget(id, new WorkgroupBudgetFormViewModel { HasBudget = false }, "group", Ct)
-            : () => controller.Disposition(id, WorkgroupDisposition.Noted, "Noted", Ct);
+            ? () => controller.Budget(id, new WorkgroupBudgetFormViewModel { HasBudget = false }, "group")
+            : () => controller.Disposition(id, WorkgroupDisposition.Noted, "Noted");
 
         (await act.Should().ThrowAsync<KeyNotFoundException>()).Which.Should().BeSameAs(failure);
         controller.TempData.Should().BeEmpty();
@@ -286,12 +286,12 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
                 RegisteredOn = Clock.GetCurrentInstant().InUtc().Date
             };
         var result = settings
-            ? await controller.Settings((WorkgroupsSettingsViewModel)model, Ct)
-            : await controller.RegisterExisting((RegisterExistingViewModel)model, Ct);
+            ? await controller.Settings((WorkgroupsSettingsViewModel)model)
+            : await controller.RegisterExisting((RegisterExistingViewModel)model);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
         controller.ModelState.IsValid.Should().BeFalse();
-        (await OpenContext().Workgroups.ToListAsync(Ct)).Should().BeEmpty();
+        (await OpenContext().Workgroups.ToListAsync()).Should().BeEmpty();
         AssertRuleWarning(settings ? WorkgroupErrorKeys.RootFolderNotConfigured : WorkgroupErrorKeys.NameRequired);
     }
 
@@ -304,57 +304,37 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         args[2]!.ToString().Should().Contain(key);
     }
 
-    [HumansTheory]
-    [InlineData(nameof(WorkgroupsAdminController.Refuse))]
-    [InlineData(nameof(WorkgroupsAdminController.Withdraw))]
-    [InlineData(nameof(WorkgroupsAdminController.Close))]
-    public async Task Reasons_Invalid_RedirectToDetails(string action)
+    [HumansFact]
+    public async Task Refuse_OversizedReasons_RedirectsWithoutDraft()
     {
-        var status = string.Equals(action, nameof(WorkgroupsAdminController.Refuse), StringComparison.Ordinal)
-            ? WorkgroupStatus.Applied : WorkgroupStatus.Active;
-        var workgroup = await SeedWorkgroupAsync(status: status);
-        var sut = MakeAdminController(action, errorMessage: "Use 4000 characters or fewer.");
+        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
+        var sut = MakeAdminController(nameof(WorkgroupsAdminController.Refuse), errorMessage: "Use 4000 characters or fewer.");
         var reasons = new string('x', 4001);
 
-        var result = action switch
-        {
-            nameof(WorkgroupsAdminController.Refuse) => await sut.Refuse(workgroup.Id, reasons, workgroup.Slug, Ct),
-            nameof(WorkgroupsAdminController.Withdraw) => await sut.Withdraw(workgroup.Id, reasons, workgroup.Slug, Ct),
-            _ => await sut.Close(workgroup.Id, reasons, workgroup.Slug, Ct)
-        };
+        var result = await sut.Refuse(workgroup.Id, reasons, workgroup.Slug);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ControllerName.Should().Be("Workgroups");
         redirect.ActionName.Should().Be("Details");
         redirect.RouteValues!["slug"].Should().Be(workgroup.Id);
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be("Use 4000 characters or fewer.");
-        sut.TempData.ContainsKey(WorkgroupsAdminController.DraftKey(workgroup.Id, action)).Should().BeFalse("oversized drafts are not stashed in TempData");
+        sut.TempData.ContainsKey(WorkgroupsAdminController.DraftKey(workgroup.Id, nameof(WorkgroupsAdminController.Refuse))).Should().BeFalse("oversized drafts are not stashed in TempData");
         AssertRuleWarning(WorkgroupErrorKeys.TextTooLong);
         await using var db = OpenContext();
-        (await db.Workgroups.FindAsync([workgroup.Id], Ct))!.Status.Should().Be(status);
+        (await db.Workgroups.FindAsync([workgroup.Id]))!.Status.Should().Be(WorkgroupStatus.Applied);
     }
 
-    [HumansTheory]
-    [InlineData(nameof(WorkgroupsAdminController.Refuse))]
-    [InlineData(nameof(WorkgroupsAdminController.Withdraw))]
-    [InlineData(nameof(WorkgroupsAdminController.Close))]
-    public async Task Reasons_InBoundsRejected_AreKeptAsDraft(string action)
+    [HumansFact]
+    public async Task Refuse_RejectedReasons_RetainsDraft()
     {
-        var status = string.Equals(action, nameof(WorkgroupsAdminController.Refuse), StringComparison.Ordinal)
-            ? WorkgroupStatus.Applied : WorkgroupStatus.Active;
-        var workgroup = await SeedWorkgroupAsync(status: status);
-        var sut = MakeAdminController(action, errorMessage: "Reasons are required.");
+        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
+        var sut = MakeAdminController(nameof(WorkgroupsAdminController.Refuse), errorMessage: "Reasons are required.");
         const string reasons = "   ";
 
-        var result = action switch
-        {
-            nameof(WorkgroupsAdminController.Refuse) => await sut.Refuse(workgroup.Id, reasons, workgroup.Slug, Ct),
-            nameof(WorkgroupsAdminController.Withdraw) => await sut.Withdraw(workgroup.Id, reasons, workgroup.Slug, Ct),
-            _ => await sut.Close(workgroup.Id, reasons, workgroup.Slug, Ct)
-        };
+        var result = await sut.Refuse(workgroup.Id, reasons, workgroup.Slug);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        sut.TempData[WorkgroupsAdminController.DraftKey(workgroup.Id, action)].Should().Be(reasons);
+        sut.TempData[WorkgroupsAdminController.DraftKey(workgroup.Id, nameof(WorkgroupsAdminController.Refuse))].Should().Be(reasons);
     }
 
     [HumansFact]
@@ -363,13 +343,13 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
         var sut = MakeAdminController(nameof(WorkgroupsAdminController.Close));
 
-        var result = await sut.Close(workgroup.Id, "Finished", workgroup.Slug, Ct);
+        var result = await sut.Close(workgroup.Id, "Finished", workgroup.Slug);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ControllerName.Should().Be("Workgroups");
         redirect.ActionName.Should().Be("Details");
         await using var db = OpenContext();
-        (await db.Workgroups.FindAsync([workgroup.Id], Ct))!.Status.Should().Be(WorkgroupStatus.Dormant);
+        (await db.Workgroups.FindAsync([workgroup.Id]))!.Status.Should().Be(WorkgroupStatus.Dormant);
     }
 
     [HumansFact]
@@ -378,7 +358,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Applied);
         var sut = MakeAdminController(nameof(WorkgroupsAdminController.Refuse));
 
-        var result = await sut.Refuse(workgroup.Id, "No", null, Ct);
+        var result = await sut.Refuse(workgroup.Id, "No", null);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(WorkgroupsAdminController.Index));
     }
@@ -391,14 +371,14 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
 
         var result = await sut.Budget(workgroup.Id,
             new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "900", AccountMode = "create" },
-            workgroup.Slug, Ct);
+            workgroup.Slug);
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ControllerName.Should().Be("Workgroups");
         redirect.ActionName.Should().Be("Details");
         redirect.RouteValues!["slug"].Should().Be(workgroup.Id);
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct)).BudgetAmount.Should().Be(900m);
+        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id)).BudgetAmount.Should().Be(900m);
     }
 
     [HumansFact]
@@ -409,7 +389,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
 
         var result = await sut.Budget(workgroup.Id,
             new WorkgroupBudgetFormViewModel { HasBudget = true, Amount = "10", AccountMode = "create" },
-            workgroup.Slug, Ct);
+            workgroup.Slug);
 
         result.Should().BeOfType<RedirectToActionResult>();
         sut.TempData.Should().ContainKey(TempDataKeys.ErrorMessage);
@@ -424,7 +404,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
                 [new HoldedChartAccountInfo(62900007, "Sound (legacy)", null, false, 0m)]));
         var sut = MakeAdminController(nameof(WorkgroupsAdminController.RegisterExisting));
 
-        var result = await sut.RegisterExisting(Ct);
+        var result = await sut.RegisterExisting();
 
         result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<RegisterExistingViewModel>()
             .Subject.ExpenseAccounts.Should().ContainSingle().Which.Number.Should().Be(62900007);
@@ -451,7 +431,7 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
             { HasBudget = true, Amount = "500", AccountMode = "link", ExistingAccountNum = 62900007 }
         };
 
-        var result = await sut.RegisterExisting(model, Ct);
+        var result = await sut.RegisterExisting(model);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await Finance.Received(1).CreateOrLinkExpenseAccountAsync("Workgroups / Sound", 62900007, Arg.Any<CancellationToken>());

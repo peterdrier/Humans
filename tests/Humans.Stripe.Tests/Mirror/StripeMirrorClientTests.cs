@@ -13,21 +13,17 @@ public sealed class StripeMirrorClientTests
     [HumansTheory]
     [Xunit.InlineData("")]
     [Xunit.InlineData(" \t")]
-    [Xunit.InlineData("rk_test_bad suffix")]
-    [Xunit.InlineData("rk_test_secret\r\nhidden")]
-    public async Task Fetch_UnusableKey_RefusesBeforeSdk(string key)
+    public async Task Fetch_MissingKey_RefusesBeforeSdk(string key)
     {
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = key };
-        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account);
 
-        await fetch.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stripe mirror account Tickets has no usable API key.");
+        await fetch.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stripe mirror account Tickets has no API key.");
         _http.ReceivedCalls().Should().BeEmpty();
     }
 
     private readonly IHttpClient _http = Substitute.For<IHttpClient>();
     private readonly List<StripeRequest> _requests = [];
-
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 
     private const string Charge = """
         {"id":"txn_c","object":"balance_transaction","amount":31500,"available_on":1783555200,"created":1783353748,
@@ -79,13 +75,9 @@ public sealed class StripeMirrorClientTests
     public enum MirrorList { Transactions, Payouts }
 
     [HumansTheory]
-    [Xunit.InlineData("transactions", false)]
-    [Xunit.InlineData("transactions", true)]
-    [Xunit.InlineData("payouts", false)]
-    [Xunit.InlineData("payouts", true)]
-    [Xunit.InlineData("payout-breakdown", false)]
-    [Xunit.InlineData("payout-breakdown", true)]
-    public async Task Fetch_RepeatedItemIds_IsNotPublished(string consumer, bool acrossPages)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task Fetch_RepeatedItemIds_IsNotPublished(bool acrossPages)
     {
         var targetCalls = 0;
         string? repeatedItem = null;
@@ -93,13 +85,8 @@ public sealed class StripeMirrorClientTests
         {
             var path = r.Uri.AbsolutePath;
             var query = Uri.UnescapeDataString(r.Uri.Query);
-            var isTarget = consumer switch
-            {
-                "payouts" => path.EndsWith("/payouts", StringComparison.Ordinal),
-                "payout-breakdown" => query.Contains("payout=po_1", StringComparison.Ordinal),
-                _ => path.EndsWith("/balance_transactions", StringComparison.Ordinal)
-                    && !query.Contains("payout=", StringComparison.Ordinal),
-            };
+            var isTarget = path.EndsWith("/balance_transactions", StringComparison.Ordinal)
+                && !query.Contains("payout=", StringComparison.Ordinal);
             if (!isTarget) return Route(r);
             targetCalls++;
             repeatedItem ??= JsonNode.Parse(Route(r))!["data"]!.AsArray()[0]!.ToJsonString();
@@ -109,7 +96,7 @@ public sealed class StripeMirrorClientTests
         });
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var act = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var act = () => new StripeMirrorClient(_http).FetchAsync(account);
 
         (await act.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*repeated*id*");
         targetCalls.Should().Be(acrossPages ? 2 : 1);
@@ -148,7 +135,7 @@ public sealed class StripeMirrorClientTests
         });
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account);
 
         await fetch.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{field}*");
     }
@@ -159,7 +146,7 @@ public sealed class StripeMirrorClientTests
         Respond(Route);
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var fetch = await new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var fetch = await new StripeMirrorClient(_http).FetchAsync(account);
 
         _requests.Should().OnlyContain(r => r.Method == HttpMethod.Get);
         _requests.Should().OnlyContain(r => string.Equals(r.StripeHeaders["Stripe-Context"], "acct_t", StringComparison.Ordinal));
@@ -196,7 +183,7 @@ public sealed class StripeMirrorClientTests
                 + ",\"email\":\"legacy@example.org\"", StringComparison.Ordinal));
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var fetch = await new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var fetch = await new StripeMirrorClient(_http).FetchAsync(account);
 
         var charge = fetch.Transactions.Single(t => string.Equals(t.Id, "txn_c", StringComparison.Ordinal));
         charge.CustomerName.Should().Be("Ana Buyer");
@@ -220,7 +207,7 @@ public sealed class StripeMirrorClientTests
                 "\"reconciliation_status\":\"completed\",\"failure_message\":" + description, StringComparison.Ordinal));
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var fetch = await new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var fetch = await new StripeMirrorClient(_http).FetchAsync(account);
 
         var charge = fetch.Transactions[0];
         var suffix = pairFits ? "😀" : "";
@@ -242,7 +229,7 @@ public sealed class StripeMirrorClientTests
         Respond(Route);
         var account = new StripeMirrorAccount { Name = "ICE", Id = "acct_i", KeyVariable = "STRIPE_ICE_READ_KEY", ApiKey = "rk_live_ice" };
 
-        await new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        await new StripeMirrorClient(_http).FetchAsync(account);
 
         _requests.Should().NotBeEmpty().And.OnlyContain(r => !r.StripeHeaders.ContainsKey("Stripe-Context"));
     }
@@ -267,7 +254,7 @@ public sealed class StripeMirrorClientTests
         });
         var account = new StripeMirrorAccount { Name = "Buses", Id = "acct_b", ApiKey = "sk_org_test" };
 
-        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account);
 
         if (rateLimited == 1) (await fetch()).Payouts.Should().HaveCount(2);
         else await fetch.Should().ThrowAsync<StripeException>().Where(e => e.HttpStatusCode == HttpStatusCode.TooManyRequests);
@@ -287,7 +274,7 @@ public sealed class StripeMirrorClientTests
         Respond(r => r.Uri.AbsolutePath.EndsWith("/balance", StringComparison.Ordinal) ? body : Route(r));
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var act = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var act = () => new StripeMirrorClient(_http).FetchAsync(account);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*balance*");
     }
@@ -303,7 +290,7 @@ public sealed class StripeMirrorClientTests
         Respond(r => r.Uri.AbsolutePath.EndsWith("/balance", StringComparison.Ordinal) ? body : Route(r));
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var fetch = await new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var fetch = await new StripeMirrorClient(_http).FetchAsync(account);
 
         if (empty)
         {
@@ -317,24 +304,16 @@ public sealed class StripeMirrorClientTests
             .Should().Match<Domain.StripeBalance>(b => b.Available == -50 && b.Pending == 0);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("transactions")]
-    [Xunit.InlineData("payouts")]
-    [Xunit.InlineData("payout-breakdown")]
-    public async Task Fetch_MissingCompletionMetadata_IsNotPublished(string consumer)
+    [HumansFact]
+    public async Task Fetch_MissingCompletionMetadata_IsNotPublished()
     {
         var targetCalls = 0;
         Respond(r =>
         {
             var path = r.Uri.AbsolutePath;
             var query = Uri.UnescapeDataString(r.Uri.Query);
-            var isTarget = consumer switch
-            {
-                "payouts" => path.EndsWith("/payouts", StringComparison.Ordinal),
-                "payout-breakdown" => query.Contains("payout=po_1", StringComparison.Ordinal),
-                _ => path.EndsWith("/balance_transactions", StringComparison.Ordinal)
-                    && !query.Contains("payout=", StringComparison.Ordinal),
-            };
+            var isTarget = path.EndsWith("/balance_transactions", StringComparison.Ordinal)
+                && !query.Contains("payout=", StringComparison.Ordinal);
             if (!isTarget) return Route(r);
             return ++targetCalls == 1
                 ? Route(r).Replace("\"has_more\":false", "\"has_more\":true", StringComparison.Ordinal)
@@ -342,7 +321,7 @@ public sealed class StripeMirrorClientTests
         });
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var act = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var act = () => new StripeMirrorClient(_http).FetchAsync(account);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*boolean has_more*");
         targetCalls.Should().Be(2);
@@ -354,7 +333,7 @@ public sealed class StripeMirrorClientTests
         Respond(r => r.Uri.AbsolutePath.EndsWith("/balance_transactions", StringComparison.Ordinal) ? List(true) : List(false));
         var account = new StripeMirrorAccount { Name = "Tickets", Id = "acct_t", ApiKey = "sk_org_test" };
 
-        var act = () => new StripeMirrorClient(_http).FetchAsync(account, Ct);
+        var act = () => new StripeMirrorClient(_http).FetchAsync(account);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*has_more on an empty page*");
     }

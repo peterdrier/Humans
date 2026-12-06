@@ -46,15 +46,6 @@ internal sealed class TeamMembersPageBuilder(
             }).ToList();
 
         var pendingRequests = await teamService.GetPendingRequestsForTeamAsync(team.Id, ct);
-        var pendingRequestViewModels = pendingRequests
-            .Select(r => new TeamJoinRequestViewModel
-            {
-                Id = r.Id,
-                UserId = r.UserId,
-                Message = r.Message,
-                RequestedAt = r.RequestedAt.ToDateTimeUtc()
-            }).ToList();
-
         var allTeamResources = await teamResourceService.GetTeamResourcesAsync(team.Id, ct);
         var teamResources = allTeamResources.Where(r => r.IsActive).OrderBy(r => r.ResourceType).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
 
@@ -79,7 +70,7 @@ internal sealed class TeamMembersPageBuilder(
             CanProvisionEmails = canManage,
             Members = members,
             AllMemberUserIds = allMembers.Select(m => m.UserId).ToList(),
-            PendingRequests = pendingRequestViewModels,
+            PendingRequests = pendingRequests,
             TotalCount = totalCount,
             PageNumber = page,
             PageSize = pageSize,

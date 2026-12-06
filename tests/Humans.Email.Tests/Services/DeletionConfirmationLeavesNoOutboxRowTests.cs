@@ -6,7 +6,6 @@ using Humans.Tickets.Contracts;
 using Microsoft.Extensions.Hosting;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
-using Humans.Base.Interfaces;
 using Humans.Email.Data;
 using Humans.Email.Services;
 using Humans.Base.Configuration;
@@ -66,7 +65,6 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
             bodyComposer,
             Substitute.For<IImmediateOutboxProcessor>(),
             _transport,
-            Substitute.For<IHumansMetrics>(),
             new FakeClock(Now),
             Substitute.For<ICommunicationPreferenceManagement>(),
             NullLogger<OutboxEmailService>.Instance);
@@ -92,7 +90,6 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
             emailService,
             usersEmails,
             Substitute.For<IAuditLogService>(),
-            Substitute.For<IHumansMetrics>(),
             NullLogger<ProcessAccountDeletionsJob>.Instance,
             new FakeClock(Now));
     }
@@ -102,16 +99,16 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
     [HumansFact]
     public async Task DeletionJob_LeavesNoOutboxRowCarryingTheErasedIdentity()
     {
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
-        var rows = await _emailDb.EmailOutboxMessages.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var rows = await _emailDb.EmailOutboxMessages.ToListAsync();
         rows.Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task DeletionJob_StillDeliversTheConfirmation()
     {
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
         await _transport.Received(1).SendAsync(
             ErasedEmail, ErasedName, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
@@ -129,9 +126,9 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
 
         // The erasure has already committed by the time the courtesy mail goes out;
         // a transport failure must neither propagate nor leave a row behind.
-        await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        await _job.ExecuteAsync();
 
-        (await _emailDb.EmailOutboxMessages.AnyAsync(Xunit.TestContext.Current.CancellationToken))
+        (await _emailDb.EmailOutboxMessages.AnyAsync())
             .Should().BeFalse();
     }
 }

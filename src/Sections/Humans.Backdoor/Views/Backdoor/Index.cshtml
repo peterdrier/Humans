@@ -1,4 +1,5 @@
 @model BackdoorKeysViewModel
+@using Humans.Backdoor.Services
 @using NodaTime
 @inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
 @{
@@ -9,16 +10,16 @@
         ? Localizer["Backdoor_Never"]
         : at.Value.ToDateTime(orgZone);
 
-    Func<BackdoorKeyListItem, IHtmlContent> keyCell = @<text><code>@item.DisplayPrefix…</code></text>;
-    Func<BackdoorKeyListItem, IHtmlContent> createdCell = @<text>@Stamp(item.CreatedAt)</text>;
-    Func<BackdoorKeyListItem, IHtmlContent> lastUsedCell = @<text>@Stamp(item.LastUsedAt)</text>;
-    Func<BackdoorKeyListItem, IHtmlContent> expiresCell = @<text>@Stamp(item.ExpiresAt)</text>;
-    Func<BackdoorKeyListItem, IHtmlContent> statusCell = @<text>
+    Func<BackdoorKeyRow, IHtmlContent> keyCell = @<text><code>@item.DisplayPrefix…</code></text>;
+    Func<BackdoorKeyRow, IHtmlContent> createdCell = @<text>@Stamp(item.CreatedAt)</text>;
+    Func<BackdoorKeyRow, IHtmlContent> lastUsedCell = @<text>@Stamp(item.LastUsedAt)</text>;
+    Func<BackdoorKeyRow, IHtmlContent> expiresCell = @<text>@Stamp(item.ExpiresAt)</text>;
+    Func<BackdoorKeyRow, IHtmlContent> statusCell = @<text>
         @if (item.IsRevoked)
         {
             <span class="badge bg-secondary">@Localizer["Backdoor_Status_Revoked", Stamp(item.RevokedAt)]</span>
         }
-        else if (!item.OwnerEligible)
+        else if (!item.IsOwnerEligible)
         {
             <span class="badge bg-warning text-dark" title="@Localizer["Backdoor_Status_DisabledHint"]">@Localizer["Backdoor_Status_Disabled"]</span>
         }
@@ -31,7 +32,7 @@
             <span class="badge bg-success">@Localizer["Backdoor_Status_Active"]</span>
         }
     </text>;
-    Func<BackdoorKeyListItem, IHtmlContent> actionsCell = @<text>
+    Func<BackdoorKeyRow, IHtmlContent> actionsCell = @<text>
         @if (item.IsRotatable)
         {
             <form asp-action="Rotate" asp-route-id="@item.Id" method="post" class="d-inline">
@@ -60,8 +61,8 @@
         .Css("align-middle")
         .Build();
 
-    Func<BackdoorConnectionListItem, IHtmlContent> connectedCell = @<text>@Stamp(item.CreatedAt)</text>;
-    Func<BackdoorConnectionListItem, IHtmlContent> connectionActionsCell = @<text>
+    Func<BackdoorConnectionRow, IHtmlContent> connectedCell = @<text>@Stamp(item.CreatedAt)</text>;
+    Func<BackdoorConnectionRow, IHtmlContent> connectionActionsCell = @<text>
         @if (item.ViewerMayManage)
         {
             <form asp-action="RevokeConnection" asp-route-id="@item.Id" method="post" class="d-inline">
@@ -80,7 +81,14 @@
         .Build();
 }
 
-<page-header title="@Localizer["Backdoor_Title"]" subtitle="@Localizer["Backdoor_Subtitle"]" />
+@if (Model.ShowsKeys)
+{
+    <page-header title="@Localizer["Backdoor_Title"]" subtitle="@Localizer["Backdoor_Subtitle"]" />
+}
+else
+{
+    <page-header title="@Localizer["Backdoor_Connections_Title"]" />
+}
 
 @if (Model.NewPlaintextKey is not null)
 {
@@ -91,47 +99,53 @@
     </div>
 }
 
-<div class="card mb-4">
-    <div class="card-header">@Localizer["Backdoor_NewKey"]</div>
-    <div class="card-body">
-        <form asp-action="Create" method="post" class="row g-2 align-items-end">
-            @if (Model.EligibleUsers.Count > 0)
-            {
-                <div class="col-md-4">
-                    <label class="form-label" for="ownerUserId">Owner</label>
-                    <select class="form-select" id="ownerUserId" name="ownerUserId">
-                        <option value="">Me</option>
-                        @foreach (var candidate in Model.EligibleUsers)
-                        {
-                            <option value="@candidate.UserId">@candidate.DisplayName</option>
-                        }
-                    </select>
+@if (Model.ShowsKeys)
+{
+    <div class="card mb-4">
+        <div class="card-header">@Localizer["Backdoor_NewKey"]</div>
+        <div class="card-body">
+            <form asp-action="Create" method="post" class="row g-2 align-items-end">
+                @if (Model.EligibleUsers.Count > 0)
+                {
+                    <div class="col-md-4">
+                        <label class="form-label" for="ownerUserId">Owner</label>
+                        <select class="form-select" id="ownerUserId" name="ownerUserId">
+                            <option value="">Me</option>
+                            @foreach (var candidate in Model.EligibleUsers)
+                            {
+                                <option value="@candidate.UserId">@candidate.DisplayName</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="col-md-5">
+                    <label class="form-label" for="label">@Localizer["Backdoor_Label"]</label>
+                    <input class="form-control" id="label" name="label" maxlength="100" required
+                           placeholder="@Localizer["Backdoor_LabelPlaceholder"]" />
                 </div>
-            }
-            <div class="col-md-5">
-                <label class="form-label" for="label">@Localizer["Backdoor_Label"]</label>
-                <input class="form-control" id="label" name="label" maxlength="100" required
-                       placeholder="@Localizer["Backdoor_LabelPlaceholder"]" />
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="fa-solid fa-plus me-1"></i>@Localizer["Backdoor_Create"]
-                </button>
-            </div>
-        </form>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fa-solid fa-plus me-1"></i>@Localizer["Backdoor_Create"]
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
 
-@if (Model.Keys.Count == 0)
-{
-    <empty-state>@Localizer["Backdoor_Empty"]</empty-state>
-}
-else
-{
-    <partial name="_Table" model="keysTable" />
+    @if (Model.Keys.Count == 0)
+    {
+        <empty-state>@Localizer["Backdoor_Empty"]</empty-state>
+    }
+    else
+    {
+        <partial name="_Table" model="keysTable" />
+    }
 }
 
-<h2 class="h5 mt-5">@Localizer["Backdoor_Connections_Title"]</h2>
+@if (Model.ShowsKeys)
+{
+    <h2 class="h5 mt-5">@Localizer["Backdoor_Connections_Title"]</h2>
+}
 
 <div class="card mb-3">
     <div class="card-header">@Localizer["Backdoor_Connect_Title"]</div>
@@ -155,7 +169,10 @@ else
     <partial name="_Table" model="connectionsTable" />
 }
 
-<p class="mt-3 text-muted small">
-    <i class="fa-solid fa-circle-info me-1"></i>@Localizer["Backdoor_About"]
-    @Localizer["Backdoor_ShortLived", Model.ShortKeyLifetimeDays]
-</p>
+@if (Model.ShowsKeys)
+{
+    <p class="mt-3 text-muted small">
+        <i class="fa-solid fa-circle-info me-1"></i>@Localizer["Backdoor_About"]
+        @Localizer["Backdoor_ShortLived", Model.ShortKeyLifetimeDays]
+    </p>
+}

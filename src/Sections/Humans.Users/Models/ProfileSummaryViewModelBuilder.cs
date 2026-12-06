@@ -1,7 +1,6 @@
 using Humans.Teams.Contracts;
 using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Models;
@@ -11,15 +10,9 @@ internal static class ProfileSummaryViewModelBuilder
     public static ProfileSummaryViewModel BuildWithProfile(
         UserInfo info,
         IReadOnlyList<TeamMembership> memberships,
-        MembershipTier tier,
-        bool isBoardMember,
         CampUserInfo? camp = null)
     {
-        ArgumentNullException.ThrowIfNull(info);
-        ArgumentNullException.ThrowIfNull(memberships);
-
-        var profile = info.Profile
-            ?? throw new ArgumentException("UserInfo.Profile must be non-null.", nameof(info));
+        var profile = info.Profile!;
 
         var orderedMemberships = memberships
             .OrderBy(m => m.TeamName, StringComparer.OrdinalIgnoreCase)
@@ -30,8 +23,6 @@ internal static class ProfileSummaryViewModelBuilder
             UserId = info.Id,
             Email = info.Email,
             PreferredLanguage = info.PreferredLanguage,
-            MembershipTier = tier.ToString(),
-            IsBoardMember = isBoardMember,
             MembershipStatus = info.IsSuspended ? "Suspended"
                 : info.State == UserState.Active ? "Active" : "Pending",
             City = profile.City,

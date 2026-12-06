@@ -66,7 +66,7 @@ public class AgentPreloadWarmupHostedServiceTests
         services.AddSingleton(community);
         await using var sp = services.BuildServiceProvider();
 
-        await AgentPreloadWarmupHostedService.WarmCachesAsync(sp, TestContext.Current.CancellationToken);
+        await AgentPreloadWarmupHostedService.WarmCachesAsync(sp, CancellationToken.None);
 
         await corpus.Received(1).BuildAsync(Arg.Any<CancellationToken>());
         source.ListCalls.Should().Be(1);

@@ -151,12 +151,6 @@ internal interface ITeamManagementService : ITeamManagement
     Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deactivates whichever of the Asociados, Colaboradores and Board teams are still active, ending their memberships.
-    /// Returns how many it deactivated.
-    /// </summary>
-    Task<int> RetireGovernanceBodyTeamsAsync(Guid actorUserId, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Deletes the role slots left on the Asociados, Colaboradores and Board teams, so their rows can be deleted.
     /// Returns how many role definitions it deleted.
     /// </summary>
@@ -346,11 +340,9 @@ internal sealed record TeamUpdateResult(
 
 internal sealed record TeamMemberRemovalResult(string? ErrorKey = null, string? ErrorMessage = null);
 
-internal sealed record TeamMembershipMutationResult(bool Succeeded, string? ErrorKey = null, bool WasCoordinator = false);
+internal sealed record TeamMembershipMutationResult(bool Succeeded, string? ErrorKey = null);
 
 internal sealed record TeamJoinResult(TeamJoinOutcome? Outcome = null, string? ErrorKey = null);
-internal sealed record TeamJoinRequestResult(TeamJoinRequest? Request = null, string? ErrorKey = null);
-internal sealed record TeamDirectJoinResult(TeamMember? Member = null, string? ErrorKey = null);
 
 internal sealed record TeamJoinReviewResult(TeamMember? Member = null, string? Refusal = null, string? ErrorKey = null)
 {

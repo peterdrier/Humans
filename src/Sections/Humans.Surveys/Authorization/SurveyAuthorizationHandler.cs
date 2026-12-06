@@ -10,7 +10,7 @@ namespace Humans.Surveys.Authorization;
 /// The browser's copy of the rule <see cref="SurveyService"/> also enforces: it shapes the page and answers 403 before
 /// the service would throw.
 /// </summary>
-internal sealed class SurveyAuthorizationHandler(IUserService users, IHttpContextAccessor httpContextAccessor) : AuthorizationHandler<SurveyOperationRequirement, SurveyDetail>
+internal sealed class SurveyAuthorizationHandler(IUserService users) : AuthorizationHandler<SurveyOperationRequirement, SurveyDetail>
 {
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
@@ -20,8 +20,7 @@ internal sealed class SurveyAuthorizationHandler(IUserService users, IHttpContex
         if (context.User.GetUserId() is not { } userId)
             return;
 
-        var user = await users.GetUserInfoAsync(userId,
-            httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None);
+        var user = await users.GetUserInfoAsync(userId);
         if (user is null) return;
 
         var manages = SurveysRoles.ManagesEverySurvey(context.User);

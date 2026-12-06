@@ -29,15 +29,32 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task RejectDriveResource_Retry_ClearsOnlyItsFolder()
+    {
+        var now = _clock.GetCurrentInstant();
+        await _repository.RejectDriveResourceAsync("FolderA", now);
+        await _repository.RejectDriveResourceAsync("foldera", now);
+        await _repository.RejectDriveResourceAsync("FolderA", now + Duration.FromHours(1));
+
+        var rejected = await _repository.GetRejectedDriveIdsAsync();
+        rejected.Should().BeEquivalentTo(["FolderA", "foldera"]);
+        var row = await _seedContext.DriveSyncRejections.AsNoTracking().SingleAsync(r => r.FolderId == "FolderA");
+        row.RejectedAt.Should().Be(now + Duration.FromHours(1));
+
+        (await _repository.ClearDriveRejectionAsync("FolderA")).Should().BeTrue();
+        (await _repository.GetRejectedDriveIdsAsync()).Should().Equal("foldera");
+    }
+
+    [HumansFact]
     public async Task GetActiveByTeamIdAsync_ExcludesInactive()
     {
         var teamId = Guid.NewGuid();
         var older = Seed(teamId, "older", GoogleResourceType.DriveFolder, Instant.FromUtc(2026, 4, 20, 0, 0));
         var newer = Seed(teamId, "newer", GoogleResourceType.DriveFolder, Instant.FromUtc(2026, 4, 21, 0, 0));
         Seed(teamId, "dead", GoogleResourceType.DriveFolder, Instant.FromUtc(2026, 4, 19, 0, 0), isActive: false);
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        var rows = await _repository.GetActiveByTeamIdAsync(teamId, TestContext.Current.CancellationToken);
+        var rows = await _repository.GetActiveByTeamIdAsync(teamId);
 
         rows.Should().HaveCount(2);
         rows.Select(r => r.Id).Should().BeEquivalentTo([older.Id, newer.Id]);
@@ -46,7 +63,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     [HumansFact]
     public async Task GetActiveByTeamIdsAsync_EmptyCollection_ReturnsEmptyDictionary()
     {
-        var dict = await _repository.GetActiveByTeamIdsAsync([], TestContext.Current.CancellationToken);
+        var dict = await _repository.GetActiveByTeamIdsAsync([]);
         dict.Should().BeEmpty();
     }
 
@@ -56,9 +73,9 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
         var presentTeam = Guid.NewGuid();
         var absentTeam = Guid.NewGuid();
         Seed(presentTeam, "resource", GoogleResourceType.Group);
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        var dict = await _repository.GetActiveByTeamIdsAsync([presentTeam, absentTeam], TestContext.Current.CancellationToken);
+        var dict = await _repository.GetActiveByTeamIdsAsync([presentTeam, absentTeam]);
 
         dict.Should().ContainKey(presentTeam).WhoseValue.Should().HaveCount(1);
         dict.Should().ContainKey(absentTeam).WhoseValue.Should().BeEmpty(
@@ -71,12 +88,12 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
         var teamId = Guid.NewGuid();
         var folder = Seed(teamId, "match", GoogleResourceType.DriveFolder, googleId: "abc123");
         Seed(teamId, "file-with-same-id", GoogleResourceType.DriveFile, googleId: "abc123");
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        var row = await _repository.FindActiveByGoogleIdAsync(teamId, "abc123", GoogleResourceType.DriveFolder, TestContext.Current.CancellationToken);
+        var row = await _repository.FindActiveByGoogleIdAsync(teamId, "abc123", GoogleResourceType.DriveFolder);
         row!.Id.Should().Be(folder.Id);
 
-        var missing = await _repository.FindActiveByGoogleIdAsync(teamId, "abc123", GoogleResourceType.Group, TestContext.Current.CancellationToken);
+        var missing = await _repository.FindActiveByGoogleIdAsync(teamId, "abc123", GoogleResourceType.Group);
         missing.Should().BeNull();
     }
 
@@ -95,17 +112,17 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
             isActive: !inactive, googleId: email);
         Seed(teamId, "other-state", GoogleResourceType.Group,
             isActive: inactive, googleId: email);
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         async Task<TeamGoogleResource?> FindAsync() => inactive
-            ? await _repository.FindInactiveGroupByCandidatesAsync(teamId, "12345", email, ct: TestContext.Current.CancellationToken)
-            : await _repository.FindActiveGroupByEmailAsync(teamId, email, TestContext.Current.CancellationToken);
+            ? await _repository.FindInactiveGroupByCandidatesAsync(teamId, "12345", email)
+            : await _repository.FindActiveGroupByEmailAsync(teamId, email);
 
         (await FindAsync()).Should().BeNull();
 
         var exact = Seed(teamId, "exact-address", GoogleResourceType.Group,
             isActive: !inactive, googleId: email.ToUpperInvariant());
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var matched = await FindAsync();
         matched.Should().NotBeNull();
@@ -118,10 +135,10 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
         var teamId = Guid.NewGuid();
         Seed(teamId, "numeric-prefix", GoogleResourceType.Group, isActive: false, googleId: "123456");
         var exact = Seed(teamId, "numeric-id", GoogleResourceType.Group, isActive: false, googleId: "12345");
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var result = await _repository.FindInactiveGroupByCandidatesAsync(
-            teamId, "12345", "renamed@nobodies.team", ct: TestContext.Current.CancellationToken);
+            teamId, "12345", "renamed@nobodies.team");
 
         result.Should().NotBeNull();
         result.Id.Should().Be(exact.Id);
@@ -133,7 +150,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
         var teamId = Guid.NewGuid();
         var row = Seed(teamId, "stale", GoogleResourceType.DriveFolder, isActive: false);
         row.ErrorMessage = "last sync failed";
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var updated = await _repository.ReactivateAsync(
             row.Id,
@@ -141,7 +158,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
             url: "https://example.com/fresh",
             lastSyncedAt: Instant.FromUtc(2026, 4, 22, 12, 0),
             newGoogleId: null,
-            newPermissionLevel: DrivePermissionLevel.Manager, ct: TestContext.Current.CancellationToken);
+            newPermissionLevel: DrivePermissionLevel.Manager);
 
         updated.Should().NotBeNull();
         updated.IsActive.Should().BeTrue();
@@ -154,23 +171,22 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     [HumansFact]
     public async Task FindInactiveGroupByCandidatesAsync_UrlRecovery_IsScoped()
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
         const string url = "https://groups.google.com/a/nobodies.team/g/restored";
         Seed(Guid.NewGuid(), "other team", GoogleResourceType.Group, isActive: false).Url = url;
         Seed(teamId, "other type", GoogleResourceType.DriveFolder, isActive: false).Url = url;
         Seed(teamId, "already active", GoogleResourceType.Group).Url = url;
-        await _seedContext.SaveChangesAsync(ct);
+        await _seedContext.SaveChangesAsync();
 
         (await _repository.FindInactiveGroupByCandidatesAsync(
-            teamId, "restored@nobodies.team", "restored@nobodies.team", url, ct)).Should().BeNull();
+            teamId, "restored@nobodies.team", "restored@nobodies.team", url)).Should().BeNull();
 
         var target = Seed(teamId, "archived numeric group", GoogleResourceType.Group, isActive: false, googleId: "1234567");
         target.Url = url.ToUpperInvariant();
-        await _seedContext.SaveChangesAsync(ct);
+        await _seedContext.SaveChangesAsync();
 
         var found = await _repository.FindInactiveGroupByCandidatesAsync(
-            teamId, "restored@nobodies.team", "restored@nobodies.team", url, ct);
+            teamId, "restored@nobodies.team", "restored@nobodies.team", url);
 
         found!.Id.Should().Be(target.Id);
         found.GoogleId.Should().Be("1234567");
@@ -179,23 +195,22 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     [HumansFact]
     public async Task ReactivateAsync_ReplacementCannotDeactivateAnotherTeamOrResourceType()
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
         var foreign = Seed(Guid.NewGuid(), "foreign group", GoogleResourceType.Group);
         var folder = Seed(teamId, "folder", GoogleResourceType.DriveFolder);
         var first = Seed(teamId, "first group", GoogleResourceType.Group, isActive: false);
         var second = Seed(teamId, "second group", GoogleResourceType.Group, isActive: false);
-        await _seedContext.SaveChangesAsync(ct);
+        await _seedContext.SaveChangesAsync();
 
         await _repository.ReactivateAsync(first.Id, first.Name, first.Url, _clock.GetCurrentInstant(),
-            null, null, deactivateResourceId: foreign.Id, ct: ct);
+            null, null, deactivateResourceId: foreign.Id);
         await _repository.ReactivateAsync(second.Id, second.Name, second.Url, _clock.GetCurrentInstant(),
-            null, null, deactivateResourceId: folder.Id, ct: ct);
+            null, null, deactivateResourceId: folder.Id);
 
-        (await _repository.GetByIdAsync(foreign.Id, ct))!.IsActive.Should().BeTrue();
-        (await _repository.GetByIdAsync(folder.Id, ct))!.IsActive.Should().BeTrue();
-        (await _repository.GetByIdAsync(first.Id, ct))!.IsActive.Should().BeTrue();
-        (await _repository.GetByIdAsync(second.Id, ct))!.IsActive.Should().BeTrue();
+        (await _repository.GetByIdAsync(foreign.Id))!.IsActive.Should().BeTrue();
+        (await _repository.GetByIdAsync(folder.Id))!.IsActive.Should().BeTrue();
+        (await _repository.GetByIdAsync(first.Id))!.IsActive.Should().BeTrue();
+        (await _repository.GetByIdAsync(second.Id))!.IsActive.Should().BeTrue();
     }
 
     [HumansFact]
@@ -205,7 +220,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
         // stored the email where we now store the numeric id.
         var teamId = Guid.NewGuid();
         var row = Seed(teamId, "old-group", GoogleResourceType.Group, isActive: false, googleId: "old@example.com");
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var updated = await _repository.ReactivateAsync(
             row.Id,
@@ -213,7 +228,7 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
             url: null,
             lastSyncedAt: _clock.GetCurrentInstant(),
             newGoogleId: "01234567",
-            newPermissionLevel: null, ct: TestContext.Current.CancellationToken);
+            newPermissionLevel: null);
 
         updated!.GoogleId.Should().Be("01234567");
     }
@@ -222,28 +237,28 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     public async Task UnlinkAsync_FlipsIsActive_IsIdempotent()
     {
         var row = Seed(Guid.NewGuid(), "r", GoogleResourceType.DriveFile);
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        await _repository.UnlinkAsync(row.Id, TestContext.Current.CancellationToken);
-        (await _repository.GetByIdAsync(row.Id, TestContext.Current.CancellationToken))!.IsActive.Should().BeFalse();
+        await _repository.UnlinkAsync(row.Id);
+        (await _repository.GetByIdAsync(row.Id))!.IsActive.Should().BeFalse();
 
         // Second call must not throw.
-        await _repository.UnlinkAsync(row.Id, TestContext.Current.CancellationToken);
+        await _repository.UnlinkAsync(row.Id);
 
         // Unknown id must not throw either.
-        await _repository.UnlinkAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _repository.UnlinkAsync(Guid.NewGuid());
     }
 
     [HumansFact]
     public async Task UpdatePermissionLevelAsync_ReportsTrueOnlyWhenRowExists()
     {
         var row = Seed(Guid.NewGuid(), "r", GoogleResourceType.DriveFolder);
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        var updated = await _repository.UpdatePermissionLevelAsync(row.Id, DrivePermissionLevel.Viewer, TestContext.Current.CancellationToken);
+        var updated = await _repository.UpdatePermissionLevelAsync(row.Id, DrivePermissionLevel.Viewer);
         updated.Should().BeTrue();
 
-        var missing = await _repository.UpdatePermissionLevelAsync(Guid.NewGuid(), DrivePermissionLevel.Viewer, TestContext.Current.CancellationToken);
+        var missing = await _repository.UpdatePermissionLevelAsync(Guid.NewGuid(), DrivePermissionLevel.Viewer);
         missing.Should().BeFalse();
     }
 
@@ -255,21 +270,21 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
         var teamId = Guid.NewGuid();
         var drive = Seed(teamId, "drive", GoogleResourceType.DriveFolder);
         var group = Seed(teamId, "group", GoogleResourceType.Group);
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        var deactivated = await _repository.DeactivateByTeamAsync(teamId, GoogleResourceType.DriveFolder, TestContext.Current.CancellationToken);
+        var deactivated = await _repository.DeactivateByTeamAsync(teamId, GoogleResourceType.DriveFolder);
 
         deactivated.Select(r => r.Id).Should().BeEquivalentTo([drive.Id]);
 
         await using var check = new GoogleIntegrationDbContext(_options);
-        (await check.GoogleResources.FindAsync(drive.Id, TestContext.Current.CancellationToken))!.IsActive.Should().BeFalse();
-        (await check.GoogleResources.FindAsync(group.Id, TestContext.Current.CancellationToken))!.IsActive.Should().BeTrue();
+        (await check.GoogleResources.FindAsync(drive.Id))!.IsActive.Should().BeFalse();
+        (await check.GoogleResources.FindAsync(group.Id))!.IsActive.Should().BeTrue();
     }
 
     [HumansFact]
     public async Task DeactivateByTeamAsync_NoRows_ReturnsEmpty()
     {
-        var deactivated = await _repository.DeactivateByTeamAsync(Guid.NewGuid(), resourceType: null, ct: TestContext.Current.CancellationToken);
+        var deactivated = await _repository.DeactivateByTeamAsync(Guid.NewGuid(), resourceType: null);
         deactivated.Should().BeEmpty();
     }
 
@@ -281,19 +296,18 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
         var first = Seed(Guid.NewGuid(), "first", GoogleResourceType.DriveFolder);
         var second = Seed(Guid.NewGuid(), "second", GoogleResourceType.Group);
         var unaffected = Seed(Guid.NewGuid(), "unaffected", GoogleResourceType.Group);
-        await _seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
         var error = longError ? new string('e', 1999) + "😀" + new string('e', 2000) : "Google unavailable";
 
-        await _repository.SetErrorMessageManyAsync([first.Id, second.Id], error,
-            TestContext.Current.CancellationToken);
+        await _repository.SetErrorMessageManyAsync([first.Id, second.Id], error);
 
         await using var check = new GoogleIntegrationDbContext(_options);
         foreach (var id in new[] { first.Id, second.Id })
         {
-            var row = await check.GoogleResources.FindAsync([id], TestContext.Current.CancellationToken);
+            var row = await check.GoogleResources.FindAsync([id]);
             row!.ErrorMessage.Should().Be(longError ? new string('e', 1999) : error);
         }
-        (await check.GoogleResources.FindAsync([unaffected.Id], TestContext.Current.CancellationToken))!
+        (await check.GoogleResources.FindAsync([unaffected.Id]))!
             .ErrorMessage.Should().BeNull();
     }
 

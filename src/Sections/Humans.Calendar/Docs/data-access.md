@@ -78,9 +78,11 @@ presence through this service and exposes only a bool to its view, never the tok
 |-------|-----|
 | CalendarFeedTokens | R/W |
 
-Also the section's `IUserDataContributor` (GDPR export slice
-`CalendarFeedToken` — feed existence only, never the secret — plus the erasure
-path) and its `IUserMerge` (deletes the eliminated account's row; the survivor
+Also the section's `IUserDataContributor` (GDPR export slices
+`CalendarFeedToken` — feed existence only, never the secret — and
+`CalendarEventsCreated` — entries and occurrence edits the person's identity
+chain created, soft-deleted included, read from `CalendarEvents` — plus the
+erasure path) and its `IUserMerge` (deletes the eliminated account's row; the survivor
 keeps their own token and the dead account's feed URL stops working).
 
 Current `ICalendarFeedContributor` implementations (registered by their owning
@@ -89,6 +91,7 @@ sections in each section's own `Section.cs`):
 - **`ShiftSignupService`** (Shifts) — the user's Confirmed **and** Pending shift signups (pending get a "(pending)" summary suffix); Cancelled/Bailed/NoShow history is excluded. `GetPublicItemsForWindowAsync` returns `[]` — nothing public yet.
 - **`EventService`** (Events) — approved event-guide entries the user has favourited (moderation un-approval drops an event from the feed without touching the favourite row). No hosting/ownership path. `GetPublicItemsForWindowAsync` returns `[]` — nothing public yet.
 - **`WorkgroupCalendarContributor`** (Workgroups) — meetings of the active workgroups the user belongs to; dormant groups are excluded. `GetPublicItemsForWindowAsync` returns the `IsPublic` meetings of active workgroups that overlap the window.
+- **`GeneralAssemblyCalendarContributor`** (Governance) — every announced General Assembly, on every member's feed and, when it overlaps the window, on the community calendar; two hours long, as no end is stored.
 
 `GetPublicItemsForWindowAsync` results are consumed by `CalendarService.ComposeOccurrencesAsync`
 (from the cached snapshot supplied by the decorator), not by `ICalFeedService` — the two fan-outs share the

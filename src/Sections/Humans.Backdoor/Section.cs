@@ -93,6 +93,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
         // Stateless: nothing is kept between calls, so every call is signed in and scoped afresh.
         return services.AddMcpServer()
             .WithHttpTransport(options => options.Stateless = true)
+            .AddAuthorizationFilters()
             .WithTools<HelloTool>();
     }
 
@@ -169,9 +170,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
                 context.Resource is HttpContext http
                 && context.User.GetUserId() is { } userId
                 && await http.RequestServices.GetRequiredService<IBackdoorApiKeyService>()
-                    .IsEligibleAsync(userId, http.RequestAborted)));
+                    .MayConnectAsync(userId)));
 
-    internal const string McpPath = "/api/backdoor/mcp";
+    internal const string McpPath = "/mcp";
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
@@ -182,6 +183,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        yield return new RecurringJobDescriptor("backdoor-oauth-prune", typeof(BackdoorOAuthPruneJob), "40 3 * * *");
+        yield return new RecurringJobDescriptor("backdoor-oauth-prune", typeof(BackdoorOAuthPruneJob), "40 3 * * *",
+            "Deletes sign-in tokens for `/mcp` connections that have expired, been used up or been revoked, and connections that no longer work. Anything less than a day old is kept.");
     }
 }

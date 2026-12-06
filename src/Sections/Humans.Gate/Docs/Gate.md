@@ -217,7 +217,7 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
     (Ticket Tailor barcode lookup). Tickets in turn reads Gate's `IGateAdmissions` before offering or
     selling a returned ticket.
   - Writes: `ITicketWrite.RecordParticipationAsync` projects an admit with a matched guest onto the
-    guest's `EventParticipation` row (Attended, `CheckedInAt` = admit instant, year = the active
+    guest's `EventParticipation` row (Attended, `CheckedInAt` = admit instant, event = the active
     event's). It is the upsert the ticket sync uses; Attended-is-permanent and CheckedInAt-write-once
     make the two writers commute. Without it the consumed-Early-Entry guards (Camps) never learn of a
     gate check-in, since Humans never writes the check-in back to the vendor.

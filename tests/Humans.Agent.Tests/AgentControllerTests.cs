@@ -23,8 +23,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: true);
 
         await controller.Ask(
-            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength + 1) },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength + 1) });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
@@ -41,8 +40,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: false);
 
         await controller.Ask(
-            new AgentAskRequest { Message = message! },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = message! });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
@@ -57,8 +55,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: false);
 
         await controller.Ask(
-            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength) },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength) });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
     }
@@ -72,8 +69,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: true);
 
         await controller.Ask(
-            new AgentAskRequest { Message = "hi", ConversationId = Guid.NewGuid() },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = "hi", ConversationId = Guid.NewGuid() });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         controller.Response.ContentType.Should().BeNull("no event stream was opened");
@@ -86,51 +82,6 @@ public class AgentControllerTests
             yield break;
 #pragma warning restore CS0162
         }
-    }
-
-    [HumansFact]
-    public async Task Ask_CancelsAtViewerResolutionBeforeTurnSetup()
-    {
-        using var request = new CancellationTokenSource();
-        var agent = Substitute.For<IAgentService>();
-        var controller = MakeController(agent, enabled: false);
-        controller.HttpContext.RequestAborted = request.Token;
-        var body = new AgentAskRequest { Message = "hi" };
-        await controller.Ask(body, request.Token);
-        controller.Response.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
-
-        await request.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Ask(body, request.Token));
-        agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
-    }
-
-    [HumansTheory]
-    [InlineData("Conversations")]
-    [InlineData("Conversation")]
-    [InlineData("ConversationDetail")]
-    public async Task ConversationPages_CancelAtViewerResolution(string page)
-    {
-        using var request = new CancellationTokenSource();
-        var agent = Substitute.For<IAgentService>();
-        agent.GetHistoryAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
-        var controller = MakeController(agent, enabled: true);
-        controller.HttpContext.RequestAborted = request.Token;
-        var id = Guid.NewGuid();
-        Task<IActionResult> ReadPageAsync() => page switch
-        {
-            "Conversations" => controller.Conversations(cancellationToken: request.Token),
-            "Conversation" => controller.Conversation(id, request.Token),
-            "ConversationDetail" => controller.ConversationDetail(id, request.Token),
-            _ => throw new ArgumentOutOfRangeException(nameof(page)),
-        };
-        var healthy = await ReadPageAsync();
-        if (string.Equals(page, "Conversations", StringComparison.Ordinal))
-            healthy.Should().BeOfType<ViewResult>();
-        else
-            healthy.Should().BeOfType<NotFoundResult>();
-        await request.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(ReadPageAsync);
     }
 
     [HumansTheory]

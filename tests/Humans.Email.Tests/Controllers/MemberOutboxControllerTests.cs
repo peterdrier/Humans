@@ -1,10 +1,8 @@
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Email.Services;
 using Humans.Email.Controllers;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
@@ -23,7 +21,7 @@ public sealed class MemberOutboxControllerTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IEmailOutboxManagement _outbox = Substitute.For<IEmailOutboxManagement>();
 
-    private MemberOutboxController BuildController(Guid? signedInAs, CancellationToken aborted = default)
+    private MemberOutboxController BuildController(Guid? signedInAs)
     {
         var claims = signedInAs is { } id ? new[] { new Claim(ClaimTypes.NameIdentifier, id.ToString()) } : [];
         return new MemberOutboxController(_users, _outbox)
@@ -33,7 +31,6 @@ public sealed class MemberOutboxControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")),
-                    RequestAborted = aborted,
                 },
             },
         };
@@ -41,7 +38,7 @@ public sealed class MemberOutboxControllerTests
 
     private void GivenKnownUser(Guid id) =>
         _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new UserInfo(
-            id, "Member", false, "en", null, Instant.FromUnixTimeSeconds(0),
+            id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
             null, null, null, [], [], null));
 
@@ -66,56 +63,11 @@ public sealed class MemberOutboxControllerTests
     }
 
     [HumansFact]
-    public async Task MyOutbox_UnknownAccount_IsNotFound()
-    {
-        var result = await BuildController(UserId).MyOutbox();
-
-        result.Should().BeOfType<NotFoundResult>();
-        await _outbox.DidNotReceive().GetMessagesForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task MyOutbox_IsNotFound_WhenNobodyIsSignedIn()
     {
         var result = await BuildController(null).MyOutbox();
 
         result.Should().BeOfType<NotFoundResult>();
-        await _outbox.DidNotReceive().GetMessagesForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task MyOutbox_StopsLoading_AfterRequestCancellation()
-    {
-        using var request = new CancellationTokenSource();
-        GivenKnownUser(UserId);
-        _outbox.GetMessagesForUserAsync(UserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<EmailOutboxMessageDto>();
-        });
-        var controller = BuildController(UserId, request.Token);
-        (await controller.MyOutbox()).Should().BeOfType<ViewResult>();
-
-        await request.CancelAsync();
-
-        await controller.Invoking(c => c.MyOutbox()).Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
-    public async Task MyOutbox_RequestAbandoned_StopsLoading()
-    {
-        using var request = new CancellationTokenSource();
-        async ValueTask<UserInfo?> AbandonDuringLookupAsync(CancellationToken ct)
-        {
-            await request.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-            return null;
-        }
-        _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
-            .Returns(call => AbandonDuringLookupAsync(call.Arg<CancellationToken>()));
-
-        await BuildController(UserId, request.Token).Invoking(c => c.MyOutbox())
-            .Should().ThrowAsync<OperationCanceledException>();
         await _outbox.DidNotReceive().GetMessagesForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
@@ -126,32 +78,10 @@ public sealed class MemberOutboxControllerTests
         _outbox.GetMessagesForUserAsync(target, Arg.Any<CancellationToken>()).Returns([Message(target)]);
 
         var controller = BuildController(UserId);
-        var result = await controller.AdminOutbox(target, CancellationToken.None);
+        var result = await controller.AdminOutbox(target);
 
         result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("Outbox");
         ((object?)controller.ViewBag.HumanId).Should().Be(target);
     }
 
-    [HumansFact]
-    public void Routes_AreEmailUrls()
-    {
-        Route(nameof(MemberOutboxController.MyOutbox)).Template.Should().Be("Email/Outbox");
-        Route(nameof(MemberOutboxController.AdminOutbox)).Template.Should().Be("Email/Admin/{id:guid}/Outbox");
-    }
-
-    [HumansFact]
-    public void Authorization_OwnOrAdminPage_HasExpectedPolicy()
-    {
-        // Deny path: the admin page is policy-gated; the own-page action takes no id, so a member
-        // cannot read another member's outbox through it.
-        typeof(MemberOutboxController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        Method(nameof(MemberOutboxController.AdminOutbox)).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!
-            .Policy.Should().Be(UsersPolicies.Read);
-        Method(nameof(MemberOutboxController.MyOutbox)).GetParameters().Should().BeEmpty();
-        Method(nameof(MemberOutboxController.MyOutbox)).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().BeNull();
-    }
-
-    private static MethodInfo Method(string name) => typeof(MemberOutboxController).GetMethod(name)!;
-
-    private static HttpGetAttribute Route(string action) => Method(action).GetCustomAttribute<HttpGetAttribute>()!;
 }

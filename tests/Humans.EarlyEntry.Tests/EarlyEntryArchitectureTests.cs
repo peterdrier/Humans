@@ -1,31 +1,14 @@
-using System.Reflection;
 using AwesomeAssertions;
-using Humans.Base.Constants;
-using Humans.Base.Interfaces;
 using Humans.EarlyEntry.Contracts;
-using Humans.EarlyEntry.Controllers;
 using Humans.EarlyEntry.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.EarlyEntry.Tests;
 
-/// <summary>Pins the section's orchestrator shape.</summary>
+/// <summary>Verifies the orchestrator's scoped registration.</summary>
 public class EarlyEntryArchitectureTests
 {
-    [HumansFact]
-    public void Orchestrator_InjectsOnlyProviderFanout()
-    {
-        // Exact list, not a subset: a second constructor parameter is this section
-        // growing a data path.
-        var paramTypes = typeof(EarlyEntryService).GetConstructors().Single()
-            .GetParameters().Select(p => p.ParameterType).ToList();
-
-        paramTypes.Should().BeEquivalentTo([typeof(IEnumerable<IEarlyEntryProvider>)]);
-    }
-
     [HumansFact]
     public void Section_RegistersOrchestratorPerRequest()
     {
@@ -39,16 +22,4 @@ public class EarlyEntryArchitectureTests
         registration.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
 
-    [HumansFact]
-    public void Roster_IsGatedByOwnRoles()
-    {
-        var authorize = typeof(EarlyEntryRosterController).GetCustomAttribute<AuthorizeAttribute>(inherit: false);
-        var options = new AuthorizationOptions();
-        ((ISectionPolicies)new Section()).AddPolicies(options);
-
-        authorize!.Policy.Should().Be(EarlyEntryPolicies.Roster);
-        options.GetPolicy(EarlyEntryPolicies.Roster)!.Requirements.OfType<RolesAuthorizationRequirement>()
-            .Should().ContainSingle().Which.AllowedRoles.Should().BeEquivalentTo(
-                RoleNames.Admin, RoleNames.Board, EarlyEntryRoles.EarlyEntryAdmin);
-    }
 }

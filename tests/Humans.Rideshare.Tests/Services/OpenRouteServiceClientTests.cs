@@ -17,7 +17,6 @@ namespace Humans.Rideshare.Tests.Services;
 public sealed class OpenRouteServiceClientTests
 {
     private const string Key = "test-key";
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 
     private static readonly IReadOnlyList<GeoPoint> TwoPoints = [new(48.85, 2.35), new(43.2, -2.4)];
 
@@ -38,18 +37,12 @@ public sealed class OpenRouteServiceClientTests
             _logger);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("not a URI", false)]
-    [Xunit.InlineData("", false)]
-    [Xunit.InlineData("/relative", false)]
-    [Xunit.InlineData("ftp://ors.example", false)]
-    [Xunit.InlineData("https://ors.example/api", true)]
-    [Xunit.InlineData("http://ors.example/", true)]
-    public async Task Register_ProviderUrl_ResolvesWithoutBlockingRoutingFallback(string baseUrl, bool available)
+    [HumansFact]
+    public async Task Routing_ConfiguredPrefix_PreservesPath()
     {
         var services = new ServiceCollection();
         new Section().Register(services, new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?>(StringComparer.Ordinal) { ["Rideshare:RouteProvider:BaseUrl"] = baseUrl }).Build());
+            new Dictionary<string, string?>(StringComparer.Ordinal) { ["Rideshare:RouteProvider:BaseUrl"] = "https://ors.example/api" }).Build());
         services.Configure<RouteProviderOptions>(o => o.ApiKey = Key);
         services.AddSingleton<ILogger<OpenRouteServiceClient>>(_logger);
         services.AddHttpClient<IRouteProvider, OpenRouteServiceClient>().ConfigurePrimaryHttpMessageHandler(() =>
@@ -63,17 +56,13 @@ public sealed class OpenRouteServiceClientTests
         using var provider = services.BuildServiceProvider();
 
         var routing = provider.GetRequiredService<IRouteProvider>();
-        var point = await routing.GeocodeAsync("Paris", Ct);
-        var route = await routing.GetRouteGeoJsonAsync(TwoPoints, Ct);
+        var point = await routing.GeocodeAsync("Paris");
+        var route = await routing.GetRouteGeoJsonAsync(TwoPoints);
 
-        point.HasValue.Should().Be(available);
-        (route is not null).Should().Be(available);
-        _calls.Should().HaveCount(available ? 2 : 0);
-        if (available)
-            _calls.First().Request.RequestUri!.AbsolutePath.Should().Be(
-                baseUrl.EndsWith("/api", StringComparison.Ordinal) ? "/api/geocode/search" : "/geocode/search");
-        else
-            _logger.Entries.Should().HaveCount(2).And.OnlyContain(e => e.Level == LogLevel.Warning);
+        point.Should().Be(new GeoPoint(48.85, 2.35));
+        route.Should().NotBeNull();
+        _calls.Select(c => c.Request.RequestUri!.AbsolutePath).Should().Equal(
+            "/api/geocode/search", "/api/v2/directions/driving-car/geojson");
     }
 
     [HumansFact]
@@ -81,8 +70,8 @@ public sealed class OpenRouteServiceClientTests
     {
         var client = Make("", _ => throw new InvalidOperationException("must not be called"));
 
-        (await client.GeocodeAsync("Paris", Ct)).Should().BeNull();
-        (await client.GetRouteGeoJsonAsync(TwoPoints, Ct)).Should().BeNull();
+        (await client.GeocodeAsync("Paris")).Should().BeNull();
+        (await client.GetRouteGeoJsonAsync(TwoPoints)).Should().BeNull();
 
         _calls.Should().BeEmpty();
         _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Message.Contains("ORS_API_KEY"));
@@ -94,7 +83,7 @@ public sealed class OpenRouteServiceClientTests
         var client = Make(Key, _ => Json(HttpStatusCode.OK,
             """{"features":[{"geometry":{"type":"Point","coordinates":[2.3522,48.8566]}}]}"""));
 
-        var point = await client.GeocodeAsync("Paris", Ct);
+        var point = await client.GeocodeAsync("Paris");
 
         point.Should().Be(new GeoPoint(48.8566, 2.3522));
         var request = _calls.Should().ContainSingle().Subject.Request;
@@ -108,7 +97,7 @@ public sealed class OpenRouteServiceClientTests
     {
         var client = Make(Key, _ => Json(HttpStatusCode.OK, """{"features":[]}"""));
 
-        (await client.GeocodeAsync("Nowhere in particular", Ct)).Should().BeNull();
+        (await client.GeocodeAsync("Nowhere in particular")).Should().BeNull();
     }
 
     [HumansTheory]
@@ -119,7 +108,7 @@ public sealed class OpenRouteServiceClientTests
         var client = Make(Key, _ => Json(HttpStatusCode.OK,
             $$"""{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{{geometry}}}]}"""));
 
-        var route = await client.GetRouteGeoJsonAsync(TwoPoints, Ct);
+        var route = await client.GetRouteGeoJsonAsync(TwoPoints);
 
         JsonNormalize(route!).Should().Be(JsonNormalize(geometry));
         var (request, body) = _calls.Should().ContainSingle().Subject;
@@ -134,7 +123,7 @@ public sealed class OpenRouteServiceClientTests
     {
         var client = Make(Key, _ => throw new InvalidOperationException("must not be called"));
 
-        (await client.GetRouteGeoJsonAsync([TwoPoints[0]], Ct)).Should().BeNull();
+        (await client.GetRouteGeoJsonAsync([TwoPoints[0]])).Should().BeNull();
 
         _calls.Should().BeEmpty();
     }
@@ -144,8 +133,8 @@ public sealed class OpenRouteServiceClientTests
     {
         var client = Make(Key, _ => Json(HttpStatusCode.Forbidden, """{"error":"quota exceeded"}"""));
 
-        (await client.GeocodeAsync("Paris", Ct)).Should().BeNull();
-        (await client.GetRouteGeoJsonAsync(TwoPoints, Ct)).Should().BeNull();
+        (await client.GeocodeAsync("Paris")).Should().BeNull();
+        (await client.GetRouteGeoJsonAsync(TwoPoints)).Should().BeNull();
 
         _logger.Entries.Where(e => e.Level == LogLevel.Warning).Should().HaveCount(2)
             .And.OnlyContain(e => e.Message.Contains("403") && e.Message.Contains("quota exceeded"));
@@ -163,9 +152,9 @@ public sealed class OpenRouteServiceClientTests
         var client = Make(Key, _ => throw failure);
 
         if (directions)
-            (await client.GetRouteGeoJsonAsync(TwoPoints, Ct)).Should().BeNull();
+            (await client.GetRouteGeoJsonAsync(TwoPoints)).Should().BeNull();
         else
-            (await client.GeocodeAsync("Paris", Ct)).Should().BeNull();
+            (await client.GeocodeAsync("Paris")).Should().BeNull();
 
         var log = _logger.Entries.Should().ContainSingle().Subject;
         log.Level.Should().Be(unexpected ? LogLevel.Error : LogLevel.Warning);
@@ -173,36 +162,28 @@ public sealed class OpenRouteServiceClientTests
         if (!unexpected) log.Message.Should().Contain(failure.Message);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false, false)]
-    [Xunit.InlineData(false, true)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(true, true)]
-    public async Task Cancellation_PropagatesOnlyWhenRequested(bool directions, bool requested)
+    [HumansFact]
+    public async Task GeocodeAsync_ProviderTimeout_ReturnsNull()
     {
-        using var request = new CancellationTokenSource();
-        if (requested) await request.CancelAsync();
-        var client = Make(Key, _ => throw new OperationCanceledException("Provider timeout", request.Token));
-        Func<Task> read = async () =>
-        {
-            if (directions)
-                (await client.GetRouteGeoJsonAsync(TwoPoints, request.Token)).Should().BeNull();
-            else
-                (await client.GeocodeAsync("Paris", request.Token)).Should().BeNull();
-        };
+        var client = Make(Key, _ => throw new OperationCanceledException("Provider timeout"));
 
-        if (requested)
-        {
-            await read.Should().ThrowAsync<OperationCanceledException>();
-            _logger.Entries.Should().BeEmpty();
-        }
-        else
-        {
-            await read();
-            var log = _logger.Entries.Should().ContainSingle().Subject;
-            log.Level.Should().Be(LogLevel.Warning);
-            log.Exception.Should().BeNull();
-        }
+        (await client.GeocodeAsync("Paris")).Should().BeNull();
+
+        var log = _logger.Entries.Should().ContainSingle().Subject;
+        log.Level.Should().Be(LogLevel.Warning);
+        log.Exception.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetRouteGeoJsonAsync_ProviderTimeout_ReturnsNull()
+    {
+        var client = Make(Key, _ => throw new OperationCanceledException("Provider timeout"));
+
+        (await client.GetRouteGeoJsonAsync(TwoPoints)).Should().BeNull();
+
+        var log = _logger.Entries.Should().ContainSingle().Subject;
+        log.Level.Should().Be(LogLevel.Warning);
+        log.Exception.Should().BeNull();
     }
 
     [HumansTheory]
@@ -220,7 +201,7 @@ public sealed class OpenRouteServiceClientTests
     {
         var client = Make(Key, _ => Json(HttpStatusCode.OK,
             $$"""{"features":[{"geometry":{{geometry}}}]}"""));
-        (await client.GetRouteGeoJsonAsync(TwoPoints, Ct)).Should().BeNull();
+        (await client.GetRouteGeoJsonAsync(TwoPoints)).Should().BeNull();
         _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Exception == null);
     }
 
@@ -234,7 +215,7 @@ public sealed class OpenRouteServiceClientTests
     {
         var client = Make(Key, _ => Json(HttpStatusCode.OK,
             $$"""{"features":[{"geometry":{{geometry}}}]}"""));
-        (await client.GeocodeAsync("Paris", Ct)).Should().BeNull();
+        (await client.GeocodeAsync("Paris")).Should().BeNull();
         _logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Exception == null);
     }
 

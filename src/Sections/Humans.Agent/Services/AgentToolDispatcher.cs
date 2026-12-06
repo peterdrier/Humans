@@ -7,7 +7,7 @@ using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Agent.Services.Preload;
 using NodaTime;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Services;
 
@@ -23,13 +23,13 @@ internal sealed class AgentToolDispatcher(
     internal const int DefaultAuditHistoryLimit = 20;
     internal const int MaxAuditHistoryLimit = 50;
 
-    public async Task<AnthropicToolResult> DispatchAsync(
-        AnthropicToolCall call, Guid userId, CancellationToken cancellationToken)
+    public async Task<LLMToolResult> DispatchAsync(
+        LLMToolCall call, Guid userId, CancellationToken cancellationToken)
     {
         if (!AgentToolNames.All.Contains(call.Name))
         {
             logger.LogWarning("Agent requested unknown tool {ToolName}", call.Name);
-            return new AnthropicToolResult(call.Id, string.Create(CultureInfo.InvariantCulture, $"Unknown tool: {call.Name}"), IsError: true);
+            return new LLMToolResult(call.Id, string.Create(CultureInfo.InvariantCulture, $"Unknown tool: {call.Name}"), IsError: true);
         }
 
         string lookup;
@@ -61,7 +61,7 @@ internal sealed class AgentToolDispatcher(
         catch (JsonException ex)
         {
             logger.LogWarning("Agent sent malformed JSON arguments for tool {ToolName}: {Reason}", call.Name, ex.Message);
-            return new AnthropicToolResult(call.Id, "Malformed tool arguments (expected JSON object).", IsError: true);
+            return new LLMToolResult(call.Id, "Malformed tool arguments (expected JSON object).", IsError: true);
         }
 
         switch (call.Name)
@@ -71,7 +71,7 @@ internal sealed class AgentToolDispatcher(
                     var name = lookup;
                     var body = await features.ReadAsync(name, cancellationToken);
                     return body is not null
-                        ? new AnthropicToolResult(call.Id, body, IsError: false)
+                        ? new LLMToolResult(call.Id, body, IsError: false)
                         : UnknownKey(call.Id,
                             string.Create(CultureInfo.InvariantCulture, $"Feature spec not found: {name}."),
                             await features.KnownStemsAsync(cancellationToken));
@@ -81,7 +81,7 @@ internal sealed class AgentToolDispatcher(
                     var key = lookup;
                     var body = await sections.ReadAsync(key, cancellationToken);
                     return body is not null
-                        ? new AnthropicToolResult(call.Id, body, IsError: false)
+                        ? new LLMToolResult(call.Id, body, IsError: false)
                         : UnknownKey(call.Id,
                             string.Create(CultureInfo.InvariantCulture, $"Unknown section: {key}."),
                             sections.KnownSections);
@@ -91,7 +91,7 @@ internal sealed class AgentToolDispatcher(
                     var topic = lookup;
                     var body = await community.ReadAsync(topic, cancellationToken);
                     return body is not null
-                        ? new AnthropicToolResult(call.Id, CommunityFaqReader.WrapWithProvenance(body), IsError: false)
+                        ? new LLMToolResult(call.Id, CommunityFaqReader.WrapWithProvenance(body), IsError: false)
                         : UnknownKey(call.Id,
                             string.Create(CultureInfo.InvariantCulture, $"Unknown community FAQ topic: {topic}."),
                             (await community.ListTopicsAsync(cancellationToken)).Entries.Select(e => e.Topic));
@@ -104,19 +104,19 @@ internal sealed class AgentToolDispatcher(
                 {
                     var shiftIdString = lookup;
                     if (!Guid.TryParse(shiftIdString, out var shiftKey))
-                        return new AnthropicToolResult(call.Id, "shiftId must be a valid GUID.", IsError: true);
+                        return new LLMToolResult(call.Id, "shiftId must be a valid GUID.", IsError: true);
                     return await DispatchGetShiftDetailsAsync(call.Id, userId, shiftKey, cancellationToken);
                 }
             case AgentToolNames.Handoff:
                 {
                     // No DB write: AgentService emits the proposal frame. This result just tells the model the turn
                     // is over.
-                    return new AnthropicToolResult(call.Id,
+                    return new LLMToolResult(call.Id,
                         "Proposal queued. The system will pre-fill an issue submission form for the user. Stop and await the next user turn.",
                         IsError: false);
                 }
             default:
-                return new AnthropicToolResult(call.Id, string.Create(CultureInfo.InvariantCulture, $"Tool dispatch not implemented: {call.Name}"), IsError: true);
+                return new LLMToolResult(call.Id, string.Create(CultureInfo.InvariantCulture, $"Tool dispatch not implemented: {call.Name}"), IsError: true);
         }
     }
 
@@ -133,17 +133,17 @@ internal sealed class AgentToolDispatcher(
     /// Naming the valid keys lets the model correct its call. Falls back to the bare message when the keys could not
     /// be listed, so a GitHub outage never advertises an empty set.
     /// </summary>
-    private static AnthropicToolResult UnknownKey(string callId, string message, IEnumerable<string> validKeys)
+    private static LLMToolResult UnknownKey(string callId, string message, IEnumerable<string> validKeys)
     {
         var keys = validKeys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
         var content = keys.Count == 0
             ? message
             : string.Create(CultureInfo.InvariantCulture,
                 $"{message} Valid keys are: {string.Join(", ", keys)}. Retry with one of these.");
-        return new AnthropicToolResult(callId, content, IsError: true);
+        return new LLMToolResult(callId, content, IsError: true);
     }
 
-    private async Task<AnthropicToolResult> DispatchGetAuditHistoryAsync(
+    private async Task<LLMToolResult> DispatchGetAuditHistoryAsync(
         string callId, Guid userId, int limit, CancellationToken ct)
     {
         var events = await auditViewer.GetForUserAsync(userId, limit, ct);
@@ -158,16 +158,16 @@ internal sealed class AgentToolDispatcher(
             ? "No audit history for this user."
             : string.Join('\n', lines);
 
-        return new AnthropicToolResult(callId, content, IsError: false);
+        return new LLMToolResult(callId, content, IsError: false);
     }
 
     /// <summary>The signup must belong to the caller.</summary>
-    private async Task<AnthropicToolResult> DispatchGetShiftDetailsAsync(
+    private async Task<LLMToolResult> DispatchGetShiftDetailsAsync(
         string callId, Guid userId, Guid shiftKey, CancellationToken ct)
     {
         var activeEvent = settingsService.GetActiveEventSettings();
         if (activeEvent is null)
-            return new AnthropicToolResult(callId, "No active event configured.", IsError: true);
+            return new LLMToolResult(callId, "No active event configured.", IsError: true);
 
         // The cached ShiftUserView already filters signups to the active event.
         var userView = await shiftView.GetUserAsync(userId, ct);
@@ -179,15 +179,15 @@ internal sealed class AgentToolDispatcher(
             .Where(s => s.SignupBlockId == shiftKey && s.IsActive)
             .ToList();
         if (blockMatches.Count > 0)
-            return new AnthropicToolResult(callId,
+            return new LLMToolResult(callId,
                 RenderShiftDetails(blockMatches), IsError: false);
 
         var singleton = signups.FirstOrDefault(s => s.Id == shiftKey);
         if (singleton is not null)
-            return new AnthropicToolResult(callId,
+            return new LLMToolResult(callId,
                 RenderShiftDetails([singleton]), IsError: false);
 
-        return new AnthropicToolResult(callId, "Shift not found.", IsError: true);
+        return new LLMToolResult(callId, "Shift not found.", IsError: true);
     }
 
     /// <summary>All signups passed in must belong to the caller.</summary>

@@ -46,11 +46,9 @@ internal sealed record GateScanResult(
     GatePreCheckOutcome Outcome,
     string Barcode,
     string? GuestName,
-    string? TicketTypeName,
     bool IsEarly,
     Guid? TicketAttendeeId,
     Guid? GuestUserId,
-    Guid? PreviousAdmitByUserId,
     LocalDate? EarliestEntryDate = null,
     LocalDate? Today = null,
     LocalDate? GeneralEntryDate = null)
@@ -79,7 +77,6 @@ internal sealed record GateDecisionResult(
     GateVerdict Verdict,
     string? GuestName,
     bool IsEarly,
-    Guid? PreviousAdmitByUserId,
     GateOverrideFailure? OverrideFailure = null,
     int? RetryAfterSeconds = null,
     bool InputTooLong = false);
@@ -137,7 +134,6 @@ internal sealed record GateArrival(
     GateVerdict Verdict,
     Guid? GuestUserId,
     Instant? UndoneAt,
-    Guid? UndoneByUserId,
     string? UndoReason);
 
 /// <summary>

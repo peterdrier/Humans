@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Extensions;
 using Humans.Gate.Domain;
 using Humans.Gate.Services;
@@ -57,7 +58,7 @@ internal sealed record GateScanCardViewModel(
             new(GateCardKind.Amber, "Supervisor", null, failure switch
             {
                 GateOverrideFailure.NotConfigured => "Override PIN not configured — an admin must set it before overrides work",
-                GateOverrideFailure.LockedOut => $"Too many PIN attempts — wait {d.RetryAfterSeconds}s",
+                GateOverrideFailure.LockedOut => string.Create(CultureInfo.InvariantCulture, $"Too many PIN attempts — wait {d.RetryAfterSeconds}s"),
                 _ => "PIN not accepted — try again",
             }, false, barcode, AllowChildWithAdult: false, AllowSupervisorOverride: !childWithAdult),
         _ => FromVerdict(d, barcode),
@@ -92,7 +93,7 @@ internal sealed record GateScanCardViewModel(
             new(GateCardKind.Amber, "Supervisor", null, r.PinFailure switch
             {
                 GateOverrideFailure.NotConfigured => "Override PIN not configured — an admin must set it before undo works",
-                GateOverrideFailure.LockedOut => $"Too many PIN attempts — wait {r.RetryAfterSeconds}s",
+                GateOverrideFailure.LockedOut => string.Create(CultureInfo.InvariantCulture, $"Too many PIN attempts — wait {r.RetryAfterSeconds}s"),
                 _ => "PIN not accepted — try again",
             }, false, barcode, false, AllowUndo: true),
         GateUndoOutcome.VendorCheckedIn =>

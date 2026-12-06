@@ -4,7 +4,7 @@ using NodaTime;
 
 namespace Humans.Finance.Jobs;
 
-/// <summary>After the ledger sweep, so the mirror is fresh. No "holded-api" lock: its one live call, the contact list,
+/// <summary>After the ledger sweep, so the mirror is fresh. Its one live Holded call, the contact list,
 /// is a single GET the transport retries on 429; if it still fails the report is unavailable and this logs a warning.
 /// No API-key gate: a preview without Holded reports an unavailable mirror.</summary>
 internal sealed class ExpenseReconJob(

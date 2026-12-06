@@ -62,7 +62,7 @@ public sealed class ServiceProviderValidationTests
     }
 
     [HumansFact]
-    public async Task FormBindingErrors_UseTheCurrentRequestCulture()
+    public async Task FormBindingErrors_NameFormatInRequestCulture()
     {
         var originalCulture = CultureInfo.CurrentUICulture;
         try
@@ -71,7 +71,10 @@ public sealed class ServiceProviderValidationTests
             Extensions.InfrastructureServiceCollectionExtensions.AddHumansInfrastructure(
                 registrations, BuildMinimalConfiguration(), new StubHostEnvironment());
             registrations.AddMvcCore(options =>
-                options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()))
+                {
+                    options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());
+                    options.ModelBinderProviders.Insert(0, new DotDecimalModelBinderProvider());
+                })
                 .AddViews().AddDataAnnotations();
             using var services = registrations.BuildServiceProvider();
             var metadataProvider = services.GetRequiredService<IModelMetadataProvider>();
@@ -94,16 +97,19 @@ public sealed class ServiceProviderValidationTests
                 var numericInput = services.GetRequiredService<IHtmlGenerator>().GenerateTextBox(
                     viewContext, metadataProvider.GetModelExplorerForType(typeof(double), 1.5),
                     "Value", value: 1.5, format: null, htmlAttributes: null);
-                var numberMessage = localizer["Validation_Number"];
+                var numberMessage = localizer["Validation_Format_Decimal"];
                 numberMessage.ResourceNotFound.Should().BeFalse();
                 numericInput.Attributes["data-val-number"].Should().Be(numberMessage.Value);
 
                 foreach (var (type, value, key) in new[]
                 {
-                    (typeof(int), "not-a-number", "Validation_InvalidValue"),
+                    (typeof(int), "not-a-number", "Validation_Format_WholeNumber"),
                     (typeof(int), "", "Validation_Required"),
-                    (typeof(LocalDate?), "not-a-date", "Validation_InvalidValue"),
-                    (typeof(LocalDateTime?), "not-a-date", "Validation_InvalidValue"),
+                    (typeof(decimal), "60,50", "Validation_Format_Decimal"),
+                    (typeof(double?), "1.234,5", "Validation_Format_Decimal"),
+                    (typeof(LocalDate?), "not-a-date", "Validation_Format_Date"),
+                    (typeof(LocalDateTime?), "not-a-date", "Validation_Format_DateTime"),
+                    (typeof(Guid), "not-an-id", "Validation_InvalidValue"),
                 })
                 {
                     var metadata = metadataProvider.GetMetadataForType(type);
@@ -126,8 +132,11 @@ public sealed class ServiceProviderValidationTests
                     context.Result.IsModelSet.Should().BeFalse();
                     var expected = localizer[key];
                     expected.ResourceNotFound.Should().BeFalse();
+                    var message = key.StartsWith("Validation_Format_", StringComparison.Ordinal)
+                        ? localizer["Validation_Format_Unreadable", value] + " " + expected
+                        : expected.Value;
                     context.ModelState["Value"]!.Errors.Should().ContainSingle()
-                        .Which.ErrorMessage.Should().Be(expected.Value);
+                        .Which.ErrorMessage.Should().Be(message);
                 }
             }
         }

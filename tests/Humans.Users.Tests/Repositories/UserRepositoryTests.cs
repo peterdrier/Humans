@@ -46,7 +46,7 @@ public sealed class UserRepositoryTests : IDisposable
         {
             _dbContext.Entry(user).Property<string?>("GoogleEmail").CurrentValue = googleEmail;
         }
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return user;
     }
 
@@ -56,11 +56,11 @@ public sealed class UserRepositoryTests : IDisposable
         var user = await SeedUserAsync();
         var at = _clock.GetCurrentInstant();
 
-        var result = await _repo.SetLastSignInAsync(user.Id, at, TestContext.Current.CancellationToken);
+        var result = await _repo.SetLastSignInAsync(user.Id, at);
 
         result.Should().BeTrue();
         _dbContext.ChangeTracker.Clear();
-        var reloaded = await _dbContext.Users.SingleAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.Users.SingleAsync(u => u.Id == user.Id);
         reloaded.LastSignInAt.Should().Be(at);
     }
 
@@ -68,7 +68,7 @@ public sealed class UserRepositoryTests : IDisposable
     public async Task SetLastSignInAsync_UnknownUser_ReturnsFalse()
     {
         var result = await _repo.SetLastSignInAsync(
-            Guid.NewGuid(), _clock.GetCurrentInstant(), TestContext.Current.CancellationToken);
+            Guid.NewGuid(), _clock.GetCurrentInstant());
 
         result.Should().BeFalse();
     }
@@ -80,10 +80,10 @@ public sealed class UserRepositoryTests : IDisposable
         var requested = Instant.FromUtc(2026, 4, 1, 0, 0);
         var scheduled = Instant.FromUtc(2026, 5, 1, 0, 0);
 
-        var result = await _repo.SetDeletionPendingAsync(user.Id, requested, scheduled, null, TestContext.Current.CancellationToken);
+        var result = await _repo.SetDeletionPendingAsync(user.Id, requested, scheduled, null);
 
         result.Should().BeTrue();
-        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
         reloaded.DeletionRequestedAt.Should().Be(requested);
         reloaded.DeletionScheduledFor.Should().Be(scheduled);
     }
@@ -95,12 +95,12 @@ public sealed class UserRepositoryTests : IDisposable
         user.DeletionRequestedAt = Instant.FromUtc(2026, 4, 1, 0, 0);
         user.DeletionScheduledFor = Instant.FromUtc(2026, 5, 1, 0, 0);
         user.DeletionEligibleAfter = Instant.FromUtc(2026, 6, 1, 0, 0);
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _repo.ClearDeletionAsync(user.Id, TestContext.Current.CancellationToken);
+        var result = await _repo.ClearDeletionAsync(user.Id);
 
         result.Should().BeTrue();
-        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
         reloaded.DeletionRequestedAt.Should().BeNull();
         reloaded.DeletionScheduledFor.Should().BeNull();
         reloaded.DeletionEligibleAfter.Should().BeNull();
@@ -114,11 +114,11 @@ public sealed class UserRepositoryTests : IDisposable
         AddLogin(user.Id, "Google", "fred-google-sub");
         AddLogin(user.Id, "Microsoft", "fred-ms-sub");
         AddLogin(other.Id, "Google", "other-google-sub");
-        await _dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
+        var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
 
-        result.Should().NotBeNull();
+        result.Should().BeTrue();
         var remaining = await _dbContext.Set<IdentityUserLogin<Guid>>().ToListAsync(TestContext.Current.CancellationToken);
         remaining.Should().ContainSingle()
             .Which.UserId.Should().Be(other.Id);
@@ -129,10 +129,11 @@ public sealed class UserRepositoryTests : IDisposable
     {
         var user = await SeedUserAsync();
 
-        var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
+        var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
 
-        result.Should().NotBeNull();
-        result.OriginalBurnerName.Should().Be("Seeded User");
+        result.Should().BeTrue();
+        var stored = await _dbContext.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
+        stored.BurnerName.Should().Be(UserInfo.GdprAnonymizedBurnerName);
     }
 
     [HumansFact]
@@ -142,9 +143,9 @@ public sealed class UserRepositoryTests : IDisposable
         var originalEmail = user.IdentityEmailColumn;
         originalEmail.Should().NotBeNullOrEmpty();
 
-        var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
+        var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
 
-        result.Should().NotBeNull();
+        result.Should().BeTrue();
         var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
         reloaded.IdentityEmailColumn.Should().Be($"deleted-{user.Id:N}@deleted.local",
             "the legacy Identity email column is scrubbed to a no-PII sentinel on deletion");
@@ -161,10 +162,10 @@ public sealed class UserRepositoryTests : IDisposable
         originalEmail.Should().NotBeNullOrEmpty();
         var now = _clock.GetCurrentInstant();
 
-        var result = await _repo.AnonymizeForMergeAsync(source.Id, target.Id, now, TestContext.Current.CancellationToken);
+        var result = await _repo.AnonymizeForMergeAsync(source.Id, target.Id, now);
 
         result.Should().BeTrue();
-        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id, TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id);
         reloaded.IdentityEmailColumn.Should().Be($"merged-{source.Id:N}@merged.local",
             "the legacy Identity email column is scrubbed to a no-PII sentinel on the merge tombstone");
         reloaded.IdentityEmailColumn.Should().NotBe(originalEmail);
@@ -179,9 +180,9 @@ public sealed class UserRepositoryTests : IDisposable
         var source = await SeedUserAsync();
         var target = await SeedUserAsync();
 
-        await _repo.AnonymizeForMergeAsync(source.Id, target.Id, _clock.GetCurrentInstant(), TestContext.Current.CancellationToken);
+        await _repo.AnonymizeForMergeAsync(source.Id, target.Id, _clock.GetCurrentInstant());
 
-        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id, TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id);
         reloaded.LockoutEnabled.Should().BeTrue("a merge tombstone cannot sign in");
         reloaded.LockoutEnd.Should().Be(DateTimeOffset.MaxValue);
     }

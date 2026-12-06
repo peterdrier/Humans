@@ -3,8 +3,8 @@ using NodaTime;
 namespace Humans.Backdoor.Domain;
 
 /// <summary>
-/// OpenIddict's record of an issued code or token. The token itself is never stored here, only enough to revoke it,
-/// see a refresh token redeemed once, and prune it once expired.
+/// OpenIddict's record of an issued code or token: enough to revoke it, see a refresh token redeemed once, and prune
+/// it once expired. Reference tokens are off, so Payload stays null and the token itself is not stored.
 /// </summary>
 internal sealed class BackdoorOAuthToken
 {
@@ -28,9 +28,10 @@ internal sealed class BackdoorOAuthToken
 
     public Instant? RedeemedAt { get; set; }
 
-    /// <summary>Set only for reference tokens, which carry their payload here.</summary>
+    /// <summary>Set only for reference tokens.</summary>
     public string? ReferenceId { get; set; }
 
+    /// <summary>A reference token's payload; null while reference tokens are off.</summary>
     public string? Payload { get; set; }
 
     /// <summary>OpenIddict's extra properties, as a JSON object.</summary>

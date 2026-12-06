@@ -15,12 +15,11 @@ public sealed class ConsentReviewCardViewComponent(
         if (viewMode != ProfileCardViewMode.Admin)
             return Content(string.Empty);
 
-        var ct = HttpContext.RequestAborted;
-        var info = await users.GetRawUserInfoAsync(userId, ct);
+        var info = await users.GetRawUserInfoAsync(userId);
         if (info is null)
             return Content(string.Empty);
 
-        var review = await consent.GetConsentReviewAsync(userId, ct);
+        var review = await consent.GetConsentReviewAsync(userId);
 
         return View(new ConsentReviewCardViewModel(
             info.State == UserState.Rejected,

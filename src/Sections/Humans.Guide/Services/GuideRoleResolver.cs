@@ -14,8 +14,6 @@ internal sealed class GuideRoleResolver(
 {
     public async Task<GuideRoleContext> ResolveAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(user);
-
         if (user.Identity is null || !user.Identity.IsAuthenticated)
         {
             return GuideRoleContext.Anonymous;

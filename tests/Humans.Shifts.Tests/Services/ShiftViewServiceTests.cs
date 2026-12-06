@@ -51,13 +51,11 @@ public class ShiftViewServiceTests
             .Returns([]);
 
         var sut = CreateSut();
-        var view = await sut.GetUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var view = await sut.GetUserAsync(userId);
 
         view.Should().NotBeNull();
-        view.UserId.Should().Be(userId);
         view.Profile.Should().BeNull();
         view.Availability.Should().BeNull();
-        view.BuildStatus.Should().BeNull();
         view.TagPreferences.Should().BeEmpty();
         view.Signups.Should().BeEmpty();
     }
@@ -69,7 +67,6 @@ public class ShiftViewServiceTests
         var eventId = Guid.NewGuid();
         var profile = new VolunteerEventProfile { UserId = userId };
         var availability = new GeneralAvailability { UserId = userId, EventSettingsId = eventId };
-        var buildStatus = new VolunteerBuildStatus { UserId = userId, EventSettingsId = eventId };
 
         StubActiveCalendar(Calendar(eventId));
         _management.GetVolunteerProfilesAsync(
@@ -85,19 +82,13 @@ public class ShiftViewServiceTests
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
                 Arg.Any<CancellationToken>())
             .Returns([availability]);
-        _tracking.GetBuildStatusesForEventAsync(
-                eventId,
-                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(userId)),
-                Arg.Any<CancellationToken>())
-            .Returns([buildStatus]);
 
         var sut = CreateSut();
-        var view = await sut.GetUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var view = await sut.GetUserAsync(userId);
 
         view.Profile.Should().BeSameAs(profile);
         view.Calendar!.Id.Should().Be(eventId);
         view.Availability.Should().BeSameAs(availability);
-        view.BuildStatus.Should().BeSameAs(buildStatus);
     }
 
     [HumansFact]
@@ -115,7 +106,7 @@ public class ShiftViewServiceTests
             .Returns([]);
 
         var sut = CreateSut();
-        var view = await sut.GetUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var view = await sut.GetUserAsync(userId);
 
         view.Signups.Should().BeEmpty();
         await _rotaRows.DidNotReceive().GetRotaRowsAsync(
@@ -146,7 +137,7 @@ public class ShiftViewServiceTests
                 Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var view = await CreateSut().GetUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var view = await CreateSut().GetUserAsync(userId);
 
         view.Signups.Should().ContainSingle().Which.Signup.Should().BeSameAs(mine);
     }
@@ -174,7 +165,7 @@ public class ShiftViewServiceTests
             .Returns([]);
 
         var sut = CreateSut();
-        var batch = await sut.GetUsersAsync([userA, userA, userB], Xunit.TestContext.Current.CancellationToken);
+        var batch = await sut.GetUsersAsync([userA, userA, userB]);
 
         batch.Should().ContainKey(userA);
         batch.Should().ContainKey(userB);

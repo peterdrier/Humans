@@ -60,8 +60,6 @@ public abstract class GrantsTestHarness : IDisposable
     private protected ISettingsService Settings { get; }
     private protected CapturingLogger<GrantService> Logger { get; }
 
-    private protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
-
     /// <summary>The service over the real repository and the substitutes above.</summary>
     private protected GrantService NewService() => new(
         FixedOrgTimeZone.Madrid, new GrantRepository(DbFactory), Users, Notifications, Email, EmailFactory, AuditLog, Settings, Clock, Logger);
@@ -77,7 +75,7 @@ public abstract class GrantsTestHarness : IDisposable
     {
         var userId = id ?? Guid.NewGuid();
         _users[userId] = new UserInfo(
-            userId, burnerName, false, language, null, Instant.FromUtc(2026, 1, 1, 0, 0),
+            userId, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
             null, null, null, [], [],
             UserFixtures.Profile())
@@ -118,7 +116,7 @@ public abstract class GrantsTestHarness : IDisposable
         foreach (var manager in managers)
             program.Managers.Add(new GrantProgramManager { ProgramId = program.Id, UserId = manager, AddedByUserId = program.CreatedByUserId, AddedAt = now });
         Db.Programs.Add(program);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
         return program;
     }
@@ -140,7 +138,7 @@ public abstract class GrantsTestHarness : IDisposable
             RevokedByUserId = revoked ? program.CreatedByUserId : null
         };
         Db.Grants.Add(grant);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
         return grant;
     }
@@ -148,13 +146,13 @@ public abstract class GrantsTestHarness : IDisposable
     private protected async Task<Grant> ReadGrantAsync(Guid id)
     {
         await using var db = OpenContext();
-        return await db.Grants.AsNoTracking().SingleAsync(g => g.Id == id, Ct);
+        return await db.Grants.AsNoTracking().SingleAsync(g => g.Id == id);
     }
 
     private protected async Task<List<Grant>> ReadGrantsAsync()
     {
         await using var db = OpenContext();
-        return await db.Grants.AsNoTracking().ToListAsync(Ct);
+        return await db.Grants.AsNoTracking().ToListAsync();
     }
 
     public void Dispose()

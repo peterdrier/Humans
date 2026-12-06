@@ -38,12 +38,7 @@ public sealed class AdminSummaryViewComponent(
             AdminTileValue? value;
             try
             {
-                value = await tile.Value(serviceProvider, HttpContext.RequestAborted);
-            }
-            catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
-            {
-                // The client is gone — stop computing tiles, don't log it as a section failure.
-                throw;
+                value = await tile.Value(serviceProvider, CancellationToken.None);
             }
             catch (Exception ex)
             {

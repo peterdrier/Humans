@@ -447,6 +447,7 @@
   <data name="Login_Cancelled" xml:space="preserve"><value>Die Anmeldung wurde beim Anmeldeanbieter abgebrochen.</value></data>
   <data name="Login_CookieMissing" xml:space="preserve"><value>Anmeldung fehlgeschlagen: Dein Browser hat sein Anmelde-Cookie nicht zurückgeschickt, als der Anmeldeanbieter dich hierher zurückgeleitet hat. Bitte versuche es erneut.</value></data>
   <data name="Login_LockedOut" xml:space="preserve"><value>Dieses Konto ist gesperrt. Wende dich an einen Administrator, wenn du Hilfe bei der Anmeldung benötigst.</value></data>
+  <data name="Login_AddressErased" xml:space="preserve"><value>Diese Adresse wurde aus unserem System gelöscht. Wende dich an den Vorstand, wenn du zurückkommen möchtest.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
     <value>Zugriff verweigert</value>
   </data>
@@ -960,6 +961,8 @@
   <data name="SignInLinkError_AccountNotFound_Message" xml:space="preserve"><value>Das Konto, für das dieser Link verschickt wurde, existiert nicht mehr.</value></data>
   <data name="SignInLinkError_SignupFailed_Title" xml:space="preserve"><value>Wir konnten dein Konto nicht anlegen</value></data>
   <data name="SignInLinkError_SignupFailed_Message" xml:space="preserve"><value>Es wurde nichts gespeichert. Öffne denselben Link erneut, um es noch einmal zu versuchen.</value></data>
+  <data name="SignInLinkError_Erased_Title" xml:space="preserve"><value>Adresse gelöscht</value></data>
+  <data name="SignInLinkError_Erased_Message" xml:space="preserve"><value>Diese Adresse wurde aus unserem System gelöscht. Wende dich an den Vorstand, wenn du zurückkommen möchtest.</value></data>
   <data name="CompleteSignup_Title" xml:space="preserve">
     <value>Registrierung abschließen</value>
   </data>
@@ -1156,7 +1159,7 @@
     <value>Unbegrenzt gespeichert gemäß DSGVO-Anforderungen</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Nach 30-tägiger Frist anonymisiert</value>
+    <value>Nach {0}-tägiger Frist anonymisiert</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Deine Rechte</value>
@@ -1549,4 +1552,10 @@
   <data name="A11y_MethodHeading" xml:space="preserve"><value>Wie wir geprüft haben</value></data>
   <data name="A11y_Method" xml:space="preserve"><value>Humans ist mit HTML, CSS, JavaScript und WAI-ARIA gebaut. Wir haben es selbst bewertet, mit dem Prüfwerkzeug axe auf jeder Seite und mit Tests per Tastatur.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>Diese Erklärung wurde zuletzt am {0} überprüft.</value></data>
+  <data name="Validation_Format_Unreadable" xml:space="preserve"><value>„{0}“ konnte nicht gelesen werden.</value></data>
+  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Verwende einen Punkt für Dezimalstellen und kein Tausendertrennzeichen, z. B. 1234.50.</value></data>
+  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Verwende nur Ziffern, z. B. 12.</value></data>
+  <data name="Validation_Format_Date" xml:space="preserve"><value>Verwende Jahr-Monat-Tag, z. B. 2026-06-05.</value></data>
+  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Verwende Jahr-Monat-Tag und die 24-Stunden-Zeit, z. B. 2026-06-05T14:30.</value></data>
+  <data name="Validation_Format_Time" xml:space="preserve"><value>Verwende die 24-Stunden-Zeit, z. B. 14:30.</value></data>
 </root>

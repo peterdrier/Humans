@@ -29,7 +29,7 @@ public class HoldedClientContactTests
         var json = """{"id":"c1","name":"Daniela Real","supplier_record":{"num":40000001.0}}""";
         var client = MakeContactList(json);
 
-        var contact = (await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var contact = (await client.ListContactsAsync()).Single();
 
         contact.Id.Should().Be("c1");
         contact.SupplierAccountNum.Should().Be(40000001);
@@ -40,7 +40,7 @@ public class HoldedClientContactTests
     {
         var client = MakeContactList("""{"id":"c1","name":"Daniela Real","supplier_record":{"num":40000001.5}}""");
 
-        var act = async () => (await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var act = async () => (await client.ListContactsAsync()).Single();
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -50,7 +50,7 @@ public class HoldedClientContactTests
     public async Task ListContacts_NoSupplierAccountNumber_IsNull(string json)
     {
         var client = MakeContactList(json);
-        var contact = (await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var contact = (await client.ListContactsAsync()).Single();
         contact.Id.Should().Be("c1");
         contact.SupplierAccountNum.Should().BeNull();
     }
@@ -62,7 +62,7 @@ public class HoldedClientContactTests
     {
         var client = MakeContactList(json);
 
-        var act = async () => (await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var act = async () => (await client.ListContactsAsync()).Single();
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -81,7 +81,7 @@ public class HoldedClientContactTests
         """;
         var client = MakeContactList(json);
 
-        var contact = (await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var contact = (await client.ListContactsAsync()).Single();
 
         contact.TradeName.Should().Be("Dani");
         contact.Email.Should().Be("dani@example.org");
@@ -97,7 +97,7 @@ public class HoldedClientContactTests
     {
         var client = MakeContactList("""{"id":"c1","name":"X"}""");
 
-        var contact = (await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var contact = (await client.ListContactsAsync()).Single();
 
         contact.TradeName.Should().BeNull();
         contact.Address.Should().BeNull();
@@ -114,7 +114,7 @@ public class HoldedClientContactTests
         """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var contacts = await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken);
+        var contacts = await client.ListContactsAsync();
 
         contacts.Should().HaveCount(2);
         contacts[0].Id.Should().Be("c1");
@@ -136,7 +136,7 @@ public class HoldedClientContactTests
         """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var contacts = await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken);
+        var contacts = await client.ListContactsAsync();
 
         contacts.Should().HaveCount(2);
         contacts[0].Name.Should().Be("Client Only SL");
@@ -149,7 +149,7 @@ public class HoldedClientContactTests
     {
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, "not json")));
 
-        var act = async () => await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.ListContactsAsync();
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -172,7 +172,7 @@ public class HoldedClientContactTests
         """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var action = () => client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken);
+        var action = () => client.ListContactsAsync();
 
         await action.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -182,7 +182,7 @@ public class HoldedClientContactTests
     {
         var client = MakeContactList("""{"id":42,"name":"Numeric id"}""");
 
-        var act = async () => (await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken)).Single();
+        var act = async () => (await client.ListContactsAsync()).Single();
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -207,7 +207,7 @@ public class HoldedClientContactTests
         });
         var client = Make(handler);
 
-        var contacts = await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken);
+        var contacts = await client.ListContactsAsync();
 
         contacts.Select(c => c.Id).Should().Equal("c1", "c2");
         callCount.Should().Be(2);
@@ -225,7 +225,7 @@ public class HoldedClientContactTests
         });
         var client = Make(handler);
 
-        var contacts = await client.ListContactsAsync(Xunit.TestContext.Current.CancellationToken);
+        var contacts = await client.ListContactsAsync();
 
         contacts.Should().BeEmpty();
         callCount.Should().Be(1);
@@ -241,7 +241,7 @@ public class HoldedClientContactTests
             return Respond(HttpStatusCode.OK, """{"id":"new-c"}""");
         }));
 
-        var id = await client.CreateContactAsync(new HoldedContactInput { Name = "Legal" }, Xunit.TestContext.Current.CancellationToken);
+        var id = await client.CreateContactAsync(new HoldedContactInput { Name = "Legal" });
 
         method.Should().Be("POST");
         id.Should().Be("new-c");
@@ -259,8 +259,7 @@ public class HoldedClientContactTests
         }));
 
         await client.CreateContactAsync(
-            new HoldedContactInput { Name = "Legal" },
-            Xunit.TestContext.Current.CancellationToken);
+            new HoldedContactInput { Name = "Legal" });
 
         capturedBody.Should().NotContain("custom_id");
         capturedBody.Should().NotContain("customId");
@@ -277,7 +276,7 @@ public class HoldedClientContactTests
         }));
 
         await client.CreateContactAsync(
-            new HoldedContactInput { Name = "Legal" }, Xunit.TestContext.Current.CancellationToken);
+            new HoldedContactInput { Name = "Legal" });
 
         capturedBody.Should().Contain("\"type\":\"creditor\"");
     }
@@ -292,7 +291,7 @@ public class HoldedClientContactTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, response)));
 
         var act = () => client.CreateContactAsync(
-            new HoldedContactInput { Name = "Legal" }, Xunit.TestContext.Current.CancellationToken);
+            new HoldedContactInput { Name = "Legal" });
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -315,7 +314,7 @@ public class HoldedClientContactTests
             Address = "Calle Falsa 1",
             CountryCode = "ES",
             Email = "lead@campfrio.example",
-        }, Xunit.TestContext.Current.CancellationToken);
+        });
 
         body.Should().Contain("\"type\":\"client\"");
         body.Should().Contain("\"code\":\"B12345678\"");
@@ -341,8 +340,7 @@ public class HoldedClientContactTests
                 Name = "Supplier",
                 Type = "creditor",
                 Iban = "ES9121000418450200051332",
-            },
-            Xunit.TestContext.Current.CancellationToken);
+            });
 
         body.Should().NotContain("code");
         body.Should().NotContain("email");
@@ -374,7 +372,7 @@ public class HoldedClientContactTests
             Email = "lead@campfrio.example",
             Address = "Calle Falsa 1",
             CountryCode = "ES",
-        }, Xunit.TestContext.Current.CancellationToken);
+        });
 
         body.Should().Contain("\"trade_name\":\"Camp Frio\"");
         body.Should().Contain("\"code\":\"B12345678\"");
@@ -393,7 +391,7 @@ public class HoldedClientContactTests
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         });
 
-        await Make(handler).DeleteContactAsync("contact-1", Xunit.TestContext.Current.CancellationToken);
+        await Make(handler).DeleteContactAsync("contact-1");
 
         seen!.Method.Should().Be(HttpMethod.Delete);
         seen.RequestUri!.AbsolutePath.Should().Be("/api/v2/contacts/contact-1");
@@ -404,7 +402,7 @@ public class HoldedClientContactTests
     {
         var handler = new StubHandler(_ => Respond(HttpStatusCode.NotFound, """{"error":"not found"}"""));
 
-        var act = () => Make(handler).DeleteContactAsync("gone", Xunit.TestContext.Current.CancellationToken);
+        var act = () => Make(handler).DeleteContactAsync("gone");
 
         await act.Should().NotThrowAsync();
     }

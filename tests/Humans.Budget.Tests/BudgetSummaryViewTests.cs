@@ -142,6 +142,26 @@ public class BudgetSummaryViewTests
         tested.Should().Be(11);
     }
 
+    [HumansFact]
+    public async Task CategoryDetail_VatProjections_RenderOnBothPages()
+    {
+        using var culture = new CultureScope("en");
+        var category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 12.34m,
+            ExpenditureType.OpEx, null, 0, null,
+            [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null,
+                new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0)]);
+
+        var member = await RenderAsync("CategoryDetail", new CategoryDetailViewModel { Category = category, Teams = [] });
+        var admin = await RenderAsync("CategoryDetail", category, "BudgetAdmin");
+
+        var vat = HtmlEncoder.Default.Encode("+" + 2.14m.ToEuro());
+        member.Should().Contain(HtmlEncoder.Default.Encode(
+            new System.Resources.ResourceManager(typeof(BudgetResource)).GetString("Budget_VatProjections", CultureInfo.CurrentUICulture)!));
+        member.Should().Contain(vat);
+        admin.Should().Contain(HtmlEncoder.Default.Encode("VAT Projections"));
+        admin.Should().Contain(vat);
+    }
+
     private static async Task<string> RenderAsync(string page, object model, string controller = "Budget")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

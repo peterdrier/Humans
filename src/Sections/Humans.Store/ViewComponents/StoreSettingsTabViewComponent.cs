@@ -9,8 +9,7 @@ internal sealed class StoreSettingsTabViewComponent(CatalogService catalog) : Vi
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = HttpContext.RequestAborted;
-        var settings = await catalog.GetSettingsAsync(ct);
+        var settings = await catalog.GetSettingsAsync();
         return View(new StoreSettingsViewModel
         {
             StripeGatewayTreasuryId = settings.StripeGatewayTreasuryId,

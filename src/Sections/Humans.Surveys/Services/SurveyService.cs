@@ -46,7 +46,25 @@ internal sealed class SurveyService(
         return filled;
     }
 
-    /// <inheritdoc />
+    public async Task<SurveySaveResult> SaveTranslationsAsync(
+        Guid surveyId, string culture, IReadOnlyDictionary<string, string> texts, SurveyViewer viewer,
+        CancellationToken ct = default)
+    {
+        var detail = await GetForEditAsync(surveyId, ct);
+        if (detail is null) return new(Error: new("Surveys_PreviewNotFound", "Survey not found."));
+        if (string.Equals(culture, detail.Editable.DefaultCulture, StringComparison.OrdinalIgnoreCase))
+            return new(Error: new(null, "The default language is edited in the builder, not translated."));
+
+        var input = SurveyTexts.Map(detail.Editable, text =>
+        {
+            if (!texts.TryGetValue(text.Key, out var posted)) return text.Text;
+            var values = new Dictionary<string, string>(text.Text.Values, StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(posted)) values.Remove(culture);
+            else values[culture] = posted.Trim();
+            return new LocalizedText(values);
+        });
+        return await UpdateAsync(surveyId, input, viewer, ct, changeSource: $"Translations ({culture})");
+    }
 
     public async Task<SurveySaveResult> SetRankedAvailabilityAsync(
         Guid surveyId,
@@ -80,12 +98,6 @@ internal sealed class SurveyService(
             allowRankedAvailabilityChanges: true,
             ct);
     }
-
-    /// <summary>
-    /// Only Identified responses carry a <c>UserId</c>; for CompletionTracked/Anonymous respondents and the merely
-    /// invited, the invitation slice is the record instead. Every slice is always emitted (empty, never null) so the
-    /// export keys stay stable.
-    /// </summary>
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -334,21 +346,25 @@ internal sealed class SurveyService(
     {
         var s = await repo.GetByIdAsync(surveyId, ct);
         if (s is null) return null;
-
-        var input = new SurveyEditInput(
-            s.Title, s.Intro, s.ThankYou, s.InvitationEmailSubject, s.InvitationEmailMessage,
-            s.DefaultCulture, s.AllowAnonymous, s.OpensAt, s.ClosesAt,
-            s.AudienceType, s.AudienceTeamId, s.AudienceLoggedInSince, s.PublicSlug,
-            SurveyQuestionMapping.ToQuestionInputs(s),
-            s.IsAsociadoVote == true);
-
-        return new SurveyDetail(s.Id, s.Status, input, s.CreatedByUserId, s.RejectionNote);
+        return new SurveyDetail(s.Id, s.Status, ToEditInput(s), s.CreatedByUserId, s.RejectionNote);
     }
+
+    private static SurveyEditInput ToEditInput(Survey s) => new(
+        s.Title, s.Intro, s.ThankYou, s.InvitationEmailSubject, s.InvitationEmailMessage,
+        s.DefaultCulture, s.AllowAnonymous, s.OpensAt, s.ClosesAt,
+        s.AudienceType, s.AudienceTeamId, s.AudienceLoggedInSince, s.PublicSlug,
+        SurveyQuestionMapping.ToQuestionInputs(s),
+        s.IsAsociadoVote == true);
 
     internal const string SurveyResponses = "SurveyResponses";
     internal const string AuthoredSurveys = "AuthoredSurveys";
     internal const string SurveyInvitations = "SurveyInvitations";
 
+    /// <summary>
+    /// Only Identified responses carry a <c>UserId</c>; for CompletionTracked/Anonymous respondents and the merely
+    /// invited, the invitation slice is the record instead. Every slice is always emitted (empty, never null) so the
+    /// export keys stay stable.
+    /// </summary>
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
         var user = await userService.GetUserInfoAsync(userId, ct);
@@ -493,15 +509,17 @@ internal sealed class SurveyService(
         return new(surveyId);
     }
 
-    public Task<SurveySaveResult> UpdateAsync(Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default)
-        => UpdateCoreAsync(surveyId, input, viewer, allowRankedAvailabilityChanges: false, ct);
+    public Task<SurveySaveResult> UpdateAsync(
+        Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default, string? changeSource = null)
+        => UpdateCoreAsync(surveyId, input, viewer, allowRankedAvailabilityChanges: false, ct, changeSource);
 
     internal async Task<SurveySaveResult> UpdateCoreAsync(
         Guid surveyId,
         SurveyEditInput input,
         SurveyViewer viewer,
         bool allowRankedAvailabilityChanges,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? changeSource = null)
     {
         var actorUserId = viewer.UserId;
         var error = SurveyDefinitionValidation.AudienceConfigurationError(
@@ -531,6 +549,9 @@ internal sealed class SurveyService(
             return new(Error: new("Surveys_Validation_VoteModeFrozen",
                 "Asociado vote mode cannot change after the survey has opened."));
         }
+        input = SurveyTexts.DropStaleTranslations(ToEditInput(existing), input);
+        invitationEmailSubject = NormalizeLocalizedText(input.InvitationEmailSubject);
+        invitationEmailMessage = NormalizeLocalizedText(input.InvitationEmailMessage);
         var (publicSlug, slugError) = SurveyDefinitionValidation.PreparePublicSlugForWrite(input.PublicSlug);
         if (slugError is not null) return new(Error: slugError);
         var (questions, newStoragePaths, questionError) = await PrepareQuestionsAsync(
@@ -542,6 +563,8 @@ internal sealed class SurveyService(
 
         // Diffed against the no-tracking snapshot so the audit trail names what changed.
         var changeSummary = SurveyChangeDescription.DescribeSurveyChanges(existing, survey);
+        if (changeSource is not null)
+            changeSummary = $"{changeSource}: {changeSummary}";
         try
         {
             await repo.UpdateAsync(survey, ct);
@@ -812,53 +835,16 @@ internal sealed class SurveyService(
         SurveyEditInput e, IReadOnlyList<string> targetCultures, CancellationToken ct)
     {
         var source = e.DefaultCulture;
-
-        // Mutable copies of every authored LocalizedText, kept alongside what they rebuild into.
-        var title = Copy(e.Title);
-        var intro = Copy(e.Intro);
-        var thankYou = Copy(e.ThankYou);
-        var invitationEmailSubject = Copy(e.InvitationEmailSubject);
-        var invitationEmailMessage = Copy(e.InvitationEmailMessage);
-        var questions = e.Questions.Select(q => new
-        {
-            Question = q,
-            Prompt = Copy(q.Prompt),
-            Help = Copy(q.HelpText),
-            MinLabel = Copy(q.RatingMinLabel),
-            MaxLabel = Copy(q.RatingMaxLabel),
-            CommentPrompt = Copy(q.Comment?.Prompt ?? LocalizedText.Empty),
-            Options = q.Options.Select(o => new { Option = o, Label = Copy(o.Label) }).ToList(),
-            GridRows = (q.GridRows ?? []).Select(row => new { Row = row, Label = Copy(row.Label) }).ToList(),
-            InformationImages = (q.InformationImages ?? []).Select(image => new
-            {
-                Image = image,
-                Label = Copy(image.Label),
-                AltText = Copy(image.AltText),
-            }).ToList(),
-        }).ToList();
-
-        var allTexts = new List<Dictionary<string, string>>
-        {
-            title,
-            intro,
-            thankYou,
-            invitationEmailSubject,
-            invitationEmailMessage,
-        };
-        foreach (var q in questions)
-        {
-            allTexts.AddRange([q.Prompt, q.Help, q.MinLabel, q.MaxLabel, q.CommentPrompt]);
-            allTexts.AddRange(q.Options.Select(o => o.Label));
-            allTexts.AddRange(q.GridRows.Select(row => row.Label));
-            allTexts.AddRange(q.InformationImages.Select(image => image.Label));
-            allTexts.AddRange(q.InformationImages.Select(image => image.AltText));
-        }
+        var texts = SurveyTexts.List(e).ToDictionary(
+            text => text.Key,
+            text => new Dictionary<string, string>(text.Text.Values, StringComparer.OrdinalIgnoreCase),
+            StringComparer.Ordinal);
 
         // One batched call per target culture; only fills blanks — never overwrites authored text.
         var filled = 0;
         foreach (var target in targetCultures.Where(t => !string.Equals(t, source, StringComparison.OrdinalIgnoreCase)))
         {
-            var pending = allTexts.Where(d => HasText(d, source) && !HasText(d, target)).ToList();
+            var pending = texts.Values.Where(d => HasText(d, source) && !HasText(d, target)).ToList();
             if (pending.Count == 0) continue;
 
             var translated = await translation.TranslateAsync(
@@ -871,36 +857,9 @@ internal sealed class SurveyService(
             filled += pending.Count;
         }
 
-        if (filled == 0) return (e, 0);
-
-        var input = new SurveyEditInput(
-            new LocalizedText(title), new LocalizedText(intro), new LocalizedText(thankYou),
-            new LocalizedText(invitationEmailSubject), new LocalizedText(invitationEmailMessage),
-            e.DefaultCulture, e.AllowAnonymous, e.OpensAt, e.ClosesAt,
-            e.AudienceType, e.AudienceTeamId, e.AudienceLoggedInSince, e.PublicSlug,
-            questions.Select(q => q.Question with
-            {
-                Prompt = new LocalizedText(q.Prompt),
-                HelpText = new LocalizedText(q.Help),
-                RatingMinLabel = new LocalizedText(q.MinLabel),
-                RatingMaxLabel = new LocalizedText(q.MaxLabel),
-                Comment = q.Question.Comment is { } comment
-                    ? new SurveyCommentSettings(new LocalizedText(q.CommentPrompt), comment.OptionValues)
-                    : null,
-                Options = q.Options.Select(o => o.Option with { Label = new LocalizedText(o.Label) }).ToList(),
-                GridRows = q.GridRows.Select(row => row.Row with { Label = new LocalizedText(row.Label) }).ToList(),
-                InformationImages = q.InformationImages.Select(image => image.Image with
-                {
-                    Label = new LocalizedText(image.Label),
-                    AltText = new LocalizedText(image.AltText),
-                }).ToList(),
-            }).ToList(),
-            e.IsAsociadoVote);
-
-        return (input, filled);
-
-        static Dictionary<string, string> Copy(LocalizedText text)
-            => new(text.Values, StringComparer.OrdinalIgnoreCase);
+        return filled == 0
+            ? (e, 0)
+            : (SurveyTexts.Map(e, text => new LocalizedText(texts[text.Key])), filled);
 
         static bool HasText(Dictionary<string, string> values, string culture)
             => values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);

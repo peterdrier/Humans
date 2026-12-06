@@ -5,6 +5,7 @@ using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
+using Humans.Calendar.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models;
@@ -17,6 +18,9 @@ using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Jobs;
 using Humans.Governance.Services;
+using Humans.Governance.Services.Contributors;
+using Humans.Governance.Services.Demo;
+using Humans.Base.Demo;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.ViewComponents;
 using Humans.Issues.Contracts;
@@ -28,8 +32,6 @@ using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Governance.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
 namespace Humans.Governance;
 
@@ -44,7 +46,6 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionAdminNav,
     ISectionChrome,
-    ISectionDataMigrations,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
@@ -52,7 +53,7 @@ public sealed class Section :
     IUserPart
 {
     IEnumerable<UserPart> IUserPart.Parts() =>
-        [new(UserPartSlots.DashboardHeading, typeof(MembershipTierBadgeViewComponent))];
+        [new(UserPartSlots.NameBadge, typeof(MembershipTierBadgeViewComponent))];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -104,6 +105,11 @@ public sealed class Section :
         services.AddScoped<IAssemblyVoteService>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<AssemblyVoteService>());
+        services.AddDemoStory<GovernanceDemoStory>(configuration);
+        // Singleton: the cache of linked pull requests outlives a request.
+        services.AddSingleton<GitHubPullRequestSource>();
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<GitHubPullRequestSource>());
+        services.AddScoped<ICalendarFeedContributor, GeneralAssemblyCalendarContributor>();
         services.AddScoped<AssemblyVoteLapseJob>();
 
 
@@ -178,6 +184,7 @@ public sealed class Section :
                  pillCount: PillCounts.VotingQueueAsync),
             AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
             AdminLink<GovernanceVotesAdminController>("Assembly Votes", nameof(GovernanceVotesAdminController.Index), "fa-solid fa-landmark-flag", PolicyNames.BoardOrAdmin),
+            AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin),
             // Temporary: term-expiry repair for rows approved under the pre-September-2026 rule.
             AdminLink<GovernanceApplicationsController>("Term expiry (temp)", nameof(GovernanceApplicationsController.AdminTermExpiry), "fa-solid fa-calendar-check", PolicyNames.AdminOnly)
         ])
@@ -189,26 +196,6 @@ public sealed class Section :
             new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent)),
         ];
 
-    internal const string BodyLinksCopyKey = "governance.body-links-from-teams";
-
-    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
-    [
-        new(BodyLinksCopyKey, "Governance",
-            "Copy the Asociados, Colaboradores and Board teams' Google group address and Google files onto Governance's bodies",
-            "The Google links of the three governance system teams, when those teams are deleted",
-            BodyLinksCopyStatusAsync, ApplyBodyLinksCopyAsync),
-    ];
-
-    private static async Task<DataMigrationStatus> BodyLinksCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Body", "From Teams (group / files)"],
-            [.. (await sp.GetRequiredService<GovernanceBodyLinksService>().GetPendingCopiesAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[p.FromTeams.Body.ToString(), Describe(p.FromTeams)])]);
-
-    private static string Describe(GovernanceBodyLinks links) =>
-        $"{links.GoogleGroupPrefix ?? "no group"} / {string.Join(", ", links.Files.Select(f => $"{f.Name} ({f.PermissionLevel})"))}";
-
-    private static Task<int> ApplyBodyLinksCopyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<GovernanceBodyLinksService>().CopyFromTeamsAsync(actorUserId, ct);
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
@@ -222,19 +209,22 @@ public sealed class Section :
     {
         // 90-day horizon.
         yield return new RecurringJobDescriptor(
-            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "0 5 * * 1");
+            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "15 5 * * 1",
+            "Reminds Colaboradores and Asociados whose term ends within 90 days to apply for renewal.");
 
         // Tier term expiry. Five minutes after the hourly system-team sync's midnight run, which has
         // already dropped the lapsed members from their team; the sync reads the dated
         // approvals, so it never waits on this.
         yield return new RecurringJobDescriptor(
-            "governance-membership-tier-expiry", typeof(MembershipTierExpiryJob), "5 0 * * *");
+            "governance-membership-tier-expiry", typeof(MembershipTierExpiryJob), "5 0 * * *",
+            "Moves members whose Colaborador or Asociado term has ended down a tier, with an audit entry for each.");
 
         // Close lapsed assembly votes and send the T-24h ballot reminder. Hourly is enough:
         // the service closes a lapsed vote inline on any request that sees the deadline, so
         // this only has to catch votes nobody looked at.
         yield return new RecurringJobDescriptor(
-            "governance-assembly-vote-lapse", typeof(AssemblyVoteLapseJob), "0 * * * *");
+            "governance-assembly-vote-lapse", typeof(AssemblyVoteLapseJob), "0 * * * *",
+            "Closes assembly votes past their deadline, and sends the reminder 24 hours before the deadline to those who haven't voted.");
     }
 
     IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>

@@ -226,7 +226,7 @@ public sealed class ExpensesControllerTests
         reports.WithdrawAsync(reportId, actorId).Returns(ExpenseMutationResult.Success);
         var handler = new ExpenseReportAuthorizationHandler(
             Substitute.For<IBudgetService>(), Substitute.For<IPermissionService>(), users,
-            Substitute.For<IPreapprovalService>(), new HttpContextAccessor());
+            Substitute.For<IPreapprovalService>());
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), report,
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -476,10 +476,8 @@ public sealed class ExpensesControllerTests
         _permissions.GetOwnersAsync(actorId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
         var localizer = Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        using var request = new CancellationTokenSource();
         var context = new DefaultHttpContext
         {
-            RequestAborted = request.Token,
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
         };
@@ -497,8 +495,8 @@ public sealed class ExpensesControllerTests
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ExpensesIndexViewModel>().Which;
         model.BookingLabels[first.Id].Should().Be("Old group / Old category");
         model.BookingLabels[second.Id].Should().Be("Old group / Old category");
-        await budget.Received(1).GetYearByIdAsync(yearId, context.RequestAborted);
-        await _permissions.Received(1).GetOwnersAsync(actorId, ExpensesPermissions.Endorse, context.RequestAborted);
+        await budget.Received(1).GetYearByIdAsync(yearId, Arg.Any<CancellationToken>());
+        await _permissions.Received(1).GetOwnersAsync(actorId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>());
     }
 
     private static Task<IActionResult> InvokeAsync(ExpensesController controller, string action, Guid id) =>

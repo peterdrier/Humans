@@ -30,21 +30,8 @@
           service entry point per issue #691. Kept visible as warnings (not
           hidden via NoWarn in production projects) so new render-path
           violations stay surfaced.
-        - HUM0031: controller business-logic thresholds. Error by default; a
-          grandfathered offender method carries [Grandfathered("HUM0031", ...)]
-          to downgrade to warning. A new breach (no [Grandfathered]) fires
-          Error. The thresholds are hardcoded in ControllerBusinessLogicAnalyzer
-          and FIXED at 40/15 (Peter, 2026-10-21): a backstop, never ratcheted.
-          Whether a controller carries business logic is judged by intent in
-          section-doctor's regular runs, not by these numbers.
-          peterdrier/Humans#1156 cleared all 15 grandfathers, so this entry is
-          inert; it stays so a grandfather (ordinary debt) never breaks the
-          build. Permanent.
-        - HUM0046: hand-written type across several files. A grandfathered
-          type carries [Grandfathered("HUM0046", ...)] and stays a warning so
-          ordinary debt never breaks the build. Permanent.
     -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);HUM0010;HUM0011;HUM0031;HUM0046;HUM_USER_DISPLAYNAME</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);HUM0010;HUM0011;HUM_USER_DISPLAYNAME</WarningsNotAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
@@ -120,6 +107,10 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+
+    <!-- [CultureInsensitiveType] for MA0011/MA0076; compile-time only. -->
+    <PackageReference Include="Meziantou.Analyzer.Annotations" PrivateAssets="all" />
+    <Compile Include="$(MSBuildThisFileDirectory)CultureInsensitiveTypes.cs" Link="CultureInsensitiveTypes.cs" />
 
     <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers">
       <PrivateAssets>all</PrivateAssets>

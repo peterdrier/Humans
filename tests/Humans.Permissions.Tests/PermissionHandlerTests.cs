@@ -5,7 +5,6 @@ using Humans.Permissions.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 
@@ -35,7 +34,7 @@ public sealed class PermissionHandlerTests
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
         var context = new AuthorizationHandlerContext([requirement], principal, owner);
 
-        await new PermissionHandler(_permissions, _users, new HttpContextAccessor()).HandleAsync(context);
+        await new PermissionHandler(_permissions, _users).HandleAsync(context);
 
         context.HasSucceeded.Should().Be(expected);
     }

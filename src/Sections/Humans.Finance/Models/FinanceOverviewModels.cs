@@ -117,7 +117,7 @@ internal sealed record FinanceBudgetVm(
     public int SpentPercent => Planned > 0m ? (int)Math.Round(Spent / Planned * 100m) : 0;
 }
 
-internal sealed record FinanceOverBudgetVm(Guid CategoryId, string Name, decimal Over);
+internal sealed record FinanceOverBudgetVm(string Name, decimal Over);
 
 /// <summary>From the cash-flow plan. <see cref="FundsRunOut"/> is the period label, null when the plan never runs
 /// out.</summary>

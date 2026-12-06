@@ -1,8 +1,8 @@
 namespace Humans.Base.Attributes;
 
 /// <summary>
-/// Marks a class as an <b>intentional, permanent</b> exception to an architecture rule. Unlike
-/// <see cref="GrandfatheredAttribute"/>, which is a TODO, automated agents must never "fix" it.
+/// Marks a class as an <b>intentional, permanent</b> exception to an architecture rule.
+/// Automated agents must never "fix" it.
 /// </summary>
 /// <remarks>
 /// Applied by Peter only: agents never add <c>[DontFix]</c>, and report a rule that seems wrong instead. It is the

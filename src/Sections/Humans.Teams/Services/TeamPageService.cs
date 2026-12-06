@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Permissions.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Google.Contracts;
@@ -113,6 +114,25 @@ internal sealed class TeamPageService(
             parent?.Slug);
     }
 
+    public async Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
+        Guid? userId, string query, CancellationToken cancellationToken = default)
+    {
+        var hits = await teamService.SearchAsync(query, int.MaxValue, cancellationToken);
+        if (hits.Count > 0 || !Guid.TryParse(query, out var teamId) || userId is not { } viewerId)
+            return hits;
+
+        if (await teamService.GetTeamAsync(teamId, cancellationToken) is not { IsHidden: true } team
+            || !await CanSeeHiddenTeamsAsync(viewerId, cancellationToken))
+            return hits;
+
+        return [new TeamSearchHit(team.Id, team.Name, StringSearchExtensions.ExactNameScore)];
+    }
+
+    private async Task<bool> CanSeeHiddenTeamsAsync(Guid userId, CancellationToken cancellationToken) =>
+        await systemRoleService.IsUserAdminAsync(userId, cancellationToken)
+        || await systemRoleService.IsUserBoardMemberAsync(userId, cancellationToken)
+        || await systemRoleService.IsUserTeamsAdminAsync(userId, cancellationToken);
+
     public async Task<IReadOnlyList<TeamRosterSlotSummary>> GetRosterAsync(
         string? priority,
         string? status,
@@ -196,23 +216,13 @@ internal sealed class TeamPageService(
             ? await BuildSubteamRollupAsync(detail.ChildTeams, members, cancellationToken)
             : ([], []);
 
-        return new TeamPageDetailResult(
-            detail.Team,
-            members,
-            detail.ChildTeams,
-            detail.RoleDefinitions,
-            resources,
-            detail.IsAuthenticated,
-            detail.IsCurrentUserMember,
-            detail.IsCurrentUserCoordinator,
-            detail.CanCurrentUserJoin,
-            detail.CanCurrentUserLeave,
-            detail.CanCurrentUserManage,
-            detail.CanCurrentUserEditTeam,
-            detail.CurrentUserPendingRequestId,
-            detail.PendingRequestCount,
-            subteamLeads,
-            subteamMembers);
+        return detail with
+        {
+            Members = members,
+            Resources = resources,
+            SubteamLeads = subteamLeads,
+            SubteamMembers = subteamMembers,
+        };
     }
 
     public async Task<IReadOnlyList<MyTeamMembershipSummary>> GetMyTeamMembershipsAsync(
@@ -266,7 +276,6 @@ internal sealed class TeamPageService(
                 : team.Name;
 
             result.Add(new MyTeamMembershipSummary(
-                team.Id,
                 displayName,
                 team.Slug,
                 team.IsSystemTeam,
@@ -279,7 +288,7 @@ internal sealed class TeamPageService(
         return result;
     }
 
-    internal async Task<TeamDetailResult?> GetTeamDetailAsync(
+    internal async Task<TeamPageDetailResult?> GetTeamDetailAsync(
         string slug,
         Guid? userId,
         CancellationToken cancellationToken = default)
@@ -307,7 +316,7 @@ internal sealed class TeamPageService(
                 .Select(MapTeamPageMemberSummary)
                 .ToList();
 
-            return new TeamDetailResult(
+            return new TeamPageDetailResult(
                 Team: MapTeamSummary(team, parent?.IsHidden == true ? null : parent),
                 Members: coordinators,
                 ChildTeams: EnumerateChildren(team, teamsById)
@@ -315,6 +324,7 @@ internal sealed class TeamPageService(
                     .Select(MapTeamLink)
                     .ToList(),
                 RoleDefinitions: [],
+                Resources: [],
                 IsAuthenticated: false,
                 IsCurrentUserMember: false,
                 IsCurrentUserCoordinator: false,
@@ -323,7 +333,9 @@ internal sealed class TeamPageService(
                 CanCurrentUserManage: false,
                 CanCurrentUserEditTeam: false,
                 CurrentUserPendingRequestId: null,
-                PendingRequestCount: 0);
+                PendingRequestCount: 0,
+                SubteamLeads: [],
+                SubteamMembers: []);
         }
 
         var currentUserId = userId.Value;
@@ -345,7 +357,7 @@ internal sealed class TeamPageService(
             ? (await teamService.GetPendingRequestsForTeamAsync(team.Id, cancellationToken)).Count
             : 0;
 
-        return new TeamDetailResult(
+        return new TeamPageDetailResult(
             Team: MapTeamSummary(team, parent?.IsHidden == true && !canSeeHiddenTeams ? null : parent),
             Members: team.Members
                 .Select(MapTeamPageMemberSummary)
@@ -355,6 +367,7 @@ internal sealed class TeamPageService(
                 .Select(MapTeamLink)
                 .ToList(),
             RoleDefinitions: team.RoleDefinitions ?? [],
+            Resources: [],
             IsAuthenticated: true,
             IsCurrentUserMember: isCurrentUserMember,
             IsCurrentUserCoordinator: isCurrentUserCoordinator,
@@ -363,7 +376,9 @@ internal sealed class TeamPageService(
             CanCurrentUserManage: canManage,
             CanCurrentUserEditTeam: isBoardMember || isAdmin || isTeamsAdmin,
             CurrentUserPendingRequestId: pendingRequest?.Id,
-            PendingRequestCount: pendingRequestCount);
+            PendingRequestCount: pendingRequestCount,
+            SubteamLeads: [],
+            SubteamMembers: []);
     }
 
     private static IEnumerable<TeamInfo> EnumerateChildren(

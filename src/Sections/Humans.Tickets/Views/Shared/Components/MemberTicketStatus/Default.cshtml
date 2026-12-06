@@ -105,7 +105,7 @@
                             <a asp-controller="ProfileEmails" asp-action="Emails" class="btn btn-outline-secondary btn-sm">@SharedLocalizer["Dashboard_DifferentEmail"]</a>
                         }
                     </div>
-                    @if (Model.EventYear.HasValue)
+                    @if (Model.EventSettingsId.HasValue)
                     {
                         <hr />
                         <form asp-controller="TicketParticipation" asp-action="DeclareNotAttending" method="post">

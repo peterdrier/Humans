@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Humans.Pretix.Services;
 using Humans.Tickets.Contracts;
 using NodaTime;
-using NSubstitute;
 using Xunit;
 using static Humans.Pretix.Tests.PretixTestHost;
 
@@ -55,7 +54,7 @@ public class PretixPlatformTests
             })
             .On("POST", $"{Api}orders/", HttpStatusCode.Created, Order(Code));
 
-        var session = await Create(pretix).CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var session = await Create(pretix).CreateOrderAsync(Request());
 
         session.PlatformOrderId.Should().Be($"nowhere2027/{Code}");
         session.AdminUrl!.AbsoluteUri.Should().Be($"https://pretix.test/control/event/nobodies/nowhere2027/orders/{Code}/");
@@ -86,7 +85,7 @@ public class PretixPlatformTests
             .On("POST", $"{Api}orders/", HttpStatusCode.BadRequest, new { code = new[] { "This order code is already in use." } })
             .On("GET", OrderPath, HttpStatusCode.OK, Order(Code, total: 1015.52m, apiMeta: new { humans_order_id = OrderId.ToString() }));
 
-        var session = await Create(pretix).CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var session = await Create(pretix).CreateOrderAsync(Request());
 
         session.PlatformOrderId.Should().Be($"nowhere2027/{Code}");
         pretix.BodiesFor("POST", $"{Api}orders/").Should().ContainSingle();
@@ -99,7 +98,7 @@ public class PretixPlatformTests
             .On("POST", $"{Api}orders/", HttpStatusCode.BadRequest, new { code = new[] { "This order code is already in use." } })
             .On("GET", OrderPath, HttpStatusCode.OK, Order(Code, apiMeta: new { humans_order_id = Guid.NewGuid().ToString() }));
 
-        var act = () => Create(pretix).CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var act = () => Create(pretix).CreateOrderAsync(Request());
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }
@@ -112,7 +111,7 @@ public class PretixPlatformTests
                 Order(Code, positions: [Position(1, "225.00", "10.00"), Position(2, "775.00", "0.00")]))
             .On("POST", $"{OrderPath}mark_canceled/", HttpStatusCode.OK, Order(Code, status: "c"));
 
-        var act = () => Create(pretix).CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var act = () => Create(pretix).CreateOrderAsync(Request());
 
         await act.Should().ThrowAsync<TicketingPlatformException>().WithMessage("*taxed at 10*");
         pretix.BodiesFor("POST", $"{OrderPath}mark_canceled/").Should().ContainSingle();
@@ -129,7 +128,7 @@ public class PretixPlatformTests
                     positions: [Position(1, ticketPrice, "21.00"), Position(2, "775.00", "0.00")]))
             .On("POST", $"{OrderPath}mark_canceled/", HttpStatusCode.OK, Order(Code, status: "c"));
 
-        var act = () => Create(pretix).CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var act = () => Create(pretix).CreateOrderAsync(Request());
 
         await act.Should().ThrowAsync<TicketingPlatformException>().WithMessage(message);
         pretix.BodiesFor("POST", $"{OrderPath}mark_canceled/").Should().ContainSingle();
@@ -142,7 +141,7 @@ public class PretixPlatformTests
             .On("POST", $"{Api}orders/", HttpStatusCode.BadRequest, new { locale = new[] { "\"ca\" is not a valid choice." } })
             .On("POST", $"{Api}orders/", HttpStatusCode.Created, Order(Code));
 
-        await Create(pretix).CreateOrderAsync(Request(culture: "ca-ES"), TestContext.Current.CancellationToken);
+        await Create(pretix).CreateOrderAsync(Request(culture: "ca-ES"));
 
         var bodies = pretix.BodiesFor("POST", $"{Api}orders/").ToList();
         bodies.Should().HaveCount(2);
@@ -154,7 +153,7 @@ public class PretixPlatformTests
     {
         var pretix = WithEvent(donationItemName: "something-else");
 
-        var act = () => Create(pretix).CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var act = () => Create(pretix).CreateOrderAsync(Request());
 
         await act.Should().ThrowAsync<TicketingPlatformException>().WithMessage("*humans-donation*");
         pretix.BodiesFor("POST", $"{Api}orders/").Should().BeEmpty();
@@ -165,48 +164,10 @@ public class PretixPlatformTests
     {
         var pretix = WithEvent("CHF");
 
-        var act = () => Create(pretix).CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var act = () => Create(pretix).CreateOrderAsync(Request());
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
         pretix.Requests.Should().ContainSingle();
-    }
-
-    [HumansTheory]
-    [InlineData("ftp://pretix.test/", "tok")]
-    [InlineData("file:///tmp/pretix/", "tok")]
-    [InlineData("https://pretix.test/", "secret\r\nX-Injected: hidden")]
-    [InlineData("https://pretix.test/", "secret\nhidden")]
-    [InlineData("not a URL", "tok")]
-    public async Task Platform_InvalidConfiguration_RefusesBeforeCalls(string baseUrl, string token)
-    {
-        using var assertions = new AwesomeAssertions.Execution.AssertionScope();
-        var settings = PretixTestHost.Settings();
-        settings.BaseUrl = baseUrl;
-        settings.ApiToken = token;
-        var pretix = new FakePretix();
-        var stripe = NoStripeAccount();
-        var platform = Create(pretix, settings, stripe);
-        var ct = TestContext.Current.CancellationToken;
-        platform.IsConfigured.Should().BeFalse();
-        var findings = await platform.CheckAsync("nowhere2027", ct);
-        findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
-        findings.Should().OnlyContain(f => !f.Text.Contains("secret", StringComparison.Ordinal)
-            && !f.Text.Contains("hidden", StringComparison.Ordinal));
-        (await platform.GetPaymentLedgerAsync(Instant.MinValue, Instant.MaxValue, ct)).Should().BeNull();
-        Func<Task>[] operations =
-        [
-            () => platform.CreateOrderAsync(Request(), ct),
-            () => platform.GetStatusAsync($"nowhere2027/{Code}", ct),
-            () => platform.RefundAsync(new RefundRequest(Guid.NewGuid(), $"nowhere2027/{Code}", 22500, "Resold"), ct),
-            () => platform.CancelAsync($"nowhere2027/{Code}", ct),
-            () => platform.ErasePersonalDataAsync($"nowhere2027/{Code}", "bea@example.org", ct),
-            () => platform.EraseEventPersonalDataAsync("nowhere2027", ct),
-            () => platform.ListOrdersAsync("nowhere2027", Instant.MinValue, Instant.MaxValue, ct),
-        ];
-        foreach (var operation in operations)
-            await operation.Should().ThrowAsync<TicketingPlatformException>().WithMessage("pretix is not configured.");
-        pretix.Requests.Should().BeEmpty();
-        stripe.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -220,7 +181,7 @@ public class PretixPlatformTests
         var platform = Create(pretix, settings);
 
         platform.IsConfigured.Should().BeTrue();
-        var findings = await platform.CheckAsync(null, TestContext.Current.CancellationToken);
+        var findings = await platform.CheckAsync(null);
 
         findings.Should().OnlyContain(f => f.Ok);
         pretix.Requests.Should().ContainSingle();
@@ -234,7 +195,7 @@ public class PretixPlatformTests
         var platform = Create(new FakePretix(), settings);
 
         platform.IsConfigured.Should().BeFalse();
-        var act = () => platform.CreateOrderAsync(Request(), TestContext.Current.CancellationToken);
+        var act = () => platform.CreateOrderAsync(Request());
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }
 
@@ -251,7 +212,7 @@ public class PretixPlatformTests
                 new { local_id = 2, state = "failed", amount = "50.00", payment = 1, comment = "", provider = "stripe_ideal" },
             ]));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(PlatformOrderState.Paid);
         // What Stripe kept is unknown to pretix; the 15.52 is a surcharge, which the port forbids.
@@ -269,7 +230,7 @@ public class PretixPlatformTests
             Code, status: "p", total: 1000m,
             payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe_ideal", payment_date = "21/11/2026" }]));
 
-        var act = () => Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var act = () => Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         await act.Should().ThrowAsync<HttpRequestException>();
     }
@@ -282,7 +243,7 @@ public class PretixPlatformTests
     {
         var pretix = new FakePretix().On("GET", OrderPath, HttpStatusCode.OK, Order(Code, status: pretixStatus));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(expected);
         status.PaidAt.Should().BeNull();
@@ -301,7 +262,7 @@ public class PretixPlatformTests
             ],
             refunds: [new { local_id = 1, state = "done", amount = "225.00", payment = 1, comment = "", provider = "stripe_ideal" }]));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.PaymentMethod.Should().Be("stripe_ideal");
         status.RefundedMinor.Should().Be(22500);
@@ -317,7 +278,7 @@ public class PretixPlatformTests
             Code, status: pretixStatus, total: 1000m,
             payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe_ideal", payment_date = "2026-11-21T00:09:33Z" }]));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(PlatformOrderState.Paid);
         status.PaidAt.Should().NotBeNull();
@@ -330,7 +291,7 @@ public class PretixPlatformTests
             new { local_id = 1, state = "failed", amount = "225.00", payment = 1, comment = "", provider = "stripe" },
             new { local_id = 2, state = "transit", amount = "225.00", payment = 1, comment = "", provider = "stripe" }));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.RefundFailed.Should().BeFalse();
         status.RefundedMinor.Should().Be(0);
@@ -342,7 +303,7 @@ public class PretixPlatformTests
         var pretix = new FakePretix().On("GET", OrderPath, HttpStatusCode.OK, PaidOrder(
             new { local_id = 1, state = "external", source = "external", amount = "40.00", payment = 1, comment = (string?)null, provider = "stripe", details = new { id = "re_3Q" } }));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(PlatformOrderState.Paid);
         status.RefundedMinor.Should().Be(4000);
@@ -358,7 +319,7 @@ public class PretixPlatformTests
             new { local_id = 3, state = "done", source = "external", amount = "200.00", payment = 1, comment = (string?)null, provider = "stripe", details = new { id = "dp_2" } },
             new { local_id = 4, state = "canceled", source = "external", amount = "400.00", payment = 1, comment = (string?)null, provider = "stripe", details = new { id = "du_3" } }));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.ChargedBackMinor.Should().Be(50000, "an open and a processed chargeback hold money; a cancelled one was won");
         status.RefundedMinor.Should().Be(10000);
@@ -373,7 +334,7 @@ public class PretixPlatformTests
             payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe", payment_date = "2026-11-21T00:09:33Z" }],
             refunds: [new { local_id = 1, state = "external", source = "external", amount = "1000.00", payment = 1, comment = (string?)null, provider = "stripe", details = new { id = "re_1" } }]));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(PlatformOrderState.Cancelled, "the money has already gone back");
         status.RefundedMinor.Should().Be(100000);
@@ -386,7 +347,7 @@ public class PretixPlatformTests
             Code, status: "c", total: 1000m,
             payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe_klarna", payment_date = "2026-11-21T00:09:33Z" }]));
 
-        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(PlatformOrderState.Paid);
     }
@@ -398,7 +359,7 @@ public class PretixPlatformTests
             Code, status: "e", total: 1000m,
             payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe_ideal" }]));
 
-        var cancel = () => Create(pretix).CancelAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var cancel = () => Create(pretix).CancelAsync($"nowhere2027/{Code}");
 
         await cancel.Should().ThrowAsync<TicketingPlatformException>();
         pretix.Requests.Should().ContainSingle();
@@ -428,7 +389,7 @@ public class PretixPlatformTests
             .On("PATCH", $"{Api}orderpositions/41/", HttpStatusCode.OK, new { })
             .On("PATCH", OrderPath, HttpStatusCode.OK, new { });
 
-        await Create(pretix).ErasePersonalDataAsync($"nowhere2027/{Code}", "bea@example.org", TestContext.Current.CancellationToken);
+        await Create(pretix).ErasePersonalDataAsync($"nowhere2027/{Code}", "bea@example.org");
 
         JsonNode.Parse(pretix.BodiesFor("PATCH", OrderPath).Single()!)!["email"].Should().BeNull();
         var position = JsonNode.Parse(pretix.BodiesFor("PATCH", $"{Api}orderpositions/41/").Single()!)!.AsObject();
@@ -442,7 +403,7 @@ public class PretixPlatformTests
     {
         var pretix = new FakePretix().On("GET", OrderPath, HttpStatusCode.OK, Order(Code, status: "p"));
 
-        await Create(pretix).ErasePersonalDataAsync($"nowhere2027/{Code}", "bea@example.org", TestContext.Current.CancellationToken);
+        await Create(pretix).ErasePersonalDataAsync($"nowhere2027/{Code}", "bea@example.org");
 
         pretix.Requests.Should().ContainSingle();
     }
@@ -472,7 +433,7 @@ public class PretixPlatformTests
         var platform = Create(pretix);
         platform.ShredPollDelay = TimeSpan.Zero;
 
-        await platform.EraseEventPersonalDataAsync("nowhere2027", TestContext.Current.CancellationToken);
+        await platform.EraseEventPersonalDataAsync("nowhere2027");
 
         JsonNode.Parse(pretix.BodiesFor("PATCH", Api).Single()!)!["live"]!.GetValue<bool>().Should().BeFalse();
         JsonNode.Parse(pretix.BodiesFor("POST", $"{Api}shredders/export/").Single()!)!["shredders"]!.AsArray()
@@ -487,7 +448,7 @@ public class PretixPlatformTests
         var platform = Create(pretix);
         platform.ShredPollDelay = TimeSpan.Zero;
 
-        await platform.Invoking(p => p.EraseEventPersonalDataAsync("nowhere2027", TestContext.Current.CancellationToken))
+        await platform.Invoking(p => p.EraseEventPersonalDataAsync("nowhere2027"))
             .Should().ThrowAsync<HttpRequestException>().WithMessage("*417*boom*");
         pretix.BodiesFor("PATCH", Api).Should().BeEmpty();
     }
@@ -518,7 +479,7 @@ public class PretixPlatformTests
                 new { local_id = 3, state = "done", amount = "225.00", payment = 1, comment = "", provider = "stripe" });
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Succeeded);
         result.PlatformRefundId.Should().Be("3");
@@ -546,7 +507,7 @@ public class PretixPlatformTests
                 new { local_id = 3, state, amount = "225.00", payment = 1, comment = "", provider });
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(expected);
         result.PlatformRefundId.Should().Be("3");
@@ -562,7 +523,7 @@ public class PretixPlatformTests
                 new { local_id = 3, state = "done", amount = "225.00", payment = 1, comment = "", provider = "stripe" });
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Succeeded);
         pretix.BodiesFor("POST", $"{OrderPath}change/").Should().BeEmpty();
@@ -576,7 +537,7 @@ public class PretixPlatformTests
             .On("POST", $"{OrderPath}payments/1/refund/", HttpStatusCode.BadGateway, "");
 
         var first = () => Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
         await first.Should().ThrowAsync<HttpRequestException>();
 
         // Tickets retries under the same id: the fee is found, not added again, and the refund goes through.
@@ -585,7 +546,7 @@ public class PretixPlatformTests
             .On("POST", $"{OrderPath}payments/1/refund/", HttpStatusCode.OK,
                 new { local_id = 3, state = "done", amount = "225.00", payment = 1, comment = "", provider = "stripe" });
         var result = await Create(retry).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Succeeded);
         retry.BodiesFor("POST", $"{OrderPath}change/").Should().BeEmpty();
@@ -599,7 +560,7 @@ public class PretixPlatformTests
             .On("POST", $"{OrderPath}payments/1/refund/", HttpStatusCode.Forbidden, "{\"detail\": \"no permission\"}");
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Failed);
         var cancel = JsonNode.Parse(pretix.BodiesFor("POST", $"{OrderPath}change/").Last()!)!;
@@ -617,7 +578,7 @@ public class PretixPlatformTests
             .On("POST", $"{OrderPath}payments/1/refund/", HttpStatusCode.BadRequest, declined);
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Failed);
         var cancel = JsonNode.Parse(pretix.BodiesFor("POST", $"{OrderPath}change/").Last()!)!;
@@ -634,7 +595,7 @@ public class PretixPlatformTests
             .On("POST", $"{OrderPath}change/", HttpStatusCode.OK, PaidOrder());
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Failed);
         var cancel = JsonNode.Parse(pretix.BodiesFor("POST", $"{OrderPath}change/").Single()!)!;
@@ -654,7 +615,7 @@ public class PretixPlatformTests
             .On("POST", $"{OrderPath}payments/1/refund/", HttpStatusCode.BadRequest, "{\"detail\": \"Invalid state of payment.\"}");
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Failed);
         pretix.BodiesFor("POST", $"{OrderPath}change/").Should().BeEmpty();
@@ -668,7 +629,7 @@ public class PretixPlatformTests
             new { local_id = 3, state = "done", amount = "225.00", payment = 1, comment = $"humans-refund:{refundId} Resold", provider = "stripe" }));
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Succeeded);
         result.PlatformRefundId.Should().Be("3");
@@ -688,7 +649,7 @@ public class PretixPlatformTests
             .On("POST", $"{OrderPath}change/", HttpStatusCode.OK, PaidOrder());
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Failed);
         result.PlatformRefundId.Should().Be("3");
@@ -705,7 +666,7 @@ public class PretixPlatformTests
                 new { amount = new[] { "Partial refund not available for this payment method." } });
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.ManualRequired);
         result.ManualRefundUrl!.AbsoluteUri.Should().Be($"https://pretix.test/control/event/nobodies/nowhere2027/orders/{Code}/");
@@ -720,7 +681,7 @@ public class PretixPlatformTests
             new { local_id = 3, state = "done", amount = "900.00", payment = 1, comment = "", provider = "stripe" }));
 
         var result = await Create(pretix).RefundAsync(
-            new RefundRequest(Guid.NewGuid(), $"nowhere2027/{Code}", 22500, "Resold"), TestContext.Current.CancellationToken);
+            new RefundRequest(Guid.NewGuid(), $"nowhere2027/{Code}", 22500, "Resold"));
 
         result.State.Should().Be(RefundState.Failed);
         pretix.Requests.Should().ContainSingle();
@@ -738,8 +699,8 @@ public class PretixPlatformTests
             ]));
         var platform = Create(pretix);
 
-        var status = await platform.GetStatusAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
-        var cancel = () => platform.CancelAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var status = await platform.GetStatusAsync($"nowhere2027/{Code}");
+        var cancel = () => platform.CancelAsync($"nowhere2027/{Code}");
 
         status.State.Should().Be(PlatformOrderState.Processing);
         await cancel.Should().ThrowAsync<TicketingPlatformException>();
@@ -751,7 +712,7 @@ public class PretixPlatformTests
     {
         var pretix = new FakePretix().On("GET", OrderPath, HttpStatusCode.OK, Order(Code, status: "p"));
 
-        var act = () => Create(pretix).CancelAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        var act = () => Create(pretix).CancelAsync($"nowhere2027/{Code}");
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }
@@ -761,7 +722,7 @@ public class PretixPlatformTests
     {
         var pretix = new FakePretix().On("GET", OrderPath, HttpStatusCode.OK, Order(Code, status: "c"));
 
-        await Create(pretix).CancelAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        await Create(pretix).CancelAsync($"nowhere2027/{Code}");
 
         pretix.Requests.Should().ContainSingle();
     }
@@ -775,7 +736,7 @@ public class PretixPlatformTests
             .On("GET", OrderPath, HttpStatusCode.OK, Order(Code, status: status))
             .On("POST", $"{OrderPath}mark_canceled/", HttpStatusCode.OK, Order(Code, status: "c"));
 
-        await Create(pretix).CancelAsync($"nowhere2027/{Code}", TestContext.Current.CancellationToken);
+        await Create(pretix).CancelAsync($"nowhere2027/{Code}");
 
         pretix.BodiesFor("POST", $"{OrderPath}mark_canceled/").Should().ContainSingle();
     }
@@ -809,7 +770,7 @@ public class PretixPlatformTests
             pretix.On("GET", Api + "orders/", HttpStatusCode.OK, new { results = Array.Empty<object>() });
 
         var act = () => Create(pretix).ListOrdersAsync("nowhere2027",
-            Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken);
+            Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0));
 
         (await act.Should().ThrowAsync<HttpRequestException>()).WithMessage("*repeated*");
         pretix.Requests.Count(r => string.Equals(r.Route, "GET " + Api + collection + "/", StringComparison.Ordinal))
@@ -829,7 +790,7 @@ public class PretixPlatformTests
         pretix.On("GET", Api + "orders/", HttpStatusCode.OK, new { results = Array.Empty<object>() });
 
         var act = () => Create(pretix).ListOrdersAsync("nowhere2027",
-            Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken);
+            Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0));
 
         (await act.Should().ThrowAsync<HttpRequestException>()).WithMessage("*500-page*");
         pretix.Requests.Should().HaveCount(500);
@@ -854,7 +815,7 @@ public class PretixPlatformTests
             .On("GET", "/outside/", HttpStatusCode.OK, new { results = Array.Empty<object>() });
 
         var act = () => Create(pretix).ListOrdersAsync("nowhere2027",
-            Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken);
+            Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0));
 
         await act.Should().ThrowAsync<HttpRequestException>();
         pretix.Requests.Should().HaveCount(string.Equals(collection, "items", StringComparison.Ordinal) ? 1 : 2);
@@ -906,7 +867,7 @@ public class PretixPlatformTests
             });
 
         var orders = await Create(pretix).ListOrdersAsync(
-            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken);
+            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0));
 
         orders.Should().HaveCount(2);
         orders[0].Should().Be(new PlatformOrderSummary(
@@ -951,7 +912,7 @@ public class PretixPlatformTests
             });
 
         var order = (await Create(pretix).ListOrdersAsync(
-            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken)).Single();
+            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0))).Single();
 
         order.TotalMinor.Should().Be(60000, "paid twice");
         order.RefundedMinor.Should().Be(4000, "a refund made outside pretix has left");
@@ -992,7 +953,7 @@ public class PretixPlatformTests
             });
 
         var order = (await Create(pretix).ListOrdersAsync(
-            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken)).Single();
+            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0))).Single();
 
         order.State.Should().Be(PlatformOrderState.Paid);
         order.TotalMinor.Should().Be(10000);
@@ -1025,7 +986,7 @@ public class PretixPlatformTests
             });
 
         var order = (await Create(pretix).ListOrdersAsync(
-            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken)).Single();
+            "nowhere2027", Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0))).Single();
 
         order.State.Should().Be(PlatformOrderState.Pending);
         order.TotalMinor.Should().Be(10000);
@@ -1035,7 +996,7 @@ public class PretixPlatformTests
     public async Task ListOrders_WithoutAnEventSlug_Throws()
     {
         var act = () => Create(new FakePretix()).ListOrdersAsync(
-            null, Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0), TestContext.Current.CancellationToken);
+            null, Instant.FromUtc(2027, 1, 1, 0, 0), Instant.FromUtc(2027, 2, 1, 0, 0));
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }

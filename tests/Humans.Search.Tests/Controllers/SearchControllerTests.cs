@@ -105,26 +105,9 @@ public sealed class SearchControllerTests
         log[3].Should().BeSameAs(failure);
     }
 
-    [HumansFact]
-    public async Task Index_RequestCancelled_PropagatesInsteadOfReturningA200Shell()
-    {
-        _search.SearchAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Throws(new OperationCanceledException());
-
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var act = async () => await BuildController().Index(
-            "kitchen", null, cancellation.Token);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        var log = _logger.ReceivedCalls().Single(call => string.Equals(call.GetMethodInfo().Name, "Log", StringComparison.Ordinal)).GetArguments();
-        log[0].Should().Be(LogLevel.Warning);
-        log[3].Should().BeNull();
-    }
-
     private async Task<GlobalSearchViewModel> IndexAsync(string? query, string? filter)
     {
-        var result = await BuildController().Index(query, filter, TestContext.Current.CancellationToken);
+        var result = await BuildController().Index(query, filter);
 
         return result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<GlobalSearchViewModel>().Subject;

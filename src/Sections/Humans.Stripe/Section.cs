@@ -60,7 +60,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        yield return new RecurringJobDescriptor("stripe-mirror-sync", typeof(StripeMirrorSyncJob), "30 3 * * *");
+        yield return new RecurringJobDescriptor("stripe-mirror-sync", typeof(StripeMirrorSyncJob), "35 3 * * *",
+            "Copies the Stripe accounts into the local copy. Read only: Humans never moves money.");
     }
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)

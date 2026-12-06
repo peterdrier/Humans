@@ -47,7 +47,8 @@ internal sealed class RideshareService(
 
         var interests = graph.Trips
             .SelectMany(t => t.Interests)
-            .Select(ToView)
+            .Select(i => new InterestView(
+                i.Id, i.FromUserId, i.TripId, i.RequestId, i.Seats, i.Message, i.Status, i.CreatedAt))
             .ToList();
         var trips = graph.Trips
             .Select(ToView)
@@ -60,7 +61,10 @@ internal sealed class RideshareService(
         return new RideshareSnapshot(
             evt.Id,
             evt.EventName,
-            graph.Settings is null ? null : ToView(graph.Settings),
+            graph.Settings is null ? null : new SettingsView(
+                graph.Settings.DestinationLabel, graph.Settings.DestinationLatitude, graph.Settings.DestinationLongitude,
+                graph.Settings.InboundWindowStart, graph.Settings.InboundWindowEnd,
+                graph.Settings.OutboundWindowStart, graph.Settings.OutboundWindowEnd),
             trips,
             requests,
             interests);
@@ -101,7 +105,7 @@ internal sealed class RideshareService(
         inverse.RouteGeoJson = await RouteAsync(inverse.Direction, member, reversedWaypoints, destination, ct);
 
         await repository.AddTripsAsync([original, inverse], ct);
-        return new(original.Id);
+        return new();
     }
 
     public async Task<RideshareMutationResult> UpdateOfferAsync(Guid tripId, Guid actorUserId, TripSave save, CancellationToken ct = default)
@@ -191,7 +195,7 @@ internal sealed class RideshareService(
         Apply(request, save, pickup);
 
         await repository.AddRequestAsync(request, ct);
-        return new(request.Id);
+        return new();
     }
 
     public async Task<RideshareMutationResult> UpdateRequestAsync(Guid requestId, Guid actorUserId, RequestSave save, CancellationToken ct = default)
@@ -449,13 +453,6 @@ internal sealed class RideshareService(
             && trip.Direction == r.Direction && RideshareTrip.CoversDate(trip.DepartureDate, trip.ExpectedDurationDays, r.DesiredDate)),
         r.CreatedAt);
 
-    private static InterestView ToView(RideshareInterest i) => new(
-        i.Id, i.FromUserId, i.TripId, i.RequestId, i.Seats, i.Message, i.Status, i.CreatedAt);
-
-    private static SettingsView ToView(RideshareSettings s) => new(
-        s.DestinationLabel, s.DestinationLatitude, s.DestinationLongitude,
-        s.InboundWindowStart, s.InboundWindowEnd, s.OutboundWindowStart, s.OutboundWindowEnd);
-
     public async Task<RideshareMutationResult> ExpressInterestAsync(
         Guid fromUserId, Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default)
     {
@@ -513,7 +510,7 @@ internal sealed class RideshareService(
         }
 
         await InterestReceivedAsync(interest, trip, request);
-        return new(interest.Id);
+        return new();
     }
 
     public async Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default)
@@ -728,7 +725,7 @@ internal sealed class RideshareService(
             var recipient = await users.GetUserInfoAsync(recipientUserId, CancellationToken.None);
             var preferredLanguage = recipient?.PreferredLanguage;
             var language = preferredLanguage.IsSupportedCultureCode()
-                ? preferredLanguage!
+                ? preferredLanguage
                 : CultureCatalog.DefaultCultureCode;
             string title, body, actionLabel;
             // CultureScope so ambient-culture formatting (ToWeekdayDayMonth) follows the recipient too.

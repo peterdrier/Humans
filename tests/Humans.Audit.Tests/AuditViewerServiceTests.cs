@@ -33,7 +33,7 @@ public class AuditViewerServiceTests
         var service = new AuditViewerService(
             auditLog, Registry, [StubContributor((actor, "Frank"), (viewer, "Peter"))]);
 
-        var entries = await service.GetForUserAsync(viewer, 10, Xunit.TestContext.Current.CancellationToken);
+        var entries = await service.GetForUserAsync(viewer, 10);
 
         entries.Should().HaveCount(1);
         var resolved = entries[0];
@@ -53,7 +53,7 @@ public class AuditViewerServiceTests
         var contributor = Substitute.For<IEntityNameContributor>();
         var service = new AuditViewerService(auditLog, Registry, [contributor]);
 
-        var entries = await service.GetForUserAsync(Guid.NewGuid(), 10, Xunit.TestContext.Current.CancellationToken);
+        var entries = await service.GetForUserAsync(Guid.NewGuid(), 10);
 
         entries.Should().BeEmpty();
         // Empty input fires no name lookups.
@@ -82,7 +82,7 @@ public class AuditViewerServiceTests
         var service = new AuditViewerService(
             auditLog, Registry, [StubContributor((actor, "Frank"), (viewer, "Peter"))]);
 
-        var entries = await service.GetForUserAsync(viewer, 10, Xunit.TestContext.Current.CancellationToken);
+        var entries = await service.GetForUserAsync(viewer, 10);
         var line = entries[0].RenderPlainText(viewerUserId: viewer);
 
         line.Should().Be("2026-04-30 — Frank voluntold You — shift 'Cantina dinner'");
@@ -116,7 +116,7 @@ public class AuditViewerServiceTests
         var service = new AuditViewerService(
             auditLog, Registry, [StubContributor((viewer, "Peter")), teams]);
 
-        var entries = await service.GetForUserAsync(viewer, 10, Xunit.TestContext.Current.CancellationToken);
+        var entries = await service.GetForUserAsync(viewer, 10);
 
         entries[0].TeamId.Should().Be(teamId);
         entries[0].TeamName.Should().Be("Cantina");
@@ -141,7 +141,7 @@ public class AuditViewerServiceTests
 
         var service = new AuditViewerService(auditLog, Registry, [StubContributor((actor, "Frank"))]);
 
-        var result = await service.GetPageAsync(null, 1, 50, Xunit.TestContext.Current.CancellationToken);
+        var result = await service.GetPageAsync(null, 1, 50);
 
         result.TotalCount.Should().Be(1);
         result.AlertCounts.Should().BeSameAs(alerts);
@@ -160,7 +160,7 @@ public class AuditViewerServiceTests
 
         var service = new AuditViewerService(auditLog, Registry, []);
 
-        var entries = await service.GetForUserAsync(Guid.NewGuid(), 10, Xunit.TestContext.Current.CancellationToken);
+        var entries = await service.GetForUserAsync(Guid.NewGuid(), 10);
 
         entries.Single().Action.Should().Be(new AuditActionDefinition("RetiredLongAgo", AuditKept.Forever));
     }

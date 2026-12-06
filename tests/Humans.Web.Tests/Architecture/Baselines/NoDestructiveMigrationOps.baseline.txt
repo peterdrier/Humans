@@ -908,3 +908,43 @@ src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncCol
 src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=SyncSource,table=audit_log_entries)#1
 src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropColumn(name=UserEmail,table=audit_log_entries)#1
 src/Sections/Humans.Audit/Data/Migrations/20261129140658_DropLegacyGoogleSyncColumns.cs:DropIndex(name=IX_audit_log_entries_ResourceId,table=audit_log_entries)#1
+
+# Governance: governance_application_state_history (Id, ApplicationId, Status, ChangedAt,
+# ChangedByUserId, Notes varchar 4000) — one row per tier-application state change. The history
+# line now renders from the application row itself (submitted, then resolved).
+# Evidence: pickaxe over full history (git log -S 'StateHistory.Add'): the only writer,
+# Application.cs's state-machine hook, was removed by peterdrier/Humans#2668 (2026-11-28). Since
+# then the GDPR export and erasure were its only readers; this PR deletes both. Old rows are lost.
+# Approval: Peter, 2026-12-02, catch-up project thread: "Yes, you can delete this alt table from
+# membership application history. And yes, we keep the deletes, get my approval verbally each time."
+src/Sections/Humans.Governance/Data/Migrations/20261202183658_DropApplicationStateHistory.cs:DropTable(name=governance_application_state_history)#1
+
+# City Planning: the unique index IX_city_settings_Year on city_settings (Year), which enforced one
+# settings row per year. Settings are now keyed by event, so a year can hold several events, each
+# with its own row; the unique key moves to IX_city_settings_EventSettingsId.
+# Evidence: an index holds no data of its own, and nothing is lost. The same migration recreates
+# IX_city_settings_Year on the same column as a plain (non-unique) index, so the legacy year
+# fallback keeps it; only the uniqueness moves to EventSettingsId. No code relies on the database
+# rejecting a second row per year: the repository finds and creates rows by event id.
+# Down() drops the new index and recreates IX_city_settings_Year as unique, so the rollback runs
+# while no year has two rows.
+# Approval: Peter, 2026-10-31 00:18Z, decision card in the event-settings project thread: swap
+# one-per-year uniqueness to one-per-event for CityPlanning settings, Tickets participation and
+# Containers. Re-confirm on the PR before merge (every migration needs his OK).
+# Step 4 deviation: ships with the event-id change that needs it, as the Camps swap did.
+src/Sections/Humans.CityPlanning/Data/Migrations/20261205141916_CityPlanningSettingsEventId.cs:DropIndex(name=IX_city_settings_Year,table=city_settings)#1
+
+# Tickets: the unique index IX_ticket_event_participations_UserId_Year on ticket_event_participations
+# (UserId, Year), which enforced one participation record per member per year. Participation is now
+# keyed by event, so a year can hold several events, each with its own record; the unique key moves
+# to IX_ticket_event_participations_UserId_EventSettingsId.
+# Evidence: an index holds no data of its own, and nothing is lost. The same migration recreates
+# IX_ticket_event_participations_UserId_Year on the same columns as a plain (non-unique) index, so
+# the legacy year fallback keeps it; only the uniqueness moves to EventSettingsId. The repository
+# finds and creates records by event id. Down() drops the new index and recreates the old one as
+# unique, so the rollback runs while no member has two records in one year.
+# Approval: Peter, 2026-10-31 00:18Z, decision card in the event-settings project thread: swap
+# one-per-year uniqueness to one-per-event for CityPlanning settings, Tickets participation and
+# Containers. Re-confirm on the PR before merge (every migration needs his OK).
+# Step 4 deviation: ships with the event-id change that needs it, as the Camps swap did.
+src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEventId.cs:DropIndex(name=IX_ticket_event_participations_UserId_Year,table=ticket_event_participations)#1

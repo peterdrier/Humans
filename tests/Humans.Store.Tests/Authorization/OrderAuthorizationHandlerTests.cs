@@ -12,7 +12,6 @@ using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Store.Authorization;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -40,10 +39,12 @@ public class OrderAuthorizationHandlerTests
 
     public OrderAuthorizationHandlerTests()
     {
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
+        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        _shifts.GetActiveEventSettings().Returns(storeBurn);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new OrderAuthorizationHandler(_campService, _permissions, _users, _shifts, _clock, new HttpContextAccessor());
+        _handler = new OrderAuthorizationHandler(_campService, _permissions, _users, _shifts, _clock);
     }
 
     [HumansTheory]
@@ -114,50 +115,6 @@ public class OrderAuthorizationHandlerTests
             Assert.Equal(leadsTargetSeason, context.HasSucceeded);
             if (!leadsTargetSeason) Assert.Equal(operations.Length, context.PendingRequirements.Count());
         }
-    }
-
-    [HumansTheory]
-    [InlineData("User")]
-    [InlineData("Season")]
-    [InlineData("Team")]
-    public async Task AuthorizationReads_PropagateAbandonedRequests(string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } };
-        var observed = CancellationToken.None;
-        var userId = Guid.NewGuid();
-        var order = MakeOrder(team: string.Equals(boundary, "Team", StringComparison.Ordinal));
-        var camp = MakeCampInfo(Guid.NewGuid(), order.CampSeasonId ?? Guid.NewGuid(), userId);
-        void Read(string name, CancellationToken ct)
-        {
-            if (string.Equals(name, boundary, StringComparison.Ordinal))
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-        }
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("User", call.Arg<CancellationToken>());
-            return UserInfo.Create(new User { Id = userId }, [], [], null);
-        });
-        _campService.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Season", call.Arg<CancellationToken>());
-            return camp.Seasons[0];
-        });
-        _permissions.HasAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read("Team", call.Arg<CancellationToken>());
-            return false;
-        });
-        var context = new AuthorizationHandlerContext([OrderOperationRequirement.View], Principal(role: null, userId), order);
-        var handler = new OrderAuthorizationHandler(_campService, _permissions, _users, _shifts, _clock, http);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => handler.HandleAsync(context));
-        Assert.Equal(request.Token, observed);
-        Assert.False(context.HasSucceeded);
     }
 
     [HumansFact]

@@ -12,7 +12,7 @@
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Codes Sent</h6>
-                    <h3 class="card-title">@Model.TotalCodesSent</h3>
+                    <h3 class="card-title">@Model.Data.TotalCodesSent</h3>
                 </div>
             </div>
         </div>
@@ -20,7 +20,7 @@
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Redeemed</h6>
-                    <h3 class="card-title text-success">@Model.CodesRedeemed</h3>
+                    <h3 class="card-title text-success">@Model.Data.CodesRedeemed</h3>
                 </div>
             </div>
         </div>
@@ -28,7 +28,7 @@
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Unused</h6>
-                    <h3 class="card-title text-warning">@Model.CodesUnused</h3>
+                    <h3 class="card-title text-warning">@Model.Data.CodesUnused</h3>
                 </div>
             </div>
         </div>
@@ -36,9 +36,9 @@
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Redemption Rate</h6>
-                    <h3 class="card-title">@Model.RedemptionRate%</h3>
+                    <h3 class="card-title">@Model.Data.RedemptionRate%</h3>
                     <div class="progress mt-2" style="height: 6px;">
-                        <div class="progress-bar bg-success" style="width: @Model.RedemptionRate%"></div>
+                        <div class="progress-bar bg-success" style="width: @Model.Data.RedemptionRate.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
                     </div>
                 </div>
             </div>
@@ -64,7 +64,7 @@
                                 <small>@campaign.RedemptionRate%</small>
                             </div>
                             <div class="progress" style="height: 8px;">
-                                <div class="progress-bar bg-success" style="width: @campaign.RedemptionRate%"></div>
+                                <div class="progress-bar bg-success" style="width: @campaign.RedemptionRate.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
                             </div>
                         </div>
                     </div>
@@ -123,7 +123,7 @@
                 <span class="text-muted">&mdash;</span>
             }
         </text>;
-        var table = TableModel.For(Model.Codes.ToList())
+        var table = TableModel.For(Model.Data.Codes.ToList())
             .Column("Code", tc => tc.Code, o => o.Code())
             .Human("Recipient", tc => tc.RecipientUserId, HumanLink.Admin)
             .Column("Campaign", tc => tc.CampaignTitle)

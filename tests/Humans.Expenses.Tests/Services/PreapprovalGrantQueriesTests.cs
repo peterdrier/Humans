@@ -3,7 +3,6 @@ using Humans.Expenses.Services;
 using Humans.Preapprovals.Contracts;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Expenses.Tests.Services;
 
@@ -28,7 +27,7 @@ public sealed class PreapprovalGrantQueriesTests
         var someoneElses = Grant(Guid.NewGuid(), [], claimable: true);
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns([mine, underMergedId, lapsed, someoneElses]);
 
-        var claimable = await PreapprovalGrantQueries.ListClaimableAsync(_preapprovals, [Current, Merged], TestContext.Current.CancellationToken);
+        var claimable = await PreapprovalGrantQueries.ListClaimableAsync(_preapprovals, [Current, Merged]);
 
         claimable.Select(g => g.Id).Should().BeEquivalentTo([mine.Id, underMergedId.Id]);
     }
@@ -41,7 +40,7 @@ public sealed class PreapprovalGrantQueriesTests
         var elsewhere = Grant(Guid.NewGuid(), [Guid.NewGuid()], claimable: true);
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>()).Returns([consumed, open, elsewhere]);
 
-        var managed = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(_preapprovals, [Current, Merged], TestContext.Current.CancellationToken);
+        var managed = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(_preapprovals, [Current, Merged]);
 
         managed.Should().BeEquivalentTo([consumed.Id, open.Id]);
     }

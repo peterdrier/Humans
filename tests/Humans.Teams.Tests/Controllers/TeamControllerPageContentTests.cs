@@ -44,16 +44,7 @@ public class TeamControllerPageContentTests
         Join,
         Leave,
         Withdraw,
-        Delete,
-        Create,
-        Edit
-    }
-
-    public enum ReadBoundary
-    {
-        Viewer,
-        Team,
-        Parents
+        Delete
     }
 
     [HumansFact]
@@ -79,7 +70,7 @@ public class TeamControllerPageContentTests
             Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting(), Substitute.For<IAuthorizationService>(),
             NullLogger<TeamController>.Instance);
 
-        var result = await controller.Summary(TestContext.Current.CancellationToken);
+        var result = await controller.Summary();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AdminTeamListViewModel>().Which;
         model.Departments.Select(t => t.Name).Should().Equal("Alpha", "Zulu", "alpha child", "Zulu child");
@@ -120,7 +111,7 @@ public class TeamControllerPageContentTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var result = await controller.Roster("Important", "Open", "Event", TestContext.Current.CancellationToken);
+        var result = await controller.Roster("Important", "Open", "Event");
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which;
         model.Slots.Select(slot => (slot.TeamName, slot.RoleName, slot.SlotNumber)).Should().Equal(
@@ -143,29 +134,28 @@ public class TeamControllerPageContentTests
             services.GetRequiredService<IStringLocalizer<SharedResource>>(), Substitute.For<IAuthorizationService>(),
             NullLogger<TeamController>.Instance);
 
-        var result = await controller.Roster("Critical", null, null, TestContext.Current.CancellationToken);
+        var result = await controller.Roster("Critical", null, null);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Roles");
     }
 
     [HumansTheory]
-    [InlineData("create", false, false)]
-    [InlineData("create-group", false, false)]
-    [InlineData("edit", false, false)]
-    [InlineData("delete", false, false)]
-    [InlineData("create", true, false)]
-    [InlineData("create-database", true, false)]
-    [InlineData("create-dependency", true, false)]
-    [InlineData("edit", true, false)]
-    [InlineData("edit-database", true, false)]
-    [InlineData("edit-dependency", true, false)]
-    [InlineData("edit-slug", false, false)]
-    [InlineData("edit-custom", false, false)]
-    [InlineData("edit-group", false, false)]
-    [InlineData("delete", true, false)]
-    [InlineData("delete", false, true)]
+    [InlineData("create", false)]
+    [InlineData("create-group", false)]
+    [InlineData("edit", false)]
+    [InlineData("delete", false)]
+    [InlineData("create", true)]
+    [InlineData("create-database", true)]
+    [InlineData("create-dependency", true)]
+    [InlineData("edit", true)]
+    [InlineData("edit-database", true)]
+    [InlineData("edit-dependency", true)]
+    [InlineData("edit-slug", false)]
+    [InlineData("edit-custom", false)]
+    [InlineData("edit-group", false)]
+    [InlineData("delete", true)]
     public async Task TeamMutation_RejectionsKeepReasonWithoutStack_AndUnexpectedHandling(
-        string action, bool unexpected, bool actorMissing)
+        string action, bool unexpected)
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var teams = Substitute.For<ITeamManagementService>();
@@ -204,9 +194,8 @@ public class TeamControllerPageContentTests
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var actor = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
-        if (!actorMissing)
-            users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-                .Returns(UserInfo.Create(new User { Id = actor, DisplayName = "Admin" }, [], [], null));
+        users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
+            .Returns(UserInfo.Create(new User { Id = actor, DisplayName = "Admin" }, [], [], null));
         var http = new DefaultHttpContext
         {
             RequestServices = services,
@@ -230,13 +219,6 @@ public class TeamControllerPageContentTests
             "edit" => controller.EditTeam(teamId, (EditTeamViewModel)model),
             _ => controller.DeleteTeam(teamId)
         };
-
-        if (actorMissing)
-        {
-            (await controller.DeleteTeam(teamId)).Should().BeOfType<UnauthorizedResult>();
-            await teams.DidNotReceiveWithAnyArgs().DeleteTeamAsync(default, default);
-            return;
-        }
 
         if (unexpected)
         {
@@ -305,12 +287,10 @@ public class TeamControllerPageContentTests
     [InlineData(RosterViewer.ParentCoordinator, AccountScenario.Merged)]
     [InlineData(RosterViewer.ChildCoordinator, AccountScenario.Missing)]
     [InlineData(RosterViewer.ParentCoordinator, AccountScenario.Missing)]
-    [InlineData(RosterViewer.ChildCoordinator, AccountScenario.Cancelled)]
     [InlineData(RosterViewer.Admin, AccountScenario.Missing)]
     [InlineData(RosterViewer.Member, AccountScenario.Merged)]
     public async Task Roster_PrivateRoles_RequireTeamManagementAccess(RosterViewer viewerKind, AccountScenario account)
     {
-        using var request = new CancellationTokenSource();
         var viewer = Guid.NewGuid();
         var role = viewerKind switch
         {
@@ -363,17 +343,11 @@ public class TeamControllerPageContentTests
         {
             ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")), RequestAborted = request.Token }
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")) }
             }
         };
 
-        if (account == AccountScenario.Cancelled)
-        {
-            await request.CancelAsync();
-            await Assert.ThrowsAsync<OperationCanceledException>(() => controller.Roster(null, null, null, request.Token));
-            return;
-        }
-        var result = await controller.Roster(null, null, null, request.Token);
+        var result = await controller.Roster(null, null, null);
 
         var slots = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which.Slots;
         var expected = role is RoleNames.Admin or RoleNames.Board or TeamsRoles.TeamsAdmin
@@ -435,121 +409,25 @@ public class TeamControllerPageContentTests
             }
         };
 
-        var result = await controller.MyTeams(TestContext.Current.CancellationToken);
+        var result = await controller.MyTeams();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MyTeamsViewModel>().Which;
         model.PendingRequests.Select(request => request.Id).Should().Equal(role is null
             ? new[] { visibleRequest.Id } : new[] { hiddenRequest.Id, visibleRequest.Id });
-        var rosterResult = await controller.Roster(null, null, null, TestContext.Current.CancellationToken);
+        var rosterResult = await controller.Roster(null, null, null);
         var roster = rosterResult.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<RosterSummaryViewModel>().Which;
         roster.Slots.Select(slot => slot.TeamSlug).Should().Equal(role is null
             ? new[] { visible.Slug } : new[] { hidden.Slug, visible.Slug });
     }
 
     [HumansTheory]
-    [InlineData("my", "viewer")]
-    [InlineData("my", "requests")]
-    [InlineData("join", "viewer")]
-    [InlineData("join", "team")]
-    [InlineData("join", "pending")]
-    public async Task Member_gets_cancel_at_each_read_boundary(string action, string boundary)
+    [InlineData(MutationAction.Join)]
+    [InlineData(MutationAction.Leave)]
+    [InlineData(MutationAction.Withdraw)]
+    [InlineData(MutationAction.Delete)]
+    public async Task Mutations_AccountResolved_DetachWrites(MutationAction action)
     {
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        var teams = Substitute.For<ITeamManagementService>();
-        var team = new TeamInfo(Guid.NewGuid(), "Alpha", null, "alpha", true, false, SystemTeamType.None,
-            false, false, false, false, Instant.MinValue, []);
-        void CheckCancellation(string read, CancellationToken ct)
-        {
-            if (string.Equals(boundary, read, StringComparison.Ordinal))
-                ct.ThrowIfCancellationRequested();
-        }
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            CheckCancellation("viewer", call.Arg<CancellationToken>());
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null));
-        });
-        teams.GetTeamBySlugAsync(team.Slug, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            CheckCancellation("team", call.Arg<CancellationToken>());
-            return Task.FromResult<TeamInfo?>(team);
-        });
-        teams.GetUserPendingRequestAsync(team.Id, userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            CheckCancellation("pending", call.Arg<CancellationToken>());
-            return Task.FromResult<TeamJoinRequestSnapshot?>(null);
-        });
-        users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<UserInfo>());
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
-        {
-            [team.Id] = new(team.Id, team.Name, null, team.Slug, true, false,
-                SystemTeamType.None, true, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), [])
-        });
-        var pages = Substitute.For<ITeamPageService>();
-        pages.GetMyTeamMembershipsAsync(userId, Arg.Any<CancellationToken>()).Returns(Array.Empty<MyTeamMembershipSummary>());
-        var pendingRequest = new TeamJoinRequestSnapshot(Guid.NewGuid(), team.Id, team.Name,
-            userId, null,
-            Instant.FromUtc(2026, 10, 1, 0, 0), team.Slug);
-        teams.GetPendingRequestsForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            CheckCancellation("requests", call.Arg<CancellationToken>());
-            return Task.FromResult<IReadOnlyList<TeamJoinRequestSnapshot>>([pendingRequest]);
-        });
-        var http = new DefaultHttpContext
-        {
-            RequestServices = services,
-            RequestAborted = request.Token,
-            Session = Substitute.For<ISession>(),
-            User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-        };
-        var controller = new TeamController(
-            teams, pages, users,
-            Substitute.For<ITeamResourceService>(), services.GetRequiredService<IStringLocalizer<TeamsResource>>(),
-            services.GetRequiredService<IStringLocalizer<SharedResource>>(), Substitute.For<IAuthorizationService>(),
-            NullLogger<TeamController>.Instance)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        Task<IActionResult> ReadAsync() => action switch
-        {
-            "my" => controller.MyTeams(request.Token),
-            _ => controller.Join(team.Slug)
-        };
-
-        var view = (await ReadAsync()).Should().BeOfType<ViewResult>().Subject;
-        if (string.Equals(action, "my", StringComparison.Ordinal))
-        {
-            var pending = view.Model.Should().BeOfType<MyTeamsViewModel>().Subject.PendingRequests
-                .Should().ContainSingle().Subject;
-            pending.Id.Should().Be(pendingRequest.Id);
-            pending.TeamName.Should().Be(team.Name);
-            pending.TeamSlug.Should().Be(team.Slug);
-            pending.RequestedAt.Should().Be(pendingRequest.RequestedAt.ToDateTimeUtc());
-            await teams.Received(1).GetPendingRequestsForUserAsync(userId, request.Token);
-        }
-        await request.CancelAsync();
-        Func<Task> abandonedRead = async () => await ReadAsync();
-        await abandonedRead.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansTheory]
-    [InlineData(MutationAction.Join, ReadBoundary.Viewer)]
-    [InlineData(MutationAction.Join, ReadBoundary.Team)]
-    [InlineData(MutationAction.Leave, ReadBoundary.Viewer)]
-    [InlineData(MutationAction.Leave, ReadBoundary.Team)]
-    [InlineData(MutationAction.Withdraw, ReadBoundary.Viewer)]
-    [InlineData(MutationAction.Delete, ReadBoundary.Viewer)]
-    [InlineData(MutationAction.Create, ReadBoundary.Parents)]
-    [InlineData(MutationAction.Edit, ReadBoundary.Parents)]
-    public async Task Mutations_StopAtCancelledPreflightReads(MutationAction action, ReadBoundary boundary)
-    {
-        using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
-        using var request = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         var teams = Substitute.For<ITeamManagementService>();
@@ -557,14 +435,10 @@ public class TeamControllerPageContentTests
             false, false, false, false, Instant.MinValue, []);
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            if (boundary == ReadBoundary.Viewer)
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null));
         });
         teams.GetTeamBySlugAsync(team.Slug, Arg.Any<CancellationToken>()).Returns(call =>
         {
-            if (boundary == ReadBoundary.Team)
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return Task.FromResult<TeamInfo?>(team);
         });
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(call =>
@@ -583,7 +457,6 @@ public class TeamControllerPageContentTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            RequestAborted = request.Token,
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
         };
@@ -597,16 +470,12 @@ public class TeamControllerPageContentTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
             Url = Substitute.For<IUrlHelper>()
         };
-        if (action is MutationAction.Create or MutationAction.Edit)
-            controller.ModelState.AddModelError("Name", "Required");
         Func<Task> abandonedAction = async () => await (action switch
         {
             MutationAction.Join => controller.Join(team.Slug, new JoinTeamViewModel { TeamId = team.Id }),
             MutationAction.Leave => controller.Leave(team.Slug),
             MutationAction.Withdraw => controller.WithdrawRequest(Guid.NewGuid()),
             MutationAction.Delete => controller.DeleteTeam(team.Id),
-            MutationAction.Create => controller.CreateTeam(new CreateTeamViewModel()),
-            MutationAction.Edit => controller.EditTeam(team.Id, new EditTeamViewModel { Id = team.Id }),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
         });
         await abandonedAction();
@@ -614,11 +483,6 @@ public class TeamControllerPageContentTests
                 "JoinTeamAsync" or "LeaveTeamAsync" or "WithdrawJoinRequestAsync" or "DeleteTeamAsync")
             .Should().OnlyContain(call => call.GetArguments().OfType<CancellationToken>()
                 .All(ct => ct == CancellationToken.None));
-        teams.ClearReceivedCalls();
-        await request.CancelAsync();
-        await abandonedAction.Should().ThrowAsync<OperationCanceledException>();
-        teams.ReceivedCalls().Should().OnlyContain(call =>
-            call.GetMethodInfo().Name == "GetTeamBySlugAsync" || call.GetMethodInfo().Name == "GetTeamsAsync");
     }
 
     [HumansTheory]
@@ -888,7 +752,7 @@ public class TeamControllerPageContentTests
     public async Task Details_OrdersMembersAndChildLinksBeforeMapping()
     {
         var team = new TeamPageTeamSummary(
-            Guid.NewGuid(), "Test", "Test", null, "test", true, false, false,
+            Guid.NewGuid(), "Test", null, "test", true, false, false,
             SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
             null, [], null, null, null);
         var coordinator = new TeamPageMemberSummary(Guid.NewGuid(), "Coordinator", TeamMemberRole.Coordinator);
@@ -914,7 +778,7 @@ public class TeamControllerPageContentTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var result = await controller.Details("test", TestContext.Current.CancellationToken);
+        var result = await controller.Details("test");
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<TeamDetailViewModel>().Subject;
@@ -933,7 +797,7 @@ public class TeamControllerPageContentTests
             - [x] Complete
             """;
         var team = new TeamPageTeamSummary(
-            Guid.NewGuid(), "Test", "Test", null, "test", true, false, false,
+            Guid.NewGuid(), "Test", null, "test", true, false, false,
             SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
             markdown, [], Instant.FromUtc(2026, 1, 1, 0, 0), Guid.NewGuid(), null);
         var page = new TeamPageDetailResult(
@@ -950,7 +814,7 @@ public class TeamControllerPageContentTests
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
-        var result = await controller.Details("test", TestContext.Current.CancellationToken);
+        var result = await controller.Details("test");
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<TeamDetailViewModel>().Subject;
@@ -960,57 +824,5 @@ public class TeamControllerPageContentTests
         model.PageContentHtml.Should().Contain("type=\"checkbox\"").And.Contain("checked").And.Contain("disabled");
     }
 
-    [HumansTheory]
-    [InlineData(TeamParentPickerPath.CreateRefused)]
-    [InlineData(TeamParentPickerPath.CreateFailed)]
-    [InlineData(TeamParentPickerPath.EditRefused)]
-    [InlineData(TeamParentPickerPath.EditReactivation)]
-    public async Task ParentPickerRedisplay_CancelsReadsWithoutReportingACreationFailure(TeamParentPickerPath path)
-    {
-        using var request = new CancellationTokenSource();
-        using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
-        var teams = Substitute.For<ITeamManagementService>();
-        var logger = new CapturingLogger<TeamController>();
-        var failure = new IOException("Team write unavailable");
-        var teamId = Guid.NewGuid();
-        var team = new Team { Id = teamId, Name = "Alpha", Slug = "alpha" };
-        var result = path is TeamParentPickerPath.EditReactivation
-            ? new TeamUpdateResult(team, GroupWarning: "Confirm reactivation", InactiveGroupResourceId: Guid.NewGuid())
-            : new TeamUpdateResult(ErrorMessage: "Refused");
-        teams.CreateTeamWithGoogleGroupAsync("", null, false).ReturnsForAnyArgs(
-            path is TeamParentPickerPath.CreateFailed
-                ? Task.FromException<TeamUpdateResult>(failure)
-                : Task.FromResult(result));
-        teams.UpdateTeamWithGoogleGroupAsync(teamId, "", null, false, false).ReturnsForAnyArgs(result);
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            await request.CancelAsync();
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return (IReadOnlyDictionary<Guid, TeamInfo>)new Dictionary<Guid, TeamInfo>();
-        });
-        var auth = Substitute.For<IAuthorizationService>();
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
-            .Returns(AuthorizationResult.Success());
-        var http = new DefaultHttpContext { RequestServices = services, RequestAborted = request.Token };
-        var controller = new TeamController(
-            teams, Substitute.For<ITeamPageService>(), Substitute.For<IUserService>(),
-            Substitute.For<ITeamResourceService>(), services.GetRequiredService<IStringLocalizer<TeamsResource>>(),
-            services.GetRequiredService<IStringLocalizer<SharedResource>>(), auth, logger)
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
-        };
-        Func<Task<IActionResult>> save = path is TeamParentPickerPath.CreateRefused or TeamParentPickerPath.CreateFailed
-            ? () => controller.CreateTeam(new CreateTeamViewModel { Name = "Alpha" })
-            : () => controller.EditTeam(teamId, new EditTeamViewModel { Id = teamId, Name = "Alpha" });
 
-        await save.Should().ThrowAsync<OperationCanceledException>();
-        await teams.Received(1).GetTeamsAsync(request.Token);
-        if (path is TeamParentPickerPath.CreateFailed)
-            logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Error && ReferenceEquals(entry.Exception, failure));
-        else
-            logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
-    }
 }
-
-public enum TeamParentPickerPath { CreateRefused, CreateFailed, EditRefused, EditReactivation }

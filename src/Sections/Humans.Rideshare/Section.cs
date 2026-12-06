@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Humans.Notifications.Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Humans.Audit.Contracts;
 using Humans.Rideshare.Controllers;
 
@@ -49,15 +48,8 @@ public sealed class Section :
             o.ApiKey = Environment.GetEnvironmentVariable("ORS_API_KEY") ?? "";
             o.BaseUrl = configuration["Rideshare:RouteProvider:BaseUrl"] ?? "https://api.openrouteservice.org";
         });
-        services.AddHttpClient<IRouteProvider, OpenRouteServiceClient>((sp, client) =>
-            {
-                var opts = sp.GetRequiredService<IOptions<RouteProviderOptions>>().Value;
-                // Invalid routing configuration must reach the provider's unavailable path, not break service resolution.
-                if (Uri.TryCreate(opts.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var baseAddress)
-                    && baseAddress.Scheme is "http" or "https")
-                    client.BaseAddress = baseAddress;
-                client.Timeout = TimeSpan.FromSeconds(30);
-            })
+        services.AddHttpClient<IRouteProvider, OpenRouteServiceClient>(client =>
+                client.Timeout = TimeSpan.FromSeconds(30))
             // The geocode request carries the API key in its query string; the default
             // HttpClient logger prints request URLs at Information, which would leak it.
             .RemoveAllLoggers();

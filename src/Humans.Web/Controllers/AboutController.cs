@@ -180,17 +180,16 @@ public class AboutController(
     [HttpGet("Staff")]
     public async Task<IActionResult> Staff()
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
             var now = clock.GetCurrentInstant();
 
             // Load all active role assignments with user data — small user base, fits in memory
             var (assignments, _) = await systemRoleService.GetFilteredAsync(
-                roleFilter: null, activeOnly: true, page: 1, pageSize: 500, now, ct);
+                roleFilter: null, activeOnly: true, page: 1, pageSize: 500, now);
 
             var assigneeInfos = await _userService.GetUserInfosAsync(
-                assignments.Select(ra => ra.UserId), ct);
+                assignments.Select(ra => ra.UserId));
 
             // Board first, Admin last, the section roles between them by title.
             var roleDefinitions = catalog.Roles
@@ -231,10 +230,6 @@ public class AboutController(
             };
 
             return View(viewModel);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
         }
         catch (Exception ex)
         {

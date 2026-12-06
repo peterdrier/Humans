@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
-using Humans.Finance.Domain;
 using Humans.Holded.Contracts;
 
 namespace Humans.Finance.Services;
@@ -11,7 +10,7 @@ internal readonly record struct HoldedMatchEntry(
     Guid CategoryId, string AccountId, string Tag);
 
 [StructLayout(LayoutKind.Auto)]
-internal readonly record struct HoldedMatchResult(Guid? CategoryId, HoldedMatchSource Source, bool IsManaged = false);
+internal readonly record struct HoldedMatchResult(Guid? CategoryId, bool IsManaged = false);
 
 /// <summary>A mirrored purchase document with Finance's category attribution.</summary>
 internal sealed record AttributedDoc(HoldedPurchaseDocInfo Doc, HoldedMatchResult Match)
@@ -60,17 +59,17 @@ internal static class HoldedMatcher
         {
             foreach (var e in map)
                 if (string.Equals(e.AccountId, bookedAccountId, StringComparison.Ordinal))
-                    return new(e.CategoryId, HoldedMatchSource.Account);
+                    return new(e.CategoryId);
             if (managedAccountIds.Contains(bookedAccountId))
-                return new(null, HoldedMatchSource.Account, IsManaged: true);
+                return new(null, IsManaged: true);
         }
         var normTags = tags.Select(NormalizeTag).Where(t => t.Length > 0).ToHashSet(StringComparer.Ordinal);
         if (normTags.Count > 0)
         {
             foreach (var e in map)
                 if (normTags.Contains(NormalizeTag(e.Tag)))
-                    return new(e.CategoryId, HoldedMatchSource.Tag);
+                    return new(e.CategoryId);
         }
-        return new(null, HoldedMatchSource.None);
+        return new(null);
     }
 }

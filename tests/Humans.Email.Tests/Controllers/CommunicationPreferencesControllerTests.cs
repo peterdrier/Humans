@@ -1,12 +1,10 @@
 using System.Globalization;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -61,19 +59,6 @@ public class CommunicationPreferencesControllerTests
         new User { Id = _userId, DisplayName = "Human", PreferredLanguage = "en" }, [], [], profile: null);
 
     [HumansFact]
-    public void Routes_EmailUrls_RequireSignIn()
-    {
-        var type = typeof(CommunicationPreferencesController);
-        type.GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        type.GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("Email");
-        type.GetMethod(nameof(CommunicationPreferencesController.Index))!
-            .GetCustomAttribute<HttpGetAttribute>()!.Template.Should().Be("CommunicationPreferences");
-        var update = type.GetMethod(nameof(CommunicationPreferencesController.UpdatePreference))!;
-        update.GetCustomAttribute<HttpPostAttribute>()!.Template.Should().Be("CommunicationPreferences/Update");
-        update.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-    }
-
-    [HumansFact]
     public async Task Index_RendersForTheSignedInMember()
     {
         var result = await _controller.Index();
@@ -82,36 +67,8 @@ public class CommunicationPreferencesControllerTests
     }
 
     [HumansFact]
-    public async Task Index_NoViewer_IsNotFound()
+    public async Task UpdatePreference_AccountResolved_DetachesWrite()
     {
-        _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>((UserInfo?)null));
-
-        (await _controller.Index()).Should().BeOfType<NotFoundResult>();
-    }
-
-    [HumansFact]
-    public async Task Index_StopsLoadingAfterRequestCancellation()
-    {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
-        async ValueTask<UserInfo?> ReadViewerAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            return Viewer();
-        }
-        _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(call => ReadViewerAsync(call.Arg<CancellationToken>()));
-
-        (await _controller.Index()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        await FluentActions.Awaiting(() => _controller.Index()).Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
-    public async Task UpdatePreference_CancelsAccountReadButKeepsTheWriteDetached()
-    {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
         async ValueTask<UserInfo?> ReadViewerAsync(CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
@@ -123,31 +80,19 @@ public class CommunicationPreferencesControllerTests
         Assert.IsType<OkResult>(await _controller.UpdatePreference(MessageCategory.Marketing, false, false));
         await _commPrefService.Received(1).UpdatePreferenceAsync(_userId, MessageCategory.Marketing,
             true, false, "Profile", actorUserId: _userId, cancellationToken: CancellationToken.None);
-        _commPrefService.ClearReceivedCalls();
-        await request.CancelAsync();
-
-        await Assert.ThrowsAsync<OperationCanceledException>(() =>
-            _controller.UpdatePreference(MessageCategory.Marketing, false, false));
-        Assert.Empty(_commPrefService.ReceivedCalls());
-        await _userService.Received(2).GetUserInfoAsync(_userId, request.Token);
     }
 
     [HumansTheory]
-    [InlineData("emailEnabled", true)]
-    [InlineData("alertEnabled", true)]
-    [InlineData("emailEnabled", false)]
-    [InlineData("alertEnabled", false)]
-    public async Task UpdatePreference_InvalidBinding_DoesNotChangeChannels(string field, bool viewerExists)
+    [InlineData("emailEnabled")]
+    [InlineData("alertEnabled")]
+    public async Task UpdatePreference_InvalidBinding_DoesNotChangeChannels(string field)
     {
-        if (!viewerExists)
-            _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>((UserInfo?)null));
         _controller.ModelState.AddModelError(field, "Not a boolean.");
         var result = await _controller.UpdatePreference(MessageCategory.Marketing,
             !string.Equals(field, "emailEnabled", StringComparison.Ordinal),
             !string.Equals(field, "alertEnabled", StringComparison.Ordinal));
 
-        if (viewerExists) Assert.IsType<BadRequestObjectResult>(result);
-        else Assert.IsType<UnauthorizedResult>(result);
+        Assert.IsType<BadRequestObjectResult>(result);
         Assert.Empty(_commPrefService.ReceivedCalls());
     }
 

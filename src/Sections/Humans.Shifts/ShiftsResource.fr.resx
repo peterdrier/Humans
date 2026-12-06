@@ -1004,8 +1004,7 @@
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve">
-    <value>Format de date invalide.</value>
-    <comment>TODO: translate</comment>
+    <value>Impossible de lire cette date. Utilisez année-mois-jour, par exemple 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
     <value>Une erreur s'est produite. Veuillez réessayer.</value>
@@ -1216,8 +1215,13 @@
   <data name="Shifts_Signup_RangeNothingToAdd" xml:space="preserve"><value>Rien à ajouter.</value></data>
   <data name="Shifts_Signup_TimeConflict" xml:space="preserve"><value>Conflit horaire avec « {0} » ({1}, {2}).</value></data>
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Équipe inconnue</value></data>
-  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Un créneau de {0} vous a été attribué pour le jour {1}</value></data>
+  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Un créneau de {0} vous a été attribué le {1}</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>Des créneaux de {0} vous ont été attribués ({1} au total)</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Votre inscription à {0} le {1} a été approuvée</value></data>
+  <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>Votre inscription à {0} ({1} créneaux) a été approuvée</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>Votre inscription à {0} le {1} n’a pas été acceptée</value></data>
+  <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>Votre inscription à {0} ({1} créneaux) n’a pas été acceptée</value></data>
+  <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>Le créneau était complet avant l’examen de votre demande.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>Un créneau de {0} vous a été attribué</value></data>
   <data name="Shifts_ShiftInfo_Skill_Bartending" xml:space="preserve"><value>Service au bar</value></data>
   <data name="Shifts_ShiftInfo_Skill_FirstAid" xml:space="preserve"><value>Premiers secours</value></data>

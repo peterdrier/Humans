@@ -1,3 +1,4 @@
+using Humans.Email.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Governance.Services.Dtos;
 using NodaTime;
@@ -59,9 +60,15 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>The authored content of a draft, for the edit form.</summary>
     Task<AssemblyVoteDraft?> GetDraftAsync(Guid voteId, CancellationToken ct = default);
 
-    /// <summary>Creates a draft. Returns null when the draft is rejected as invalid.</summary>
-    Task<Guid?> CreateDraftAsync(
+    /// <summary>
+    /// Creates a draft. Returns its id, or a null id with why the draft was rejected
+    /// (<see cref="AssemblyVoteActionResult.Invalid"/> or <see cref="AssemblyVoteActionResult.ChainLocked"/>).
+    /// </summary>
+    Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>Why a draft would be refused as <see cref="AssemblyVoteActionResult.Invalid"/>, in words for the form; null when it is valid.</summary>
+    Task<string?> FindDraftProblemAsync(AssemblyVoteDraft draft, CancellationToken ct = default);
 
     /// <summary>
     /// Replaces a draft's authored content. Draft-only: content is immutable once the vote
@@ -86,9 +93,11 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Opens a draft: snapshots the roster (active Asociados and Board role holders as
     /// official, the configured indicative audience alongside), emails everyone on it,
-    /// raises the in-app notification, and audits with the roster counts.
+    /// raises the in-app notification, and audits with the roster counts. On
+    /// <see cref="AssemblyVoteActionResult.ChainWaiting"/>, <c>EarlierItem</c> names the earlier
+    /// ranked draft to open first, in its official culture.
     /// </summary>
-    Task<AssemblyVoteActionResult> OpenAsync(
+    Task<(AssemblyVoteActionResult Result, string? EarlierItem)> OpenAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>Closes an open vote now, computing and storing the result. Terminal.</summary>
@@ -115,7 +124,7 @@ internal interface IAssemblyVoteService : IApplicationService
     /// of work. <c>Recorded</c> is false when the vote had already closed, so the caller can send
     /// the reader to the results page instead.
     /// </summary>
-    Task<(AssemblyVoteResult? Result, bool Recorded)> PeekAsync(
+    Task<(AssemblyVoteResult? Result, AssemblyElections? Elections, bool Recorded)> PeekAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>
@@ -130,4 +139,87 @@ internal interface IAssemblyVoteService : IApplicationService
     /// reminder to roster members who have not voted. Returns how many votes it closed.
     /// </summary>
     Task<int> RunSweepAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Every General Assembly with its agenda size, for the admin list, the vote form and the calendar feed.
+    /// Read-only: it settles no lapsed vote.
+    /// </summary>
+    Task<IReadOnlyList<GeneralAssemblyListItem>> GetAssembliesAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// The assembly and its agenda items in order, drafts included and read-only. Null when it does
+    /// not exist, or for a member before it is announced; Board and Admin always see it.
+    /// </summary>
+    Task<GeneralAssemblyAgenda?> GetAgendaAsync(
+        Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
+    /// <summary>
+    /// Every assembly still to start that the viewer may see (see <see cref="GetAgendaAsync"/>),
+    /// soonest first.
+    /// </summary>
+    Task<IReadOnlyList<GeneralAssemblyAgenda>> GetUpcomingAgendasAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
+    /// <summary>The authored content of an assembly, for the edit form.</summary>
+    Task<GeneralAssemblyDraft?> GetAssemblyDraftAsync(Guid assemblyId, CancellationToken ct = default);
+
+    /// <summary>Creates an assembly, audited. Null when the draft is rejected as invalid.</summary>
+    Task<Guid?> CreateAssemblyAsync(
+        GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Replaces an assembly's content, audited, and moves its draft items' acta date with it.
+    /// Allowed after the announcement too.
+    /// </summary>
+    Task<AssemblyVoteActionResult> UpdateAssemblyAsync(
+        Guid assemblyId, GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>Deletes an assembly whose agenda is empty, audited; <c>WrongState</c> while it has items.</summary>
+    Task<AssemblyVoteActionResult> DeleteAssemblyAsync(
+        Guid assemblyId, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>Machine-translates the intro's blank cultures; authored text is never overwritten.</summary>
+    /// <returns>How many blanks were filled.</returns>
+    Task<int> PreFillAssemblyTranslationsAsync(
+        Guid assemblyId, IReadOnlyList<string> targetCultures, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The announcement exactly as <paramref name="userId"/> would get it, in their language. Sends
+    /// and publishes nothing. Null when the assembly is gone or the member has no address.
+    /// </summary>
+    Task<EmailMessage?> GetAnnouncementAsync(Guid assemblyId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Mails <see cref="GetAnnouncementAsync"/> to that one member and returns the address. The
+    /// agenda stays unpublished, and a later Announce still mails them.
+    /// </summary>
+    Task<string?> MailAnnouncementToAsync(Guid assemblyId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Publishes the agenda to members (first press only) and emails it to the Asociados and Board plus
+    /// <paramref name="audience"/>, each in their language, then audits the send. A repeat press
+    /// re-mails only those who have not had this exact text.
+    /// </summary>
+    Task<(AssemblyVoteActionResult Result, int Recipients)> AnnounceAsync(
+        Guid assemblyId, Domain.IndicativeAudience audience, Guid actorUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Opens the assembly's draft items in agenda order through <see cref="OpenAsync"/>, stopping at the
+    /// first refusal (items opened before it stay open), then emails each member of their rosters once
+    /// for all the items just opened; with <paramref name="mailBoardOnly"/> only the Board members on
+    /// them. Agenda items never mail their own opening.
+    /// </summary>
+    Task<(AssemblyVoteActionResult Result, string? RefusedItem, string? EarlierItem, int Opened)> OpenAgendaAsync(
+        Guid assemblyId, bool mailBoardOnly, Guid adminUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Emails the whole electorate of the assembly's open items that voting is open, after a
+    /// Board-only opening; nobody already sent this exact text is mailed again. WrongState when no
+    /// item is open.
+    /// </summary>
+    Task<(AssemblyVoteActionResult Result, int Recipients)> MailAgendaOpenedAsync(
+        Guid assemblyId, Guid adminUserId, CancellationToken ct = default);
+
+    /// <summary>Stops every open item of the assembly through <see cref="StopAsync"/>; returns how many it stopped.</summary>
+    Task<(AssemblyVoteActionResult Result, int Stopped)> StopAgendaAsync(
+        Guid assemblyId, Guid adminUserId, CancellationToken ct = default);
 }

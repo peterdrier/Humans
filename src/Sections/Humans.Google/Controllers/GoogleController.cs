@@ -30,7 +30,7 @@ internal sealed class GoogleController(
     [Authorize(Policy = PolicyNames.BoardOrAdmin)]
     public async Task<IActionResult> Resource(Guid id)
     {
-        var resource = await teamResourceService.GetResourceByIdAsync(id, HttpContext.RequestAborted);
+        var resource = await teamResourceService.GetResourceByIdAsync(id);
         if (resource is null)
             return NotFound();
 
@@ -39,14 +39,15 @@ internal sealed class GoogleController(
             Url.Action(nameof(Sync)),
             "Back to Sync Status",
             ResourceId: id,
-            UserId: null));
+            UserId: null,
+            ResourceError: resource.ErrorMessage));
     }
 
     [HttpGet("Human/{id:guid}")]
     [Authorize(Policy = UsersPolicies.Read)]
     public async Task<IActionResult> Human(Guid id)
     {
-        var user = await FindUserInfoByIdAsync(id, HttpContext.RequestAborted);
+        var user = await FindUserInfoByIdAsync(id);
         if (user is null)
             return NotFound();
 
@@ -65,14 +66,13 @@ internal sealed class GoogleController(
         [FromServices] ISyncSettingsService syncSettingsService,
         SyncServiceType serviceType, SyncMode mode)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        await syncSettingsService.UpdateModeAsync(serviceType, mode, currentUser.Id);
+        await syncSettingsService.UpdateModeAsync(serviceType, mode, currentUserId);
 
         logger.LogInformation("Admin {AdminId} changed {ServiceType} sync mode to {Mode}",
-            currentUser.Id, serviceType, mode);
+            currentUserId, serviceType, mode);
 
         SetSuccess($"Sync mode for {SyncServiceNameFormatter.Format(serviceType)} updated to {mode}.");
         return Redirect("/Settings#google-sync");
@@ -84,17 +84,8 @@ internal sealed class GoogleController(
     public async Task<IActionResult> SyncSystemTeams(
         [FromServices] ISystemTeamSync systemTeamSyncJob)
     {
-        try
-        {
-            var report = await systemTeamSyncJob.ExecuteAsync();
-            TempData[TempDataKeys.SyncReport] = System.Text.Json.JsonSerializer.Serialize(report);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to sync system teams");
-            SetError($"Sync failed: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var report = await systemTeamSyncJob.ExecuteAsync();
+        TempData[TempDataKeys.SyncReport] = System.Text.Json.JsonSerializer.Serialize(report);
 
         return RedirectToAction(nameof(SyncResults));
     }
@@ -127,7 +118,7 @@ internal sealed class GoogleController(
         var entries = await syncLog.GetRecentAsync(
             from?.AtStartOfDayInZone(NodaTime.DateTimeZone.Utc).ToInstant(),
             to?.PlusDays(1).AtStartOfDayInZone(NodaTime.DateTimeZone.Utc).ToInstant(),
-            action, source, success, resource, HttpContext.RequestAborted);
+            action, source, success, resource);
 
         return View(new ActivityLogViewModel(from, to, action, source, success, resource, entries));
     }
@@ -137,23 +128,8 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckGroupSettings()
     {
-        var ct = HttpContext.RequestAborted;
-        try
-        {
-            var result = await googleSyncService.CheckGroupSettingsAsync(ct);
-            TempData[TempDataKeys.GroupSettingsResult] = System.Text.Json.JsonSerializer.Serialize(result);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Group settings check cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to check Google Group settings");
-            SetError($"Settings check failed: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var result = await googleSyncService.CheckGroupSettingsAsync();
+        TempData[TempDataKeys.GroupSettingsResult] = System.Text.Json.JsonSerializer.Serialize(result);
 
         return RedirectToAction(nameof(GroupSettingsResults));
     }
@@ -197,45 +173,37 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemediateAllGroupSettings()
     {
-        try
+        var result = await googleSyncService.GetAllDomainGroupsAsync();
+        if (result.ErrorMessage is not null)
         {
-            var result = await googleSyncService.GetAllDomainGroupsAsync();
-            if (result.ErrorMessage is not null)
-            {
-                SetError($"Failed to enumerate groups: {result.ErrorMessage}");
-                return RedirectToAction(nameof(AllGroups));
-            }
-
-            var drifted = result.Groups.Where(g => g.HasDrift)
-                .OrderBy(g => g.LinkedTeamId is null)
-                .ThenBy(g => g.GroupEmail, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            if (drifted.Count == 0)
-            {
-                SetInfo("No drifted groups found — nothing to remediate.");
-                return RedirectToAction(nameof(AllGroups));
-            }
-
-            var fixedCount = 0;
-            var errors = new List<string>();
-
-            foreach (var group in drifted)
-            {
-                var remediation = await googleSyncService.RemediateGroupSettingsAsync(group.GroupEmail);
-                if (remediation.Succeeded) fixedCount++;
-                else errors.Add($"{group.GroupEmail}: {remediation.ErrorMessage ?? "failed"}");
-            }
-
-            if (errors.Count > 0)
-                SetError($"Remediated {fixedCount} group(s) with {errors.Count} error(s): {string.Join("; ", errors)}");
-            else
-                SetSuccess($"Remediated {fixedCount} drifted group(s) successfully.");
+            SetError($"Failed to enumerate groups: {result.ErrorMessage}");
+            return RedirectToAction(nameof(AllGroups));
         }
-        catch (Exception ex)
+
+        var drifted = result.Groups.Where(g => g.HasDrift)
+            .OrderBy(g => g.LinkedTeamId is null)
+            .ThenBy(g => g.GroupEmail, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (drifted.Count == 0)
         {
-            logger.LogError(ex, "Failed to remediate all group settings");
-            SetError($"Batch remediation failed: {ex.Message}");
+            SetInfo("No drifted groups found — nothing to remediate.");
+            return RedirectToAction(nameof(AllGroups));
         }
+
+        var fixedCount = 0;
+        var errors = new List<string>();
+
+        foreach (var group in drifted)
+        {
+            var remediation = await googleSyncService.RemediateGroupSettingsAsync(group.GroupEmail);
+            if (remediation.Succeeded) fixedCount++;
+            else errors.Add($"{group.GroupEmail}: {remediation.ErrorMessage ?? "failed"}");
+        }
+
+        if (errors.Count > 0)
+            SetError($"Remediated {fixedCount} group(s) with {errors.Count} error(s): {string.Join("; ", errors)}");
+        else
+            SetSuccess($"Remediated {fixedCount} drifted group(s) successfully.");
         return RedirectToAction(nameof(AllGroups));
     }
 
@@ -243,27 +211,12 @@ internal sealed class GoogleController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> AllGroups()
     {
-        var ct = HttpContext.RequestAborted;
-        try
-        {
-            var result = await googleSyncService.GetAllDomainGroupsAsync(ct);
-            var teams = (await googleAdminService.GetActiveTeamsAsync(ct))
-                .OrderBy(t => t.Name, StringComparer.Ordinal)
-                .ToList();
-            ViewBag.Teams = teams;
-            return View(result);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Domain group listing cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to load domain groups");
-            SetError($"Failed to load domain groups: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var result = await googleSyncService.GetAllDomainGroupsAsync();
+        var teams = (await googleAdminService.GetActiveTeamsAsync())
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToList();
+        ViewBag.Teams = teams;
+        return View(result);
     }
 
     [HttpPost("LinkGroupToTeam")]
@@ -298,15 +251,14 @@ internal sealed class GoogleController(
     }
 
     // POST (HUM0038): a preview writes the resource's error column when a Google lookup fails.
-    // CancellationToken.None, as on the execute paths.
     [HttpPost("Sync/Preview/{resourceType}")]
     [Authorize(Policy = TeamsPolicies.Read)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncPreview(GoogleResourceType resourceType)
     {
         var result = resourceType == GoogleResourceType.Group
-            ? await googleGroupSync.ReconcileAllAsync(SyncAction.Preview, CancellationToken.None, GoogleSyncSource.ManualSync)
-            : await googleDriveSync.ReconcileAllAsync(SyncAction.Preview, CancellationToken.None, resourceType, GoogleSyncSource.ManualSync);
+            ? await googleGroupSync.ReconcileAllAsync(SyncAction.Preview, syncSource: GoogleSyncSource.ManualSync)
+            : await googleDriveSync.ReconcileAllAsync(SyncAction.Preview, resourceType: resourceType, syncSource: GoogleSyncSource.ManualSync);
 
         result.Diffs.Sort((a, b) =>
             string.Compare(a.ResourceName, b.ResourceName, StringComparison.Ordinal));
@@ -338,12 +290,9 @@ internal sealed class GoogleController(
     {
         try
         {
-            // Not RequestAborted: closing the tab mid-reconcile would leave Workspace half-synced,
-            // with no record of where it stopped.
             var result = await googleSyncService.SyncSingleResourceAsync(
                 resourceId,
-                SyncAction.Execute,
-                CancellationToken.None);
+                SyncAction.Execute);
             return Json(result);
         }
         catch (Exception ex)
@@ -360,10 +309,9 @@ internal sealed class GoogleController(
     {
         try
         {
-            // Not RequestAborted: see SyncExecute.
             var result = resourceType == GoogleResourceType.Group
-                ? await googleGroupSync.ReconcileAllAsync(SyncAction.Execute, CancellationToken.None, GoogleSyncSource.ManualSync)
-                : await googleDriveSync.ReconcileAllAsync(SyncAction.Execute, CancellationToken.None, resourceType, GoogleSyncSource.ManualSync);
+                ? await googleGroupSync.ReconcileAllAsync(SyncAction.Execute, syncSource: GoogleSyncSource.ManualSync)
+                : await googleDriveSync.ReconcileAllAsync(SyncAction.Execute, resourceType: resourceType, syncSource: GoogleSyncSource.ManualSync);
             return Json(result);
         }
         catch (Exception ex)
@@ -384,12 +332,11 @@ internal sealed class GoogleController(
             return RedirectToAction("AdminDetail", "UsersAdmin", new { id });
         }
 
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null)
+        if (GetCurrentUserId() is not { } currentUserId)
             return NotFound();
 
         var result = await emailProvisioningService.ProvisionNobodiesEmailAsync(
-            id, emailPrefix, currentUser.Id);
+            id, emailPrefix, currentUserId);
 
         if (!result.Success)
         {
@@ -414,7 +361,7 @@ internal sealed class GoogleController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Accounts()
     {
-        var result = await googleAdminService.GetWorkspaceAccountListAsync(HttpContext.RequestAborted);
+        var result = await googleAdminService.GetWorkspaceAccountListAsync();
 
         if (result.ErrorMessage is not null)
         {
@@ -444,12 +391,11 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProvisionAccount(ProvisionWorkspaceAccountModel model)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
         var result = await googleAdminService.ProvisionStandaloneAccountAsync(
             model.EmailPrefix, model.FirstName, model.LastName,
-            currentUser.Id);
+            currentUserId);
 
         if (result.Success)
             SetSuccess(result.Message!);
@@ -469,11 +415,10 @@ internal sealed class GoogleController(
             return BadRequest();
         }
 
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
         var result = await googleAdminService.SuspendAccountAsync(
-            email, currentUser.Id);
+            email, currentUserId);
 
         if (result.Success)
             SetSuccess(result.Message!);
@@ -493,11 +438,10 @@ internal sealed class GoogleController(
             return BadRequest();
         }
 
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
         var result = await googleAdminService.ReactivateAccountAsync(
-            email, currentUser.Id);
+            email, currentUserId);
 
         if (result.Success)
             SetSuccess(result.Message!);
@@ -512,11 +456,10 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(string email)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
         var result = await googleAdminService.ResetPasswordAsync(
-            email, currentUser.Id);
+            email, currentUserId);
 
         if (result.Success)
         {
@@ -541,11 +484,10 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPasswordAndGenerate2Fa(string email)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
         var result = await googleAdminService.IssueRecoveryCredentialsAsync(
-            email, currentUser.Id);
+            email, currentUserId);
 
         if (result.Success && !string.IsNullOrEmpty(result.TempPassword))
         {
@@ -587,11 +529,10 @@ internal sealed class GoogleController(
             return RedirectToAction(nameof(Accounts));
         }
 
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
         var result = await googleAdminService.LinkAccountAsync(
-            email, userId, currentUser.Id);
+            email, userId, currentUserId);
 
         if (result.Success)
         {
@@ -611,25 +552,24 @@ internal sealed class GoogleController(
         [FromServices] ITeamService teamService,
         [FromServices] IGoogleDriveActivityClient googleClient)
     {
-        var ct = HttpContext.RequestAborted;
         ViewData["GoogleNotConfigured"] = !googleClient.IsConfigured;
-        var events = (await googleSyncService.GetRecentOutboxEventsAsync(200, ct)).ToList();
+        var events = (await googleSyncService.GetRecentOutboxEventsAsync(200)).ToList();
 
         var userIds = events.Select(e => e.UserId).Distinct().ToList();
         var teamIds = events.Select(e => e.TeamId).Distinct().ToList();
         IReadOnlyDictionary<Guid, UserInfo> infos = userIds.Count == 0
             ? new Dictionary<Guid, UserInfo>()
-            : await UserService.GetUserInfosAsync(userIds, ct);
-        var identities = await workspaceIdentities.GetWorkspaceIdentitiesAsync(userIds, ct);
+            : await UserService.GetUserInfosAsync(userIds);
+        var identities = await workspaceIdentities.GetWorkspaceIdentitiesAsync(userIds);
         var googleEmailLookup = userIds.ToDictionary(userId => userId,
             userId => identities.GetValueOrDefault(userId)?.Email ?? infos.GetValueOrDefault(userId)?.Email ?? "unknown");
         var displayNameLookup = userIds.ToDictionary(userId => userId,
             userId => infos.GetValueOrDefault(userId)?.BurnerName ?? "(unknown)");
-        var teamsById = await teamService.GetTeamsAsync(ct);
+        var teamsById = await teamService.GetTeamsAsync();
         var teamLookup = teamIds
             .Where(teamsById.ContainsKey)
             .ToDictionary(id => id, id => teamsById[id].Name);
-        var resourcesByTeam = await teamResourceService.GetResourcesByTeamIdsAsync(teamIds, ct);
+        var resourcesByTeam = await teamResourceService.GetResourcesByTeamIdsAsync(teamIds);
         var resourceLookup = resourcesByTeam.ToDictionary(
             kvp => kvp.Key,
             kvp => kvp.Value.OrderBy(r => r.ProvisionedAt).Select(r => $"{r.Name} ({r.ResourceType})").ToList());
@@ -646,10 +586,9 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequeueOutboxEvent(Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
-        var requeue = await googleSyncService.RequeueOutboxEventAsync(id, currentUser.Id);
+        var requeue = await googleSyncService.RequeueOutboxEventAsync(id, currentUserId);
         if (requeue != OutboxRequeue.Requeued)
         {
             SetError(requeue == OutboxRequeue.NotFound
@@ -667,10 +606,9 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequeueAllFailedOutboxEvents()
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
-        var count = await googleSyncService.RequeueAllFailedOutboxEventsAsync(currentUser.Id);
+        var count = await googleSyncService.RequeueAllFailedOutboxEventsAsync(currentUserId);
 
         SetSuccess(count == 0
             ? "No permanently-failed events to requeue."
@@ -683,10 +621,9 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RerunGoogleSync(Guid id)
     {
-        var currentUser = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (currentUser is null) return Unauthorized();
+        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
 
-        var count = await googleSyncService.EnqueueUserSyncAsync(id, currentUser.Id);
+        var count = await googleSyncService.EnqueueUserSyncAsync(id, currentUserId);
 
         SetSuccess(count == 0
             ? "User is not a member of any teams — no sync events enqueued."
@@ -699,23 +636,8 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckEmailRenames()
     {
-        var ct = HttpContext.RequestAborted;
-        try
-        {
-            var result = await googleAdminService.DetectEmailRenamesAsync(ct);
-            TempData[TempDataKeys.EmailRenameResult] = System.Text.Json.JsonSerializer.Serialize(result);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Email rename check cancelled by caller");
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to check email renames");
-            SetError($"Email rename check failed: {ex.Message}");
-            return RedirectToAction(nameof(Index));
-        }
+        var result = await googleAdminService.DetectEmailRenamesAsync();
+        TempData[TempDataKeys.EmailRenameResult] = System.Text.Json.JsonSerializer.Serialize(result);
 
         return RedirectToAction(nameof(EmailRenames));
     }
@@ -742,13 +664,12 @@ internal sealed class GoogleController(
     [HttpGet("EmailFlagViolations")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> EmailFlagViolations(
-        [FromServices] IUserEmailService userEmailService,
-        CancellationToken ct)
+        [FromServices] IUserEmailService userEmailService)
     {
-        var violations = await userEmailService.GetEmailFlagViolationsAsync(ct);
+        var violations = await userEmailService.GetEmailFlagViolationsAsync();
         if (violations.Count == 0) return View(violations);
 
-        var people = await UserService.GetUserInfosAsync(violations.Select(v => v.UserId), ct);
+        var people = await UserService.GetUserInfosAsync(violations.Select(v => v.UserId));
         return View(violations.OrderBy(v => people.GetValueOrDefault(v.UserId)?.BurnerName,
             StringComparer.OrdinalIgnoreCase).ToList());
     }

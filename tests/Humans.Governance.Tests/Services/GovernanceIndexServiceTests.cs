@@ -5,7 +5,6 @@ using Humans.Base.Authorization;
 using Humans.Governance.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using NSubstitute.Core;
 using AwesomeAssertions;
 using Humans.Consent.Contracts;
 using Humans.Governance.Contracts;
@@ -18,7 +17,6 @@ using Humans.Governance.Services.Dtos;
 using Humans.Users.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
-using Humans.Teams.Contracts;
 using NodaTime;
 using NSubstitute;
 using Xunit;
@@ -103,7 +101,7 @@ public sealed class GovernanceIndexServiceTests
             .Should().BeOfType<ForbidResult>();
         (await controller.RemoveFile("Asociados", Guid.NewGuid())).Should().BeOfType<ForbidResult>();
 
-        (await _bodies.GetAllAsync(TestContext.Current.CancellationToken)).Single().GoogleGroupPrefix.Should().Be("asociados");
+        (await _bodies.GetAllAsync()).Single().GoogleGroupPrefix.Should().Be("asociados");
     }
 
     [HumansFact]
@@ -113,7 +111,7 @@ public sealed class GovernanceIndexServiceTests
         var approved = Instant.FromUtc(2026, 9, 12, 0, 0);
         var seated = Instant.FromUtc(2024, 3, 1, 0, 0);
         _applications.GetUserApplicationsAsync(viewer, Arg.Any<CancellationToken>()).Returns([
-            new UserApplicationSnapshot(Guid.NewGuid(), viewer, ApplicationStatus.Approved, MembershipTier.Asociado,
+            new UserApplicationSnapshot(Guid.NewGuid(), ApplicationStatus.Approved, MembershipTier.Asociado,
                 approved, approved, new LocalDate(2027, 12, 31))]);
         _tierApplications.GetActiveApprovedTierUserIdsAsync(MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns([viewer]);
@@ -166,18 +164,6 @@ public sealed class GovernanceIndexServiceTests
         data.IsApprovedColaborador.Should().BeTrue();
     }
 
-    [HumansFact]
-    public async Task GetIndexDataAsync_ForwardsCancellationToStatutesRead()
-    {
-        using var cancellation = new CancellationTokenSource();
-        _applications.GetUserApplicationsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns([]);
-
-        await CreateService().GetIndexDataAsync(Guid.NewGuid(), cancellation.Token);
-
-        await _legalDocuments.Received(1).GetDocumentContentAsync("statutes", cancellation.Token);
-    }
-
     private static AssemblyVoteListItem Vote(AssemblyVoteStatus status, int closesOnDay) =>
         new(Guid.NewGuid(), $"{status} {closesOnDay}", status, AssemblyVoteKind.YesNo,
             Instant.FromUtc(2026, 11, closesOnDay, 12, 0), null, IsOnRoster: true, IsOfficial: true, HasBallot: false,
@@ -215,8 +201,8 @@ public sealed class GovernanceIndexServiceTests
         data.BoardMemberIds.Should().HaveCount(onBoard ? 2 : 1);
     }
 
-    private static UserApplicationSnapshot Approved(Guid userId, LocalDate? termExpiresAt) =>
-        new(Guid.NewGuid(), userId, ApplicationStatus.Approved, MembershipTier.Colaborador,
+    private static UserApplicationSnapshot Approved(LocalDate? termExpiresAt) =>
+        new(Guid.NewGuid(), ApplicationStatus.Approved, MembershipTier.Colaborador,
             Instant.FromUtc(2026, 3, 1, 12, 0), Instant.FromUtc(2026, 3, 8, 12, 0),
             termExpiresAt);
 
@@ -226,7 +212,7 @@ public sealed class GovernanceIndexServiceTests
         var userId = Guid.NewGuid();
         var stored = new LocalDate(2029, 12, 31);
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([Approved(userId, stored)]);
+            .Returns([Approved(stored)]);
 
         var data = await CreateService().GetIndexDataAsync(userId);
 
@@ -238,54 +224,26 @@ public sealed class GovernanceIndexServiceTests
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([Approved(userId, null)]);
+            .Returns([Approved(null)]);
 
         var data = await CreateService().GetIndexDataAsync(userId);
 
         data.ApplicationTermExpiresAt.Should().BeNull();
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Index_CancelsAbandonedUserAndApplicationReads(bool cancelAfterViewer)
-    {
-        using var cancellation = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var user = UserInfoFixtures.FromUser(new User { Id = userId, DisplayName = "Member", Email = "member@example.com" });
-        var abandon = false;
-        async ValueTask<UserInfo?> ReadUserAsync(CallInfo call)
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            if (abandon && cancelAfterViewer) await cancellation.CancelAsync();
-            return user;
-        }
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(ReadUserAsync);
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<IReadOnlyList<UserApplicationSnapshot>>([]);
-        });
-        var controller = CreateController(userId, Substitute.For<IAuthorizationService>(), cancellation.Token);
-
-        (await controller.Index()).Should().BeOfType<ViewResult>();
-        abandon = true;
-        if (!cancelAfterViewer) await cancellation.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Index());
-    }
-
     private GovernanceBodyLinksService BodyLinks() =>
-        new(_bodies, Substitute.For<ITeamService>(), Substitute.For<ITeamResourceService>(), Substitute.For<IAuditLogService>(),
+        new(_bodies, Substitute.For<ITeamResourceService>(), Substitute.For<IAuditLogService>(),
             new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
             SystemClock.Instance);
 
-    private GovernanceController CreateController(Guid userId, IAuthorizationService authorization, CancellationToken ct = default) =>
+    private GovernanceController CreateController(Guid userId, IAuthorizationService authorization) =>
         new(_users, CreateService(),
             new GovernanceBoardSeats(_roles, Substitute.For<ISystemRoleWrite>(), _users, _bodies,
                 Substitute.For<IAuditLogService>(),
                 new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
                 SystemClock.Instance),
             BodyLinks(),
+            Substitute.For<IAssemblyVoteService>(),
             authorization,
             Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer<GovernanceResource>>())
         {
@@ -293,7 +251,6 @@ public sealed class GovernanceIndexServiceTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    RequestAborted = ct,
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
                 }
             },

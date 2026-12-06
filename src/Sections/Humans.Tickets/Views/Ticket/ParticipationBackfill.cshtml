@@ -1,5 +1,6 @@
 @model Humans.Tickets.Models.ParticipationBackfillViewModel
 @{
+    var eventName = Model.Events.FirstOrDefault(e => e.Id == Model.EventSettingsId)?.EventName;
     ViewData["Title"] = "Backfill Participation Data";
 }
 
@@ -22,21 +23,22 @@
 
                 @if (Model.IsPreview)
                 {
-                    <input asp-for="Year" type="hidden" />
+                    <input asp-for="EventSettingsId" type="hidden" />
                     <input asp-for="CsvData" type="hidden" />
-                    <p>Review <strong>@Model.PreviewCount</strong> valid input row(s) for <strong>@Model.Year</strong>.
+                    <p>Review <strong>@Model.PreviewCount</strong> valid input row(s) for <strong>@eventName</strong>.
                         Only changed records will be counted and audited when you confirm.</p>
                     <pre class="border rounded p-3">@Model.CsvData</pre>
                     <button type="submit" name="Confirmed" value="true" class="btn btn-primary"
-                            data-confirm="Import these participation records for @Model.Year?">
+                            data-confirm="Import these participation records for @eventName?">
                         <i class="fa-solid fa-upload me-1"></i> Confirm import
                     </button>
                 }
                 else
                 {
                     <div class="mb-3">
-                        <label asp-for="Year" class="form-label">Year</label>
-                        <input asp-for="Year" class="form-control" style="max-width: 200px;" />
+                        <label asp-for="EventSettingsId" class="form-label">Event</label>
+                        <select asp-for="EventSettingsId" class="form-select" style="max-width: 320px;"
+                                asp-items="@(new SelectList(Model.Events, "Id", "EventName"))"></select>
                     </div>
 
                     <div class="mb-3">

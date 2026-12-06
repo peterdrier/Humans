@@ -18,7 +18,7 @@ internal sealed class StubGoogleDrivePermissionsClient(ILogger<StubGoogleDrivePe
         lock (_gate)
         {
             var id = $"stubfolder-{_nextFileId++}";
-            _filesById[id] = new StubFile(id, folderName, parentFolderId, DriveId: null, InheritedPermissionsDisabled: null);
+            _filesById[id] = new StubFile(folderName, parentFolderId, DriveId: null, InheritedPermissionsDisabled: null);
             _permissionsByFile[id] = [];
             return id;
         }
@@ -165,7 +165,6 @@ internal sealed class StubGoogleDrivePermissionsClient(ILogger<StubGoogleDrivePe
             var parents = file.ParentId is null ? null : (IReadOnlyList<string>)[file.ParentId];
             return Task.FromResult(new DriveFileMetadataResult(
                 new DriveFileMetadata(
-                    Id: file.Id,
                     Name: file.Name,
                     Parents: parents,
                     DriveId: file.DriveId,
@@ -204,7 +203,7 @@ internal sealed class StubGoogleDrivePermissionsClient(ILogger<StubGoogleDrivePe
         lock (_gate)
         {
             var id = $"stubfolder-{_nextFileId++}";
-            _filesById[id] = new StubFile(id, name, parentFolderId, DriveId: null, InheritedPermissionsDisabled: null);
+            _filesById[id] = new StubFile(name, parentFolderId, DriveId: null, InheritedPermissionsDisabled: null);
             _permissionsByFile[id] = [];
             return Task.FromResult(new DriveFolderCreateResult(id, Error: null));
         }
@@ -222,7 +221,6 @@ internal sealed class StubGoogleDrivePermissionsClient(ILogger<StubGoogleDrivePe
     }
 
     private sealed record StubFile(
-        string Id,
         string Name,
         string? ParentId,
         string? DriveId,

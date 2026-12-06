@@ -68,7 +68,7 @@ public class GuestControllerTests
         var user = new User { Id = Guid.NewGuid(), BurnerName = "Original name" };
         _widgetState.GetCurrentStepAsync(user.Id, Arg.Any<CancellationToken>()).Returns(OnboardingWidgetStep.Complete);
         var controller = BuildSut(user);
-        var result = Assert.IsType<ViewResult>(await controller.Index(TestContext.Current.CancellationToken));
+        var result = Assert.IsType<ViewResult>(await controller.Index());
         const string currentName = "Renamed <script>alert(1)</script> &";
         _userService.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = user.Id, BurnerName = currentName }, [], [], profile: null));
@@ -117,9 +117,9 @@ public class GuestControllerTests
         var action = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
         var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary()) { Model = model };
         using var writer = new StringWriter();
-        var context = new ViewContext(action, result.View!, data,
+        var context = new ViewContext(action, result.View, data,
             new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions());
-        await result.View!.RenderAsync(context);
+        await result.View.RenderAsync(context);
         return writer.ToString();
     }
 
@@ -131,31 +131,11 @@ public class GuestControllerTests
             .Returns(OnboardingWidgetStep.Names);
         var ctrl = BuildSut(user);
 
-        var result = await ctrl.Index(TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal("Index", redirect.ActionName);
         Assert.Equal("OnboardingWidget", redirect.ControllerName);
-    }
-
-    [HumansFact]
-    public async Task Index_CancelsAbandonedViewerReadBeforeResolvingTheWidget()
-    {
-        using var request = new CancellationTokenSource();
-        var user = new User { Id = Guid.NewGuid(), DisplayName = "Test" };
-        var ctrl = BuildSut(user);
-        ctrl.HttpContext.RequestAborted = request.Token;
-        _userService.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(user, [], [], null));
-        });
-        _widgetState.GetCurrentStepAsync(user.Id, Arg.Any<CancellationToken>()).Returns(OnboardingWidgetStep.Complete);
-
-        Assert.IsType<ViewResult>(await ctrl.Index(request.Token));
-        await request.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ctrl.Index(request.Token));
-        await _widgetState.Received(1).GetCurrentStepAsync(user.Id, request.Token);
     }
 
     [HumansFact]
@@ -166,7 +146,7 @@ public class GuestControllerTests
             .Returns(OnboardingWidgetStep.Complete);
         var ctrl = BuildSut(user);
 
-        var result = await ctrl.Index(TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         Assert.IsType<ViewResult>(result);
     }

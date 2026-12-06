@@ -12,7 +12,7 @@ public class StoreSummaryControllerTests(HumansTestDatabase database)
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var resp = await Client.GetAsync("/Store/Admin/Summary", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Store/Admin/Summary");
 
         ((int)resp.StatusCode).Should().BeOneOf(
             (int)HttpStatusCode.Forbidden,
@@ -25,10 +25,10 @@ public class StoreSummaryControllerTests(HumansTestDatabase database)
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, new DevPersona("store-admin"));
 
-        var resp = await Client.GetAsync("/Store/Admin/Summary", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Store/Admin/Summary");
 
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await resp.Content.ReadAsStringAsync(Xunit.TestContext.Current.CancellationToken);
+        var body = await resp.Content.ReadAsStringAsync();
         body.Should().Contain("By counterparty");
         body.Should().Contain("By item");
         body.Should().Contain("Counterparties × products");

@@ -31,17 +31,21 @@ pages and data.
 
 ## Invariants
 
-- The manual check honours request cancellation during the account lookup before
-  scanning. Once started, the scan runs independently of the browser request.
+- Once started, the scan runs independently of the browser request.
 
 - Monitor owns no tables, repository, migrations, resource set, or views.
-- People-id resolution stays in `DriveActivityMonitorService`. Each scan owns only its lookup
-  dictionaries and failure flag, so repeated or concurrent scans do not share resolution state.
+- People-id resolution stays in `DriveActivityMonitorService`. Each scan owns its lookup
+  dictionaries, caching an empty result after a failed Users lookup. Repeated or concurrent
+  scans do not share resolution state.
   Directory-first fallback, raw ambiguous ids and cancellation behavior are unchanged.
 - `DriveActivityMonitorService` calls other sections only through
   `IGoogleDriveActivityClient`, `ITeamResourceService`, `ISettingsService`,
   `IUserService`, and `IAuditLogService`.
 - A service-account change, matched by email or `people/{client_id}`, is never anomalous.
+- Scans read active linked Drive folders through `ITeamResourceService`, not Groups or individual Drive files. With no last-run marker, the lookback starts 24 hours before the scan; older activity is outside that initial window.
+- Actor resolution tries the Google Directory connector, then Users' Google external-login keys, and retains an unresolved raw person id. Administrator and Google-system actors have explicit labels; `unknown actor` is used when no actor can be identified. The Google connector supplies the service account email and client id from its credentials; Monitor never reads the key itself.
+- Each detected change writes `GoogleAuditActions.AnomalousPermissionDetected` against the linked Google resource id, describing actor and permission changes under the `DriveActivityMonitorJob` actor. The manual check uses the same scan and redirects to that action's Audit filter; the toolbar button is Admin-only while Board can read the audit log.
+
 - The last-run marker uses the shared `ToIso8601` formatter and
   `DateFormattingExtensions.Iso8601InstantPattern` parser for seconds-precision UTC values.
 - The last-run marker advances only when every resource was queried and the connector is
@@ -54,11 +58,9 @@ pages and data.
   a failure, with the original exception preserved. A dependency cancellation during resource
   reads while the job token remains live is handled as an ordinary resource failure.
 - A requested job shutdown logs a warning without an exception and propagates cancellation;
-  it records neither a success nor a failure metric. Unexpected failures still log their
-  exception and record a failure.
+  unexpected failures still log their exception and rethrow.
 - When every resource query fails, the service throws so Hangfire records a failed run.
-- The manual controller action catches that exception, logs it, shows an error banner, and
-  redirects to the filtered Audit Log page.
+- The manual controller action lets that exception reach the error page, which logs it.
 
 ## Negative Access Rules
 

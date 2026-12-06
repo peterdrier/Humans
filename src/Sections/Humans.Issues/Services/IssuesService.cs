@@ -30,7 +30,7 @@ internal sealed class IssuesService(
     IFileStorage fileStorage,
     ISectionCatalog sectionCatalog,
     IssueSectionRouting routing,
-    ILogger<IssuesService> logger) : IIssuesService, IUserDataContributor
+    ILogger<IssuesService> logger) : IIssuesService, IUserDataContributor, IUserMerge
 {
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -271,7 +271,7 @@ internal sealed class IssuesService(
         return new IssueCommentResult(new IssueCommentInfo(comment.Id, comment.Content, comment.CreatedAt));
     }
 
-    public async Task<Guid> CreateIssueAsync(
+    public async Task<Guid?> CreateIssueAsync(
         Guid reporterUserId,
         IssueCategory category,
         string title,
@@ -281,6 +281,9 @@ internal sealed class IssuesService(
         Guid? actorUserId = null,
         CancellationToken ct = default)
     {
+        if (reporterUserId == Guid.Empty || await users.GetUserInfoAsync(reporterUserId, ct) is null)
+            return null;
+
         var submission = await SubmitIssueAsync(
             reporterUserId, category, title, description, section,
             pageUrl: null, userAgent: null, additionalContext: null, screenshot: null,
@@ -602,6 +605,27 @@ internal sealed class IssuesService(
         await repo.EraseForUserAsync(userId, ct);
     }
 
+    /// <summary>The merged-away account's issues, assignments and comments are the survivor's from now on.</summary>
+    public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
+    {
+        var moved = await repo.ReassignToUserAsync(mergedFromUserId, mergedToUserId, ct);
+        if (moved > 0)
+            logger.LogInformation("Account merge moved {Count} issue row(s) to the surviving account.", moved);
+    }
+
+    /// <summary>
+    /// Merges done before <see cref="ReassignAsync"/> existed left rows on the merged-away id: one entry per such
+    /// account, with the survivor it moves to and how many references it still holds.
+    /// </summary>
+    internal async Task<IReadOnlyList<(Guid From, Guid To, int References)>> PendingMergeMovesAsync(CancellationToken ct)
+    {
+        var survivorByMergedId = (await users.GetAllUserInfosAsync(ct))
+            .SelectMany(u => u.MergedUserIds.Select(m => (Merged: m, Survivor: u.Id)))
+            .ToDictionary(p => p.Merged, p => p.Survivor);
+        var counts = await repo.CountRowsForUsersAsync(survivorByMergedId.Keys, ct);
+        return [.. counts.Select(c => (c.Key, survivorByMergedId[c.Key], c.Value))];
+    }
+
     /// <summary>
     /// Best-effort cleanup of pre-read screenshots whose issue rows are confirmed deleted.
     /// </summary>
@@ -674,7 +698,7 @@ internal sealed class IssuesService(
             var reporter = await users.GetUserInfoAsync(issue.ReporterUserId, ct);
             var to = reporter?.Email;
 
-            if (reporter is not null && !reporter.IsTombstone &&
+            if (reporter is not null &&
                 !string.IsNullOrWhiteSpace(to))
             {
                 var language = reporter.PreferredLanguage;
@@ -870,7 +894,26 @@ internal sealed class IssuesService(
     public async Task<IssueDetail?> GetIssueByIdAsync(Guid id, IssueViewer viewer, CancellationToken ct = default)
     {
         var issue = await repo.GetByIdAsync(id, ct);
-        return issue is null || !await CanSeeAsync(issue, viewer, ct) ? null : MapDetail(issue);
+        return issue is null || !await CanSeeAsync(issue, viewer, ct) ? null : new IssueDetail(
+            issue.Id,
+            issue.Status,
+            issue.Category,
+            issue.Section,
+            issue.Title,
+            issue.Description,
+            issue.PageUrl,
+            issue.UserAgent,
+            issue.AdditionalContext,
+            issue.ScreenshotStoragePath,
+            issue.ReporterUserId,
+            issue.AssigneeUserId,
+            issue.ResolvedByUserId,
+            issue.GitHubIssueNumber,
+            issue.DueDate,
+            issue.CreatedAt,
+            issue.UpdatedAt,
+            issue.ResolvedAt,
+            issue.Comments.Count);
     }
 
     public async Task<IssueScreenshot?> GetScreenshotAsync(Guid id, IssueViewer viewer, CancellationToken ct = default)
@@ -906,27 +949,6 @@ internal sealed class IssuesService(
             ? issue
             : null;
     }
-
-    private static IssueDetail MapDetail(Issue issue) => new(
-        issue.Id,
-        issue.Status,
-        issue.Category,
-        issue.Section,
-        issue.Title,
-        issue.Description,
-        issue.PageUrl,
-        issue.UserAgent,
-        issue.AdditionalContext,
-        issue.ScreenshotStoragePath,
-        issue.ReporterUserId,
-        issue.AssigneeUserId,
-        issue.ResolvedByUserId,
-        issue.GitHubIssueNumber,
-        issue.DueDate,
-        issue.CreatedAt,
-        issue.UpdatedAt,
-        issue.ResolvedAt,
-        issue.Comments.Count);
 
     public async Task<IReadOnlyList<IssueListSnapshot>> GetIssueListAsync(
         IssueListFilter filter,

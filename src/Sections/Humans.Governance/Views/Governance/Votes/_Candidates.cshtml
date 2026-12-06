@@ -1,0 +1,28 @@
+@model IReadOnlyList<AssemblyVoteOptionView>
+@* Only when a candidate is linked to a member or has a link: a motion's options and bare names show
+   as they always have. The label is the official text; the member beside it carries the profile
+   card. The service passes only a link SafeInfoUrl accepts. *@
+@if (Model.Any(o => o.UserId is not null || o.Url is not null))
+{
+    <div class="card mb-4">
+        <div class="card-header">@Localizer["Governance_Votes_CandidatesHeading"]</div>
+        <ul class="list-group list-group-flush">
+            @foreach (var option in Model.OrderBy(o => o.Order))
+            {
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>
+                        @option.Label
+                        @if (option.Url is not null)
+                        {
+                            <a href="@option.Url" target="_blank" rel="noopener noreferrer" class="small ms-2">@Localizer["Governance_Votes_CandidateLink"]</a>
+                        }
+                    </span>
+                    @if (option.UserId is { } userId)
+                    {
+                        <vc:human user-id="@userId" layout="AvatarName" size="28" />
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+}

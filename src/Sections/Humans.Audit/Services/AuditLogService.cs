@@ -91,24 +91,14 @@ internal sealed class AuditLogService(
         return await repo.GetByUserIdsAsync(allIds, count, ct);
     }
 
-    public Task<IReadOnlyList<AuditLogEntrySnapshot>> GetFilteredEntriesAsync(
+    public async Task<IReadOnlyList<AuditLogEntrySnapshot>> GetFilteredEntriesAsync(
         string? subjectType,
         Guid? subjectId,
         Guid? userId,
         IReadOnlyList<string>? actions,
         int limit,
         bool includeTargets = false,
-        CancellationToken ct = default) =>
-        FilterByNamesAsync(subjectType, subjectId, userId, actions, limit, includeTargets, ct);
-
-    private async Task<IReadOnlyList<AuditLogEntrySnapshot>> FilterByNamesAsync(
-        string? subjectType,
-        Guid? subjectId,
-        Guid? userId,
-        IReadOnlyList<string>? actionNames,
-        int limit,
-        bool includeTargets,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         IReadOnlyCollection<Guid>? userIds = null;
         if (userId.HasValue)
@@ -116,7 +106,7 @@ internal sealed class AuditLogService(
             userIds = (await userService.GetUserInfoAsync(userId.Value, ct))?.AllUserIds ?? [userId.Value];
         }
 
-        return await repo.GetFilteredEntriesAsync(subjectType, subjectId, userIds, actionNames, limit, includeTargets, ct);
+        return await repo.GetFilteredEntriesAsync(subjectType, subjectId, userIds, actions, limit, includeTargets, ct);
     }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)

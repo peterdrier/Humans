@@ -1,0 +1,19 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Governance/**
+-->
+<!-- freshness:flag-on-change
+  Governance member, Board and administrator journeys described below.
+-->
+
+# General Assembly agenda
+
+The Board prepares an assembly agenda, the Admin announces it, and humans read the meeting details and published items. [Governance.md](../Governance.md) owns visibility, agenda ordering, voting, delivery and calendar rules; [Assembly Votes](assembly-votes.md) describes the ballot journey.
+
+## Use Cases
+
+- A Board member creates the meeting with its time, place or meeting link and introductory text, then adds motions, bylaw amendments and elections in agenda order.
+- An election author selects the office, seat count and candidates, reusing candidates from other elections so later items can account for earlier results.
+- An Admin previews the announcement or sends it to themselves before announcing to the selected audience. After correcting the agenda, they can announce the revised text again.
+- A human opens an announced agenda from Governance, reads its supporting documents and linked proposed changes, follows the meeting link, and sees the meeting in their calendar.
+- An Admin opens voting across the agenda. Each person receives one email listing the newly opened items they may vote on; the page identifies any item that could not open. To try it first, the Admin can open voting with the email going to the Board only, then email everyone once satisfied; people already sent that email are not mailed again.
+- An Admin stops agenda voting at the assembly, then the Secretary uses each item's results and acta summary to record the decisions.

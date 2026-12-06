@@ -46,10 +46,9 @@ internal sealed class IssuesController(
         string? search,
         Guid? selected)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var viewer = ViewerFor(user.Id);
+        var viewer = ViewerFor(userId);
         var viewMode = view ?? IssueViewMode.All;
 
         // "Open" is every non-terminal status: wider than the nav badge, which counts Open + Triage only.
@@ -62,7 +61,7 @@ internal sealed class IssuesController(
 
         // Non-admin: reporter filter forced to self (Mine button). Admin dropdown is independent.
         Guid? reporterFilter = viewMode == IssueViewMode.Mine
-            ? user.Id
+            ? userId
             : (viewer.IsAdmin ? reporter : null);
 
         var filter = new IssueListFilter(
@@ -74,7 +73,7 @@ internal sealed class IssuesController(
             SearchText: !string.IsNullOrWhiteSpace(search) ? search : null,
             Limit: 200);
 
-        var matches = await issues.GetIssueListAsync(filter, viewer, HttpContext.RequestAborted);
+        var matches = await issues.GetIssueListAsync(filter, viewer);
 
         var allowedSections = viewer.IsAdmin
             ? routing.AllKnownSections
@@ -88,7 +87,7 @@ internal sealed class IssuesController(
         var reporterOptions = new List<ReporterDropdownItem>();
         if (viewer.IsAdmin)
         {
-            var distinct = await issues.GetDistinctReportersAsync(HttpContext.RequestAborted);
+            var distinct = await issues.GetDistinctReportersAsync();
             reporterOptions = distinct
                 .OrderBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new ReporterDropdownItem
@@ -100,11 +99,9 @@ internal sealed class IssuesController(
                 .ToList();
         }
 
-        var rows = matches.Select(MapListItem).ToList();
-
         var vm = new IssuePageViewModel
         {
-            Issues = rows,
+            Issues = matches,
             View = viewMode,
             CategoryFilter = category,
             SectionFilter = section,
@@ -114,8 +111,8 @@ internal sealed class IssuesController(
             SelectedIssueId = selected,
             SectionOptions = sectionOptions,
             Reporters = reporterOptions,
-            OpenCount = rows.Count(r => !r.Status.IsTerminal()),
-            TotalCount = rows.Count
+            OpenCount = matches.Count(r => !r.Status.IsTerminal()),
+            TotalCount = matches.Count
         };
 
         return View(vm);
@@ -138,10 +135,9 @@ internal sealed class IssuesController(
     {
         var isAjax = Request.Headers.XRequestedWith == "XMLHttpRequest";
 
-        var (userMissing, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (userMissing is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return isAjax ? Unauthorized() : userMissing;
+            return isAjax ? Unauthorized() : NotFound();
         }
 
         if (!ModelState.IsValid)
@@ -157,7 +153,7 @@ internal sealed class IssuesController(
         {
             var roles = ClaimsRoles();
             var submission = await issues.SubmitIssueAsync(
-                reporterUserId: user.Id,
+                reporterUserId: userId,
                 category: model.Category,
                 title: model.Title,
                 description: model.Description,
@@ -171,7 +167,7 @@ internal sealed class IssuesController(
 
             if (submission.ErrorKey is { } errorKey)
             {
-                logger.LogWarning("Rejected screenshot upload for user {UserId}: {ErrorKey}", user.Id, errorKey);
+                logger.LogWarning("Rejected screenshot upload for user {UserId}: {ErrorKey}", userId, errorKey);
                 var message = localizer[errorKey].Value;
                 if (isAjax) return BadRequest(new { error = message });
                 ModelState.AddModelError(string.Empty, message);
@@ -185,7 +181,7 @@ internal sealed class IssuesController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to submit issue for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to submit issue for user {UserId}", userId);
             if (isAjax) return StatusCode(500, new { error = localizer["Issue_Error"].Value });
             SetError(localizer["Issue_Error"].Value);
             return View("New", model);
@@ -195,12 +191,11 @@ internal sealed class IssuesController(
     [HttpGet("{id}")]
     public async Task<IActionResult> Detail(Guid id, bool partial = false)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (userMissing is not null) return userMissing;
+        if (await GetCurrentUserInfoAsync() is not { } user) return NotFound();
 
         var isPartial = partial || Request.Headers.XRequestedWith == "XMLHttpRequest";
         var viewer = ViewerFor(user.Id);
-        var issue = await issues.GetIssueByIdAsync(id, viewer, HttpContext.RequestAborted);
+        var issue = await issues.GetIssueByIdAsync(id, viewer);
 
         // Not found and no access look the same. Partial → inline notice; full nav → redirect to Index.
         if (issue is null)
@@ -213,12 +208,12 @@ internal sealed class IssuesController(
         var canHandle = (await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)).Succeeded;
         var isReporter = user.AllUserIds.Contains(issue.ReporterUserId);
 
-        var thread = await issues.GetThreadAsync(id, viewer, HttpContext.RequestAborted);
+        var thread = await issues.GetThreadAsync(id, viewer);
         var vm = MapDetailViewModel(issue, thread, isHandler: canHandle, isReporter: isReporter);
 
         if (canHandle)
         {
-            await PopulateAssigneeOptionsAsync(vm, HttpContext.RequestAborted);
+            await PopulateAssigneeOptionsAsync(vm);
         }
 
         if (isPartial)
@@ -233,19 +228,18 @@ internal sealed class IssuesController(
     [HttpGet("{id}/Screenshot")]
     public async Task<IActionResult> Screenshot(Guid id)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var screenshot = await issues.GetScreenshotAsync(id, ViewerFor(user.Id), HttpContext.RequestAborted);
+        var screenshot = await issues.GetScreenshotAsync(id, ViewerFor(userId));
         if (screenshot is null) return NotFound();
 
         Response.Headers.CacheControl = "private, no-store";
         return File(screenshot.Content, screenshot.ContentType);
     }
 
-    private async Task PopulateAssigneeOptionsAsync(IssueDetailViewModel vm, CancellationToken ct)
+    private async Task PopulateAssigneeOptionsAsync(IssueDetailViewModel vm)
     {
-        var activeIds = (await UserService.GetAllUserInfosAsync(ct).ConfigureAwait(false))
+        var activeIds = (await UserService.GetAllUserInfosAsync().ConfigureAwait(false))
             .Where(u => u.IsActive)
             .Select(u => u.Id)
             .ToList();
@@ -255,7 +249,7 @@ internal sealed class IssuesController(
         }
         else
         {
-            var active = await UserService.GetUserInfosAsync(activeIds, ct);
+            var active = await UserService.GetUserInfosAsync(activeIds);
             vm.AssigneeOptions = active.Values
                 .OrderBy(u => u.BurnerName, StringComparer.OrdinalIgnoreCase)
                 .Select(u => new AssigneeOption { Id = u.Id, DisplayName = u.BurnerName })
@@ -268,7 +262,7 @@ internal sealed class IssuesController(
         if (vm.AssigneeUserId.HasValue &&
             vm.AssigneeOptions.All(a => a.Id != vm.AssigneeUserId.Value))
         {
-            var inactiveInfo = await UserService.GetUserInfoAsync(vm.AssigneeUserId.Value, ct);
+            var inactiveInfo = await UserService.GetUserInfoAsync(vm.AssigneeUserId.Value);
             if (inactiveInfo is not null && inactiveInfo.Id != vm.AssigneeUserId.Value)
                 vm.AssigneeUserId = inactiveInfo.Id;
             if (vm.AssigneeOptions.All(a => a.Id != vm.AssigneeUserId.Value))
@@ -286,12 +280,11 @@ internal sealed class IssuesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PostComment(Guid id, PostIssueCommentModel model)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var viewer = ViewerFor(user.Id);
+        var viewer = ViewerFor(userId);
         // Null for gone and for out of reach alike: only a handler or the reporter sees an issue.
-        var issue = await issues.GetIssueByIdAsync(id, viewer, HttpContext.RequestAborted);
+        var issue = await issues.GetIssueByIdAsync(id, viewer);
         if (issue is null) return NotFound();
 
         var canHandle = (await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)).Succeeded;
@@ -307,7 +300,7 @@ internal sealed class IssuesController(
             var result = await issues.PostCommentAsync(
                 id,
                 viewer,
-                user.Id,
+                userId,
                 model.Content,
                 resolveOnPost: model.ResolveOnPost && canHandle);
 
@@ -326,11 +319,10 @@ internal sealed class IssuesController(
 
     private async Task<(IActionResult? Error, IssueViewer? Viewer)> RequireTriageAsync(Guid id)
     {
-        var (userMissing, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (userMissing is not null) return (userMissing, null);
+        if (GetCurrentUserId() is not { } userId) return (NotFound(), null);
 
-        var viewer = ViewerFor(user.Id);
-        var issue = await issues.GetIssueByIdAsync(id, viewer, HttpContext.RequestAborted);
+        var viewer = ViewerFor(userId);
+        var issue = await issues.GetIssueByIdAsync(id, viewer);
         if (issue is null) return (NotFound(), null);
         var auth = await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle);
         if (!auth.Succeeded) return (Forbid(), null);
@@ -352,18 +344,7 @@ internal sealed class IssuesController(
         var viewer = triage.Viewer!;
 
         var result = await issues.UpdateStatusAsync(id, viewer, model.Status, viewer.UserId);
-        if (result.NotFound) return NotFound();
-
-        if (result.Succeeded)
-        {
-            SetSuccess(localizer["Issue_Status_Updated"].Value);
-        }
-        else
-        {
-            SetError(localizer["Issue_Error"].Value);
-        }
-
-        return RedirectToAction(nameof(Index), new { selected = id });
+        return MutationResult(id, result, "Issue_Status_Updated");
     }
 
     [HttpPost("{id}/Assignee")]
@@ -375,18 +356,7 @@ internal sealed class IssuesController(
         var viewer = triage.Viewer!;
 
         var result = await issues.UpdateAssigneeAsync(id, viewer, model.AssigneeUserId, viewer.UserId);
-        if (result.NotFound) return NotFound();
-
-        if (result.Succeeded)
-        {
-            SetSuccess(localizer["Issue_Assignee_Updated"].Value);
-        }
-        else
-        {
-            SetError(localizer["Issue_Error"].Value);
-        }
-
-        return RedirectToAction(nameof(Index), new { selected = id });
+        return MutationResult(id, result, "Issue_Assignee_Updated");
     }
 
     [HttpPost("{id}/Section")]
@@ -422,11 +392,16 @@ internal sealed class IssuesController(
         var viewer = triage.Viewer!;
 
         var result = await issues.SetGitHubIssueNumberAsync(id, viewer, model.GitHubIssueNumber, viewer.UserId);
+        return MutationResult(id, result, "Issue_GitHub_Linked");
+    }
+
+    private IActionResult MutationResult(Guid id, IssueMutationResult result, string successKey)
+    {
         if (result.NotFound) return NotFound();
 
         if (result.Succeeded)
         {
-            SetSuccess(localizer["Issue_GitHub_Linked"].Value);
+            SetSuccess(localizer[successKey].Value);
         }
         else
         {
@@ -435,20 +410,6 @@ internal sealed class IssuesController(
 
         return RedirectToAction(nameof(Index), new { selected = id });
     }
-
-    private IssueListItemViewModel MapListItem(IssueListSnapshot i) => new()
-    {
-        Id = i.Id,
-        Status = i.Status,
-        Category = i.Category,
-        AreaLabel = AreaLabelMap.LabelFor(i.Section, localizer, routing),
-        Title = i.Title,
-        ReporterUserId = i.ReporterUserId,
-        LastUpdate = i.UpdatedAt.ToDateTimeUtc(),
-        CommentCount = i.CommentCount,
-        AssigneeUserId = i.AssigneeUserId,
-        GitHubIssueNumber = i.GitHubIssueNumber
-    };
 
     private IssueDetailViewModel MapDetailViewModel(
         IssueDetail i,

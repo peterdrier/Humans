@@ -24,6 +24,7 @@ public sealed class GoogleGroupSyncServiceTests
     private readonly ITeamResourceManagement _teamResourceService = Substitute.For<ITeamResourceManagement>();
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+    private readonly InMemoryWorkspaceIdentityRepository _identityRepository = new();
     private readonly IWorkspaceIdentityManagement _identities;
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
     private readonly Dictionary<Guid, ProfileInfo> _profilesByUserId = new();
@@ -33,6 +34,7 @@ public sealed class GoogleGroupSyncServiceTests
     private readonly ISyncSettingsService _syncSettingsService = Substitute.For<ISyncSettingsService>();
     private readonly IAuditLogService _auditLogService = Substitute.For<IAuditLogService>();
     private readonly IGoogleSyncLogService _googleSyncLog = Substitute.For<IGoogleSyncLogService>();
+    private readonly IGoogleSyncLogViewer _syncLogViewer = Substitute.For<IGoogleSyncLogViewer>();
     private readonly IGoogleRemovalNotificationService _removalNotifications = Substitute.For<IGoogleRemovalNotificationService>();
     private readonly RecordingGoogleGroupSyncScheduler _syncScheduler = new();
     private readonly RecordingLogger<GoogleGroupSyncService> _logger = new();
@@ -40,7 +42,7 @@ public sealed class GoogleGroupSyncServiceTests
 
     public GoogleGroupSyncServiceTests()
     {
-        _identities = WorkspaceIdentityFakes.ResolvingThrough(_userService);
+        _identities = WorkspaceIdentityFakes.ResolvingThrough(_userService, _identityRepository);
         _teamResourceService.GetActiveResourceCountsByTeamAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, int>());
         _teamResourceClient.GetServiceAccountEmailAsync(Arg.Any<CancellationToken>())
@@ -83,7 +85,7 @@ public sealed class GoogleGroupSyncServiceTests
             nameof(GoogleGroupSyncService), Arg.Any<string>(), "MEMBER", GoogleSyncSource.ScheduledSync,
             success: false, errorMessage: diff.ErrorMessage, userId: Arg.Any<Guid?>(), ct: CancellationToken.None);
         await _identities.DidNotReceiveWithAnyArgs().SetStatusFromSyncAsync(default, default!, default);
-        await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(default!, default, default!, default!, default);
+        await _removalNotifications.DidNotReceiveWithAnyArgs().NotifyRemovalAsync(default!, default, default, default, default);
     }
 
     [HumansTheory]
@@ -284,10 +286,9 @@ public sealed class GoogleGroupSyncServiceTests
                 fails ? new GoogleClientError(503, "backend error") : null));
 
         if (bulk)
-            await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken, GoogleSyncSource.ManualSync);
+            await service.ReconcileAllAsync(SyncAction.Execute, CancellationToken.None, GoogleSyncSource.ManualSync);
         else
-            await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute,
-                Xunit.TestContext.Current.CancellationToken, syncSource: GoogleSyncSource.ManualSync);
+            await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, syncSource: GoogleSyncSource.ManualSync);
 
         await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessGranted, resource.Id,
             Arg.Any<string>(), nameof(GoogleGroupSyncService), "alice@nobodies.team", "MEMBER",
@@ -300,8 +301,8 @@ public sealed class GoogleGroupSyncServiceTests
     [HumansFact]
     public async Task RequestSyncAsync_PreservesTriggerWhenEnqueuing()
     {
-        await CreateService().RequestSyncAsync(" team@nobodies.team ", Xunit.TestContext.Current.CancellationToken,
-            GoogleSyncSource.TeamMemberJoined);
+        await CreateService().RequestSyncAsync(" team@nobodies.team ",
+            syncSource: GoogleSyncSource.TeamMemberJoined);
 
         _syncScheduler.Enqueued.Should().ContainSingle().Which
             .Should().Be(("team@nobodies.team", GoogleSyncSource.TeamMemberJoined));
@@ -325,7 +326,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.MembersToAdd.Should().ContainSingle().Which.Should().Be("bob@nobodies.team");
         diff.MembersToRemove.Should().ContainSingle().Which.Should().Be("old@nobodies.team");
@@ -356,8 +357,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubUsers((userId, "Alice", selected));
         StubGroup("team@nobodies.team", "group-1", new GroupMembership(vendorEmail, "membership-1"));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Preview,
-            Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Preview);
 
         diff.MembersToAdd.Should().HaveCount(sameIdentity ? 0 : 1);
         diff.MembersToRemove.Should().HaveCount(sameIdentity ? 0 : 1);
@@ -379,8 +379,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.CreateMembershipAsync("group-1", "a.l.i.c.e@gmail.com", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute,
-            Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.Members.Should().ContainSingle().Which.UserId.Should().Be(first);
         await _membershipClient.Received(1).CreateMembershipAsync("group-1", Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -399,7 +398,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.CreateMembershipAsync("group-1", "alice@gmail.com", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.MembersToAdd.Should().ContainSingle().Which.Should().Be("alice@gmail.com");
         await _membershipClient.Received(1)
@@ -418,7 +417,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubGroup("team@nobodies.team", "group-1",
             new GroupMembership("alice@gmail.com", "groups/group-1/memberships/alice"));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.MembersToAdd.Should().BeEmpty();
         diff.MembersToRemove.Should().BeEmpty();
@@ -439,7 +438,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.ListMembershipsAsync("group-1", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipListResult(null, new GoogleClientError(503, "backend error")));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().Contain("backend error");
         var scheduled = _syncScheduler.Scheduled.Should().ContainSingle().Which;
@@ -467,7 +466,6 @@ public sealed class GoogleGroupSyncServiceTests
         var diff = await service.ReconcileOneAsync(
             "team@nobodies.team",
             SyncAction.Execute,
-            Xunit.TestContext.Current.CancellationToken,
             retryAttempt: 5);
 
         diff.ErrorMessage.Should().Contain("backend error");
@@ -487,7 +485,7 @@ public sealed class GoogleGroupSyncServiceTests
         _provisioningClient.LookupGroupIdAsync("team@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new GroupLookupIdResult(null, new GoogleClientError(404, "Resource Not Found: groupKey")));
 
-        var result = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
         result.ErrorCount.Should().Be(0);
         await _provisioningClient.DidNotReceiveWithAnyArgs().CreateGroupAsync(default!, default!, default!, default);
@@ -498,7 +496,7 @@ public sealed class GoogleGroupSyncServiceTests
     {
         var service = CreateService();
 
-        await service.RequestSyncAsync("  ", Xunit.TestContext.Current.CancellationToken);
+        await service.RequestSyncAsync("  ");
 
         _syncScheduler.Enqueued.Should().BeEmpty();
         _logger.Messages.Should().Contain(m =>
@@ -513,7 +511,7 @@ public sealed class GoogleGroupSyncServiceTests
         _provisioningClient.LookupGroupIdAsync("team@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new GroupLookupIdResult(null, new GoogleClientError(503, "backend error")));
 
-        var result = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
         result.ErrorCount.Should().Be(1);
         _logger.Messages.Should().Contain(m =>
@@ -537,7 +535,7 @@ public sealed class GoogleGroupSyncServiceTests
                 GroupMembershipMutationOutcome.Failed,
                 new GoogleClientError(503, "backend error")));
 
-        var result = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
         result.ErrorCount.Should().Be(1);
         _logger.Messages.Should().Contain(m =>
@@ -560,7 +558,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns(new GoogleClientError(503, "backend error"));
 
-        var result = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
         result.ErrorCount.Should().Be(1);
         _logger.Messages.Should().Contain(m =>
@@ -579,7 +577,7 @@ public sealed class GoogleGroupSyncServiceTests
         var service = CreateService();
         var resource = StageResource("team@nobodies.team");
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ResourceId.Should().Be(resource.Id);
         diff.ErrorMessage.Should().Be("No Google group membership source claims this group");
@@ -601,7 +599,7 @@ public sealed class GoogleGroupSyncServiceTests
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleGroups, Arg.Any<CancellationToken>())
             .Returns(SyncMode.None);
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().BeNull();
         await _teamResourceService.DidNotReceive().MarkResourceSyncedAsync(
@@ -617,7 +615,7 @@ public sealed class GoogleGroupSyncServiceTests
         var resource = StageResource("team@nobodies.team", includeGroupUrl: false);
         StubGroup("team@nobodies.team", "group-1");
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ResourceId.Should().Be(resource.Id);
         await _teamResourceService.Received(1).MarkResourceSyncedAsync(
@@ -633,7 +631,7 @@ public sealed class GoogleGroupSyncServiceTests
         StageDuplicateGroupResources("team@nobodies.team");
         StubGroup("team@nobodies.team", "group-1");
 
-        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Preview, Xunit.TestContext.Current.CancellationToken);
+        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Preview);
 
         _logger.Messages.Should().Contain(m =>
             m.Contains("Multiple active Google group resource rows", StringComparison.Ordinal)
@@ -655,7 +653,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubGroup("one@nobodies.team", "group-1");
         StubGroup("two@nobodies.team", "group-2");
 
-        var result = await service.ReconcileAllAsync(SyncAction.Preview, Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ReconcileAllAsync(SyncAction.Preview);
 
         result.Diffs.Should().HaveCount(2);
         await _identities.Received(1)
@@ -669,7 +667,7 @@ public sealed class GoogleGroupSyncServiceTests
             new StaticSource("team@nobodies.team", Guid.NewGuid()),
             new StaticSource("team@nobodies.team", Guid.NewGuid()));
 
-        var result = await service.ReconcileAllAsync(SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ReconcileAllAsync(SyncAction.Execute);
 
         result.ErrorCount.Should().Be(1);
         await _provisioningClient.DidNotReceiveWithAnyArgs()
@@ -691,7 +689,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubProfiles((userId, "Burner Name"));
         StubGroup("team@nobodies.team", "group-1");
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Preview, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Preview);
 
         diff.Members.Should().ContainSingle().Which.DisplayName.Should().Be("Burner Name");
     }
@@ -703,7 +701,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubGroup("team@nobodies.team", "group-1",
             new GroupMembership("service-account@nobodies.team", "groups/group-1/memberships/sa"));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.MembersToRemove.Should().BeEmpty();
         await _membershipClient.DidNotReceiveWithAnyArgs()
@@ -721,8 +719,7 @@ public sealed class GoogleGroupSyncServiceTests
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
                 new GoogleClientError(503, "backend error")));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute,
-            Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().Contain("backend error");
         await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessGranted, Guid.Empty,
@@ -732,98 +729,112 @@ public sealed class GoogleGroupSyncServiceTests
             ct: Arg.Any<CancellationToken>());
     }
 
-    [HumansFact]
-    public async Task ReconcileOneAsync_RejectionWriteFails_RecordsFailureFirst()
+    [HumansTheory]
+    [Xunit.InlineData(403, "member does not have a Google account")]
+    [Xunit.InlineData(400, "Error(4002): Membership cannot be created since precondition check failed.")]
+    [Xunit.InlineData(400, "Invalid Input: memberKey")]
+    public async Task ReconcileOneAsync_GroupRefusal_LeavesDriveMarkAlone(int status, string message)
     {
-        var userId = Guid.NewGuid();
-        var service = CreateService(new StaticSource("team@nobodies.team", userId));
-        var resource = StageResource("team@nobodies.team");
-        StubUsers((userId, "Alice", "alice@nobodies.team"));
-        StubGroup("team@nobodies.team", "group-1");
-        _membershipClient.CreateMembershipAsync("group-1", "alice@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
-                new GoogleClientError(403, "member does not have a Google account")));
-        var failure = new IOException("Email status write failed");
-        _identities.SetStatusFromSyncAsync(userId, Arg.Any<string>(), GoogleEmailStatus.Rejected, Arg.Any<CancellationToken>()).Returns(Task.FromException<bool>(failure));
-
-        Func<Task> reconcile = () => service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute,
-            Xunit.TestContext.Current.CancellationToken);
-        (await reconcile.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
-
-        await _teamResourceService.Received(1).RecordResourceErrorAsync(resource.Id,
-            Arg.Is<string>(s => s.Contains("Google rejected alice@nobodies.team")), Arg.Any<CancellationToken>());
-        await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessGranted, resource.Id,
-            Arg.Any<string>(), nameof(GoogleGroupSyncService), "alice@nobodies.team", "MEMBER",
-            GoogleSyncSource.ScheduledSync, success: false, errorMessage: Arg.Any<string>(),
-            userId: userId, ct: Arg.Any<CancellationToken>());
-        _syncScheduler.Scheduled.Should().ContainSingle().Which.GroupKey.Should().Be("team@nobodies.team");
-    }
-
-    [HumansFact]
-    public async Task ReconcileOneAsync_UserRejectedByGoogle_MarksGoogleEmailRejected()
-    {
-        var userId = Guid.NewGuid();
-        var service = CreateService(new StaticSource("team@nobodies.team", userId));
-        StubUsers((userId, "Alice", "alice@nobodies.team"));
-        StubGroup("team@nobodies.team", "group-1");
-
-        _membershipClient.CreateMembershipAsync("group-1", "alice@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(new GroupMembershipMutationResult(
-                GroupMembershipMutationOutcome.Failed,
-                new GoogleClientError(403, "member does not have a Google account")));
-        _userService.GetByEmailOrAlternateAsync("alice@nobodies.team", Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User
-            {
-                Id = userId,
-                DisplayName = "Alice",
-                CreatedAt = _clock.GetCurrentInstant()
-            }));
-
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
-
-        diff.ErrorMessage.Should().Contain("Google rejected alice@nobodies.team");
-        _logger.Messages.Should().Contain(m =>
-            m.Contains("alice@nobodies.team", StringComparison.Ordinal)
-            && m.Contains("team@nobodies.team", StringComparison.Ordinal)
-            && m.Contains("Google email status marked Rejected", StringComparison.Ordinal));
-        await _identities.Received(1).SetStatusFromSyncAsync(
-            userId,
-            Arg.Any<string>(),
-            GoogleEmailStatus.Rejected,
-            Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task ReconcileOneAsync_Precondition400_MarksEmailRejected()
-    {
-        // Cloud Identity returns 400 / Error(4002) "precondition check failed" when the target
-        // email has no Google identity: a permanent target rejection, like the 403 path.
         var userId = Guid.NewGuid();
         var service = CreateService(new StaticSource("team@nobodies.team", userId));
         StubUsers((userId, "Alice", "alice@external.test"));
         StubGroup("team@nobodies.team", "group-1");
-
         _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
-            .Returns(new GroupMembershipMutationResult(
-                GroupMembershipMutationOutcome.Failed,
-                new GoogleClientError(400, "Error(4002): Membership cannot be created since precondition check failed.")));
-        _userService.GetByEmailOrAlternateAsync("alice@external.test", Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User
-            {
-                Id = userId,
-                DisplayName = "Alice",
-                CreatedAt = _clock.GetCurrentInstant()
-            }));
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(status, message)));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().Contain("Google rejected alice@external.test");
-        diff.ErrorMessage.Should().Contain("HTTP 400");
-        await _identities.Received(1).SetStatusFromSyncAsync(
-            userId,
-            Arg.Any<string>(),
-            GoogleEmailStatus.Rejected,
-            Arg.Any<CancellationToken>());
+        await _identities.DidNotReceiveWithAnyArgs()
+            .SetStatusFromSyncAsync(Guid.Empty, Arg.Any<string>(), default, Arg.Any<CancellationToken>());
+        _syncScheduler.Scheduled.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ReconcileOneAsync_RefusedMember_StillAddsTheOthers()
+    {
+        // Members are added in user id order, so the refused one comes first.
+        var refused = new Guid("00000000-0000-0000-0000-000000000001");
+        var newcomer = new Guid("00000000-0000-0000-0000-000000000002");
+        var service = CreateService(new StaticSource("team@nobodies.team", refused, newcomer));
+        StubUsers((refused, "Alice", "alice@external.test"), (newcomer, "Bob", "bob@nobodies.team"));
+        StubGroup("team@nobodies.team", "group-1");
+        _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+        _membershipClient.CreateMembershipAsync("group-1", "bob@nobodies.team", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
+
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
+
+        diff.ErrorMessage.Should().Contain("Google rejected alice@external.test");
+        await _membershipClient.Received(1)
+            .CreateMembershipAsync("group-1", "bob@nobodies.team", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task ReconcileOneAsync_RefusedMember_StillRemovesLeavers()
+    {
+        var refused = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", refused));
+        StubUsers((refused, "Alice", "alice@external.test"));
+        StubGroup("team@nobodies.team", "group-1",
+            new GroupMembership("left@nobodies.team", "groups/group-1/memberships/left"));
+        _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+        _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/left", Arg.Any<CancellationToken>())
+            .Returns((GoogleClientError?)null);
+
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
+
+        diff.ErrorMessage.Should().Contain("Google rejected alice@external.test");
+        await _membershipClient.Received(1)
+            .DeleteMembershipAsync("groups/group-1/memberships/left", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task ReconcileAllAsync_HourlyRunAfterRefusal_SkipsTheAdd()
+    {
+        var userId = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", userId));
+        var resource = StageResource("team@nobodies.team");
+        StubUsers((userId, "Alice", "alice@external.test"));
+        StubGroup("team@nobodies.team", "group-1");
+        _syncLogViewer.GetForResourceAsync(resource.Id, Arg.Any<CancellationToken>()).Returns(
+        [
+            new GoogleSyncLogView(GoogleSyncLogAction.AccessGranted, _clock.GetCurrentInstant(),
+                "Google rejected alice@external.test for group membership (HTTP 400): Invalid Input: memberKey (group team@nobodies.team)",
+                resource.Name, "alice@external.test", "MEMBER", GoogleSyncSource.SystemTeamSync, Success: false,
+                ErrorMessage: "Google rejected alice@external.test for group membership (HTTP 400): Invalid Input: memberKey",
+                UserId: userId)
+        ]);
+
+        var result = await service.ReconcileAllAsync(SyncAction.Execute, CancellationToken.None,
+            GoogleSyncSource.SystemTeamSync);
+
+        result.ErrorCount.Should().Be(0);
+        await _membershipClient.DidNotReceiveWithAnyArgs()
+            .CreateMembershipAsync(null!, null!, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task ReconcileOneAsync_DriveRejectedAddress_StaysInGroup()
+    {
+        var userId = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", userId));
+        StageResource("team@nobodies.team");
+        StubUsers((userId, "Alice", "alice@external.test"));
+        await _identityRepository.UpsertAsync(userId, "alice@external.test", GoogleEmailStatus.Rejected,
+            _clock.GetCurrentInstant());
+        StubGroup("team@nobodies.team", "group-1",
+            new GroupMembership("alice@external.test", "groups/group-1/memberships/alice"));
+
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
+
+        diff.Members.Should().ContainSingle().Which.State.Should().Be(MemberSyncState.Correct);
+        await _membershipClient.DidNotReceiveWithAnyArgs().DeleteMembershipAsync(null!, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -841,7 +852,7 @@ public sealed class GoogleGroupSyncServiceTests
                 GroupMembershipMutationOutcome.Failed,
                 new GoogleClientError(400, "Bad Request: invalid argument 'roles'")));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().Contain("invalid argument 'roles'");
         await _identities.DidNotReceiveWithAnyArgs()
@@ -864,7 +875,7 @@ public sealed class GoogleGroupSyncServiceTests
                 GroupMembershipMutationOutcome.Failed,
                 new GoogleClientError(403, "billing account disabled for project")));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().Contain("billing account disabled");
         await _identities.DidNotReceiveWithAnyArgs()
@@ -899,7 +910,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.CreateMembershipAsync("group-new", "alice@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
 
-        var diff = await service.ReconcileOneAsync("new-group@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("new-group@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().BeNull();
         await _provisioningClient.Received(1).CreateGroupAsync(
@@ -942,7 +953,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.CreateMembershipAsync("group-new", "alice@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
 
-        var diff = await service.ReconcileOneAsync("new-group@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("new-group@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().BeNull();
         await _provisioningClient.Received(1).CreateGroupAsync(
@@ -975,7 +986,7 @@ public sealed class GoogleGroupSyncServiceTests
                 Arg.Any<CancellationToken>())
             .Returns(new GroupCreateResult(null, new GoogleClientError(503, "backend error")));
 
-        var diff = await service.ReconcileOneAsync("new-group@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("new-group@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().NotBeNull();
         _syncScheduler.Scheduled.Should().ContainSingle()
@@ -993,7 +1004,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns(new GoogleClientError(503, "backend error"));
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.ErrorMessage.Should().Contain("backend error");
         await _googleSyncLog.Received(1).LogAsync(
@@ -1022,7 +1033,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.CreateMembershipAsync("group-1", "bob@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
 
-        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         // Without the id the row is invisible to /Google/Human/{id} and to the GDPR export.
         await _googleSyncLog.Received(1).LogAsync(
@@ -1058,7 +1069,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
 
-        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         // A human who left the team is only reachable from the address Google still holds.
         await _googleSyncLog.Received(1).LogAsync(
@@ -1096,7 +1107,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
 
-        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         // Attributing the row to the squatter would leak it into the wrong GDPR export.
         await _googleSyncLog.Received(1).LogAsync(
@@ -1131,7 +1142,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/rejected", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
 
-        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         await _membershipClient.Received(1).DeleteMembershipAsync(
             "groups/group-1/memberships/rejected", Arg.Any<CancellationToken>());
@@ -1162,7 +1173,7 @@ public sealed class GoogleGroupSyncServiceTests
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", Arg.Any<CancellationToken>())
             .Returns((GoogleClientError?)null);
 
-        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         await _googleSyncLog.Received(1).LogAsync(
             GoogleSyncLogAction.AccessRevoked,
@@ -1191,6 +1202,7 @@ public sealed class GoogleGroupSyncServiceTests
         _syncSettingsService,
         _auditLogService,
         _googleSyncLog,
+        _syncLogViewer,
         _removalNotifications,
         _syncScheduler,
         Options.Create(new GoogleWorkspaceOptions()),
@@ -1215,7 +1227,7 @@ public sealed class GoogleGroupSyncServiceTests
                 }));
         StubGroup("team@nobodies.team", "group-1");
 
-        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute, Xunit.TestContext.Current.CancellationToken);
+        var diff = await service.ReconcileOneAsync("team@nobodies.team", SyncAction.Execute);
 
         diff.MembersToAdd.Should().BeEmpty();
         await _membershipClient.DidNotReceive()

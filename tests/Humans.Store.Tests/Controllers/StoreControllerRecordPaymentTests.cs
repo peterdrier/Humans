@@ -59,40 +59,37 @@ public sealed class StoreControllerRecordPaymentTests
         Payments = [],
     };
 
-    private StoreController BuildController(string role, IUserService? identityUsers = null)
+    private StoreController BuildController(string role)
     {
         var settings = Substitute.For<ISettingsService>();
-        settings.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
+        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        settings.GetActiveEventSettings().Returns(storeBurn);
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         var camps = Substitute.For<ICampService>();
-        camps.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        _repo.GetActiveProductsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
+        _repo.GetActiveProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
         var clock = new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0));
         _repo.GetOrderWithLinesAsync(_order.Id, Arg.Any<CancellationToken>()).Returns(_order);
-        _repo.GetAllProductsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
+        _repo.GetAllProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
         var stripe = _stripe;
         var holded = Substitute.For<IHoldedService>();
-        _catalog = new CatalogService(_repo, _audit, clock, holded, NullLogger<CatalogService>.Instance);
+        _catalog = new CatalogService(_repo, _audit, clock, holded, new StoreEvents(settings, clock), NullLogger<CatalogService>.Instance);
         var service = _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), camps, teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), clock, settings, stripe, _catalog,
-            NullLogger<Service>.Instance);
+            new StoreEvents(settings, clock), NullLogger<Service>.Instance);
         var invoices = new InvoiceService(_repo, _audit, clock, holded, Substitute.For<IHoldedWrite>(), stripe,
             Substitute.For<IFinanceService>(), service, NullLogger<InvoiceService>.Instance);
 
-        var users = identityUsers ?? Substitute.For<IUserService>();
-        if (identityUsers is null)
-            users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-                .Returns(call =>
-                {
-                    call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-                    return new ValueTask<UserInfo?>(MakeUserInfo(_userId));
-                });
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(MakeUserInfo(_userId)));
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAuthorizationCore();
-        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(camps, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), users, settings, clock, new HttpContextAccessor()));
+        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(camps, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), users, settings, clock));
         var auth = services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
 
         var localizer = Substitute.For<IStringLocalizer<StoreResource>>();
@@ -111,7 +108,7 @@ public sealed class StoreControllerRecordPaymentTests
     }
 
     private static UserInfo MakeUserInfo(Guid id) => new(
-        id, "Tester", false, "en", null, Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
+        id, "Tester", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
         null, null, null, null, null, [], [], null);
 
     [HumansTheory]
@@ -177,11 +174,6 @@ public sealed class StoreControllerRecordPaymentTests
         var args = new List<object?>();
         foreach (var parameter in method.GetParameters())
         {
-            if (parameter.ParameterType == typeof(CancellationToken))
-            {
-                args.Add(TestContext.Current.CancellationToken);
-                continue;
-            }
             var metadata = ((ModelMetadataProvider)services.GetRequiredService<IModelMetadataProvider>()).GetMetadataForParameter(parameter);
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
@@ -222,94 +214,6 @@ public sealed class StoreControllerRecordPaymentTests
     }
 
     [HumansTheory]
-    [InlineData("pay")]
-    [InlineData("invoice")]
-    [InlineData("record-payment")]
-    [InlineData("delete-payment")]
-    [InlineData("create")]
-    [InlineData("create-team")]
-    [InlineData("delete")]
-    [InlineData("add-line")]
-    [InlineData("remove-line")]
-    [InlineData("counterparty")]
-    [InlineData("repair-years")]
-    [InlineData("repair-methods")]
-    [InlineData("missing-payments")]
-    [InlineData("save-product")]
-    [InlineData("deactivate")]
-    [InlineData("invoice-order")]
-    public async Task MutationPreflight_CancelsBeforeStoreWrites(string action)
-    {
-        using var request = new CancellationTokenSource();
-        var afterAccount = string.Equals(action, "invoice-order", StringComparison.Ordinal);
-        var users = Substitute.For<IUserService>();
-        async ValueTask<UserInfo?> ReadUserAsync(CancellationToken ct)
-        {
-            ct.ThrowIfCancellationRequested();
-            if (afterAccount) await request.CancelAsync();
-            return MakeUserInfo(_userId);
-        }
-        users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call => ReadUserAsync(call.Arg<CancellationToken>()));
-        var controller = BuildController(RoleNames.Admin, users);
-        controller.HttpContext.RequestAborted = request.Token;
-        controller.Url = Substitute.For<IUrlHelper>();
-        controller.Url.Action(Arg.Any<Microsoft.AspNetCore.Mvc.Routing.UrlActionContext>()).Returns("https://example.org/order");
-        var admin = new StoreAdminController(_service, _catalog, users)
-        {
-            ControllerContext = controller.ControllerContext,
-            TempData = controller.TempData,
-            Url = controller.Url
-        };
-        _repo.GetOrderWithLinesAsync(_order.Id, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return _order;
-        });
-        _repo.ClearReceivedCalls();
-        if (!afterAccount) await request.CancelAsync();
-        Func<Task<IActionResult>> run = () => action switch
-        {
-            "pay" => controller.Pay(_order.Id, "10", request.Token),
-            "invoice" or "invoice-order" => controller.IssueInvoice(_order.Id),
-            "record-payment" => controller.RecordPayment(_order.Id, PaymentMethod.DepositReturn, "10", null, null, null, null, request.Token),
-            "delete-payment" => controller.DeletePayment(_order.Id, Guid.NewGuid(), request.Token),
-            "create" => controller.Create(_order.CampSeasonId!.Value, request.Token),
-            "create-team" => controller.CreateTeamOrder(Guid.NewGuid(), request.Token),
-            "delete" => controller.Delete(_order.Id, request.Token),
-            "add-line" => controller.AddLine(_order.Id, Guid.NewGuid(), 1, request.Token),
-            "remove-line" => controller.RemoveLine(_order.Id, Guid.NewGuid(), request.Token),
-            "counterparty" => controller.UpdateCounterparty(_order.Id, new(null, null, null, null, null), request.Token),
-            "repair-years" => admin.RepairOrderYears(request.Token),
-            "repair-methods" => admin.RepairPaymentMethods(request.Token),
-            "missing-payments" => admin.RecordMissingPayments(request.Token),
-            "save-product" => admin.Save(new ProductInputModel(), request.Token),
-            _ => admin.Deactivate(Guid.NewGuid(), request.Token)
-        };
-        await run.Should().ThrowAsync<OperationCanceledException>();
-        await users.Received(1).GetUserInfoAsync(_userId, request.Token);
-        _repo.ReceivedCalls().Should().OnlyContain(call =>
-            string.Equals(call.GetMethodInfo().Name, nameof(IStoreRepository.GetOrderWithLinesAsync), StringComparison.Ordinal));
-        if (!afterAccount) _repo.ReceivedCalls().Should().BeEmpty();
-        _audit.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task StorePages_CancelAtViewerResolution(bool detail)
-    {
-        using var request = new CancellationTokenSource();
-        var controller = BuildController(RoleNames.Admin);
-        controller.HttpContext.RequestAborted = request.Token;
-        Task<IActionResult> ReadPageAsync() => detail
-            ? controller.Order(_order.Id, request.Token)
-            : controller.Index(request.Token);
-        (await ReadPageAsync()).Should().BeOfType<ViewResult>();
-        await request.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(ReadPageAsync);
-    }
-
-    [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task StorePages_SortTheCatalogForDisplay(bool detail)
@@ -319,12 +223,12 @@ public sealed class StoreControllerRecordPaymentTests
             new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Tent" },
             new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Blanket" }
         ];
-        _repo.GetActiveProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(products);
-        _repo.GetAllProductsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns(products);
+        _repo.GetActiveProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns(products);
 
         var result = detail
-            ? await controller.Order(_order.Id, TestContext.Current.CancellationToken)
-            : await controller.Index(TestContext.Current.CancellationToken);
+            ? await controller.Order(_order.Id)
+            : await controller.Index();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model;
         var catalog = detail
@@ -341,8 +245,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(StoreRoles.StoreAdmin);
 
         var result = await controller.RecordPayment(
-            _order.Id, Enum.Parse<PaymentMethod>(methodName), "10", "re_123", null, new LocalDate(2026, 6, 24), null,
-            TestContext.Current.CancellationToken);
+            _order.Id, Enum.Parse<PaymentMethod>(methodName), "10", "re_123", null, new LocalDate(2026, 6, 24), null);
 
         result.Should().BeOfType<ForbidResult>();
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -355,7 +258,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(role);
 
-        var result = await controller.CheckStripeRefunds(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.CheckStripeRefunds(_order.Id);
 
         result.Should().BeOfType<ForbidResult>();
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -369,7 +272,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(role);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.Refund, "10", "re_123", null, null, null, TestContext.Current.CancellationToken);
+            _order.Id, PaymentMethod.Refund, "10", "re_123", null, null, null);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
@@ -396,8 +299,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(role);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.BankTransfer, "7216.71", " 6a3b8e7cbd5b6f5ec40cbb87 ", null, new LocalDate(2026, 6, 24), null,
-            TestContext.Current.CancellationToken);
+            _order.Id, PaymentMethod.BankTransfer, "7216.71", " 6a3b8e7cbd5b6f5ec40cbb87 ", null, new LocalDate(2026, 6, 24), null);
 
         result.Should().BeOfType<RedirectToActionResult>();
         var payment = _order.Payments.Should().ContainSingle().Which;
@@ -411,7 +313,7 @@ public sealed class StoreControllerRecordPaymentTests
             Arg.Is<string>(d => d.Contains("bank transfer") && d.Contains("7216.71")
                 && d.Contains("6a3b8e7cbd5b6f5ec40cbb87") && d.Contains("2026-06-24")),
             _userId, _order.Id, StoreAuditSubjectTypes.Order);
-        (await _service.GetOrderAsync(_order.Id, TestContext.Current.CancellationToken))!.BalanceEur.Should().Be(0m);
+        (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 
     [HumansFact]
@@ -429,7 +331,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(StoreRoles.StoreAdmin);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.DepositReturn, "30", null, null, null, productId, TestContext.Current.CancellationToken);
+            _order.Id, PaymentMethod.DepositReturn, "30", null, null, null, productId);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
@@ -461,7 +363,7 @@ public sealed class StoreControllerRecordPaymentTests
         var payment = AddPayment(-3m, PaymentMethod.Refund);
         var controller = BuildController(role);
 
-        var result = await controller.DeletePayment(_order.Id, payment.Id, TestContext.Current.CancellationToken);
+        var result = await controller.DeletePayment(_order.Id, payment.Id);
 
         result.Should().BeOfType<ForbidResult>();
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -490,9 +392,9 @@ public sealed class StoreControllerRecordPaymentTests
             .Returns(Task.CompletedTask)
             .AndDoes(_ => _order.Payments.Remove(mistaken));
         var controller = BuildController(RoleNames.Admin);
-        (await _service.GetOrderAsync(_order.Id, TestContext.Current.CancellationToken))!.BalanceEur.Should().Be(3m);
+        (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(3m);
 
-        var result = await controller.DeletePayment(_order.Id, mistaken.Id, TestContext.Current.CancellationToken);
+        var result = await controller.DeletePayment(_order.Id, mistaken.Id);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).DeletePaymentAsync(mistaken.Id, Arg.Any<CancellationToken>());
@@ -502,7 +404,7 @@ public sealed class StoreControllerRecordPaymentTests
                 && !d.Contains(_order.Id.ToString()) && d.Contains("ref-1") && d.Contains("2026-08-01")
                 && d.Contains(recorder.ToString()) && d.Contains("wrong order")),
             _userId, _order.Id, StoreAuditSubjectTypes.Order);
-        (await _service.GetOrderAsync(_order.Id, TestContext.Current.CancellationToken))!.BalanceEur.Should().Be(0m);
+        (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 
     [HumansFact]
@@ -510,7 +412,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
 
-        var result = await controller.DeletePayment(_order.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var result = await controller.DeletePayment(_order.Id, Guid.NewGuid());
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -532,10 +434,9 @@ public sealed class StoreControllerRecordPaymentTests
         {
             _ = operation switch
             {
-                "record" => await controller.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null,
-                    TestContext.Current.CancellationToken),
-                "payment-delete" => await controller.DeletePayment(_order.Id, payment.Id, TestContext.Current.CancellationToken),
-                _ => await controller.Delete(_order.Id, TestContext.Current.CancellationToken)
+                "record" => await controller.RecordPayment(_order.Id, PaymentMethod.Refund, "10", "refund-ref", null, null, null),
+                "payment-delete" => await controller.DeletePayment(_order.Id, payment.Id),
+                _ => await controller.Delete(_order.Id)
             };
         };
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
@@ -551,7 +452,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(role);
 
-        var result = await controller.Order(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.Order(_order.Id);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrderViewModel>().Which;
         model.CanRecordPayment.Should().BeTrue();
@@ -572,7 +473,7 @@ public sealed class StoreControllerRecordPaymentTests
         });
         var controller = BuildController(RoleNames.Admin);
 
-        var result = await controller.Order(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.Order(_order.Id);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrderViewModel>().Which;
         model.Order.BalanceEur.Should().Be(0m);
@@ -584,7 +485,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
 
-        var result = await controller.Order(_order.Id, TestContext.Current.CancellationToken);
+        var result = await controller.Order(_order.Id);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrderViewModel>().Which
             .CanDelete.Should().BeTrue();

@@ -167,7 +167,7 @@ internal sealed class HoldedClient : IHoldedClient
             // Fails the whole page rather than skipping the line: balances are summed from these, so a dropped
             // line reads as a settled entry that never happened.
             throw new HoldedPermanentException(
-                $"Holded ledger-entries {from}..{to} could not be read.", ex);
+                string.Create(CultureInfo.InvariantCulture, $"Holded ledger-entries {from}..{to} could not be read."), ex);
         }
     }
 
@@ -820,7 +820,7 @@ internal sealed class HoldedClient : IHoldedClient
             // A manufactured line would book against a movement that doesn't exist, so an unreadable
             // id/amount/status fails the page.
             throw new HoldedPermanentException(
-                $"Holded bank-movements {from}..{to} for account {treasuryAccountId} could not be read.",
+                string.Create(CultureInfo.InvariantCulture, $"Holded bank-movements {from}..{to} for account {treasuryAccountId} could not be read."),
                 ex);
         }
     }

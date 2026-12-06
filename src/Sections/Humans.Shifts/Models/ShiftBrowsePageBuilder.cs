@@ -151,7 +151,7 @@ internal sealed class ShiftBrowsePageBuilder(
     /// <see cref="BuildAsync"/> so its counts stay consistent.
     /// </summary>
     public async Task<(ShiftDisplayItem Item, bool IsSignedUp, SignupStatus? Status)?> BuildRowAsync(
-        Guid shiftId, IEnumerable<(Guid ShiftId, SignupStatus Status)> userSignups, bool isPrivileged, CancellationToken ct)
+        Guid shiftId, IEnumerable<(Guid ShiftId, SignupStatus Status)> userSignups, bool isPrivileged, CancellationToken ct = default)
     {
         var es = await burnSettings.GetActiveAsync(ct)
             ?? throw new InvalidOperationException("BuildRowAsync requires an active event.");
@@ -209,7 +209,6 @@ internal sealed class ShiftBrowsePageBuilder(
             {
                 var team = teamsById.TryGetValue(deptGroup.Key, out var t) ? t : null;
                 var deptName = team?.Name ?? string.Empty;
-                var deptSlug = team?.Slug ?? string.Empty;
                 return new DepartmentShiftGroup
                 {
                     TeamId = deptGroup.Key,
@@ -217,7 +216,7 @@ internal sealed class ShiftBrowsePageBuilder(
                     TeamDescription = team?.Description,
                     Rotas = deptGroup
                         .GroupBy(u => u.Shift.RotaId)
-                        .Select(rg => ShiftBrowseMapper.BuildRotaGroup(rg, deptName, deptSlug))
+                        .Select(rg => ShiftBrowseMapper.BuildRotaGroup(rg, deptName))
                         .OrderBy(r => r.Rota.Name, StringComparer.Ordinal)
                         .ToList()
                 };

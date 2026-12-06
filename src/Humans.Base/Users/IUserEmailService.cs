@@ -171,7 +171,8 @@ public interface IUserEmailService
     /// </list>
     /// If another account already has the claim email confirmed, nothing changes
     /// (<see cref="ReconcileOutcome.CrossUserBlocked"/>): a sign-in never moves an address between accounts,
-    /// whatever the provider asserts. This writes every audit row itself, so callers must not.
+    /// whatever the provider asserts. Nor does anything change when the claim email belongs to an erased account
+    /// (<see cref="ReconcileOutcome.NoChange"/>). This writes every audit row itself, so callers must not.
     /// Sign-in must never block on it: the caller swallows its exceptions.
     /// </summary>
     Task<OAuthReconcileResult> ReconcileOAuthIdentityAsync(

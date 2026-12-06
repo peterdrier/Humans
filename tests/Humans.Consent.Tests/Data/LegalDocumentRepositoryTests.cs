@@ -60,7 +60,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             LastSyncedAt = _clock.GetCurrentInstant()
         };
         _dbContext.LegalDocuments.Add(document);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return document;
     }
 
@@ -80,14 +80,14 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             CreatedAt = _clock.GetCurrentInstant()
         };
         _dbContext.DocumentVersions.Add(version);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return version;
     }
 
     [HumansFact]
     public async Task GetByIdAsync_ReturnsNull_WhenMissing()
     {
-        var result = await _repo.GetByIdAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetByIdAsync(Guid.NewGuid());
         result.Should().BeNull();
     }
 
@@ -97,7 +97,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
         var doc = await SeedDocumentAsync("Privacy");
         await SeedVersionAsync(doc.Id, "v1", _clock.GetCurrentInstant());
 
-        var result = await _repo.GetByIdAsync(doc.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetByIdAsync(doc.Id);
 
         result.Should().NotBeNull();
         result.Versions.Should().ContainSingle();
@@ -121,10 +121,10 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             CurrentCommitSha = "x",
             CreatedAt = _clock.GetCurrentInstant()
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var mine = await _repo.GetDocumentsAsync(_teamId, Xunit.TestContext.Current.CancellationToken);
-        var all = await _repo.GetDocumentsAsync(null, Xunit.TestContext.Current.CancellationToken);
+        var mine = await _repo.GetDocumentsAsync(_teamId);
+        var all = await _repo.GetDocumentsAsync(null);
 
         mine.Should().HaveCount(2);
         all.Should().HaveCount(3);
@@ -137,7 +137,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
         await SeedDocumentAsync("Archived", isActive: false, isRequired: true);
         await SeedDocumentAsync("Optional", isActive: true, isRequired: false);
 
-        var result = await _repo.GetActiveRequiredDocumentsForTeamAsync(_teamId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetActiveRequiredDocumentsForTeamAsync(_teamId);
 
         result.Should().ContainSingle()
             .Which.Name.Should().Be("Active");
@@ -149,7 +149,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
         var doc = await SeedDocumentAsync("Privacy");
         var version = await SeedVersionAsync(doc.Id, "v1", _clock.GetCurrentInstant());
 
-        var result = await _repo.GetVersionByIdAsync(version.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetVersionByIdAsync(version.Id);
 
         result.Should().NotBeNull();
         result.LegalDocument.Should().NotBeNull();
@@ -171,11 +171,11 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             CreatedAt = _clock.GetCurrentInstant()
         };
 
-        var saved = await _repo.AddAsync(doc, Xunit.TestContext.Current.CancellationToken);
+        var saved = await _repo.AddAsync(doc);
         saved.Id.Should().Be(doc.Id);
 
         // Verify via a fresh context so we don't observe the test's tracker.
-        var dbCount = await _dbContext.LegalDocuments.CountAsync(d => d.Id == doc.Id, Xunit.TestContext.Current.CancellationToken);
+        var dbCount = await _dbContext.LegalDocuments.CountAsync(d => d.Id == doc.Id);
         dbCount.Should().Be(1);
     }
 
@@ -184,7 +184,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
     {
         var updated = await _repo.UpdateAsync(
             Guid.NewGuid(),
-            "x", _teamId, true, true, 1, null, Xunit.TestContext.Current.CancellationToken);
+            "x", _teamId, true, true, 1, null);
 
         updated.Should().BeFalse();
     }
@@ -194,7 +194,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
     {
         var doc = await SeedDocumentAsync("Privacy", isActive: true);
 
-        var result = await _repo.ArchiveAsync(doc.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.ArchiveAsync(doc.Id);
 
         result.Should().NotBeNull();
         result.IsActive.Should().BeFalse();
@@ -216,10 +216,10 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
             CreatedAt = now
         };
 
-        var ok = await _repo.AddVersionAsync(doc.Id, newVersion, "newsha", now, Xunit.TestContext.Current.CancellationToken);
+        var ok = await _repo.AddVersionAsync(doc.Id, newVersion, "newsha", now);
         ok.Should().BeTrue();
 
-        var reloaded = await _repo.GetByIdAsync(doc.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _repo.GetByIdAsync(doc.Id);
         reloaded!.CurrentCommitSha.Should().Be("newsha");
         reloaded.Versions.Should().ContainSingle();
     }
@@ -230,10 +230,10 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
         var doc = await SeedDocumentAsync("Privacy");
         var version = await SeedVersionAsync(doc.Id, "v1", _clock.GetCurrentInstant());
 
-        var updated = await _repo.UpdateVersionSummaryAsync(doc.Id, version.Id, "  trimmed  ", Xunit.TestContext.Current.CancellationToken);
+        var updated = await _repo.UpdateVersionSummaryAsync(doc.Id, version.Id, "  trimmed  ");
         updated.Should().BeTrue();
 
-        var reloaded = await _repo.GetVersionByIdAsync(version.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _repo.GetVersionByIdAsync(version.Id);
         reloaded!.ChangesSummary.Should().Be("trimmed");
     }
 
@@ -244,7 +244,7 @@ public sealed class LegalDocumentRepositoryTests : IDisposable
         var docB = await SeedDocumentAsync("B");
         var versionOfA = await SeedVersionAsync(docA.Id, "v1", _clock.GetCurrentInstant());
 
-        var updated = await _repo.UpdateVersionSummaryAsync(docB.Id, versionOfA.Id, "summary", Xunit.TestContext.Current.CancellationToken);
+        var updated = await _repo.UpdateVersionSummaryAsync(docB.Id, versionOfA.Id, "summary");
 
         updated.Should().BeFalse();
     }

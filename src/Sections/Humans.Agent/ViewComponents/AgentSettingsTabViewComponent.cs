@@ -10,7 +10,7 @@ internal sealed class AgentSettingsTabViewComponent(IAgentSettingsService settin
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var s = settings.Current;
-        var modelOptions = await settings.GetModelOptionsAsync(HttpContext.RequestAborted);
+        var modelOptions = await settings.GetModelOptionsAsync();
         return View(new AdminAgentSettingsViewModel
         {
             Enabled = s.Enabled,

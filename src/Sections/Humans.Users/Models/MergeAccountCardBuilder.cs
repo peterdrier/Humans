@@ -1,6 +1,5 @@
 using Humans.Auth.Contracts;
 using Humans.Camps.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
@@ -15,13 +14,12 @@ internal sealed class MergeAccountCardBuilder(
     IUserManagement userService,
     ITeamService teamService,
     ICampService campService,
-    IGovernanceService governanceService,
     ISystemRoleService roleAssignments,
     IShiftView shiftView,
     ITicketService ticketService,
     IClock clock)
 {
-    public async Task<MergeAccountCardViewModel?> BuildAsync(Guid userId, bool isSignedIn, CancellationToken ct)
+    public async Task<MergeAccountCardViewModel?> BuildAsync(Guid userId, bool isSignedIn, CancellationToken ct = default)
     {
         // Raw: the card describes this one account, not whatever it may resolve to.
         var info = await userService.GetRawUserInfoAsync(userId, ct);
@@ -35,8 +33,6 @@ internal sealed class MergeAccountCardBuilder(
             ? new ProfileSummaryViewModel { UserId = userId, PreferredLanguage = info.PreferredLanguage }
             : ProfileSummaryViewModelBuilder.BuildWithProfile(
                 info, memberships,
-                await governanceService.GetMembershipTierAsync(userId, ct),
-                await roleAssignments.IsUserBoardMemberAsync(userId, ct),
                 await campService.GetCampUserInfoAsync(userId, ct));
         summary.LegalName = info.FullName;
         summary.CampVisibleToViewer = true;

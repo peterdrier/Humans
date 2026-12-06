@@ -60,7 +60,7 @@ public sealed class NotificationInboxReadTests
                 ],
             });
 
-        var snapshot = await _sut.GetUnreadInboxAsync(Principal(userId), Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await _sut.GetUnreadInboxAsync(Principal(userId));
 
         snapshot.Notifications.Should().BeEquivalentTo(new[]
         {
@@ -85,7 +85,7 @@ public sealed class NotificationInboxReadTests
             new NotificationMeter { Title = "Failed Google sync events", Count = 2, ActionUrl = "/Google/SyncOutbox", Audience = "Admins", Priority = 7 },
         ]);
 
-        var snapshot = await _sut.GetUnreadInboxAsync(principal, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await _sut.GetUnreadInboxAsync(principal);
 
         snapshot.Meters.Should().BeEquivalentTo(new[]
         {
@@ -97,7 +97,7 @@ public sealed class NotificationInboxReadTests
     [HumansFact]
     public async Task Read_NoUserId_ReturnsNoRows()
     {
-        var snapshot = await _sut.GetUnreadInboxAsync(new ClaimsPrincipal(new ClaimsIdentity()), Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await _sut.GetUnreadInboxAsync(new ClaimsPrincipal(new ClaimsIdentity()));
 
         snapshot.Notifications.Should().BeEmpty();
         await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default!, default!);

@@ -25,16 +25,13 @@ internal sealed class StripeSettings
     /// <summary>STRIPE_STORE_WEBHOOK_REGISTRAR_KEY (<c>webhook_endpoint:read/write</c>). PR previews only; never QA or production.</summary>
     public string WebhookRegistrarKey { get; set; } = string.Empty;
 
-    public bool IsConfigured => IsUsableApiKey(TicketsKey);
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(TicketsKey);
 
-    public bool IsStoreCheckoutConfigured => IsUsableApiKey(StoreKey);
+    public bool IsStoreCheckoutConfigured => !string.IsNullOrWhiteSpace(StoreKey);
 
     public bool IsStoreWebhookConfigured => !string.IsNullOrEmpty(StoreWebhookSecret);
 
-    public bool IsWebhookRegistrarConfigured => IsUsableApiKey(WebhookRegistrarKey);
-
-    internal static bool IsUsableApiKey(string? key) =>
-        !string.IsNullOrEmpty(key) && !key.Any(char.IsWhiteSpace);
+    public bool IsWebhookRegistrarConfigured => !string.IsNullOrWhiteSpace(WebhookRegistrarKey);
 
     /// <summary>GitHub owner whose open-PR list the registrar's sweep reads.</summary>
     public string WebhookCleanupGitHubOwner { get; set; } = string.Empty;
@@ -649,7 +646,7 @@ internal sealed class StripeService(
                 ? await ProbeAsync("STRIPE_TICKETS_KEY", $"Checkout Sessions ({checkoutMode})",
                     () => new SessionService(new StripeClient(_settings.TicketsKey, httpClient: httpClient))
                         .ListAsync(new SessionListOptions { Limit = 1 }, cancellationToken: ct), ct)
-                : new(false, "STRIPE_TICKETS_KEY is unset or contains whitespace: checkout cannot be read."));
+                : new(false, "STRIPE_TICKETS_KEY is unset: checkout cannot be read."));
         }
         var account = Account(accountName);
         if (account is null)
@@ -660,7 +657,7 @@ internal sealed class StripeService(
         var keyName = account.UsesOrgKey ? StripeMirrorConfiguration.OrgKeyVariable : account.KeyVariable!;
         if (Reader(accountName) is not var (client, request))
         {
-            findings.Add(new(false, $"{keyName} is unset or contains whitespace: the {accountName} account's Stripe fees and payouts are not reconciled."));
+            findings.Add(new(false, $"{keyName} is unset: the {accountName} account's Stripe fees and payouts are not reconciled."));
             return findings;
         }
 

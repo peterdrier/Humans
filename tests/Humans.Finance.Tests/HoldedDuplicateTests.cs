@@ -17,7 +17,6 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using Xunit;
 
 namespace Humans.Finance.Tests;
 
@@ -174,7 +173,7 @@ public class HoldedDuplicateTests
         _expenses.GetHoldedBookingsAsync(Arg.Any<CancellationToken>()).Returns([Booking("doc-a")]);
         Mirror([Doc("doc-a"), Doc("doc-b")]);
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         vm.Error.Should().BeNull();
         vm.HasWork.Should().BeTrue();
@@ -197,7 +196,7 @@ public class HoldedDuplicateTests
         _expenses.GetHoldedBookingsAsync(Arg.Any<CancellationToken>()).Returns([Booking("doc-a")]);
         Mirror([Doc("doc-a"), Doc("doc-paid", pending: 0m), Doc("doc-draft", draft: true, pending: 0m)]);
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         var line = vm.Members.Single().Lines.Single();
         line.DeletableDocIds.Should().BeEmpty();
@@ -219,7 +218,7 @@ public class HoldedDuplicateTests
         _notes["doc-other"] = $"Expense report {Guid.NewGuid()}";
         _notes["doc-blank"] = "";
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         var line = vm.Members.Single().Lines.Single();
         line.DeletableDocIds.Should().Equal("doc-b");
@@ -239,7 +238,7 @@ public class HoldedDuplicateTests
         Mirror([Doc("doc-a"), Doc("doc-b"), Doc("doc-b2")]);
         _notes["doc-b2"] = $"Expense report {report2}";
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         var line = vm.Members.Single().Lines.Should().ContainSingle().Subject;
         line.LineId.Should().Be(line2.LineId);
@@ -258,7 +257,7 @@ public class HoldedDuplicateTests
         _expenses.GetHoldedBookingsAsync(Arg.Any<CancellationToken>()).Returns([Booking("doc-a")]);
         Mirror([Doc("doc-a"), Doc("doc-b", contactId: "c2")]);
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         var member = vm.Members.Should().ContainSingle().Subject;
         member.Lines.Single().DeletableDocIds.Should().Equal("doc-b");
@@ -275,7 +274,7 @@ public class HoldedDuplicateTests
         _expenses.GetHoldedBookingsAsync(Arg.Any<CancellationToken>()).Returns([Booking("doc-a")]);
         Mirror([Doc("doc-a"), Doc("doc-b", contactId: "c2")]);
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         vm.Members.Should().BeEmpty();
     }
@@ -287,7 +286,7 @@ public class HoldedDuplicateTests
         _expenses.GetHoldedBookingsAsync(Arg.Any<CancellationToken>()).Returns(new List<ExpenseHoldedBooking>());
         Mirror([]);
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         vm.EmptyUnboundContacts.Should().Equal((41000062, "41000062 Someone Else (c-empty)"));
         vm.HasWork.Should().BeFalse();
@@ -305,7 +304,7 @@ public class HoldedDuplicateTests
             Docs = mirror.Docs.Select(d => string.Equals(d.Id, "doc-c", StringComparison.Ordinal) ? d with { PaymentsPending = null } : d).ToList(),
         });
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         var line = vm.Members.Single().Lines.Single();
         line.DeletableDocIds.Should().BeEmpty();
@@ -318,7 +317,7 @@ public class HoldedDuplicateTests
     {
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.NeverSynced);
 
-        var vm = await MakeService().GetHoldedDuplicatesAsync(TestContext.Current.CancellationToken);
+        var vm = await MakeService().GetHoldedDuplicatesAsync();
 
         vm.Error.Should().Be(Service.PurchaseMirrorUnavailable);
         vm.Members.Should().BeEmpty();

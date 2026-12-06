@@ -11,7 +11,6 @@ internal static class CantinaRosterAssembler
     /// </summary>
     public static IReadOnlyList<RosterPersonDto> SortForDisplay(IReadOnlyList<RosterPersonDto> people)
     {
-        ArgumentNullException.ThrowIfNull(people);
         if (people.Count <= 1)
             return people;
 
@@ -25,7 +24,6 @@ internal static class CantinaRosterAssembler
 
     public static bool HasAnyAllergyOrIntolerance(RosterPersonDto p)
     {
-        ArgumentNullException.ThrowIfNull(p);
         return p.Allergies.Count > 0
             || p.Intolerances.Count > 0
             || !string.IsNullOrWhiteSpace(p.AllergyOtherText)
@@ -44,19 +42,12 @@ internal static class CantinaRosterAssembler
         return int.MaxValue - 1;
     }
 
-    public static WeeklyRosterDto WithSortedPeople(WeeklyRosterDto roster)
-    {
-        ArgumentNullException.ThrowIfNull(roster);
-        return roster with { People = SortForDisplay(roster.People) };
-    }
-
     /// <summary>
     /// Alphabetical by burner name, deliberately not the weekly multi-key sort: the daily matrix is a look-up surface
     /// ("find this person's row").
     /// </summary>
     public static DailyMatrixDto WithSortedPeople(DailyMatrixDto matrix)
     {
-        ArgumentNullException.ThrowIfNull(matrix);
         if (matrix.People.Count <= 1)
             return matrix;
 

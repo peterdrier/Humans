@@ -1,4 +1,3 @@
-using JetBrains.Annotations;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -42,7 +41,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     private static readonly HashSet<string> SupportedLocales =
         ["en", "de", "fr", "it", "nl", "es", "pt", "pl", "cs", "fi", "hu", "se", "sk", "tr", "el", "ja", "ko", "vi"];
 
-    private readonly HttpClient _http;
+    private readonly Lazy<HttpClient> _http;
     private readonly HiEventsSettings _settings;
     private readonly IClock _clock;
     private readonly ILogger<HiEventsPlatform> _logger;
@@ -55,24 +54,18 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         ILogger<HiEventsPlatform> logger,
         IStripeService stripe)
     {
-        _http = http;
         _settings = settings.Value;
         _clock = clock;
         _logger = logger;
         _stripe = stripe;
 
-        // Never throw here: Tickets resolves every platform together, so a bad setting must only switch this one off.
-        if (_settings.ApiBaseUri is { } baseUri)
+        _http = new Lazy<HttpClient>(() =>
         {
-            _http.BaseAddress = baseUri;
-        }
-
-        if (_settings.IsConfigured)
-        {
-            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
-        }
-
-        _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            http.BaseAddress = _settings.ApiBaseUri;
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
+            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            return http;
+        });
     }
 
     public string Key => PlatformKey;
@@ -99,19 +92,21 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         }
 
         var (firstName, lastName) = SplitBuyerName(request.BuyerName);
-        var body = new CheckoutOrderBody(
-            ExternalReference: request.OrderId.ToString("N"),
-            FirstName: firstName,
-            LastName: lastName,
-            Email: request.BuyerEmail,
-            Locale: ToLocale(request.Culture),
-            ExpiresAt: InstantPattern.ExtendedIso.Format(request.ExpiresAt),
-            ReturnUrl: request.ReturnUrl.AbsoluteUri,
+        var body = new
+        {
+            ExternalReference = request.OrderId.ToString("N"),
+            FirstName = firstName,
+            LastName = lastName,
+            Email = request.BuyerEmail,
+            Locale = ToLocale(request.Culture),
+            ExpiresAt = InstantPattern.ExtendedIso.Format(request.ExpiresAt),
+            ReturnUrl = request.ReturnUrl.AbsoluteUri,
             // Humans sends the buyer's ticket, receipt and refund emails itself.
-            SendBuyerEmails: false,
-            Items: request.Lines.Select(line => ToItem(line, eventId, products)).ToList());
+            SendBuyerEmails = false,
+            Items = request.Lines.Select(line => ToItem(line, eventId, products)).ToList(),
+        };
 
-        using var response = await _http.PostAsJsonAsync($"events/{eventId}/orders/checkout", body, JsonOptions, ct);
+        using var response = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/checkout", body, JsonOptions, ct);
 
         if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Conflict)
         {
@@ -130,7 +125,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         if (ToMinor(order.TotalGross) != request.Lines.Sum(l => l.AmountMinor))
         {
             throw new TicketingPlatformException(
-                $"Hi.Events order {order.Id} totals {order.TotalGross}, not the requested lines.");
+                string.Create(CultureInfo.InvariantCulture, $"Hi.Events order {order.Id} totals {order.TotalGross}, not the requested lines."));
         }
 
         var paymentUrl = order.PaymentLinkUrl
@@ -173,13 +168,15 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         EnsureConfigured();
         var (eventId, orderId) = ParsePlatformOrderId(request.PlatformOrderId);
 
-        var body = new RefundBody(
-            Amount: request.AmountMinor / 100m,
-            NotifyBuyer: false,
-            CancelOrder: false,
-            IdempotencyKey: request.RefundId.ToString("N"));
+        var body = new
+        {
+            Amount = request.AmountMinor / 100m,
+            NotifyBuyer = false,
+            CancelOrder = false,
+            IdempotencyKey = request.RefundId.ToString("N"),
+        };
 
-        using var response = await _http.PostAsJsonAsync($"events/{eventId}/orders/{orderId}/refund", body, JsonOptions, ct);
+        using var response = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/{orderId}/refund", body, JsonOptions, ct);
 
         // A retry of this refund under its key succeeds in Hi.Events, so a 422 is always a refund that did not happen.
         if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
@@ -219,7 +216,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 return;
         }
 
-        using var response = await _http.PostAsJsonAsync(
+        using var response = await _http.Value.PostAsJsonAsync(
             $"events/{eventId}/orders/{orderId}/cancel", new { refund = false }, JsonOptions, ct);
 
         if (response.StatusCode == HttpStatusCode.Conflict)
@@ -237,7 +234,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     {
         EnsureConfigured();
         var (eventId, orderId) = ParsePlatformOrderId(platformOrderId);
-        using var response = await _http.PostAsync($"events/{eventId}/orders/{orderId}/anonymize", content: null, ct);
+        using var response = await _http.Value.PostAsync($"events/{eventId}/orders/{orderId}/anonymize", content: null, ct);
         await ReadOrderAsync(response, ct);
     }
 
@@ -281,7 +278,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     public async Task<IReadOnlyList<PlatformFinding>> CheckAsync(string? platformEventRef, CancellationToken ct = default)
     {
         if (!IsConfigured)
-            return [new(false, "HIEVENTS_API_KEY must be a nonblank valid HTTP authorization value, and HiEvents:ApiUrl and HiEvents:AppUrl (when set) must be absolute http(s) addresses.")];
+            return [new(false, "HIEVENTS_API_KEY and HiEvents:ApiUrl must be set.")];
 
         var findings = new List<PlatformFinding>
         {
@@ -294,7 +291,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
             findings.Add(new(false, "Hi.Events Cloud cannot sell Humans orders: it has no checkout endpoint taking Humans' prices."));
         try
         {
-            using (var me = await _http.GetAsync("users/me", ct))
+            using (var me = await _http.Value.GetAsync("users/me", ct))
             {
                 findings.Add(!me.IsSuccessStatusCode
                     ? new(false, $"Hi.Events answered {(int)me.StatusCode} to the API key.")
@@ -311,7 +308,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 return findings;
             }
 
-            using (var ev = await _http.GetAsync($"events/{eventId}", ct))
+            using (var ev = await _http.Value.GetAsync($"events/{eventId}", ct))
             {
                 if (!ev.IsSuccessStatusCode)
                 {
@@ -339,7 +336,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 findings.Add(new(false, $"Products {string.Join(", ", visible)} are visible and would sell on the event's public page; hide them."));
 
             // Fails validation before anything is made; tells the fork apart from stock Hi.Events.
-            using var probe = await _http.PostAsJsonAsync($"events/{eventId}/orders/checkout", new { }, JsonOptions, ct);
+            using var probe = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/checkout", new { }, JsonOptions, ct);
             findings.Add(probe.StatusCode switch
             {
                 HttpStatusCode.UnprocessableEntity => new(true, "The fork's checkout endpoint answers."),
@@ -401,7 +398,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     {
         if (!TryReadId(metadata, "event_id", out var eventId) || !TryReadId(metadata, "order_id", out var orderId))
             return null;
-        using var response = await _http.GetAsync($"events/{eventId}/orders/{orderId}", ct);
+        using var response = await _http.Value.GetAsync($"events/{eventId}/orders/{orderId}", ct);
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
             return null;
         var order = await ReadOrderAsync(response, ct);
@@ -427,7 +424,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         var orders = new Dictionary<int, PlatformOrderSummary>();
         for (var page = 1; page <= PageSafetyCap; page++)
         {
-            using var response = await _http.GetAsync(string.Create(CultureInfo.InvariantCulture,
+            using var response = await _http.Value.GetAsync(string.Create(CultureInfo.InvariantCulture,
                 $"events/{eventId}/orders?per_page={ListPageSize}&page={page}&sort_by=created_at&sort_direction=asc&{range}"), ct);
             var read = await ReadAsync<OrderPage>(response, ct);
             var meta = read.Meta ?? throw new HttpRequestException("Hi.Events answered an order page without its paging.");
@@ -501,7 +498,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         var products = new List<HiEventsProduct>();
         for (var page = 1; page <= PageSafetyCap; page++)
         {
-            using var response = await _http.GetAsync(string.Create(CultureInfo.InvariantCulture,
+            using var response = await _http.Value.GetAsync(string.Create(CultureInfo.InvariantCulture,
                 $"events/{eventId}/products?per_page={ListPageSize}&page={page}"), ct);
             var read = await ReadAsync<ProductPage>(response, ct);
             var meta = read.Meta ?? throw new HttpRequestException("Hi.Events answered a product page without its paging.");
@@ -520,7 +517,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     /// carry taxes or fees in Hi.Events, or the order total stops matching the lines and the order is refused. Both must
     /// be hidden: the pay page needs the event live, and a visible carrier would sell on its public page at its base price.
     /// </summary>
-    private static CheckoutOrderItem ToItem(PlatformOrderLine line, int eventId, IReadOnlyList<HiEventsProduct> products)
+    private static object ToItem(PlatformOrderLine line, int eventId, IReadOnlyList<HiEventsProduct> products)
     {
         var productType = line.Kind == OrderLineKind.Ticket ? "TICKET" : "GENERAL";
         var carriers = CarriersOf(products, productType);
@@ -530,10 +527,12 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 $"Hi.Events event {eventId} needs exactly one {productType} product to carry {line.Kind} lines; it has {carriers.Count}.");
         }
 
-        return new CheckoutOrderItem(
-            ProductId: carriers[0].Id,
-            Price: line.AmountMinor / 100m,
-            Attendee: line.HolderName is null ? null : new CheckoutAttendee(line.HolderName));
+        return new
+        {
+            ProductId = carriers[0].Id,
+            Price = line.AmountMinor / 100m,
+            Attendee = line.HolderName is null ? null : new { FirstName = line.HolderName },
+        };
     }
 
     private static List<HiEventsProduct> CarriersOf(IReadOnlyList<HiEventsProduct> products, string productType) =>
@@ -544,7 +543,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
 
     private async Task<HiEventsOrder> GetOrderAsync(int eventId, int orderId, CancellationToken ct)
     {
-        using var response = await _http.GetAsync($"events/{eventId}/orders/{orderId}", ct);
+        using var response = await _http.Value.GetAsync($"events/{eventId}/orders/{orderId}", ct);
         return await ReadOrderAsync(response, ct);
     }
 
@@ -617,27 +616,6 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         throw new ArgumentException($"'{platformOrderId}' is not a Hi.Events order id.", nameof(platformOrderId));
     }
 
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record CheckoutOrderBody(
-        string ExternalReference,
-        string FirstName,
-        string? LastName,
-        string Email,
-        string Locale,
-        string ExpiresAt,
-        string ReturnUrl,
-        bool SendBuyerEmails,
-        IReadOnlyList<CheckoutOrderItem> Items);
-
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record CheckoutOrderItem(int ProductId, decimal Price, CheckoutAttendee? Attendee);
-
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record CheckoutAttendee(string FirstName);
-
-    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-    private sealed record RefundBody(decimal Amount, bool NotifyBuyer, bool CancelOrder, string IdempotencyKey);
-
     private sealed record Envelope(HiEventsOrder? Data);
 
     private sealed record EventEnvelope(EventStatus? Data);
@@ -653,8 +631,6 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     private sealed record OrderPage(List<HiEventsOrder>? Data, PageMeta? Meta);
 
     private sealed record PageMeta(int LastPage, int Total);
-
-    private sealed record HiEventsAttendee(int Id);
 
     private sealed record HiEventsProduct(int Id, string? ProductType, bool? IsHidden);
 
@@ -677,7 +653,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         string? ReservedUntil, // UTC, "yyyy-MM-dd HH:mm:ss" with no offset
         string? ExternalReference = null,
         string? CreatedAt = null,
-        List<HiEventsAttendee>? Attendees = null,
+        List<JsonElement>? Attendees = null,
         decimal? TotalDisputed = null,
         string? PaymentProcessingAt = null);
 }

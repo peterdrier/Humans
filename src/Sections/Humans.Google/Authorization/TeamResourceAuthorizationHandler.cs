@@ -9,12 +9,11 @@ namespace Humans.Google.Authorization;
 
 /// <summary>
 /// TeamsAdmin and Admin manage any team; anyone else needs the manage check on the team's department, so sub-team
-/// coordinators do not pass. Board reads the page through Teams' Read policy and manages nothing. Handlers get no token, so the read uses the request's cancellation.
+/// coordinators do not pass. Board reads the page through Teams' Read policy and manages nothing.
 /// </summary>
 internal sealed class TeamResourceAuthorizationHandler(
     ITeamResourceManagement teamResources,
-    IUserService users,
-    IHttpContextAccessor httpContextAccessor)
+    IUserService users)
     : AuthorizationHandler<TeamResourceManageRequirement, TeamInfo>
 {
     protected override async Task HandleRequirementAsync(
@@ -31,14 +30,13 @@ internal sealed class TeamResourceAuthorizationHandler(
         if (context.User.GetUserId() is not { } userId)
             return;
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        var viewer = await users.GetUserInfoAsync(userId, ct);
+        var viewer = await users.GetUserInfoAsync(userId);
         if (viewer is null)
             return;
 
         var departmentId = resource.ParentTeamId ?? resource.Id;
         if (await teamResources.CanManageTeamResourcesAsync(
-                departmentId, viewer.Id, ct))
+                departmentId, viewer.Id))
             context.Succeed(requirement);
     }
 }

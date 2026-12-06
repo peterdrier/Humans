@@ -37,7 +37,7 @@ internal sealed class ExpenseReportService(
     IClock clock,
     ILogger<ExpenseReportService> logger,
     IOptions<TravelReimbursementConfig> travelConfig) : IExpenseReportManagement,
-        IUserDataContributor
+        IUserDataContributor, IUserMerge
 {
     private static readonly ExpenseReportStatus[] DraftEditStatuses = [ExpenseReportStatus.Draft];
     private static readonly ExpenseReportStatus[] FinanceCorrectionStatuses =
@@ -81,7 +81,7 @@ internal sealed class ExpenseReportService(
         var result = await RunMutationAsync(logger, ct, async () =>
         {
             var submitter = await userService.GetUserInfoAsync(submitterUserId, ct);
-            if (submitter is null || submitter.IsTombstone)
+            if (submitter is null)
                 return ExpenseMutationResult.Failure("Expenses_Validation_SubmitterUnavailable");
             submitterUserId = submitter.Id;
 
@@ -237,11 +237,7 @@ internal sealed class ExpenseReportService(
                 logger.LogWarning($"{logMessage}: {{Reason}}", [.. logArgs, refusal.ResourceKey ?? refusal.OperatorMessage]);
             return result;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, logMessage, logArgs);
             // Unexpected diagnostics belong in the log; controllers supply the
@@ -269,6 +265,30 @@ internal sealed class ExpenseReportService(
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>
+    /// The merged-away account's reports are the survivor's from now on. Payee snapshots stay as submitted: they
+    /// record who Holded paid.
+    /// </summary>
+    public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
+    {
+        var moved = await repo.ReassignSubmitterAsync(mergedFromUserId, mergedToUserId, now, ct);
+        if (moved > 0)
+            logger.LogInformation("Account merge moved {Count} expense report(s) to the surviving account.", moved);
+    }
+
+    /// <summary>
+    /// Merges done before <see cref="ReassignAsync"/> existed left reports on the merged-away id: one entry per such
+    /// account, with the survivor it moves to and how many reports it still holds.
+    /// </summary>
+    internal async Task<IReadOnlyList<(Guid From, Guid To, int Reports)>> PendingMergeMovesAsync(CancellationToken ct)
+    {
+        var survivorByMergedId = (await userService.GetAllUserInfosAsync(ct))
+            .SelectMany(u => u.MergedUserIds.Select(m => (Merged: m, Survivor: u.Id)))
+            .ToDictionary(p => p.Merged, p => p.Survivor);
+        var counts = await repo.CountBySubmitterAsync(survivorByMergedId.Keys, ct);
+        return [.. counts.Select(c => (c.Key, survivorByMergedId[c.Key], c.Value))];
+    }
 
     internal static string AttachmentKey(Guid id, string extension) =>
         $"uploads/expense-attachments/{id}{extension}";
@@ -636,11 +656,7 @@ internal sealed class ExpenseReportService(
                 IsValidationError: false,
                 MessageKey: normalized is null ? "Expenses_Iban_Removed" : "Expenses_Iban_Saved");
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Error setting IBAN for user {UserId}", submitterUserId);
             return IbanFailure("Expenses_Iban_SaveFailed", isValidationError: false);
@@ -1057,7 +1073,7 @@ internal sealed class ExpenseReportService(
                         reportId, actorUserId, allowedStatuses, lineId, file.FileName, file.ContentType, file.Content, ct);
                 if (attachmentRefusal is null)
                     await AuditOnBehalfEditAsync(report!, actorUserId,
-                        $"Added {(parentLineId is null ? "line" : "proof row")} \"{description}\" €{amount}", CancellationToken.None);
+                        string.Create(CultureInfo.InvariantCulture, $"Added {(parentLineId is null ? "line" : "proof row")} \"{description}\" €{amount}"), CancellationToken.None);
             }
             catch
             {
@@ -1073,11 +1089,7 @@ internal sealed class ExpenseReportService(
             }
             return new ExpenseAddLineResult(true, null, lineId);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Error adding line to report {ReportId}", reportId);
             return new ExpenseAddLineResult(false, null, null);
@@ -1127,7 +1139,7 @@ internal sealed class ExpenseReportService(
         var (added, report) = await AddLineWithoutAuditAsync(
             reportId, [ExpenseReportStatus.Draft], description, amount, lineType, null, ct);
         if (added.Error is not null) return new(false, added.Error);
-        await AuditOnBehalfEditAsync(report!, actorUserId, $"Added line \"{description}\" €{amount}", ct);
+        await AuditOnBehalfEditAsync(report!, actorUserId, string.Create(CultureInfo.InvariantCulture, $"Added line \"{description}\" €{amount}"), ct);
         return ExpenseMutationResult.Success;
     }
 
@@ -1194,7 +1206,7 @@ internal sealed class ExpenseReportService(
         if (!ok) throw new InvalidOperationException("Failed to update line.");
 
         await AuditOnBehalfEditAsync(report, actorUserId,
-            $"Updated line \"{existing.Description}\" €{existing.Amount} to \"{description}\" €{amount}", ct);
+            string.Create(CultureInfo.InvariantCulture, $"Updated line \"{existing.Description}\" €{existing.Amount} to \"{description}\" €{amount}"), ct);
 
         return ExpenseMutationResult.Success;
     }
@@ -1222,7 +1234,7 @@ internal sealed class ExpenseReportService(
             await AuditOnBehalfEditAsync(report, actorUserId,
                 removed is null
                     ? $"Removed line {lineId}"
-                    : $"Removed line \"{removed.Description}\" €{removed.Amount}", CancellationToken.None);
+                    : string.Create(CultureInfo.InvariantCulture, $"Removed line \"{removed.Description}\" €{removed.Amount}"), CancellationToken.None);
             return ExpenseMutationResult.Success;
         }
         finally

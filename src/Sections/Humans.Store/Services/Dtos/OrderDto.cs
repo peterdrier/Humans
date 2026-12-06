@@ -29,6 +29,9 @@ internal sealed record OrderDto(
 {
     public bool HasCheckoutAttempt { get; init; }
 
+    /// <summary>Null on orders written before orders carried an event.</summary>
+    public Guid? EventSettingsId { get; init; }
+
     public decimal PendingSettlementTotalEur => Payments
         .Where(p => p.Status == PaymentStatus.Pending && p.AmountEur > 0)
         .Sum(p => p.AmountEur);

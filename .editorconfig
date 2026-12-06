@@ -2,12 +2,19 @@
 charset = utf-8
 
 [*.cs]
+max_line_length = 190
 indent_style = space
 indent_size = 4
 tab_width = 4
 end_of_line = lf
 dotnet_diagnostic.MA0004.severity = none
 dotnet_diagnostic.MA0053.severity = warning
+dotnet_diagnostic.MA0076.severity = warning
+dotnet_diagnostic.MA0011.severity = warning
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0370.severity = warning
+dotnet_diagnostic.RCS1249.severity = warning
+dotnet_diagnostic.IDE0004.severity = warning
 resharper_lambda_expression_can_be_made_static_highlighting = none
 
 # Controller action names are routes, so the Async suffix rule (VSTHRD200) stays off there.
@@ -18,6 +25,9 @@ dotnet_diagnostic.VSTHRD200.severity = none
 # Humans.Naming, Humans.Structure); the architecture rules are production-only.
 [tests/**.cs]
 dotnet_analyzer_diagnostic.category-Humans.Architecture.severity = none
+# Web requests carry no cancel signal, so tests pass no token.
+dotnet_diagnostic.xUnit1051.severity = none
+dotnet_diagnostic.xUnit1069.severity = none
 
 [*.csproj]
 indent_style = tab

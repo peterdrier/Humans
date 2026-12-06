@@ -69,8 +69,8 @@ public sealed class HoldedPublicReadsTests
             SyncedAt = FixedNow,
         };
 
-    private Task SeedAsync(CancellationToken ct, params HoldedLedgerLine[] lines) =>
-        _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow, ct);
+    private Task SeedAsync(params HoldedLedgerLine[] lines) =>
+        _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow);
 
     [HumansTheory]
     [Xunit.InlineData(true)]
@@ -84,15 +84,14 @@ public sealed class HoldedPublicReadsTests
     [HumansFact]
     public async Task GetChart_Accounts_CarryNoHoldedId()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(57200001, "Banco Sabadell", 1_000m),
             Account(57000000, "Caja, euros", 20m),
             Account(62900001, "Otros servicios", archived: true),
-        ], FixedNow, ct);
+        ], FixedNow);
 
-        var chart = await _service.GetChartAsync(ct);
+        var chart = await _service.GetChartAsync();
 
         chart.Select(a => a.Number).Should().BeEquivalentTo([57000000, 57200001, 62900001]);
         var byNumber = chart.ToDictionary(a => a.Number);
@@ -107,7 +106,6 @@ public sealed class HoldedPublicReadsTests
     [HumansFact]
     public async Task AccountsPage_Default_HidesArchivedOrEmpty()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(40000004, "Member A", -10m),
@@ -115,13 +113,13 @@ public sealed class HoldedPublicReadsTests
             Account(57200001, "Banco Sabadell", 500m),
             Account(57200002, "Old bank", archived: true),
             Account(57200003, "Never used"),
-        ], FixedNow, ct);
-        await SeedAsync(ct,
+        ], FixedNow);
+        await SeedAsync(
             Line(1, 1, 40000004, "purchase", credit: 10m),
             Line(2, 1, 57200001, "entry", debit: 400m),
             Line(3, 1, 47200000, "entry", debit: 5m));
 
-        var page = await _service.GetAccountsPageAsync(new HoldedAccountsFilter(), ct);
+        var page = await _service.GetAccountsPageAsync(new HoldedAccountsFilter());
 
         page.Groups.Select(g => (g.Digit, g.Name)).Should().BeEquivalentTo([
             (4, "Receivables and payables"), (5, "Financial accounts")]);
@@ -136,43 +134,41 @@ public sealed class HoldedPublicReadsTests
         page.HiddenArchived.Should().Be(1);
         page.HiddenEmpty.Should().Be(1);
 
-        var all = await _service.GetAccountsPageAsync(new HoldedAccountsFilter(ShowArchived: true, ShowEmpty: true), ct);
+        var all = await _service.GetAccountsPageAsync(new HoldedAccountsFilter(ShowArchived: true, ShowEmpty: true));
         all.Groups.Single(group => group.Digit == 5).Accounts.Select(a => a.Number)
             .Should().BeEquivalentTo([57200001, 57200002, 57200003]);
 
-        var mismatched = await _service.GetAccountsPageAsync(new HoldedAccountsFilter(Mismatched: true), ct);
+        var mismatched = await _service.GetAccountsPageAsync(new HoldedAccountsFilter(Mismatched: true));
         mismatched.Groups.SelectMany(g => g.Accounts).Select(a => a.Number).Should().Equal(57200001);
     }
 
     [HumansFact]
     public async Task StatementLines_OwnEntries_GiveCounterparties()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedAsync(ct,
+        await SeedAsync(
             Line(1, 1, 57200001, "entry", debit: 50m, entryId: "e1", isChecked: true),
             Line(1, 2, 40000010, "entry", credit: 50m, entryId: "e1"),
             Line(2, 1, 62900000, "purchase", debit: 9m));
 
-        var statement = await _service.GetAccountStatementAsync(57200001, ct);
+        var statement = await _service.GetAccountStatementAsync(57200001);
 
         var line = statement!.Lines.Should().ContainSingle().Subject;
         line.EntryId.Should().Be("e1");
         line.Checked.Should().BeTrue();
         line.Counterparty!.AccountNum.Should().Be(40000010);
 
-        var entry = await _service.GetEntryViewAsync(1, ct);
+        var entry = await _service.GetEntryViewAsync(1);
         entry!.EntryId.Should().Be("e1");
     }
 
     [HumansFact]
     public async Task Counterparty_NegativePurchaseLine_IsOnNormalSide()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedAsync(ct,
+        await SeedAsync(
             Line(1, 1, 62900000, "purchase", debit: -0.01m),
             Line(1, 2, 40000066, "purchase", credit: -0.01m));
 
-        var statement = await _service.GetAccountStatementAsync(62900000, ct);
+        var statement = await _service.GetAccountStatementAsync(62900000);
 
         statement!.Lines.Should().ContainSingle().Subject.Counterparty!.AccountNum.Should().Be(40000066);
     }
@@ -180,14 +176,13 @@ public sealed class HoldedPublicReadsTests
     [HumansFact]
     public async Task Summary_Mirror_IsCounted()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _client.IsConfigured.Returns(false);
-        await _repo.UpsertAccountsAsync([Account(57200001, "Banco", 50m)], FixedNow, ct);
-        await SeedAsync(ct,
+        await _repo.UpsertAccountsAsync([Account(57200001, "Banco", 50m)], FixedNow);
+        await SeedAsync(
             Line(1, 1, 57200001, "entry", debit: 50m),
             Line(1, 2, 40000010, "entry", credit: 50m));
 
-        var summary = await _service.GetSummaryAsync(ct);
+        var summary = await _service.GetSummaryAsync();
 
         summary.IsConfigured.Should().BeFalse();
         summary.LedgerLineCount.Should().Be(2);

@@ -1,9 +1,7 @@
-using Humans.Governance.Contracts;
 using Humans.Users.Models;
 using Humans.Teams.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Users.Contracts;
-using Humans.Auth.Contracts;
 
 namespace Humans.Users.ViewComponents;
 
@@ -12,13 +10,11 @@ namespace Humans.Users.ViewComponents;
 /// identity context without hovering.
 /// </summary>
 public sealed class HumanSummaryViewComponent(
-    IUserService userService, ITeamService teamService, IGovernanceService governanceService,
-    ISystemRoleService roleAssignments) : ViewComponent
+    IUserService userService, ITeamService teamService) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
-        var info = await userService.GetUserInfoAsync(userId, ct);
+        var info = await userService.GetUserInfoAsync(userId);
         if (info is not null)
             userId = info.Id; // team memberships below are keyed by the live id
         if (info is null)
@@ -41,15 +37,12 @@ public sealed class HumanSummaryViewComponent(
             });
         }
 
-        var memberships = (await teamService.GetUserTeamMembershipsAsync(userId, ct))
+        var memberships = (await teamService.GetUserTeamMembershipsAsync(userId))
             .Where(m => m.IsProfileMembership)
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();
 
-        var tier = await governanceService.GetMembershipTierAsync(userId, ct);
-
-        var isBoard = await roleAssignments.IsUserBoardMemberAsync(userId, ct);
-        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships, tier, isBoard);
+        var vm = ProfileSummaryViewModelBuilder.BuildWithProfile(info, memberships);
 
         return View("Default", vm);
     }

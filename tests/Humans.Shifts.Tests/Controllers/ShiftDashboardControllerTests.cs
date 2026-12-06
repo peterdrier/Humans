@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;
@@ -25,33 +24,18 @@ public class ShiftDashboardControllerTests
         -7, 4, 6, -25, -16, -9, -4, new Dictionary<int, int>(), null, null, true);
 
     [HumansFact]
-    public async Task PostEventStats_ForwardsRequestCancellationToBothReads()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var settings = Event;
-        _settings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(settings);
-        _management.GetPostEventStatsAsync(settings.Id, Arg.Any<CancellationToken>())
-            .Returns(new PostEventStats(0, 0, 0, 0, []));
-
-        Assert.IsType<ViewResult>(await Controller().PostEventStats(cancellation.Token));
-
-        await _settings.Received(1).GetActiveAsync(cancellation.Token);
-        await _management.Received(1).GetPostEventStatsAsync(settings.Id, cancellation.Token);
-    }
-
-    [HumansFact]
     public async Task Index_Coverage_IsOrderedForDisplay()
     {
         var settings = Event;
-        var empty = new PeriodStaffing(0, 0, 0, 0, 0);
+        var empty = new PeriodStaffing(0, 0, 0);
         SubgroupStaffingRow Subgroup(string name, bool direct, int total, int filled) =>
-            new(name, null, direct, 0, 0, total, filled, total - filled,
+            new(name, null, direct, total, filled, total - filled,
                 empty, empty, empty);
         DepartmentStaffingRow Department(string name, int total, int filled,
             IReadOnlyList<SubgroupStaffingRow> subgroups) =>
-            new(Guid.NewGuid(), name, null, 0, 0, total, filled, total - filled,
+            new(Guid.NewGuid(), name, null, total, filled, total - filled,
                 empty, empty, empty, subgroups);
-        var original = new DashboardOverview(0, 0, 0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0,
+        var original = new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0,
         [
             Department("Filled", 3, 3, []),
             Department("Zero", 0, 0, []),
@@ -95,7 +79,7 @@ public class ShiftDashboardControllerTests
             });
 
         var result = Assert.IsType<ViewResult>(await Controller().Index(
-            null, null, null, null, null, null, null, TestContext.Current.CancellationToken));
+            null, null, null, null, null, null, null));
         var model = Assert.IsType<ShiftDashboardViewModel>(result.Model);
         Assert.Equal(new[] { "Empty", "Zero", "Filled" },
             model.Overview!.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);
@@ -112,26 +96,6 @@ public class ShiftDashboardControllerTests
         Assert.Equal(activity[1].AggregatePendingCount, parent.AggregatePendingCount);
         Assert.Equal(new[] { "Recent", "Parent", "Z Never", "A Empty" },
             activity.Select(r => r.TeamName), StringComparer.Ordinal);
-    }
-
-    [HumansFact]
-    public async Task Voluntell_CancelsActorLookupBeforeAssignment()
-    {
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var controller = Controller();
-        controller.HttpContext.RequestAborted = request.Token;
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>((UserInfo?)null);
-        });
-        await request.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.Voluntell(Guid.NewGuid(), Guid.NewGuid()));
-        Assert.Empty(_signups.ReceivedCalls());
     }
 
     private ShiftDashboardController Controller() => new(

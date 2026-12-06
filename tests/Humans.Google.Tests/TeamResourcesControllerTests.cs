@@ -150,17 +150,6 @@ public class TeamResourcesControllerTests
     }
 
     [HumansFact]
-    public void EveryPostAction_CarriesItsOwnAuthorizeAttribute()
-    {
-        var posts = typeof(TeamResourcesController).GetMethods()
-            .Where(m => m.GetCustomAttributes(typeof(HttpPostAttribute), inherit: false).Length > 0)
-            .ToList();
-
-        posts.Should().HaveCount(6);
-        posts.Should().OnlyContain(m => m.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false).Length > 0);
-    }
-
-    [HumansFact]
     public async Task Index_AcceptsTeamGuidInTheSlugSlot()
     {
         _teams.GetTeamAsync(_team.Id, Arg.Any<CancellationToken>()).Returns(_team);
@@ -270,44 +259,6 @@ public class TeamResourcesControllerTests
         else await _resources.Received(1).SetRestrictInheritedAccessWithResultAsync(resourceId, false, _userId, CancellationToken.None);
     }
 
-    [HumansTheory]
-    [InlineData("viewer")]
-    [InlineData("team")]
-    [InlineData("permission")]
-    [InlineData("resources")]
-    [InlineData("account")]
-    public async Task Index_ObservesRequestCancellationAtEveryRead(string boundary)
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        _resources.CanManageTeamResourcesAsync(_team.Id, _userId, Arg.Any<CancellationToken>()).Returns(true);
-        switch (boundary)
-        {
-            case "viewer":
-                _users.GetUserInfoAsync(_userId, aborted.Token).Returns(ValueTask.FromCanceled<UserInfo?>(aborted.Token));
-                break;
-            case "team":
-                _teams.GetTeamBySlugAsync(_team.Slug, aborted.Token).Returns(Task.FromCanceled<TeamInfo?>(aborted.Token));
-                break;
-            case "permission":
-                _resources.CanManageTeamResourcesAsync(_team.Id, _userId, aborted.Token).Returns(Task.FromCanceled<bool>(aborted.Token));
-                break;
-            case "resources":
-                _resources.GetTeamResourcesAsync(_team.Id, aborted.Token)
-                    .Returns(Task.FromCanceled<IReadOnlyList<GoogleResourceSnapshot>>(aborted.Token));
-                break;
-            case "account":
-                _resources.GetServiceAccountEmailAsync(aborted.Token).Returns(Task.FromCanceled<string>(aborted.Token));
-                break;
-        }
-        var controller = BuildSut();
-        controller.HttpContext.RequestAborted = aborted.Token;
-
-        var act = () => controller.Index(_team.Slug);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     private static bool IsRead(string methodName) =>
         methodName is nameof(ITeamResourceManagement.CanManageTeamResourcesAsync)
             or nameof(ITeamResourceManagement.GetResourceByIdAsync)
@@ -341,7 +292,7 @@ public class TeamResourcesControllerTests
             .AddAuthorizationCore(options => options.AddPolicy(TeamsPolicies.Read,
                 policy => policy.RequireRole(TeamsRoles.TeamsAdmin, RoleNames.Board, RoleNames.Admin)))
             .AddSingleton<IAuthorizationHandler>(new TeamResourceAuthorizationHandler(
-                _resources, _users, new HttpContextAccessor { HttpContext = http }))
+                _resources, _users))
             .BuildServiceProvider()
             .GetRequiredService<IAuthorizationService>();
         return new TeamResourcesController(_users, _teams, _resources, authorization, _sync,

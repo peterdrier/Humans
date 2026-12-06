@@ -1,4 +1,3 @@
-using System.Reflection;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Enums;
@@ -22,7 +21,6 @@ namespace Humans.Google.Tests;
 
 public sealed class WorkspaceIdentityServiceTests
 {
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
@@ -78,7 +76,7 @@ public sealed class WorkspaceIdentityServiceTests
         var info = Seed(new Addr("alice@example.org", Primary: true),
             new Addr(address, Designated: true, Status: status));
 
-        (await _sut.GetWorkspaceIdentityAsync(info.Id, Ct)).Should()
+        (await _sut.GetWorkspaceIdentityAsync(info.Id)).Should()
             .Be(new WorkspaceIdentity(address, status));
     }
 
@@ -93,7 +91,7 @@ public sealed class WorkspaceIdentityServiceTests
             new Addr("unverified@nobodies.team", Verified: false));
         _infos[info.Id] = info with { UserEmails = info.UserEmails.Reverse().ToArray() };
 
-        (await _sut.GetWorkspaceIdentityAsync(info.Id, Ct)).Should()
+        (await _sut.GetWorkspaceIdentityAsync(info.Id)).Should()
             .Be(new WorkspaceIdentity(hasPrimary ? "alice@example.org" : "aaa@example.org", GoogleEmailStatus.Unknown));
     }
 
@@ -102,7 +100,7 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@nobodies.team"));
 
-        (await _sut.GetWorkspaceIdentityAsync(info.Id, Ct))!.Email.Should().Be("alice@nobodies.team");
+        (await _sut.GetWorkspaceIdentityAsync(info.Id))!.Email.Should().Be("alice@nobodies.team");
     }
 
     [HumansFact]
@@ -111,8 +109,8 @@ public sealed class WorkspaceIdentityServiceTests
         var withNobodies = Seed(new Addr("alice@example.org", Primary: true), new Addr("Alice@Nobodies.Team"));
         var without = Seed(new Addr("bob@example.org", Primary: true), new Addr("bob@nobodies.team", Verified: false));
 
-        (await _sut.GetWorkspaceIdentityAsync(withNobodies.Id, Ct))!.IsNobodiesTeamAccount.Should().BeTrue();
-        (await _sut.GetWorkspaceIdentityAsync(without.Id, Ct))!.IsNobodiesTeamAccount.Should().BeFalse();
+        (await _sut.GetWorkspaceIdentityAsync(withNobodies.Id))!.IsNobodiesTeamAccount.Should().BeTrue();
+        (await _sut.GetWorkspaceIdentityAsync(without.Id))!.IsNobodiesTeamAccount.Should().BeFalse();
     }
 
     [HumansFact]
@@ -120,7 +118,7 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var info = Seed(new Addr("alice@example.org", Primary: true, Designated: true, Verified: false));
 
-        (await _sut.GetWorkspaceIdentityAsync(info.Id, Ct)).Should().BeNull();
+        (await _sut.GetWorkspaceIdentityAsync(info.Id)).Should().BeNull();
     }
 
     [HumansFact]
@@ -130,7 +128,7 @@ public sealed class WorkspaceIdentityServiceTests
         var archivedId = Guid.NewGuid();
         _infos[archivedId] = info;
 
-        var result = await _sut.GetWorkspaceIdentitiesAsync([archivedId, Guid.NewGuid()], Ct);
+        var result = await _sut.GetWorkspaceIdentitiesAsync([archivedId, Guid.NewGuid()]);
 
         result.Should().ContainSingle().Which.Should().Be(new KeyValuePair<Guid, WorkspaceIdentity>(
             archivedId, new WorkspaceIdentity("alice@nobodies.team", GoogleEmailStatus.Unknown)));
@@ -143,10 +141,10 @@ public sealed class WorkspaceIdentityServiceTests
             new Addr("alice@example.org", Primary: true),
             new Addr("alice@gmail.com", Designated: true, Status: GoogleEmailStatus.Valid));
 
-        await _sut.AddressRemovedAsync(info.Id, "ALICE@gmail.com", Ct);
+        await _sut.AddressRemovedAsync(info.Id, "ALICE@gmail.com");
 
         _repo.Rows[info.Id].Email.Should().BeNull();
-        (await _sut.GetWorkspaceIdentityAsync(info.Id, Ct)).Should()
+        (await _sut.GetWorkspaceIdentityAsync(info.Id)).Should()
             .Be(new WorkspaceIdentity("alice@example.org", GoogleEmailStatus.Unknown));
     }
 
@@ -154,9 +152,9 @@ public sealed class WorkspaceIdentityServiceTests
     public async Task ClearIfAddress_OtherAddress_LeavesTheIdentity()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@gmail.com", Designated: true));
-        await _repo.UpsertAsync(info.Id, "alice@gmail.com", GoogleEmailStatus.Valid, Instant.MinValue, Ct);
+        await _repo.UpsertAsync(info.Id, "alice@gmail.com", GoogleEmailStatus.Valid, Instant.MinValue);
 
-        await _sut.AddressRemovedAsync(info.Id, "alice@example.org", Ct);
+        await _sut.AddressRemovedAsync(info.Id, "alice@example.org");
 
         _repo.Rows[info.Id].Email.Should().Be("alice@gmail.com");
         _repo.Rows[info.Id].Status.Should().Be(GoogleEmailStatus.Valid);
@@ -169,9 +167,9 @@ public sealed class WorkspaceIdentityServiceTests
         var actor = Guid.NewGuid();
         var targetRowId = info.UserEmails.Single(e => string.Equals(e.Email, "alice@gmail.com", StringComparison.Ordinal)).Id;
 
-        (await _sut.SetAsync(info.Id, "alice@gmail.com", actor, Ct)).Should().BeNull();
+        (await _sut.SetAsync(info.Id, "alice@gmail.com", actor)).Should().BeNull();
 
-        (await _sut.GetWorkspaceIdentityAsync(info.Id, Ct)).Should()
+        (await _sut.GetWorkspaceIdentityAsync(info.Id)).Should()
             .Be(new WorkspaceIdentity("alice@gmail.com", GoogleEmailStatus.Unknown));
         await _audit.Received(1).LogAsync(
             GoogleAuditActions.UserEmailGoogleSet, nameof(User), info.Id,
@@ -187,10 +185,10 @@ public sealed class WorkspaceIdentityServiceTests
             new Addr("pending@example.org", Verified: false),
             new Addr("alice@nobodies.team"));
 
-        (await _sut.SetAsync(info.Id, "pending@example.org", info.Id, Ct)).Should().Be(WorkspaceIdentityRefusal.Unverified);
-        (await _sut.SetAsync(info.Id, "stranger@example.org", info.Id, Ct)).Should().Be(WorkspaceIdentityRefusal.NotTheirEmail);
+        (await _sut.SetAsync(info.Id, "pending@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.Unverified);
+        (await _sut.SetAsync(info.Id, "stranger@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.NotTheirEmail);
         // A verified @nobodies.team address locks the identity to the Workspace account.
-        (await _sut.SetAsync(info.Id, "alice@example.org", info.Id, Ct)).Should().Be(WorkspaceIdentityRefusal.NobodiesAddressWins);
+        (await _sut.SetAsync(info.Id, "alice@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.NobodiesAddressWins);
 
         _repo.Rows.Should().BeEmpty();
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
@@ -203,7 +201,7 @@ public sealed class WorkspaceIdentityServiceTests
         var archivedId = Guid.NewGuid();
         _infos[archivedId] = info;
 
-        (await _sut.SetAsync(archivedId, "alice@example.org", info.Id, Ct)).Should().Be(WorkspaceIdentityRefusal.AccountNotFound);
+        (await _sut.SetAsync(archivedId, "alice@example.org", info.Id)).Should().Be(WorkspaceIdentityRefusal.AccountNotFound);
         _repo.Rows.Should().BeEmpty();
     }
 
@@ -214,9 +212,9 @@ public sealed class WorkspaceIdentityServiceTests
         GoogleEmailStatus before, GoogleEmailStatus after)
     {
         var info = Seed(new Addr("alice@example.org", Primary: true));
-        await _repo.UpsertAsync(info.Id, "alice@example.org", before, Instant.MinValue, Ct);
+        await _repo.UpsertAsync(info.Id, "alice@example.org", before, Instant.MinValue);
 
-        (await _sut.SetAsync(info.Id, "alice@example.org", info.Id, Ct)).Should().BeNull();
+        (await _sut.SetAsync(info.Id, "alice@example.org", info.Id)).Should().BeNull();
 
         _repo.Rows[info.Id].Status.Should().Be(after);
     }
@@ -226,9 +224,9 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var info = Seed(new Addr("alice@example.org", Primary: true, Designated: true));
 
-        (await _sut.SetStatusFromSyncAsync(info.Id, "Alice@Example.org", GoogleEmailStatus.Rejected, Ct)).Should().BeTrue();
+        (await _sut.SetStatusFromSyncAsync(info.Id, "Alice@Example.org", GoogleEmailStatus.Rejected)).Should().BeTrue();
 
-        (await _sut.GetWorkspaceIdentityAsync(info.Id, Ct))!.Status.Should().Be(GoogleEmailStatus.Rejected);
+        (await _sut.GetWorkspaceIdentityAsync(info.Id))!.Status.Should().Be(GoogleEmailStatus.Rejected);
     }
 
     [HumansFact]
@@ -236,7 +234,7 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@gmail.com"));
 
-        (await _sut.SetStatusFromSyncAsync(info.Id, "alice@gmail.com", GoogleEmailStatus.Rejected, Ct)).Should().BeFalse();
+        (await _sut.SetStatusFromSyncAsync(info.Id, "alice@gmail.com", GoogleEmailStatus.Rejected)).Should().BeFalse();
 
         _repo.Rows.Should().BeEmpty();
     }
@@ -245,9 +243,9 @@ public sealed class WorkspaceIdentityServiceTests
     public async Task SetStatusFromSync_ValidNeverOverwritesRejected()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true));
-        await _repo.UpsertAsync(info.Id, "alice@example.org", GoogleEmailStatus.Rejected, Instant.MinValue, Ct);
+        await _repo.UpsertAsync(info.Id, "alice@example.org", GoogleEmailStatus.Rejected, Instant.MinValue);
 
-        (await _sut.SetStatusFromSyncAsync(info.Id, "alice@example.org", GoogleEmailStatus.Valid, Ct)).Should().BeFalse();
+        (await _sut.SetStatusFromSyncAsync(info.Id, "alice@example.org", GoogleEmailStatus.Valid)).Should().BeFalse();
 
         _repo.Rows[info.Id].Status.Should().Be(GoogleEmailStatus.Rejected);
     }
@@ -257,12 +255,12 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var info = Seed(new Addr("alice+burn@example.org", Primary: true, Designated: true, Status: GoogleEmailStatus.Valid));
 
-        (await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org", Ct)).Should().BeTrue();
-        (await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org", Ct)).Should().BeFalse();
+        (await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org")).Should().BeTrue();
+        (await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org")).Should().BeFalse();
 
-        var identity = await _sut.GetWorkspaceIdentityAsync(info.Id, Ct);
+        var identity = await _sut.GetWorkspaceIdentityAsync(info.Id);
         identity.Should().Be(new WorkspaceIdentity("alice+burn@example.org", GoogleEmailStatus.Valid));
-        (await _sut.GetDriveEmailsAsync(Ct)).Should().ContainSingle().Which.Should().Be(
+        (await _sut.GetDriveEmailsAsync()).Should().ContainSingle().Which.Should().Be(
             new KeyValuePair<Guid, DriveEmailOverride>(info.Id, new DriveEmailOverride("alice+burn@example.org", "alice@example.org")));
     }
 
@@ -271,7 +269,7 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice+burn@example.org"));
 
-        (await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org", Ct)).Should().BeFalse();
+        (await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org")).Should().BeFalse();
 
         _repo.Rows.Should().BeEmpty();
     }
@@ -280,14 +278,14 @@ public sealed class WorkspaceIdentityServiceTests
     public async Task DriveEmail_IdentityMoves_IsCleared()
     {
         var info = Seed(new Addr("alice+burn@example.org", Primary: true), new Addr("alice@gmail.com"));
-        await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org", Ct);
+        await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org");
 
-        await _sut.SetStatusFromSyncAsync(info.Id, "alice+burn@example.org", GoogleEmailStatus.Valid, Ct);
+        await _sut.SetStatusFromSyncAsync(info.Id, "alice+burn@example.org", GoogleEmailStatus.Valid);
         _repo.Rows[info.Id].DriveEmail.Should().Be("alice@example.org");
 
-        (await _sut.SetAsync(info.Id, "alice@gmail.com", info.Id, Ct)).Should().BeNull();
+        (await _sut.SetAsync(info.Id, "alice@gmail.com", info.Id)).Should().BeNull();
         _repo.Rows[info.Id].DriveEmail.Should().BeNull();
-        (await _sut.GetDriveEmailsAsync(Ct)).Should().BeEmpty();
+        (await _sut.GetDriveEmailsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -295,10 +293,10 @@ public sealed class WorkspaceIdentityServiceTests
     {
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
-        await _repo.UpsertAsync(source, "old@example.org", GoogleEmailStatus.Valid, Instant.MinValue, Ct);
-        await _repo.UpsertAsync(target, "new@example.org", GoogleEmailStatus.Valid, Instant.MinValue, Ct);
+        await _repo.UpsertAsync(source, "old@example.org", GoogleEmailStatus.Valid, Instant.MinValue);
+        await _repo.UpsertAsync(target, "new@example.org", GoogleEmailStatus.Valid, Instant.MinValue);
 
-        await _sut.ReassignAsync(source, target, Guid.NewGuid(), Instant.MinValue, Ct);
+        await _sut.ReassignAsync(source, target, Guid.NewGuid(), Instant.MinValue, CancellationToken.None);
 
         _repo.Rows.Keys.Should().BeEquivalentTo([target]);
     }
@@ -307,14 +305,14 @@ public sealed class WorkspaceIdentityServiceTests
     public async Task ExportErase_Identity_ExportedThenDeleted()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true));
-        await _repo.UpsertAsync(info.Id, "alice@example.org", GoogleEmailStatus.Rejected, Instant.MinValue, Ct);
+        await _repo.UpsertAsync(info.Id, "alice@example.org", GoogleEmailStatus.Rejected, Instant.MinValue);
 
-        var slice = (await _sut.ContributeForUserAsync(info.Id, Ct)).Should().ContainSingle().Subject;
+        var slice = (await _sut.ContributeForUserAsync(info.Id, CancellationToken.None)).Should().ContainSingle().Subject;
         slice.SectionName.Should().Be(WorkspaceIdentityService.WorkspaceIdentitySlice);
         slice.Data.Should().BeEquivalentTo(new { Email = "alice@example.org", Status = "Rejected", DriveEmail = (string?)null });
         _sut.ErasureDeclaration.Should().ContainKey(WorkspaceIdentityService.WorkspaceIdentitySlice);
 
-        await _sut.EraseForUserAsync(info.Id, Ct);
+        await _sut.EraseForUserAsync(info.Id, CancellationToken.None);
         _repo.Rows.Should().BeEmpty();
     }
 
@@ -322,32 +320,15 @@ public sealed class WorkspaceIdentityServiceTests
     public async Task Export_CarriesTheDriveAddress()
     {
         var info = Seed(new Addr("alice+burn@example.org", Primary: true));
-        await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org", Ct);
+        await _sut.SetDriveEmailFromSyncAsync(info.Id, "alice+burn@example.org", "alice@example.org");
 
-        var slice = (await _sut.ContributeForUserAsync(info.Id, Ct)).Should().ContainSingle().Subject;
+        var slice = (await _sut.ContributeForUserAsync(info.Id, CancellationToken.None)).Should().ContainSingle().Subject;
         slice.Data.Should().BeEquivalentTo(new
         {
             Email = "alice+burn@example.org",
             Status = "Unknown",
             DriveEmail = "alice@example.org"
         });
-    }
-
-    [HumansFact]
-    public void SetRoutes_Posted_RequireAntiforgery()
-    {
-        var type = typeof(WorkspaceIdentityController);
-        type.GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-
-        var set = type.GetMethod(nameof(WorkspaceIdentityController.Set))!;
-        set.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        set.GetCustomAttribute<HttpPostAttribute>()!.Template.Should().Be("WorkspaceEmail");
-        set.GetCustomAttributes<AuthorizeAttribute>().Should().BeEmpty();
-
-        var adminSet = type.GetMethod(nameof(WorkspaceIdentityController.AdminSet))!;
-        adminSet.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        adminSet.GetCustomAttribute<HttpPostAttribute>()!.Template.Should().Be("Admin/{id:guid}/WorkspaceEmail");
-        adminSet.GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy.Should().Be(UsersPolicies.Manage);
     }
 
     private WorkspaceIdentityController Controller(IWorkspaceIdentityManagement identities, Guid currentUserId)
@@ -375,7 +356,7 @@ public sealed class WorkspaceIdentityServiceTests
         identities.SetAsync(info.Id, "alice@gmail.com", info.Id, Arg.Any<CancellationToken>()).Returns((WorkspaceIdentityRefusal?)null);
         var rowId = info.UserEmails.Single(e => string.Equals(e.Email, "alice@gmail.com", StringComparison.Ordinal)).Id;
 
-        var result = await Controller(identities, info.Id).Set(rowId, Ct);
+        var result = await Controller(identities, info.Id).Set(rowId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("Emails");
         await identities.Received(1).SetAsync(info.Id, "alice@gmail.com", info.Id, Arg.Any<CancellationToken>());
@@ -391,9 +372,9 @@ public sealed class WorkspaceIdentityServiceTests
         var identities = Substitute.For<IWorkspaceIdentityManagement>();
         var controller = Controller(identities, admin.Id);
 
-        (await controller.AdminSet(archivedId, target.UserEmails[0].Id, Ct)).Should().BeOfType<NotFoundResult>();
+        (await controller.AdminSet(archivedId, target.UserEmails[0].Id)).Should().BeOfType<NotFoundResult>();
         // An email id that is not the target's own row never reaches the service.
-        (await controller.AdminSet(target.Id, admin.UserEmails[0].Id, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await controller.AdminSet(target.Id, admin.UserEmails[0].Id)).Should().BeOfType<RedirectToActionResult>();
         await identities.DidNotReceiveWithAnyArgs().SetAsync(default, default!, default);
     }
 

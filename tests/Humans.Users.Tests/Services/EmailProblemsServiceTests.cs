@@ -1,8 +1,12 @@
 using AwesomeAssertions;
+using System.Net;
+using DnsClient;
+using DnsClient.Protocol;
 using Humans.Audit.Contracts;
 using Humans.Users.Contracts;
 using Humans.Users.Tests.Infrastructure;
 using NodaTime;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Humans.Users.Services;
 
@@ -13,6 +17,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
     private readonly IUserManagement _userService = Substitute.For<IUserManagement>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly ILookupClient _dns = Substitute.For<ILookupClient>();
 
     private readonly List<UserInfo> _allInfos = [];
 
@@ -26,7 +31,8 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
     }
 
     private EmailProblemsService Sut => new(
-        _userEmailService, _userService, _audit, Clock);
+        _userEmailService, _userService, _audit, Clock, _dns,
+        NullLogger<EmailProblemsService>.Instance);
 
     private static UserEmail Email(Guid userId, string address,
         bool isVerified = true, bool isPrimary = false) =>
@@ -142,7 +148,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().NotContain(p => p.UserId == mergedId);
         report.Problems.Should().NotContain(p => p.UserId == deletedId);
@@ -185,7 +191,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans(new UserEmailOrphan(mergedId, orphanEmailId, "leftover@merged.local"));
         SetGhosts(ghostId);
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().Contain(p =>
             p.Kind == EmailProblemKind.OrphanUserEmail
@@ -201,7 +207,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().BeEmpty();
     }
@@ -218,7 +224,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.MultipleIsPrimary && p.UserId == userId);
@@ -236,7 +242,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.ZeroIsPrimary && p.UserId == userId);
@@ -253,7 +259,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().NotContain(p => p.Kind == EmailProblemKind.ZeroIsPrimary);
     }
@@ -267,7 +273,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.Unverified
@@ -284,7 +290,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans(new UserEmailOrphan(deadUserId, emailId, "ghost@x.com"));
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.OrphanUserEmail
@@ -300,7 +306,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts(ghostUserId);
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.GhostExternalLogins && p.UserId == ghostUserId);
@@ -317,7 +323,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails
@@ -336,7 +342,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().NotContain(p =>
             p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails);
@@ -350,7 +356,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().NotContain(p =>
             p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails);
@@ -367,7 +373,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails
@@ -382,7 +388,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: "legacy@x.com"));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         result.Should().ContainSingle()
             .Which.Should().Be((userId, "legacy@x.com"));
@@ -399,7 +405,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             Email(userId, "match@x.com", isVerified: true, isPrimary: true)
         ]));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         result.Should().BeEmpty();
         await _userEmailService.DidNotReceive().AddVerifiedEmailAsync(
@@ -412,7 +418,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: null));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         result.Should().BeEmpty();
     }
@@ -428,7 +434,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().NotContain(p =>
             p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails);
@@ -442,7 +448,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().ContainSingle(p =>
             p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails
@@ -459,7 +465,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             Email(userId, "import@x.com", isVerified: true)
         ]));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         result.Should().BeEmpty();
         await _userEmailService.DidNotReceive().AddVerifiedEmailAsync(
@@ -475,7 +481,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(u1, identityEmailColumn: "a@x.com"));
         AddInfo(MakeInfo(u2, identityEmailColumn: "b@x.com"));
 
-        await Sut.BackfillLegacyIdentityEmailsAsync(actorId, Xunit.TestContext.Current.CancellationToken);
+        await Sut.BackfillLegacyIdentityEmailsAsync(actorId);
 
         await _audit.Received(1).LogAsync(
             UsersAuditActions.LegacyIdentityEmailBackfilled, nameof(User), u1,
@@ -491,7 +497,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         var userId = Guid.NewGuid();
         AddInfo(MakeInfo(userId, identityEmailColumn: null));
 
-        await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         await _audit.DidNotReceive().LogAsync(
             Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -507,7 +513,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         _userEmailService.AddVerifiedEmailAsync(refused, "refused@x.com", Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(Guid.Empty, false, false, ErrorKey: "Users_EmailUpdate_AccountUnavailable"));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         result.Should().ContainSingle().Which.Should().Be((ok, "ok@x.com"));
         await _audit.DidNotReceive().LogAsync(
@@ -527,7 +533,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         _userEmailService.AdminMarkVerifiedAsync(userId, pending.Id, actorId, Arg.Any<CancellationToken>())
             .Returns(new VerifyEmailResult("legacy@x.com"));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(actorId, Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(actorId);
 
         result.Should().ContainSingle().Which.Should().Be((userId, "legacy@x.com"));
         await _userEmailService.Received(1).AdminMarkVerifiedAsync(
@@ -545,7 +551,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         _userEmailService.AdminMarkVerifiedAsync(userId, pending.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new VerifyEmailResult(string.Empty, "Users_Profile_EmailVerifiedOnAnotherAccount"));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         result.Should().BeEmpty();
         await _audit.DidNotReceive().LogAsync(
@@ -564,7 +570,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         SetOrphans();
         SetGhosts();
 
-        var report = await Sut.ScanAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await Sut.ScanAsync();
 
         report.Problems.Should().NotContain(p =>
             p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails);
@@ -579,10 +585,107 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             Email(userId, "real@x.com", isVerified: true, isPrimary: true)
         ]));
 
-        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
         result.Should().BeEmpty();
         await _userEmailService.DidNotReceive().AddVerifiedEmailAsync(
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    private void SetDns(string domain, QueryType type, ushort responseCode = 0, params DnsResourceRecord[] answers)
+    {
+        var response = Substitute.For<IDnsQueryResponse>();
+        response.Header.Returns(new DnsResponseHeader(1, responseCode, 1, answers.Length, 0, 0));
+        response.HasError.Returns(responseCode != 0);
+        response.Answers.Returns(answers);
+        _dns.QueryAsync(domain, type, Arg.Any<QueryClass>(), Arg.Any<CancellationToken>()).Returns(response);
+    }
+
+    private static MxRecord Mx(string domain, string exchange) =>
+        new(new ResourceRecordInfo(domain, ResourceRecordType.MX, QueryClass.IN, 300, 0), 10, DnsString.Parse(exchange));
+
+    private static ARecord A(string domain) =>
+        new(new ResourceRecordInfo(domain, ResourceRecordType.A, QueryClass.IN, 300, 0), IPAddress.Loopback);
+
+    private Guid AddLiveEmail(string address)
+    {
+        var id = Guid.NewGuid();
+        AddInfo(MakeInfo(id, emails: [Email(id, address)]));
+        return id;
+    }
+
+    [HumansFact]
+    public async Task CheckMailDomainsAsync_NonExistentDomain_FlagsDomainNotFound()
+    {
+        var id = AddLiveEmail("ka@gnail.con");
+        SetDns("gnail.con", QueryType.MX, responseCode: 3);
+
+        var problems = await Sut.CheckMailDomainsAsync();
+
+        problems.Should().ContainSingle().Which.Should().Match<EmailProblem>(p =>
+            p.Kind == EmailProblemKind.DomainNotFound && p.UserId == id && p.Email == "ka@gnail.con");
+    }
+
+    [HumansFact]
+    public async Task CheckMailDomainsAsync_DomainWithMx_NotFlagged()
+    {
+        AddLiveEmail("a@Example.org");
+        SetDns("example.org", QueryType.MX, answers: Mx("example.org", "mx.example.org"));
+
+        (await Sut.CheckMailDomainsAsync()).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task CheckMailDomainsAsync_NoMxButAddress_NotFlagged()
+    {
+        AddLiveEmail("a@example.org");
+        SetDns("example.org", QueryType.MX);
+        SetDns("example.org", QueryType.A, answers: A("example.org"));
+
+        (await Sut.CheckMailDomainsAsync()).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task CheckMailDomainsAsync_NoRecords_FlagsNoMailServer()
+    {
+        AddLiveEmail("a@example.org");
+        SetDns("example.org", QueryType.MX);
+        SetDns("example.org", QueryType.A);
+        SetDns("example.org", QueryType.AAAA);
+
+        (await Sut.CheckMailDomainsAsync()).Should().ContainSingle()
+            .Which.Kind.Should().Be(EmailProblemKind.DomainHasNoMailServer);
+    }
+
+    [HumansFact]
+    public async Task CheckMailDomainsAsync_NullMx_FlagsNoMailServer()
+    {
+        AddLiveEmail("a@example.org");
+        SetDns("example.org", QueryType.MX, answers: Mx("example.org", "."));
+
+        (await Sut.CheckMailDomainsAsync()).Should().ContainSingle()
+            .Which.Kind.Should().Be(EmailProblemKind.DomainHasNoMailServer);
+    }
+
+    [HumansFact]
+    public async Task CheckMailDomainsAsync_LookupTimesOut_FlagsLookupFailed()
+    {
+        AddLiveEmail("a@example.org");
+        _dns.QueryAsync("example.org", QueryType.MX, Arg.Any<QueryClass>(), Arg.Any<CancellationToken>())
+            .Returns<IDnsQueryResponse>(_ => throw new DnsResponseException("timeout"));
+
+        (await Sut.CheckMailDomainsAsync()).Should().ContainSingle()
+            .Which.Kind.Should().Be(EmailProblemKind.DomainLookupFailed);
+    }
+
+    [HumansFact]
+    public async Task CheckMailDomainsAsync_SharedDomain_QueriesOnceFlagsEach()
+    {
+        AddLiveEmail("a@gnail.con");
+        AddLiveEmail("b@GNAIL.con");
+        SetDns("gnail.con", QueryType.MX, responseCode: 3);
+
+        (await Sut.CheckMailDomainsAsync()).Should().HaveCount(2);
+        await _dns.Received(1).QueryAsync("gnail.con", QueryType.MX, Arg.Any<QueryClass>(), Arg.Any<CancellationToken>());
     }
 }

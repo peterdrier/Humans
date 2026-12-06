@@ -33,135 +33,6 @@ namespace Humans.Teams.Tests.Controllers;
 public class TeamAdminControllerMembersTests
 {
     [HumansTheory]
-    [InlineData("members", "viewer")]
-    [InlineData("members", "teams")]
-    [InlineData("members", "profiles")]
-    [InlineData("members", "pending")]
-    [InlineData("members", "resources")]
-    [InlineData("members", "parent")]
-    [InlineData("members", "parent-resources")]
-    [InlineData("early", "viewer")]
-    [InlineData("early", "teams")]
-    [InlineData("remove", "viewer")]
-    [InlineData("remove", "teams")]
-    [InlineData("roles", "definitions")]
-    [InlineData("roles", "teams")]
-    [InlineData("roles", "profiles")]
-    [InlineData("search", "search")]
-    [InlineData("search", "teams")]
-    [InlineData("role-search", "search")]
-    [InlineData("provision", "teams")]
-    [InlineData("edit-invalid", "parent")]
-    [InlineData("edit-failed", "parent")]
-    public async Task ManagementReads_CancelBeforeWritesAndFinishAfterAnEditAttempt(string action, string boundary)
-    {
-        using var request = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        var teams = Substitute.For<ITeamManagementService>();
-        var resources = Substitute.For<ITeamResourceService>();
-        var parent = new TeamInfo(Guid.NewGuid(), "Parent", null, "parent", true, false, SystemTeamType.None,
-            false, false, false, false, Instant.MinValue, []);
-        var team = parent with { Id = Guid.NewGuid(), Name = "Team", Slug = "team", ParentTeamId = parent.Id, EarlyEntryEnabled = true };
-        void Check(string read, CancellationToken ct)
-        {
-            if (string.Equals(boundary, read, StringComparison.Ordinal)) ct.ThrowIfCancellationRequested();
-        }
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Check("viewer", call.Arg<CancellationToken>());
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null));
-        });
-        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Check("profiles", call.Arg<CancellationToken>());
-            return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>());
-        });
-        users.SearchUsersAsync(Arg.Any<string>(), Arg.Any<PersonSearchFields>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Check("search", call.Arg<CancellationToken>());
-            return Task.FromResult<IReadOnlyList<HumanSearchResult>>([]);
-        });
-        teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Check("teams", call.Arg<CancellationToken>());
-            return Task.FromResult<IReadOnlyDictionary<Guid, TeamInfo>>(new Dictionary<Guid, TeamInfo> { [team.Id] = team, [parent.Id] = parent });
-        });
-        teams.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var isParent = call.Arg<Guid>() == parent.Id;
-            Check(isParent ? "parent" : "team", call.Arg<CancellationToken>());
-            return Task.FromResult<TeamInfo?>(isParent ? parent : team);
-        });
-        teams.GetPendingRequestsForTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Check("pending", call.Arg<CancellationToken>());
-            return Task.FromResult<IReadOnlyList<TeamJoinRequestSnapshot>>([]);
-        });
-        resources.GetTeamResourcesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Check(call.Arg<Guid>() == parent.Id ? "parent-resources" : "resources", call.Arg<CancellationToken>());
-            return Task.FromResult<IReadOnlyList<GoogleResourceSnapshot>>([]);
-        });
-        teams.GetRoleDefinitionsAsync(team.Id, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Check("definitions", call.Arg<CancellationToken>());
-            // One old role left: with none, the page redirects to Roles before reading profiles.
-            return Task.FromResult<IReadOnlyList<TeamRoleDefinitionSnapshot>>([new(Guid.NewGuid(), team.Id, team.Name,
-                team.Slug, "Lead", null, 1, null, [], 0, false, Humans.Teams.Contracts.RolePeriod.YearRound, true, [])]);
-        });
-        teams.UpdateTeamPageContentAsync(default, default, default!, default, default, default)
-            .ReturnsForAnyArgs(async call =>
-            {
-                call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
-                await request.CancelAsync();
-                return TeamPageUpdateResult.Failed("Cannot update");
-            });
-        var auth = Substitute.For<IAuthorizationService>();
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
-            .Returns(AuthorizationResult.Success());
-        teams.RemoveMemberAsync(team.Id, Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>())
-            .Returns(new TeamMemberRemovalResult("Teams_NotMember"));
-        var http = new DefaultHttpContext
-        {
-            RequestAborted = request.Token,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-        };
-        var controller = new TeamAdminController(teams, resources, users, Substitute.For<IEmailProvisioningService>(),
-            auth, NullLogger<TeamAdminController>.Instance, Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(), Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
-        {
-            ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
-        };
-        if (string.Equals(action, "edit-invalid", StringComparison.Ordinal)) controller.ModelState.AddModelError("PageContent", "Invalid");
-        Func<Task<IActionResult>> read = () => action switch
-        {
-            "members" => controller.Members(team.Slug),
-            "early" => controller.EarlyEntry(team.Slug, request.Token),
-            "remove" => controller.RemoveMember(team.Slug, Guid.NewGuid()),
-            "roles" => controller.Roles(team.Slug),
-            "search" => controller.SearchUsers(team.Slug, "alpha"),
-            "role-search" => controller.SearchMembersForRole(team.Slug, "alpha"),
-            "provision" => controller.ProvisionEmail(team.Slug, Guid.NewGuid(), "alpha"),
-            _ => controller.EditPage(team.Slug, new EditTeamPageViewModel())
-        };
-        if (string.Equals(action, "edit-failed", StringComparison.Ordinal))
-        {
-            (await read()).Should().BeOfType<ViewResult>();
-            await teams.Received(1).GetTeamAsync(parent.Id, CancellationToken.None);
-        }
-        else
-        {
-            await request.CancelAsync();
-            await read.Should().ThrowAsync<OperationCanceledException>();
-            teams.ReceivedCalls().Should().OnlyContain(call => call.GetMethodInfo().Name.StartsWith("Get", StringComparison.Ordinal));
-        }
-    }
-
-    [HumansTheory]
     [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(1, true)]
@@ -380,12 +251,12 @@ public class TeamAdminControllerMembersTests
         Func<Task<IActionResult>> action = operation switch
         {
             "add" => () => controller.AddEarlyEntry(team.Slug,
-                new AddTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), UserId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }, TestContext.Current.CancellationToken),
+                new AddTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), UserId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }),
             "edit" => () => controller.EditEarlyEntry(team.Slug,
-                new EditTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), GrantId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }, TestContext.Current.CancellationToken),
+                new EditTeamEarlyEntryInput { EventSettingsId = Guid.NewGuid(), GrantId = Guid.NewGuid(), EntryDate = "2026-07-06", ProjectName = "Build" }),
             "assign" => () => controller.AssignRole(team.Slug, Guid.NewGuid(), new AssignRoleModel { UserId = Guid.NewGuid() }),
             "unassign" => () => controller.UnassignRole(team.Slug, Guid.NewGuid(), Guid.NewGuid()),
-            _ => () => controller.RemoveEarlyEntry(team.Slug, Guid.NewGuid(), TestContext.Current.CancellationToken)
+            _ => () => controller.RemoveEarlyEntry(team.Slug, Guid.NewGuid())
         };
 
         if (dependencyFailure)
@@ -470,8 +341,8 @@ public class TeamAdminControllerMembersTests
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
         var result = edit
-            ? await controller.EditEarlyEntry(team.Slug, (EditTeamEarlyEntryInput)model, TestContext.Current.CancellationToken)
-            : await controller.AddEarlyEntry(team.Slug, (AddTeamEarlyEntryInput)model, TestContext.Current.CancellationToken);
+            ? await controller.EditEarlyEntry(team.Slug, (EditTeamEarlyEntryInput)model)
+            : await controller.AddEarlyEntry(team.Slug, (AddTeamEarlyEntryInput)model);
 
         var view = result.Should().BeOfType<ViewResult>().Which;
         view.ViewName.Should().Be(nameof(TeamAdminController.EarlyEntry));
@@ -965,7 +836,7 @@ public class TeamAdminControllerMembersTests
         model.CanManageRoles.Should().BeFalse();
         model.CanProvisionEmails.Should().BeFalse();
 
-        var roster = await controller.Roster(team.Slug, CancellationToken.None);
+        var roster = await controller.Roster(team.Slug);
         roster.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamRosterViewModel>();
 
         var add = await controller.AddMember(team.Slug, new AddMemberModel { UserId = Guid.NewGuid() });

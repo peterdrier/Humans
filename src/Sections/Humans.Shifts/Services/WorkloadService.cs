@@ -43,7 +43,6 @@ internal sealed class WorkloadService(
         var byPerson = await BuildByPersonAsync(entries, calendar, rolePersonHours, ct);
 
         return new WorkloadReport(
-            EventSettingsId: calendar.Id,
             EventYear: calendar.Year,
             ByPerson: byPerson,
             ByRota: byRota,
@@ -85,7 +84,6 @@ internal sealed class WorkloadService(
                 var totals = SumShiftWorkload(g);
                 var teamName = teamLookup.TryGetValue(rota.TeamId, out var team) ? team.Name : "(unknown)";
                 return new WorkloadByRotaRow(
-                    RotaId: rota.Id,
                     RotaName: rota.Name,
                     TeamName: teamName,
                     ShiftCount: g.Count(),
@@ -112,7 +110,6 @@ internal sealed class WorkloadService(
                     : ("(unknown)", string.Empty);
                 var rotaCount = g.Select(e => e.Rota.Id).Distinct().Count();
                 return new WorkloadByDepartmentRow(
-                    TeamId: g.Key,
                     TeamName: teamName,
                     TeamSlug: teamSlug,
                     RotaCount: rotaCount,
@@ -133,7 +130,6 @@ internal sealed class WorkloadService(
                     FilledHours = existing.FilledHours + role.FilledHours,
                 }
                 : new WorkloadByDepartmentRow(
-                    TeamId: teamId,
                     TeamName: role.TeamName,
                     TeamSlug: role.TeamSlug,
                     RotaCount: 0,

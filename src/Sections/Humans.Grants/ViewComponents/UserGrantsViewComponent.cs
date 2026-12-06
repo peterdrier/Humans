@@ -22,7 +22,7 @@ internal sealed class UserGrantsViewComponent(
             || !(await authorization.AuthorizeAsync(UserClaimsPrincipal, UsersPolicies.Read)).Succeeded)
             return Content(string.Empty);
 
-        var all = await grants.GetGrantsForUserAsync(userId, HttpContext.RequestAborted);
+        var all = await grants.GetGrantsForUserAsync(userId);
         if (all.Count == 0) return Content(string.Empty);
 
         return View(new GrantsCardViewModel(all.OrderByDescending(g => g.IssuedAt).ToList(), grants.Today, await LinkableProgramsAsync(all)));
@@ -34,7 +34,7 @@ internal sealed class UserGrantsViewComponent(
         if (!(await authorization.AuthorizeAsync(UserClaimsPrincipal, GrantProgramsPolicy.Name)).Succeeded) return linkable;
 
         var shown = all.Select(g => g.ProgramId).ToHashSet();
-        foreach (var program in (await grants.GetProgramsAsync(HttpContext.RequestAborted)).Where(p => shown.Contains(p.Id)))
+        foreach (var program in (await grants.GetProgramsAsync()).Where(p => shown.Contains(p.Id)))
         {
             if ((await authorization.AuthorizeAsync(UserClaimsPrincipal, program, ProgramOperationRequirement.View)).Succeeded)
                 linkable.Add(program.Id);

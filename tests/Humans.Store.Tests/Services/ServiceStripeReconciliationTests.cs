@@ -31,15 +31,18 @@ public class ServiceStripeReconciliationTests
 
     public ServiceStripeReconciliationTests()
     {
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
+        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        _shifts.GetActiveEventSettings().Returns(storeBurn);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         // Mapping-chain stubs so GetOrderAsync resolves without throwing.
-        _repo.GetAllProductsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe,
-            new CatalogService(_repo, _audit, _clock, _holded, NullLogger<CatalogService>.Instance), NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
     }
 
     private static Order CampOrder(Guid id) => new()
@@ -91,13 +94,13 @@ public class ServiceStripeReconciliationTests
         _repo.GetOrderWithLinesAsync(missingOrder, Arg.Any<CancellationToken>()).Returns(CampOrder(missingOrder));
         _repo.GetOrderWithLinesAsync(teamOrder, Arg.Any<CancellationToken>()).Returns(TeamOrder(teamOrder));
 
-        var report = await _service.GetStripeReconciliationAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetStripeReconciliationAsync();
 
-        report.Rows.Should().Contain(r => r.SessionId == "cs_recorded" && r.Status == StripeReconciliationStatus.Recorded);
-        report.Rows.Should().Contain(r => r.SessionId == "cs_missing" && r.Status == StripeReconciliationStatus.Missing);
-        report.Rows.Should().Contain(r => r.SessionId == "cs_team" && r.Status == StripeReconciliationStatus.Unmatched);
-        report.Rows.Should().Contain(r => r.SessionId == "cs_nometa" && r.Status == StripeReconciliationStatus.Unmatched);
-        report.Rows.Should().Contain(r => r.SessionId == "cs_unpaid" && r.Status == StripeReconciliationStatus.Unpaid);
+        report.Rows.Should().Contain(r => r.PaymentIntentId == "pi_recorded" && r.Status == StripeReconciliationStatus.Recorded);
+        report.Rows.Should().Contain(r => r.PaymentIntentId == "pi_missing" && r.Status == StripeReconciliationStatus.Missing);
+        report.Rows.Should().Contain(r => r.PaymentIntentId == "pi_team" && r.Status == StripeReconciliationStatus.Unmatched);
+        report.Rows.Should().Contain(r => r.PaymentIntentId == "pi_nometa" && r.Status == StripeReconciliationStatus.Unmatched);
+        report.Rows.Should().Contain(r => r.PaymentIntentId == null && r.OrderId == missingOrder && r.AmountEur == 200m && r.Status == StripeReconciliationStatus.Unpaid);
         report.MissingCount.Should().Be(1);
         report.MissingTotalEur.Should().Be(1800m);
     }
@@ -118,7 +121,7 @@ public class ServiceStripeReconciliationTests
         });
         _repo.GetOrderWithLinesAsync(order, Arg.Any<CancellationToken>()).Returns(CampOrder(order));
 
-        var report = await _service.GetStripeReconciliationAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetStripeReconciliationAsync();
 
         report.Rows.Should().ContainSingle()
             .Which.Status.Should().Be(StripeReconciliationStatus.RecordedPending);
@@ -141,7 +144,7 @@ public class ServiceStripeReconciliationTests
         });
         _repo.GetOrderWithLinesAsync(order, Arg.Any<CancellationToken>()).Returns(CampOrder(order));
 
-        var report = await _service.GetStripeReconciliationAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetStripeReconciliationAsync();
 
         report.Rows.Should().ContainSingle().Which.Status.Should().Be(StripeReconciliationStatus.RecordedFailed,
             "a failed payment contributes nothing to the balance even when Stripe reports it as paid");
@@ -160,7 +163,7 @@ public class ServiceStripeReconciliationTests
         });
         _repo.GetOrderWithLinesAsync(order, Arg.Any<CancellationToken>()).Returns(CampOrder(order));
 
-        var report = await _service.GetStripeReconciliationAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetStripeReconciliationAsync();
 
         report.Orphans.Should().ContainSingle()
             .Which.Should().Match<StripeOrphanPayment>(o => o.PaymentIntentId == "pi_orphan" && o.AmountEur == 500m);
@@ -175,7 +178,7 @@ public class ServiceStripeReconciliationTests
         _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns(new List<StoreCheckoutSessionData>());
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>());
 
-        var report = await _service.GetStripeReconciliationAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetStripeReconciliationAsync();
 
         report.IsReconciled.Should().BeTrue();
         report.WebhookConfigured.Should().BeFalse();
@@ -195,7 +198,7 @@ public class ServiceStripeReconciliationTests
             new("pi_x", order, 500m, Instant.FromUtc(2026, 5, 1, 0, 0), PaymentStatus.Paid),
         });
 
-        var report = await _service.GetStripeReconciliationAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await _service.GetStripeReconciliationAsync();
 
         report.StripeQueried.Should().BeFalse();
         report.IsReconciled.Should().BeFalse();
@@ -225,7 +228,7 @@ public class ServiceStripeReconciliationTests
         _repo.GetOrderByIdAsync(missingOrder, Arg.Any<CancellationToken>()).Returns(CampOrder(missingOrder));
         _repo.GetOrderByIdAsync(teamOrder, Arg.Any<CancellationToken>()).Returns(TeamOrder(teamOrder));
 
-        var result = await _service.RecordMissingStripePaymentsAsync(actor, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RecordMissingStripePaymentsAsync(actor);
 
         result.RecordedCount.Should().Be(1);
         result.TotalEur.Should().Be(1800m);
@@ -255,7 +258,7 @@ public class ServiceStripeReconciliationTests
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>());
         _repo.GetOrderByIdAsync(ghostOrder, Arg.Any<CancellationToken>()).Returns((Order?)null); // deleted/unknown
 
-        var result = await _service.RecordMissingStripePaymentsAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.RecordMissingStripePaymentsAsync(Guid.NewGuid());
 
         result.RecordedCount.Should().Be(0);
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());

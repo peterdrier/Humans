@@ -136,14 +136,14 @@
   <data name="Expenses_Flash_EndorseFailed" xml:space="preserve"><value>Der Bericht konnte nicht befürwortet werden.</value></data>
   <data name="Expenses_Flash_ReportRejected" xml:space="preserve"><value>Bericht abgelehnt.</value></data>
   <data name="Expenses_Flash_RejectFailed" xml:space="preserve"><value>Der Bericht konnte nicht abgelehnt werden.</value></data>
-  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Ungültige Positionsdaten.</value></data>
+  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Prüfe die Position: Sie braucht eine Beschreibung und einen Betrag von 0.01 bis 1000000, mit Punkt für Dezimalstellen, z. B. 12.50.</value></data>
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Beleg hinzugefügt.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Rechnung hinzugefügt. Füge nun die dazugehörigen Belege hinzu.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Position hinzugefügt.</value></data>
   <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Bitte wähle eine Datei aus.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Anhang entfernt.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>IBAN-Formular konnte nicht geladen werden.</value></data>
-  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Ungültiger Höchstbetrag.</value></data>
+  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Gib das Maximum als Betrag von 0.01 bis 1000000 ein, mit Punkt für Dezimalstellen, z. B. 250.00.</value></data>
   <data name="Expenses_Flash_RejectionReasonRequired" xml:space="preserve"><value>Ein Ablehnungsgrund ist erforderlich.</value></data>
   <data name="Expenses_Flash_LoadReviewQueueFailed" xml:space="preserve"><value>Die Prüfwarteschlange konnte nicht geladen werden.</value></data>
   <data name="Expenses_Flash_InvalidApprovalInput" xml:space="preserve"><value>Ungültige Genehmigungsdaten.</value></data>
@@ -223,7 +223,7 @@
   <data name="Expenses_Save" xml:space="preserve"><value>Speichern</value></data>
   <data name="Expenses_ReceiptBehindInvoice" xml:space="preserve"><value>Beleg zur Rechnung</value></data>
   <data name="Expenses_Iban_ReportNotFound" xml:space="preserve"><value>Bericht nicht gefunden.</value></data>
-  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Ungültiges IBAN-Format.</value></data>
+  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Diese IBAN konnte nicht gelesen werden. Gib den Ländercode und dann die Ziffern ein, z. B. ES91 2100 0418 4502 0005 1332.</value></data>
   <data name="Expenses_Iban_RequiredForPendingReport" xml:space="preserve"><value>Dieser Bericht wartet auf die Zahlung und benötigt eine IBAN. Ersetze sie, anstatt sie zu entfernen.</value></data>
   <data name="Expenses_Iban_SaveFailed" xml:space="preserve"><value>Die IBAN konnte nicht gespeichert werden.</value></data>
   <data name="Expenses_Iban_Removed" xml:space="preserve"><value>IBAN entfernt.</value></data>
@@ -266,6 +266,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Eingereicht und genehmigt</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>In Holded erfasst</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} stehen dir zu</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} stehen dem Mitglied zu</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Enthält {0} Sonstiges (Vorschüsse / Anpassungen in Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} bezahlt — Saldo 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} am {1} bezahlt — Saldo 0 €</value></data>

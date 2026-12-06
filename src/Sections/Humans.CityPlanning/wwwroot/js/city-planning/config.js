@@ -5,5 +5,5 @@ const el = document.getElementById('map');
 export const CONFIG = {
     ESRI_TILES,
     MAP_BOUNDS,
-    YEAR: parseInt(el.dataset.year, 10),
+    EVENT_ID: el.dataset.eventId,
 };

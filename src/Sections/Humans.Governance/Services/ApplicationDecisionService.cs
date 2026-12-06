@@ -6,7 +6,6 @@ using Humans.Governance.Data;
 using NodaTime;
 using Humans.Governance.Services.Dtos;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Base.Constants;
 using MemberApplication = Humans.Governance.Domain.Application;
@@ -29,7 +28,6 @@ internal sealed class ApplicationDecisionService(
     GovernanceEmails emailMessages,
     INotificationEmitter notificationService,
     GovernanceBodySync bodySync,
-    IHumansMetrics metrics,
     CachingGovernanceService tierCache,
     CachingGovernanceManagement badgeCache,
     IClock clock,
@@ -153,7 +151,7 @@ internal sealed class ApplicationDecisionService(
                 : $"{application.MembershipTier} application {decision}",
             reviewerUserId);
 
-        metrics.RecordApplicationProcessed(decision);
+        GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", decision));
         logger.LogInformation(
             "Application {ApplicationId} {Decision} by {UserId}",
             application.Id, decision, reviewerUserId);
@@ -266,7 +264,7 @@ internal sealed class ApplicationDecisionService(
             $"{application.MembershipTier} application withdrawn",
             userId);
 
-        metrics.RecordApplicationProcessed("withdrawn");
+        GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", "withdrawn"));
         logger.LogInformation(
             "User {UserId} withdrew application {ApplicationId}",
             userId, applicationId);
@@ -416,12 +414,6 @@ internal sealed class ApplicationDecisionService(
             TermExpiresAt = a.TermExpiresAt.ToInvariantDate(),
             BoardMeetingDate = a.BoardMeetingDate.ToInvariantDate(),
             a.DecisionNote,
-            StateHistory = a.StateHistory.OrderBy(sh => sh.ChangedAt).Select(sh => new
-            {
-                sh.Status,
-                ChangedAt = sh.ChangedAt.ToIso8601(),
-                sh.Notes
-            })
         }).ToList();
 
         return [new UserDataSlice(Applications, shaped)];
@@ -436,7 +428,7 @@ internal sealed class ApplicationDecisionService(
                 "(Ley Orgánica 1/2002 Art. 14 — register of members and book of Board acts; " +
                 "GDPR Art. 17(3)(b)). Every free-text field the human wrote or that was written " +
                 "about them — motivation, additional info, contribution, role understanding, " +
-                "review and decision notes, state-history notes, and their own Board-vote notes " +
+                "review and decision notes, and their own Board-vote notes " +
                 "— is cleared."
         };
 
@@ -507,7 +499,7 @@ internal sealed class ApplicationDecisionService(
         try
         {
             var user = await userService.GetUserInfoAsync(application.UserId, cancellationToken);
-            if (user is null || user.IsTombstone)
+            if (user is null)
             {
                 logger.LogWarning("Skipping {DecisionName} email for application {ApplicationId}: user {UserId} is unavailable",
                     decisionName, application.Id, application.UserId);
@@ -529,11 +521,7 @@ internal sealed class ApplicationDecisionService(
                     decisionName, application.Id, application.UserId);
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex,
                 "Failed to send {DecisionName} email for {ApplicationId}",
@@ -580,7 +568,6 @@ internal sealed class ApplicationDecisionService(
         return applications
             .Select(application => new UserApplicationSnapshot(
                 application.Id,
-                application.UserId,
                 application.Status,
                 application.MembershipTier,
                 application.SubmittedAt,

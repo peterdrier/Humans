@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Google.Jobs;
 using Humans.Google.Contracts;
 using AwesomeAssertions;
@@ -8,10 +9,8 @@ using NodaTime.Testing;
 using NSubstitute;
 using Humans.Teams.Contracts;
 using Humans.Google.Data;
-using Humans.Base.Interfaces;
 using Humans.Base.Enums;
 using Humans.Google.Services;
-using Humans.Google.Tests.Infrastructure;
 using Humans.Users.Contracts;
 
 namespace Humans.Google.Tests;
@@ -27,7 +26,6 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     private readonly IGoogleSyncManagement _googleSyncService;
     private readonly IGoogleDriveActivityClient _googleClient;
     private readonly FakeClock _clock;
-    private readonly IHumansMetrics _metrics;
     private readonly GoogleSyncOutboxProcessor _processor;
 
     public GoogleSyncOutboxProcessorTests()
@@ -56,7 +54,6 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         _googleClient = Substitute.For<IGoogleDriveActivityClient>();
         _googleClient.IsConfigured.Returns(true);
         _clock = new FakeClock(Instant.FromUtc(2026, 2, 15, 20, 0));
-        _metrics = TestMetrics.Create();
         var logger = Substitute.For<ILogger<GoogleSyncOutboxProcessor>>();
 
         _processor = new GoogleSyncOutboxProcessor(
@@ -65,7 +62,6 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
             _teamService,
             _googleSyncService,
             _googleClient,
-            _metrics,
             _clock,
             logger);
     }
@@ -94,11 +90,10 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
 
         error.Should().BeOfType<OperationCanceledException>();
         var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking()
-            .SingleAsync(e => e.Id == first.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == first.Id);
         stored.ProcessedAt.Should().BeNull();
         stored.RetryCount.Should().Be(1);
         stored.LastError.Should().Be(failure.Message);
-        _metrics.Received(1).RecordSyncOperation("failure");
         await _googleSyncService.DidNotReceive().AddUserToTeamResourcesAsync(next.TeamId, next.UserId,
             Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>());
     }
@@ -125,33 +120,30 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         repository.IncrementRetryAsync(first.Id, Arg.Any<Instant>(), Arg.Any<string>(), 10, CancellationToken.None)
             .Returns(async Task<(bool, int)> (_) => { await shutdown.CancelAsync(); throw failure; });
         var processor = new GoogleSyncOutboxProcessor(repository, _userService, _identities, _teamService,
-            _googleSyncService, _googleClient, _metrics, _clock, Substitute.For<ILogger<GoogleSyncOutboxProcessor>>());
+            _googleSyncService, _googleClient, _clock, Substitute.For<ILogger<GoogleSyncOutboxProcessor>>());
         var logger = new CapturingLogger<ProcessGoogleSyncOutboxJob>();
-        var job = new ProcessGoogleSyncOutboxJob(processor, _googleClient, _metrics, logger);
+        var job = new ProcessGoogleSyncOutboxJob(processor, logger);
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeOfType<InvalidOperationException>().Which.InnerException.Should().BeSameAs(failure);
-        _metrics.Received(1).RecordJobRun("process_google_sync_outbox", "failure");
         logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error && e.Exception == error);
     }
 
     [HumansFact]
     public async Task ProcessQueuedAsync_FailedGrant_RemainsPending()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         _googleSyncService.AddUserToTeamResourcesAsync(outboxEvent.TeamId, outboxEvent.UserId,
                 Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>())
             .Returns(new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Failed, outboxEvent.UserId,
                 Retryable: true, ErrorMessage: "HTTP 503 — vendor unavailable"));
 
-        await _processor.ProcessQueuedAsync(ct);
+        await _processor.ProcessQueuedAsync();
 
-        var pending = await _outboxRepository.GetProcessingBatchAsync(10, 10, ct);
+        var pending = await _outboxRepository.GetProcessingBatchAsync(10, 10);
         pending.Should().ContainSingle().Which.Id.Should().Be(outboxEvent.Id);
         pending[0].RetryCount.Should().Be(1);
-        _metrics.DidNotReceive().RecordSyncOperation("success");
     }
 
     [HumansTheory]
@@ -179,7 +171,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking()
-            .SingleAsync(e => e.Id == first.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == first.Id);
         var failed = outcome == GoogleResourceGrantOutcome.Failed;
         stored.ProcessedAt.Should().Be(failed && retryable ? null : _clock.GetCurrentInstant());
         stored.FailedPermanently.Should().Be(failed && !retryable);
@@ -191,7 +183,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         await _googleSyncService.DidNotReceive().AddUserToTeamResourcesAsync(next.TeamId, next.UserId,
             Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>());
         var untouched = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking()
-            .SingleAsync(e => e.Id == next.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == next.Id);
         untouched.ProcessedAt.Should().BeNull();
         untouched.RetryCount.Should().Be(0);
         untouched.LastError.Should().BeNull();
@@ -223,7 +215,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking()
-            .SingleAsync(e => e.Id == first.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == first.Id);
         var permanent = status == System.Net.HttpStatusCode.Forbidden;
         stored.FailedPermanently.Should().Be(permanent);
         stored.ProcessedAt.Should().Be(permanent ? _clock.GetCurrentInstant() : null);
@@ -256,31 +248,26 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         else
             await act.Should().NotThrowAsync();
         var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking()
-            .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync();
         stored.ProcessedAt.Should().BeNull();
         stored.FailedPermanently.Should().BeFalse();
         stored.RetryCount.Should().Be(callerAborted ? 0 : 1);
-        _metrics.Received(callerAborted ? 0 : 1).RecordSyncOperation("failure");
-        _metrics.DidNotReceive().RecordSyncOperation("success");
     }
 
     [HumansFact]
     public async Task ProcessQueuedAsync_PermanentGrantFailure_KeepsAddressUnrejected()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         _googleSyncService.AddUserToTeamResourcesAsync(outboxEvent.TeamId, outboxEvent.UserId,
                 Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>())
             .Returns(new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Failed, outboxEvent.UserId,
                 ErrorMessage: "HTTP 403 — service account lacks access"));
 
-        await _processor.ProcessQueuedAsync(ct);
+        await _processor.ProcessQueuedAsync();
 
-        (await _outboxRepository.GetProcessingBatchAsync(10, 10, ct)).Should().BeEmpty();
-        _metrics.Received(1).RecordSyncOperation("permanent_failure");
-        _metrics.DidNotReceive().RecordSyncOperation("success");
+        (await _outboxRepository.GetProcessingBatchAsync(10, 10)).Should().BeEmpty();
         await _identities.DidNotReceiveWithAnyArgs().SetStatusFromSyncAsync(default, default!, default);
-        var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync(ct);
+        var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync();
         stored.LastError.Should().Be("HTTP 403 — service account lacks access");
     }
 
@@ -289,7 +276,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     {
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
         await _googleSyncService.Received(1).AddUserToTeamResourcesAsync(
             outboxEvent.TeamId,
@@ -297,7 +284,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
             Arg.Any<CancellationToken>(),
             GoogleSyncSource.TeamMemberJoined);
 
-        var updatedEvent = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var updatedEvent = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync();
         updatedEvent.ProcessedAt.Should().Be(_clock.GetCurrentInstant());
         updatedEvent.RetryCount.Should().Be(0);
         updatedEvent.LastError.Should().BeNull();
@@ -310,7 +297,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
             GoogleSyncOutboxEventTypes.AddUserToTeamResources,
             deduplicationKey: $"admin-resync:{Guid.NewGuid()}");
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
         await _googleSyncService.Received(1).AddUserToTeamResourcesAsync(
             outboxEvent.TeamId,
@@ -334,22 +321,20 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
                 outboxEvent.UserId, Arg.Any<string>(), GoogleEmailStatus.Valid, Arg.Any<CancellationToken>())
             .Returns(_ => fail ? throw failure : Task.FromResult(true));
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
-        var pending = await _outboxRepository.GetProcessingBatchAsync(10, 10, Xunit.TestContext.Current.CancellationToken);
+        var pending = await _outboxRepository.GetProcessingBatchAsync(10, 10);
         pending.Should().ContainSingle().Which.Id.Should().Be(outboxEvent.Id);
         pending[0].RetryCount.Should().Be(1);
         pending[0].LastError.Should().Be(failure.Message);
-        _metrics.DidNotReceive().RecordSyncOperation("success");
 
         fail = false;
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
         var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking()
-            .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync();
         stored.ProcessedAt.Should().Be(_clock.GetCurrentInstant());
         stored.LastError.Should().BeNull();
-        _metrics.Received(1).RecordSyncOperation("success");
         await _identities.Received(grantFails ? 1 : 2).SetStatusFromSyncAsync(
             outboxEvent.UserId, Arg.Any<string>(), GoogleEmailStatus.Valid, Arg.Any<CancellationToken>());
     }
@@ -361,9 +346,9 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         // admin links a Workspace account.
         var outboxEvent = await SeedOutboxEventAsync(
             GoogleSyncOutboxEventTypes.AddUserToTeamResources,
-            deduplicationKey: $"{Guid.NewGuid()}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{_clock.GetCurrentInstant()}");
+            deduplicationKey: string.Create(CultureInfo.InvariantCulture, $"{Guid.NewGuid()}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{_clock.GetCurrentInstant()}"));
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
         await _googleSyncService.Received(1).AddUserToTeamResourcesAsync(
             outboxEvent.TeamId,
@@ -377,11 +362,11 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     {
         _googleClient.IsConfigured.Returns(false);
         await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
         var pending = await _dbContext.GoogleSyncOutboxEvents
             .AsNoTracking()
-            .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync();
         pending.ProcessedAt.Should().BeNull();
         pending.RetryCount.Should().Be(0);
         pending.FailedPermanently.Should().BeFalse();
@@ -394,14 +379,13 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     [HumansFact]
     public async Task ProcessQueuedAsync_RemoveUserEvent_CompletesWithoutCallingGoogle()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.RemoveUserFromTeamResources);
 
-        await _processor.ProcessQueuedAsync(ct);
+        await _processor.ProcessQueuedAsync();
 
         _googleSyncService.ReceivedCalls().Should().BeEmpty();
-        (await _outboxRepository.GetProcessingBatchAsync(10, 10, ct)).Should().BeEmpty();
-        var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync(ct);
+        (await _outboxRepository.GetProcessingBatchAsync(10, 10)).Should().BeEmpty();
+        var stored = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync();
         stored.FailedPermanently.Should().BeFalse();
     }
 
@@ -414,9 +398,9 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
                 Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>())
             .Returns(Task.FromException<GoogleResourceGrantResult>(new InvalidOperationException("google timeout")));
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
-        var updatedEvent = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var updatedEvent = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync();
         updatedEvent.ProcessedAt.Should().BeNull();
         updatedEvent.RetryCount.Should().Be(1);
         updatedEvent.LastError.Should().Contain("google timeout");
@@ -433,9 +417,9 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
                 Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>())
             .Returns(Task.FromException<GoogleResourceGrantResult>(new InvalidOperationException("google timeout")));
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
-        var updatedEvent = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var updatedEvent = await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync();
         updatedEvent.RetryCount.Should().Be(10);
         updatedEvent.LastError.Should().Contain("google timeout");
         updatedEvent.FailedPermanently.Should().BeTrue();
@@ -459,7 +443,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         };
 
         _dbContext.GoogleSyncOutboxEvents.Add(outboxEvent);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return outboxEvent;
     }
 
@@ -473,11 +457,11 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         _googleSyncService.AddUserToTeamResourcesAsync(outboxEvent.TeamId, outboxEvent.UserId,
                 Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>()).Returns(new GoogleResourceGrantResult(outcome, outboxEvent.UserId, "member@example.org"));
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
         await _identities.Received(outcome == GoogleResourceGrantOutcome.Accepted ? 1 : 0)
             .SetStatusFromSyncAsync(outboxEvent.UserId, Arg.Any<string>(), GoogleEmailStatus.Valid, Arg.Any<CancellationToken>());
-        (await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync(Xunit.TestContext.Current.CancellationToken))
+        (await _dbContext.GoogleSyncOutboxEvents.AsNoTracking().SingleAsync())
             .ProcessedAt.Should().NotBeNull();
     }
 
@@ -509,7 +493,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
                 Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>())
             .Returns(new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Accepted, survivorId, "member@example.org"));
 
-        await _processor.ProcessQueuedAsync(Xunit.TestContext.Current.CancellationToken);
+        await _processor.ProcessQueuedAsync();
 
         await _identities.Received(1).SetStatusFromSyncAsync(
             survivorId, Arg.Any<string>(), GoogleEmailStatus.Valid, Arg.Any<CancellationToken>());

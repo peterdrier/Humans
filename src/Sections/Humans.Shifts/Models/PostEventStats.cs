@@ -23,15 +23,11 @@ internal sealed record PostEventDepartmentRow(
     PostEventPeriodRow Event,
     PostEventPeriodRow Strike)
 {
-    public int NoShowPct => PostEventPeriodRow.NoShowPercentage(TotalConfirmed, TotalNoShow);
-
     public int CompletionPct => PostEventPeriodRow.CompletionPercentage(TotalConfirmed, TotalNoShow);
 }
 
 internal sealed record PostEventPeriodRow(int TotalConfirmed, int TotalNoShow)
 {
-    public int NoShowPct => PostEventPeriodRow.NoShowPercentage(TotalConfirmed, TotalNoShow);
-
     public int CompletionPct => PostEventPeriodRow.CompletionPercentage(TotalConfirmed, TotalNoShow);
 
     internal static int NoShowPercentage(int confirmed, int noShow) => confirmed + noShow > 0

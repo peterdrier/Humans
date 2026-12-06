@@ -1004,8 +1004,7 @@
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve">
-    <value>Data errata</value>
-    <comment>TODO: translate</comment>
+    <value>Impossibile leggere quella data. Usa anno-mese-giorno, ad esempio 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
     <value>Errore sconosciuto</value>
@@ -1216,8 +1215,13 @@
   <data name="Shifts_Signup_RangeNothingToAdd" xml:space="preserve"><value>Niente da aggiungere.</value></data>
   <data name="Shifts_Signup_TimeConflict" xml:space="preserve"><value>Conflitto di orario con «{0}» ({1}, {2}).</value></data>
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Squadra sconosciuta</value></data>
-  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Ti è stato assegnato un turno in {0} per il giorno {1}</value></data>
+  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Ti è stato assegnato un turno in {0} il {1}</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>Ti sono stati assegnati {1} turni in {0}</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>La tua iscrizione a {0} il {1} è stata approvata</value></data>
+  <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>La tua iscrizione a {0} ({1} turni) è stata approvata</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>La tua iscrizione a {0} il {1} non è stata accettata</value></data>
+  <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>La tua iscrizione a {0} ({1} turni) non è stata accettata</value></data>
+  <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>Il turno si è riempito prima che la tua richiesta venisse esaminata.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>Ti è stato assegnato un turno in {0}</value></data>
   <data name="Shifts_ShiftInfo_Skill_Bartending" xml:space="preserve"><value>Servizio al bar</value></data>
   <data name="Shifts_ShiftInfo_Skill_FirstAid" xml:space="preserve"><value>Primo soccorso</value></data>

@@ -1,6 +1,7 @@
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Surveys.Contracts;
+using Humans.Teams.Contracts;
 using Humans.Base.Attributes;
 using Humans.Base.Extensions;
 using Humans.Surveys.Services;
@@ -17,6 +18,45 @@ internal sealed class SurveyAdminIndexViewModel
     public bool ManagesEverySurvey { get; init; }
 }
 
+/// <summary>The wording check page: which moves out of Draft or the queue the viewer may make from it.</summary>
+internal sealed class SurveyWordingCheckViewModel
+{
+    public Guid Id { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public bool IsAsociadoVote { get; init; }
+    public bool CanSubmit { get; init; }
+    public bool CanOpen { get; init; }
+    public bool CanApprove { get; init; }
+    public bool CanTranslate { get; init; }
+}
+
+/// <summary>The Translate page: one language at a time beside the default-language text.</summary>
+internal sealed class SurveyTranslateViewModel
+{
+    public Guid Id { get; init; }
+    public string Title { get; init; } = string.Empty;
+    public string DefaultCulture { get; init; } = string.Empty;
+    public string Culture { get; init; } = string.Empty;
+    public bool CanCheck { get; init; }
+
+    /// <summary>Every language but the default, with how many texts it still lacks.</summary>
+    public IReadOnlyList<(string Culture, int Missing)> Cultures { get; init; } = [];
+
+    /// <summary>Texts with default-language words, in the order a respondent meets them.</summary>
+    public IReadOnlyList<SurveyTranslateField> Fields { get; init; } = [];
+}
+
+internal sealed record SurveyTranslateField(
+    string Key, SurveyTextKind Kind, int? QuestionNumber, string Source, string Translation);
+
+/// <summary>The wording check's answer, loaded into the check page after it renders.</summary>
+internal sealed class SurveyWordingCheckResultViewModel
+{
+    public Guid Id { get; init; }
+    public required Humans.Surveys.Services.WordingCheck.WordingCheckResult Result { get; init; }
+    public bool CanAccept { get; init; }
+}
+
 /// <summary>Side-effect-free.</summary>
 internal sealed class SurveyEmailPreviewViewModel
 {
@@ -25,8 +65,6 @@ internal sealed class SurveyEmailPreviewViewModel
     public string Subject { get; init; } = string.Empty;
     public string HtmlBody { get; init; } = string.Empty;
 }
-
-internal sealed record SurveyTeamOption(Guid Id, string Name);
 
 /// <summary>The wizard intro/privacy step. Carries the token through to the Start POST.</summary>
 internal sealed class SurveyIntroViewModel
@@ -155,7 +193,7 @@ internal sealed class SurveyBuilderViewModel
 
     // Render-only (not bound back).
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
-    public IReadOnlyList<SurveyTeamOption> Teams { get; set; } = [];
+    public IReadOnlyList<TeamInfo> Teams { get; set; } = [];
     public bool HasSavedAnswers { get; set; }
 
     /// <summary>
@@ -212,7 +250,7 @@ internal sealed class SurveyBuilderViewModel
         }).ToList();
     }
 
-    public static SurveyBuilderViewModel FromDetail(SurveyDetail detail, IReadOnlyList<SurveyTeamOption> teams, DateTimeZone zone)
+    public static SurveyBuilderViewModel FromDetail(SurveyDetail detail, IReadOnlyList<TeamInfo> teams, DateTimeZone zone)
     {
         var e = detail.Editable;
         return new SurveyBuilderViewModel

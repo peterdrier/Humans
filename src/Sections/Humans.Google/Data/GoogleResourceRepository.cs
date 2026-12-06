@@ -1,6 +1,7 @@
 using Humans.Base.Data;
 using Humans.Base.Extensions;
 using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
@@ -8,6 +9,31 @@ namespace Humans.Google.Data;
 
 internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrationDbContext> factory) : SectionRepository<GoogleIntegrationDbContext>(factory), IGoogleResourceRepository
 {
+    public async Task<IReadOnlySet<string>> GetRejectedDriveIdsAsync(CancellationToken ct = default) =>
+        await RunAsync(async ctx => (await ctx.DriveSyncRejections.AsNoTracking()
+            .Select(r => r.FolderId).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal), ct);
+
+    public async Task RejectDriveResourceAsync(string folderId, Instant rejectedAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.DriveSyncRejections.FindAsync([folderId], ct);
+        if (row is null)
+            ctx.DriveSyncRejections.Add(new DriveSyncRejection { FolderId = folderId, RejectedAt = rejectedAt });
+        else
+            row.RejectedAt = rejectedAt;
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<bool> ClearDriveRejectionAsync(string folderId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.DriveSyncRejections.FindAsync([folderId], ct);
+        if (row is null) return false;
+        ctx.DriveSyncRejections.Remove(row);
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
     public async Task<TeamGoogleResource?> GetByIdAsync(Guid resourceId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.GoogleResources
             .AsNoTracking()

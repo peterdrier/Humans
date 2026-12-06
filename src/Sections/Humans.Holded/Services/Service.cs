@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.Concurrent;
 using Humans.Base.Extensions;
 using Humans.Holded.Contracts;
@@ -50,7 +51,9 @@ internal sealed class Service(
         int accountNum, CancellationToken ct = default)
     {
         var lines = await repo.GetLedgerLinesByAccountNumAsync(accountNum, ct: ct);
-        return lines.Select(ToInfo).ToList();
+        return lines.Select(l => new HoldedLedgerLineInfo(
+            l.EntryNumber, l.Line, l.AccountNum, l.Date, l.Type, l.Description, l.Debit, l.Credit,
+            l.EntryId, l.Checked)).ToList();
     }
 
     public async Task<Instant?> GetLedgerSyncedAtAsync(CancellationToken ct = default) =>
@@ -74,9 +77,10 @@ internal sealed class Service(
             state?.LastError,
             state?.LastCount ?? 0,
             state?.StatusChangedAt,
+            // Holded has no stable per-document page; its purchase list opens one from this fragment.
             docs.Select(d => new HoldedPurchaseDocInfo(
                     d.Id, d.DocNumber, d.ContactName, d.ContactId, d.Description, d.Date, d.Total,
-                    d.IsApproved, d.Notes, d.Tags, d.BookedAccountId, PurchaseDocUrl(d.Id),
+                    d.IsApproved, d.Notes, d.Tags, d.BookedAccountId, $"https://app.holded.com/expenses/list#open:purchase-{d.Id}",
                     d.PaymentsPending))
                 .ToList());
     }
@@ -120,9 +124,6 @@ internal sealed class Service(
             })
             .ToList());
     }
-
-    // Holded has no stable per-document page; its purchase list opens one from this fragment.
-    private static string PurchaseDocUrl(string id) => $"https://app.holded.com/expenses/list#open:purchase-{id}";
 
     public async Task<HoldedSummary> GetSummaryAsync(CancellationToken ct = default)
     {
@@ -177,7 +178,7 @@ internal sealed class Service(
     {
         var month = s.LastSyncAt?.InZone(OrgZone).Date;
         return new HoldedUsageReading(
-            s.LastCount, month is { } d ? $"{d.Year:D4}-{d.Month:D2}" : null, s.LastSyncAt,
+            s.LastCount, month is { } d ? string.Create(CultureInfo.InvariantCulture, $"{d.Year:D4}-{d.Month:D2}") : null, s.LastSyncAt,
             s.SyncStatus == HoldedSyncStatus.Error ? s.LastError : null);
     }
 
@@ -210,10 +211,6 @@ internal sealed class Service(
             return (name, null);
         }
     }
-
-    private static HoldedLedgerLineInfo ToInfo(HoldedLedgerLine l) => new(
-        l.EntryNumber, l.Line, l.AccountNum, l.Date, l.Type, l.Description, l.Debit, l.Credit,
-        l.EntryId, l.Checked);
 
     public async Task<IReadOnlyDictionary<int, decimal>> GetAccountBalancesAsync(
         CancellationToken ct = default) =>
@@ -403,7 +400,7 @@ internal sealed class Service(
     /// <summary>More drifted accounts than this are reported as mismatches instead (and logged).</summary>
     private const int MaxTargetedRepullsPerRun = 10;
 
-    // One sweep at a time: the admin buttons bypass Hangfire's DisableConcurrentExecution, and two sweeps would
+    // One sweep at a time: the admin buttons run outside Cron's per-job lock, and two sweeps would
     // race the replace window. Non-blocking so a request never queues behind a full sweep; single server, so an
     // in-process gate is enough.
     private static readonly SemaphoreSlim LedgerSyncGate = new(1, 1);
@@ -488,7 +485,7 @@ internal sealed class Service(
                 state.LastError = mismatches.Count == 0
                     ? null
                     : ("Unreconciled after re-pull: " + string.Join("; ",
-                        mismatches.Select(m => $"{m.AccountNum}: holded {m.HoldedBalance:0.00}, local {m.LocalBalance:0.00}"))).Truncate(2000, "…");
+                        mismatches.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.AccountNum}: holded {m.HoldedBalance:0.00}, local {m.LocalBalance:0.00}")))).Truncate(2000, "…");
                 await SaveCompletedSyncStateAsync(state);
 
                 await DrainCallLogAsync(CancellationToken.None);

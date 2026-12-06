@@ -26,12 +26,12 @@ public sealed class BackdoorApiKeyRepositoryTests : IDisposable
         var active = Key("active");
         var revoked = Key("revoked");
         revoked.RevokedAt = Instant.FromUtc(2026, 9, 21, 6, 0);
-        await _db.ApiKeys.AddRangeAsync([active, revoked], Xunit.TestContext.Current.CancellationToken);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.ApiKeys.AddRangeAsync([active, revoked]);
+        await _db.SaveChangesAsync();
 
-        (await _repository.FindActiveByHashAsync(active.KeyHash, Xunit.TestContext.Current.CancellationToken))
+        (await _repository.FindActiveByHashAsync(active.KeyHash))
             .Should().NotBeNull().And.Match<BackdoorApiKey>(key => key.Id == active.Id);
-        (await _repository.FindActiveByHashAsync(revoked.KeyHash, Xunit.TestContext.Current.CancellationToken))
+        (await _repository.FindActiveByHashAsync(revoked.KeyHash))
             .Should().BeNull();
     }
 
@@ -42,15 +42,15 @@ public sealed class BackdoorApiKeyRepositoryTests : IDisposable
         var revokedBy = Guid.NewGuid();
         var revokedAt = Instant.FromUtc(2026, 9, 21, 6, 0);
         _db.ApiKeys.Add(key);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        (await _repository.RevokeAsync(key.Id, revokedBy, revokedAt, Xunit.TestContext.Current.CancellationToken))
+        (await _repository.RevokeAsync(key.Id, revokedBy, revokedAt))
             .Should().BeTrue();
-        (await _repository.RevokeAsync(key.Id, Guid.NewGuid(), revokedAt.Plus(Duration.FromHours(1)), Xunit.TestContext.Current.CancellationToken))
+        (await _repository.RevokeAsync(key.Id, Guid.NewGuid(), revokedAt.Plus(Duration.FromHours(1))))
             .Should().BeFalse();
 
         var persisted = await _db.ApiKeys.AsNoTracking()
-            .SingleAsync(item => item.Id == key.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(item => item.Id == key.Id);
         persisted.RevokedAt.Should().Be(revokedAt);
         persisted.RevokedByUserId.Should().Be(revokedBy);
     }
@@ -63,16 +63,16 @@ public sealed class BackdoorApiKeyRepositoryTests : IDisposable
         var revokedBy = Guid.NewGuid();
         var revokedAt = Instant.FromUtc(2026, 9, 21, 6, 0);
         _db.ApiKeys.Add(oldKey);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        (await _repository.RotateAsync(oldKey.Id, revokedBy, revokedAt, replacement, Xunit.TestContext.Current.CancellationToken))
+        (await _repository.RotateAsync(oldKey.Id, revokedBy, revokedAt, replacement))
             .Should().BeTrue();
 
         var persistedOld = await _db.ApiKeys.AsNoTracking()
-            .SingleAsync(item => item.Id == oldKey.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(item => item.Id == oldKey.Id);
         persistedOld.RevokedAt.Should().Be(revokedAt);
         persistedOld.RevokedByUserId.Should().Be(revokedBy);
-        (await _db.ApiKeys.AsNoTracking().SingleAsync(item => item.Id == replacement.Id, Xunit.TestContext.Current.CancellationToken))
+        (await _db.ApiKeys.AsNoTracking().SingleAsync(item => item.Id == replacement.Id))
             .KeyHash.Should().Be(replacement.KeyHash);
     }
 
@@ -85,14 +85,14 @@ public sealed class BackdoorApiKeyRepositoryTests : IDisposable
         revoked.RevokedAt = firstRevokedAt;
         revoked.RevokedByUserId = firstRevokedBy;
         _db.ApiKeys.Add(revoked);
-        await _db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _db.SaveChangesAsync();
 
-        (await _repository.RotateAsync(revoked.Id, Guid.NewGuid(), firstRevokedAt.Plus(Duration.FromHours(1)), Key("replacement"), Xunit.TestContext.Current.CancellationToken))
+        (await _repository.RotateAsync(revoked.Id, Guid.NewGuid(), firstRevokedAt.Plus(Duration.FromHours(1)), Key("replacement")))
             .Should().BeFalse();
-        (await _repository.RotateAsync(Guid.NewGuid(), Guid.NewGuid(), firstRevokedAt, Key("orphan"), Xunit.TestContext.Current.CancellationToken))
+        (await _repository.RotateAsync(Guid.NewGuid(), Guid.NewGuid(), firstRevokedAt, Key("orphan")))
             .Should().BeFalse();
 
-        var rows = await _db.ApiKeys.AsNoTracking().ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var rows = await _db.ApiKeys.AsNoTracking().ToListAsync();
         rows.Should().ContainSingle().Which.Should().Match<BackdoorApiKey>(
             key => key.Id == revoked.Id && key.RevokedAt == firstRevokedAt && key.RevokedByUserId == firstRevokedBy);
     }

@@ -29,15 +29,15 @@ public class MailerLiteImportServiceIdempotencyTests
         var actorUserId = Guid.NewGuid();
 
         // Pass 1 – subscriber exists, no human user yet.
-        var plan1 = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
-        await harness.Service.ApplyAsync(plan1, actorUserId, ct: Xunit.TestContext.Current.CancellationToken);
+        var plan1 = await harness.Service.BuildPlanAsync();
+        await harness.Service.ApplyAsync(plan1, actorUserId);
         var perRowAfterFirst = harness.Audit.PerRowCount;
 
         // Now wire the harness so the subscriber is "known" on the second pass.
         harness.PromoteToVerifiedUser();
 
-        var plan2 = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
-        var result2 = await harness.Service.ApplyAsync(plan2, actorUserId, ct: Xunit.TestContext.Current.CancellationToken);
+        var plan2 = await harness.Service.BuildPlanAsync();
+        var result2 = await harness.Service.ApplyAsync(plan2, actorUserId);
 
         var perRowDelta = harness.Audit.PerRowCount - perRowAfterFirst;
         perRowDelta.Should().Be(0, "second pass over unchanged state must not log per-row events");
@@ -62,9 +62,9 @@ internal sealed class IdempotencyHarness
 
     // The ML subscriber is active (OptedOut=false when status="active").
     private static readonly MailerLiteSubscriber ActiveSubscriber =
-        new("ml-id", Email, "active", "api",
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, Instant.FromUtc(2026, 1, 1, 0, 0),
-            null, null, [WebsiteGroupId]);
+        new("ml-id", Email, "active",
+            Instant.FromUtc(2026, 1, 1, 0, 0), null,
+            [WebsiteGroupId]);
 
     private readonly Guid _userId = Guid.NewGuid();
 

@@ -10,9 +10,8 @@ internal sealed class CampsGalleryViewComponent(ICampService campService) : View
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = HttpContext.RequestAborted;
-        var settings = await campService.GetSettingsAsync(ct);
-        var camps = await campService.GetCampsForYearAsync(settings.PublicYear, ct);
+        var settings = await campService.GetSettingsAsync();
+        var camps = await campService.GetCampsForYearAsync(settings.PublicYear);
         return View(new CampsGalleryViewModel(camps.FirstOrDefault()?.Id));
     }
 }

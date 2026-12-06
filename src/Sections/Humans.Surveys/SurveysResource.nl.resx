@@ -136,7 +136,6 @@
   <data name="Surveys_Admin_Builder_Close" xml:space="preserve"><value>Sluiten</value></data>
   <data name="Surveys_Admin_Builder_LockedTitle" xml:space="preserve"><value>Deze bindende Asociado-stemming is vergrendeld.</value></data>
   <data name="Surveys_Admin_Builder_LockedBody" xml:space="preserve"><value>Sinds de opening zijn de vragen, formulering, instellingen, data, doelgroep en uitnodigingstekst alleen-lezen. Je kunt nog wel een voorbeeld bekijken, de stemming sluiten, de deelname inzien en — na sluiting — gerangschikte opties als niet beschikbaar markeren voor een hertelling.</value></data>
-  <data name="Surveys_Admin_Builder_EditingLanguage" xml:space="preserve"><value>Bewerkingstaal:</value></data>
   <data name="Surveys_Admin_Builder_SurveySectionHeader" xml:space="preserve"><value>Enquête</value></data>
   <data name="Surveys_Admin_Builder_Field_Title" xml:space="preserve"><value>Titel</value></data>
   <data name="Surveys_Admin_Builder_Field_Intro" xml:space="preserve"><value>Inleiding</value></data>
@@ -164,8 +163,6 @@
   <data name="Surveys_Admin_Builder_Field_EmailMessage" xml:space="preserve"><value>E-mailbericht</value></data>
   <data name="Surveys_Admin_Builder_QuestionsHeader" xml:space="preserve"><value>Vragen</value></data>
   <data name="Surveys_Admin_Builder_AddQuestion" xml:space="preserve"><value>+ Vraag toevoegen</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslateTitle" xml:space="preserve"><value>Slaat op en vertaalt vervolgens automatisch de velden die nog ontbreken in andere talen vanuit de standaardtaal. Bestaande tekst wordt nooit overschreven — controleer deze vóór het openen.</value></data>
-  <data name="Surveys_Admin_Builder_SaveTranslate" xml:space="preserve"><value>Opslaan + ontbrekende vertalen</value></data>
   <data name="Surveys_Admin_Builder_SaveReview" xml:space="preserve"><value>Opslaan en ontvangers controleren</value></data>
   <data name="Surveys_Admin_Builder_SaveSurvey" xml:space="preserve"><value>Enquête opslaan</value></data>
   <data name="Surveys_Admin_Builder_JS_Columns" xml:space="preserve"><value>Kolommen</value></data>
@@ -312,15 +309,6 @@
   <data name="Surveys_Admin_Builder_Error_LoggedInSinceRequired" xml:space="preserve">
     <value>Voor de doelgroep "Ingelogd sinds" is een peildatum vereist.</value>
   </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationsFilled" xml:space="preserve">
-    <value>Enquête opgeslagen; {0} ontbrekende vertaling(en) vooraf ingevuld — controleer ze vóór het openen.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_NoTranslationsNeeded" xml:space="preserve">
-    <value>Enquête opgeslagen — geen ontbrekende vertalingen om in te vullen.</value>
-  </data>
-  <data name="Surveys_Admin_Builder_Saved_TranslationFailed" xml:space="preserve">
-    <value>Enquête opgeslagen, maar het vertalen is mislukt. Probeer het opnieuw.</value>
-  </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve">
     <value>Graag invullen: {0}</value>
     <comment>{0} = survey title</comment>
@@ -445,4 +433,56 @@
   <data name="Surveys_Todo_Title" xml:space="preserve"><value>Vul een enquête in</value></data>
   <data name="Surveys_Todo_Pending" xml:space="preserve"><value>“{0}” wacht op je antwoorden.</value><comment>{0} = survey title</comment></data>
   <data name="Surveys_Todo_Action" xml:space="preserve"><value>Invullen</value></data>
+  <data name="Surveys_Check_Title" xml:space="preserve"><value>Formuleringscontrole</value></data>
+  <data name="Surveys_Check_Untitled" xml:space="preserve"><value>Enquête zonder titel</value></data>
+  <data name="Surveys_Check_Notice" xml:space="preserve"><value>Deze controle gebruikt een AI-model (Anthropic) om vooringenomenheid en formuleringen te vinden die mensen verschillend kunnen lezen. Het is alleen advies. Vragen mogen niet om persoonsgegevens vragen.</value></data>
+  <data name="Surveys_Check_Loading" xml:space="preserve"><value>Formulering wordt gecontroleerd…</value></data>
+  <data name="Surveys_Check_LoadFailed" xml:space="preserve"><value>De formuleringscontrole kon niet worden geladen. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_BackToEdit" xml:space="preserve"><value>Terug naar bewerken</value></data>
+  <data name="Surveys_Check_NoFindings" xml:space="preserve"><value>Geen problemen gevonden in de formulering.</value></data>
+  <data name="Surveys_Check_NothingReturned" xml:space="preserve"><value>De controle zei niets over deze vraag.</value></data>
+  <data name="Surveys_Check_Hears" xml:space="preserve"><value>Wat een respondent zal horen</value></data>
+  <data name="Surveys_Check_OffPurpose" xml:space="preserve"><value>Buiten het doel van de enquête</value></data>
+  <data name="Surveys_Check_Rewrite" xml:space="preserve"><value>Voorgestelde herformulering</value></data>
+  <data name="Surveys_Check_Accept" xml:space="preserve"><value>Deze herformulering gebruiken</value></data>
+  <data name="Surveys_Check_Accepted" xml:space="preserve"><value>Herformulering opgeslagen. De andere talen zijn gewist, dus vertaal de enquête opnieuw.</value></data>
+  <data name="Surveys_Check_RewriteInvalid" xml:space="preserve"><value>De herformulering past niet meer bij deze enquête.</value></data>
+  <data name="Surveys_Check_Question" xml:space="preserve"><value>Vraag {0}</value></data>
+  <data name="Surveys_Check_SurveyTitle" xml:space="preserve"><value>Titel van de enquête</value></data>
+  <data name="Surveys_Check_SurveyIntro" xml:space="preserve"><value>Inleiding</value></data>
+  <data name="Surveys_Check_Required" xml:space="preserve"><value>Verplicht</value></data>
+  <data name="Surveys_Check_Optional" xml:space="preserve"><value>Optioneel</value></data>
+  <data name="Surveys_Check_Scale" xml:space="preserve"><value>Schaal {0} tot {1}</value></data>
+  <data name="Surveys_Check_Failure_OutOfCredit" xml:space="preserve"><value>De controle kon niet draaien: het AI-account heeft geen tegoed. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_CallFailed" xml:space="preserve"><value>De controle kon niet draaien ({0}). Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_Declined" xml:space="preserve"><value>Het AI-model weigerde deze enquête te controleren. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_CutOff" xml:space="preserve"><value>De controle werd afgebroken voordat hij klaar was. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Failure_Unreadable" xml:space="preserve"><value>De controle gaf een onleesbaar antwoord. Je kunt toch doorgaan.</value></data>
+  <data name="Surveys_Check_Finding_Leading" xml:space="preserve"><value>Sturende formulering</value></data>
+  <data name="Surveys_Check_Finding_Assumption" xml:space="preserve"><value>Ingebouwde aanname</value></data>
+  <data name="Surveys_Check_Finding_TwoInOne" xml:space="preserve"><value>Twee vragen in één</value></data>
+  <data name="Surveys_Check_Finding_VagueTerms" xml:space="preserve"><value>Vage of lokale termen</value></data>
+  <data name="Surveys_Check_Finding_AgreeDisagree" xml:space="preserve"><value>Eens/oneens-stelling</value></data>
+  <data name="Surveys_Check_Finding_Negatives" xml:space="preserve"><value>Ontkenningen</value></data>
+  <data name="Surveys_Check_Finding_AnswersDoNotFit" xml:space="preserve"><value>Vraag en antwoorden passen niet</value></data>
+  <data name="Surveys_Check_Finding_ChoiceGaps" xml:space="preserve"><value>Gaten of overlap in de keuzes</value></data>
+  <data name="Surveys_Check_Finding_ForcedAnswer" xml:space="preserve"><value>Gedwongen antwoord</value></data>
+  <data name="Surveys_Check_Finding_LookingGood" xml:space="preserve"><value>Goed willen overkomen</value></data>
+  <data name="Surveys_Check_Finding_Framing" xml:space="preserve"><value>Framing</value></data>
+  <data name="Surveys_Check_Finding_Recall" xml:space="preserve"><value>Moeilijk te herinneren</value></data>
+  <data name="Surveys_Validation_BranchOptionMissing" xml:space="preserve"><value>Een vertakkingsvoorwaarde noemt een optie die de vraag niet meer heeft. Betrokken vraag-ID's: {0}.</value></data>
+  <data name="Surveys_Translate_Title" xml:space="preserve"><value>Vertalen</value></data>
+  <data name="Surveys_Translate_BackToCheck" xml:space="preserve"><value>Terug naar de controle</value></data>
+  <data name="Surveys_Translate_Languages" xml:space="preserve"><value>Talen</value></data>
+  <data name="Surveys_Translate_Missing" xml:space="preserve"><value>ontbreken</value></data>
+  <data name="Surveys_Translate_Fill" xml:space="preserve"><value>Lege velden machinaal vertalen</value></data>
+  <data name="Surveys_Translate_Filled" xml:space="preserve"><value>{0} vertaling(en) ingevuld. Controleer ze voordat de enquête wordt verstuurd.</value></data>
+  <data name="Surveys_Translate_NothingToFill" xml:space="preserve"><value>Alle talen zijn al ingevuld.</value></data>
+  <data name="Surveys_Translate_FillFailed" xml:space="preserve"><value>Machinevertaling is mislukt. Probeer het opnieuw.</value></data>
+  <data name="Surveys_Translate_Saved" xml:space="preserve"><value>Vertalingen opgeslagen.</value></data>
+  <data name="Surveys_Translate_Save" xml:space="preserve"><value>{0} opslaan</value></data>
+  <data name="Surveys_Translate_Question" xml:space="preserve"><value>Vraag {0}</value></data>
+  <data name="Surveys_Translate_Option" xml:space="preserve"><value>Optie</value></data>
+  <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Nog niets te vertalen. Schrijf eerst de enquête.</value></data>
+  <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Schrijf de enquête in {0} en controleer haar voordat je vertaalt. Als je een tekst in {0} wijzigt, worden de vertalingen ervan gewist, zodat ze nooit woorden beschrijven die er niet meer zijn. Een lege taal toont de tekst in {0}.</value></data>
 </root>

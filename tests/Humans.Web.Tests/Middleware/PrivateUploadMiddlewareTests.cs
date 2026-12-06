@@ -34,7 +34,7 @@ public sealed class PrivateUploadMiddlewareTests
         served.Should().Be(allowed);
         context.Response.StatusCode.Should().Be(allowed ? 200 : 404);
         await issues.Received(1).GetIssueByIdAsync(IssueId,
-            Arg.Is<IssueViewer>(viewer => viewer.UserId == UserId && viewer.Roles.Contains("Volunteer")), context.RequestAborted);
+            Arg.Is<IssueViewer>(viewer => viewer.UserId == UserId && viewer.Roles.Contains("Volunteer")), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]

@@ -96,18 +96,14 @@ internal sealed class ExpenseDetailViewModel
 
     public bool IsSubmitter { get; init; }
 
-    /// <summary>The submitter's profile IBAN state, not the viewer's. Loaded only for a viewer who may act on it.</summary>
+    /// <summary>The submitter's profile IBAN state, not the viewer's, masked.</summary>
     public bool HasIban { get; init; }
     public string? MaskedIban { get; init; }
     /// <summary>Mirrors what the Iban action accepts, so nobody is offered a button that 403s.</summary>
     public bool CanEditIban => IsSubmitter || CanEdit;
 
-    /// <summary>The legal name shows unmasked, so no wider than the submitter and the finance admins who approve the
-    /// payment.</summary>
-    public bool CanSeePayee => IsSubmitter || CanBindCreditor;
-
-    /// <summary>Submitter and reviewers (category coordinator, finance admin): wider than <see cref="CanSeePayee"/>,
-    /// which also unlocks the IBAN. Set explicitly even though only those hold View.</summary>
+    /// <summary>Submitter and reviewers (category coordinator, finance admin). Set explicitly even though only those
+    /// hold View.</summary>
     public bool CanSeeNames { get; init; }
     public Guid? VisibleSubmitterUserId => CanSeeNames ? Report.SubmitterUserId : null;
     public string? VisibleLegalName => CanSeeNames ? SubmitterLegalName : null;
@@ -115,14 +111,10 @@ internal sealed class ExpenseDetailViewModel
     public string? SubmitterLegalName { get; init; }
 
     /// <summary>Frozen at submit: who Holded pays, whatever later profile edits say. Null on a draft. Not masked.</summary>
-    public string? PayeeName =>
-        CanSeePayee && !string.IsNullOrEmpty(Report.PayeeName) ? Report.PayeeName : null;
+    public string? PayeeName => string.IsNullOrEmpty(Report.PayeeName) ? null : Report.PayeeName;
 
-    /// <summary>The IBAN frozen at submit, masked.</summary>
-    public string? PayeeMaskedIban =>
-        CanSeePayee && !string.IsNullOrEmpty(Report.PayeeIban) ? IbanFormatter.Mask(Report.PayeeIban) : null;
-
-    public string? LastRejectionReason => Report.LastRejectionReason;
+    /// <summary>The IBAN frozen at submit, masked: every viewer may see it; the raw IBAN never reaches this page.</summary>
+    public string? PayeeMaskedIban => string.IsNullOrEmpty(Report.PayeeIban) ? null : IbanFormatter.Mask(Report.PayeeIban);
 
     public ExpenseHoldedTimeline? HoldedTimeline { get; init; }
 

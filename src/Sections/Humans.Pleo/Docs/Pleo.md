@@ -8,9 +8,7 @@
 
 # Pleo — Section Invariants
 
-Malformed or non-HTTP(S) API base URLs do not prevent client construction. `IsConfigured` requires a usable effective HTTP(S) base address, a nonblank API key and a nonblank company id, so an incomplete configuration takes the existing NotConfigured sync/receipt paths without changing the mirror.
-The client owns validation: authenticated API operations fail as `PleoPermanentException` before HTTP when the endpoint or credentials are missing, with no credential values in the error. Signed receipt downloads retain their separate unauthenticated send path.
-Invalid configuration never returns an empty ledger or selects a fallback endpoint. Valid endpoints, credentials and supplied HttpClient base-address overrides retain their behavior.
+`IsConfigured` requires a nonblank API key and company id. Missing credentials take the existing NotConfigured sync/receipt paths without changing the mirror; authenticated API operations refuse missing credentials before HTTP without exposing their values. Base's `ApiClientBase` applies the configured URL on first HTTP use, preserving a supplied HttpClient base-address override. URI and HTTP failures use framework behavior rather than special malformed-URL validation; construction does not parse the URL. Signed receipt downloads retain their separate unauthenticated send path. Invalid settings never return an empty ledger or select a fallback endpoint.
 
 A read-only mirror of the Pleo card wallet and the `/Pleo` admin pages over it. Step one of getting Pleo spend into
 Holded: Peter reviews the mirror here before anything is booked. Nothing is written to Pleo or to Holded; Finance
@@ -109,7 +107,7 @@ All under `FinancePolicies.Read`; English-only finance-admin pages like `/Holded
 - The primary balance requires a nonblank currency and explicit current, available and pending-debit minor-unit values. Explicit zero and foreign currencies remain valid mirror data; an incomplete balance fails before mirror replacement.
 - Account, category, cardholder and receipt items require a nonblank string id. Malformed identities fail their read as `PleoPermanentException` before returning typed rows. Required mirror reads retain the previous snapshot; categories retain their optional-failure policy.
 - Entries with a missing, empty or whitespace-only id or family are skipped and counted on the sync row. A completed sweep with skipped rows logs Warning without an exception; a clean sweep logs Information. A provided `transactionValue` or `totalBillValue` must contain both a nonblank currency and a minor-unit value; incomplete money objects fail the sweep before mirror replacement and record a sync error. Optional money objects may be absent, and explicit zero amounts remain valid. List/detail views omit the original-currency figure when no currency was supplied.
-- Expected API failures in optional category and receipt reads, and permanent nightly failures, log Warning with the reason and no exception stack. Unexpected optional-category failures log Error with the original exception. Receipt/category fallbacks and nightly retry policy are unchanged; requested cancellation still propagates.
+- Expected API failures in optional category and receipt reads, and permanent nightly failures, log Warning with the reason and no exception stack. Permanent failures carry their diagnostic in the message, without a duplicate status property. Unexpected optional-category failures log Error with the original exception. Receipt/category fallbacks and nightly retry policy are unchanged; requested cancellation still propagates.
 - One sweep at a time: an in-process gate shared by the nightly job and Sync now; a second caller is skipped and
   told so. No key (`PLEO_API_KEY`, `PLEO_COMPANY_ID`): the job logs and skips, Sync now is disabled.
 - Employee sweeps request `includeDeleted=true` on every page, retaining former cardholders and their deleted
@@ -138,8 +136,8 @@ actor; otherwise its result is the sync row.
 
 ## Triggers
 
-- `pleo-sync`, nightly at 03:15 UTC (Hangfire, `PleoSyncJob`): the full sweep. A 4xx from Pleo ends the run with one warning and no retry;
-  transient failures (5xx, 429, network) keep Hangfire's retries.
+- `pleo-sync`, nightly at 03:15 UTC (Cron, `PleoSyncJob`): the full sweep. Any Pleo failure, a 4xx included,
+  fails the run, which shows red on `/Cron`; Cron does not retry.
 
 ## Cross-Section Dependencies
 

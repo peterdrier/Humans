@@ -1,5 +1,9 @@
 using Humans.Base.Extensions;
+using Humans.Auth.Contracts;
+using Humans.Base.Constants;
 using Humans.Base.Interfaces;
+using Humans.Surveys.Contracts;
+using Humans.Surveys.Services.WordingCheck;
 using Humans.Governance.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Surveys.Domain;
@@ -16,8 +20,100 @@ internal sealed class SurveyAudience(
     IGovernanceService governanceService,
     ITicketService ticketService,
     IShiftView shiftView,
-    ILogger logger) : IApplicationService
+    ISystemRoleService roles,
+    ILogger<SurveyAudience> logger) : IApplicationService
 {
+    /// <summary>
+    /// The audience facts the wording check sends to the model. Readers are the people who read every survey's named
+    /// answers (Surveys Admin, Admin, Board). A coordinator coordinates their own team's members and, for a
+    /// department, its sub-teams' members; system teams are left out because they coordinate nobody.
+    /// </summary>
+    internal async Task<SurveyAudienceFacts> DescribeAsync(SurveyEditInput survey, Guid authorId, CancellationToken ct)
+    {
+        IReadOnlySet<Guid> recipients = survey.AudienceType is { } type
+            ? await ResolveRecipientIdsAsync(type, survey.AudienceTeamId, survey.AudienceLoggedInSince, ct)
+            : new HashSet<Guid>();
+        var hasPublicLink = !string.IsNullOrWhiteSpace(survey.PublicSlug);
+
+        var readers = new HashSet<Guid>();
+        foreach (var role in new[] { RoleNames.Admin, RoleNames.Board, SurveysRoles.SurveysAdmin })
+            readers.UnionWith(await roles.GetActiveUserIdsInRoleAsync(role, ct));
+
+        var teams = (await teamService.GetTeamsAsync(ct)).Values
+            .Where(team => team.IsActive && !team.IsSystemTeam)
+            .ToList();
+        var byId = teams.ToDictionary(team => team.Id);
+        var teamsWithRecipients = teams
+            .Where(team => team.Members.Any(member => recipients.Contains(member.UserId)))
+            .ToList();
+
+        // Recipients each person coordinates: members of a team they coordinate, or of a sub-team of it.
+        var coordinated = new Dictionary<Guid, HashSet<Guid>>();
+        foreach (var team in teamsWithRecipients)
+        {
+            var coordinators = Coordinators(team);
+            if (team.ParentTeamId is { } parentId && byId.TryGetValue(parentId, out var parent))
+                coordinators.UnionWith(Coordinators(parent));
+            foreach (var coordinator in coordinators)
+            {
+                if (!coordinated.TryGetValue(coordinator, out var set))
+                    coordinated[coordinator] = set = [];
+                set.UnionWith(team.Members.Select(member => member.UserId).Where(recipients.Contains));
+            }
+        }
+
+        var readersWhoCoordinate = readers.Where(coordinated.ContainsKey).ToList();
+        var users = await userService.GetAllUserInfosAsync(ct);
+        var languages = users
+            .Where(user => recipients.Contains(user.Id))
+            .GroupBy(user => user.PreferredLanguage, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+
+        return new SurveyAudienceFacts(
+            Audience: DescribeAudience(survey, teamsWithRecipients.Count),
+            RecipientCount: survey.AudienceType is null ? null : recipients.Count,
+            HasPublicLink: hasPublicLink,
+            RecipientTeamCount: survey.AudienceType is null ? null : teamsWithRecipients.Count,
+            Anonymity: DescribeAnonymity(survey, hasPublicLink),
+            NamedAnswerReaders: readers.Count,
+            AuthorReadsAfterClose: !readers.Contains(authorId),
+            RecipientsCoordinatedByAuthor: survey.AudienceType is null ? null : coordinated.GetValueOrDefault(authorId)?.Count ?? 0,
+            ReadersWhoCoordinateRecipients: readersWhoCoordinate.Count,
+            RecipientsCoordinatedByReaders: survey.AudienceType is null
+                ? null
+                : readersWhoCoordinate.SelectMany(reader => coordinated[reader]).Distinct().Count(),
+            RecipientLanguages: languages);
+
+        static HashSet<Guid> Coordinators(TeamInfo team) => team.Members
+            .Where(member => member.Role == TeamMemberRole.Coordinator)
+            .Select(member => member.UserId)
+            .ToHashSet();
+    }
+
+    private static string DescribeAudience(SurveyEditInput survey, int teamCount) => survey.AudienceType switch
+    {
+        null => "No invited audience: only people who open the public link.",
+        SurveyAudienceType.Team => "The direct members of one team.",
+        SurveyAudienceType.AllActiveMembers => $"Every active member of the whole organisation, across {teamCount} teams.",
+        SurveyAudienceType.Asociados => $"Every Asociado (voting member) of the association, across {teamCount} teams.",
+        SurveyAudienceType.TicketHolders => $"Everyone holding a ticket for the current event, across {teamCount} teams.",
+        SurveyAudienceType.ShiftParticipants => $"Every member with a volunteer shift, across {teamCount} teams.",
+        SurveyAudienceType.LoggedInSince => $"Everyone who has signed in since a given date, across {teamCount} teams.",
+        _ => "Unknown.",
+    };
+
+    private static string DescribeAnonymity(SurveyEditInput survey, bool hasPublicLink)
+    {
+        if (survey.IsAsociadoVote)
+            return "A vote: who took part is recorded, but answers are never linked to the person.";
+        var invited = survey.AllowAnonymous
+            ? "Each respondent chooses: named, counted only (participation recorded, answers not linked to them) or anonymous. Named is preselected."
+            : "Every answer is named.";
+        return hasPublicLink
+            ? invited + " Answers through the public link from someone not signed in are always anonymous."
+            : invited;
+    }
+
     /// <summary>
     /// Resolves an audience predicate into the set of recipient user ids via cross-section read
     /// interfaces. No marketing opt-out filter — surveys are System/always-send.
@@ -102,7 +198,7 @@ internal sealed class SurveyAudience(
     }
 
     /// <summary>The account half of Asociado eligibility; the tier half is Governance's
-    /// (<see cref="IGovernanceService.GetMembershipTierAsync"/>). The Consent Coordinator's review
+    /// (<see cref="IGovernanceService.GetMembershipTierAsync"/>). The Consent Admin's review
     /// does not gate voting.</summary>
     private static bool IsEligibleAsociado(UserInfo? user)
         => user is

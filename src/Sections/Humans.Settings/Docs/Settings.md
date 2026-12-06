@@ -14,6 +14,13 @@ App-wide settings: the `settings_system_values` key/value store every section ma
 and write through `ISettingsService`, and `settings_events`, the register of event
 cycles and of which one is active.
 
+## Purpose
+
+- **Purpose.** Settings keeps the values that belong to the whole app rather than to any one section: the register of event cycles (which one is current, its calendar, its early-entry window, the one timezone every event is read in), and a small named-value store other sections use for flags that have no better home yet. It also owns the `/Settings` page, where every section that has something to configure puts a tab.
+- **What good looks like.** One current event at most, cycles that never overlap, every admin change named and audited, and every section that derived a date from an event told at once when it moves. The page knows nothing about any tab's contents.
+- **Deliberate choices.** Everything is held in memory and reloaded on every write, before the change listeners are told. No generic browser over the named-value store. Rows are never deleted in production; a cycle ends by going inactive. The admin list and form are not localized.
+- **Out of scope.** Section-specific knobs (Shifts' browsing switch, Workgroups' Drive root): those live in their own sections and contribute a tab here.
+
 ## Concepts
 
 The event form renders its nullable early-entry close with `ToIso8601` and parses it
@@ -33,7 +40,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   Never hardcode a zone id.
 - **The retention period is global.** One `settings_system_values` key, `Retention:Days`
   (absent means 365, one event cycle), is how long temporary data is kept. The daily
-  `RetentionPeriodJob` (03:40) asks every Base `IRetentionPeriodContributor` to delete
+  `RetentionPeriodJob` (03:45) asks every Base `IRetentionPeriodContributor` to delete
   what is older and audits each deletion with its count (`RetentionPeriodDeleted`); one
   contributor failing does not stop the others, and the run then reports as failed.
   Contributors never read the period. An admin sets it on `/Settings#retention`
@@ -60,9 +67,14 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   member gets the active event read-only (name, gate date, build/event/strike
   windows) and no list. Member-facing strings live in `SettingsResource`; the admin
   list and form are admin-exempt (`memory/code/localization-admin-exempt.md`).
-- **`/Settings/Admin`** has no GET. Each POST is post-redirect-get on both outcomes:
-  a refusal flashes the failing rule and redirects back to the tab (by id when the
-  form carried one). `/Settings` is reached from the signed-in user menu
+- **`/Settings/Admin`** has no GET. Successful event-form saves redirect to the saved
+  event’s tab. Rejected saves render the existing Settings page with the submitted
+  model and ModelState: binding and parser errors stay attached to their fields,
+  and service refusals appear in the validation summary. The admin event tab prefers
+  this request-local model over stored values, including for a new event; read-only
+  viewers always receive the active stored event. No rejected form is persisted in
+  TempData or session. Other setting actions retain their flash-and-redirect behavior.
+  `/Settings` is reached from the signed-in user menu
   (`ISectionChrome` → `SettingsUserMenuViewComponent`) and the admin nav.
 
 ## Data Model
@@ -112,7 +124,7 @@ named by `SectionMigrationsHistory.TableFor`.
 | Admin | Edits event rows, starts a new cycle, makes an event active and sets the timezone, from the `/Settings#event` tab, and sets the retention period from the admin-only `/Settings#retention` tab (both post to `SettingsAdminController`) |
 
 `SettingsAdminController` is `PolicyNames.AdminOnly`, class-level (pinned in
-`tests/Humans.Settings.Tests/SettingsArchitectureTests.cs`; per-route detail in
+`EndpointAuthorizationTests.CriticalEndpointPolicies`; per-route detail in
 [`authorization.md`](authorization.md)); `/Settings` itself is `[Authorize]` only.
 
 ## Invariants

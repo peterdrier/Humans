@@ -36,15 +36,14 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 180000)]
     public async Task TicketAdminPages_Render_ApplyTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         foreach (var (url, copy) in AdminPages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(copy, $"GET {url} must render its own copy");
 
             // ReSharper can rewrite <vc:name> to <name-view-component>, which also renders inert.
@@ -58,10 +57,9 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
     public async Task Dashboard_Renders_AccessMatrixTagHelper()
     {
         // An unbound <vc:> ships as inert markup, so the emitted modal id is the proof, not the 200.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/Tickets", ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Tickets")).Content.ReadAsStringAsync();
 
         html.Should().Contain("sectionHelp-Tickets", "the access-matrix widget must bind and render from a section view");
     }
@@ -69,13 +67,12 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 120000)]
     public async Task MemberTicketPage_Renders_UsesOwnResourceSet()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/Tickets/Buy/Mine", ct);
+        var response = await Client.GetAsync("/Tickets/Buy/Mine");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("My tickets");                                   // Tickets_Mine_Title
         html.Should().Contain("You hold no tickets bought through Humans.");   // Tickets_Mine_None
         html.Should().NotContain("Tickets_", "a carved key rendered as its own name");
@@ -85,12 +82,11 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
     public async Task TicketAdmin_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
         foreach (var url in new[] { "/Tickets", "/Tickets/Orders", "/Tickets/Admin/Sales/Edit" })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.Found, $"GET {url} must be gated");
             response.Headers.Location?.AbsolutePath.Should().Be("/Account/AccessDenied",
                 because: $"GET {url} must be denied, not sent to sign in");
@@ -102,24 +98,23 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites. HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Tickets/Buy/Mine", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Tickets/Buy/Mine")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/Tickets/Buy/Mine", ct);
+        var response = await Client.GetAsync("/Tickets/Buy/Mine");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Mis entradas");                                  // Tickets_Mine_Title
         html.Should().Contain("No tienes entradas compradas a trav");          // Tickets_Mine_None
@@ -132,13 +127,12 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
         // The Shell half, which fails separately: an @using doesn't import the tag helper, so Shell needs its own
         // @addTagHelper *, Humans.Tickets or the stubs ship as inert markup. WidgetGallery renders three variants from
         // inline data, including the void and early-entry branches.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Debug/WidgetGallery", ct);
+        var response = await Client.GetAsync("/Debug/WidgetGallery");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Sample Human", "the stub card renders its attendee name");
     }
 

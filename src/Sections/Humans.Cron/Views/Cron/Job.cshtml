@@ -1,0 +1,64 @@
+@model CronJobRuns
+@inject IOrgTimeZone OrgTimeZone
+@{
+    var job = Model.Job;
+    ViewData["Title"] = job.Id;
+    var zone = OrgTimeZone.Zone;
+    var failures = Model.Runs.Count(r => r.Result is CronRunResult.Failed or CronRunResult.Interrupted);
+    var runnable = job.State is CronJobState.Scheduled or CronJobState.Off;
+
+    Func<CronRunRow, IHtmlContent> resultCell = @<text><status-badge value="@item.Result" text="@item.Result.ToString()" /></text>;
+}
+
+<page-header title="@job.Id">
+    <page-header-subtitle>
+        <status-badge value="@job.State" text="@CronFormat.Label(job.State)" />
+        <span class="ms-1">@job.Section</span>
+        @if (!string.IsNullOrWhiteSpace(job.Cron))
+        {
+            <span class="ms-1">· <code>@job.Cron</code> UTC</span>
+        }
+    </page-header-subtitle>
+    @if (runnable)
+    {
+        <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@job.Id" asp-route-returnTo="job" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-play me-1"></i>Run now</button>
+        </form>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</page-header>
+
+@if (job.Problem is not null)
+{
+    <div class="alert alert-danger">@job.Problem</div>
+}
+
+<div class="stats" style="--stats-cols: 3">
+    <partial name="_StatTile" model='new StatTileViewModel("Next run", job.NextRunAt is { } next ? next.ToMonthDayTime(zone) : "None")' />
+    <partial name="_StatTile" model='new StatTileViewModel("Last run", job.IsRunning ? "Running" : job.LastRun?.Result.ToString() ?? "Not yet", Subline: job.LastRun is { } last ? last.StartedAt.ToMonthDayTime(zone) : null, Severity: job.LastRun?.Result is CronRunResult.Failed or CronRunResult.Interrupted ? TileSeverity.Critical : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Failed", failures.ToString(), Subline: $"of the last {Model.Runs.Count} runs", Severity: failures > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
+</div>
+
+<div class="card">
+    <div class="card-header"><i class="fa-solid fa-list me-1"></i>Recent runs</div>
+    @{
+        var runsTable = TableModel.For(Model.Runs)
+            .Column("Started", r => r.StartedAt.ToDateTime(zone), c => c.Css("text-nowrap"))
+            .Column("Why", r => CronFormat.Label(r.Trigger))
+            .Template("Result", resultCell, sortBy: r => r.Result.ToString())
+            .Column("Took", r => CronFormat.Took(r.Took), c => c.Css("text-nowrap"))
+            .Column("Error", r => r.ErrorType, o => o.Code())
+            .Empty("This job has not run since Cron took it over.")
+            .Build();
+    }
+    <partial name="_Table" model="runsTable" />
+</div>
+
+@if (!string.IsNullOrWhiteSpace(job.Description))
+{
+    <div class="card mt-4">
+        <div class="card-header"><i class="fa-solid fa-circle-info me-1"></i>What it does</div>
+        <div class="card-body">@Html.SanitizedMarkdown(job.Description)</div>
+    </div>
+}

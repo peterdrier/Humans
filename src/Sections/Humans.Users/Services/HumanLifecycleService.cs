@@ -14,7 +14,6 @@ internal sealed class HumanLifecycleService(
     INotificationEmitter notificationService,
     INotificationAutoResolve notificationAutoResolve,
     IAuditLogService auditLogService,
-    IHumansMetrics metrics,
     ILogger<HumanLifecycleService> logger) : IHumanLifecycleService, IOrchestrator
 {
     private static readonly ResourceManager NoticeResources = new(typeof(UsersResource));
@@ -50,7 +49,7 @@ internal sealed class HumanLifecycleService(
                 [userId],
                 body: body,
                 actionUrl: "/Profile",
-                actionLabel: NoticeResources.GetString("Users_Notification_ViewProfile", culture)!,
+                actionLabel: NoticeResources.GetString("Users_Notification_ViewProfile", culture),
                 cancellationToken: CancellationToken.None);
         }
         catch (Exception ex)
@@ -58,7 +57,7 @@ internal sealed class HumanLifecycleService(
             logger.LogError(ex, "Failed to dispatch AccessSuspended notification for user {UserId}", userId);
         }
 
-        metrics.RecordMemberSuspended("admin");
+        UsersMetricsService.MembersSuspended.Add(1, new KeyValuePair<string, object?>("source", "admin"));
 
         return result;
     }

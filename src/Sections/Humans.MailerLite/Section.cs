@@ -47,9 +47,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddHttpClient(MailerLiteClient.HttpClientName, (sp, http) =>
         {
             var opts = sp.GetRequiredService<IOptions<MailerLiteOptions>>().Value;
-            if (Uri.TryCreate(opts.BaseUrl, UriKind.Absolute, out var baseAddress)
-                && baseAddress.Scheme is "http" or "https")
-                http.BaseAddress = baseAddress;
+            http.BaseAddress = new Uri(opts.BaseUrl);
             http.Timeout = TimeSpan.FromSeconds(30);
             if (!AuthenticationHeaderValue.TryParse($"Bearer {opts.ApiKey}", out var authorization)
                 || opts.ApiVersion.AsSpan().ContainsAny('\r', '\n'))
@@ -104,6 +102,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         var configuration = services.GetRequiredService<IConfiguration>();
         var cron = configuration.GetValue<string>("MailerLite:AudienceSyncCron") ?? string.Empty;
 
-        yield return new RecurringJobDescriptor("mailerlite-audience-sync", typeof(MailerLiteAudienceSyncJob), cron);
+        yield return new RecurringJobDescriptor("mailerlite-audience-sync", typeof(MailerLiteAudienceSyncJob), cron,
+            "Pushes the MailerLite audiences. Off unless `MailerLite:AudienceSyncCron` is set; *Push now* on `/MailerLite/Admin` runs it by hand.");
     }
 }

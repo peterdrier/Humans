@@ -8,6 +8,7 @@ using Humans.CityPlanning.Services;
 
 using Humans.CityPlanning.Data;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
@@ -40,24 +41,26 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     {
         var userId = Guid.NewGuid();
 
-        await _sut.OpenContainerPlacementAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _sut.OpenContainerPlacementAsync(userId);
 
-        var settings = (await _sut.GetSettingsAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeTrue();
-        settings.ContainerPlacementOpenedAt.Should().Be(Clock.GetCurrentInstant());
-        settings.ContainerPlacementClosedAt.Should().BeNull();
+        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
+        stored.ContainerPlacementOpenedAt.Should().Be(Clock.GetCurrentInstant());
+        stored.ContainerPlacementClosedAt.Should().BeNull();
     }
 
     [HumansFact]
     public async Task ContainerPlacement_Close_SetsClosedTimestamp()
     {
         var userId = Guid.NewGuid();
-        await _sut.OpenContainerPlacementAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _sut.OpenContainerPlacementAsync(userId);
 
-        await _sut.CloseContainerPlacementAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _sut.CloseContainerPlacementAsync(userId);
 
-        var settings = (await _sut.GetSettingsAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeFalse();
-        settings.ContainerPlacementClosedAt.Should().Be(Clock.GetCurrentInstant());
+        var stored = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
+        stored.ContainerPlacementClosedAt.Should().Be(Clock.GetCurrentInstant());
     }
 }

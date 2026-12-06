@@ -23,13 +23,13 @@ public class MailerLiteImportServiceSameHumanTests
     private const string UnsubEmail = "unsub@x.com";
 
     private static readonly MailerLiteSubscriber Active = new(
-        "ml-a", ActiveEmail, "active", "api",
-        Instant.FromUtc(2026, 6, 1, 0, 0), null, null, null, null, [WebsiteGroupId]);
+        "ml-a", ActiveEmail, "active",
+        Instant.FromUtc(2026, 6, 1, 0, 0), null, [WebsiteGroupId]);
 
     private static readonly MailerLiteSubscriber Unsubscribed = new(
-        "ml-u", UnsubEmail, "unsubscribed", "api",
+        "ml-u", UnsubEmail, "unsubscribed",
         Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 2, 1, 0, 0),
-        null, null, null, [WebsiteGroupId]);
+        [WebsiteGroupId]);
 
     [HumansTheory]
     [Xunit.InlineData(true)]
@@ -37,13 +37,12 @@ public class MailerLiteImportServiceSameHumanTests
     public async Task ConflictingStatuses_ResolveToOptOut_RegardlessOfOrder(bool activeFirst)
     {
         var h = new Harness(activeFirst, initialOptedOut: false, initialSource: "MailerLiteSync");
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var plan = await h.Service.BuildPlanAsync(ct);
+        var plan = await h.Service.BuildPlanAsync();
         plan.Decisions.Should().HaveCount(2)
             .And.OnlyContain(d => d.Outcome == SubscriberOutcome.VerifiedFlipToOptOut && d.TargetUserId == h.UserId);
 
-        var result = await h.Service.ApplyAsync(plan, Guid.NewGuid(), ct: ct);
+        var result = await h.Service.ApplyAsync(plan, Guid.NewGuid());
 
         result.PrefsFlippedToOptOut.Should().Be(1);
         result.PrefsFlippedToOptIn.Should().Be(0);
@@ -60,15 +59,14 @@ public class MailerLiteImportServiceSameHumanTests
     public async Task ConflictingStatuses_SecondUnchangedImport_IsNoOp(bool activeFirst)
     {
         var h = new Harness(activeFirst, initialOptedOut: false, initialSource: "MailerLiteSync");
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        await h.Service.ApplyAsync(await h.Service.BuildPlanAsync(ct), Guid.NewGuid(), ct: ct);
+        await h.Service.ApplyAsync(await h.Service.BuildPlanAsync(), Guid.NewGuid());
         h.PrefWrite.ClearReceivedCalls();
 
-        var plan2 = await h.Service.BuildPlanAsync(ct);
+        var plan2 = await h.Service.BuildPlanAsync();
         plan2.Decisions.Should().OnlyContain(d => d.Outcome == SubscriberOutcome.VerifiedPrefsAlreadyMatch);
 
-        var result2 = await h.Service.ApplyAsync(plan2, Guid.NewGuid(), ct: ct);
+        var result2 = await h.Service.ApplyAsync(plan2, Guid.NewGuid());
 
         result2.PrefsFlippedToOptIn.Should().Be(0);
         result2.PrefsFlippedToOptOut.Should().Be(0);
@@ -83,12 +81,11 @@ public class MailerLiteImportServiceSameHumanTests
     {
         // Humans opted out by sync before the active address's (newer) subscribe.
         var h = new Harness(activeFirst, initialOptedOut: true, initialSource: "MailerLiteSync");
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        var plan = await h.Service.BuildPlanAsync(ct);
+        var plan = await h.Service.BuildPlanAsync();
         plan.Decisions.Should().OnlyContain(d => d.Outcome == SubscriberOutcome.VerifiedPrefsAlreadyMatch);
 
-        var result = await h.Service.ApplyAsync(plan, Guid.NewGuid(), ct: ct);
+        var result = await h.Service.ApplyAsync(plan, Guid.NewGuid());
 
         result.PrefsFlippedToOptIn.Should().Be(0);
         h.Pref!.OptedOut.Should().BeTrue();
@@ -100,11 +97,10 @@ public class MailerLiteImportServiceSameHumanTests
     public async Task ThrottledOptOutAddress_StillGovernsApply()
     {
         var h = new Harness(activeFirst: true, initialOptedOut: false, initialSource: "MailerLiteSync");
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         // Both decisions share one bucket; a limit of 1 holds back the unsubscribed address.
         var result = await h.Service.ApplyAsync(
-            await h.Service.BuildPlanAsync(ct), Guid.NewGuid(), maxPerOutcome: 1, ct: ct);
+            await h.Service.BuildPlanAsync(), Guid.NewGuid(), maxPerOutcome: 1);
 
         result.DecisionsThrottled.Should().Be(1);
         h.Pref!.OptedOut.Should().BeTrue();

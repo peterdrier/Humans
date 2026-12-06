@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
 using Humans.Surveys.Models;
@@ -25,7 +26,7 @@ public sealed class SurveyCsvExportBuilderTests
     public void Build_DuplicateHeaders_GetUniqueNames(params string[] prompts)
     {
         var questions = prompts.Select((prompt, i) => Text(
-            Guid.Parse($"aaaaaaaa-0000-0000-0000-{i + 1:000000000000}"), prompt)).ToList();
+            Guid.Parse(string.Create(CultureInfo.InvariantCulture, $"aaaaaaaa-0000-0000-0000-{i + 1:000000000000}")), prompt)).ToList();
         var userId = Guid.NewGuid();
         var export = new SurveyResponseExport(Guid.NewGuid(), "T", "en", questions,
             [new SurveyExportRow(Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.Slug,

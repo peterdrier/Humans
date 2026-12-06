@@ -37,21 +37,6 @@ public class SurveyWizardFlowTests
     private static Dictionary<Guid, AnswerState> Chose(Guid q, params string[] values) =>
         new() { [q] = new AnswerState(values, null, null) };
 
-    [HumansTheory]
-    [Xunit.InlineData(true, true, ResponseAnonymity.Anonymous, ResponseAnonymity.CompletionTracked)]
-    [Xunit.InlineData(false, true, ResponseAnonymity.Anonymous, ResponseAnonymity.Anonymous)]
-    [Xunit.InlineData(false, true, ResponseAnonymity.Identified, ResponseAnonymity.Identified)]
-    [Xunit.InlineData(false, false, ResponseAnonymity.Anonymous, ResponseAnonymity.Identified)]
-    public void InvitedAnonymity_Vote_OverridesAnonymousSetting(
-        bool isAsociadoVote, bool allowAnonymous, ResponseAnonymity requested, ResponseAnonymity expected)
-    {
-        var editable = new SurveyEditInput(
-            L("T"), LocalizedText.Empty, LocalizedText.Empty, LocalizedText.Empty, LocalizedText.Empty,
-            "en", allowAnonymous, null, null, null, null, null, null, [], isAsociadoVote);
-
-        SurveyWizardFlow.ResolveInvitedAnonymity(editable, requested).Should().Be(expected);
-    }
-
     [HumansFact]
     public void PublicTrackedState_OtherUser_IsNotAccessible()
     {

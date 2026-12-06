@@ -39,14 +39,13 @@ public class AttendeeContactImportServicePlanTests
                 UserEmailFixtures.Row(secondOwner, "victim@googlemail.com", verified: false),
             ]);
         var service = harness.Service;
-        var plan = await service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await service.BuildPlanAsync();
 
         var decision = plan.Decisions.Should().ContainSingle().Which;
         decision.Outcome.Should().Be(AttendeeImportOutcome.AmbiguousEmailMatches);
         decision.AmbiguousUserIds.Should().BeEquivalentTo(new[] { firstOwner, secondOwner }.Distinct());
         decision.UnverifiedEmailIdToDelete.Should().BeNull();
-        var result = await service.ApplyAsync(plan, new HashSet<Guid> { attendee.Id }, Guid.NewGuid(),
-            Xunit.TestContext.Current.CancellationToken);
+        var result = await service.ApplyAsync(plan, new HashSet<Guid> { attendee.Id }, Guid.NewGuid());
 
         result.AmbiguousSkipped.Should().Be(1);
         attendee.MatchedUserId.Should().BeNull();
@@ -69,7 +68,7 @@ public class AttendeeContactImportServicePlanTests
             Status = TicketAttendeeStatus.Valid,
         });
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Decisions.Should().ContainSingle()
             .Which.Outcome.Should().Be(AttendeeImportOutcome.SkipNoEmail);
@@ -95,7 +94,7 @@ public class AttendeeContactImportServicePlanTests
                 new User { Id = userId, MergedToUserId = null },
                 [], [], null));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         var decision = plan.Decisions.Single();
         decision.Outcome.Should().Be(AttendeeImportOutcome.AttachVerified);
@@ -124,7 +123,7 @@ public class AttendeeContactImportServicePlanTests
         harness.Users.GetUserInfoAsync(deadId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = liveId }, [], [], null));
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Decisions.Single().TargetUserId.Should().Be(liveId);
     }
@@ -148,7 +147,7 @@ public class AttendeeContactImportServicePlanTests
         harness.UserEmails.FindByAddressAsync("victim@x.com", true, false, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(squatterUserId, "victim@x.com", verified: false, id: unverifiedRowId)]);
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         var decision = plan.Decisions.Single();
         decision.Outcome.Should().Be(AttendeeImportOutcome.DeleteUnverifiedThenCreate);
@@ -173,7 +172,7 @@ public class AttendeeContactImportServicePlanTests
         harness.UserEmails.FindByAddressAsync("fresh@x.com", true, false, Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         var decision = plan.Decisions.Single();
         decision.Outcome.Should().Be(AttendeeImportOutcome.CreateNewUser);
@@ -218,7 +217,7 @@ public class AttendeeContactImportServicePlanTests
         harness.UserEmails.FindByAddressAsync(
                 Arg.Any<string>(), true, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Decisions.Should().ContainSingle();
         var d = plan.Decisions[0];
@@ -250,7 +249,7 @@ public class AttendeeContactImportServicePlanTests
             Status = TicketAttendeeStatus.Valid,
         });
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         plan.Decisions.Should().HaveCount(2);
         plan.Decisions.Should().OnlyContain(d => d.Outcome == AttendeeImportOutcome.SkipNoEmail);
@@ -273,7 +272,7 @@ public class AttendeeContactImportServicePlanTests
         harness.UserEmails.FindByAddressAsync("shared@x.com", true, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(u1, "shared@x.com"), UserEmailFixtures.Row(u2, "shared@x.com")]);
 
-        var plan = await harness.Service.BuildPlanAsync(Xunit.TestContext.Current.CancellationToken);
+        var plan = await harness.Service.BuildPlanAsync();
 
         var decision = plan.Decisions.Single();
         decision.Outcome.Should().Be(AttendeeImportOutcome.AmbiguousEmailMatches);

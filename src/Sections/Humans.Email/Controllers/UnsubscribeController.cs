@@ -13,7 +13,7 @@ internal sealed class UnsubscribeController(IUnsubscribeService unsubscribeServi
     [HttpGet("{token:minlength(40)}")]
     public async Task<IActionResult> Index(string token)
     {
-        var result = await unsubscribeService.ValidateTokenAsync(token, HttpContext.RequestAborted);
+        var result = await unsubscribeService.ValidateTokenAsync(token);
 
         if (result.IsExpired)
             return View("Expired");

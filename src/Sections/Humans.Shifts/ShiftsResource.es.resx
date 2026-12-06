@@ -1005,8 +1005,7 @@
     <comment>TODO: translate</comment>
   </data>
   <data name="Shifts_VolTrack_Err_BadDate" xml:space="preserve">
-    <value>Formato de fecha no válido.</value>
-    <comment>TODO: translate</comment>
+    <value>No se ha podido leer esa fecha. Usa año-mes-día, por ejemplo 2026-06-05.</value>
   </data>
   <data name="Shifts_VolTrack_Err_Unknown" xml:space="preserve">
     <value>Algo salió mal. Por favor, inténtalo de nuevo.</value>
@@ -1217,8 +1216,13 @@
   <data name="Shifts_Signup_RangeNothingToAdd" xml:space="preserve"><value>No hay nada que añadir.</value></data>
   <data name="Shifts_Signup_TimeConflict" xml:space="preserve"><value>Conflicto de horario con «{0}» ({1}, {2}).</value></data>
   <data name="Shifts_Signup_UnknownTeam" xml:space="preserve"><value>Equipo desconocido</value></data>
-  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Te han asignado un turno en {0} para el día {1}</value></data>
+  <data name="Shifts_Notification_AssignedDay" xml:space="preserve"><value>Te han asignado un turno en {0} el {1}</value></data>
   <data name="Shifts_Notification_AssignedRange" xml:space="preserve"><value>Te han asignado {1} turnos en {0}</value></data>
+  <data name="Shifts_Notification_ApprovedDay" xml:space="preserve"><value>Se ha aprobado tu inscripción en {0} el {1}</value></data>
+  <data name="Shifts_Notification_ApprovedRange" xml:space="preserve"><value>Se ha aprobado tu inscripción en {0} ({1} turnos)</value></data>
+  <data name="Shifts_Notification_RefusedDay" xml:space="preserve"><value>No se ha aceptado tu inscripción en {0} el {1}</value></data>
+  <data name="Shifts_Notification_RefusedRange" xml:space="preserve"><value>No se ha aceptado tu inscripción en {0} ({1} turnos)</value></data>
+  <data name="Shifts_Notification_RefusedFull" xml:space="preserve"><value>El turno se llenó antes de que se revisara tu solicitud.</value></data>
   <data name="Shifts_Notification_AssignedRangeSingular" xml:space="preserve"><value>Te han asignado un turno en {0}</value></data>
   <data name="Shifts_ShiftInfo_Skill_Bartending" xml:space="preserve"><value>Barra</value></data>
   <data name="Shifts_ShiftInfo_Skill_FirstAid" xml:space="preserve"><value>Primeros auxilios</value></data>

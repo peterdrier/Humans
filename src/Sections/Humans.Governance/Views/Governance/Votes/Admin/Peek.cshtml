@@ -40,9 +40,19 @@
         <div class="card-body">
             <p class="mb-2">
                 Roster: <strong>@audience.RosterSize</strong> ·
-                Ballots cast: <strong>@audience.BallotsCast</strong> ·
-                Verdict: <span class="badge @EnumBadgeMap.For(audience.Verdict)">@audience.Verdict</span>
+                Ballots cast: <strong>@audience.BallotsCast</strong>
+                @if (audience.Pairs is null)
+                {
+                    <text>· Verdict: <span class="badge @EnumBadgeMap.For(audience.Verdict)">@audience.Verdict</span></text>
+                }
             </p>
+
+            @if (audience.Pairs is not null
+                && (isIndicative ? Model.Elections?.Indicative : Model.Elections?.Official) is { } election)
+            {
+                <partial name="~/Views/Governance/Votes/_RankedOutcome.cshtml"
+                         model="new RankedOutcomeViewModel(audience, election, Model.Options)" />
+            }
 
             @if (audience.YesNo is { } yn)
             {

@@ -62,7 +62,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var payment = await db.Payments.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.StripePaymentIntentId == paymentIntentId, Xunit.TestContext.Current.CancellationToken);
+            .SingleOrDefaultAsync(p => p.StripePaymentIntentId == paymentIntentId);
         payment.Should().NotBeNull();
         payment.OrderId.Should().Be(orderId);
         payment.AmountEur.Should().Be(42.50m);
@@ -89,7 +89,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var matches = await db.Payments.AsNoTracking()
             .Where(p => p.StripePaymentIntentId == paymentIntentId)
-            .CountAsync(Xunit.TestContext.Current.CancellationToken);
+            .CountAsync();
         matches.Should().Be(1);
     }
 
@@ -112,7 +112,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var payment = await db.Payments.AsNoTracking()
-            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId);
         payment.Status.Should().Be(PaymentStatus.Pending);
         payment.AmountEur.Should().Be(50m);
     }
@@ -137,7 +137,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var payment = await db.Payments.AsNoTracking()
-            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId);
         payment.Status.Should().Be(PaymentStatus.Paid);
     }
 
@@ -161,7 +161,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var payment = await db.Payments.AsNoTracking()
-            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId);
         payment.Status.Should().Be(PaymentStatus.Failed); // never paid-then-reversed
     }
 
@@ -187,7 +187,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var payments = await db.Payments.AsNoTracking()
             .Where(p => p.StripePaymentIntentId == paymentIntentId)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         payments.Should().ContainSingle().Which.Status.Should().Be(PaymentStatus.Paid);
     }
 
@@ -207,7 +207,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var payment = await db.Payments.AsNoTracking()
-            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(p => p.StripePaymentIntentId == paymentIntentId);
         payment.Status.Should().Be(PaymentStatus.Paid);
         payment.AmountEur.Should().Be(75m);
     }
@@ -231,7 +231,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
         var exists = await db.Payments.AsNoTracking()
-            .AnyAsync(p => p.StripePaymentIntentId == paymentIntentId, Xunit.TestContext.Current.CancellationToken);
+            .AnyAsync(p => p.StripePaymentIntentId == paymentIntentId);
         exists.Should().BeFalse();
     }
 
@@ -243,7 +243,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
             Content = content,
         };
         req.Headers.Add("Stripe-Signature", signatureHeader);
-        return await Client.SendAsync(req, Xunit.TestContext.Current.CancellationToken);
+        return await Client.SendAsync(req);
     }
 
     private async Task<Guid> SeedOpenOrderAsync()
@@ -266,7 +266,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
 
         var seasonId = await campsDb.Set<CampSeason>().AsNoTracking()
             .Where(s => s.Camp.Slug == "barrio-1")
-            .Select(s => s.Id).FirstOrDefaultAsync(Xunit.TestContext.Current.CancellationToken);
+            .Select(s => s.Id).FirstOrDefaultAsync();
         if (seasonId == Guid.Empty)
             throw new InvalidOperationException("Dev seed didn't produce a CampSeason for barrio-1.");
 
@@ -280,7 +280,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
             CreatedAt = now,
             UpdatedAt = now,
         });
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
         return orderId;
     }
 

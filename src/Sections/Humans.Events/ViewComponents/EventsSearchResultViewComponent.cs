@@ -13,7 +13,7 @@ public sealed class EventsSearchResultViewComponent(IEventService events) : View
     public async Task<IViewComponentResult> InvokeAsync(Guid key)
     {
         // O(1) on the approved-only cache: no query, and no per-row scan either.
-        var match = await events.GetApprovedEventByIdAsync(key, HttpContext.RequestAborted);
+        var match = await events.GetApprovedEventByIdAsync(key);
         return match is null
             ? Content(string.Empty)
             : View(new EventsSearchResultViewModel(match.Title, match.CategoryName));

@@ -22,15 +22,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
+    <ProjectReference Include="..\Humans.Audit\Humans.Audit.csproj" />
     <!-- FinancePolicies only: /Holded is gated by Finance's Read and Manage policies. No Finance service is
          called. Contracts leaf only; the section itself is never referenced. -->
     <ProjectReference Include="..\Humans.Finance.Contracts\Humans.Finance.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Jobs/HoldedSyncJob.cs — [DisableConcurrentExecution] and IRecurringJob. Package, not
-         project, so no cycle is possible; it was already arriving transitively. -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

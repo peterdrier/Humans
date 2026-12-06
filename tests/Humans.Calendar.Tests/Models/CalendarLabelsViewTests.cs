@@ -65,8 +65,8 @@ public class CalendarLabelsViewTests
     {
         using var culture = new CultureScope("en");
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
-        var detail = new CalendarEventDetail(Guid.NewGuid(), "Fixture", null, null, null,
-            Guid.NewGuid(), now, now + Duration.FromHours(1), false, null, null, now, now);
+        var detail = new CalendarEventInfo(Guid.NewGuid(), "Fixture", null, null, null,
+            Guid.NewGuid(), now, now + Duration.FromHours(1), false, null, null, RecurrenceUntilUtc: null, now, now, Exceptions: []);
         var model = new CalendarEventViewModel(detail, "Team", [], "Europe/Madrid");
 
         var html = await RenderAsync("Event", model);
@@ -101,6 +101,27 @@ public class CalendarLabelsViewTests
             html.Should().NotContain("— Workgroups", page);
         }
         single.Source.Should().Be("Workgroups");
+    }
+
+    [HumansFact]
+    public async Task OccurrenceLabel_TeamPage_OmitsOwnerSuffix()
+    {
+        using var culture = new CultureScope(CultureCatalog.CanonicalLegalCultureCode);
+        var start = Instant.FromUtc(2026, 7, 6, 10, 0);
+        var owned = new CalendarOccurrence(Guid.NewGuid(), start, start + Duration.FromHours(1), false,
+            "Own event", null, null, null, "Owner team", false, null);
+        CalendarOccurrence[] items = [owned];
+        var month = new CalendarMonthViewModel(new YearMonth(2026, 7), items, null, "Europe/Madrid");
+
+        foreach (var page in new[] { "List", "Team", "Agenda" })
+        {
+            object model = string.Equals(page, "Agenda", StringComparison.Ordinal)
+                ? new CalendarAgendaViewModel(start, start + Duration.FromDays(4), items, "Europe/Madrid")
+                : month;
+            var html = System.Net.WebUtility.HtmlDecode(await RenderAsync(page, model));
+            html.Contains("— Owner team</small>", StringComparison.Ordinal).Should()
+                .Be(!string.Equals(page, "Team", StringComparison.Ordinal), page);
+        }
     }
 
     private static async Task<string> RenderAsync(string page, object model)

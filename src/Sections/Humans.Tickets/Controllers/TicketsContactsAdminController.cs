@@ -16,9 +16,9 @@ internal sealed class TicketsContactsAdminController(
     IUserService userService) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var plan = await import.BuildPlanAsync(ct);
+        var plan = await import.BuildPlanAsync();
         var rows = plan.Decisions
             .OrderBy(d => d.Outcome switch
             {
@@ -31,11 +31,6 @@ internal sealed class TicketsContactsAdminController(
                 _ => 99,
             })
             .ThenBy(d => d.Email, StringComparer.OrdinalIgnoreCase)
-            .Select(d => new AttendeeImportDecisionRow(
-                d.AttendeeId, d.Email, d.AttendeeName, d.VendorTicketId,
-                d.Outcome, d.TargetUserId, d.UnverifiedRowUserId, d.AmbiguousUserIds,
-                GroupSize: 1 + (d.AdditionalAttendeeIds?.Count ?? 0),
-                ObservedNames: d.ObservedNames))
             .ToList();
 
         return View("~/Views/Tickets/Admin/Contacts.cshtml",
@@ -46,8 +41,7 @@ internal sealed class TicketsContactsAdminController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(
-        [FromForm(Name = "selected")] Guid[]? selected,
-        CancellationToken ct)
+        [FromForm(Name = "selected")] Guid[]? selected)
     {
         if (selected is null || selected.Length == 0)
         {
@@ -55,15 +49,14 @@ internal sealed class TicketsContactsAdminController(
             return RedirectToAction(nameof(Index));
         }
 
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
         {
             SetError("Could not resolve current user.");
             return RedirectToAction(nameof(Index));
         }
 
-        var fresh = await import.BuildPlanAsync(ct);
-        var result = await import.ApplyAsync(fresh, new HashSet<Guid>(selected), actor.Id, ct);
+        var fresh = await import.BuildPlanAsync();
+        var result = await import.ApplyAsync(fresh, new HashSet<Guid>(selected), actorId);
         SetInfo($"Attendee contact import: {result.FormatSummary()}");
         return RedirectToAction(nameof(Index));
     }

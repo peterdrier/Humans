@@ -65,7 +65,7 @@ and the controller see.
    `PleoSyncTests.Sync_CategoryFetchFails_StillMirrorsEntries`).
 6. One sweep at a time; a second caller is told it was skipped
    (`src/Sections/Humans.Pleo/Services/Service.cs`).
-7. A 4xx ends the nightly job without retry; anything else keeps Hangfire's retries
+7. Any failure, a 4xx included, fails the nightly run red on `/Cron`; no retry
    (`src/Sections/Humans.Pleo/Jobs/PleoSyncJob.cs:20`;
    `PleoSyncJobTests.Run_PermanentFailure_Completes`).
 8. An entry's EUR amount is Pleo's EUR bill value when there is one; otherwise an EUR transaction

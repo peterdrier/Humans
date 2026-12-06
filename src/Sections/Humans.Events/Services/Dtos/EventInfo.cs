@@ -3,41 +3,25 @@ using NodaTime;
 
 namespace Humans.Events.Services.Dtos;
 
+/// <summary>Linked-event count is populated by management reads only.</summary>
 internal sealed record EventCategoryView(
     Guid Id,
     string Name,
     string Slug,
     bool IsSensitive,
     int DisplayOrder,
-    bool IsActive);
+    bool IsActive,
+    int? EventCount = null);
 
+/// <summary>Linked-event count is populated by management reads only.</summary>
 internal sealed record EventVenueView(
     Guid Id,
     string Name,
     string? Description,
     string? LocationDescription,
     int DisplayOrder,
-    bool IsActive);
-
-/// <summary>Carries the linked-event count so the management UI needs no EF nav.</summary>
-internal sealed record EventCategoryManageInfo(
-    Guid Id,
-    string Name,
-    string Slug,
-    bool IsSensitive,
-    int DisplayOrder,
     bool IsActive,
-    int EventCount);
-
-/// <summary>Carries the linked-event count so the management UI needs no EF nav.</summary>
-internal sealed record EventVenueManageInfo(
-    Guid Id,
-    string Name,
-    string? Description,
-    string? LocationDescription,
-    int DisplayOrder,
-    bool IsActive,
-    int EventCount);
+    int? EventCount = null);
 
 internal sealed record EventModerationHistoryInfo(
     Guid ActorUserId,

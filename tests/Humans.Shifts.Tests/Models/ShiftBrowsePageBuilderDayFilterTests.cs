@@ -78,7 +78,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
         var model = await builder.BuildAsync(RequestFor(day: null) with
         {
             Periods = ["Build", "event", invalid, "Build"],
-        }, Xunit.TestContext.Current.CancellationToken);
+        });
 
         model.FilterPeriods.Should().Equal("Build", "Event");
         model.UrgencyRankedRotas.Select(r => r.Rota.Id).Should()
@@ -97,33 +97,9 @@ public class ShiftBrowsePageBuilderDayFilterTests
         {
             Periods = ["999"],
             Period = period,
-        }, Xunit.TestContext.Current.CancellationToken);
+        });
 
         model.FilterPeriods.Should().Equal(valid ? new[] { "Strike" } : []);
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task BuildAsync_Cancellation_ReachesTeamTagReads(bool tags)
-    {
-        var builder = CreateBuilder();
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var ct = cancellation.Token;
-        var failure = new OperationCanceledException(ct);
-        _shiftManagement.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), ct)
-            .Returns(Array.Empty<UrgentShiftInfo>());
-        if (tags)
-            _shiftManagement.GetTagsAsync(ct: ct)
-                .Returns(Task.FromException<IReadOnlyList<ShiftTagSummary>>(failure));
-        else
-            _teamService.GetTeamsAsync(ct)
-                .Returns(Task.FromException<IReadOnlyDictionary<Guid, TeamInfo>>(failure));
-
-        var act = () => builder.BuildAsync(RequestFor(day: null), ct);
-
-        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
     }
 
     [HumansFact]
@@ -149,7 +125,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
         // Deliberately request department sort — the day filter must override it.
         var request = RequestFor(LocalDatePattern.Iso.Format(day), sort: "department");
 
-        var model = await builder.BuildAsync(request, Xunit.TestContext.Current.CancellationToken);
+        var model = await builder.BuildAsync(request);
 
         model.Sort.Should().Be("urgency");
         model.FilterDay.Should().Be(LocalDatePattern.Iso.Format(day));
@@ -162,7 +138,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
         _shiftManagement.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>()).Returns([]);
         var builder = CreateBuilder();
 
-        var model = await builder.BuildAsync(RequestFor(day: null, sort: "department"), Xunit.TestContext.Current.CancellationToken);
+        var model = await builder.BuildAsync(RequestFor(day: null, sort: "department"));
 
         model.FilterDay.Should().BeNull();
         model.Sort.Should().Be("department");
@@ -185,7 +161,7 @@ public class ShiftBrowsePageBuilderDayFilterTests
             .Returns([buildUrgent, eventUrgent1, eventUrgent2]);
 
         var builder = CreateBuilder();
-        var model = await builder.BuildAsync(RequestFor(day: null), Xunit.TestContext.Current.CancellationToken);
+        var model = await builder.BuildAsync(RequestFor(day: null));
 
         model.DayOptions.Should().HaveCount(2);
 

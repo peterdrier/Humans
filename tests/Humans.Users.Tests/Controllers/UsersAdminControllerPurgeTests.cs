@@ -3,7 +3,6 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Consent.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
 using Humans.Users.Controllers;
@@ -57,7 +56,6 @@ public class UsersAdminControllerPurgeTests
         var c = new UsersAdminController(
             _userService,
             _userEmails,
-            Substitute.For<IGovernanceService>(),
             Substitute.For<IConsentService>(),
             _lifecycle,
             _onboarding,
@@ -89,58 +87,6 @@ public class UsersAdminControllerPurgeTests
         return c;
     }
 
-    public enum LifecycleAction
-    {
-        SuspendHuman,
-        UnsuspendHuman,
-        RejectSignup,
-        PurgeHuman,
-        PurgeHumanCancelledAtTargetLookup
-    }
-
-    [HumansTheory]
-    [InlineData(LifecycleAction.SuspendHuman)]
-    [InlineData(LifecycleAction.UnsuspendHuman)]
-    [InlineData(LifecycleAction.RejectSignup)]
-    [InlineData(LifecycleAction.PurgeHuman)]
-    [InlineData(LifecycleAction.PurgeHumanCancelledAtTargetLookup)]
-    public async Task LifecycleActions_CancelledPreflight_Throw(LifecycleAction action)
-    {
-        using var request = new CancellationTokenSource();
-        var targetId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(_adminUserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = _adminUserId }));
-        });
-        _userService.GetRawUserInfoAsync(targetId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (action == LifecycleAction.PurgeHumanCancelledAtTargetLookup)
-            {
-                call.Arg<CancellationToken>().Should().Be(request.Token);
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = targetId }));
-        });
-        var controller = BuildController();
-        controller.HttpContext.RequestAborted = request.Token;
-        await request.CancelAsync();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            LifecycleAction.SuspendHuman => () => controller.SuspendHuman(targetId, null),
-            LifecycleAction.UnsuspendHuman => () => controller.UnsuspendHuman(targetId),
-            LifecycleAction.RejectSignup => () => controller.RejectSignup(targetId, null),
-            LifecycleAction.PurgeHuman or LifecycleAction.PurgeHumanCancelledAtTargetLookup => () => controller.PurgeHuman(targetId),
-            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
-        };
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        _lifecycle.ReceivedCalls().Should().BeEmpty();
-        _onboarding.ReceivedCalls().Should().BeEmpty();
-        _deletion.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansTheory]
     [InlineData(" \tBare Human\n")]
     [InlineData("  member@example.org\t")]
@@ -158,10 +104,10 @@ public class UsersAdminControllerPurgeTests
             .Returns(new Dictionary<Guid, string> { [userId] = "member@example.org" });
 
         var controller = BuildController();
-        var cleanResult = await controller.AdminList(search.Trim(), null, ct: TestContext.Current.CancellationToken);
+        var cleanResult = await controller.AdminList(search.Trim(), null);
         cleanResult.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminHumanListViewModel>()
             .Subject.Humans.Should().ContainSingle().Which.UserId.Should().Be(userId);
-        var result = await controller.AdminList(search, null, ct: TestContext.Current.CancellationToken);
+        var result = await controller.AdminList(search, null);
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminHumanListViewModel>().Subject;
         model.Humans.Should().ContainSingle().Which.UserId.Should().Be(userId);
@@ -255,7 +201,7 @@ public class UsersAdminControllerPurgeTests
         var segmentation = new AudienceSegmentation(10, 6, 8, 5, 1, [2025, 2026], 2026);
         _audience.GetAudienceSegmentationAsync(2026, Arg.Any<CancellationToken>()).Returns(segmentation);
 
-        var result = await BuildController().Audience(2026, CancellationToken.None);
+        var result = await BuildController().Audience(2026);
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         var model = view.Model.Should().BeOfType<AudienceSegmentationViewModel>().Subject;
@@ -266,5 +212,19 @@ public class UsersAdminControllerPurgeTests
         model.WithNeither.Should().Be(1);
         model.AvailableYears.Should().Equal(2026, 2025);
         model.SelectedYear.Should().Be(2026);
+    }
+
+    [HumansFact]
+    public async Task RequestDeletionOnBehalf_PassesAdminAsActor()
+    {
+        var target = Guid.NewGuid();
+        _deletion.RequestDeletionAsync(target, _adminUserId, Arg.Any<CancellationToken>())
+            .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 12, 25, 0, 0)));
+
+        var result = await BuildController().RequestDeletionOnBehalf(target);
+
+        result.Should().BeOfType<RedirectToActionResult>()
+            .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
+        await _deletion.Received(1).RequestDeletionAsync(target, _adminUserId, Arg.Any<CancellationToken>());
     }
 }

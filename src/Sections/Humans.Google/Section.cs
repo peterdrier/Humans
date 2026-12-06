@@ -181,7 +181,8 @@ public sealed class Section :
 
         services.AddScoped<IGoogleSyncOutboxProcessor, GoogleSyncOutboxProcessor>();
         services.AddScoped<IGoogleGroupSyncScheduler, HangfireGoogleGroupSyncScheduler>();
-        services.AddScoped<IGoogleGroupSync, GoogleGroupSyncService>();
+        services.AddScoped<IGoogleGroupSyncManagement, GoogleGroupSyncService>();
+        services.AddScoped<IGoogleGroupSync>(sp => sp.GetRequiredService<IGoogleGroupSyncManagement>());
         services.AddScoped<IGoogleDriveAccessSyncScheduler, HangfireGoogleDriveAccessSyncScheduler>();
 
         services.AddScoped<GoogleResourceReconciliationJob>();
@@ -232,10 +233,12 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "google-resource-reconciliation", typeof(GoogleResourceReconciliationJob), "0 3 * * *");
+            "google-resource-reconciliation", typeof(GoogleResourceReconciliationJob), "30 2 * * *",
+            "Compares every Google group and shared drive with who should have access, and fixes the differences.");
 
         yield return new RecurringJobDescriptor(
-            "google-sync-outbox-process", typeof(ProcessGoogleSyncOutboxJob), "*/10 * * * *");
+            "google-sync-outbox-process", typeof(ProcessGoogleSyncOutboxJob), "*/10 * * * *",
+            "Carries out queued Google changes: adding and removing people in groups and shared drives.");
     }
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>

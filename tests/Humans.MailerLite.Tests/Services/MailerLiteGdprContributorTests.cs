@@ -14,7 +14,6 @@ namespace Humans.MailerLite.Tests.Services;
 /// </summary>
 public class MailerLiteGdprContributorTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly IMailerLiteService _mailerLite = Substitute.For<IMailerLiteService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
@@ -49,7 +48,7 @@ public class MailerLiteGdprContributorTests
     }
 
     private Task EraseAsync() =>
-        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, Ct);
+        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, CancellationToken.None);
 
     [HumansFact]
     public async Task EraseForUserAsync_ArchivedId_KeepsSurvivorsSubscriptions()
@@ -187,22 +186,5 @@ public class MailerLiteGdprContributorTests
         attemptedAddresses.Should().ContainSingle().Which.Should()
             .BeOneOf("first@example.org", "second@example.org");
         deleteTokens.Should().ContainSingle().Which.Should().Be(CancellationToken.None);
-    }
-
-    [HumansFact]
-    public async Task EraseForUserAsync_CancellationDuringRawLookup_PropagatesWithoutDeleting()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var contributor = new MailerLiteGdprContributor(_mailerLite, _users);
-        _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(Task.FromCanceled<UserInfo?>(cancellation.Token)));
-
-        var action = () => contributor.EraseForUserAsync(_userId, cancellation.Token);
-        await action.Should().ThrowAsync<OperationCanceledException>();
-
-        await _users.Received(1).GetRawUserInfoAsync(_userId, cancellation.Token);
-        await _mailerLite.DidNotReceive()
-            .DeleteSubscriberAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 }

@@ -15,8 +15,7 @@ internal sealed class GovernanceWorkgroupsViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = HttpContext.RequestAborted;
-        var register = await workgroups.GetRegisterAsync(ct);
+        var register = await workgroups.GetRegisterAsync();
         // Everyone reads this card, so a sensitive group shows its register entry only: no next meeting and no
         // comment or update-due badge.
         var active = register

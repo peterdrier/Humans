@@ -2,7 +2,6 @@ using Humans.Consent.Contracts;
 using System.Globalization;
 using System.Resources;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Notifications.Contracts;
@@ -19,7 +18,6 @@ internal sealed class NonCompliantMemberSuspension(
     UsersEmails emailMessages,
     INotificationEmitter notificationService,
     IAuditLogService auditLogService,
-    IHumansMetrics metrics,
     ILogger<NonCompliantMemberSuspension> logger) : INonCompliantMemberSuspension
 {
     private static readonly ResourceManager NoticeResources = new(typeof(UsersResource));
@@ -113,9 +111,9 @@ internal sealed class NonCompliantMemberSuspension(
                     NotificationPriority.Critical,
                     NoticeResources.GetString("Users_AccountStatus_HeadingSuspended", culture)!,
                     [user.Id],
-                    body: NoticeResources.GetString("Users_AccountStatus_ConsentSuspendedBody", culture)!,
+                    body: NoticeResources.GetString("Users_AccountStatus_ConsentSuspendedBody", culture),
                     actionUrl: "/Consent",
-                    actionLabel: NoticeResources.GetString("Users_AccountStatus_ReviewConsents", culture)!,
+                    actionLabel: NoticeResources.GetString("Users_AccountStatus_ReviewConsents", culture),
                     cancellationToken: CancellationToken.None);
             }
             catch (Exception ex)
@@ -127,7 +125,7 @@ internal sealed class NonCompliantMemberSuspension(
                 "User {UserId} ({Email}) suspended",
                 user.Id, effectiveEmail);
 
-            metrics.RecordMemberSuspended("job");
+            UsersMetricsService.MembersSuspended.Add(1, new KeyValuePair<string, object?>("source", "job"));
         }
 
         logger.LogInformation(

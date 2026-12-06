@@ -215,7 +215,7 @@ public sealed class TicketReconTests
 
         recon.Balanced.Should().BeFalse();
         recon.Problems.Select(r => (r.Platform?.PlatformOrderId, r.Issues.Single())).Should().BeEquivalentTo([
-            ((string?)null, TicketReconIssue.MissingAtPlatform), ("ev/OTHER", TicketReconIssue.NotRecorded),
+            (null, TicketReconIssue.MissingAtPlatform), ("ev/OTHER", TicketReconIssue.NotRecorded),
         ]);
     }
 

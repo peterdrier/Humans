@@ -20,17 +20,16 @@ internal sealed class OnboardingShiftsListViewComponent(
         Guid viewerUserId,
         IReadOnlyList<Guid> shiftIds)
     {
-        var ct = HttpContext.RequestAborted;
-        var eventSettings = await burnSettings.GetByIdAsync(eventSettingsId, ct);
+        var eventSettings = await burnSettings.GetByIdAsync(eventSettingsId);
         if (eventSettings is null)
             return Content(string.Empty);
 
         var wanted = shiftIds.ToHashSet();
         var rows = await shifts.GetBrowseShiftsAsync(new ShiftBrowseQuery(
             eventSettingsId,
-            Flags: ShiftBrowseQueryFlags.IncludeSignups, ViewerUserId: viewerUserId), ct);
+            Flags: ShiftBrowseQueryFlags.IncludeSignups, ViewerUserId: viewerUserId));
         var (signupShiftIds, statuses) = ShiftSignupHelper.ResolveActiveStatuses(
-            (await shiftView.GetUserAsync(viewerUserId, ct)).Signups);
+            (await shiftView.GetUserAsync(viewerUserId)).Signups);
 
         var rotaGroups = rows
             .Where(u => wanted.Contains(u.Shift.Id))

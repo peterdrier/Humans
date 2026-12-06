@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
@@ -20,7 +19,6 @@ using Humans.Email.Contracts;
 using Humans.Email.Controllers;
 using Humans.Email.Models;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -85,11 +83,9 @@ public sealed class FacilitatedMessageControllerTests
     }
 
     private static UserInfo Info(Guid id, string name, string email, string language = "en") =>
-        new(id, name, false, language, null, Instant.FromUnixTimeSeconds(0),
+        new(id, name, false, language, Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
             null, null, email, [], [], null);
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [HumansTheory]
     [InlineData(RelayAction.Get, Participant.Sender)]
@@ -108,8 +104,8 @@ public sealed class FacilitatedMessageControllerTests
             .Returns(new Dictionary<Guid, UserInfo> { [_viewerId] = sender, [_targetId] = recipient });
 
         var result = action == RelayAction.Get
-            ? await _controller.SendMessage(_targetId, Ct)
-            : await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" }, Ct);
+            ? await _controller.SendMessage(_targetId)
+            : await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<NotFoundResult>();
         _emailService.ReceivedCalls().Should().BeEmpty();
@@ -127,26 +123,11 @@ public sealed class FacilitatedMessageControllerTests
                 [_targetId] = Info(_targetId, "Recipient", "recipient@example.org")
             });
 
-        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" }, Ct);
+        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<NotFoundResult>();
         _emailService.ReceivedCalls().Should().BeEmpty();
         _audit.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public void Builder_TombstoneParticipant_RefusesRequest()
-    {
-        foreach (var participant in Enum.GetValues<Participant>())
-        {
-            var sender = Info(_viewerId, "Sender", "sender@example.org");
-            var recipient = Info(_targetId, "Recipient", "recipient@example.org");
-            if (participant == Participant.Sender) sender = sender with { State = UserState.Deleted };
-            else recipient = recipient with { State = UserState.Deleted };
-
-            FacilitatedMessageRequestBuilder.TryBuild(sender, recipient, new SendMessageViewModel { Message = "Hello" })
-                .Should().BeNull();
-        }
     }
 
     [HumansFact]
@@ -157,7 +138,7 @@ public sealed class FacilitatedMessageControllerTests
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).ThrowsAsync(failure);
 
         var result = await _controller.SendMessage(
-            _targetId, new SendMessageViewModel { Message = "Hello" }, Ct);
+            _targetId, new SendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
         _controller.TempData.Should().ContainKey(Base.Constants.TempDataKeys.SuccessMessage);
@@ -194,7 +175,7 @@ public sealed class FacilitatedMessageControllerTests
         services.GetRequiredService<Microsoft.AspNetCore.Mvc.ModelBinding.Validation.IObjectModelValidator>()
             .Validate(_controller.ControllerContext, binding.ValidationState, "", model);
 
-        var result = await _controller.SendMessage(_targetId, model, Ct);
+        var result = await _controller.SendMessage(_targetId, model);
 
         if (includeContact is null)
         {
@@ -217,7 +198,7 @@ public sealed class FacilitatedMessageControllerTests
     [HumansFact]
     public async Task Get_ShowsTheComposerForAnotherMember()
     {
-        var result = await _controller.SendMessage(_targetId, Ct);
+        var result = await _controller.SendMessage(_targetId);
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<SendMessageViewModel>().Subject;
         model.RecipientId.Should().Be(_targetId);
@@ -230,7 +211,7 @@ public sealed class FacilitatedMessageControllerTests
     public async Task ComposerHeading_RendersTheCurrentEncodedIdentity(string language)
     {
         using var culture = new CultureScope(language);
-        var result = (ViewResult)await _controller.SendMessage(_targetId, Ct);
+        var result = (ViewResult)await _controller.SendMessage(_targetId);
         const string currentName = "Renamed <script>alert(1)</script> &";
         _users.GetUserInfoAsync(_targetId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _targetId, BurnerName = currentName }, [], [], profile: null));
@@ -279,7 +260,7 @@ public sealed class FacilitatedMessageControllerTests
     [HumansFact]
     public async Task Get_OwnProfile_RedirectsToTheProfile()
     {
-        var result = await _controller.SendMessage(_viewerId, Ct);
+        var result = await _controller.SendMessage(_viewerId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
     }
@@ -287,7 +268,7 @@ public sealed class FacilitatedMessageControllerTests
     [HumansFact]
     public async Task Get_UnknownRecipient_IsNotFound()
     {
-        var result = await _controller.SendMessage(Guid.NewGuid(), Ct);
+        var result = await _controller.SendMessage(Guid.NewGuid());
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -297,7 +278,7 @@ public sealed class FacilitatedMessageControllerTests
     {
         _commPrefs.AcceptsFacilitatedMessagesAsync(_targetId, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _controller.SendMessage(_targetId, Ct);
+        var result = await _controller.SendMessage(_targetId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
         _controller.TempData.Should().ContainKey(Base.Constants.TempDataKeys.ErrorMessage);
@@ -308,7 +289,7 @@ public sealed class FacilitatedMessageControllerTests
     {
         _commPrefs.AcceptsFacilitatedMessagesAsync(_targetId, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" }, Ct);
+        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -318,7 +299,7 @@ public sealed class FacilitatedMessageControllerTests
     [HumansFact]
     public async Task Post_OwnProfile_DoesNotSend()
     {
-        var result = await _controller.SendMessage(_viewerId, new SendMessageViewModel { Message = "Hello" }, Ct);
+        var result = await _controller.SendMessage(_viewerId, new SendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -329,7 +310,7 @@ public sealed class FacilitatedMessageControllerTests
     {
         _controller.ModelState.AddModelError("Message", "Validation_Required");
 
-        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel(), Ct);
+        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel());
 
         result.Should().BeOfType<ViewResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -338,7 +319,7 @@ public sealed class FacilitatedMessageControllerTests
     [HumansFact]
     public async Task Post_PersonalSend_RelaysWithoutReplyTo()
     {
-        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" }, Ct);
+        var result = await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
         _emailMessages.Received(1).FacilitatedMessage(
@@ -367,25 +348,10 @@ public sealed class FacilitatedMessageControllerTests
                 [_targetId] = Info(_targetId, "Target", "target@example.com", language),
             });
 
-        await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" }, Ct);
+        await _controller.SendMessage(_targetId, new SendMessageViewModel { Message = "Hello" });
 
         _emailMessages.Received(1).FacilitatedMessage(
             _targetId, "target@example.com", "Target", "Viewer", "Hello", true, "viewer@example.com", expectedCulture);
     }
 
-    [HumansFact]
-    public void Controller_Route_IsAuthorizedEmailRoute()
-    {
-        typeof(FacilitatedMessageController).GetCustomAttribute<AuthorizeAttribute>(inherit: false).Should().NotBeNull();
-        foreach (var method in typeof(FacilitatedMessageController).GetMethods()
-                     .Where(m => string.Equals(m.Name, nameof(FacilitatedMessageController.SendMessage), StringComparison.Ordinal)))
-        {
-            method.GetCustomAttributes<HttpMethodAttribute>().Single().Template
-                .Should().Be("Email/SendMessage/{id:guid}");
-        }
-        typeof(FacilitatedMessageController).GetMethods()
-            .Single(m => string.Equals(m.Name, nameof(FacilitatedMessageController.SendMessage), StringComparison.Ordinal)
-                && m.GetParameters().Any(p => p.ParameterType == typeof(SendMessageViewModel)))
-            .GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-    }
 }

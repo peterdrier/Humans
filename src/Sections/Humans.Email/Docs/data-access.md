@@ -42,7 +42,8 @@ Repository: `IEmailOutboxRepository`.
 Drains the outbox queue (the G5 playbook, step 6b): claims a processing batch,
 sends via the section-internal `IEmailTransport`, and records each outcome.
 Checks the pause flag through `IEmailOutboxManagement.IsEmailPausedAsync` before
-each run. Cross-section calls via `IHumansMetrics` / `IMeters`, plus `IClock`. No `IMemoryCache`.
+each run. Cross-section calls via `IMeters`, plus `IClock`; it owns the
+`humans.emails_sent_total` and `humans.email_failed_total` counters. No `IMemoryCache`.
 
 ### OutboxEmailService (Scoped)
 
@@ -55,7 +56,7 @@ Repository: `IEmailOutboxRepository`.
 Implements `IEmailService` — the single `SendAsync(EmailMessage)` send
 path (the interface collapsed to one method). The row's `UserId` is the one the
 sender named; no address lookup. Cross-section calls via
-`IHumansMetrics`, plus `IClock`; `IImmediateOutboxProcessor`, `IEmailBodyComposer` and
+`IClock`; it owns the `humans.email_queued_total` counter; `IImmediateOutboxProcessor`, `IEmailBodyComposer` and
 `ICommunicationPreferenceManagement`
 (opt-out checks, `List-Unsubscribe` headers) are section-internal. No
 `IMemoryCache`.

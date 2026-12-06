@@ -32,7 +32,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 3);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1);
 
         result.HumansCreated.Should().Be(1);
         result.DecisionsThrottled.Should().Be(2);
@@ -63,7 +63,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 4);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1);
 
         result.HumansCreated.Should().Be(1);
         result.PrefsFlippedToOptOut.Should().Be(1);
@@ -107,7 +107,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 8);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1);
 
         result.HumansCreated.Should().Be(1);
         // Only the second CreateNewHuman is throttled — all three skip buckets pass through.
@@ -130,7 +130,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 2);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null);
 
         result.HumansCreated.Should().Be(2);
         result.DecisionsThrottled.Should().Be(0);
@@ -177,19 +177,19 @@ internal sealed class ThrottleHarness
     }
 
     public static MailerLiteSubscriber Active(string email) =>
-        new("ml-id", email, "active", "api",
+        new("ml-id", email, "active",
             Instant.FromUtc(2026, 1, 1, 0, 0), null,
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, null, [WebsiteGroupId]);
+            [WebsiteGroupId]);
 
     public static MailerLiteSubscriber Unsubscribed(string email) =>
-        new("ml-id", email, "unsubscribed", "api",
+        new("ml-id", email, "unsubscribed",
             Instant.FromUtc(2026, 1, 1, 0, 0),
             Instant.FromUtc(2026, 3, 1, 0, 0),
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, null, [WebsiteGroupId]);
+            [WebsiteGroupId]);
 
     public static MailerLiteSubscriber Unconfirmed(string email) =>
-        new("ml-id", email, "unconfirmed", "form",
-            null, null, null, null, null, [WebsiteGroupId]);
+        new("ml-id", email, "unconfirmed",
+            null, null, [WebsiteGroupId]);
 
     public void SetMlSubscribers(params MailerLiteSubscriber[] subscribers)
     {

@@ -16,8 +16,8 @@ public class MailerLiteImportServiceDriftTests
         var harness = new ApplyHarness();
 
         static MailerLiteSubscriber Active(string id, string email) => new(
-            id, email, "active", "api",
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null, [ApplyHarness.WebsiteGroupId]);
+            id, email, "active",
+            Instant.FromUtc(2026, 1, 1, 0, 0), null, [ApplyHarness.WebsiteGroupId]);
 
         var subscribers = new List<MailerLiteSubscriber>
         {
@@ -34,7 +34,7 @@ public class MailerLiteImportServiceDriftTests
         harness.SetMarketingOptedOut(optedOutId, optedOut: true);
         harness.SetMarketingOptedOut(optedInId, optedOut: false);
 
-        var drift = await harness.Service.ComputeDriftAsync(Xunit.TestContext.Current.CancellationToken);
+        var drift = await harness.Service.ComputeDriftAsync();
 
         drift.HumansOptedOutMlActive.Should().Be(1);
         drift.HumansOptedInMlAbsent.Should().BeNull();

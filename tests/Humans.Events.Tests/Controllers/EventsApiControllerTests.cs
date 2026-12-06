@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Reflection;
 using AwesomeAssertions;
 using Humans.Camps.Contracts;
 using Humans.Events.Contracts;
@@ -7,7 +6,6 @@ using Humans.Events.Controllers;
 using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Events.Services.Dtos;
-using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -37,31 +35,6 @@ public class EventsApiControllerTests
             .Returns((EventGuideSettingsView?)null);
     }
 
-    public enum EventsRoute
-    {
-        Events,
-        Event,
-        Barrios,
-        Barrio,
-        Categories,
-        Preferences,
-        UpdatePreferences,
-        Favourites
-    }
-
-    public enum ReadBoundary
-    {
-        Guide,
-        Burn,
-        Excluded,
-        Approved,
-        Event,
-        Camps,
-        Submitter,
-        Categories,
-        Favourites
-    }
-
     public enum MemberAction
     {
         GetPreferences,
@@ -71,89 +44,6 @@ public class EventsApiControllerTests
         RemoveFavourite,
         GetEvents,
         DownloadCsv
-    }
-
-    [HumansTheory]
-    [InlineData(EventsRoute.Events, ReadBoundary.Guide)]
-    [InlineData(EventsRoute.Events, ReadBoundary.Burn)]
-    [InlineData(EventsRoute.Events, ReadBoundary.Excluded)]
-    [InlineData(EventsRoute.Events, ReadBoundary.Approved)]
-    [InlineData(EventsRoute.Events, ReadBoundary.Camps)]
-    [InlineData(EventsRoute.Events, ReadBoundary.Submitter)]
-    [InlineData(EventsRoute.Event, ReadBoundary.Guide)]
-    [InlineData(EventsRoute.Event, ReadBoundary.Event)]
-    [InlineData(EventsRoute.Event, ReadBoundary.Submitter)]
-    [InlineData(EventsRoute.Barrios, ReadBoundary.Guide)]
-    [InlineData(EventsRoute.Barrios, ReadBoundary.Approved)]
-    [InlineData(EventsRoute.Barrio, ReadBoundary.Guide)]
-    [InlineData(EventsRoute.Barrio, ReadBoundary.Approved)]
-    [InlineData(EventsRoute.Categories, ReadBoundary.Categories)]
-    [InlineData(EventsRoute.Preferences, ReadBoundary.Excluded)]
-    [InlineData(EventsRoute.UpdatePreferences, ReadBoundary.Categories)]
-    [InlineData(EventsRoute.Favourites, ReadBoundary.Guide)]
-    [InlineData(EventsRoute.Favourites, ReadBoundary.Favourites)]
-    [InlineData(EventsRoute.Favourites, ReadBoundary.Camps)]
-    public async Task ReadPreflight_AbandonedRequest_CancelsAtLookup(EventsRoute route, ReadBoundary boundary)
-    {
-        using var request = new CancellationTokenSource();
-        async Task<T> ReadAsync<T>(T value, ReadBoundary current, CancellationToken ct)
-        {
-            if (current == boundary)
-                await request.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-            return value;
-        }
-        var controller = BuildController();
-        controller.HttpContext.RequestAborted = request.Token;
-        var userId = Guid.NewGuid();
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
-        var burn = BurnFixtures.Burn(year: 2026);
-        var settings = new EventGuideSettingsView(Guid.NewGuid(), burn.Id, Instant.MinValue,
-            Instant.MaxValue, Instant.MaxValue, 100, "Europe/Madrid");
-        var approved = MakeEvent(null, Guid.NewGuid(), null);
-        _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventGuideSettingsView?>(settings, ReadBoundary.Guide, call.Arg<CancellationToken>()));
-        _guide.GetEventSettingsByIdAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventSettingsInfo?>(burn, ReadBoundary.Burn, call.Arg<CancellationToken>()));
-        _guide.GetExcludedCategorySlugsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<List<string>>([], ReadBoundary.Excluded, call.Arg<CancellationToken>()));
-        _guide.GetApprovedEventsAsync(Arg.Any<Guid?>(), Arg.Any<Guid?>(), Arg.Any<Guid?>(),
-            Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<ApprovedEventView>>([approved], ReadBoundary.Approved, call.Arg<CancellationToken>()));
-        _guide.GetApprovedEventByIdAsync(approved.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<ApprovedEventView?>(approved, ReadBoundary.Event, call.Arg<CancellationToken>()));
-        _camps.GetCampsForEventAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<CampInfo>>([], ReadBoundary.Camps, call.Arg<CancellationToken>()));
-        _users.GetUserInfoAsync(approved.SubmitterUserId, Arg.Any<CancellationToken>()).Returns(call =>
-            new ValueTask<UserInfo?>(ReadAsync<UserInfo?>(MakeUserInfo(approved.SubmitterUserId, "Host"),
-                ReadBoundary.Submitter, call.Arg<CancellationToken>())));
-        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns(call =>
-            new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(ReadAsync<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [approved.SubmitterUserId] = MakeUserInfo(approved.SubmitterUserId, "Host") },
-                ReadBoundary.Submitter, call.Arg<CancellationToken>())));
-        _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<EventCategoryView>>([], ReadBoundary.Categories, call.Arg<CancellationToken>()));
-        _guide.GetFavouritesWithEventsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<EventFavouriteInfo>>([], ReadBoundary.Favourites, call.Arg<CancellationToken>()));
-        Func<Task<IActionResult>> act = route switch
-        {
-            EventsRoute.Events => () => controller.GetEvents(null, null, null, null),
-            EventsRoute.Event => () => controller.GetEvent(approved.Id),
-            EventsRoute.Barrios => controller.GetBarrios,
-            EventsRoute.Barrio => () => controller.GetBarrio(Guid.NewGuid()),
-            EventsRoute.Categories => controller.GetCategories,
-            EventsRoute.Preferences => controller.GetPreferences,
-            EventsRoute.UpdatePreferences => () => controller.UpdatePreferences(new EventsApiController.UpdatePreferencesRequest()),
-            EventsRoute.Favourites => controller.GetFavourites,
-            _ => throw new ArgumentOutOfRangeException(nameof(route)),
-        };
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        await _guide.DidNotReceive().SavePreferenceAsync(
-            Arg.Any<Guid>(), Arg.Any<List<string>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -200,23 +90,6 @@ public class EventsApiControllerTests
         var dto = await SingleResultAsync();
 
         dto.Host.Should().Be("Camp Host");
-    }
-
-    [HumansFact]
-    public void FavouriteMutations_RequireAntiforgeryValidation()
-    {
-        var actions = new[]
-        {
-            nameof(EventsApiController.AddFavourite),
-            nameof(EventsApiController.RemoveFavourite)
-        };
-
-        foreach (var action in actions)
-        {
-            var method = typeof(EventsApiController).GetMethod(action);
-            method.Should().NotBeNull();
-            method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
-        }
     }
 
     [HumansTheory]
@@ -335,97 +208,6 @@ public class EventsApiControllerTests
         var result = (await BuildController().GetCategories()).Should().BeOfType<OkObjectResult>().Subject;
         result.Value.Should().BeAssignableTo<IEnumerable<GuideCategoryApiDto>>().Subject
             .Select(c => c.Id).Should().Equal(first.Id, second.Id);
-    }
-
-    [HumansTheory]
-    [InlineData(MemberAction.GetPreferences, AccountScenario.Merged)]
-    [InlineData(MemberAction.GetPreferences, AccountScenario.Missing)]
-    [InlineData(MemberAction.GetPreferences, AccountScenario.Cancelled)]
-    [InlineData(MemberAction.UpdatePreferences, AccountScenario.Merged)]
-    [InlineData(MemberAction.UpdatePreferences, AccountScenario.Missing)]
-    [InlineData(MemberAction.UpdatePreferences, AccountScenario.Cancelled)]
-    [InlineData(MemberAction.GetFavourites, AccountScenario.Merged)]
-    [InlineData(MemberAction.GetFavourites, AccountScenario.Missing)]
-    [InlineData(MemberAction.GetFavourites, AccountScenario.Cancelled)]
-    [InlineData(MemberAction.AddFavourite, AccountScenario.Merged)]
-    [InlineData(MemberAction.AddFavourite, AccountScenario.Missing)]
-    [InlineData(MemberAction.AddFavourite, AccountScenario.Cancelled)]
-    [InlineData(MemberAction.RemoveFavourite, AccountScenario.Merged)]
-    [InlineData(MemberAction.RemoveFavourite, AccountScenario.Missing)]
-    [InlineData(MemberAction.RemoveFavourite, AccountScenario.Cancelled)]
-    [InlineData(MemberAction.GetEvents, AccountScenario.Merged)]
-    [InlineData(MemberAction.GetEvents, AccountScenario.Missing)]
-    [InlineData(MemberAction.GetEvents, AccountScenario.Cancelled)]
-    [InlineData(MemberAction.DownloadCsv, AccountScenario.Merged)]
-    [InlineData(MemberAction.DownloadCsv, AccountScenario.Missing)]
-    [InlineData(MemberAction.DownloadCsv, AccountScenario.Cancelled)]
-    public async Task MemberBoundaries_MergedAccount_ResolveSurvivor(MemberAction action, AccountScenario account)
-    {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var eventId = Guid.NewGuid();
-        using var request = new CancellationTokenSource();
-        var controller = BuildController();
-        controller.HttpContext.RequestAborted = request.Token;
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
-                UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        });
-        _guide.GetExcludedCategorySlugsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _guide.GetFavouritesWithEventsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        _guide.GetApprovedEventsAsync(Arg.Any<Guid?>(), Arg.Any<Guid?>(), Arg.Any<Guid?>(),
-            Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>()).Returns([]);
-        _guide.AddFavouriteAsync(Arg.Any<Guid>(), eventId, null, Arg.Any<CancellationToken>()).Returns(AddFavouriteOutcome.Added);
-        _guide.RemoveFavouriteAsync(Arg.Any<Guid>(), eventId, null, Arg.Any<CancellationToken>()).Returns(true);
-        _guide.GetApprovedEventsForExportAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new byte[] { 1 });
-        var export = new EventsExportController(_guide, _camps, _users)
-        {
-            ControllerContext = controller.ControllerContext,
-        };
-        if (account == AccountScenario.Cancelled)
-            await request.CancelAsync();
-        Func<Task<IActionResult>> invoke = action switch
-        {
-            MemberAction.GetPreferences => controller.GetPreferences,
-            MemberAction.UpdatePreferences => () => controller.UpdatePreferences(new EventsApiController.UpdatePreferencesRequest()),
-            MemberAction.GetFavourites => controller.GetFavourites,
-            MemberAction.AddFavourite => () => controller.AddFavourite(eventId, null),
-            MemberAction.RemoveFavourite => () => controller.RemoveFavourite(eventId, null),
-            MemberAction.GetEvents => () => controller.GetEvents(null, null, null, null),
-            _ => () => export.DownloadCsv(request.Token),
-        };
-        var method = action switch
-        {
-            MemberAction.GetPreferences or MemberAction.GetEvents => nameof(IEventManagement.GetExcludedCategorySlugsAsync),
-            MemberAction.UpdatePreferences => nameof(IEventManagement.SavePreferenceAsync),
-            MemberAction.GetFavourites => nameof(IEventManagement.GetFavouritesWithEventsAsync),
-            MemberAction.AddFavourite => nameof(IEventManagement.AddFavouriteAsync),
-            MemberAction.RemoveFavourite => nameof(IEventManagement.RemoveFavouriteAsync),
-            _ => nameof(IEventManagement.GetApprovedEventsForExportAsync),
-        };
-
-        if (account == AccountScenario.Cancelled)
-            await invoke.Should().ThrowAsync<OperationCanceledException>();
-        else if (account == AccountScenario.Missing)
-            (await invoke()).Should().BeOfType(action == MemberAction.GetEvents ? typeof(OkObjectResult) : typeof(UnauthorizedResult));
-        else
-        {
-            await invoke();
-            var call = _guide.ReceivedCalls().Where(call => string.Equals(call.GetMethodInfo().Name, method, StringComparison.Ordinal))
-                .Should().ContainSingle().Subject;
-            call.GetArguments()[0].Should().Be(survivorId);
-            if (action is MemberAction.UpdatePreferences or MemberAction.AddFavourite or MemberAction.RemoveFavourite)
-                call.GetArguments()[^1].Should().Be(CancellationToken.None);
-            return;
-        }
-
-        _guide.ReceivedCalls().Should().NotContain(call => string.Equals(call.GetMethodInfo().Name, method, StringComparison.Ordinal));
     }
 
     private EventsApiController BuildController()

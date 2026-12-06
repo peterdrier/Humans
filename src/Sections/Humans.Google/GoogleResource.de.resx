@@ -95,13 +95,13 @@
   <data name="Google_Notification_WorkspaceReadyWithoutCredentialsBody" xml:space="preserve"><value>Deine Workspace-E-Mail-Adresse {0} wurde eingerichtet. Wende dich für die Zugangsdaten an einen Administrator.</value></data>
   <data name="Google_NobodiesEmailBadge_HasAccount" xml:space="preserve"><value>Hat ein @nobodies.team-E-Mail-Konto</value></data>
   <data name="Google_Identity_SyncRejectedTitle" xml:space="preserve">
-    <value>Google-Synchronisierung für diese Adresse pausiert.</value>
+    <value>Google Drive kann nicht mit dieser Adresse teilen.</value>
   </data>
   <data name="Google_Identity_SyncRejectedBody" xml:space="preserve">
-    <value>Google hat die ausgewählte Google-Adresse abgelehnt, als versucht wurde, Drive-Zugriff zu gewähren oder dich einer Gruppe hinzuzufügen — meist weil die Adresse mit keinem Google-Konto verknüpft ist. Neue Synchronisationsversuche werden ausgesetzt, bis ein Administrator das Problem behebt. Wähle eine andere von Google unterstützte Adresse und bitte einen Administrator, den abgelehnten Status zu löschen.</value>
+    <value>Google Drive hat die ausgewählte Google-Adresse abgelehnt, meist weil zu der Adresse kein Google-Konto gehört. Drive-Ordner werden erst wieder mit ihr geteilt, wenn du eine Adresse mit Google-Konto auswählst. Deine Google-Gruppen sind davon nicht betroffen.</value>
   </data>
   <data name="Google_Identity_Problem" xml:space="preserve">
-    <value>Google-Synchronisierungsproblem</value>
+    <value>Google-Drive-Problem</value>
   </data>
   <data name="Google_Identity_Ok" xml:space="preserve">
     <value>Google OK</value>

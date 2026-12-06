@@ -17,7 +17,6 @@ namespace Humans.Containers.Tests.Services;
 
 public sealed class ServicePlacementTests
 {
-    private const int Year = 2026;
     private const string GeoJson = """{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[1,0.75],[1.25,0.5],[1,0.25],[1,0],[0,0]]]},"properties":{"center_lng":-0.137,"center_lat":41.699,"rotation_degrees":0}}""";
     private static readonly Guid CampId = Guid.Parse("00000000-0000-0000-0099-000000000002");
     private static readonly Guid ActorUserId = Guid.Parse("00000000-0000-0000-0099-000000000003");
@@ -37,6 +36,7 @@ public sealed class ServicePlacementTests
             repo,
             _fileStorage,
             Substitute.For<ICampService>(),
+            TestEvents.Settings(),
             _auditLog,
             _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
     }
@@ -57,19 +57,19 @@ public sealed class ServicePlacementTests
         };
         await using var ctx = new ContainersDbContext(_containersOptions);
         ctx.Containers.Add(container);
-        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await ctx.SaveChangesAsync();
         return container;
     }
 
     private async Task<Container> SeedPlacedContainerAsync()
     {
         var container = await SeedContainerAsync();
-        await _sut.SavePlacementAsync(container.Id, Year, GeoJson, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, GeoJson, ActorUserId);
         return container;
     }
 
     private async Task<ContainerPlacementDto> GetPlacementAsync(Guid containerId) =>
-        (await _sut.GetPlacementsByYearAsync(Year, TestContext.Current.CancellationToken))
+        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id))
             .Single(p => p.ContainerId == containerId);
 
     [HumansTheory]
@@ -77,16 +77,15 @@ public sealed class ServicePlacementTests
     [InlineData(true)]
     public async Task PlacementNotes_RejectOverlongText_BeforeImageOrMetadataChanges(bool removeImage)
     {
-        var ct = TestContext.Current.CancellationToken;
         var container = await SeedPlacedContainerAsync();
-        await _sut.UpdatePlacementNotesAsync(container.Id, Year, "Original notes", Sketch(), false, ActorUserId, ct);
+        await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "Original notes", Sketch(), false, ActorUserId);
         var before = await GetPlacementAsync(container.Id);
         _fileStorage.ClearReceivedCalls();
         _auditLog.ClearReceivedCalls();
         _clock.AdvanceSeconds(60);
 
-        var result = await _sut.UpdatePlacementNotesAsync(container.Id, Year, new string('x', 5001),
-            removeImage ? null : Sketch("replacement.jpg"), removeImage, ActorUserId, ct);
+        var result = await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, new string('x', 5001),
+            removeImage ? null : Sketch("replacement.jpg"), removeImage, ActorUserId);
 
         result.ErrorKey.Should().Be("Containers_Error_PlacementNotesLength");
         result.ErrorArgs.Should().ContainSingle().Which.Should().Be(5000);
@@ -101,12 +100,11 @@ public sealed class ServicePlacementTests
     [InlineData(5001, true)]
     public async Task PlacementNotes_MaxLength_AreAccepted(int length, bool whitespace)
     {
-        var ct = TestContext.Current.CancellationToken;
         var container = await SeedPlacedContainerAsync();
-        await _sut.UpdatePlacementNotesAsync(container.Id, Year, "Original notes", null, false, ActorUserId, ct);
+        await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "Original notes", null, false, ActorUserId);
         var notes = new string(whitespace ? ' ' : 'x', length);
 
-        var result = await _sut.UpdatePlacementNotesAsync(container.Id, Year, notes, null, false, ActorUserId, ct);
+        var result = await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, notes, null, false, ActorUserId);
 
         result.ErrorKey.Should().BeNull();
         result.Value!.PlacementNotes.Should().Be(whitespace ? null : notes);
@@ -118,11 +116,11 @@ public sealed class ServicePlacementTests
         var container = await SeedContainerAsync();
         _clock.AdvanceSeconds(60);
 
-        var result = (await _sut.SavePlacementAsync(container.Id, Year, GeoJson, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var result = (await _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, GeoJson, ActorUserId)).Value!;
 
         result.LocationGeoJson.Should().Be(GeoJson);
         result.UpdatedAt.Should().Be(_clock.GetCurrentInstant());
-        result.Year.Should().Be(Year);
+        result.EventSettingsId.Should().Be(TestEvents.Event.Id);
     }
 
     [HumansFact]
@@ -131,12 +129,12 @@ public sealed class ServicePlacementTests
         using var cultureScope = new Base.Extensions.CultureScope("en");
         var container = await SeedContainerAsync();
 
-        var act = () => _sut.SavePlacementAsync(container.Id, Year, "{}", ActorUserId, TestContext.Current.CancellationToken);
+        var act = () => _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, "{}", ActorUserId);
 
         var refusal = await act();
         refusal.ErrorKey.Should().Be("Containers_Error_InvalidPlacementGeoJson");
         ServiceImageTests.Localizer[refusal.ErrorKey!].Value.Should().Be("Invalid container placement GeoJSON.");
-        (await _sut.GetPlacementsByYearAsync(Year, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -172,7 +170,7 @@ public sealed class ServicePlacementTests
             invalid = feature.ToJsonString();
         }
 
-        var act = () => _sut.SavePlacementAsync(container.Id, Year, invalid, ActorUserId, TestContext.Current.CancellationToken);
+        var act = () => _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, invalid, ActorUserId);
 
         (await act()).ErrorKey.Should().Be("Containers_Error_InvalidPlacementGeoJson");
         (await GetPlacementAsync(container.Id)).Should().BeEquivalentTo(before);
@@ -186,7 +184,7 @@ public sealed class ServicePlacementTests
     {
         var container = await SeedContainerAsync();
 
-        await _sut.SavePlacementAsync(container.Id, Year, GeoJson, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, GeoJson, ActorUserId);
 
         await _auditLog.Received(1).LogAsync(
             ContainersAuditActions.ContainerPlacementSaved,
@@ -201,7 +199,7 @@ public sealed class ServicePlacementTests
     [HumansFact]
     public async Task SavePlacementAsync_ThrowsWhenContainerNotFound()
     {
-        var act = async () => await _sut.SavePlacementAsync(Guid.NewGuid(), Year, GeoJson, ActorUserId, TestContext.Current.CancellationToken);
+        var act = async () => await _sut.SavePlacementAsync(Guid.NewGuid(), TestEvents.Event.Id, GeoJson, ActorUserId);
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("Container not found.");
@@ -211,10 +209,10 @@ public sealed class ServicePlacementTests
     public async Task SavePlacementAsync_ExistingRow_KeepsNotesWithImage()
     {
         var container = await SeedPlacedContainerAsync();
-        await _sut.UpdatePlacementNotesAsync(container.Id, Year, "by the gate", Sketch(), removeImage: false, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "by the gate", Sketch(), removeImage: false, ActorUserId);
         var moved = GeoJson.Replace("-0.137", "-0.138", StringComparison.Ordinal);
 
-        var result = (await _sut.SavePlacementAsync(container.Id, Year, moved, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var result = (await _sut.SavePlacementAsync(container.Id, TestEvents.Event.Id, moved, ActorUserId)).Value!;
 
         result.LocationGeoJson.Should().Be(moved);
         result.PlacementNotes.Should().Be("by the gate");
@@ -227,7 +225,7 @@ public sealed class ServicePlacementTests
     {
         var container = await SeedContainerAsync();
 
-        var act = async () => await _sut.UpdatePlacementNotesAsync(container.Id, Year, "notes", image: null, removeImage: false, ActorUserId, TestContext.Current.CancellationToken);
+        var act = async () => await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "notes", image: null, removeImage: false, ActorUserId);
 
         (await act()).ErrorKey.Should().Be("Containers_Error_PlacementNotFound");
         await _auditLog.DidNotReceive().LogAsync(
@@ -240,7 +238,7 @@ public sealed class ServicePlacementTests
     {
         var container = await SeedPlacedContainerAsync();
 
-        var result = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, null, Sketch(), removeImage: false, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var result = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, Sketch(), removeImage: false, ActorUserId)).Value!;
 
         result.PlacementImageUrl.Should().StartWith($"/uploads/containers/{container.Id}/").And.EndWith(".jpg");
         result.PlacementImageFileName.Should().Be("sketch.jpg");
@@ -253,9 +251,9 @@ public sealed class ServicePlacementTests
     public async Task UpdatePlacementNotesAsync_ReplacingTheImageDeletesTheOldFile()
     {
         var container = await SeedPlacedContainerAsync();
-        var first = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, null, Sketch("first.jpg"), removeImage: false, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var first = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, Sketch("first.jpg"), removeImage: false, ActorUserId)).Value!;
 
-        var second = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, null, Sketch("second.jpg"), removeImage: false, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var second = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, Sketch("second.jpg"), removeImage: false, ActorUserId)).Value!;
 
         second.PlacementImageUrl.Should().NotBe(first.PlacementImageUrl);
         second.PlacementImageFileName.Should().Be("second.jpg");
@@ -266,13 +264,13 @@ public sealed class ServicePlacementTests
     public async Task UpdatePlacementNotesAsync_FailedReplacementSavePreservesTheOldImage()
     {
         var container = await SeedPlacedContainerAsync();
-        var first = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, "original notes", Sketch(), false, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var first = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "original notes", Sketch(), false, ActorUserId)).Value!;
         _fileStorage.ClearReceivedCalls();
         _auditLog.ClearReceivedCalls();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Disk full"));
 
-        var act = () => _sut.UpdatePlacementNotesAsync(container.Id, Year, "new notes", Sketch("replacement.jpg"), false, ActorUserId, TestContext.Current.CancellationToken);
+        var act = () => _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "new notes", Sketch("replacement.jpg"), false, ActorUserId);
 
         await act.Should().ThrowAsync<IOException>();
         var unchanged = await GetPlacementAsync(container.Id);
@@ -290,13 +288,13 @@ public sealed class ServicePlacementTests
     public async Task UpdatePlacementNotesAsync_CleanupFailureDoesNotUndoCommittedMetadata(bool removeImage)
     {
         var container = await SeedPlacedContainerAsync();
-        var first = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, null, Sketch(), false, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var first = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, Sketch(), false, ActorUserId)).Value!;
         _auditLog.ClearReceivedCalls();
         _fileStorage.DeleteAsync(first.PlacementImageUrl!.TrimStart('/'), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("File locked"));
 
-        var result = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, "updated notes",
-            removeImage ? null : Sketch("replacement.jpg"), removeImage, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var result = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "updated notes",
+            removeImage ? null : Sketch("replacement.jpg"), removeImage, ActorUserId)).Value!;
 
         result.PlacementNotes.Should().Be("updated notes");
         if (removeImage)
@@ -314,10 +312,9 @@ public sealed class ServicePlacementTests
     [InlineData(true)]
     public async Task PlacementMetadataFailure_DeletesOnlyAnUnlinkedReplacement(bool afterCommit)
     {
-        var ct = TestContext.Current.CancellationToken;
         var container = await SeedPlacedContainerAsync();
-        var before = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, "old notes", Sketch(), false,
-            ActorUserId, ct)).Value!;
+        var before = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "old notes", Sketch(), false,
+            ActorUserId)).Value!;
         _fileStorage.ClearReceivedCalls();
         string? uploaded = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
@@ -326,11 +323,11 @@ public sealed class ServicePlacementTests
         var options = new DbContextOptionsBuilder<ContainersDbContext>(_containersOptions)
             .AddInterceptors(new ServiceImageTests.FailImageMetadataSave(afterCommit, failure)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<ContainersDbContext>(options)),
-            _fileStorage, Substitute.For<ICampService>(), _auditLog, _clock,
+            _fileStorage, Substitute.For<ICampService>(), TestEvents.Settings(), _auditLog, _clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
-        var save = () => service.UpdatePlacementNotesAsync(container.Id, Year, "new notes", Sketch("new.jpg"), false,
-            ActorUserId, ct);
+        var save = () => service.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "new notes", Sketch("new.jpg"), false,
+            ActorUserId);
 
         (await save.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
         uploaded.Should().NotBeNull();
@@ -356,21 +353,21 @@ public sealed class ServicePlacementTests
     {
         var id = Guid.NewGuid();
         var repo = Substitute.For<IContainerRepository>();
-        repo.GetPlacementAsync(id, Year, Arg.Any<CancellationToken>()).Returns(_ => new ContainerPlacement
+        repo.GetPlacementAsync(id, TestEvents.Key, Arg.Any<CancellationToken>()).Returns(_ => new ContainerPlacement
         {
             ContainerId = id,
-            Year = Year,
+            Year = TestEvents.Event.Year,
             PlacementImageStoragePath = "uploads/containers/original.jpg",
             CreatedAt = _clock.GetCurrentInstant(),
             UpdatedAt = _clock.GetCurrentInstant()
         });
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Database write failed"));
-        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), _auditLog,
+        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), TestEvents.Settings(), _auditLog,
             _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
-        var act = () => service.UpdatePlacementNotesAsync(id, Year, "notes",
-            removeImage ? null : Sketch(), removeImage, ActorUserId, TestContext.Current.CancellationToken);
+        var act = () => service.UpdatePlacementNotesAsync(id, TestEvents.Event.Id, "notes",
+            removeImage ? null : Sketch(), removeImage, ActorUserId);
 
         await act.Should().ThrowAsync<IOException>();
         await _fileStorage.DidNotReceive().DeleteAsync("uploads/containers/original.jpg", Arg.Any<CancellationToken>());
@@ -391,9 +388,9 @@ public sealed class ServicePlacementTests
     public async Task UpdatePlacementNotesAsync_RemoveImage_DeletesFile()
     {
         var container = await SeedPlacedContainerAsync();
-        var withImage = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, "keep me", Sketch(), removeImage: false, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var withImage = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "keep me", Sketch(), removeImage: false, ActorUserId)).Value!;
 
-        var result = (await _sut.UpdatePlacementNotesAsync(container.Id, Year, "keep me", image: null, removeImage: true, ActorUserId, TestContext.Current.CancellationToken)).Value!;
+        var result = (await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "keep me", image: null, removeImage: true, ActorUserId)).Value!;
 
         result.PlacementImageUrl.Should().BeNull();
         result.PlacementImageFileName.Should().BeNull();
@@ -407,7 +404,7 @@ public sealed class ServicePlacementTests
         var container = await SeedPlacedContainerAsync();
         var tooBig = new ContainerImageUpload(Stream.Null, "image/jpeg", "big.jpg", 10 * 1024 * 1024 + 1);
 
-        var act = async () => await _sut.UpdatePlacementNotesAsync(container.Id, Year, null, tooBig, removeImage: false, ActorUserId, TestContext.Current.CancellationToken);
+        var act = async () => await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, tooBig, removeImage: false, ActorUserId);
 
         (await act()).ErrorKey.Should().Be("Containers_Error_ImageTooLarge");
         await _fileStorage.DidNotReceive().SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>());
@@ -418,9 +415,9 @@ public sealed class ServicePlacementTests
     {
         var container = await SeedPlacedContainerAsync();
 
-        await _sut.ClearPlacementAsync(container.Id, Year, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id, ActorUserId);
 
-        var placements = await _sut.GetPlacementsByYearAsync(Year, TestContext.Current.CancellationToken);
+        var placements = await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id);
         placements.Should().BeEmpty();
     }
 
@@ -428,9 +425,9 @@ public sealed class ServicePlacementTests
     public async Task ClearPlacementAsync_PreservesRowWhenNotesPresent()
     {
         var container = await SeedPlacedContainerAsync();
-        await _sut.UpdatePlacementNotesAsync(container.Id, Year, "under the shade tree", image: null, removeImage: false, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, "under the shade tree", image: null, removeImage: false, ActorUserId);
 
-        await _sut.ClearPlacementAsync(container.Id, Year, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id, ActorUserId);
 
         var placement = await GetPlacementAsync(container.Id);
         placement.LocationGeoJson.Should().BeNull();
@@ -441,9 +438,9 @@ public sealed class ServicePlacementTests
     public async Task ClearPlacementAsync_PreservesRowWhenOnlyAnImageIsPresent()
     {
         var container = await SeedPlacedContainerAsync();
-        await _sut.UpdatePlacementNotesAsync(container.Id, Year, null, Sketch(), removeImage: false, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.UpdatePlacementNotesAsync(container.Id, TestEvents.Event.Id, null, Sketch(), removeImage: false, ActorUserId);
 
-        await _sut.ClearPlacementAsync(container.Id, Year, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id, ActorUserId);
 
         var placement = await GetPlacementAsync(container.Id);
         placement.IsPlaced.Should().BeFalse();
@@ -456,20 +453,60 @@ public sealed class ServicePlacementTests
     {
         var container = await SeedContainerAsync();
 
-        var act = async () => await _sut.ClearPlacementAsync(container.Id, Year, ActorUserId, TestContext.Current.CancellationToken);
+        var act = async () => await _sut.ClearPlacementAsync(container.Id, TestEvents.Event.Id, ActorUserId);
 
         await act.Should().NotThrowAsync();
+    }
+
+    private async Task SeedLegacyPlacementAsync(Guid containerId, int year)
+    {
+        await using var ctx = new ContainersDbContext(_containersOptions);
+        ctx.ContainerPlacements.Add(new ContainerPlacement
+        {
+            ContainerId = containerId,
+            Year = year,
+            LocationGeoJson = GeoJson,
+            CreatedAt = _clock.GetCurrentInstant(),
+            UpdatedAt = _clock.GetCurrentInstant(),
+        });
+        await ctx.SaveChangesAsync();
+    }
+
+    [HumansFact]
+    public async Task GetPlacementsForEventAsync_LegacyYearRow_IsRead()
+    {
+        var container = await SeedContainerAsync();
+        await SeedLegacyPlacementAsync(container.Id, 2026);
+
+        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Should().ContainSingle();
+        (await _sut.GetPlacementsForEventAsync(TestEvents.NextEvent.Id)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task StampEventIdsAsync_StampsLegacyRowsWithTheirYearsEvent()
+    {
+        var container = await SeedContainerAsync();
+        await SeedLegacyPlacementAsync(container.Id, 2026);
+        await SeedLegacyPlacementAsync(container.Id, 2019);
+
+        var stamped = await _sut.StampEventIdsAsync();
+
+        stamped.Should().Be(1);
+        await using var ctx = new ContainersDbContext(_containersOptions);
+        var rows = await ctx.ContainerPlacements.AsNoTracking().ToListAsync();
+        rows.Single(r => r.Year == 2026).EventSettingsId.Should().Be(TestEvents.Event.Id);
+        rows.Single(r => r.Year == 2019).EventSettingsId.Should().BeNull();
     }
 
     [HumansFact]
     public async Task DeleteAsync_AlsoRemovesAssociatedPlacements()
     {
         var container = await SeedPlacedContainerAsync();
-        await _sut.SavePlacementAsync(container.Id, Year + 1, GeoJson, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.SavePlacementAsync(container.Id, TestEvents.NextEvent.Id, GeoJson, ActorUserId);
 
-        await _sut.DeleteAsync(container.Id, ActorUserId, TestContext.Current.CancellationToken);
+        await _sut.DeleteAsync(container.Id, ActorUserId);
 
-        (await _sut.GetPlacementsByYearAsync(Year, TestContext.Current.CancellationToken)).Should().BeEmpty();
-        (await _sut.GetPlacementsByYearAsync(Year + 1, TestContext.Current.CancellationToken)).Should().BeEmpty();
+        (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id)).Should().BeEmpty();
+        (await _sut.GetPlacementsForEventAsync(TestEvents.NextEvent.Id)).Should().BeEmpty();
     }
 }

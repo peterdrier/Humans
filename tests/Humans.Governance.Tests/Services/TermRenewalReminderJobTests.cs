@@ -3,7 +3,6 @@ using Humans.Governance.Services;
 using System.Globalization;
 using AwesomeAssertions;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Governance.Jobs;
 using Humans.Governance.Services.Dtos;
@@ -25,14 +24,13 @@ public sealed class TermRenewalReminderJobTests
     [Xunit.InlineData(UserState.Merged)]
     public async Task ExecuteAsync_TombstoneApplicant_LeavesReminderUnstamped(UserState state)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var run = new ReminderRun();
-        var people = (await run.Users.GetUserInfosAsync([run.First.UserId, run.Next.UserId], ct))
+        var people = (await run.Users.GetUserInfosAsync([run.First.UserId, run.Next.UserId]))
             .ToDictionary(pair => pair.Key, pair => pair.Value);
         people[run.First.UserId] = people[run.First.UserId] with { State = state };
         run.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns(people);
 
-        await run.Job.ExecuteAsync(ct);
+        await run.Job.ExecuteAsync();
 
         var message = (EmailMessage)run.Email.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[0]!;
         message.UserId.Should().Be(run.Next.UserId);
@@ -69,8 +67,6 @@ public sealed class TermRenewalReminderJobTests
 
         error.Should().BeSameAs(failure);
         await run.Email.DidNotReceiveWithAnyArgs().SendAsync(default!);
-        run.Metrics.DidNotReceive().RecordJobRun("term_renewal_reminder", "success");
-        run.Metrics.DidNotReceive().RecordJobRun("term_renewal_reminder", "failure");
         run.Logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
         run.Logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
     }
@@ -115,8 +111,6 @@ public sealed class TermRenewalReminderJobTests
         var notice = run.Notices.ReceivedCalls().Should().ContainSingle().Which.GetArguments();
         ((IReadOnlyList<Guid>)notice[4]!).Should().ContainSingle().Which.Should().Be(run.First.UserId);
         notice[^1].Should().Be(CancellationToken.None);
-        run.Metrics.DidNotReceive().RecordJobRun("term_renewal_reminder", "success");
-        run.Metrics.DidNotReceive().RecordJobRun("term_renewal_reminder", "failure");
         run.Logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
     }
 
@@ -134,8 +128,6 @@ public sealed class TermRenewalReminderJobTests
         error.Should().BeOfType<AggregateException>().Which.InnerExceptions.Should().ContainSingle().Which.Should().BeSameAs(failure);
         await run.Email.DidNotReceive().SendAsync(Arg.Is<EmailMessage>(message => message.UserId == run.Next.UserId),
             Arg.Any<CancellationToken>());
-        run.Metrics.Received(1).RecordJobRun("term_renewal_reminder", "failure");
-        run.Metrics.DidNotReceive().RecordJobRun("term_renewal_reminder", "success");
     }
 
     private sealed class ReminderRun
@@ -144,7 +136,6 @@ public sealed class TermRenewalReminderJobTests
         public IUserService Users { get; } = Substitute.For<IUserService>();
         public IEmailService Email { get; } = Substitute.For<IEmailService>();
         public INotificationEmitter Notices { get; } = Substitute.For<INotificationEmitter>();
-        public IHumansMetrics Metrics { get; } = Substitute.For<IHumansMetrics>();
         public CapturingLogger<TermRenewalReminderJob> Logger { get; } = new();
         public Instant Now { get; } = Instant.FromUtc(2026, 3, 1, 12, 0);
         public ApplicationRenewalReminderCandidate First { get; }
@@ -165,7 +156,7 @@ public sealed class TermRenewalReminderJobTests
                     [First.UserId] = UserInfoFixtures.FromUser(new User { Id = First.UserId, BurnerName = "First", Email = "first@example.com" }),
                     [Next.UserId] = UserInfoFixtures.FromUser(new User { Id = Next.UserId, BurnerName = "Next", Email = "next@example.com" })
                 });
-            Job = new(Applications, Users, Email, TestGovernanceEmails.Create(), Notices, Metrics, Logger, new FakeClock(Now));
+            Job = new(Applications, Users, Email, TestGovernanceEmails.Create(), Notices, Logger, new FakeClock(Now));
         }
     }
 
@@ -190,7 +181,7 @@ public sealed class TermRenewalReminderJobTests
                 [candidate.UserId] = UserInfoFixtures.FromUser(new User { Id = liveId, BurnerName = "Member", Email = "member@example.org" })
             });
         var job = new TermRenewalReminderJob(applications, users, email, TestGovernanceEmails.Create(),
-            notifications, Substitute.For<IHumansMetrics>(), NullLogger<TermRenewalReminderJob>.Instance, clock);
+            notifications, NullLogger<TermRenewalReminderJob>.Instance, clock);
 
         await job.ExecuteAsync(CancellationToken.None);
 
@@ -225,7 +216,7 @@ public sealed class TermRenewalReminderJobTests
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [candidate.UserId] = member });
         var job = new TermRenewalReminderJob(applications, users, email, TestGovernanceEmails.Create(),
-            notifications, Substitute.For<IHumansMetrics>(), NullLogger<TermRenewalReminderJob>.Instance, clock);
+            notifications, NullLogger<TermRenewalReminderJob>.Instance, clock);
 
         await job.ExecuteAsync(CancellationToken.None);
 
@@ -252,7 +243,6 @@ public sealed class TermRenewalReminderJobTests
         var users = Substitute.For<IUserService>();
         var email = Substitute.For<IEmailService>();
         var notifications = Substitute.For<INotificationEmitter>();
-        var metrics = Substitute.For<IHumansMetrics>();
         var clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));
         var first = new ApplicationRenewalReminderCandidate(Guid.NewGuid(), Guid.NewGuid(),
             MembershipTier.Colaborador, new LocalDate(2026, 5, 20));
@@ -282,7 +272,7 @@ public sealed class TermRenewalReminderJobTests
                     CancellationToken.None)
                 .Returns(Task.FromException(failure));
         var job = new TermRenewalReminderJob(applications, users, email, TestGovernanceEmails.Create(),
-            notifications, metrics, NullLogger<TermRenewalReminderJob>.Instance, clock);
+            notifications, NullLogger<TermRenewalReminderJob>.Instance, clock);
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(CancellationToken.None));
 
@@ -295,13 +285,10 @@ public sealed class TermRenewalReminderJobTests
         {
             error.Should().BeOfType<AggregateException>().Subject.InnerExceptions
                 .Should().ContainSingle().Which.Should().BeSameAs(failure);
-            metrics.Received(1).RecordJobRun("term_renewal_reminder", "failure");
-            metrics.DidNotReceive().RecordJobRun("term_renewal_reminder", "success");
         }
         else
         {
             error.Should().BeNull();
-            metrics.Received(1).RecordJobRun("term_renewal_reminder", "success");
         }
 
         if (string.Equals(failedStep, "stamp", StringComparison.Ordinal))
@@ -349,7 +336,7 @@ public sealed class TermRenewalReminderJobTests
                 [userId] = UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Applicant", Email = "applicant@example.com", PreferredLanguage = language })
             }));
         var job = new TermRenewalReminderJob(applications, users, email, TestGovernanceEmails.Create(),
-            notifications, Substitute.For<IHumansMetrics>(), NullLogger<TermRenewalReminderJob>.Instance, clock);
+            notifications, NullLogger<TermRenewalReminderJob>.Instance, clock);
         string expectedDate;
         using (new CultureScope(expectedCulture))
             expectedDate = expiry.ToDate();

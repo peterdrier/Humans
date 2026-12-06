@@ -1,5 +1,6 @@
 using Humans.Governance.Contracts;
 using Humans.Email.Contracts;
+using Humans.Governance.Domain;
 using NodaTime;
 
 namespace Humans.Governance.Services;
@@ -17,9 +18,10 @@ internal sealed class GovernanceEmailPreviews(GovernanceEmails emails) : IEmailP
 
     private static readonly LocalDateTime SampleClosesAt = new(2026, 4, 1, 18, 0);
 
+    private static readonly LocalDateTime SampleAssemblyStartsAt = new(2026, 12, 16, 18, 0);
+
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
         var (culture, name, email) = (persona.Culture, persona.Name, persona.Email);
         var voteUrl = $"/Governance/Votes/{SampleVoteId}";
 
@@ -40,6 +42,22 @@ internal sealed class GovernanceEmailPreviews(GovernanceEmails emails) : IEmailP
                 emails.AssemblyVoteReminder(Guid.Empty, email, name, SampleVoteTitle, SampleClosesAt, isOfficial: false, voteUrl, culture)),
             new EmailPreviewSample("assembly-vote-cancelled", "Assembly Vote Cancelled",
                 emails.AssemblyVoteCancelled(Guid.Empty, email, name, SampleVoteTitle, "The motion was withdrawn by the Board", culture)),
+            new EmailPreviewSample("general-assembly-announced", "General Assembly Announced",
+                emails.GeneralAssemblyAnnounced(Guid.Empty, email, name, SampleAssemblyStartsAt, "Espacio Nobodies, Madrid",
+                    "First call at **18:00**, second call at **18:30**. Join online through the link sent to Asociados.",
+                    [
+                        ("Election of the Secretary and two Vocales", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple),
+                        (SampleVoteTitle, AssemblyVoteKind.YesNo, RequiredMajority.Simple),
+                        ("Amend Article 12 of the statutes", AssemblyVoteKind.YesNo, RequiredMajority.TwoThirds),
+                    ],
+                    $"/Governance/Assembly/{SampleVoteId}", culture)),
+            new EmailPreviewSample("general-assembly-voting-opened", "General Assembly Voting Opened",
+                emails.GeneralAssemblyVotingOpened(Guid.Empty, email, name, SampleAssemblyStartsAt,
+                    [
+                        ("Election of the Secretary and two Vocales", ["Ana García", "Ben Ortiz", "Carla Ruiz"]),
+                        (SampleVoteTitle, []),
+                    ],
+                    isOfficial: true, $"/Governance/Assembly/{SampleVoteId}", culture)),
         ];
     }
 }

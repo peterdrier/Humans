@@ -24,12 +24,11 @@ public class TicketTailorServiceTests
                 links = new { next = page == 501 ? null : "more" },
             });
         var service = TicketTailorTestHost.CreateService(handler);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         Func<Task> read = operation switch
         {
-            "GetOrdersAsync" => () => service.GetOrdersAsync(null, "ev_test", ct),
-            "GetIssuedTicketsAsync" => () => service.GetIssuedTicketsAsync(null, "ev_test", ct),
-            "GetCheckInsAsync" => () => service.GetCheckInsAsync(null, "ev_test", ct),
+            "GetOrdersAsync" => () => service.GetOrdersAsync(null, "ev_test"),
+            "GetIssuedTicketsAsync" => () => service.GetIssuedTicketsAsync(null, "ev_test"),
+            "GetCheckInsAsync" => () => service.GetCheckInsAsync(null, "ev_test"),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
@@ -43,9 +42,8 @@ public class TicketTailorServiceTests
     [Xunit.InlineData("GetCheckInsAsync")]
     public async Task PaginatedRead_TimesEachPageSeparately_NotTheWholeLoop(string operation)
     {
-        // HttpClient.Timeout and the timing extension's Error
-        // threshold are both per request, so each page gets its own timing scope. Asserted via
-        // the shared registry; forcing the real 30s+ elapsed time isn't practical here.
+        // HttpClient.Timeout and the timing extension's Error threshold are both per request,
+        // so each page gets its own timing scope.
         var handler = new RecordingHttpHandler();
         handler.EnqueueResponse(HttpStatusCode.OK, new
         {
@@ -66,14 +64,14 @@ public class TicketTailorServiceTests
         switch (operation)
         {
             case "GetOrdersAsync":
-                (await service.GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken))
+                (await service.GetOrdersAsync(null, "ev_test"))
                     .Should().HaveCount(2);
                 break;
             case "GetIssuedTicketsAsync":
-                await service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+                await service.GetIssuedTicketsAsync(null, "ev_test");
                 break;
             case "GetCheckInsAsync":
-                await service.GetCheckInsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+                await service.GetCheckInsAsync(null, "ev_test");
                 break;
         }
 
@@ -110,7 +108,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var orders = await service.GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var orders = await service.GetOrdersAsync(null, "ev_test");
 
         orders.Should().HaveCount(1);
         orders[0].BuyerName.Should().Be("Jane Doe");
@@ -150,7 +148,7 @@ public class TicketTailorServiceTests
         });
 
         var act = async () => await TicketTailorTestHost.CreateService(handler)
-            .GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+            .GetOrdersAsync(null, "ev_test");
 
         (await act.Should().ThrowAsync<HttpRequestException>()).Which.Message.Should().Contain(field);
     }
@@ -166,7 +164,7 @@ public class TicketTailorServiceTests
         });
 
         var orders = await TicketTailorTestHost.CreateService(handler)
-            .GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+            .GetOrdersAsync(null, "ev_test");
 
         orders.Should().ContainSingle();
         orders[0].TotalAmount.Should().Be(0m);
@@ -186,15 +184,14 @@ public class TicketTailorServiceTests
         handler.EnqueueResponse(HttpStatusCode.Unauthorized, new { error = "Invalid API key" });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var ct = Xunit.TestContext.Current.CancellationToken;
         Func<Task> act = operation switch
         {
-            "GetOrdersAsync" => () => service.GetOrdersAsync(null, "ev_test", ct),
-            "GetIssuedTicketsAsync" => () => service.GetIssuedTicketsAsync(null, "ev_test", ct),
-            "GetCheckInsAsync" => () => service.GetCheckInsAsync(null, "ev_test", ct),
-            "GetEventSummaryAsync" => () => service.GetEventSummaryAsync("ev_test", ct),
+            "GetOrdersAsync" => () => service.GetOrdersAsync(null, "ev_test"),
+            "GetIssuedTicketsAsync" => () => service.GetIssuedTicketsAsync(null, "ev_test"),
+            "GetCheckInsAsync" => () => service.GetCheckInsAsync(null, "ev_test"),
+            "GetEventSummaryAsync" => () => service.GetEventSummaryAsync("ev_test"),
             _ => () => service.GenerateDiscountCodesAsync(
-                new DiscountCodeSpec(Count: 1, DiscountType: DiscountType.Percentage, DiscountValue: 25m, ExpiresAt: null), ct),
+                new DiscountCodeSpec(Count: 1, DiscountType: DiscountType.Percentage, DiscountValue: 25m, ExpiresAt: null)),
         };
 
         await act.Should().ThrowExactlyAsync<HttpRequestException>();
@@ -228,7 +225,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test");
 
         tickets.Should().HaveCount(1);
         tickets[0].AttendeeName.Should().Be("Jane Doe");
@@ -256,7 +253,7 @@ public class TicketTailorServiceTests
         var second = handler.EnqueueResponse(HttpStatusCode.OK, document);
         var service = TicketTailorTestHost.CreateService(handler);
 
-        var load = () => service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var load = () => service.GetIssuedTicketsAsync(null, "ev_test");
 
         await load.Should().ThrowAsync<HttpRequestException>();
         handler.RequestCount.Should().Be(2);
@@ -297,7 +294,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test");
 
         tickets[0].AttendeeEmail.Should().Be("dpmirandadp@gmail.com");
     }
@@ -331,7 +328,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test");
 
         tickets[0].AttendeeEmail.Should().Be("jane@example.com");
     }
@@ -340,8 +337,7 @@ public class TicketTailorServiceTests
     public async Task GetIssuedTicketsAsync_RequiresExactEmailQuestionString()
     {
         // Match is case-sensitive and exact: "email" / "Email Address" / "Your Email"
-        // must not match, and unrelated questions are ignored. Only a question
-        // whose text is exactly "Email" qualifies.
+        // must not match, and unrelated questions are ignored.
         var handler = new RecordingHttpHandler();
         handler.EnqueueResponse(HttpStatusCode.OK, new
         {
@@ -371,7 +367,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test");
 
         tickets[0].AttendeeEmail.Should().Be("jane@example.com");
     }
@@ -401,7 +397,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var summary = await service.GetEventSummaryAsync("ev_test", Xunit.TestContext.Current.CancellationToken);
+        var summary = await service.GetEventSummaryAsync("ev_test");
 
         summary.EventName.Should().Be("Elsewhere 2026");
         responseContent.WasDisposed.Should().BeTrue();
@@ -417,7 +413,7 @@ public class TicketTailorServiceTests
         var content = handler.EnqueueResponse(HttpStatusCode.OK, null);
         var service = TicketTailorTestHost.CreateService(handler);
 
-        var load = () => service.GetEventSummaryAsync("ev_test", Xunit.TestContext.Current.CancellationToken);
+        var load = () => service.GetEventSummaryAsync("ev_test");
 
         await load.Should().ThrowAsync<HttpRequestException>();
         content.WasDisposed.Should().BeTrue();
@@ -439,7 +435,7 @@ public class TicketTailorServiceTests
         var content = handler.EnqueueResponse(HttpStatusCode.OK, document);
         var service = TicketTailorTestHost.CreateService(handler);
 
-        var load = () => service.GetEventSummaryAsync("ev_test", Xunit.TestContext.Current.CancellationToken);
+        var load = () => service.GetEventSummaryAsync("ev_test");
 
         await load.Should().ThrowAsync<HttpRequestException>();
         content.WasDisposed.Should().BeTrue();
@@ -458,7 +454,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var summary = await service.GetEventSummaryAsync("ev_test", Xunit.TestContext.Current.CancellationToken);
+        var summary = await service.GetEventSummaryAsync("ev_test");
 
         summary.TotalCapacity.Should().Be(500);
         summary.TicketsRemaining.Should().Be(490);
@@ -467,9 +463,7 @@ public class TicketTailorServiceTests
     [HumansFact]
     public async Task GetCheckInsAsync_NetsQuantity_OmitsCheckedOutTickets()
     {
-        // TicketTailor /check_ins returns checkout/undo records (quantity = -1)
-        // alongside check-ins (quantity = +1). A ticket whose records net to zero
-        // (checked in then out), or a bare checkout, must not be reported onsite.
+        // A net-zero ticket or a bare checkout must not be reported onsite.
         var handler = new RecordingHttpHandler();
         handler.EnqueueResponse(HttpStatusCode.OK, new
         {
@@ -484,7 +478,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var checkIns = await service.GetCheckInsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var checkIns = await service.GetCheckInsAsync(null, "ev_test");
 
         checkIns.Should().ContainSingle(c => c.VendorTicketId == "it_in");
         checkIns.Should().NotContain(c => c.VendorTicketId == "it_out");
@@ -509,7 +503,7 @@ public class TicketTailorServiceTests
         });
 
         var read = () => TicketTailorTestHost.CreateService(handler)
-            .GetCheckInsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+            .GetCheckInsAsync(null, "ev_test");
 
         await read.Should().ThrowAsync<HttpRequestException>().WithMessage("*timestamp*");
     }
@@ -530,7 +524,7 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var checkIns = await service.GetCheckInsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var checkIns = await service.GetCheckInsAsync(null, "ev_test");
 
         checkIns.Single(c => string.Equals(c.VendorTicketId, "it_twice", StringComparison.Ordinal)).CheckedInAt.Should().Be(Instant.FromUnixTimeSeconds(1751983320L));
         checkIns.Single(c => string.Equals(c.VendorTicketId, "it_offline", StringComparison.Ordinal)).CheckedInAt.Should().Be(Instant.FromUnixTimeSeconds(1751984000L));
@@ -545,9 +539,9 @@ public class TicketTailorServiceTests
 
         var service = TicketTailorTestHost.CreateService(handler);
         var since = Instant.FromUnixTimeSeconds(1700000000L);
-        await service.GetOrdersAsync(since, "ev_test", Xunit.TestContext.Current.CancellationToken);
-        await service.GetIssuedTicketsAsync(since, "ev_test", Xunit.TestContext.Current.CancellationToken);
-        await service.GetCheckInsAsync(since, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        await service.GetOrdersAsync(since, "ev_test");
+        await service.GetIssuedTicketsAsync(since, "ev_test");
+        await service.GetCheckInsAsync(since, "ev_test");
 
         var urls = handler.Requests.Select(r => r.Request.RequestUri!.ToString()).ToList();
         urls[0].Should().Contain("/orders?event_id=ev_test").And.Contain("updated_at.gte=1700000000");
@@ -646,11 +640,11 @@ public class TicketTailorServiceTests
         Func<Task> act = async () =>
         {
             if (string.Equals(endpoint, "orders", StringComparison.Ordinal))
-                await service.GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+                await service.GetOrdersAsync(null, "ev_test");
             else if (string.Equals(endpoint, "tickets", StringComparison.Ordinal))
-                await service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+                await service.GetIssuedTicketsAsync(null, "ev_test");
             else
-                await service.GetCheckInsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+                await service.GetCheckInsAsync(null, "ev_test");
         };
 
         await act.Should().ThrowAsync<HttpRequestException>().WithMessage("*pagination*");
@@ -683,8 +677,8 @@ public class TicketTailorServiceTests
         });
 
         var service = TicketTailorTestHost.CreateService(handler);
-        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
-        var checkIns = await service.GetCheckInsAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+        var tickets = await service.GetIssuedTicketsAsync(null, "ev_test");
+        var checkIns = await service.GetCheckInsAsync(null, "ev_test");
 
         tickets.Should().HaveCount(3);
         checkIns.Should().HaveCount(2);
@@ -704,9 +698,9 @@ public class TicketTailorServiceTests
         withoutKey.EnqueueResponse(HttpStatusCode.OK, new { data = Array.Empty<object>(), links = new { next = (string?)null } });
 
         await TicketTailorTestHost.CreateService(withKey, apiKey: "sk_test")
-            .GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+            .GetOrdersAsync(null, "ev_test");
         await TicketTailorTestHost.CreateService(withoutKey, apiKey: "")
-            .GetOrdersAsync(null, "ev_test", Xunit.TestContext.Current.CancellationToken);
+            .GetOrdersAsync(null, "ev_test");
 
         var auth = withKey.Requests.Single().Request.Headers.Authorization;
         auth!.Scheme.Should().Be("Basic");

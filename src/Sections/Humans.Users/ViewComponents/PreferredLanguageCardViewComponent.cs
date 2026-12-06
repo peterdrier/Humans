@@ -13,8 +13,7 @@ internal sealed class PreferredLanguageCardViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var ct = HttpContext.RequestAborted;
-        var snapshot = await userService.GetAllUserInfosAsync(ct);
+        var snapshot = await userService.GetAllUserInfosAsync();
         var languages = PreferredLanguageCalculator.Build(snapshot)
             .OrderByDescending(language => language.Count)
             .ToList();

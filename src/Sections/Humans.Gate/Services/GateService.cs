@@ -71,11 +71,9 @@ internal sealed class GateService(
             outcome,
             code,
             ticket.Name,
-            ticket.TypeName,
             IsEarly: outcome == GatePreCheckOutcome.NeedsIdCheckEarly,
             TicketAttendeeId: ticket.TicketAttendeeId,
             GuestUserId: ticket.GuestUserId,
-            PreviousAdmitByUserId: priorAdmit?.ScannedByUserId,
             // Date only, never the EE source (privacy).
             EarliestEntryDate: ee?.EarliestEntryDate,
             Today: today,
@@ -97,7 +95,7 @@ internal sealed class GateService(
                 && string.Equals(GateBarcode.Normalize(a.Barcode), code, StringComparison.Ordinal));
         if (attendee is not null)
             return new ScannedTicket(
-                attendee.AttendeeName, attendee.TicketTypeName,
+                attendee.AttendeeName,
                 IsVoid: attendee.Status == TicketAttendeeStatus.Void,
                 CheckedInAtVendor: IsCheckedInAtVendor(attendee),
                 GuestUserId: attendee.MatchedUserId, EntryUserId: attendee.MatchedUserId,
@@ -109,7 +107,7 @@ internal sealed class GateService(
             return null;
 
         return new ScannedTicket(
-            issued.HolderName, issued.TicketLabel,
+            issued.HolderName,
             IsVoid: !issued.IsValid, CheckedInAtVendor: false,
             GuestUserId: issued.HolderUserId, EntryUserId: issued.EntryUserId,
             TicketAttendeeId: null, CheckoutTicketId: issued.Id,
@@ -118,7 +116,6 @@ internal sealed class GateService(
 
     private sealed record ScannedTicket(
         string? Name,
-        string? TypeName,
         bool IsVoid,
         bool CheckedInAtVendor,
         Guid? GuestUserId,
@@ -135,7 +132,7 @@ internal sealed class GateService(
             || !FitsStorage(input.Note, GateScanEvent.NoteMaxLength))
         {
             logger.LogWarning("Rejected gate decision exceeding storage limits from scanner {ScannerId}", scannedByUserId);
-            return new GateDecisionResult(GateVerdict.Unresolved, null, false, null, InputTooLong: true);
+            return new GateDecisionResult(GateVerdict.Unresolved, null, false, InputTooLong: true);
         }
 
         var overrideAuthorized = input.ChildWithAdult || input.OverrideEarly;
@@ -155,15 +152,13 @@ internal sealed class GateService(
             // Lost the concurrent race for this barcode's single admit slot.
             verdict = GateVerdict.RejectedDuplicate;
             await repository.RecordScanAsync(BuildEvent(eval, input, scannedByUserId, verdict, admit: false, overrideAuthorized), ct);
-            var prior = await repository.GetAdmitForBarcodeAsync(eval.Barcode, ct);
-            return new GateDecisionResult(verdict, eval.GuestName, IsEarly: false, prior?.ScannedByUserId);
+            return new GateDecisionResult(verdict, eval.GuestName, IsEarly: false);
         }
 
         if (admit)
             await MarkAttendedAsync(eval.GuestUserId);
 
-        return new GateDecisionResult(verdict, eval.GuestName, IsEarly: admit && eval.IsEarly,
-            eval.PreviousAdmitByUserId);
+        return new GateDecisionResult(verdict, eval.GuestName, IsEarly: admit && eval.IsEarly);
     }
 
     private static bool FitsStorage(string? value, int limit) =>
@@ -190,7 +185,7 @@ internal sealed class GateService(
     }
 
     private static GateDecisionResult Refused(GateOverrideFailure failure, int? retryAfterSeconds = null) =>
-        new(GateVerdict.Unresolved, null, false, null,
+        new(GateVerdict.Unresolved, null, false,
             OverrideFailure: failure, RetryAfterSeconds: retryAfterSeconds);
 
     /// <summary>
@@ -207,11 +202,11 @@ internal sealed class GateService(
         try
         {
             var activeEvent = settingsService.GetActiveEventSettings();
-            if (activeEvent is null || activeEvent.Year == 0)
+            if (activeEvent is null)
                 return;
 
             await ticketWrite.RecordParticipationAsync(
-                guestUserId.Value, activeEvent.Year, ParticipationStatus.Attended,
+                guestUserId.Value, activeEvent.Id, ParticipationStatus.Attended,
                 clock.GetCurrentInstant(), CancellationToken.None);
         }
         catch (Exception ex)
@@ -336,14 +331,14 @@ internal sealed class GateService(
     private async Task ClearAttendedAsync(Guid guestUserId, Instant admittedAt, CancellationToken ct)
     {
         var activeEvent = settingsService.GetActiveEventSettings();
-        if (activeEvent is null || activeEvent.Year == 0)
+        if (activeEvent is null)
             return;
 
         var others = await repository.GetScansForUserAsync(guestUserId, ct);
         if (others.Any(s => s.GuestUserId == guestUserId && s.IsLiveAdmit && s.OccurredAt >= admittedAt - SameEventWindow))
             return;
 
-        await ticketWrite.UndoCheckInAsync(guestUserId, activeEvent.Year, ct);
+        await ticketWrite.UndoCheckInAsync(guestUserId, activeEvent.Id, ct);
     }
 
     public async Task<GateArrivalsReport?> GetArrivalsReportAsync(CancellationToken ct = default)
@@ -369,7 +364,7 @@ internal sealed class GateService(
             .Select(x => new GateArrival(
                 x.Scan.Id, x.Scan.OccurredAt, x.Scan.OccurredAt.InZone(zone).Date,
                 x.Ticket!.Value.Name, x.Ticket.Value.Label, x.Scan.Verdict, x.Scan.GuestUserId,
-                x.Scan.UndoneAt, x.Scan.UndoneByUserId, x.Scan.UndoReason))
+                x.Scan.UndoneAt, x.Scan.UndoReason))
             .ToList();
 
         var refusedByDay = scans
@@ -466,7 +461,7 @@ internal sealed class GateService(
         repository.EraseUserFromScansAsync(userId, ct);
 
     private static GateScanResult NotFound(string code) =>
-        new(GatePreCheckOutcome.Invalid, code, null, null, false, null, null, null);
+        new(GatePreCheckOutcome.Invalid, code, null, false, null, null);
 
     private static GateVerdict ResolveVerdict(GatePreCheckOutcome outcome, GateDecisionInput input, bool overrideAuthorized) => outcome switch
     {

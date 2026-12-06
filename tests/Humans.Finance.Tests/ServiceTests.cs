@@ -1,9 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using Humans.Base.Caching;
 using Humans.Base.Extensions;
-using Humans.Finance.Controllers;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -130,78 +126,6 @@ public class HoldedFinanceServiceTests
         decimal debit = 0m, decimal credit = 0m, string? type = null) =>
         new(entry, line, account, date, type, null, debit, credit);
 
-    [HumansTheory]
-    [InlineData("preview")]
-    [InlineData("unmatched")]
-    [InlineData("creditors")]
-    [InlineData("statement")]
-    public async Task FinancePageReads_PropagateBrowserCancellation(string page)
-    {
-        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<HoldedCategoryMap>());
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<HoldedCreditorContact>());
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(Array.Empty<HoldedContactDto>()));
-        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<HoldedChartAccountInfo>();
-        });
-        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, []);
-        });
-        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new Dictionary<int, decimal>();
-        });
-        _holded.GetLedgerLinesAsync(40000001, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Array.Empty<HoldedLedgerLineInfo>();
-        });
-        var service = MakeService();
-        var controller = new FinanceController(FixedOrgTimeZone.Madrid, _users, service, service, _holded,
-            Substitute.For<IExpenseReportService>(),
-            new CashFlowService(_budget, Substitute.For<Humans.Tickets.Contracts.ITicketService>()),
-            new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, service, service, Substitute.For<IExpenseReportService>(),
-                _budget, new CashFlowService(_budget, Substitute.For<Humans.Tickets.Contracts.ITicketService>()),
-                Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
-                Options.Create(new SepaOptions()),
-                Substitute.For<IFinanceRepository>(), Substitute.For<IAuditLogService>(),
-                SystemClock.Instance),
-            TestPleo.Booking(), TestPleo.Runner(),
-            new SepaBookingRunner(Substitute.For<IServiceScopeFactory>(), SystemClock.Instance,
-                NullLogger<SepaBookingRunner>.Instance),
-            NullLogger<FinanceController>.Instance)
-        {
-            ControllerContext = new()
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
-                        [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
-                        authenticationType: "test")),
-                },
-            }
-        };
-        Func<Task<IActionResult>> read = page switch
-        {
-            "preview" => () => controller.HoldedAccounts(),
-            "unmatched" => controller.HoldedUnmatched,
-            "creditors" => () => controller.Creditors(null, null),
-            _ => () => controller.CreditorStatement(40000001)
-        };
-        var result = await read();
-        if (string.Equals(page, "statement", StringComparison.Ordinal)) result.Should().BeOfType<NotFoundResult>();
-        else result.Should().BeOfType<ViewResult>();
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        controller.HttpContext.RequestAborted = aborted.Token;
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     [HumansFact]
     public async Task GetActualsForYear_SumsGrossDocTotals_ApprovedOnly()
     {
@@ -214,7 +138,7 @@ public class HoldedFinanceServiceTests
             PDoc("d4", 500m, account: "acc-1", date: new LocalDate(2025, 12, 31)),
             PDoc("d5", 77m, account: "acc-other"));
 
-        var rows = await MakeService().GetActualsForYearAsync(2026, TestContext.Current.CancellationToken);
+        var rows = await MakeService().GetActualsForYearAsync(2026);
 
         var row = rows.Should().ContainSingle().Which;
         row.BudgetCategoryId.Should().Be(cat);
@@ -233,7 +157,7 @@ public class HoldedFinanceServiceTests
             PDoc("d3", 999m, approved: false, account: "acc-1", date: new LocalDate(2026, 6, 1), docNumber: "PUR-3",
                 contactName: "Draft Co"));
 
-        var row = (await MakeService().GetActualsForYearAsync(2026, TestContext.Current.CancellationToken))
+        var row = (await MakeService().GetActualsForYearAsync(2026))
             .Should().ContainSingle().Which;
 
         // Only what the total is made of — the draft is excluded from both.
@@ -244,32 +168,6 @@ public class HoldedFinanceServiceTests
         document.ContactName.Should().Be("Beta");
         document.Description.Should().Be("ER: Tent pegs");
         document.Date.Should().Be(new LocalDate(2026, 5, 1));
-    }
-
-    [HumansTheory]
-    [InlineData("provisioning")]
-    [InlineData("expense-accounts")]
-    [InlineData("category-map")]
-    public async Task BudgetEnrichedReads_PropagateRequestCancellation(string read)
-    {
-        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns([]);
-        using var request = new CancellationTokenSource();
-        await request.CancelAsync();
-        _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return Task.FromResult<BudgetYearDetail?>(null);
-        });
-        var service = MakeService();
-        Func<Task> load = read switch
-        {
-            "provisioning" => () => service.GetProvisioningPlanAsync(62900100, request.Token),
-            "expense-accounts" => () => service.ListExpenseAccountsAsync(true, request.Token),
-            "category-map" => () => service.GetCategoryMapAsync(request.Token),
-            _ => throw new ArgumentOutOfRangeException(nameof(read))
-        };
-
-        await load.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansFact]
@@ -317,7 +215,7 @@ public class HoldedFinanceServiceTests
             });
 
         var svc = MakeService();
-        var plan = await svc.GetProvisioningPlanAsync(blockStart: 6290010, ct: TestContext.Current.CancellationToken);
+        var plan = await svc.GetProvisioningPlanAsync(blockStart: 6290010);
 
         var mapped = plan.Rows.Where(r => string.Equals(r.State, "Mapped", StringComparison.Ordinal)).ToList();
         var toAdd = plan.Rows.Where(r => string.Equals(r.State, "ToAdd", StringComparison.Ordinal)).ToList();
@@ -369,7 +267,7 @@ public class HoldedFinanceServiceTests
             new List<HoldedChartAccountInfo> { new(6290010, "Existing", null, false, 0m) });
 
         var svc = MakeService();
-        var plan = await svc.GetProvisioningPlanAsync(blockStart: 6290010, ct: TestContext.Current.CancellationToken);
+        var plan = await svc.GetProvisioningPlanAsync(blockStart: 6290010);
 
         var toAdd = plan.Rows.Single(r => string.Equals(r.State, "ToAdd", StringComparison.Ordinal));
         toAdd.ProposedAccountNum.Should().Be(6290011); // 6290010 is taken in Holded → skipped
@@ -392,8 +290,8 @@ public class HoldedFinanceServiceTests
             PDoc("bare", 5m));
         var service = MakeService();
 
-        var unmatched = await service.GetUnmatchedAsync(TestContext.Current.CancellationToken);
-        var actuals = await service.GetActualsForYearAsync(2026, TestContext.Current.CancellationToken);
+        var unmatched = await service.GetUnmatchedAsync();
+        var actuals = await service.GetActualsForYearAsync(2026);
 
         unmatched.Select(u => (u.HoldedDocId, u.Reason)).Should().BeEquivalentTo(
             [("none", "Account and tags not mapped"), ("bare", "No account, no tag")]);
@@ -417,7 +315,7 @@ public class HoldedFinanceServiceTests
             Line(5, 0, 40000001, Instant.FromUtc(2026, 4, 25, 0, 0), credit: 0m, debit: 0m, type: "purchase"),
         });
 
-        var status = await MakeService().GetCreditorStatusAsync(40000001, TestContext.Current.CancellationToken);
+        var status = await MakeService().GetCreditorStatusAsync(40000001);
 
         status.Should().NotBeNull();
         status.Balance.Should().Be(-3180m);
@@ -432,7 +330,7 @@ public class HoldedFinanceServiceTests
         _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new List<HoldedLedgerLineInfo>());
 
-        var status = await MakeService().GetCreditorStatusAsync(40000099, TestContext.Current.CancellationToken);
+        var status = await MakeService().GetCreditorStatusAsync(40000099);
 
         status.Should().BeNull();
     }
@@ -440,7 +338,7 @@ public class HoldedFinanceServiceTests
     [HumansFact]
     public async Task GetCreditorStatus_NullAccountNum_ReturnsNull()
     {
-        var status = await MakeService().GetCreditorStatusAsync(null, TestContext.Current.CancellationToken);
+        var status = await MakeService().GetCreditorStatusAsync(null);
 
         status.Should().BeNull();
     }
@@ -461,7 +359,7 @@ public class HoldedFinanceServiceTests
         });
         ContactsOn40000004("c1", "c2");
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         var row = rows.Should().ContainSingle(r => r.SupplierAccountNum == 40000004).Subject;
         row.Balance.Should().Be(-10m);
@@ -490,7 +388,7 @@ public class HoldedFinanceServiceTests
             new() { Id = "c1", Name = "Daniela Marquez", SupplierAccountNum = 40000004 },
         }));
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         var row = rows.Should().ContainSingle().Subject;
         row.SupplierAccountNum.Should().Be(40000004);
@@ -517,7 +415,7 @@ public class HoldedFinanceServiceTests
             new() { Id = "c1", Name = "Daniela Marquez", SupplierAccountNum = 40000004 },
         }));
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         // Holded says c1 is 40000004, so that is the row — and 40000007 was only ever a stale guess,
         // with no ledger lines and no contact of its own to keep it alive.
@@ -542,7 +440,7 @@ public class HoldedFinanceServiceTests
         }));
 
         var (_, unresolved, _) = await MakeService()
-            .ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+            .ListCreditorAccountsAsync();
 
         unresolved.Should().ContainSingle().Which.UserId.Should().Be(userId);
     }
@@ -564,7 +462,7 @@ public class HoldedFinanceServiceTests
         }));
 
         var (_, unresolved, _) = await MakeService()
-            .ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+            .ListCreditorAccountsAsync();
 
         unresolved.Should().BeEmpty();
     }
@@ -579,7 +477,7 @@ public class HoldedFinanceServiceTests
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>()));
 
         var (rows, unresolved, unavailable) = await MakeService()
-            .ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+            .ListCreditorAccountsAsync();
 
         unavailable.Should().BeNull();
         unresolved.Should().ContainSingle();
@@ -598,8 +496,8 @@ public class HoldedFinanceServiceTests
             .Returns(new List<HoldedLedgerLineInfo> { Line(1, 0, 40000004, FixedNow, credit: 50m) });
         var service = MakeService();
 
-        var (rows, unresolved, unavailable) = await service.ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
-        var ledger = await service.GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var (rows, unresolved, unavailable) = await service.ListCreditorAccountsAsync();
+        var ledger = await service.GetCreditorLedgerAsync(40000004);
 
         unavailable.Should().Be(Service.ContactListUnavailable);
         rows.Should().BeEmpty();
@@ -616,7 +514,7 @@ public class HoldedFinanceServiceTests
             Line(1, 0, 40000004, FixedNow, credit: 50m),
         });
 
-        var ledger = await MakeService().GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var ledger = await MakeService().GetCreditorLedgerAsync(40000004);
 
         ledger.Should().NotBeNull();
         ledger.Balance.Should().Be(-50m);
@@ -642,7 +540,7 @@ public class HoldedFinanceServiceTests
             new() { Id = "c2", Name = "Someone Else", SupplierAccountNum = 40000007 },
         }));
 
-        var ledger = await MakeService().GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var ledger = await MakeService().GetCreditorLedgerAsync(40000004);
 
         ledger.Should().NotBeNull();
         ledger.Contact.Should().NotBeNull();
@@ -670,7 +568,7 @@ public class HoldedFinanceServiceTests
             new() { Id = "c2", Name = "Someone Else", SupplierAccountNum = 40000007 },
         }));
 
-        var ledger = await MakeService().GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var ledger = await MakeService().GetCreditorLedgerAsync(40000004);
 
         ledger.Should().NotBeNull();
         ledger.Contact.Should().BeNull();
@@ -689,7 +587,7 @@ public class HoldedFinanceServiceTests
             Line(7, 1, 40000004, day2, debit: 20m),   // paid out 20
         });
 
-        var ledger = await MakeService().GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var ledger = await MakeService().GetCreditorLedgerAsync(40000004);
 
         // Chronological: +100 → 100, −20 → 80, −50 → 30; lines stay in the mirror's order.
         ledger.Should().NotBeNull();
@@ -703,7 +601,7 @@ public class HoldedFinanceServiceTests
         _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new List<HoldedLedgerLineInfo>());
 
-        var ledger = await MakeService().GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var ledger = await MakeService().GetCreditorLedgerAsync(40000004);
 
         ledger.Should().BeNull();
     }
@@ -724,7 +622,6 @@ public class HoldedFinanceServiceTests
         // Production: two outbox drains both read "no binding", both POSTed a contact. Run 1 is parked
         // inside its POST while run 2 completes and binds; run 1 then must delete its own contact.
         var userId = Guid.NewGuid();
-        var ct = TestContext.Current.CancellationToken;
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var posts = 0;
         _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>())
@@ -732,7 +629,7 @@ public class HoldedFinanceServiceTests
             {
                 if (Interlocked.Increment(ref posts) == 1)
                 {
-                    await gate.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+                    await gate.Task.WaitAsync(TimeSpan.FromSeconds(10));
                     return "contact-A";
                 }
                 return "contact-B";
@@ -742,9 +639,9 @@ public class HoldedFinanceServiceTests
         _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(null, null, null, winner);
 
-        var run1 = MakeService().EnsureCreditorContactAsync(userId, "Maria Garcia", null, null, null, null, "TestJob", ct);
+        var run1 = MakeService().EnsureCreditorContactAsync(userId, "Maria Garcia", null, null, null, null, "TestJob");
         while (Volatile.Read(ref posts) < 1) await Task.Yield();
-        var id2 = await MakeService().EnsureCreditorContactAsync(userId, "Maria Garcia", null, null, null, null, "TestJob", ct);
+        var id2 = await MakeService().EnsureCreditorContactAsync(userId, "Maria Garcia", null, null, null, null, "TestJob");
         gate.SetResult();
         var id1 = await run1;
 
@@ -768,7 +665,7 @@ public class HoldedFinanceServiceTests
         _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("contact-A");
 
         var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", null, null, null, null, "TestJob", TestContext.Current.CancellationToken);
+            userId, "Maria Garcia", null, null, null, null, "TestJob");
 
         id.Should().Be("contact-B");
         await _write.Received(1).DeleteContactAsync("contact-A", Arg.Any<CancellationToken>());
@@ -791,7 +688,7 @@ public class HoldedFinanceServiceTests
             .Returns(false);
 
         var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", null, null, null, null, "TestJob", TestContext.Current.CancellationToken);
+            userId, "Maria Garcia", null, null, null, null, "TestJob");
 
         id.Should().Be("contact-B");
         await _write.Received(1).DeleteContactAsync("contact-A", Arg.Any<CancellationToken>());
@@ -806,7 +703,7 @@ public class HoldedFinanceServiceTests
         _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("contact-A");
 
         var id = await MakeService().EnsureCreditorContactAsync(
-            userId, "Maria Garcia", null, null, null, null, "TestJob", TestContext.Current.CancellationToken);
+            userId, "Maria Garcia", null, null, null, null, "TestJob");
 
         id.Should().Be("contact-A");
         await _audit.DidNotReceive().LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, Arg.Any<string>(),
@@ -822,8 +719,7 @@ public class HoldedFinanceServiceTests
 
         var id = await MakeService().EnsureCreditorContactAsync(
             userId, "Maria Garcia", "Meri", "ES9121000418450200051332", null, null,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         id.Should().Be("new-contact");
         await _write.Received(1).CreateContactAsync(
@@ -848,8 +744,7 @@ public class HoldedFinanceServiceTests
 
         await MakeService().EnsureCreditorContactAsync(
             userId, "Maria Garcia", "Maria Garcia", null, null, null,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         await _write.Received(1).CreateContactAsync(
             Arg.Is<HoldedContactInput>(i => i.TradeName == null), Arg.Any<CancellationToken>());
@@ -874,8 +769,7 @@ public class HoldedFinanceServiceTests
 
         var id = await MakeService().EnsureCreditorContactAsync(
             userId, "Peter Drier", null, "ES9121000418450200051332", null, null,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         id.Should().Be("existing-c");
         await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
@@ -889,8 +783,7 @@ public class HoldedFinanceServiceTests
 
         var id = await MakeService().EnsureCreditorContactAsync(
             userId, "Peter Drier", null, null, "seed-c", 40000004,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         // Lazy-seed from a prior pushed report -> the seeded contact as is: no create, no update.
         id.Should().Be("seed-c");
@@ -919,8 +812,7 @@ public class HoldedFinanceServiceTests
 
         await MakeService().EnsureCreditorContactAsync(
             userId, "Daniela Marquez", null, null, null, 40000001,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         await _repo.Received(1).UpsertCreditorContactAsync(
             Arg.Is<HoldedCreditorContact>(c => c.Source == CreditorContactSource.Manual),
@@ -946,8 +838,7 @@ public class HoldedFinanceServiceTests
 
         var id = await MakeService().EnsureCreditorContactAsync(
             userId, "Peter Drier", null, null, null, null,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         id.Should().Be("c1");
         await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
@@ -974,8 +865,7 @@ public class HoldedFinanceServiceTests
 
         await MakeService().EnsureCreditorContactAsync(
             userId, "Peter Drier", null, null, null, 40000004,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         await _repo.Received(1).UpsertCreditorContactAsync(
             Arg.Is<HoldedCreditorContact>(c => c.SupplierAccountNum == 40000004),
@@ -1003,8 +893,7 @@ public class HoldedFinanceServiceTests
 
         var id = await MakeService().EnsureCreditorContactAsync(
             userId, "Peter Drier", null, null, null, 40000004,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         // Holded itself was still updated — only the local binding write is skipped.
         id.Should().Be("c1");
@@ -1044,8 +933,7 @@ public class HoldedFinanceServiceTests
         var id = await MakeService(logger)
             .EnsureCreditorContactAsync(
                 userId, "Peter Drier", null, null, null, 40000004,
-                "TestJob",
-                TestContext.Current.CancellationToken);
+                "TestJob");
 
         id.Should().Be("c1");
         await _repo.DidNotReceive().UpsertCreditorContactAsync(
@@ -1079,8 +967,7 @@ public class HoldedFinanceServiceTests
         var id = await MakeService(logger)
             .EnsureCreditorContactAsync(
                 userId, "Peter Drier", null, null, null, null,
-                "TestJob",
-                TestContext.Current.CancellationToken);
+                "TestJob");
 
         // The admin's bind stands; the contact this push minted is retracted, not left as a second one.
         id.Should().Be("c-admin");
@@ -1107,7 +994,7 @@ public class HoldedFinanceServiceTests
             });
 
         await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000012, "TestJob", TestContext.Current.CancellationToken);
+            userId, 40000012, "TestJob");
 
         await _repo.Received(1).UpsertCreditorContactAsync(
             Arg.Is<HoldedCreditorContact>(c =>
@@ -1138,7 +1025,7 @@ public class HoldedFinanceServiceTests
             .Returns(true);
 
         await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000060, "HoldedExpenseOutboxJob", TestContext.Current.CancellationToken);
+            userId, 40000060, "HoldedExpenseOutboxJob");
 
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorAccountNumChanged, "HoldedCreditorAccount", userId,
             Arg.Is<string>(d => d.Contains(beforeText) && d.Contains("40000060") && d.Contains("c-member")),
@@ -1162,7 +1049,7 @@ public class HoldedFinanceServiceTests
             .Returns(true);
 
         await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000012, "TestJob", TestContext.Current.CancellationToken);
+            userId, 40000012, "TestJob");
 
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(
             null!, default!, default, default!, default(string)!);
@@ -1187,7 +1074,7 @@ public class HoldedFinanceServiceTests
             (HoldedCreditorContact?)null); // re-check right before the write: admin unbound in between
 
         await MakeService().SetCreditorAccountNumAsync(
-            userId, 40000012, "TestJob", TestContext.Current.CancellationToken);
+            userId, 40000012, "TestJob");
 
         await _repo.DidNotReceive().UpsertCreditorContactAsync(
             Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
@@ -1222,7 +1109,7 @@ public class HoldedFinanceServiceTests
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>());
 
         await MakeService(logger)
-            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob", TestContext.Current.CancellationToken);
+            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob");
 
         await _repo.DidNotReceive().UpsertCreditorContactAsync(
             Arg.Any<HoldedCreditorContact>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
@@ -1244,7 +1131,7 @@ public class HoldedFinanceServiceTests
             new() { Id = "c4", Name = "Acme Supplies SL", SupplierAccountNum = 42000000 }, // vendor, outside the block
         }));
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         // Ordinary org vendors carry supplier numbers too — only the 40000000–41999999 member-creditor
         // block counts, or an admin could bind a member onto a vendor's account.
@@ -1294,7 +1181,7 @@ public class HoldedFinanceServiceTests
             OpenDoc("v1", null, 9m),                      // no contact
         }));
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         rows.Single(r => r.SupplierAccountNum == 40000004).OpenDocumentCount.Should().Be(2);
         rows.Single(r => r.SupplierAccountNum == 40000005).OpenDocumentCount.Should().Be(1);
@@ -1322,7 +1209,7 @@ public class HoldedFinanceServiceTests
         });
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.NeverSynced);
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         rows.Should().ContainSingle().Which.OpenDocumentCount.Should().BeNull();
     }
@@ -1336,7 +1223,7 @@ public class HoldedFinanceServiceTests
         });
 
         var result = await MakeService().SetCreditorContactAsync(
-            Guid.NewGuid(), 40000004, Admin, TestContext.Current.CancellationToken);
+            Guid.NewGuid(), 40000004, Admin);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("already bound to a different member");
@@ -1359,7 +1246,7 @@ public class HoldedFinanceServiceTests
         }));
 
         var result = await MakeService().SetCreditorContactAsync(
-            Guid.NewGuid(), 40000004, Admin, TestContext.Current.CancellationToken);
+            Guid.NewGuid(), 40000004, Admin);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Daniela Marquez");
@@ -1374,7 +1261,7 @@ public class HoldedFinanceServiceTests
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>()));
 
         var result = await MakeService().SetCreditorContactAsync(
-            Guid.NewGuid(), 40000004, Admin, TestContext.Current.CancellationToken);
+            Guid.NewGuid(), 40000004, Admin);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("No Holded contact");
@@ -1399,7 +1286,7 @@ public class HoldedFinanceServiceTests
         }));
 
         var result = await MakeService().SetCreditorContactAsync(
-            userId, 40000004, Admin, TestContext.Current.CancellationToken);
+            userId, 40000004, Admin);
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).UpsertCreditorContactAsync(
@@ -1437,7 +1324,7 @@ public class HoldedFinanceServiceTests
         });
 
         await MakeService(logger)
-            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob", TestContext.Current.CancellationToken);
+            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob");
 
         await _repo.Received(1).UpsertCreditorContactAsync(
             Arg.Is<HoldedCreditorContact>(c => c.UserId == userId && c.SupplierAccountNum == 40000012),
@@ -1467,7 +1354,7 @@ public class HoldedFinanceServiceTests
         });
 
         await MakeService(logger)
-            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob", TestContext.Current.CancellationToken);
+            .SetCreditorAccountNumAsync(userId, 40000012, "TestJob");
 
         await _repo.Received(1).UpsertCreditorContactAsync(
             Arg.Any<HoldedCreditorContact>(), FixedNow, Arg.Any<CancellationToken>());
@@ -1492,8 +1379,7 @@ public class HoldedFinanceServiceTests
         await MakeService(logger)
             .EnsureCreditorContactAsync(
                 userId, "Ana Ruiz", null, null, seedContactId: "c-theirs", seedAccountNum: 40000012,
-                "TestJob",
-                TestContext.Current.CancellationToken);
+                "TestJob");
 
         // The refused seed is not reused: Holded gets a new contact, splitting the two members apart.
         await _write.Received(1).CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
@@ -1523,8 +1409,7 @@ public class HoldedFinanceServiceTests
         await MakeService(logger)
             .EnsureCreditorContactAsync(
                 userId, "Ana Ruiz", null, null, seedContactId: "c-shared", seedAccountNum: null,
-                "TestJob",
-                TestContext.Current.CancellationToken);
+                "TestJob");
 
         await _write.Received(1).CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
         logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error)
@@ -1548,8 +1433,7 @@ public class HoldedFinanceServiceTests
 
         await MakeService().EnsureCreditorContactAsync(
             userId, "Ana Ruiz", null, null, seedContactId: "c-theirs", seedAccountNum: 40000012,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         await _repo.DidNotReceive().UpsertCreditorContactAsync(
             Arg.Is<HoldedCreditorContact>(c => c.HoldedContactId == "c-theirs" || c.SupplierAccountNum == 40000012),
@@ -1569,8 +1453,7 @@ public class HoldedFinanceServiceTests
 
         var id = await MakeService().EnsureCreditorContactAsync(
             userId, "Ana Ruiz", null, null, seedContactId: "c-mine", seedAccountNum: 40000012,
-            "TestJob",
-            TestContext.Current.CancellationToken);
+            "TestJob");
 
         id.Should().Be("c-mine");
         await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
@@ -1590,7 +1473,7 @@ public class HoldedFinanceServiceTests
             new HoldedCreditorContact { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 });
 
         var removed = await MakeService().ClearCreditorContactAsync(
-            userId, Admin, TestContext.Current.CancellationToken);
+            userId, Admin);
 
         removed.Should().BeTrue();
         await _repo.Received(1).DeleteCreditorContactAsync(userId, Arg.Any<CancellationToken>());
@@ -1605,7 +1488,7 @@ public class HoldedFinanceServiceTests
         _repo.DeleteCreditorContactAsync(userId, Arg.Any<CancellationToken>()).Returns((HoldedCreditorContact?)null);
 
         var removed = await MakeService().ClearCreditorContactAsync(
-            userId, Admin, TestContext.Current.CancellationToken);
+            userId, Admin);
 
         removed.Should().BeFalse();
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(
@@ -1624,7 +1507,7 @@ public class HoldedFinanceServiceTests
             PDoc("tags-only", tags: ["ops"], docNumber: "tags-only"),
             PDoc("matched", account: "acc-1", docNumber: "matched"));
 
-        var rows = await MakeService().GetUnmatchedAsync(TestContext.Current.CancellationToken);
+        var rows = await MakeService().GetUnmatchedAsync();
 
         rows.Select(r => (r.DocNumber, r.Reason)).Should().Equal(
             ("neither", "No account, no tag"),
@@ -1670,7 +1553,7 @@ public class HoldedFinanceServiceTests
             });
 
         var plan = await MakeService().GetProvisioningPlanAsync(
-            blockStart: 6290010, ct: TestContext.Current.CancellationToken);
+            blockStart: 6290010);
 
         var proposed = plan.Rows.Single(r => r.BudgetCategoryId == toAddCat);
         proposed.State.Should().Be("ToAdd");
@@ -1715,7 +1598,7 @@ public class HoldedFinanceServiceTests
             }).ToList());
         _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedChartAccountInfo>());
 
-        var plan = await MakeService().GetProvisioningPlanAsync(62900100, TestContext.Current.CancellationToken);
+        var plan = await MakeService().GetProvisioningPlanAsync(62900100);
 
         var tags = plan.Rows.Where(row => string.Equals(row.State, "ToAdd", StringComparison.Ordinal))
             .Select(row => row.Tag).ToList();
@@ -1734,7 +1617,7 @@ public class HoldedFinanceServiceTests
             .Returns(ci => new HoldedExpenseAccountOutcome($"acc-{ci.ArgAt<int>(0)}", Created: true));
 
         var created = await MakeService().ProvisionAsync(
-            blockStart: 6290010, addAll: false, actorUserId: Admin, ct: TestContext.Current.CancellationToken);
+            blockStart: 6290010, addAll: false, actorUserId: Admin);
 
         created.Should().Be(1);
         await _holded.Received(1).SyncChartAsync(Arg.Any<CancellationToken>());
@@ -1761,7 +1644,7 @@ public class HoldedFinanceServiceTests
             .Returns(ci => new HoldedExpenseAccountOutcome($"acc-{ci.ArgAt<int>(0)}", Created: true));
 
         var created = await MakeService().ProvisionAsync(
-            blockStart: 6290010, addAll: true, actorUserId: Admin, ct: TestContext.Current.CancellationToken);
+            blockStart: 6290010, addAll: true, actorUserId: Admin);
 
         created.Should().Be(2);
         var numbers = _repo.ReceivedCalls()
@@ -1784,7 +1667,7 @@ public class HoldedFinanceServiceTests
             .ThrowsAsync(new InvalidOperationException("holded said no"));
 
         var act = async () => await MakeService().ProvisionAsync(
-            blockStart: 6290010, addAll: true, actorUserId: Admin, ct: TestContext.Current.CancellationToken);
+            blockStart: 6290010, addAll: true, actorUserId: Admin);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _repo.Received(1).AddCategoryMapAsync(
@@ -1800,7 +1683,7 @@ public class HoldedFinanceServiceTests
             .ThrowsAsync(new InvalidOperationException("db down"));
 
         var act = async () => await MakeService().ProvisionAsync(
-            blockStart: 6290010, addAll: false, actorUserId: Admin, ct: TestContext.Current.CancellationToken);
+            blockStart: 6290010, addAll: false, actorUserId: Admin);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCategoryAccountProvisioned, Arg.Any<string>(), catA,
@@ -1854,7 +1737,7 @@ public class HoldedFinanceServiceTests
             new() { Id = "hi-out", Name = "Vendor", SupplierAccountNum = 42000000 },
         }));
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         rows.Select(r => r.SupplierAccountNum).Should().BeEquivalentTo([40000000, 41999999]);
         // Name comes from the contact filter and Balance from the mirror filter; assert both, or a row
@@ -1874,7 +1757,7 @@ public class HoldedFinanceServiceTests
     {
         // The number arrives on a POST; the filtered dropdown is not a server-side gate.
         var result = await MakeService().SetCreditorContactAsync(
-            Guid.NewGuid(), accountNum, Admin, TestContext.Current.CancellationToken);
+            Guid.NewGuid(), accountNum, Admin);
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("outside the member creditor block");
@@ -1894,7 +1777,7 @@ public class HoldedFinanceServiceTests
         }));
 
         var result = await MakeService().SetCreditorContactAsync(
-            Guid.NewGuid(), accountNum, Admin, TestContext.Current.CancellationToken);
+            Guid.NewGuid(), accountNum, Admin);
 
         result.Succeeded.Should().BeTrue();
     }
@@ -1918,9 +1801,9 @@ public class HoldedFinanceServiceTests
             });
 
         var svc = MakeService();
-        (await svc.GetHoldedAccountIdForCategoryAsync(mapped, TestContext.Current.CancellationToken))
+        (await svc.GetHoldedAccountIdForCategoryAsync(mapped))
             .Should().Be("acc-live");
-        (await svc.GetHoldedAccountIdForCategoryAsync(unmapped, TestContext.Current.CancellationToken))
+        (await svc.GetHoldedAccountIdForCategoryAsync(unmapped))
             .Should().BeNull();
     }
 
@@ -1948,7 +1831,7 @@ public class HoldedFinanceServiceTests
         ContactsOn40000004("contact-9");
 
         var slices = await MakeService().ContributeForUserAsync(
-            userId, TestContext.Current.CancellationToken);
+            userId, CancellationToken.None);
 
         var slice = slices.Should()
             .ContainSingle(s => s.SectionName == Service.HoldedCreditorAccount).Subject;
@@ -1985,7 +1868,7 @@ public class HoldedFinanceServiceTests
 
         ContactsOn40000004("survivor-contact", "source-contact");
 
-        var slices = await MakeService().ContributeForUserAsync(requestedId, TestContext.Current.CancellationToken);
+        var slices = await MakeService().ContributeForUserAsync(requestedId, CancellationToken.None);
 
         var bindings = JsonSerializer.SerializeToElement(slices.Single(s => string.Equals(s.SectionName, Service.HoldedCreditorAccount, StringComparison.Ordinal)).Data);
         bindings.ValueKind.Should().Be(JsonValueKind.Object);
@@ -2013,7 +1896,7 @@ public class HoldedFinanceServiceTests
 
         ContactsOn40000004("source-only");
         var service = MakeService();
-        var slices = await service.ContributeForUserAsync(survivorId, TestContext.Current.CancellationToken);
+        var slices = await service.ContributeForUserAsync(survivorId, CancellationToken.None);
 
         slices.Single(s => string.Equals(s.SectionName, "HoldedCreditorAccount", StringComparison.Ordinal)).Data.Should().BeNull();
         var additional = JsonSerializer.SerializeToElement(slices.Single(s => string.Equals(s.SectionName,
@@ -2032,7 +1915,7 @@ public class HoldedFinanceServiceTests
             .Returns((HoldedCreditorContact?)null);
 
         var slices = await MakeService().ContributeForUserAsync(
-            Guid.NewGuid(), TestContext.Current.CancellationToken);
+            Guid.NewGuid(), CancellationToken.None);
 
         var slice = slices.Should()
             .ContainSingle(s => s.SectionName == Service.HoldedCreditorAccount).Subject;
@@ -2054,7 +1937,7 @@ public class HoldedFinanceServiceTests
             });
 
         var slices = await MakeService().ContributeForUserAsync(
-            userId, TestContext.Current.CancellationToken);
+            userId, CancellationToken.None);
 
         var slice = slices.Should()
             .ContainSingle(s => s.SectionName == Service.SepaPayouts).Subject;
@@ -2096,7 +1979,7 @@ public class HoldedFinanceServiceTests
             new(9, 1, 40000004, Instant.FromUtc(2026, 4, 10, 0, 0), "payment", null, 45.50m, 0m),
         });
 
-        var slices = await MakeService().ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+        var slices = await MakeService().ContributeForUserAsync(userId, CancellationToken.None);
 
         var lines = JsonSerializer.SerializeToElement(slices.Should()
             .ContainSingle(s => s.SectionName == Service.CreditorLedger).Subject.Data);
@@ -2125,7 +2008,7 @@ public class HoldedFinanceServiceTests
             Iban = "ES9121000418450200051332",
         }]));
 
-        var slices = await MakeService().ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+        var slices = await MakeService().ContributeForUserAsync(userId, CancellationToken.None);
 
         var contact = JsonSerializer.SerializeToElement(slices.Should()
             .ContainSingle(s => s.SectionName == Service.HoldedCreditorContacts).Subject.Data)[0];
@@ -2156,7 +2039,7 @@ public class HoldedFinanceServiceTests
 
         foreach (var member in new[] { alice, bob })
         {
-            var slices = await svc.ContributeForUserAsync(member, TestContext.Current.CancellationToken);
+            var slices = await svc.ContributeForUserAsync(member, CancellationToken.None);
             slices.Should().ContainSingle(s => s.SectionName == Service.CreditorLedger).Subject.Data.Should().BeNull();
         }
         await _holded.DidNotReceive().GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -2170,7 +2053,7 @@ public class HoldedFinanceServiceTests
             new HoldedCreditorContact { UserId = userId, HoldedContactId = "gone", SupplierAccountNum = 40000004 });
         ContactsOn40000004("someone-else");
 
-        var act = () => MakeService().ContributeForUserAsync(userId, TestContext.Current.CancellationToken);
+        var act = () => MakeService().ContributeForUserAsync(userId, CancellationToken.None);
 
         (await act.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*gone*missing from Holded's contact list*");
         await _holded.DidNotReceive().GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -2182,7 +2065,7 @@ public class HoldedFinanceServiceTests
         _repo.GetCreditorContactByUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((HoldedCreditorContact?)null);
 
-        var slices = await MakeService().ContributeForUserAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var slices = await MakeService().ContributeForUserAsync(Guid.NewGuid(), CancellationToken.None);
 
         slices.Should().ContainSingle(s => s.SectionName == Service.CreditorLedger).Subject.Data.Should().BeNull();
         await _holded.DidNotReceive().GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
@@ -2198,7 +2081,7 @@ public class HoldedFinanceServiceTests
             new HoldedCreditorContact { UserId = userId, HoldedContactId = "c1" });
         var svc = MakeService();
 
-        await svc.EraseForUserAsync(userId, TestContext.Current.CancellationToken);
+        await svc.EraseForUserAsync(userId, CancellationToken.None);
 
         await _repo.Received(1).DeleteCreditorContactAsync(userId, Arg.Any<CancellationToken>());
         svc.ErasureDeclaration.Should().ContainKey(Service.HoldedCreditorAccount)
@@ -2245,7 +2128,7 @@ public class HoldedFinanceServiceTests
             new() { BudgetCategoryId = live, HoldedAccountNumber = 62900101, Tag = "staff" },
         ]);
 
-        var rows = await MakeService().GetCategoryMapAsync(TestContext.Current.CancellationToken);
+        var rows = await MakeService().GetCategoryMapAsync();
 
         var row = rows.Should().ContainSingle().Subject;
         row.BudgetCategoryId.Should().Be(live);
@@ -2300,8 +2183,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor();
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.Xml.Should().BeNull();
@@ -2316,7 +2198,7 @@ public class HoldedFinanceServiceTests
         var userId = SeedPayableCreditor();
 
         var preview = await MakeService().PreviewSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 12.34m)], 50m, TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 12.34m)], 50m);
 
         preview.Succeeded.Should().BeTrue();
         var line = preview.Lines.Should().ContainSingle().Subject;
@@ -2338,8 +2220,7 @@ public class HoldedFinanceServiceTests
 
         var actor = Guid.NewGuid();
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 12.34m)], 50m, actor,
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 12.34m)], 50m, actor);
 
         result.Succeeded.Should().BeTrue();
         result.FileName.Should().StartWith("nobodies-collective-").And.EndWith(".xml");
@@ -2380,8 +2261,7 @@ public class HoldedFinanceServiceTests
         StubMember(userId, "Ana", "ana@example.com", language);
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
         await _emailService.Received(1).SendAsync(
@@ -2463,8 +2343,7 @@ public class HoldedFinanceServiceTests
             ? TestFinanceEmails.Create(_ => throw unavailable)
             : TestFinanceEmails.Create();
         var result = await MakeService(templates).GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).AddSepaPayoutAsync(
@@ -2508,7 +2387,7 @@ public class HoldedFinanceServiceTests
 
         var result = await MakeService().GenerateSepaPayoutAsync(
             [new SepaPayoutSelection(40000004, 10m), new SepaPayoutSelection(40000005, 10m)],
-            50m, Guid.NewGuid(), TestContext.Current.CancellationToken);
+            50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
         await _emailService.Received(1).SendAsync(
@@ -2547,7 +2426,7 @@ public class HoldedFinanceServiceTests
 
         var result = await MakeService().GenerateSepaPayoutAsync(
             [new SepaPayoutSelection(40000004, 10m), new SepaPayoutSelection(40000005, 10m)],
-            50m, actor, TestContext.Current.CancellationToken);
+            50m, actor);
 
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).AddSepaPayoutAsync(
@@ -2571,8 +2450,7 @@ public class HoldedFinanceServiceTests
         StubMember(userId, "Ana", "ana@example.com", "es");
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         await _emailService.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
@@ -2599,8 +2477,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor();
 
         await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid());
 
         await _repo.Received(1).AddSepaPayoutAsync(
             Arg.Any<SepaPayoutFile>(),
@@ -2621,8 +2498,7 @@ public class HoldedFinanceServiceTests
             Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>());
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 12.34m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
         stored.Should().NotBeNull();
@@ -2642,11 +2518,9 @@ public class HoldedFinanceServiceTests
         var service = MakeService();
 
         var first = await service.GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid());
         var second = await service.GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid());
 
         first.Succeeded.Should().BeTrue();
         second.Succeeded.Should().BeTrue();
@@ -2660,8 +2534,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor(owed: 30m);
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 30.01m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 30.01m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("more than the 30.00 EUR owed");
@@ -2676,8 +2549,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor(owed: 300m);
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 60m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 60m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("cap");
@@ -2694,8 +2566,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor(owed: 30m);
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 25m)], 20m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 25m)], 20m, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("cap");
@@ -2709,8 +2580,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor(owed: 100m);
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 60m)], 100m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 60m)], 100m, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
     }
@@ -2722,8 +2592,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor(owed: 30m);
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
         result.Xml.Should().Contain("<CtrlSum>10.00</CtrlSum>");
@@ -2736,8 +2605,7 @@ public class HoldedFinanceServiceTests
         SeedPayableCreditor(iban: null);
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("no IBAN");
@@ -2751,8 +2619,7 @@ public class HoldedFinanceServiceTests
         _holded.SyncContactsAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new HoldedTransientException("503"));
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid());
 
         result.ErrorMessage.Should().Contain("IBANs cannot be confirmed");
         await _repo.DidNotReceiveWithAnyArgs().AddSepaPayoutAsync(default!, default!);
@@ -2763,7 +2630,7 @@ public class HoldedFinanceServiceTests
     {
         SeedPayableCreditor();
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         rows.Should().ContainSingle().Which.IbanMasked.Should().Be("ES79****789");
     }
@@ -2796,8 +2663,7 @@ public class HoldedFinanceServiceTests
         SeedTwoContactsOnOneAccount();
 
         var result = await MakeService().GenerateSepaPayoutAsync(
-            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid(),
-            TestContext.Current.CancellationToken);
+            [new SepaPayoutSelection(40000004, 10m)], 50m, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
         result.Xml.Should().Contain(AnaIban).And.Contain("Ana Ruiz");
@@ -2809,7 +2675,7 @@ public class HoldedFinanceServiceTests
     {
         SeedTwoContactsOnOneAccount();
 
-        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
 
         var row = rows.Should().ContainSingle().Subject;
         row.Name.Should().Be("Ana Ruiz");
@@ -2827,7 +2693,7 @@ public class HoldedFinanceServiceTests
             new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = cachedNumber },
         });
 
-        var (rows, unresolved, _) = await MakeService().ListCreditorAccountsAsync(TestContext.Current.CancellationToken);
+        var (rows, unresolved, _) = await MakeService().ListCreditorAccountsAsync();
 
         unresolved.Should().BeEmpty();
         var row = rows.Should().ContainSingle().Subject;
@@ -2843,7 +2709,7 @@ public class HoldedFinanceServiceTests
         _holded.GetLedgerLinesAsync(40000004, Arg.Any<CancellationToken>())
             .Returns(new List<HoldedLedgerLineInfo> { Line(1, 0, 40000004, FixedNow, credit: 30m) });
 
-        var ledger = await MakeService().GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var ledger = await MakeService().GetCreditorLedgerAsync(40000004);
 
         ledger.Should().NotBeNull();
         ledger.Contact.Should().NotBeNull();
@@ -2868,7 +2734,7 @@ public class HoldedFinanceServiceTests
         _holded.GetLedgerLinesAsync(40000004, Arg.Any<CancellationToken>())
             .Returns(new List<HoldedLedgerLineInfo> { Line(1, 0, 40000004, FixedNow, credit: 30m) });
 
-        var ledger = await MakeService().GetCreditorLedgerAsync(40000004, TestContext.Current.CancellationToken);
+        var ledger = await MakeService().GetCreditorLedgerAsync(40000004);
 
         ledger.Should().NotBeNull();
         ledger.Contact.Should().BeNull();
@@ -3300,7 +3166,7 @@ public class HoldedFinanceServiceTests
         _sepa.TreasuryAccountId = "";
         SeedTransferRows();
 
-        var (rows, unavailable, _, _, _) = await MakeService().GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
+        var (rows, unavailable, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         unavailable.Should().Contain("Sepa:TreasuryAccountId");
         rows.Should().ContainSingle().Which.NotBookableReason.Should().BeNull();
@@ -3317,7 +3183,7 @@ public class HoldedFinanceServiceTests
         SeedTransferRows();
 
         var (transfers, unavailable) = await MakeService().GetSepaTransfersAsync(
-            TestContext.Current.CancellationToken);
+);
 
         transfers.Should().ContainSingle();
         unavailable.Should().BeNull();
@@ -3332,7 +3198,7 @@ public class HoldedFinanceServiceTests
         _sepa.TreasuryLedgerAccount = null;
         SeedTransferRows();
 
-        var (rows, unavailable, _, _, _) = await MakeService().GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
+        var (rows, unavailable, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         unavailable.Should().Contain("Sepa:TreasuryLedgerAccount");
         rows.Should().ContainSingle().Which.NotBookableReason.Should().BeNull();
@@ -3346,7 +3212,7 @@ public class HoldedFinanceServiceTests
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<HoldedCreditorContact>());
 
-        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
+        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         rows.Should().ContainSingle().Which.NotBookableReason.Should().Contain("no Holded contact binding");
     }
@@ -3361,7 +3227,7 @@ public class HoldedFinanceServiceTests
             new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = 40000099 },
         });
 
-        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
+        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         var row = rows.Should().ContainSingle().Subject;
         row.CanBook.Should().BeFalse();
@@ -3380,7 +3246,7 @@ public class HoldedFinanceServiceTests
             new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = 40000004 },
         });
 
-        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
+        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         var row = rows.Should().ContainSingle().Subject;
         row.CanBook.Should().BeFalse();
@@ -3399,7 +3265,7 @@ public class HoldedFinanceServiceTests
             new() { UserId = userId, HoldedContactId = "c2", SupplierAccountNum = 40000004 },
         });
 
-        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
+        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         // CanBook also needs a matched bank line; this test covers only the account/contact guard,
         // so it checks the guard directly.
@@ -3418,7 +3284,7 @@ public class HoldedFinanceServiceTests
             new() { UserId = userId, HoldedContactId = "c1", SupplierAccountNum = 40000004 },
         });
 
-        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync(ct: TestContext.Current.CancellationToken);
+        var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         // CanBook also needs a matched bank line; this test covers only the account/contact guard,
         // so it checks the guard directly.
@@ -3474,7 +3340,7 @@ public class HoldedFinanceServiceTests
         LiveChart((62900100, "cat-0", "Departments / Geeks"), (62900101, "manual-1", "Something by hand"));
         _write.EnsureExpenseAccountAsync(62900102, "Workgroups / ALM 2027", Arg.Any<CancellationToken>()).Returns(new HoldedExpenseAccountOutcome("new-1", Created: true));
 
-        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / ALM 2027", null, TestContext.Current.CancellationToken);
+        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / ALM 2027", null);
 
         result.Should().Be(new ExpenseAccountRef(62900102, "new-1", "Workgroups / ALM 2027", Created: true));
         await _holded.Received(1).SyncChartAsync(Arg.Any<CancellationToken>());
@@ -3497,7 +3363,7 @@ public class HoldedFinanceServiceTests
             .ThrowsAsync(new InvalidOperationException("Registry unavailable"));
 
         var act = () => MakeService().CreateOrLinkExpenseAccountAsync(
-            "Workgroups / New", null, TestContext.Current.CancellationToken);
+            "Workgroups / New", null);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Registry unavailable");
         await _write.Received(1).EnsureExpenseAccountAsync(
@@ -3515,7 +3381,7 @@ public class HoldedFinanceServiceTests
         NoCategoryMap();
         LiveChart((62900150, "acc-150", "workgroups /  alm 2027"));
 
-        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / ALM 2027", null, TestContext.Current.CancellationToken);
+        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / ALM 2027", null);
 
         result.Should().Be(new ExpenseAccountRef(62900150, "acc-150", "workgroups /  alm 2027", Created: false));
         await _repo.Received(1).UpsertManagedAccountAsync(
@@ -3532,7 +3398,7 @@ public class HoldedFinanceServiceTests
         NoCategoryMap();
         LiveChart((62900150, "acc-150", "Anything"), (62900151, "acc-151", "Other"));
 
-        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / ALM 2027", 62900151, TestContext.Current.CancellationToken);
+        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / ALM 2027", 62900151);
 
         result.Should().Be(new ExpenseAccountRef(62900151, "acc-151", "Other", Created: false));
     }
@@ -3544,7 +3410,7 @@ public class HoldedFinanceServiceTests
         NoCategoryMap();
         LiveChart((62900150, "acc-150", "Anything"));
 
-        var act = () => MakeService().CreateOrLinkExpenseAccountAsync("X", 62900199, TestContext.Current.CancellationToken);
+        var act = () => MakeService().CreateOrLinkExpenseAccountAsync("X", 62900199);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*62900199*");
         await _repo.DidNotReceive().UpsertManagedAccountAsync(Arg.Any<HoldedManagedAccount>(), Arg.Any<CancellationToken>());
@@ -3560,7 +3426,7 @@ public class HoldedFinanceServiceTests
         });
         LiveChart((62900100, "cat-0", "Departments / Geeks"));
 
-        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / Geeks", 62900100, TestContext.Current.CancellationToken);
+        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / Geeks", 62900100);
 
         result.AccountId.Should().Be("cat-0");
         await _repo.DidNotReceive().UpsertManagedAccountAsync(Arg.Any<HoldedManagedAccount>(), Arg.Any<CancellationToken>());
@@ -3577,7 +3443,7 @@ public class HoldedFinanceServiceTests
         LiveChart();
         _write.EnsureExpenseAccountAsync(62900101, "Workgroups / New", Arg.Any<CancellationToken>()).Returns(new HoldedExpenseAccountOutcome("new-2", Created: true));
 
-        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / New", null, TestContext.Current.CancellationToken);
+        var result = await MakeService().CreateOrLinkExpenseAccountAsync("Workgroups / New", null);
 
         result.AccountNum.Should().Be(62900101);
     }
@@ -3585,7 +3451,7 @@ public class HoldedFinanceServiceTests
     [HumansFact]
     public async Task CreateOrLink_BlankName_Throws()
     {
-        var act = () => MakeService().CreateOrLinkExpenseAccountAsync("   ", null, TestContext.Current.CancellationToken);
+        var act = () => MakeService().CreateOrLinkExpenseAccountAsync("   ", null);
         await act.Should().ThrowAsync<ArgumentException>();
     }
 
@@ -3597,7 +3463,7 @@ public class HoldedFinanceServiceTests
             new() { Id = Guid.NewGuid(), HoldedAccountNumber = 62900150, HoldedAccountId = "m", Label = "Workgroups / ALM 2027", IsActive = true, CreatedAt = FixedNow },
         });
 
-        await MakeService().SetExpenseAccountActiveAsync(62900150, false, TestContext.Current.CancellationToken);
+        await MakeService().SetExpenseAccountActiveAsync(62900150, false);
 
         await _repo.Received(1).UpsertManagedAccountAsync(
             Arg.Is<HoldedManagedAccount>(a => a.HoldedAccountNumber == 62900150 && !a.IsActive && a.UpdatedAt == FixedNow),
@@ -3611,7 +3477,7 @@ public class HoldedFinanceServiceTests
     {
         NoManagedAccounts();
 
-        await MakeService().SetExpenseAccountActiveAsync(1, false, TestContext.Current.CancellationToken);
+        await MakeService().SetExpenseAccountActiveAsync(1, false);
 
         await _repo.DidNotReceive().UpsertManagedAccountAsync(Arg.Any<HoldedManagedAccount>(), Arg.Any<CancellationToken>());
         await _audit.DidNotReceive().LogAsync(FinanceAuditActions.HoldedExpenseAccountActiveChanged, Arg.Any<string>(), Arg.Any<Guid>(),
@@ -3641,8 +3507,8 @@ public class HoldedFinanceServiceTests
             ]),
         ]));
 
-        var all = await MakeService().ListExpenseAccountsAsync(activeOnly: false, TestContext.Current.CancellationToken);
-        var active = await MakeService().ListExpenseAccountsAsync(activeOnly: true, TestContext.Current.CancellationToken);
+        var all = await MakeService().ListExpenseAccountsAsync(activeOnly: false);
+        var active = await MakeService().ListExpenseAccountsAsync(activeOnly: true);
 
         all.Select(o => (o.AccountNum, o.Label, o.IsBudgetCategory, o.IsActive)).Should().BeEquivalentTo(
         [

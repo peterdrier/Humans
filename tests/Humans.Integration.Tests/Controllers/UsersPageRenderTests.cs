@@ -63,14 +63,13 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 180000)]
     public async Task ProfilePage_Renders_EveryCard()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var campName = await SeedProfileCardDataAsync(userId, ct);
+        var campName = await SeedProfileCardDataAsync(userId);
 
-        var response = await Client.GetAsync("/Profile/Me", ct);
+        var response = await Client.GetAsync("/Profile/Me");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // The page's own chrome, and the two cards that render regardless of data.
         html.Should().Contain("My Profile", "the page must render its own title");
@@ -92,15 +91,14 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 180000)]
     public async Task UsersPages_Render_OwnCopy()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
         foreach (var (url, copy) in SecondaryPages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(copy, $"GET {url} must render its own copy");
             AssertRenderedCleanly(html, $"GET {url}");
         }
@@ -113,12 +111,11 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task AdminDirectory_Renders_ResultRows()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var userId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var adminList = await Client.GetAsync("/Users/Admin", ct);
+        var adminList = await Client.GetAsync("/Users/Admin");
         adminList.StatusCode.Should().Be(HttpStatusCode.OK);
-        var adminHtml = await adminList.Content.ReadAsStringAsync(ct);
+        var adminHtml = await adminList.Content.ReadAsStringAsync();
 
         adminHtml.Should().Contain("Dev Admin",
             because: "the admin directory rows must render their humans");
@@ -134,7 +131,6 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     public async Task AdminEmailPage_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var otherUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         using var volunteerClient = Factory.CreateClient(
@@ -144,7 +140,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
             });
         await Factory.SignInAsFullyOnboardedAsync(volunteerClient, DevPersona.Volunteer);
 
-        var response = await volunteerClient.GetAsync($"/Profile/{otherUserId}/Admin/Emails", ct);
+        var response = await volunteerClient.GetAsync($"/Profile/{otherUserId}/Admin/Emails");
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
         response.Headers.Location?.AbsolutePath.Should().Be("/Account/AccessDenied",
@@ -159,23 +155,22 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     public async Task UsersPages_Spanish_UseSatelliteAssemblies()
     {
         // Razor's HtmlEncoder escapes non-ASCII to entities, so every expected string below is ASCII-only.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Profile/Me", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Profile/Me")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var profile = await Client.GetAsync("/Profile/Me", ct);
+        var profile = await Client.GetAsync("/Profile/Me");
         profile.StatusCode.Should().Be(HttpStatusCode.OK);
-        var profileHtml = await profile.Content.ReadAsStringAsync(ct);
+        var profileHtml = await profile.Content.ReadAsStringAsync();
 
         profileHtml.Should().Contain("Mi perfil");                  // Users_Profile_Title
         profileHtml.Should().NotContain("Profile Information",      // Users_Profile_Information
@@ -190,10 +185,10 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
                      ("/Consent/MyData", "Mis datos"),               // Consent_MyData_Title (served by Consent)
                  })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(copy, $"GET {url} must render its Spanish copy");
             AssertRenderedCleanly(html, $"GET {url} (es)");
         }
@@ -211,11 +206,11 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     }
 
     /// <summary>One row per auto-hiding card. Returns the barrio name the my-camps card renders.</summary>
-    private async Task<string> SeedProfileCardDataAsync(Guid userId, CancellationToken ct)
+    private async Task<string> SeedProfileCardDataAsync(Guid userId)
     {
-        await SeedTicketAsync(userId, ct);
-        var campName = await SeedCampMembershipAsync(userId, ct);
-        await SeedApprovedPersonalEventAsync(userId, ct);
+        await SeedTicketAsync(userId, CancellationToken.None);
+        var campName = await SeedCampMembershipAsync(userId, CancellationToken.None);
+        await SeedApprovedPersonalEventAsync(userId, CancellationToken.None);
         return campName;
     }
 

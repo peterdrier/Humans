@@ -37,30 +37,12 @@ public class MemberDataControllerTests
     }
 
     [HumansFact]
-    public async Task Deletion_LookupCancelled_ChangesNothing()
-    {
-        var ctrl = Create();
-        using var request = new CancellationTokenSource();
-        ctrl.HttpContext.RequestAborted = request.Token;
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(ControllerTestHost.Info(_userId));
-        });
-        await request.CancelAsync();
-        Func<Task<IActionResult>> act = () => ctrl.RequestDeletion();
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        _deletion.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task DownloadData_SignedIn_ReturnsOwnExport()
     {
         _gdpr.ExportForUserAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new GdprExport("2026-10-03T00:00:00Z", _userId, [], new Dictionary<string, object?>(StringComparer.Ordinal)));
 
-        var result = await Create().DownloadData(TestContext.Current.CancellationToken);
+        var result = await Create().DownloadData();
 
         var file = result.Should().BeOfType<FileContentResult>().Subject;
         file.ContentType.Should().Be("application/json");
@@ -71,7 +53,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task DownloadData_NoSignedInMember_IsNotFound()
     {
-        var result = await Create(signedIn: false).DownloadData(TestContext.Current.CancellationToken);
+        var result = await Create(signedIn: false).DownloadData();
 
         result.Should().BeOfType<NotFoundResult>();
         await _gdpr.DidNotReceiveWithAnyArgs().ExportForUserAsync(default);
@@ -84,7 +66,7 @@ public class MemberDataControllerTests
             .Returns(Task.FromException<GdprExport>(new InvalidOperationException("contributor failed")));
         var ctrl = Create();
 
-        var result = await ctrl.DownloadData(TestContext.Current.CancellationToken);
+        var result = await ctrl.DownloadData();
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be("Index");
@@ -95,7 +77,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_Success_ShowsEffectiveDate()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 11, 2, 0, 0)));
         var ctrl = Create();
 
@@ -108,7 +90,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_AlreadyPending_FlashesTheSpecificError()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(false, "AlreadyPending"));
         var ctrl = Create();
 
@@ -121,7 +103,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_HeldForTicket_ShowsHold()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 11, 2, 0, 0), IsHeldForTicket: true));
         var ctrl = Create();
 
@@ -136,10 +118,10 @@ public class MemberDataControllerTests
     public async Task RequestDeletion_OtherFailure_ShowsError(bool throws)
     {
         if (throws)
-            _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+            _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<DeletionRequestResult>(new InvalidOperationException("boom")));
         else
-            _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
+            _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
                 .Returns(new DeletionRequestResult(false, "NotFound"));
         var ctrl = Create();
 

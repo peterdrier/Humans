@@ -102,7 +102,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 ## Invariants
 
-- Ticket, Store, webhook-registrar and mirror API keys must be nonempty and contain no whitespace, matching Stripe.net client validation. Unusable keys use the existing unconfigured paths before constructing an SDK client; direct mirror fetches refuse with `InvalidOperationException`. An unusable optional checkout-probe key adds a failure finding while preserving valid reporting probes, without a checkout request or key text in diagnostics. Webhook signing secrets retain their separate validation.
+- Blank Ticket, Store, webhook-registrar and mirror API keys use the existing unconfigured paths; direct mirror fetches refuse with `InvalidOperationException`. Malformed admin keys fail when an operation constructs the Stripe.net client, not during service resolution. A missing optional checkout-probe key adds a failure finding while preserving valid reporting probes. Webhook signing secrets retain their separate validation.
 
 - No Stripe.NET SDK type appears on `Contracts/`; consumers see only `StripePaymentDetails`,
   `StoreCheckoutWebhookEvent`, `StoreCheckoutSessionData`, `StripeAccountBalance` and the account-read records
@@ -115,7 +115,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - Webhook parsing rejects malformed JSON, unsupported payload shapes, missing event identity/type/data, and checkout events carrying a non-session object. These return null with a Warning, including when the signature is valid; diagnostics do not log payload contents. Signature verification still precedes deserialization, and unrelated well-formed event types remain ignorable.
 - Checkout Session creation is `[ExternalWrite]`; a state-changing caller detaches request
   cancellation at the call boundary.
-- Reads return `null` only for what the section checks: the key is unset, contains whitespace or lacks its scope
+- Reads return `null` only for what the section checks: the key is blank or lacks its scope
   (`permission_error`); for `ParseStoreCheckoutEvent`, the signing secret is unset, the signature
   is invalid, its payload is malformed/incomplete, or the session lacks EUR; for `GetPaymentDetailsAsync` alone, the PaymentIntent has
   no charge or its balance transaction is not available yet after asynchronous capture. **Every
@@ -178,6 +178,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - A refund or dispute row takes its buyer from a row on the same PaymentIntent, so a search by
   name finds the whole story. The expanded charge's card and address details are not stored.
 - Account totals are EUR only; non-EUR rows are mirrored and flagged, never summed in.
+- Mirror screens live under `/Stripe`: Accounts compares available + pending EUR with the sum of mirrored EUR net, highlighting a nonzero difference, and shows charges, fees, refunds, paid-out totals, risk reserve held today/peak and the latest payout-minimum hold. Transactions accepts account/type/payout filters and case-insensitive substring search across transaction, source, PaymentIntent and payout IDs, description, buyer name/email and metadata. The controller orders newest first with ordinal ID ties, displays at most 1,000 rows and retains the complete match count. Transaction detail shows the metadata and stored raw row. Payouts lists linked transaction counts/net and flags a paid automatic payout whose linked net differs; manual payouts have no linked breakdown. Reserves plots risk-reserve history for accounts with reserve rows. These screens use the read/sync policies above; no operator bulk export is provided.
 - Display order is the controller's.
 
 ## Negative Access Rules
@@ -195,7 +196,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 
 ## Triggers
 
-- `stripe-mirror-sync`, nightly at 03:30 (Hangfire, `StripeMirrorSyncJob`): the full sweep of
+- `stripe-mirror-sync`, nightly at 03:35 UTC (Cron, `StripeMirrorSyncJob`): the full sweep of
   every configured account. No key: logs and skips. A failed account fails the job run.
 - At boot, the smoke probe lists one PaymentIntent (Tickets key) and one Checkout Session
   (Store key), logging a warning per unconfigured or under-scoped key. It never blocks or

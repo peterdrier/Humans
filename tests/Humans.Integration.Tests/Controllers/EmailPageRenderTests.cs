@@ -28,7 +28,7 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// <c>&lt;vc:human&gt;</c> and the check asserts nothing. Email has no caching decorator, so seeding through the
     /// section's own context is enough.
     /// </summary>
-    private async Task SeedOutboxMessageAsync(Guid adminUserId, CancellationToken ct)
+    private async Task SeedOutboxMessageAsync(Guid adminUserId)
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         using var scope = Factory.Services.CreateScope();
@@ -48,24 +48,23 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
             SentAt = now,
         });
 
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(CancellationToken.None);
     }
 
     [HumansFact(Timeout = 120000)]
     public async Task EmailPages_Render_BindTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        await SeedOutboxMessageAsync(adminUserId, ct);
+        await SeedOutboxMessageAsync(adminUserId);
 
         string[] pages = ["/Email/EmailOutbox", "/Email/EmailPreview"];
 
         foreach (var url in pages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
 
             // ReSharper can rewrite <vc:name> to <name-view-component>, which also renders inert.
             html.Should().NotContain("-view-component", $"GET {url} left a renamed view-component tag unrendered");
@@ -75,12 +74,11 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task OutboxGrid_Recipient_UsesHumanComponent()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        await SeedOutboxMessageAsync(adminUserId, ct);
+        await SeedOutboxMessageAsync(adminUserId);
 
-        var html = await (await Client.GetAsync("/Email/EmailOutbox", ct))
-            .Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Email/EmailOutbox"))
+            .Content.ReadAsStringAsync();
 
         html.Should().Contain("render-test@example.com");
         html.Should().Contain("render_test", because: "the grid's Template column names the seeded row");
@@ -91,11 +89,10 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task TemplateGallery_Renders_UsesOwnResourceSet()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/Email/EmailPreview", ct))
-            .Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Email/EmailPreview"))
+            .Content.ReadAsStringAsync();
 
         html.Should().Contain("Your Account Has Been Deleted");
 
@@ -107,11 +104,10 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task TemplateGallery_Spanish_UsesSatelliteAssemblies()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/Email/EmailPreview", ct))
-            .Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Email/EmailPreview"))
+            .Content.ReadAsStringAsync();
 
         // The gallery renders every culture, so Spanish needs no culture switch. HtmlEncoder escapes non-ASCII, so the
         // check stays on an accent-free run.

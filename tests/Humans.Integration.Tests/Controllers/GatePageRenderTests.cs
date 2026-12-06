@@ -19,13 +19,12 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 60000)]
     public async Task ScanTerminal_Renders_UsesKioskLayout()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Gate", ct);
+        var response = await Client.GetAsync("/Gate");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // Body class and title suffix come from _GateLayout.
         html.Should().Contain("gate-kiosk",
@@ -41,10 +40,9 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare href
         // with no ?v= rather than failing.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/Gate", ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Gate")).Content.ReadAsStringAsync();
 
         html.Should().Contain($"href=\"{GateCssPath}?v=");
         html.Should().Contain($"src=\"{GateKeypadJsPath}?v=");
@@ -55,12 +53,10 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 60000)]
     public async Task StaticAssets_Served_FromOwnRCL()
     {
-        // An href resolving doesn't mean the file is served.
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         foreach (var asset in new[] { GateCssPath, GateJsPath, GateKeypadJsPath })
         {
-            var response = await Client.GetAsync(asset, ct);
+            var response = await Client.GetAsync(asset);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {asset} must be served");
         }
     }
@@ -68,7 +64,6 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 60000)]
     public async Task GatePages_Render_ApplyTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var pages = new (string Url, string Copy)[]
@@ -79,10 +74,10 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
 
         foreach (var (url, copy) in pages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(copy, $"GET {url} must render its own copy");
         }
     }
@@ -91,10 +86,9 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     public async Task Report_RendersInAdminLayout()
     {
         // The mirror case: section views resolving Shell's _AdminLayout.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/Gate/Report", ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Gate/Report")).Content.ReadAsStringAsync();
         html.Should().NotContain("gate-kiosk", "the arrivals report is a desktop admin page");
         html.Should().Contain("admin", "the arrivals report must render through the admin chrome");
     }

@@ -155,7 +155,6 @@ internal sealed record DepartmentCoveragePie(
     Guid TeamId,
     string TeamName,
     bool IsSubTeam,
-    Guid? ParentTeamId,
     string? ParentTeamName,
     decimal RequestedHours,
     decimal FilledHours)
@@ -215,9 +214,9 @@ internal sealed record MoveRotaInput(
     Guid TargetTeamId,
     Guid ActorUserId);
 
-internal sealed record ShiftGenerationResult(bool Succeeded, string Message, int CreatedCount = 0)
+internal sealed record ShiftGenerationResult(bool Succeeded, string Message)
 {
-    internal static ShiftGenerationResult Success(string message, int createdCount) => new(true, message, createdCount);
+    internal static ShiftGenerationResult Success(string message) => new(true, message);
     internal static ShiftGenerationResult Failure(string message) => new(false, message);
 }
 

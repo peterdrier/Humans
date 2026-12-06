@@ -40,12 +40,12 @@ internal sealed class EmailPreviewController(
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(SelfSendRateLimitPolicy)]
     public async Task<IActionResult> SendMarkdownToSelf(
-        [FromForm] string? subject, [FromForm] string? body, CancellationToken ct)
+        [FromForm] string? subject, [FromForm] string? body)
     {
         var userId = GetCurrentUserId();
         if (userId is null) return Unauthorized();
 
-        var sentTo = await selfSend.SendToSelfAsync(userId.Value, subject, body, ct);
+        var sentTo = await selfSend.SendToSelfAsync(userId.Value, subject, body);
         if (sentTo is null) return UnprocessableEntity();
 
         return new JsonResult(new { email = sentTo });

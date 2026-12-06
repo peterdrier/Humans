@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Linq;
-using Humans.Analyzers.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -33,14 +32,10 @@ public sealed class PartialTypeAcrossFilesAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterCompilationStartAction(start =>
-        {
-            var grandfathered = GrandfatheredCheck.Resolve(start.Compilation);
-            start.RegisterSymbolAction(c => Analyze(c, grandfathered), SymbolKind.NamedType);
-        });
+        context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    private static void Analyze(SymbolAnalysisContext context, INamedTypeSymbol? grandfathered)
+    private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
         if (type.DeclaringSyntaxReferences.Length < 2)
@@ -57,16 +52,12 @@ public sealed class PartialTypeAcrossFilesAnalyzer : DiagnosticAnalyzer
         if (trees.Count < 2)
             return;
 
-        var severity = GrandfatheredCheck.HasGrandfatherFor(type, grandfathered, DiagnosticId)
-            ? DiagnosticSeverity.Warning
-            : DiagnosticSeverity.Error;
-
         foreach (var reference in type.DeclaringSyntaxReferences.Where(r => trees.Skip(1).Contains(r.SyntaxTree)))
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 Rule,
                 reference.GetSyntax(context.CancellationToken).GetLocation(),
-                severity,
+                DiagnosticSeverity.Error,
                 additionalLocations: null,
                 properties: null,
                 type.Name,

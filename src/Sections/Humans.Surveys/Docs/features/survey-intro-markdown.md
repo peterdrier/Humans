@@ -1,48 +1,29 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Surveys/Views/SurveyAdmin/Builder.cshtml
+  src/Sections/Humans.Surveys/Views/Survey/Intro.cshtml
+  src/Sections/Humans.Surveys/Controllers/SurveyAdminController.cs
+  src/Sections/Humans.Surveys/Services/SurveyService.cs
+-->
+<!-- freshness:flag-on-change
+  Intro authoring, localized editor refresh, translation or sanitized rendering changed.
+-->
+
 # Survey intro Markdown
 
-## Business context
+Authors use paragraphs, emphasis, links and lists to make introductory copy readable before respondents start answering.
 
-Survey authors need introductory copy that remains readable when it contains multiple paragraphs,
-emphasis, links, or lists.
+## Author and Respondent Journeys
 
-## User stories and acceptance criteria
+- Write the localized intro through the shared Markdown editor and switch languages to review each version.
+- Use Save + translate missing to fill blank translations, then review the generated Markdown, especially links.
+- Inspect the intro in protected preview and in the respondent flow. Existing plain-text intros continue to read as ordinary paragraphs.
 
-- An author writes each localized survey intro through Humans' existing Markdown editor.
-- The editor stores raw Markdown in the existing localized `Survey.Intro` value; no schema or data
-  migration is required.
-- The respondent intro and protected survey preview render through
-  `Html.SanitizedMarkdown(...)`, the same shared Markdig and HTML-sanitizer path used elsewhere in
-  Humans.
-- Ordinary line breaks are visible because the shared Markdown pipeline treats soft line breaks as
-  hard line breaks.
-- Existing plain-text introductions remain valid and render as ordinary paragraphs.
-- Unsafe HTML, including scripts, is removed before the rendered result is returned as HTML.
-- `Save + translate missing` continues to treat intro content as plain text for translation; authors
-  must review generated translations to ensure Markdown punctuation, especially links, was
-  preserved.
+## Functional Contract
 
-## Existing shared pattern
+[Surveys invariants](../Surveys.md#invariants) owns raw-Markdown storage, rendering and translation behavior. Titles, prompts, answer labels and thank-you copy do not acquire Markdown formatting through this feature; ordinary question help text has its separately documented Markdown contract.
 
-The feature deliberately reuses:
+## Related Features
 
-- `<markdown-editor>` from `Humans.Base`, including its toolbar, preview, help, graceful textarea
-  fallback, CSP nonce handling, and one-time asset loading;
-- `Html.SanitizedMarkdown(...)`, which owns the Markdig pipeline and Ganss HTML sanitization;
-- `[MarkdownContent]` on the resolved `SurveyIntroViewModel.Intro` string to document the rendering
-  contract.
-
-The builder refreshes a culture's CodeMirror instance after its hidden localized editor becomes
-visible. No new Markdown renderer, sanitizer, JavaScript library, or package is introduced.
-
-## Non-goals
-
-- A separate Survey-only Markdown dialect.
-- Rich-text or WYSIWYG storage.
-- Formatting survey titles, question prompts, answer options, or thank-you copy.
-- Guaranteeing machine translation preserves Markdown without human review.
-
-## Related features
-
-- [Custom survey invitation email copy](survey-invitation-email-copy.md)
-- [Survey preview and preview email](survey-preview.md)
-- [Survey section invariants](../Surveys.md)
+- [Information Blocks](survey-information-blocks.md)
+- [Invitation Email Copy](survey-invitation-email-copy.md)
+- [Survey Preview](survey-preview.md)

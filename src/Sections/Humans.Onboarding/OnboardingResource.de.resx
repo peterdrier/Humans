@@ -40,18 +40,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Onboarding_ReviewProfileSummary" xml:space="preserve">
-    <value>Profilübersicht</value>
-  </data>
-  <data name="Onboarding_ReviewLegalName" xml:space="preserve">
-    <value>Bürgerlicher Name</value>
-  </data>
-  <data name="Onboarding_ReviewApplicationMotivation" xml:space="preserve">
-    <value>Antragsmotivation</value>
-  </data>
-  <data name="Onboarding_ReviewNotesPlaceholder" xml:space="preserve">
-    <value>Optionale Notizen...</value>
-  </data>
   <data name="Onboarding_BannerText" xml:space="preserve">
     <value>Schließe die Einrichtung deines Kontos ab, um auf Schichten und Teamfunktionen zuzugreifen.</value>
   </data>
@@ -138,7 +126,7 @@
     <value>Deine Daten</value>
   </data>
   <data name="Onboarding_GuestDeleteDescription" xml:space="preserve">
-    <value>Kontolöschung beantragen — 30 Tage, um es dir anders zu überlegen</value>
+    <value>Kontolöschung beantragen — {0} Tage, um es dir anders zu überlegen</value>
   </data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve">
     <value>Verschwinden</value>

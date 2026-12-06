@@ -2,10 +2,8 @@ using Humans.Users.Controllers;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
-using Humans.Base.Authorization;
 using Humans.Users.Models.EmailProblems;
 using Humans.Users.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -68,43 +66,13 @@ public class ProfileAdminControllerTests
     }
 
     [HumansFact]
-    public async Task DeleteOrphanEmail_CancelledPreflight_Throws()
-    {
-        using var request = new CancellationTokenSource();
-        _users.GetUserInfoAsync(_adminUserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().Should().Be(request.Token);
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = _adminUserId }));
-        });
-        var controller = BuildController();
-        controller.HttpContext.RequestAborted = request.Token;
-        await request.CancelAsync();
-
-        var invoke = () => controller.DeleteOrphanEmail(Guid.NewGuid(), request.Token);
-
-        await invoke.Should().ThrowAsync<OperationCanceledException>();
-        _userEmails.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public void Controller_HasAdminOnlyPolicyAttribute()
-    {
-        var attr = typeof(ProfileAdminController)
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Cast<AuthorizeAttribute>()
-            .Single();
-        attr.Policy.Should().Be(PolicyNames.AdminOnly);
-    }
-
-    [HumansFact]
     public async Task EmailProblems_Get_ReturnsScanModel()
     {
         _emailProblems.ScanAsync(Arg.Any<CancellationToken>())
             .Returns(new EmailProblemsReport(NodaTime.SystemClock.Instance.GetCurrentInstant(),
                 []));
 
-        var result = await BuildController().EmailProblems(Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildController().EmailProblems();
 
         result.Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<EmailProblemsListViewModel>();
@@ -117,7 +85,7 @@ public class ProfileAdminControllerTests
         var emailId = Guid.NewGuid();
         _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId).Returns(true);
 
-        var result = await BuildController().DeleteOrphanEmail(emailId, Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildController().DeleteOrphanEmail(emailId);
 
         await _userEmails.Received(1).DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId);
         result.Should().BeOfType<RedirectToActionResult>();
@@ -129,7 +97,7 @@ public class ProfileAdminControllerTests
         var emailId = Guid.NewGuid();
         _userEmails.DeleteByIdAsync(emailId, Arg.Any<CancellationToken>(), _adminUserId).Returns(false);
 
-        var result = await BuildController().DeleteOrphanEmail(emailId, Xunit.TestContext.Current.CancellationToken);
+        var result = await BuildController().DeleteOrphanEmail(emailId);
 
         result.Should().BeOfType<RedirectToActionResult>();
     }

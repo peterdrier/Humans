@@ -6,11 +6,14 @@
   src/Humans.Base/ViewComponents/BreadcrumbViewComponent.cs
   src/Humans.Web/Views/Shared/_Layout.cshtml
   src/Humans.Web/ViewComponents/AdminSummaryViewComponent.cs
+  src/Humans.Web/Services/UserActivityTracker.cs
+  src/Humans.Web/Middleware/UserActivityTrackingMiddleware.cs
   src/Humans.Base/Interfaces/ISectionAdminNav.cs
   src/Sections/*/Section.cs
   src/Sections/*/Section.cs
   src/Humans.Web/Controllers/AdminController.cs
-  src/Humans.Web/Services/HumansMetricsService.cs
+  src/Humans.Web/HangfireAuthorizationFilter.cs
+  src/Humans.Web/Program.cs
   src/Humans.Web/Views/Shared/_AdminLayout.cshtml
   src/Humans.Web/Views/_ViewStart.cshtml
 -->
@@ -43,7 +46,7 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 | Actor | Capabilities |
 |-------|--------------|
 | Admin | Full access — every group and every item |
-| Board | Reads every section admin page: Agent (Status, History), Audit (Audit log), Backdoor (API keys), Barrios (Overview, Roles, Compliance), Box Office, Budget (Overview), Cantina (Roster), Consent (Review queue, Legal documents), Debug (every item), Early Entry, Events (Dashboard, Moderation, Categories, Venues, Export), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Gate (Terminal, Arrivals), Google (Resource sync), Governance (Voting, Applications, Assembly Votes), Grants (Programs), Hi.Events, Holded (Summary, Accounts, Purchases, API calls), Issues, Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), pretix, Rideshare (Settings & stats, Day roster), Roles, Scanner, Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves), Surveys (Surveys, Approvals), Tasks, Tickets (Tickets, Onsite roster, Attendee contacts, Sales, Find an order), Users (Humans, Roles), Workgroups. Never Expenses (Review), City Planning, Campaigns, Email, Low Income, MailerLite, Settings, or an `AdminOnly` item inside a group. Writes are limited to its own decisions (Governance, Workgroups, legal documents, audited reveals); every other POST is `Manage`-gated |
+| Board | Reads every section admin page: Agent (Status, History), Audit (Audit log), Backdoor (API keys), Barrios (Overview, Roles, Compliance), Box Office, Budget (Overview), Cantina (Roster), Consent (Review queue, Legal documents), Debug (every item), Early Entry, Events (Dashboard, Moderation, Categories, Venues, Export), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Gate (Terminal, Arrivals), Google (Resource sync), Governance (Voting, Applications, Assembly Votes, General Assemblies), Grants (Programs), Hi.Events, Holded (Summary, Accounts, Purchases, API calls), Issues, Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), pretix, Rideshare (Settings & stats, Day roster), Roles, Scanner, Shifts (Dashboard, Summary by camp, Volunteer tracking, Workload, Post-event stats), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves), Surveys (Surveys, Approvals), Tasks, Tickets (Tickets, Onsite roster, Attendee contacts, Sales, Find an order), Users (Humans, Roles), Workgroups. Never Expenses (Review), City Planning, Campaigns, Email, Low Income, MailerLite, Settings, or an `AdminOnly` item inside a group. Writes are limited to its own decisions (Governance, Workgroups, legal documents, audited reveals); every other POST is `Manage`-gated |
 | UsersAdmin | Users (Humans, Roles) |
 | TicketsAdmin | Tickets (Tickets, Attendee contacts, Onsite roster, Sales, Find an order), Box Office, Hi.Events, pretix, Scanner, Gate (Terminal, Arrivals) |
 | FinanceAdmin | Budget (Overview), Expenses (Review), Finance (Overview, Cash flow, Creditors, SEPA payouts, Pleo reconcile, Expense recon, Account map, Unmatched docs), Holded (Summary, Accounts, Purchases, API calls), Pleo (Summary, Entries, Categories), Pre-Approvals (Programs), Store (Catalog, Summary, Payments, Team transfers, Order years, Payment methods), Stripe (Accounts, Transactions, Payouts, Reserves) |
@@ -68,9 +71,10 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 - Sidebar items are filtered per-item by `IAuthorizationService.AuthorizeAsync`; an item the current user cannot access does not appear in the rendered HTML.
 - Sidebar groups whose entire visible-item list is empty do not render; the tab strip shows only the current group's visible items, under the same per-item gate.
 - The admin shell renders only on restricted pages: a page members share renders in the member layout for everyone. On a restricted page, a user outside `AnyAdminRole` who passed its gate gets the shell without the Dashboard row.
+- Dashboard tiles from active ISectionAdminTiles contributions and Shell presence tiles merge by weight then ordinal key. Each tile's policy is checked before its value is read; denied or null-valued tiles are omitted. A value-read failure is logged and that tile is skipped, while request cancellation propagates. The dashboard renders the resulting greeting/strapline and tiles plus the section-contributed admin-dashboard chrome slot, without a controller view model or direct service orchestration.
+- The Hangfire dashboard at `/hangfire` admits authenticated Admin or Board outside Development; it is read-only for Board. Development explicitly disables that authorization filter and permits writes. This dashboard has its own Hangfire access gate rather than inheriting MVC sidebar authorization.
 - The admin shell adds no new authorization policies; it reuses existing `PolicyNames.*` constants defined in the Auth section.
 - The `body.admin-shell` CSS class scopes all admin-shell styles — no styles bleed into member-facing pages.
-- Shell’s `humans.humans_total` status gauge follows stored account state: Active → active; Suspended/AdminSuspended → suspended; Bare → pending; all other states → inactive. `humans.pending_volunteers` counts Bare accounts awaiting required names. Consent review annotations do not affect these counts; scheduled deletions remain a separate gauge.
 
 ## Negative Access Rules
 
@@ -109,3 +113,11 @@ Shell's own contribution is the presence tiles (Online now / Active 1h / Active 
 - **Decorator decision — no caching decorator.** Owns no data.
 - **Cross-domain navs:** N/A — owns no entities.
 - **Architecture test:** N/A — no service layer to pin. Sidebar authorization is covered by the integration tests for each section's admin pages.
+
+## Activity metrics
+
+- Shell's singleton UserActivityTracker keeps each authenticated user ID's last-seen instant in memory, using IClock. The middleware touches a nonempty GUID after authentication and before authorization, so authorization-denied traffic still counts. LastSignInAt is not used for this signal.
+- `/Admin` renders distinct-user counts for the trailing five minutes, one hour and 24 hours on page load, without polling. A last-seen instant must be strictly newer than the window's cutoff. `humans.active_users` on the existing Humans.Metrics meter exposes the same windows through labels `5m`, `1h` and `24h` for Prometheus scraping.
+- There is no activity table or persistence. Process restart clears the signal, so every window is limited by current uptime. Seven-day and 30-day windows are deliberately absent. Durable longer-term analytics would require a separately designed owner and persistence path, rather than a per-request write to User or its cached snapshot.
+
+See the [activity-metrics journeys](../features/global/active-user-metrics.md).

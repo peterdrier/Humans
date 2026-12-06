@@ -95,7 +95,7 @@ internal sealed class VolunteerTrackingService(
 
         if (setupOffset >= 0)
         {
-            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupAtOrAfterGateOpen", null);
+            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupAtOrAfterGateOpen");
         }
 
         var signups = await shiftManagement.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, ct).ConfigureAwait(false);
@@ -106,7 +106,7 @@ internal sealed class VolunteerTrackingService(
             .Min();
         if (firstSignup.HasValue && setupOffset < firstSignup.Value)
         {
-            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupBeforeFirstSignup", null);
+            return new SetCampSetupResult(false, "Shifts_VolTrack_Err_SetupBeforeFirstSignup");
         }
 
         var trimmed = await trackingRepo.UpsertCampSetupAsync(
@@ -138,7 +138,7 @@ internal sealed class VolunteerTrackingService(
                     coordinatorUserId))).ConfigureAwait(false);
         }
 
-        return new SetCampSetupResult(true, null, trimmed);
+        return new SetCampSetupResult(true, null);
     }
 
     public async Task ClearCampSetupAsync(
@@ -239,7 +239,7 @@ internal sealed class VolunteerTrackingService(
         var signups = await shiftManagement.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, ct).ConfigureAwait(false);
         var living = (await userService.GetAllUserInfosAsync(ct).ConfigureAwait(false)).Select(u => u.Id).ToHashSet();
         var participations = await tickets.GetAllParticipationsAsync(ct).ConfigureAwait(false);
-        var statusMap = BuildParticipationStatusMap(participations.Where(p => living.Contains(p.UserId)), es.Year);
+        var statusMap = BuildParticipationStatusMap(participations.Where(p => living.Contains(p.UserId)), es.Id);
         var perUserSignups = BuildPerUserSignupMap(signups);
 
         var bsRows = await trackingRepo.GetBuildStatusesForEventAsync(es.Id, ct: ct).ConfigureAwait(false);
@@ -268,9 +268,9 @@ internal sealed class VolunteerTrackingService(
 
     private static Dictionary<Guid, ParticipationStatus> BuildParticipationStatusMap(
         IEnumerable<EventParticipationInfo> participations,
-        int eventYear)
+        Guid eventSettingsId)
         => participations
-            .Where(p => p.Year == eventYear)
+            .Where(p => p.EventSettingsId == eventSettingsId)
             .Where(p => p.Status == ParticipationStatus.NotAttending
                      || p.Status == ParticipationStatus.Ticketed
                      || p.Status == ParticipationStatus.Attended)
@@ -312,7 +312,6 @@ internal sealed class VolunteerTrackingService(
 
             mainRows.Add(new VolunteerHeatmapRow(
                 userId,
-                firstSignupDay,
                 daySignups.Keys.Max(),
                 bs?.BarrioSetupStartDate,
                 buildRow.GapCount,
@@ -525,7 +524,6 @@ internal sealed class VolunteerTrackingService(
 
         var row = new VolunteerHeatmapRow(
             userId,
-            firstSignupDay,
             hasSignups ? daySignups.Keys.Max() : 0,
             bs?.BarrioSetupStartDate,
             gapCount,

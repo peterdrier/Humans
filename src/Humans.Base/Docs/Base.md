@@ -24,7 +24,7 @@ Types live under `Humans.Base.<folder>`, folder-mirrored (`Humans.Base.Authoriza
 | Folder | Holds |
 |---|---|
 | `Interfaces/` | The role markers (`IApplicationService`, `IRepository` under `Repositories/`, `IOrchestrator`, `IFanout`, `IInvalidator`, `ISection`, `IRecurringJob`); `SectionBase`, the base of every section's `Section`; the contribution seams (`ISectionContribution` and every `ISection*` seam, `IUserPart`, `ISearchContributor`, `IRetentionPeriodContributor`, with their slot name classes `ChromeSlots` and `UserPartSlots`); `ISectionCatalog`; `IEntityNameContributor`; `IFileStorage`; `IOrgTimeZone`; the stats and metering seams the Shell implements |
-| `Attributes/` | The architecture attributes the analyzers key on: `GrandfatheredAttribute`, `DontFixAttribute`, `SurfaceBudgetAttribute`, `ExternalWriteAttribute`, `ExpiresOnAttribute`, `ViewComponentSlotAttribute`, plus `AllowBeforeActiveMembershipAttribute` and `MarkdownContentAttribute` |
+| `Attributes/` | The architecture attributes the analyzers key on: `DontFixAttribute`, `SurfaceBudgetAttribute`, `ExternalWriteAttribute`, `ExpiresOnAttribute`, `ViewComponentSlotAttribute`, plus `AllowBeforeActiveMembershipAttribute` and `MarkdownContentAttribute` |
 | `Caching/` | `TrackedCache<TKey, TValue>`, the primitive every section caching decorator inherits or composes, and `CacheKeys` |
 | `Data/`, `Hosting/` | The per-section persistence seam: `SectionRepository<TContext>`, `AddSectionDbContext<TContext>` and `SectionDbContextRegistration`, `SectionDesignTimeDbContextFactory`, `SectionMigrationsHistory.TableFor<TContext>()`, `SectionMigrationRunner` and `DatabaseMigrationHostedService`, the query-monitoring interceptor, `PolledGaugeService` |
 | `Users/` | The Users core: the `User` and `UserEmail` entities (their tables and EF mapping stay in `Humans.Users`), `UserInfo`, `IUserService`, `IUserEmailService` and the enums they name. Naming `User` or `UserEmail` outside the base and Users is HUM0039 |
@@ -35,7 +35,7 @@ Types live under `Humans.Base.<folder>`, folder-mirrored (`Humans.Base.Authoriza
 | `Authorization/` | `PolicyNames` (the cross-section policies), `RoleChecks`, `IDescribedRequirement`, `Owner` |
 | `Configuration/` | `ConfigurationRegistry`, the inventory `ISectionConfiguration` contributions feed |
 | `Controllers/` | `HumansControllerBase`, `ApiControllerBase` |
-| `Http/` | `ApiClientBase`, the send path shared by integrations that call their vendor's HTTP API directly |
+| `Http/` | `ApiClientBase`, the shared vendor HTTP send and cursor-paging path; page-fetch delegates own request cancellation |
 | `Services/` | The GitHub content sources behind the guide and community FAQ — the one place Octokit is used. Both use the internal `GitHubMarkdownReader` for file/folder/tree reads, caller cancellation, missing-list results and truncated-tree reporting. Repository settings, tokens, product headers and the community source’s folder-only restriction stay with each source. |
 | `Csv/`, `Logging/`, `Metering/`, `Threading/`, `Diagnostics/`, `Helpers/`, `Extensions/`, `Constants/`, `Enums/` | Section-agnostic utilities: the single CSV seam, Serilog enrichers and the in-memory sink, meters, display extensions, reserved ids |
 
@@ -57,7 +57,7 @@ The base builds with `Microsoft.NET.Sdk.Razor` + `AddRazorSupportForMvc` to host
 
 - Bulk cache warmups use a coordinator-supplied row publisher guarded by the existing mutation generation. A concurrent mutation during loading, publication or finalization discards the partial attempt and retries the complete snapshot and derived indexes under the existing warmup lock. Cancellation and loader failures discard all rows published by the aborted attempt and leave the cache cold, so a later successful snapshot cannot retain rows absent from its source. Cancellation is checked again after the loader returns, including when it did not throw. Startup load failures still warn and allow the host to boot.
 
-- Per-key cache misses check caller cancellation after the loader returns and before publication, including null results. A cancelled miss leaves existing rows untouched and retries source on the next read. Committed-write replacement reloads keep their own token boundaries.
+- Per-key cache misses forward cancellation to their loaders without an extra post-load check. A completed result may populate the cache after the caller stops waiting; mutation-generation checks still prevent stale publication. Warmups and committed-write replacement reloads keep their own token boundaries.
 
 - Replacement cache reloads use the existing mutation generation to guard publication. Cancellation after the loader returns follows the failed-reload path: evict the affected row, mark warmed caches cold and propagate cancellation so the next read retries source. Detached committed-write refreshes remain non-cancellable. An intervening cache mutation discards the affected row and marks warmed caches cold, so a later read retries source instead of publishing an older value or deletion. Other rows remain cached.
 

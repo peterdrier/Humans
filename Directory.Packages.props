@@ -48,6 +48,8 @@
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
+    <!-- Cron: parses the cron expressions the Cron section schedules on. MIT. -->
+    <PackageVersion Include="Cronos" Version="0.13.0" />
     <!-- Email -->
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <!-- GitHub API -->
@@ -64,6 +66,8 @@
     <PackageVersion Include="Google.Apis.DriveActivity.v2" Version="1.78.0.3880" />
     <PackageVersion Include="Google.Apis.Groupssettings.v1" Version="1.78.0.2721" />
     <PackageVersion Include="Google.Apis.Auth" Version="1.78.0" />
+    <!-- DNS: MX lookups for the Email Problems page (.NET has no MX query) -->
+    <PackageVersion Include="DnsClient" Version="1.8.0" />
     <!-- Resilience -->
     <PackageVersion Include="Polly" Version="8.9.1" />
     <!-- Observability -->
@@ -102,6 +106,7 @@
     <!-- Analyzers -->
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.342" />
+    <PackageVersion Include="Meziantou.Analyzer.Annotations" Version="1.8.0" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
     <!-- Testing -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />

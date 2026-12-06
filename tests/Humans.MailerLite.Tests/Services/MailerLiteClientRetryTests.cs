@@ -16,65 +16,38 @@ public class MailerLiteClientRetryTests
         """{"data":[{"id":"42","name":"Humans - Test","created_at":"2026-01-01 00:00:00","active_count":0,"unsubscribed_count":0,"unconfirmed_count":0,"bounced_count":0,"junk_count":0}],"meta":{"current_page":1,"last_page":1}}""";
 
     [HumansTheory]
-    [Xunit.InlineData("not a URI", false)]
-    [Xunit.InlineData("", false)]
-    [Xunit.InlineData("/relative", false)]
-    [Xunit.InlineData("ftp://mailerlite.example", false)]
-    [Xunit.InlineData("https://mailerlite.example", true)]
-    [Xunit.InlineData("http://mailerlite.example", true)]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiKey", "key\r\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiKey", "key\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiKey", "key\rnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiVersion", "2038-01-01\r\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiVersion", "2038-01-01\nnext")]
-    [Xunit.InlineData("https://mailerlite.example", false, "ApiVersion", "2038-01-01\rnext")]
-    public async Task Register_Configuration_ReportsApiFailure(string baseUrl, bool valid, string? field = null, string? value = null)
+    [Xunit.InlineData("ApiKey", "key\r\nnext")]
+    [Xunit.InlineData("ApiKey", "key\nnext")]
+    [Xunit.InlineData("ApiKey", "key\rnext")]
+    [Xunit.InlineData("ApiVersion", "2038-01-01\r\nnext")]
+    [Xunit.InlineData("ApiVersion", "2038-01-01\nnext")]
+    [Xunit.InlineData("ApiVersion", "2038-01-01\rnext")]
+    public async Task Register_InvalidHeaders_ReportsApiFailure(string field, string value)
     {
         var services = new ServiceCollection();
-        new Section().Register(services, new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?>(StringComparer.Ordinal) { ["MailerLite:BaseUrl"] = baseUrl }).Build());
+        new Section().Register(services, new ConfigurationBuilder().Build());
         services.Configure<MailerLiteOptions>(o =>
         {
-            o.ApiKey = string.Equals(field, "ApiKey", StringComparison.Ordinal) ? value! : "test-key";
-            if (string.Equals(field, "ApiVersion", StringComparison.Ordinal)) o.ApiVersion = value!;
+            o.ApiKey = string.Equals(field, "ApiKey", StringComparison.Ordinal) ? value : "test-key";
+            if (string.Equals(field, "ApiVersion", StringComparison.Ordinal)) o.ApiVersion = value;
         });
         services.AddSingleton<NodaTime.IClock>(NodaTime.SystemClock.Instance);
         var handler = new ScriptedHandler();
-        handler.EnqueueJson(HttpStatusCode.OK, """{"data":[],"meta":{"next_cursor":null}}""");
-        handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
-        handler.EnqueueJson(HttpStatusCode.OK,
-            """{"data":{"id":"43","name":"Humans - Added","created_at":"2026-01-01 00:00:00","active_count":0,"unsubscribed_count":0,"unconfirmed_count":0,"bounced_count":0,"junk_count":0}}""");
         services.AddHttpClient(MailerLiteClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => handler);
         using var provider = services.BuildServiceProvider();
 
         var client = provider.GetRequiredService<IMailerLiteService>();
-        var read = () => client.ListGroupsAsync(Xunit.TestContext.Current.CancellationToken);
-        var write = () => client.CreateGroupAsync("Humans - Added", Xunit.TestContext.Current.CancellationToken);
+        var read = () => client.ListGroupsAsync();
+        var write = () => client.CreateGroupAsync("Humans - Added");
 
+        var readFailure = await read.Should().ThrowAsync<HttpRequestException>().WithMessage("*HTTP header*");
+        var writeFailure = await write.Should().ThrowAsync<HttpRequestException>().WithMessage("*HTTP header*");
+        readFailure.Which.ToString().Should().NotContain(value);
+        writeFailure.Which.ToString().Should().NotContain(value);
+        readFailure.Which.InnerException.Should().BeNull();
+        writeFailure.Which.InnerException.Should().BeNull();
         client.LastFetchedAt.Should().BeNull();
-        if (valid)
-        {
-            using var http = provider.GetRequiredService<IHttpClientFactory>().CreateClient(MailerLiteClient.HttpClientName);
-            http.DefaultRequestHeaders.Authorization.Should().Be(new AuthenticationHeaderValue("Bearer", "test-key"));
-            (await read()).Should().ContainSingle().Which.Id.Should().Be("42");
-            (await write()).Id.Should().Be("43");
-            client.LastFetchedAt.Should().NotBeNull();
-        }
-        else
-        {
-            var message = field is null ? "*absolute HTTP(S)*" : "*HTTP header*";
-            var readFailure = await read.Should().ThrowAsync<HttpRequestException>().WithMessage(message);
-            var writeFailure = await write.Should().ThrowAsync<HttpRequestException>().WithMessage(message);
-            if (value is not null)
-            {
-                readFailure.Which.ToString().Should().NotContain(value);
-                writeFailure.Which.ToString().Should().NotContain(value);
-                readFailure.Which.InnerException.Should().BeNull();
-                writeFailure.Which.InnerException.Should().BeNull();
-            }
-            client.LastFetchedAt.Should().BeNull();
-        }
-        handler.Calls.Should().Be(valid ? 3 : 0);
+        handler.Calls.Should().Be(0);
     }
 
     [HumansTheory]
@@ -90,8 +63,7 @@ public class MailerLiteClientRetryTests
         handler.EnqueueJson(HttpStatusCode.OK, emptySubscribers);
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
         var client = NewClient(handler);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        _ = await client.GetAccountSummaryAsync(ct);
+        _ = await client.GetAccountSummaryAsync();
         var item = System.Text.Json.Nodes.JsonNode.Parse(subscribers ? subscriberPage : HumansGroupPage)!["data"]![0]!.ToJsonString();
         var data = acrossPages ? $"[{item}]" : $"[{item},{item}]";
         var firstMeta = subscribers
@@ -106,14 +78,14 @@ public class MailerLiteClientRetryTests
         }
         if (subscribers) handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
 
-        var refresh = () => client.RefreshAsync(ct);
+        var refresh = () => client.RefreshAsync();
 
         (await refresh.Should().ThrowAsync<HttpRequestException>()).WithMessage("*repeated*id*");
         client.LastFetchedAt.Should().BeNull();
         handler.Clear();
         handler.EnqueueJson(HttpStatusCode.OK, emptySubscribers);
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
-        (await client.ListGroupsAsync(ct)).Should().ContainSingle().Which.Id.Should().Be("42");
+        (await client.ListGroupsAsync()).Should().ContainSingle().Which.Id.Should().Be("42");
     }
 
     [HumansTheory]
@@ -126,8 +98,7 @@ public class MailerLiteClientRetryTests
         handler.EnqueueJson(HttpStatusCode.OK, terminalSubscribers);
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
         var client = NewClient(handler);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        _ = await client.ListGroupsAsync(ct);
+        _ = await client.ListGroupsAsync();
         if (!subscribers) handler.EnqueueJson(HttpStatusCode.OK, terminalSubscribers);
         for (var page = 1; page <= 501; page++)
         {
@@ -146,7 +117,7 @@ public class MailerLiteClientRetryTests
         }
         if (subscribers) handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
 
-        var refresh = () => client.RefreshAsync(ct);
+        var refresh = () => client.RefreshAsync();
 
         (await refresh.Should().ThrowAsync<HttpRequestException>()).WithMessage("*500-page*");
         handler.Calls.Should().Be(subscribers ? 502 : 503);
@@ -154,7 +125,7 @@ public class MailerLiteClientRetryTests
         handler.Clear();
         handler.EnqueueJson(HttpStatusCode.OK, terminalSubscribers);
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
-        (await client.ListGroupsAsync(ct)).Should().ContainSingle().Which.Id.Should().Be("42");
+        (await client.ListGroupsAsync()).Should().ContainSingle().Which.Id.Should().Be("42");
         client.LastFetchedAt.Should().NotBeNull();
     }
 
@@ -180,7 +151,7 @@ public class MailerLiteClientRetryTests
         handler.EnqueueJson(HttpStatusCode.OK, subscriberPage);
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
         var client = NewClient(handler);
-        _ = await client.GetAccountSummaryAsync(Xunit.TestContext.Current.CancellationToken);
+        _ = await client.GetAccountSummaryAsync();
 
         if (string.Equals(shape, "null-subscribers", StringComparison.Ordinal))
             handler.EnqueueJson(HttpStatusCode.OK, "null");
@@ -215,7 +186,7 @@ public class MailerLiteClientRetryTests
         };
         handler.EnqueueJson(HttpStatusCode.OK, groupPage);
 
-        var act = async () => await client.RefreshAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.RefreshAsync();
 
         await act.Should().ThrowAsync<HttpRequestException>();
         await AssertUnavailableThenRecoverAsync(client, handler);
@@ -236,7 +207,6 @@ public class MailerLiteClientRetryTests
     [Xunit.InlineData("groups", "[{}]", "subscriber.groups contains an invalid id")]
     [Xunit.InlineData("subscribed_at", "42", "subscriber.subscribed_at must be a timestamp string or null")]
     [Xunit.InlineData("unsubscribed_at", "true", "subscriber.unsubscribed_at must be a timestamp string or null")]
-    [Xunit.InlineData("opted_in_at", "{}", "subscriber.opted_in_at must be a timestamp string or null")]
     public async Task RefreshAsync_InvalidSubscriber_DiscardsSnapshot(string field, string? jsonValue, string error)
     {
         var handler = new ScriptedHandler();
@@ -244,7 +214,7 @@ public class MailerLiteClientRetryTests
             """{"data":[{"id":"sub-1","email":"alice@example.org","status":"active","groups":["42"]}],"meta":{"next_cursor":null}}""");
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
         var client = NewClient(handler);
-        _ = await client.GetAccountSummaryAsync(Xunit.TestContext.Current.CancellationToken);
+        _ = await client.GetAccountSummaryAsync();
         var payload = System.Text.Json.Nodes.JsonNode.Parse(
             """{"id":"sub-2","email":"bob@example.org","status":"active"}""")!.AsObject();
         if (jsonValue is null) payload.Remove(field);
@@ -253,7 +223,7 @@ public class MailerLiteClientRetryTests
             "{\"data\":[" + payload.ToJsonString() + "],\"meta\":{\"next_cursor\":null}}");
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
 
-        var act = async () => await client.RefreshAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.RefreshAsync();
 
         var failure = (await act.Should().ThrowAsync<HttpRequestException>()).Which;
         failure.InnerException.Should().BeOfType<System.Text.Json.JsonException>().Which.Message
@@ -271,7 +241,7 @@ public class MailerLiteClientRetryTests
             .Replace("\"current_page\":1", "\"current_page\":2", StringComparison.Ordinal)
             .Replace("\"last_page\":1", "\"last_page\":2", StringComparison.Ordinal));
 
-        var groups = await NewClient(handler).ListGroupsAsync(Xunit.TestContext.Current.CancellationToken);
+        var groups = await NewClient(handler).ListGroupsAsync();
 
         groups.Should().ContainSingle(g => g.Id == "42");
         handler.Calls.Should().Be(3);
@@ -289,7 +259,7 @@ public class MailerLiteClientRetryTests
         var client = NewClient(handler);
         var callsBeforeAssign = 2;
 
-        await client.AssignSubscriberToGroupAsync("sub-1", "42", Xunit.TestContext.Current.CancellationToken);
+        await client.AssignSubscriberToGroupAsync("sub-1", "42");
 
         handler.Calls.Should().Be(callsBeforeAssign + 2,
             "the 429 must be retried once and succeed on the second attempt");
@@ -306,7 +276,7 @@ public class MailerLiteClientRetryTests
         var callsBeforeAssign = 2;
 
         var act = async () => await client.AssignSubscriberToGroupAsync(
-            "sub-1", "42", Xunit.TestContext.Current.CancellationToken);
+            "sub-1", "42");
 
         await act.Should().ThrowAsync<HttpRequestException>(
             "exhausting bounded retries must still surface the failure");
@@ -322,8 +292,7 @@ public class MailerLiteClientRetryTests
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
         handler.Enqueue429(retryAfterSeconds: 86400); // a day — clock skew / malformed header
         var logger = new CapturingLogger<MailerLiteClient>();
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(
-            Xunit.TestContext.Current.CancellationToken);
+        using var cts = new CancellationTokenSource();
         // Cancel the instant the retry warning is written, so the client reaches its
         // clamped 90s Task.Delay with an already-cancelled token. Ordering, not wall
         // clock: a loaded runner can no longer cancel before the warning exists.
@@ -345,8 +314,7 @@ public class MailerLiteClientRetryTests
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage);
         handler.Enqueue429NoRetryAfter();
         var logger = new CapturingLogger<MailerLiteClient>();
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(
-            Xunit.TestContext.Current.CancellationToken);
+        using var cts = new CancellationTokenSource();
         // Same ordering trick as the clamp test: cancel once the warning is written, so the
         // pending delay is observed through the log line rather than the wall clock.
         var client = NewClient(handler, new CancelOnRetryWarningLogger(logger, cts));
@@ -363,26 +331,25 @@ public class MailerLiteClientRetryTests
     {
         handler.Clear();
         client.LastFetchedAt.Should().BeNull();
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var summaryRead = async () => await client.GetAccountSummaryAsync(ct);
+        var summaryRead = async () => await client.GetAccountSummaryAsync();
         await summaryRead.Should().ThrowAsync<HttpRequestException>();
-        var groupRead = async () => await client.ListGroupsAsync(ct);
+        var groupRead = async () => await client.ListGroupsAsync();
         await groupRead.Should().ThrowAsync<HttpRequestException>();
         var subscriberRead = async () =>
         {
-            await foreach (var _ in client.ListSubscribersAsync(ct)) { }
+            await foreach (var _ in client.ListSubscribersAsync()) { }
         };
         await subscriberRead.Should().ThrowAsync<HttpRequestException>();
 
         handler.EnqueueJson(HttpStatusCode.OK,
             """{"data":[{"id":"sub-new","email":"new@example.org","status":"unsubscribed","groups":["84"]}],"meta":{"next_cursor":null}}""");
         handler.EnqueueJson(HttpStatusCode.OK, HumansGroupPage.Replace("42", "84", StringComparison.Ordinal));
-        var summary = await client.GetAccountSummaryAsync(ct);
+        var summary = await client.GetAccountSummaryAsync();
         summary.ActiveCount.Should().Be(0);
         summary.UnsubscribedCount.Should().Be(1);
-        (await client.ListGroupsAsync(ct)).Should().ContainSingle(g => g.Id == "84");
+        (await client.ListGroupsAsync()).Should().ContainSingle(g => g.Id == "84");
         var emails = new List<string>();
-        await foreach (var subscriber in client.ListSubscribersAsync(ct))
+        await foreach (var subscriber in client.ListSubscribersAsync())
             emails.Add(subscriber.Email);
         emails.Should().Equal("new@example.org");
         client.LastFetchedAt.Should().NotBeNull();

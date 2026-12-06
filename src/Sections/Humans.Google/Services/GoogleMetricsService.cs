@@ -8,6 +8,10 @@ internal sealed class GoogleMetricsService : PolledGaugeService
 {
     private static readonly Meter HumansMeter = new("Humans.Metrics");
 
+    internal static readonly Counter<long> SyncOperations = HumansMeter.CreateCounter<long>(
+        "humans.sync_operations_total",
+        description: "Total Google sync operations");
+
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
     public GoogleMetricsService(IServiceScopeFactory scopeFactory, ILogger<GoogleMetricsService> logger)

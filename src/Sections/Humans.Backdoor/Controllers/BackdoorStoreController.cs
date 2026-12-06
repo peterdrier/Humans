@@ -20,11 +20,11 @@ internal sealed class BackdoorStoreController(IStoreAccountingRead store, IUserS
 {
     /// <summary>One object per order line of <paramref name="year"/>, camp and team orders both.</summary>
     [HttpGet("order-lines")]
-    public async Task<IActionResult> OrderLines([FromQuery] int? year, CancellationToken ct)
+    public async Task<IActionResult> OrderLines([FromQuery] int? year)
     {
         if (year is null) return BadRequest(new { error = "Missing 'year'." });
 
-        var lines = await store.GetOrderLinesAsync(year.Value, ct);
+        var lines = await store.GetOrderLinesAsync(year.Value);
         return Ok(lines
             .OrderBy(l => l.CounterpartyLabel, StringComparer.Ordinal)
             .ThenBy(l => l.OrderId)
@@ -60,11 +60,11 @@ internal sealed class BackdoorStoreController(IStoreAccountingRead store, IUserS
 
     /// <summary>One object per <c>Paid</c> payment of <paramref name="year"/>; refunds are negative.</summary>
     [HttpGet("payments")]
-    public async Task<IActionResult> Payments([FromQuery] int? year, CancellationToken ct)
+    public async Task<IActionResult> Payments([FromQuery] int? year)
     {
         if (year is null) return BadRequest(new { error = "Missing 'year'." });
 
-        var payments = await store.GetPaymentsAsync(year.Value, ct);
+        var payments = await store.GetPaymentsAsync(year.Value);
         return Ok(payments
             .OrderBy(p => p.ReceivedAt)
             .ThenBy(p => p.PaymentId)
@@ -89,12 +89,12 @@ internal sealed class BackdoorStoreController(IStoreAccountingRead store, IUserS
     /// the admin-only entries the order page shows Store admins, so the key's owner must be one.
     /// </summary>
     [HttpGet("order-history")]
-    public async Task<IActionResult> OrderHistory([FromQuery] int? year, CancellationToken ct)
+    public async Task<IActionResult> OrderHistory([FromQuery] int? year)
     {
-        if (!StoreRoles.CanAdministerStore(User)) return Forbid();
+        if (!StoreRoles.CanAdministerStore(User)) return StatusCode(StatusCodes.Status403Forbidden);
         if (year is null) return BadRequest(new { error = "Missing 'year'." });
 
-        var history = await store.GetOrderHistoryAsync(year.Value, GetCurrentUserId()!.Value, ct);
+        var history = await store.GetOrderHistoryAsync(year.Value, GetCurrentUserId()!.Value);
         return Ok(history
             .OrderBy(h => h.CounterpartyLabel, StringComparer.Ordinal)
             .ThenBy(h => h.OrderId)

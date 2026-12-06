@@ -9,11 +9,11 @@ public interface IAgentTranscriptRead : IApplicationService
     /// <summary>Messages eagerly loaded, so per-conversation aggregates need no N+1 round trips.</summary>
     Task<IReadOnlyList<AgentConversationTranscriptSnapshot>> ListConversationsWithMessagesAsync(
         bool unansweredOnly, bool handoffsOnly, Guid? userId, int take, int skip,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken = default);
 
     /// <summary>One conversation with messages eagerly loaded, or null.</summary>
     Task<AgentConversationTranscriptSnapshot?> GetConversationForAdminAsync(
-        Guid id, CancellationToken cancellationToken);
+        Guid id, CancellationToken cancellationToken = default);
 }
 
 public sealed record AgentConversationTranscriptSnapshot(
@@ -23,7 +23,14 @@ public sealed record AgentConversationTranscriptSnapshot(
     Instant StartedAt,
     Instant LastMessageAt,
     int MessageCount,
-    IReadOnlyList<AgentMessageSnapshot> Messages);
+    IReadOnlyList<AgentMessageSnapshot> Messages)
+{
+    /// <summary>Turns that recorded an unanswered outcome.</summary>
+    public int UnansweredCount => Messages.Count(m => m.Outcome is not null);
+
+    /// <summary>Messages with a legacy Feedback link or a successful handoff invocation.</summary>
+    public int HandoffCount => Messages.Count(m => m.IsHandoff);
+}
 
 public sealed record AgentMessageSnapshot(
     Guid Id,

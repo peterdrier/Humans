@@ -25,18 +25,16 @@ internal sealed class CantinaProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Dietary(string? returnAction = null)
     {
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var user = await GetCurrentUserInfoAsync(ct);
-            if (user is null)
+            if (GetCurrentUserId() is not { } userId)
                 return NotFound();
 
-            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(user.Id, ct));
+            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(userId));
             vm.ReturnAction = returnAction;
             return View(vm);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load dietary info for user");
             SetError(localizer["Cantina_Dietary_LoadFailed"].Value);
@@ -67,13 +65,12 @@ internal sealed class CantinaProfileController(
             return View(model);
         }
 
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var errorKey = await dietary.SaveAsync(user.Id, model.ToAnswers(user.Id));
+            var errorKey = await dietary.SaveAsync(userId, model.ToAnswers(userId));
             if (errorKey is not null)
             {
                 ModelState.AddModelError(string.Empty, localizer[errorKey].Value);
@@ -94,13 +91,12 @@ internal sealed class CantinaProfileController(
     // Skips answer validation: nothing posted besides the choice is kept.
     private async Task<IActionResult> DeclineAsync(string? returnAction)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var errorKey = await dietary.DeclineAsync(user.Id);
+            var errorKey = await dietary.DeclineAsync(userId);
             if (errorKey is not null)
                 SetError(localizer[errorKey].Value);
             else

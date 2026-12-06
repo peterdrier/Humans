@@ -18,7 +18,6 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using Serilog.Events;
 using Serilog.Parsing;
-using TestContext = Xunit.TestContext;
 
 namespace Humans.Debug.Tests;
 
@@ -96,7 +95,7 @@ public class DebugControllerTests
     {
         _diagnostics.ClearHangfireLocksAsync(Arg.Any<CancellationToken>()).Returns(3);
 
-        var result = await BuildSut().ClearHangfireLocks(TestContext.Current.CancellationToken);
+        var result = await BuildSut().ClearHangfireLocks();
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(DebugController.Maintenance));

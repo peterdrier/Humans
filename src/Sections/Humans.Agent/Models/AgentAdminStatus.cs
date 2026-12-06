@@ -46,5 +46,3 @@ internal sealed record AgentTopUser(
     int MessagesTodayRemaining,
     int MessagesThisHourRemaining);
 
-/// <summary><see cref="LastRunAt"/> is null until the job has run since process start.</summary>
-internal sealed record AgentRetentionRunSnapshot(Instant? LastRunAt, int LastDeletedCount);

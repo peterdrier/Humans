@@ -1,6 +1,6 @@
 ---
 name: no-tests-for-absences
-description: Never write a per-section test asserting a section lacks something (no repo, DbContext, nav property) — absence has no behaviour to regress. Repo-wide universal enforcers are exempt.
+description: "Never write a per-section test asserting a section lacks something (no repo, DbContext, nav property). Repo-wide universal enforcers are exempt."
 ---
 
 Never write a per-section test whose assertion is that a section *lacks* something: a repository,

@@ -26,8 +26,7 @@ internal sealed class ProfileApiController(
     public async Task<IActionResult> Search(
         [FromQuery] string? q,
         [FromQuery] string? scope = null,
-        [FromQuery] bool allowEmail = false,
-        CancellationToken ct = default)
+        [FromQuery] bool allowEmail = false)
     {
         if (!q.HasSearchTerm())
             return Ok(Array.Empty<HumanLookupSearchResult>());
@@ -38,25 +37,23 @@ internal sealed class ProfileApiController(
             : PersonSearchFields.PublicAll;
 
         // A deleted user with a still-valid session fails closed with 401.
-        var (authError, viewer) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
-        if (authError is not null)
-            return authError;
-        var viewerUserId = viewer.Id;
+        if (GetCurrentUserId() is not { } viewerUserId)
+            return Unauthorized();
 
         // An exact verified-email match resolves at most one person: no enumeration or substring leak, so it is safe on
         // this non-admin endpoint.
         if (allowEmail && q.Contains('@', StringComparison.Ordinal))
         {
-            var owners = (await userEmailService.FindByAddressAsync(q, aliased: false, verifiedOnly: true, ct))
+            var owners = (await userEmailService.FindByAddressAsync(q, aliased: false, verifiedOnly: true))
                 .Select(r => r.UserId).Distinct().ToList();
             if (owners.Count != 1)
                 return Ok(Array.Empty<HumanLookupSearchResult>());
-            var matchedInfo = await _userService.GetUserInfoAsync(owners[0], ct);
+            var matchedInfo = await _userService.GetUserInfoAsync(owners[0]);
             if (matchedInfo is not { IsSearchable: true })
                 return Ok(Array.Empty<HumanLookupSearchResult>());
 
             var matchedUserId = matchedInfo.Id;
-            var emailDetail = await GetSharedDetailAsync(matchedUserId, viewerUserId, ct);
+            var emailDetail = await GetSharedDetailAsync(matchedUserId, viewerUserId);
             return Ok(new[]
             {
                 new HumanLookupSearchResult(
@@ -64,15 +61,14 @@ internal sealed class ProfileApiController(
             });
         }
 
-        var results = await _userService.SearchUsersAsync(q, fields, Unlimited, ct);
+        var results = await _userService.SearchUsersAsync(q, fields, Unlimited);
 
         var response = new List<HumanLookupSearchResult>(results.Count);
         foreach (var result in results.OrderByRelevance())
         {
             var detail = await GetSharedDetailAsync(
                 result.UserId,
-                viewerUserId,
-                ct);
+                viewerUserId);
 
             response.Add(new HumanLookupSearchResult(
                 result.UserId,
@@ -87,39 +83,34 @@ internal sealed class ProfileApiController(
     // Uncapped: the real number must surface. Excludes the editing user.
     [HttpGet("burner-name-count")]
     public async Task<IActionResult> BurnerNameCount(
-        [FromQuery] string? name,
-        CancellationToken ct = default)
+        [FromQuery] string? name)
     {
         if (!name.HasSearchTerm())
             return Ok(new BurnerNameCountResult(0));
 
         // The session identity, never a caller-supplied id, so the self-exclusion can't be spoofed.
-        var (authError, viewer) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
-        if (authError is not null)
-            return authError;
+        if (GetCurrentUserId() is not { } viewerId)
+            return Unauthorized();
 
-        var matches = await _userService.SearchUsersAsync(name, PersonSearchFields.ExactName, int.MaxValue, ct);
-        var count = matches.Count(r => r.UserId != viewer.Id);
+        var matches = await _userService.SearchUsersAsync(name, PersonSearchFields.ExactName, int.MaxValue);
+        var count = matches.Count(r => r.UserId != viewerId);
         return Ok(new BurnerNameCountResult(count));
     }
 
     [HttpGet("by-userid/{userId:guid}")]
-    public async Task<IActionResult> GetByUserId(Guid userId, CancellationToken ct = default)
+    public async Task<IActionResult> GetByUserId(Guid userId)
     {
-        var (authError, viewer) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
-        if (authError is not null)
-            return authError;
-        var viewerUserId = viewer.Id;
+        if (GetCurrentUserId() is not { } viewerUserId)
+            return Unauthorized();
 
-        var info = await _userService.GetUserInfoAsync(userId, ct);
+        var info = await _userService.GetUserInfoAsync(userId);
         if (info is not { IsSearchable: true })
             return NotFound();
         userId = info.Id; // a merged-away id answers as its survivor
 
         var detail = await GetSharedDetailAsync(
             userId,
-            viewerUserId,
-            ct);
+            viewerUserId);
 
         return Ok(new HumanLookupSearchResult(
             userId,
@@ -131,14 +122,12 @@ internal sealed class ProfileApiController(
     // Visible primary email, else the highest-priority visible contact field. Never the legal name.
     private async Task<string?> GetSharedDetailAsync(
         Guid userId,
-        Guid viewerUserId,
-        CancellationToken ct)
+        Guid viewerUserId)
     {
         var accessLevel = await contactFieldService.GetViewerAccessLevelAsync(
             userId,
-            viewerUserId,
-            ct);
-        var visibleEmails = await userEmailService.GetVisibleEmailsAsync(userId, accessLevel, ct);
+            viewerUserId);
+        var visibleEmails = await userEmailService.GetVisibleEmailsAsync(userId, accessLevel);
         var visibleEmail = visibleEmails
             .OrderByDescending(e => e.IsPrimary)
             .ThenBy(e => e.Email, StringComparer.OrdinalIgnoreCase)
@@ -150,8 +139,7 @@ internal sealed class ProfileApiController(
 
         var visibleContactFields = await contactFieldService.GetVisibleContactFieldsAsync(
             userId,
-            viewerUserId,
-            ct);
+            viewerUserId);
 
         return visibleContactFields
 #pragma warning disable CS0618 // UserEmail is the email source; the obsolete Email type is skipped.

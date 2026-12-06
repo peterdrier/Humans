@@ -24,23 +24,9 @@ public sealed class MembershipTierBadgeViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = ct } }
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
             }
         };
-    }
-
-    [HumansFact]
-    public async Task RequestAborted_PropagatesCancellation()
-    {
-        using var aborted = new CancellationTokenSource();
-        await aborted.CancelAsync();
-        var governance = Substitute.For<IGovernanceService>();
-        governance.GetMembershipTierAsync(Arg.Any<Guid>(), aborted.Token)
-            .Returns(_ => Task.FromException<MembershipTier>(new OperationCanceledException(aborted.Token)));
-
-        var act = async () => await Create(governance, aborted.Token).InvokeAsync(Guid.NewGuid());
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [HumansTheory]

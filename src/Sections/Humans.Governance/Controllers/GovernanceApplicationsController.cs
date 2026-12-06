@@ -30,29 +30,19 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id, HttpContext.RequestAborted);
+        var applications = await applicationDecisionService.GetUserApplicationsAsync(userId);
 
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
-            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date, HttpContext.RequestAborted);
+            userId, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
 
         var viewModel = new ApplicationIndexViewModel
         {
             Applications = applications
                 .OrderByDescending(a => a.SubmittedAt)
-                .Select(a => new ApplicationSummaryViewModel
-                {
-                    Id = a.Id,
-                    Status = a.Status,
-                    MembershipTier = a.MembershipTier,
-                    SubmittedAt = a.SubmittedAt.ToDateTimeUtc(),
-                    ResolvedAt = a.ResolvedAt?.ToDateTimeUtc(),
-                    TermExpiresAt = a.TermExpiresAt,
-                    StatusBadgeClass = EnumBadgeMap.For(a.Status)
-                }).ToList(),
+                .ToList(),
             CanSubmitNew = !applications.Any(a => a.Status == ApplicationStatus.Submitted),
             IsApprovedColaborador = isApprovedColaborador
         };
@@ -63,11 +53,10 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Create")]
     public async Task<IActionResult> Create()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(user.Id, HttpContext.RequestAborted);
+        var applications = await applicationDecisionService.GetUserApplicationsAsync(userId);
         var hasPending = applications.Any(a => a.Status == ApplicationStatus.Submitted);
 
         if (hasPending)
@@ -78,7 +67,7 @@ internal sealed class GovernanceApplicationsController(
 
         // Radio default only: Submit accepts either tier.
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
-            user.Id, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date, HttpContext.RequestAborted);
+            userId, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
 
         return View("~/Views/Governance/Applications/Create.cshtml", new ApplicationCreateViewModel
         {
@@ -100,14 +89,13 @@ internal sealed class GovernanceApplicationsController(
             return View("~/Views/Governance/Applications/Create.cshtml", model);
         }
 
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
             var result = await applicationDecisionService.SubmitAsync(
-                user.Id, model.MembershipTier, model.Motivation ?? string.Empty,
+                userId, model.MembershipTier, model.Motivation ?? string.Empty,
                 model.AdditionalInfo, model.SignificantContribution, model.RoleUnderstanding,
                 CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
@@ -126,7 +114,7 @@ internal sealed class GovernanceApplicationsController(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to submit application for user {UserId}", user.Id);
+            logger.LogError(ex, "Failed to submit application for user {UserId}", userId);
             SetError(localizer["Governance_Application_SubmitError"].Value);
             return RedirectToAction(nameof(Index));
         }
@@ -159,11 +147,10 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Details/{id:guid}")]
     public async Task<IActionResult> Details(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, user.Id, HttpContext.RequestAborted);
+        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, userId);
         if (application is null)
             return NotFound();
 
@@ -183,13 +170,7 @@ internal sealed class GovernanceApplicationsController(
             CanWithdraw = application.CanWithdraw,
             History = application.History
                 .OrderByDescending(h => h.ChangedAt)
-                .Select(h => new ApplicationHistoryViewModel
-                {
-                    Status = h.Status,
-                    ChangedAt = h.ChangedAt.ToDateTimeUtc(),
-                    ChangedByUserId = h.ChangedByUserId,
-                    Notes = h.Notes
-                }).ToList()
+                .ToList()
         };
 
         return View("~/Views/Governance/Applications/Details.cshtml", viewModel);
@@ -199,13 +180,12 @@ internal sealed class GovernanceApplicationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         try
         {
-            var result = await applicationDecisionService.WithdrawAsync(id, user.Id);
+            var result = await applicationDecisionService.WithdrawAsync(id, userId);
 
             if (!result.Success)
             {
@@ -231,7 +211,7 @@ internal sealed class GovernanceApplicationsController(
     {
         var pageSize = 20;
         var (items, totalCount) = await applicationDecisionService.GetFilteredApplicationsAsync(
-            status, tier, userId, page, pageSize, HttpContext.RequestAborted);
+            status, tier, userId, page, pageSize);
 
         var applications = items.Select(a => new AdminApplicationViewModel
         {
@@ -264,7 +244,7 @@ internal sealed class GovernanceApplicationsController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> AdminTermExpiry()
     {
-        var rows = await applicationDecisionService.GetTermExpiryDriftAsync(HttpContext.RequestAborted);
+        var rows = await applicationDecisionService.GetTermExpiryDriftAsync();
         return View("~/Views/Governance/Applications/AdminTermExpiry.cshtml", rows);
     }
 
@@ -273,11 +253,10 @@ internal sealed class GovernanceApplicationsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AdminTermExpiryFix()
     {
-        var actor = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Unauthorized();
 
-        var count = await applicationDecisionService.FixTermExpiryDriftAsync(actor.Id);
+        var count = await applicationDecisionService.FixTermExpiryDriftAsync(actorId);
         SetSuccess($"Corrected {count} term expir{(count == 1 ? "y" : "ies")}.");
         return RedirectToAction(nameof(AdminTermExpiry));
     }
@@ -286,7 +265,7 @@ internal sealed class GovernanceApplicationsController(
     [Authorize(Policy = PolicyNames.BoardOrAdmin)]
     public async Task<IActionResult> AdminDetail(Guid id)
     {
-        var application = await applicationDecisionService.GetApplicationDetailAsync(id, HttpContext.RequestAborted);
+        var application = await applicationDecisionService.GetApplicationDetailAsync(id);
 
         if (application is null)
         {
@@ -311,13 +290,7 @@ internal sealed class GovernanceApplicationsController(
             CanApproveReject = application.CanApproveReject,
             History = application.History
                 .OrderByDescending(h => h.ChangedAt)
-                .Select(h => new ApplicationHistoryViewModel
-                {
-                    Status = h.Status,
-                    ChangedAt = h.ChangedAt.ToDateTimeUtc(),
-                    ChangedByUserId = h.ChangedByUserId,
-                    Notes = h.Notes
-                }).ToList()
+                .ToList()
         };
 
         return View("~/Views/Governance/Applications/AdminDetail.cshtml", viewModel);

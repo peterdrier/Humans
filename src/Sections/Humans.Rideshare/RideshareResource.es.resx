@@ -135,7 +135,7 @@
   <data name="Rideshare_Field_CanContributeToFuel" xml:space="preserve"><value>Puedo contribuir a la gasolina</value></data>
   <data name="Rideshare_Field_Notes" xml:space="preserve"><value>Notas</value></data>
   <data name="Rideshare_Save" xml:space="preserve"><value>Guardar</value></data>
-  <data name="Rideshare_InvalidDate" xml:space="preserve"><value>Introduce una fecha válida.</value></data>
+  <data name="Rideshare_InvalidDate" xml:space="preserve"><value>Introduce la fecha como año-mes-día, por ejemplo 2026-06-05.</value></data>
   <data name="Rideshare_OfferSaved" xml:space="preserve"><value>Tu viaje está publicado.</value></data>
   <data name="Rideshare_OfferCancelled" xml:space="preserve"><value>Tu viaje está cancelado.</value></data>
   <data name="Rideshare_RequestSaved" xml:space="preserve"><value>Tu solicitud de viaje está publicada.</value></data>

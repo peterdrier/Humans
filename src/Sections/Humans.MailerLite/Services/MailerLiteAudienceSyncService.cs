@@ -33,11 +33,7 @@ internal sealed class MailerLiteAudienceSyncService(
                 {
                     results.Add(await SyncAsync(audience, actorUserId, ct));
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     failures.Add(ex);
                     logger.LogError(ex, "Audience sync failed for {Audience}", audience.Key);
@@ -75,7 +71,6 @@ internal sealed class MailerLiteAudienceSyncService(
                 stats = stats with
                 {
                     LastSyncAt = state.LastSyncAt,
-                    LastSyncSummary = state.Summary,
                 };
             rows.Add(stats);
         }
@@ -280,8 +275,7 @@ internal sealed class MailerLiteAudienceSyncService(
             Candidates: userEmailMap.Count,
             ExcludedUnsubscribed: excluded,
             CurrentlyInGroup: inGroup,
-            LastSyncAt: null,
-            LastSyncSummary: null);
+            LastSyncAt: null);
     }
 
     private sealed record MlSnapshot(

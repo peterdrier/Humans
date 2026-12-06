@@ -1,5 +1,4 @@
 using Humans.Consent.Jobs;
-using Humans.Base.Interfaces;
 using Microsoft.Extensions.Logging;
 using NodaTime.Testing;
 using System.Globalization;
@@ -38,21 +37,18 @@ public sealed class LegalDocumentSyncRunnerTests
         var runner = Substitute.For<ILegalDocumentSyncRunner>();
         runner.SyncAsync(shutdown.Token).Returns(async _ =>
         { if (kind is SyncJobFailureKind.Shutdown) await shutdown.CancelAsync(); throw failure; });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<SyncLegalDocumentsJob>();
-        var job = new SyncLegalDocumentsJob(runner, metrics, logger, new FakeClock(Instant.FromUtc(2026, 10, 2, 4, 0)));
+        var job = new SyncLegalDocumentsJob(runner, logger, new FakeClock(Instant.FromUtc(2026, 10, 2, 4, 0)));
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
-        metrics.DidNotReceive().RecordJobRun("sync_legal_documents", "success");
         if (kind is SyncJobFailureKind.Shutdown)
         {
-            metrics.DidNotReceive().RecordJobRun("sync_legal_documents", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
             logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
         }
-        else metrics.Received(1).RecordJobRun("sync_legal_documents", "failure");
+        else logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Error);
     }
 
     [HumansFact]
@@ -229,7 +225,7 @@ public sealed class LegalDocumentSyncRunnerTests
         var runner = new LegalDocumentSyncRunner(sync, email, emailMessages, teams, users,
             consents, repository, NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync();
 
         var messages = email.ReceivedCalls().Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IEmailService.SendAsync), StringComparison.Ordinal))
             .Select(c => (EmailMessage)c.GetArguments()[0]!).ToList();
@@ -259,7 +255,7 @@ public sealed class LegalDocumentSyncRunnerTests
             Substitute.For<IUserService>(), Substitute.For<IConsentManagement>(), Substitute.For<ILegalDocumentRepository>(),
             NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync();
 
         await teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await email.DidNotReceive().SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
@@ -293,7 +289,7 @@ public sealed class LegalDocumentSyncRunnerTests
             Substitute.For<IUserService>(), Substitute.For<IConsentManagement>(), documents,
             NullLogger<LegalDocumentSyncRunner>.Instance);
 
-        await runner.SyncAsync(TestContext.Current.CancellationToken);
+        await runner.SyncAsync();
 
         await teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         email.ReceivedCalls().Should().BeEmpty();

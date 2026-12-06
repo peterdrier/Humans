@@ -1,5 +1,4 @@
 using Humans.Base.Interfaces.Repositories;
-using Humans.Audit.Domain;
 using Humans.Audit.Services;
 using NodaTime;
 

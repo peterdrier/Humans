@@ -9,7 +9,7 @@ public class CalendarControllerTests(HumansTestDatabase database) : IntegrationT
     [HumansFact]
     public async Task Calendar_Anonymous_RedirectsToLogin()
     {
-        var resp = await Client.GetAsync("/Calendar", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Calendar");
 
         // Cookie auth redirects unauthenticated requests to a login challenge.
         resp.StatusCode.Should().BeOneOf(HttpStatusCode.Redirect, HttpStatusCode.Found, HttpStatusCode.Unauthorized);
@@ -20,7 +20,7 @@ public class CalendarControllerTests(HumansTestDatabase database) : IntegrationT
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var resp = await Client.GetAsync("/Calendar", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Calendar");
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -30,7 +30,7 @@ public class CalendarControllerTests(HumansTestDatabase database) : IntegrationT
         // Calendar editing is open to any authenticated human; changes are audited.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var resp = await Client.GetAsync("/Calendar/Event/Create", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Calendar/Event/Create");
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -39,7 +39,7 @@ public class CalendarControllerTests(HumansTestDatabase database) : IntegrationT
     {
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var resp = await Client.GetAsync("/Calendar/Agenda", Xunit.TestContext.Current.CancellationToken);
+        var resp = await Client.GetAsync("/Calendar/Agenda");
         resp.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

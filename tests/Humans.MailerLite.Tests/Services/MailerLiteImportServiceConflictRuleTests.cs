@@ -21,8 +21,8 @@ public class MailerLiteImportServiceConflictRuleTests
         var harness = new ApplyHarness();
 
         var bounced = new MailerLiteSubscriber(
-            "ml-id", "user@x.com", "bounced", "api",
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null, [ApplyHarness.WebsiteGroupId]);
+            "ml-id", "user@x.com", "bounced",
+            Instant.FromUtc(2026, 1, 1, 0, 0), null, [ApplyHarness.WebsiteGroupId]);
 
         harness.MlReturns(bounced);
         harness.SetVerifiedMatch("user@x.com", userId);
@@ -32,7 +32,7 @@ public class MailerLiteImportServiceConflictRuleTests
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0));
 
         var plan = MakePlan("user@x.com", "bounced", SubscriberOutcome.VerifiedFlipToOptOut, userId);
-        await harness.Service.ApplyAsync(plan, Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+        await harness.Service.ApplyAsync(plan, Guid.NewGuid());
 
         await harness.Prefs.AssertUpdatedAsync(userId, MessageCategory.Marketing, optedOut: true, source: "MailerLiteSync");
     }
@@ -45,10 +45,10 @@ public class MailerLiteImportServiceConflictRuleTests
         var harness = new ApplyHarness();
 
         var unsubscribed = new MailerLiteSubscriber(
-            "ml-id", "user@x.com", "unsubscribed", "api",
+            "ml-id", "user@x.com", "unsubscribed",
             Instant.FromUtc(2026, 1, 1, 0, 0),
             Instant.FromUtc(2026, 4, 1, 0, 0), // UnsubscribedAt = 2026-04-01 (older than Humans)
-            null, null, null, [ApplyHarness.WebsiteGroupId]);
+            [ApplyHarness.WebsiteGroupId]);
 
         harness.MlReturns(unsubscribed);
         harness.SetVerifiedMatch("user@x.com", userId);
@@ -58,7 +58,7 @@ public class MailerLiteImportServiceConflictRuleTests
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0)); // Humans is newer
 
         var plan = MakePlan("user@x.com", "unsubscribed", SubscriberOutcome.VerifiedKeepHumansPref, userId);
-        await harness.Service.ApplyAsync(plan, Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+        await harness.Service.ApplyAsync(plan, Guid.NewGuid());
 
         await harness.Prefs.AssertNotUpdatedAsync(userId, MessageCategory.Marketing);
     }
@@ -71,10 +71,10 @@ public class MailerLiteImportServiceConflictRuleTests
         var harness = new ApplyHarness();
 
         var unsubscribed = new MailerLiteSubscriber(
-            "ml-id", "user@x.com", "unsubscribed", "api",
+            "ml-id", "user@x.com", "unsubscribed",
             Instant.FromUtc(2026, 1, 1, 0, 0),
             Instant.FromUtc(2026, 4, 1, 0, 0), // UnsubscribedAt = 2026-04-01
-            null, null, null, [ApplyHarness.WebsiteGroupId]);
+            [ApplyHarness.WebsiteGroupId]);
 
         harness.MlReturns(unsubscribed);
         harness.SetVerifiedMatch("user@x.com", userId);
@@ -84,7 +84,7 @@ public class MailerLiteImportServiceConflictRuleTests
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0));
 
         var plan = MakePlan("user@x.com", "unsubscribed", SubscriberOutcome.VerifiedFlipToOptOut, userId);
-        await harness.Service.ApplyAsync(plan, Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+        await harness.Service.ApplyAsync(plan, Guid.NewGuid());
 
         await harness.Prefs.AssertUpdatedAsync(userId, MessageCategory.Marketing, optedOut: true, source: "MailerLiteSync");
     }

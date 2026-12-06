@@ -5,8 +5,10 @@ namespace Humans.Store.Data;
 
 internal interface IStoreRepository : IRepository
 {
-    Task<IReadOnlyList<Product>> GetActiveProductsForYearAsync(int year, CancellationToken ct = default);
+    Task<IReadOnlyList<Product>> GetActiveProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
     /// <summary>Includes inactive products.</summary>
+    Task<IReadOnlyList<Product>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
+    /// <summary>Includes inactive products. By fiscal year, for the accounting reads.</summary>
     Task<IReadOnlyList<Product>> GetAllProductsForYearAsync(int year, CancellationToken ct = default);
     Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default);
     /// <summary>
@@ -28,14 +30,14 @@ internal interface IStoreRepository : IRepository
         CancellationToken ct = default);
 
     /// <summary>
-    /// Null when none; the first match when the service-enforced one-per-team-per-year rule was broken.
+    /// Null when none; the first match when the service-enforced one-per-team-per-event rule was broken.
     /// </summary>
-    Task<Order?> GetOrderForTeamAsync(Guid teamId, int year, CancellationToken ct = default);
+    Task<Order?> GetOrderForTeamAsync(Guid teamId, StoreEventKey key, CancellationToken ct = default);
 
     /// <summary>With lines and payments. Empty input returns an empty list without a round trip.</summary>
     Task<IReadOnlyList<Order>> GetOrdersForTeamsAsync(
         IReadOnlyCollection<Guid> teamIds,
-        int year,
+        StoreEventKey key,
         CancellationToken ct = default);
 
     /// <summary>
@@ -92,4 +94,16 @@ internal interface IStoreRepository : IRepository
     Task<StoreSettings> GetSettingsAsync(CancellationToken ct = default);
 
     Task SaveSettingsAsync(StoreSettings settings, CancellationToken ct = default);
+
+    /// <summary>Per year, the products and orders still without an event id; legacy <c>Year = 0</c> orders aside.</summary>
+    Task<IReadOnlyList<(int Year, int Products, int Orders)>> GetUnstampedCountsAsync(CancellationToken ct = default);
+
+    /// <summary>Stamps unstamped products and orders of each mapped year with its event; returns the rows written.</summary>
+    Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default);
 }
+
+/// <summary>
+/// Which products and orders belong to an event: those stamped with its id, plus, when it owns them, the unstamped
+/// rows of its year. A null id (no active event yet) reads only unstamped rows of the year.
+/// </summary>
+internal readonly record struct StoreEventKey(Guid? EventSettingsId, int Year, bool OwnsUnstampedRows);

@@ -1,6 +1,5 @@
 using Humans.Base.Enums;
 using Humans.Google.Contracts;
-using Humans.Base.Interfaces;
 using Humans.Teams.Contracts;
 using NodaTime;
 using Humans.Users.Contracts;
@@ -15,7 +14,6 @@ internal sealed class GoogleSyncOutboxProcessor(
     ITeamService teamService,
     IGoogleSyncManagement googleSyncService,
     IGoogleDriveActivityClient googleClient,
-    IHumansMetrics metrics,
     IClock clock,
     ILogger<GoogleSyncOutboxProcessor> logger) : IGoogleSyncOutboxProcessor
 {
@@ -99,7 +97,7 @@ internal sealed class GoogleSyncOutboxProcessor(
                             throw new InvalidOperationException(error);
                         await outboxRepository.MarkPermanentlyFailedAsync(
                             outboxEvent.Id, clock.GetCurrentInstant(), error, completionCt);
-                        metrics.RecordSyncOperation("permanent_failure");
+                        GoogleMetricsService.SyncOperations.Add(1, new KeyValuePair<string, object?>("result", "permanent_failure"));
                         logger.LogWarning("Google provisioning refused outbox event {OutboxId}: {Error}", outboxEvent.Id, error);
                         continue;
                     }
@@ -117,7 +115,7 @@ internal sealed class GoogleSyncOutboxProcessor(
                     // must remain eligible for the retry path below.
                     await outboxRepository.MarkProcessedAsync(
                         outboxEvent.Id, clock.GetCurrentInstant(), completionCt);
-                    metrics.RecordSyncOperation("success");
+                    GoogleMetricsService.SyncOperations.Add(1, new KeyValuePair<string, object?>("result", "success"));
                 }
                 catch (OperationCanceledException) when (!completingEvent && cancellationToken.IsCancellationRequested)
                 {
@@ -126,7 +124,7 @@ internal sealed class GoogleSyncOutboxProcessor(
                 catch (global::Google.GoogleApiException ex) when (ex.Error?.Code is { } code && DrivePermissionErrorPolicy.IsPermanentFailure(code))
                 {
                     completingEvent = true;
-                    metrics.RecordSyncOperation("permanent_failure");
+                    GoogleMetricsService.SyncOperations.Add(1, new KeyValuePair<string, object?>("result", "permanent_failure"));
 
                     await outboxRepository.MarkPermanentlyFailedAsync(
                         outboxEvent.Id, clock.GetCurrentInstant(), ex.Message, completionCt);
@@ -149,7 +147,7 @@ internal sealed class GoogleSyncOutboxProcessor(
                 catch (Exception ex)
                 {
                     completingEvent = true;
-                    metrics.RecordSyncOperation("failure");
+                    GoogleMetricsService.SyncOperations.Add(1, new KeyValuePair<string, object?>("result", "failure"));
 
                     var (_, retryCount) = await outboxRepository.IncrementRetryAsync(
                         outboxEvent.Id,

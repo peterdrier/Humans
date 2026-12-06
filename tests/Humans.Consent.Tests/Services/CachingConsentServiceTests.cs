@@ -64,7 +64,7 @@ public sealed class CachingConsentServiceTests
 
         var sut = CreateSut();
 
-        var result = await sut.GetConsentMapForUsersAsync(userIds, TestContext.Current.CancellationToken);
+        var result = await sut.GetConsentMapForUsersAsync(userIds);
 
         result.Should().HaveCount(50);
         foreach (var id in userIds)
@@ -89,11 +89,11 @@ public sealed class CachingConsentServiceTests
 
         var sut = CreateSut();
 
-        _ = await sut.GetConsentMapForUsersAsync(userIds, TestContext.Current.CancellationToken);
+        _ = await sut.GetConsentMapForUsersAsync(userIds);
         _inner.ClearReceivedCalls();
 
         // Chain validation stays live; the consent set itself is cached.
-        var second = await sut.GetConsentMapForUsersAsync(userIds, TestContext.Current.CancellationToken);
+        var second = await sut.GetConsentMapForUsersAsync(userIds);
 
         second.Should().HaveCount(10);
         foreach (var id in userIds)
@@ -120,7 +120,7 @@ public sealed class CachingConsentServiceTests
             .Returns(stub);
 
         var sut = CreateSut();
-        var result = await sut.GetConsentMapForUsersAsync(userIds, TestContext.Current.CancellationToken);
+        var result = await sut.GetConsentMapForUsersAsync(userIds);
 
         result.Should().HaveCount(1);
         result[id].Should().BeEquivalentTo(stub[id]);
@@ -145,7 +145,7 @@ public sealed class CachingConsentServiceTests
             .Returns(hitStub);
 
         var sut = CreateSut();
-        _ = await sut.GetConsentMapForUsersAsync(hitIds, TestContext.Current.CancellationToken);
+        _ = await sut.GetConsentMapForUsersAsync(hitIds);
 
         var missStub = missIds.ToDictionary(
             id => id,
@@ -157,7 +157,7 @@ public sealed class CachingConsentServiceTests
             .Returns(missStub);
 
         var combined = hitIds.Concat(missIds).ToList();
-        var result = await sut.GetConsentMapForUsersAsync(combined, TestContext.Current.CancellationToken);
+        var result = await sut.GetConsentMapForUsersAsync(combined);
 
         result.Should().HaveCount(7);
 
@@ -178,7 +178,6 @@ public sealed class CachingConsentServiceTests
     [InlineData(true)]
     public async Task Reads_AfterMergeChangesUserIds_RebuildEntries(bool bulk)
     {
-        var ct = TestContext.Current.CancellationToken;
         var survivorId = Guid.NewGuid();
         var archivedId = Guid.NewGuid();
         var survivorVersion = Guid.NewGuid();
@@ -198,11 +197,11 @@ public sealed class CachingConsentServiceTests
             });
         var sut = CreateSut();
         async Task<IReadOnlyDictionary<Guid, IReadOnlySet<Guid>>> ReadBothAsync() => bulk
-            ? await sut.GetConsentMapForUsersAsync([survivorId, archivedId], ct)
+            ? await sut.GetConsentMapForUsersAsync([survivorId, archivedId])
             : new Dictionary<Guid, IReadOnlySet<Guid>>
             {
-                [survivorId] = await sut.GetConsentedVersionIdsAsync(survivorId, ct),
-                [archivedId] = await sut.GetConsentedVersionIdsAsync(archivedId, ct),
+                [survivorId] = await sut.GetConsentedVersionIdsAsync(survivorId),
+                [archivedId] = await sut.GetConsentedVersionIdsAsync(archivedId),
             };
         await ReadBothAsync();
         await ReadBothAsync();
@@ -262,7 +261,7 @@ public sealed class CachingConsentServiceTests
             });
 
         var sut = CreateSut();
-        await sut.GetConsentMapForUsersAsync(user.AllUserIds, TestContext.Current.CancellationToken);
+        await sut.GetConsentMapForUsersAsync(user.AllUserIds);
         _inner.ClearReceivedCalls();
         var result = await sut.SubmitConsentAsync(
             userId, versionId, true, "1.2.3.4", "agent", cancellation.Token);
@@ -273,54 +272,16 @@ public sealed class CachingConsentServiceTests
             await _inner.Received(1).GetConsentedVersionIdsAsync(id, CancellationToken.None);
 
         // Every merge-chain alias serves the committed set without another inner read.
-        var map = await sut.GetConsentMapForUsersAsync(user.AllUserIds, TestContext.Current.CancellationToken);
+        var map = await sut.GetConsentMapForUsersAsync(user.AllUserIds);
         foreach (var id in user.AllUserIds)
             map[id].Should().Contain(versionId);
         await _inner.DidNotReceive().GetConsentMapForUsersAsync(
             Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Reads_Cancelled_PublishNothing(bool bulk)
-    {
-        using var cancellation = new CancellationTokenSource();
-        var userId = Guid.NewGuid();
-        var oldVersion = Guid.NewGuid();
-        var freshVersion = Guid.NewGuid();
-        IReadOnlySet<Guid> Fetch(CancellationToken ct)
-        {
-            if (ct != cancellation.Token) return new HashSet<Guid> { freshVersion };
-            cancellation.Cancel();
-            return new HashSet<Guid> { oldVersion };
-        }
-        _inner.GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(call => Fetch(call.ArgAt<CancellationToken>(1)));
-        _inner.GetConsentMapForUsersAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => new Dictionary<Guid, IReadOnlySet<Guid>>
-            {
-                [userId] = Fetch(call.ArgAt<CancellationToken>(1))
-            });
-        var sut = CreateSut();
-        async Task<IReadOnlySet<Guid>> ReadAsync(CancellationToken ct) => bulk
-            ? (await sut.GetConsentMapForUsersAsync([userId], ct))[userId]
-            : await sut.GetConsentedVersionIdsAsync(userId, ct);
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ReadAsync(cancellation.Token));
-
-        var retried = await ReadAsync(TestContext.Current.CancellationToken);
-        retried.Should().BeEquivalentTo(new[] { freshVersion });
-        if (bulk)
-            await _inner.Received(2).GetConsentMapForUsersAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>());
-        else
-            await _inner.Received(2).GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>());
-    }
-
     [HumansFact]
     public async Task BulkRead_StartedBeforeSubmit_IsDiscarded()
     {
-        var ct = TestContext.Current.CancellationToken;
         var userId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -330,22 +291,22 @@ public sealed class CachingConsentServiceTests
             .Returns(_ =>
             {
                 started.SetResult();
-                return oldRead.Task.WaitAsync(ct);
+                return oldRead.Task.WaitAsync(TestContext.Current.CancellationToken);
             });
-        _inner.SubmitConsentAsync(userId, versionId, true, "1.2.3.4", "agent", ct)
+        _inner.SubmitConsentAsync(userId, versionId, true, "1.2.3.4", "agent")
             .Returns(new ConsentSubmitResult(true, "Privacy"));
         _inner.GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid> { versionId });
         var sut = CreateSut();
 
-        var read = sut.GetConsentMapForUsersAsync([userId], ct);
-        await started.Task.WaitAsync(ct);
-        (await sut.SubmitConsentAsync(userId, versionId, true, "1.2.3.4", "agent", ct))
+        var read = sut.GetConsentMapForUsersAsync([userId]);
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        (await sut.SubmitConsentAsync(userId, versionId, true, "1.2.3.4", "agent"))
             .Success.Should().BeTrue();
         oldRead.SetResult(new Dictionary<Guid, IReadOnlySet<Guid>> { [userId] = new HashSet<Guid>() });
         await read;
 
-        (await sut.GetConsentedVersionIdsAsync(userId, ct)).Should().Contain(versionId);
+        (await sut.GetConsentedVersionIdsAsync(userId)).Should().Contain(versionId);
     }
 
     [HumansFact]
@@ -365,10 +326,10 @@ public sealed class CachingConsentServiceTests
         _inner.GetConsentedVersionIdsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<IReadOnlySet<Guid>>(new InvalidOperationException("reload unavailable")));
         var sut = CreateSut();
-        await sut.GetConsentMapForUsersAsync(user.AllUserIds, TestContext.Current.CancellationToken);
+        await sut.GetConsentMapForUsersAsync(user.AllUserIds);
 
         var result = await sut.SubmitConsentAsync(
-            userId, versionId, true, "1.2.3.4", "agent", TestContext.Current.CancellationToken);
+            userId, versionId, true, "1.2.3.4", "agent");
         result.Success.Should().BeTrue("the consent is recorded; a failed reload must not report it as failed");
 
         foreach (var id in user.AllUserIds)
@@ -376,7 +337,7 @@ public sealed class CachingConsentServiceTests
         _inner.GetConsentedVersionIdsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid> { versionId });
         foreach (var id in user.AllUserIds)
-            (await sut.GetConsentedVersionIdsAsync(id, TestContext.Current.CancellationToken))
+            (await sut.GetConsentedVersionIdsAsync(id))
                 .Should().Contain(versionId);
     }
 
@@ -390,7 +351,7 @@ public sealed class CachingConsentServiceTests
 
         var sut = CreateSut();
         var result = await sut.SubmitConsentAsync(
-            userId, versionId, true, "1.2.3.4", "agent", TestContext.Current.CancellationToken);
+            userId, versionId, true, "1.2.3.4", "agent");
 
         result.Success.Should().BeFalse();
         // A failed submit changed nothing, so the cache row must not be touched.

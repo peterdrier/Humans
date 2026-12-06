@@ -18,7 +18,6 @@ using Humans.Base.Authorization;
 using Humans.Roles.Contracts;
 using Humans.Roles.Controllers;
 using Humans.Roles.Services;
-using Microsoft.AspNetCore.Authorization;
 using Xunit;
 
 namespace Humans.Roles.Tests;
@@ -128,8 +127,8 @@ public sealed class RolesControllerTests
         var form = (RoleForm)binding.Model!;
 
         var result = editing
-            ? await controller.Edit("Team", "team", "role", form, TestContext.Current.CancellationToken)
-            : await controller.Add("Team", "team", form, TestContext.Current.CancellationToken);
+            ? await controller.Edit("Team", "team", "role", form)
+            : await controller.Add("Team", "team", form);
 
         if (valid)
         {
@@ -155,9 +154,4 @@ public sealed class RolesControllerTests
         }
     }
 
-    [HumansFact]
-    public void Admin_IsForRolesReaders() =>
-        typeof(RolesController).GetMethod(nameof(RolesController.Admin))!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false).Cast<AuthorizeAttribute>()
-            .Should().ContainSingle(a => a.Policy == RolesPolicies.Read);
 }

@@ -17,7 +17,7 @@ internal sealed class SurveysAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition SurveyReminderSent = new("SurveyReminderSent", AuditKept.Forever);
 
-    // An author submits a Draft for Board/Admin review. Approval opens and sends in one step; rejection returns
+    // An author submits a Draft for Surveys Admin/Admin review. Approval opens and sends in one step; rejection returns
     // it to Draft with a note.
     public static readonly AuditActionDefinition SurveySubmittedForApproval = new("SurveySubmittedForApproval", AuditKept.Forever);
 

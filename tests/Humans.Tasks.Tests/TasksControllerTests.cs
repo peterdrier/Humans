@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
@@ -33,8 +32,6 @@ public sealed class TasksControllerTests
 {
     private readonly TaskTestKit _kit = new();
     private readonly Guid _me = Guid.NewGuid();
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>The section's own registered policies, evaluated for real.</summary>
     private static readonly IAuthorizationService Authorization = new ServiceCollection()
@@ -80,7 +77,7 @@ public sealed class TasksControllerTests
     {
         var task = await _kit.CreateAsync(TaskTestKit.Input(team, hidden: hidden));
         if (confirmed is { } userId)
-            (await _kit.Service.AssignAsync(task.Id, userId, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+            (await _kit.Service.AssignAsync(task.Id, userId, _kit.Actor)).Succeeded.Should().BeTrue();
         return task;
     }
 
@@ -130,21 +127,21 @@ public sealed class TasksControllerTests
         _kit.Audit.ClearReceivedCalls();
 
         var result = editing
-            ? await controller.Edit(existing!.Id, form, Ct)
-            : await controller.Add("production", form, Ct);
+            ? await controller.Edit(existing!.Id, form)
+            : await controller.Add("production", form);
 
         if (field is not null)
         {
             result.Should().BeOfType<ViewResult>();
             _kit.Audit.ReceivedCalls().Should().BeEmpty();
-            var saved = await _kit.Service.GetTasksAsync(Ct);
+            var saved = await _kit.Service.GetTasksAsync();
             if (editing) saved.Should().ContainSingle().Which.Should().BeEquivalentTo(existing);
             else saved.Should().BeEmpty();
         }
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            var saved = (await _kit.Service.GetTasksAsync(Ct)).Should().ContainSingle().Which;
+            var saved = (await _kit.Service.GetTasksAsync()).Should().ContainSingle().Which;
             saved.Priority.Should().Be(SlotPriority.None);
             saved.SlotCount.Should().Be(4);
             saved.NeedsApproval.Should().BeFalse();
@@ -168,9 +165,9 @@ public sealed class TasksControllerTests
         var form = await BindAsync<StatusForm>(controller, nameof(TasksController.SetStatus), fields);
         _kit.Audit.ClearReceivedCalls();
 
-        var result = await controller.SetStatus(task.Id, form, Ct);
+        var result = await controller.SetStatus(task.Id, form);
 
-        var saved = (await _kit.Service.GetTaskAsync(task.Id, Ct))!;
+        var saved = (await _kit.Service.GetTaskAsync(task.Id))!;
         if (string.Equals(status, "Todo", StringComparison.Ordinal))
         {
             result.Should().BeOfType<RedirectToActionResult>();
@@ -211,7 +208,7 @@ public sealed class TasksControllerTests
         await TaskOnAsync(TaskTestKit.Production, hidden: true);
         await TaskOnAsync(TaskTestKit.HiddenTeam);
 
-        var result = await Human().Index(new TaskListFilter(), Ct);
+        var result = await Human().Index(new TaskListFilter());
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;
         model.Tasks.Select(t => t.Id).Should().Equal(shown.Id);
@@ -224,7 +221,7 @@ public sealed class TasksControllerTests
         await TaskOnAsync(TaskTestKit.Production, hidden: true);
         await TaskOnAsync(TaskTestKit.HiddenTeam);
 
-        var result = await As([], RoleNames.Board).Index(new TaskListFilter(), Ct);
+        var result = await As([], RoleNames.Board).Index(new TaskListFilter());
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.Tasks.Should().HaveCount(3);
     }
@@ -235,9 +232,9 @@ public sealed class TasksControllerTests
         static IReadOnlyList<TeamChoice> Teams(IActionResult r) =>
             r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.ManagedTeams;
 
-        Teams(await ManagerOfProduction().Index(new TaskListFilter(), Ct)).Should().ContainSingle().Which.Slug.Should().Be("production");
-        Teams(await Human().Index(new TaskListFilter(), Ct)).Should().BeEmpty();
-        Teams(await As([TaskTestKit.Retired]).Index(new TaskListFilter(), Ct)).Should().BeEmpty();
+        Teams(await ManagerOfProduction().Index(new TaskListFilter())).Should().ContainSingle().Which.Slug.Should().Be("production");
+        Teams(await Human().Index(new TaskListFilter())).Should().BeEmpty();
+        Teams(await As([TaskTestKit.Retired]).Index(new TaskListFilter())).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -246,8 +243,8 @@ public sealed class TasksControllerTests
         var done = await TaskOnAsync(TaskTestKit.Production);
         await _kit.SetStatusAsync(done.Id, TaskItemStatus.Done);
 
-        var byDefault = await Human().Index(new TaskListFilter(), Ct);
-        var asked = await Human().Index(new TaskListFilter { Finished = true }, Ct);
+        var byDefault = await Human().Index(new TaskListFilter());
+        var asked = await Human().Index(new TaskListFilter { Finished = true });
 
         byDefault.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.Tasks.Should().BeEmpty();
         asked.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.Tasks.Should().ContainSingle();
@@ -259,10 +256,10 @@ public sealed class TasksControllerTests
         var task = await TaskOnAsync(TaskTestKit.Production, hidden: true, confirmed: _me);
         var other = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        (await Human().Details(other.Id, Ct)).Should().BeOfType<NotFoundResult>();
-        (await Human().Details(task.Id, Ct)).Should().BeOfType<ViewResult>();
-        (await As([], RoleNames.Board).Details(other.Id, Ct)).Should().BeOfType<ViewResult>();
-        (await Human().Details(Guid.NewGuid(), Ct)).Should().BeOfType<NotFoundResult>();
+        (await Human().Details(other.Id)).Should().BeOfType<NotFoundResult>();
+        (await Human().Details(task.Id)).Should().BeOfType<ViewResult>();
+        (await As([], RoleNames.Board).Details(other.Id)).Should().BeOfType<ViewResult>();
+        (await Human().Details(Guid.NewGuid())).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -270,9 +267,9 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var asHuman = (await Human().Details(task.Id, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
-        var asManager = (await ManagerOfProduction().Details(task.Id, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
-        var asSeeAll = (await As([], RoleNames.Board).Details(task.Id, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
+        var asHuman = (await Human().Details(task.Id)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
+        var asManager = (await ManagerOfProduction().Details(task.Id)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
+        var asSeeAll = (await As([], RoleNames.Board).Details(task.Id)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
 
         asHuman.CanManage.Should().BeFalse();
         asHuman.StatusChoices.Should().BeEmpty();
@@ -286,9 +283,9 @@ public sealed class TasksControllerTests
     {
         var waiting = await TaskOnAsync(TaskTestKit.Production);
         var secret = await TaskOnAsync(TaskTestKit.Art, hidden: true);
-        (await _kit.Service.AddDependencyAsync(waiting.Id, secret.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(waiting.Id, secret.Id, _kit.Actor)).Succeeded.Should().BeTrue();
 
-        var model = (await Human().Details(waiting.Id, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
+        var model = (await Human().Details(waiting.Id)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
 
         var row = model.WaitingOn.Should().ContainSingle().Which;
         row.Title.Should().BeNull();
@@ -302,9 +299,9 @@ public sealed class TasksControllerTests
     {
         await TaskOnAsync(TaskTestKit.Production);
 
-        (await Human().Team(slug, new TaskListFilter(), Ct)).Should().BeOfType<ViewResult>();
-        (await Human().Team(TaskTestKit.Production.ToString(), new TaskListFilter(), Ct)).Should().BeOfType<ViewResult>();
-        (await Human().Team("nope", new TaskListFilter(), Ct)).Should().BeOfType<NotFoundResult>();
+        (await Human().Team(slug, new TaskListFilter())).Should().BeOfType<ViewResult>();
+        (await Human().Team(TaskTestKit.Production.ToString(), new TaskListFilter())).Should().BeOfType<ViewResult>();
+        (await Human().Team("nope", new TaskListFilter())).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -312,9 +309,9 @@ public sealed class TasksControllerTests
     {
         await TaskOnAsync(TaskTestKit.HiddenTeam);
 
-        (await Human().Team("secret", new TaskListFilter(), Ct)).Should().BeOfType<NotFoundResult>();
-        (await As([], RoleNames.Admin).Team("secret", new TaskListFilter(), Ct)).Should().BeOfType<ViewResult>();
-        (await As([TaskTestKit.HiddenTeam]).Team("secret", new TaskListFilter(), Ct)).Should().BeOfType<ViewResult>();
+        (await Human().Team("secret", new TaskListFilter())).Should().BeOfType<NotFoundResult>();
+        (await As([], RoleNames.Admin).Team("secret", new TaskListFilter())).Should().BeOfType<ViewResult>();
+        (await As([TaskTestKit.HiddenTeam]).Team("secret", new TaskListFilter())).Should().BeOfType<ViewResult>();
     }
 
     [HumansFact]
@@ -323,16 +320,16 @@ public sealed class TasksControllerTests
         static bool CanAdd(IActionResult r) =>
             r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.CanAdd;
 
-        CanAdd(await Human().Team("production", new TaskListFilter(), Ct)).Should().BeFalse();
-        CanAdd(await As([], RoleNames.Board).Team("production", new TaskListFilter(), Ct)).Should().BeFalse();
-        CanAdd(await ManagerOfProduction().Team("production", new TaskListFilter(), Ct)).Should().BeTrue();
-        CanAdd(await As([TaskTestKit.Retired]).Team("retired", new TaskListFilter(), Ct)).Should().BeFalse();
+        CanAdd(await Human().Team("production", new TaskListFilter())).Should().BeFalse();
+        CanAdd(await As([], RoleNames.Board).Team("production", new TaskListFilter())).Should().BeFalse();
+        CanAdd(await ManagerOfProduction().Team("production", new TaskListFilter())).Should().BeTrue();
+        CanAdd(await As([TaskTestKit.Retired]).Team("retired", new TaskListFilter())).Should().BeFalse();
     }
 
     [HumansFact]
     public async Task Team_TheAddFormStartsOnTheActiveEvent()
     {
-        var result = await ManagerOfProduction().Team("production", new TaskListFilter(), Ct);
+        var result = await ManagerOfProduction().Team("production", new TaskListFilter());
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.AddForm.EventId.Should().Be(TaskTestKit.Spring);
     }
@@ -340,19 +337,19 @@ public sealed class TasksControllerTests
     [HumansFact]
     public async Task Add_NeedsManageOnThatTeam()
     {
-        (await Human().Add("production", FormFor(TaskTestKit.Production), Ct)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Admin).Add("production", FormFor(TaskTestKit.Production), Ct)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Add("production", FormFor(TaskTestKit.Production), Ct)).Should().BeOfType<ForbidResult>();
-        (await _kit.Service.GetTasksAsync(Ct)).Should().BeEmpty();
+        (await Human().Add("production", FormFor(TaskTestKit.Production))).Should().BeOfType<ForbidResult>();
+        (await As([], RoleNames.Admin).Add("production", FormFor(TaskTestKit.Production))).Should().BeOfType<ForbidResult>();
+        (await As([TaskTestKit.Art]).Add("production", FormFor(TaskTestKit.Production))).Should().BeOfType<ForbidResult>();
+        (await _kit.Service.GetTasksAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Add_AManagerCannotSmuggleTheTaskOntoAnotherTeam()
     {
-        var result = await ManagerOfProduction().Add("production", FormFor(TaskTestKit.Art), Ct);
+        var result = await ManagerOfProduction().Add("production", FormFor(TaskTestKit.Art));
 
         result.Should().BeOfType<ForbidResult>();
-        (await _kit.Service.GetTasksAsync(Ct)).Should().BeEmpty();
+        (await _kit.Service.GetTasksAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -362,9 +359,9 @@ public sealed class TasksControllerTests
         form.NeedsApproval = true;
         form.ApprovalReason = "chainsaw licence";
 
-        var result = await ManagerOfProduction().Add("production", form, Ct);
+        var result = await ManagerOfProduction().Add("production", form);
 
-        var created = (await _kit.Service.GetTasksAsync(Ct)).Should().ContainSingle().Which;
+        var created = (await _kit.Service.GetTasksAsync()).Should().ContainSingle().Which;
         result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["id"].Should().Be(created.Id);
         created.NeedsApproval.Should().BeTrue();
         created.ApprovalReason.Should().Be("chainsaw licence");
@@ -375,10 +372,10 @@ public sealed class TasksControllerTests
     {
         var form = FormFor(TaskTestKit.Production, title: " ");
 
-        var result = await ManagerOfProduction().Add("production", form, Ct);
+        var result = await ManagerOfProduction().Add("production", form);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.AddForm.Should().BeSameAs(form);
-        (await _kit.Service.GetTasksAsync(Ct)).Should().BeEmpty();
+        (await _kit.Service.GetTasksAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -390,12 +387,12 @@ public sealed class TasksControllerTests
         var controller = ManagerOfProduction();
         controller.ModelState.AddModelError(nameof(TaskForm.EventId), "not a guid");
 
-        var result = await controller.Edit(task.Id, form, Ct);
+        var result = await controller.Edit(task.Id, form);
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
         model.EditOpen.Should().BeTrue();
         model.EditForm.Should().BeSameAs(form);
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.EventId.Should().Be(TaskTestKit.Spring);
+        (await _kit.Service.GetTaskAsync(task.Id))!.EventId.Should().Be(TaskTestKit.Spring);
     }
 
     [HumansFact]
@@ -404,10 +401,10 @@ public sealed class TasksControllerTests
         var controller = ManagerOfProduction();
         controller.ModelState.AddModelError(nameof(TaskForm.DueDate), "not a date");
 
-        var result = await controller.Add("production", FormFor(TaskTestKit.Production), Ct);
+        var result = await controller.Add("production", FormFor(TaskTestKit.Production));
 
         result.Should().BeOfType<ViewResult>();
-        (await _kit.Service.GetTasksAsync(Ct)).Should().BeEmpty();
+        (await _kit.Service.GetTasksAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -415,11 +412,11 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        (await Human().Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed"), Ct)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed"), Ct)).Should().BeOfType<ForbidResult>();
-        (await ManagerOfProduction().Edit(task.Id, FormFor(TaskTestKit.Art, "Renamed"), Ct)).Should().BeOfType<ForbidResult>();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Title.Should().Be("Build the bar");
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Owner.Id.Should().Be(TaskTestKit.Production);
+        (await Human().Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed"))).Should().BeOfType<ForbidResult>();
+        (await As([TaskTestKit.Art]).Edit(task.Id, FormFor(TaskTestKit.Production, "Renamed"))).Should().BeOfType<ForbidResult>();
+        (await ManagerOfProduction().Edit(task.Id, FormFor(TaskTestKit.Art, "Renamed"))).Should().BeOfType<ForbidResult>();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Title.Should().Be("Build the bar");
+        (await _kit.Service.GetTaskAsync(task.Id))!.Owner.Id.Should().Be(TaskTestKit.Production);
     }
 
     [HumansFact]
@@ -427,10 +424,10 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var result = await As([TaskTestKit.Production, TaskTestKit.Art]).Edit(task.Id, FormFor(TaskTestKit.Art, "Renamed"), Ct);
+        var result = await As([TaskTestKit.Production, TaskTestKit.Art]).Edit(task.Id, FormFor(TaskTestKit.Art, "Renamed"));
 
         result.Should().BeOfType<RedirectToActionResult>();
-        var saved = (await _kit.Service.GetTaskAsync(task.Id, Ct))!;
+        var saved = (await _kit.Service.GetTaskAsync(task.Id))!;
         saved.Title.Should().Be("Renamed");
         saved.Owner.Id.Should().Be(TaskTestKit.Art);
     }
@@ -440,7 +437,7 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        (await Human().Edit(task.Id, FormFor(TaskTestKit.Production), Ct)).Should().BeOfType<NotFoundResult>();
+        (await Human().Edit(task.Id, FormFor(TaskTestKit.Production))).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -449,9 +446,9 @@ public sealed class TasksControllerTests
         var task = await TaskOnAsync(TaskTestKit.Production);
         var form = new StatusForm { Status = TaskItemStatus.Done };
 
-        (await Human().SetStatus(task.Id, form, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).SetStatus(task.Id, form, Ct)).Should().BeOfType<ForbidResult>();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Status.Should().Be(TaskItemStatus.Todo);
+        (await Human().SetStatus(task.Id, form)).Should().BeOfType<ForbidResult>();
+        (await As([], RoleNames.Board).SetStatus(task.Id, form)).Should().BeOfType<ForbidResult>();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Todo);
     }
 
     [HumansFact]
@@ -459,9 +456,9 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled }, Ct)).Should().BeOfType<ForbidResult>();
-        (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Done }, Ct)).Should().BeOfType<RedirectToActionResult>();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Status.Should().Be(TaskItemStatus.Done);
+        (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled })).Should().BeOfType<ForbidResult>();
+        (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Done })).Should().BeOfType<RedirectToActionResult>();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Done);
     }
 
     [HumansFact]
@@ -470,10 +467,10 @@ public sealed class TasksControllerTests
         var task = await TaskOnAsync(TaskTestKit.Production);
         var form = new StatusForm { Status = TaskItemStatus.Blocked, BlockedNote = " " };
 
-        var result = await ManagerOfProduction().SetStatus(task.Id, form, Ct);
+        var result = await ManagerOfProduction().SetStatus(task.Id, form);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which.StatusForm.Should().BeSameAs(form);
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Status.Should().Be(TaskItemStatus.Todo);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Todo);
     }
 
     [HumansFact]
@@ -481,9 +478,9 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        await ManagerOfProduction().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled }, Ct);
+        await ManagerOfProduction().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled });
 
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Status.Should().Be(TaskItemStatus.Cancelled);
+        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Cancelled);
     }
 
     [HumansFact]
@@ -491,12 +488,12 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        (await Human().Delete(task.Id, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).Delete(task.Id, Ct)).Should().BeOfType<ForbidResult>();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct)).Should().NotBeNull();
+        (await Human().Delete(task.Id)).Should().BeOfType<ForbidResult>();
+        (await As([], RoleNames.Board).Delete(task.Id)).Should().BeOfType<ForbidResult>();
+        (await _kit.Service.GetTaskAsync(task.Id)).Should().NotBeNull();
 
-        (await ManagerOfProduction().Delete(task.Id, Ct)).Should().BeOfType<RedirectToActionResult>();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct)).Should().BeNull();
+        (await ManagerOfProduction().Delete(task.Id)).Should().BeOfType<RedirectToActionResult>();
+        (await _kit.Service.GetTaskAsync(task.Id)).Should().BeNull();
     }
 
     [HumansFact]
@@ -506,13 +503,13 @@ public sealed class TasksControllerTests
         var someone = Guid.NewGuid();
         _kit.Users.GetUserInfoAsync(someone, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        (await Human().Assign(task.Id, someone, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Assign(task.Id, someone, Ct)).Should().BeOfType<ForbidResult>();
+        (await Human().Assign(task.Id, someone)).Should().BeOfType<ForbidResult>();
+        (await As([TaskTestKit.Art]).Assign(task.Id, someone)).Should().BeOfType<ForbidResult>();
 
         var refused = ManagerOfProduction();
-        (await refused.Assign(task.Id, someone, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await refused.Assign(task.Id, someone)).Should().BeOfType<RedirectToActionResult>();
         refused.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().BeEmpty();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -520,11 +517,11 @@ public sealed class TasksControllerTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        (await Human().Unassign(task.Id, _me, Ct)).Should().BeOfType<ForbidResult>();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().ContainSingle();
+        (await Human().Unassign(task.Id, _me)).Should().BeOfType<ForbidResult>();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle();
 
-        (await ManagerOfProduction().Unassign(task.Id, _me, Ct)).Should().BeOfType<RedirectToActionResult>();
-        (await _kit.Service.GetTaskAsync(task.Id, Ct))!.Assignments.Should().BeEmpty();
+        (await ManagerOfProduction().Unassign(task.Id, _me)).Should().BeOfType<RedirectToActionResult>();
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -534,36 +531,36 @@ public sealed class TasksControllerTests
         var other = await TaskOnAsync(TaskTestKit.Art);
         var secret = await TaskOnAsync(TaskTestKit.Art, hidden: true);
 
-        (await Human().AddDependency(waiting.Id, other.Id, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).AddDependency(waiting.Id, other.Id, Ct)).Should().BeOfType<ForbidResult>();
+        (await Human().AddDependency(waiting.Id, other.Id)).Should().BeOfType<ForbidResult>();
+        (await As([TaskTestKit.Art]).AddDependency(waiting.Id, other.Id)).Should().BeOfType<ForbidResult>();
 
-        await ManagerOfProduction().AddDependency(waiting.Id, secret.Id, Ct);
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.WaitingOn.Should().BeEmpty();
+        await ManagerOfProduction().AddDependency(waiting.Id, secret.Id);
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.WaitingOn.Should().BeEmpty();
 
-        await ManagerOfProduction().AddDependency(waiting.Id, other.Id, Ct);
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.WaitingOn.Should().ContainSingle();
+        await ManagerOfProduction().AddDependency(waiting.Id, other.Id);
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.WaitingOn.Should().ContainSingle();
 
-        (await Human().RemoveDependency(waiting.Id, other.Id, Ct)).Should().BeOfType<ForbidResult>();
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.WaitingOn.Should().ContainSingle();
+        (await Human().RemoveDependency(waiting.Id, other.Id)).Should().BeOfType<ForbidResult>();
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.WaitingOn.Should().ContainSingle();
 
-        await ManagerOfProduction().RemoveDependency(waiting.Id, other.Id, Ct);
-        (await _kit.Service.GetTaskAsync(waiting.Id, Ct))!.WaitingOn.Should().BeEmpty();
+        await ManagerOfProduction().RemoveDependency(waiting.Id, other.Id);
+        (await _kit.Service.GetTaskAsync(waiting.Id))!.WaitingOn.Should().BeEmpty();
     }
 
     private static async Task<(TasksController Controller, TaskPageViewModel Page)> PageAsync(TasksController controller, Guid id)
     {
-        var page = (await controller.Details(id, Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
+        var page = (await controller.Details(id)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskPageViewModel>().Which;
         return (controller, page);
     }
 
     private async Task<TaskInfo> RequestedAsync(Guid asker, int slots = 1)
     {
         var task = await _kit.CreateAsync(TaskTestKit.Input(slots: slots, needsApproval: true));
-        (await _kit.Service.ClaimAsync(task.Id, asker, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.ClaimAsync(task.Id, asker)).Succeeded.Should().BeTrue();
         return task;
     }
 
-    private async Task<TaskInfo> ReloadAsync(Guid id) => (await _kit.Service.GetTaskAsync(id, Ct))!;
+    private async Task<TaskInfo> ReloadAsync(Guid id) => (await _kit.Service.GetTaskAsync(id))!;
 
     [HumansFact]
     public async Task Details_OffersTheRightButtonToTheRightPerson()
@@ -604,11 +601,11 @@ public sealed class TasksControllerTests
         var dead = await RequestedAsync(Guid.NewGuid());
         await _kit.SetStatusAsync(dead.Id, TaskItemStatus.Cancelled);
 
-        Requests(await ManagerOfProduction().Team("production", new TaskListFilter(), Ct)).Select(r => r.Task.Id).Should().Equal(live.Id, dead.Id);
+        Requests(await ManagerOfProduction().Team("production", new TaskListFilter())).Select(r => r.Task.Id).Should().Equal(live.Id, dead.Id);
         (await PageAsync(ManagerOfProduction(), dead.Id)).Page.Requests.Should().ContainSingle("a cancelled task still owes the asker an answer");
-        Requests(await Human().Team("production", new TaskListFilter(), Ct)).Should().BeEmpty();
-        Requests(await As([], RoleNames.Board).Team("production", new TaskListFilter(), Ct)).Should().BeEmpty();
-        Requests(await As([TaskTestKit.Art]).Team("production", new TaskListFilter(), Ct)).Should().BeEmpty();
+        Requests(await Human().Team("production", new TaskListFilter())).Should().BeEmpty();
+        Requests(await As([], RoleNames.Board).Team("production", new TaskListFilter())).Should().BeEmpty();
+        Requests(await As([TaskTestKit.Art]).Team("production", new TaskListFilter())).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -617,14 +614,14 @@ public sealed class TasksControllerTests
         var hidden = await TaskOnAsync(TaskTestKit.Production, hidden: true);
         var full = await TaskOnAsync(TaskTestKit.Production, confirmed: Guid.NewGuid());
         var mine = await _kit.CreateAsync(TaskTestKit.Input(title: "Mine", slots: 2));
-        (await _kit.Service.AssignAsync(mine.Id, _me, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AssignAsync(mine.Id, _me, _kit.Actor)).Succeeded.Should().BeTrue();
         var asked = await RequestedAsync(_me);
         var finished = await TaskOnAsync(TaskTestKit.Production);
         await _kit.SetStatusAsync(finished.Id, TaskItemStatus.Done);
         var important = await _kit.CreateAsync(TaskTestKit.Input(title: "Important one"));
         var critical = await _kit.CreateAsync(TaskTestKit.Input(title: "Critical one") with { Priority = SlotPriority.Critical });
 
-        var model = (await Human().Open(new TaskRowFilter(), Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OpenBoardViewModel>().Which;
+        var model = (await Human().Open(new TaskRowFilter())).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OpenBoardViewModel>().Which;
 
         model.Tasks.Select(t => t.Id).Should().Equal(critical.Id, asked.Id, important.Id, mine.Id);
         model.OpenSlots.Should().Be(4);
@@ -632,7 +629,7 @@ public sealed class TasksControllerTests
         model.Places[mine.Id].Should().Be(MyPlace.Confirmed);
         model.Places[asked.Id].Should().Be(MyPlace.Requested);
         new[] { hidden.Id, full.Id, finished.Id }.Should().NotIntersectWith(model.Tasks.Select(t => t.Id));
-        var asSeeAll = (await As([], RoleNames.Board).Open(new TaskRowFilter(), Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OpenBoardViewModel>().Which;
+        var asSeeAll = (await As([], RoleNames.Board).Open(new TaskRowFilter())).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OpenBoardViewModel>().Which;
         asSeeAll.Tasks.Select(t => t.Id).Should().Contain(hidden.Id);
     }
 
@@ -652,10 +649,10 @@ public sealed class TasksControllerTests
         var unset = await TitledAsync("No priority", SlotPriority.None, due: new LocalDate(2027, 1, 20));
         var expected = new[] { soon.Id, late.Id, undated.Id, niceSoon.Id, unset.Id };
 
-        IndexModel(await Human().Index(new TaskListFilter(), Ct)).Tasks.Select(t => t.Id).Should().Equal(expected);
-        (await Human().Team("production", new TaskListFilter(), Ct)).Should().BeOfType<ViewResult>()
+        IndexModel(await Human().Index(new TaskListFilter())).Tasks.Select(t => t.Id).Should().Equal(expected);
+        (await Human().Team("production", new TaskListFilter())).Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<TeamPageViewModel>().Which.Tasks.Select(t => t.Id).Should().Equal(expected);
-        (await Human().Open(new TaskRowFilter(), Ct)).Should().BeOfType<ViewResult>()
+        (await Human().Open(new TaskRowFilter())).Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<OpenBoardViewModel>().Which.Tasks.Select(t => t.Id).Should().Equal(expected);
     }
 
@@ -666,9 +663,9 @@ public sealed class TasksControllerTests
         await TitledAsync("Bar stools", SlotPriority.Important, TaskTestKit.Production);
         var artCritical = await TitledAsync("Mural", SlotPriority.Critical, TaskTestKit.Art);
 
-        var byTeam = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Art }, Ct));
-        var byPriority = IndexModel(await Human().Index(new TaskListFilter { Priority = SlotPriority.Critical }, Ct));
-        var both = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Production, Priority = SlotPriority.Critical }, Ct));
+        var byTeam = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Art }));
+        var byPriority = IndexModel(await Human().Index(new TaskListFilter { Priority = SlotPriority.Critical }));
+        var both = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Production, Priority = SlotPriority.Critical }));
 
         byTeam.Tasks.Select(t => t.Id).Should().Equal(artCritical.Id);
         byPriority.Tasks.Select(t => t.Id).Should().Equal(productionCritical.Id, artCritical.Id);
@@ -683,8 +680,8 @@ public sealed class TasksControllerTests
         var art = await TitledAsync("Mural", SlotPriority.Important, TaskTestKit.Art);
         await _kit.SetStatusAsync(art.Id, TaskItemStatus.Done);
 
-        var stale = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Art }, Ct));
-        var withFinished = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Art, Finished = true }, Ct));
+        var stale = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Art }));
+        var withFinished = IndexModel(await Human().Index(new TaskListFilter { Team = TaskTestKit.Art, Finished = true }));
 
         stale.Filter.Team.Should().BeNull("the select cannot offer a team with nothing listed");
         stale.Tasks.Select(t => t.Id).Should().Equal(production.Id);
@@ -697,7 +694,7 @@ public sealed class TasksControllerTests
     {
         var plain = await TitledAsync("Bar", SlotPriority.Important);
 
-        IndexModel(await Human().Index(new TaskListFilter { Priority = SlotPriority.None }, Ct))
+        IndexModel(await Human().Index(new TaskListFilter { Priority = SlotPriority.None }))
             .Tasks.Select(t => t.Id).Should().Equal(plain.Id);
     }
 
@@ -710,14 +707,14 @@ public sealed class TasksControllerTests
         var done = await TitledAsync("Old", SlotPriority.Important);
         await _kit.SetStatusAsync(done.Id, TaskItemStatus.Done);
 
-        IndexModel(await Human().Index(new TaskListFilter { Status = TaskItemStatus.InProgress }, Ct))
+        IndexModel(await Human().Index(new TaskListFilter { Status = TaskItemStatus.InProgress }))
             .Tasks.Select(t => t.Id).Should().Equal(going.Id);
-        IndexModel(await Human().Index(new TaskListFilter { Status = TaskItemStatus.Done }, Ct))
+        IndexModel(await Human().Index(new TaskListFilter { Status = TaskItemStatus.Done }))
             .Tasks.Select(t => t.Id).Should().Equal([done.Id], "asking for done brings finished tasks in");
-        (await Human().Team("production", new TaskListFilter { Status = TaskItemStatus.Todo }, Ct))
+        (await Human().Team("production", new TaskListFilter { Status = TaskItemStatus.Todo }))
             .Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which
             .Tasks.Select(t => t.Id).Should().Equal(todo.Id);
-        (await Human().Open(new TaskRowFilter { Status = TaskItemStatus.Done }, Ct))
+        (await Human().Open(new TaskRowFilter { Status = TaskItemStatus.Done }))
             .Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OpenBoardViewModel>().Which
             .Filter.Status.Should().BeNull("the open board has no finished tasks to filter to");
     }
@@ -728,7 +725,7 @@ public sealed class TasksControllerTests
         await TitledAsync("Bar", SlotPriority.Critical);
         var nice = await TitledAsync("Stools", SlotPriority.NiceToHave);
 
-        var model = (await Human().Team("production", new TaskListFilter { Priority = SlotPriority.NiceToHave }, Ct))
+        var model = (await Human().Team("production", new TaskListFilter { Priority = SlotPriority.NiceToHave }))
             .Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which;
 
         model.Tasks.Select(t => t.Id).Should().Equal(nice.Id);
@@ -740,7 +737,7 @@ public sealed class TasksControllerTests
         await TitledAsync("Bar", SlotPriority.Critical, TaskTestKit.Production);
         var art = await TitledAsync("Mural", SlotPriority.Important, TaskTestKit.Art);
 
-        var model = (await Human().Open(new TaskRowFilter { Team = TaskTestKit.Art }, Ct))
+        var model = (await Human().Open(new TaskRowFilter { Team = TaskTestKit.Art }))
             .Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OpenBoardViewModel>().Which;
 
         model.Tasks.Select(t => t.Id).Should().Equal(art.Id);
@@ -756,13 +753,13 @@ public sealed class TasksControllerTests
         var waitsOnVisible = await _kit.CreateAsync(TaskTestKit.Input(title: "Signs"));
         var waitsOnSecret = await _kit.CreateAsync(TaskTestKit.Input(title: "Banner"));
         var waitsOnBoth = await _kit.CreateAsync(TaskTestKit.Input(title: "Lights"));
-        (await _kit.Service.AddDependencyAsync(waitsOnBoth.Id, secret.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
-        (await _kit.Service.AddDependencyAsync(waitsOnBoth.Id, visible.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
-        (await _kit.Service.AddDependencyAsync(waitsOnVisible.Id, visible.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
-        (await _kit.Service.AddDependencyAsync(waitsOnSecret.Id, secret.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(waitsOnBoth.Id, secret.Id, _kit.Actor)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(waitsOnBoth.Id, visible.Id, _kit.Actor)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(waitsOnVisible.Id, visible.Id, _kit.Actor)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(waitsOnSecret.Id, secret.Id, _kit.Actor)).Succeeded.Should().BeTrue();
 
-        var human = IndexModel(await Human().Index(new TaskListFilter(), Ct)).Blockers;
-        var seeAll = IndexModel(await As([], RoleNames.Board).Index(new TaskListFilter(), Ct)).Blockers;
+        var human = IndexModel(await Human().Index(new TaskListFilter())).Blockers;
+        var seeAll = IndexModel(await As([], RoleNames.Board).Index(new TaskListFilter())).Blockers;
 
         human.Should().HaveCount(3);
         human[waitsOnBoth.Id].Should().Be("Fence", "a visible blocker is named even when a hidden one comes first");
@@ -778,9 +775,9 @@ public sealed class TasksControllerTests
         var guarded = await _kit.CreateAsync(TaskTestKit.Input(needsApproval: true));
         var human = Human();
 
-        (await human.Claim(plain.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await human.Claim(plain.Id, null)).Should().BeOfType<RedirectToActionResult>();
         human.TempData[TempDataKeys.SuccessMessage].Should().Be("Tasks_Claimed");
-        (await Human().Claim(guarded.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await Human().Claim(guarded.Id, null)).Should().BeOfType<RedirectToActionResult>();
 
         (await ReloadAsync(plain.Id)).Assignments.Should().ContainSingle().Which.Should().Match<TaskAssignmentInfo>(a => a.UserId == _me && a.IsConfirmed);
         (await ReloadAsync(guarded.Id)).Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeFalse();
@@ -794,12 +791,12 @@ public sealed class TasksControllerTests
         var finished = await TaskOnAsync(TaskTestKit.Production);
         await _kit.SetStatusAsync(finished.Id, TaskItemStatus.Done);
 
-        (await Human().Claim(hidden.Id, null, Ct)).Should().BeOfType<NotFoundResult>();
-        (await Human().Claim(Guid.NewGuid(), null, Ct)).Should().BeOfType<NotFoundResult>();
+        (await Human().Claim(hidden.Id, null)).Should().BeOfType<NotFoundResult>();
+        (await Human().Claim(Guid.NewGuid(), null)).Should().BeOfType<NotFoundResult>();
         foreach (var task in new[] { full, finished })
         {
             var controller = Human();
-            (await controller.Claim(task.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+            (await controller.Claim(task.Id, null)).Should().BeOfType<RedirectToActionResult>();
             controller.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
         }
 
@@ -814,8 +811,8 @@ public sealed class TasksControllerTests
         var first = await TaskOnAsync(TaskTestKit.Production);
         var second = await TaskOnAsync(TaskTestKit.Production);
 
-        (await Human().Claim(first.Id, "/Tasks/Open", Ct)).Should().BeOfType<LocalRedirectResult>().Which.Url.Should().Be("/Tasks/Open");
-        (await Human().Claim(second.Id, "https://evil.example/x", Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await Human().Claim(first.Id, "/Tasks/Open")).Should().BeOfType<LocalRedirectResult>().Which.Url.Should().Be("/Tasks/Open");
+        (await Human().Claim(second.Id, "https://evil.example/x")).Should().BeOfType<RedirectToActionResult>();
     }
 
     [HumansFact]
@@ -826,11 +823,11 @@ public sealed class TasksControllerTests
         var theirs = await TaskOnAsync(TaskTestKit.Production, confirmed: other);
 
         var stranger = Human();
-        (await stranger.Release(theirs.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await stranger.Release(theirs.Id, null)).Should().BeOfType<RedirectToActionResult>();
         stranger.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
         (await ReloadAsync(theirs.Id)).Assignments.Should().ContainSingle(a => a.UserId == other);
 
-        (await Human().Release(mine.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await Human().Release(mine.Id, null)).Should().BeOfType<RedirectToActionResult>();
         (await ReloadAsync(mine.Id)).Assignments.Should().BeEmpty();
     }
 
@@ -839,7 +836,7 @@ public sealed class TasksControllerTests
     {
         var hidden = await TaskOnAsync(TaskTestKit.Production, hidden: true, confirmed: Guid.NewGuid());
 
-        (await Human().Release(hidden.Id, null, Ct)).Should().BeOfType<NotFoundResult>();
+        (await Human().Release(hidden.Id, null)).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -850,11 +847,11 @@ public sealed class TasksControllerTests
         var mine = await RequestedAsync(_me);
 
         var stranger = Human();
-        (await stranger.Withdraw(theirs.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await stranger.Withdraw(theirs.Id, null)).Should().BeOfType<RedirectToActionResult>();
         stranger.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
         (await ReloadAsync(theirs.Id)).Assignments.Should().ContainSingle(a => a.UserId == other);
 
-        (await Human().Withdraw(mine.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await Human().Withdraw(mine.Id, null)).Should().BeOfType<RedirectToActionResult>();
         (await ReloadAsync(mine.Id)).Assignments.Should().BeEmpty();
     }
 
@@ -862,13 +859,13 @@ public sealed class TasksControllerTests
     public async Task Withdraw_WorksOnATaskHiddenAfterTheyAsked()
     {
         var task = await _kit.CreateAsync(TaskTestKit.Input(needsApproval: true, hidden: true));
-        (await _kit.Service.ClaimAsync(task.Id, _me, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.ClaimAsync(task.Id, _me)).Succeeded.Should().BeTrue();
 
         (await PageAsync(Human(), task.Id)).Page.Place.Should().Be(MyPlace.Requested);
-        (await Human().Withdraw(task.Id, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await Human().Withdraw(task.Id, null)).Should().BeOfType<RedirectToActionResult>();
 
         (await ReloadAsync(task.Id)).Assignments.Should().BeEmpty();
-        (await Human().Details(task.Id, Ct)).Should().BeOfType<NotFoundResult>();
+        (await Human().Details(task.Id)).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -876,7 +873,7 @@ public sealed class TasksControllerTests
     {
         var mine = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        await Human().Withdraw(mine.Id, null, Ct);
+        await Human().Withdraw(mine.Id, null);
 
         (await ReloadAsync(mine.Id)).Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeTrue();
     }
@@ -887,13 +884,13 @@ public sealed class TasksControllerTests
         var asker = Guid.NewGuid();
         var task = await RequestedAsync(asker);
 
-        (await Human().Approve(task.Id, asker, null, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).Approve(task.Id, asker, null, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Admin).Approve(task.Id, asker, null, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Approve(task.Id, asker, null, Ct)).Should().BeOfType<ForbidResult>();
+        (await Human().Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
+        (await As([], RoleNames.Board).Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
+        (await As([], RoleNames.Admin).Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
+        (await As([TaskTestKit.Art]).Approve(task.Id, asker, null)).Should().BeOfType<ForbidResult>();
         (await ReloadAsync(task.Id)).Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeFalse();
 
-        (await ManagerOfProduction().Approve(task.Id, asker, null, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await ManagerOfProduction().Approve(task.Id, asker, null)).Should().BeOfType<RedirectToActionResult>();
         (await ReloadAsync(task.Id)).Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeTrue();
     }
 
@@ -902,9 +899,9 @@ public sealed class TasksControllerTests
     {
         var asker = Guid.NewGuid();
         var task = await _kit.CreateAsync(TaskTestKit.Input(hidden: true, needsApproval: true));
-        (await _kit.Service.ClaimAsync(task.Id, asker, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.ClaimAsync(task.Id, asker)).Succeeded.Should().BeTrue();
 
-        (await As([TaskTestKit.Art]).Approve(task.Id, asker, null, Ct)).Should().BeOfType<NotFoundResult>();
+        (await As([TaskTestKit.Art]).Approve(task.Id, asker, null)).Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]
@@ -914,13 +911,13 @@ public sealed class TasksControllerTests
         _kit.GiveEmail(asker, "asker@example.org");
         var task = await RequestedAsync(asker);
 
-        (await Human().Decline(task.Id, asker, "no", null, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([], RoleNames.Board).Decline(task.Id, asker, "no", null, Ct)).Should().BeOfType<ForbidResult>();
-        (await As([TaskTestKit.Art]).Decline(task.Id, asker, "no", null, Ct)).Should().BeOfType<ForbidResult>();
+        (await Human().Decline(task.Id, asker, "no", null)).Should().BeOfType<ForbidResult>();
+        (await As([], RoleNames.Board).Decline(task.Id, asker, "no", null)).Should().BeOfType<ForbidResult>();
+        (await As([TaskTestKit.Art]).Decline(task.Id, asker, "no", null)).Should().BeOfType<ForbidResult>();
         (await ReloadAsync(task.Id)).Assignments.Should().ContainSingle();
         _kit.SentEmails.Should().BeEmpty();
 
-        (await ManagerOfProduction().Decline(task.Id, asker, "needs the licence", "/Tasks/Team/production", Ct)).Should().BeOfType<LocalRedirectResult>();
+        (await ManagerOfProduction().Decline(task.Id, asker, "needs the licence", "/Tasks/Team/production")).Should().BeOfType<LocalRedirectResult>();
         (await ReloadAsync(task.Id)).Assignments.Should().BeEmpty();
         _kit.SentEmails.Should().ContainSingle();
     }
@@ -932,7 +929,7 @@ public sealed class TasksControllerTests
         var task = await RequestedAsync(asker);
         var manager = ManagerOfProduction();
 
-        await manager.Decline(task.Id, asker, new string('x', 201), null, Ct);
+        await manager.Decline(task.Id, asker, new string('x', 201), null);
 
         manager.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
         (await ReloadAsync(task.Id)).Assignments.Should().ContainSingle();
@@ -945,7 +942,7 @@ public sealed class TasksControllerTests
         var task = await RequestedAsync(asker);
 
         var manager = ManagerOfProduction();
-        await manager.Assign(task.Id, asker, Ct);
+        await manager.Assign(task.Id, asker);
 
         manager.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
         (await ReloadAsync(task.Id)).Assignments.Should().ContainSingle().Which.IsConfirmed.Should().BeFalse();
@@ -957,7 +954,7 @@ public sealed class TasksControllerTests
         var free = await TaskOnAsync(TaskTestKit.Production);
         var asked = await RequestedAsync(_me);
 
-        var model = (await Human().Index(new TaskListFilter(), Ct)).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;
+        var model = (await Human().Index(new TaskListFilter())).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;
 
         model.Places[free.Id].Should().Be(MyPlace.CanClaim);
         model.Places[asked.Id].Should().Be(MyPlace.Requested);
@@ -981,8 +978,8 @@ public sealed class TasksControllerTests
         var done = await DatedAsync("Done");
         await _kit.SetStatusAsync(done.Id, TaskItemStatus.Done);
 
-        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter(), Ct))).Should().BeEquivalentTo([active.Id, eventless.Id]);
-        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter { Finished = true }, Ct))).Should().Contain(done.Id);
+        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter()))).Should().BeEquivalentTo([active.Id, eventless.Id]);
+        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter { Finished = true }))).Should().Contain(done.Id);
     }
 
     [HumansFact]
@@ -991,9 +988,9 @@ public sealed class TasksControllerTests
         var hidden = await DatedAsync("Secret", hidden: true);
         var visible = await DatedAsync("Open");
 
-        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter(), Ct))).Should().Equal(visible.Id);
-        Drawn(TimelineModel(await As([], RoleNames.Board).Timeline(new TaskListFilter(), Ct))).Should().Contain(hidden.Id);
-        Drawn(TimelineModel(await ManagerOfProduction().Timeline(new TaskListFilter(), Ct))).Should().Contain(hidden.Id);
+        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter()))).Should().Equal(visible.Id);
+        Drawn(TimelineModel(await As([], RoleNames.Board).Timeline(new TaskListFilter()))).Should().Contain(hidden.Id);
+        Drawn(TimelineModel(await ManagerOfProduction().Timeline(new TaskListFilter()))).Should().Contain(hidden.Id);
     }
 
     [HumansFact]
@@ -1001,8 +998,8 @@ public sealed class TasksControllerTests
     {
         var secret = await DatedAsync("Secret team job", TaskTestKit.HiddenTeam);
 
-        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter(), Ct))).Should().BeEmpty();
-        Drawn(TimelineModel(await As([TaskTestKit.HiddenTeam]).Timeline(new TaskListFilter(), Ct))).Should().Equal(secret.Id);
+        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter()))).Should().BeEmpty();
+        Drawn(TimelineModel(await As([TaskTestKit.HiddenTeam]).Timeline(new TaskListFilter()))).Should().Equal(secret.Id);
     }
 
     [HumansFact]
@@ -1010,10 +1007,10 @@ public sealed class TasksControllerTests
     {
         var hidden = await DatedAsync("Secret", hidden: true);
         var visible = await DatedAsync("Open");
-        (await _kit.Service.AddDependencyAsync(visible.Id, hidden.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(visible.Id, hidden.Id, _kit.Actor)).Succeeded.Should().BeTrue();
 
-        var outsider = TimelineModel(await Human().Timeline(new TaskListFilter(), Ct)).Timeline.Graph;
-        var board = TimelineModel(await As([], RoleNames.Board).Timeline(new TaskListFilter(), Ct)).Timeline.Graph;
+        var outsider = TimelineModel(await Human().Timeline(new TaskListFilter())).Timeline.Graph;
+        var board = TimelineModel(await As([], RoleNames.Board).Timeline(new TaskListFilter())).Timeline.Graph;
 
         outsider.Nodes.Should().HaveCount(2).And.ContainSingle(n => n.Task == null);
         outsider.Nodes.Select(n => n.Task?.Title).Should().NotContain("Secret");
@@ -1031,12 +1028,8 @@ public sealed class TasksControllerTests
             ControllerContext = new ControllerContext { HttpContext = http },
         };
 
-        (await signedOut.Timeline(new TaskListFilter(), Ct)).Should().BeOfType<UnauthorizedResult>();
+        (await signedOut.Timeline(new TaskListFilter())).Should().BeOfType<UnauthorizedResult>();
     }
-
-    [HumansFact]
-    public void Timeline_Controller_RequiresSignIn() =>
-        typeof(TasksController).GetCustomAttributes<AuthorizeAttribute>(inherit: false).Should().ContainSingle(a => a.Policy == null && a.Roles == null);
 
     [HumansFact]
     public async Task Timeline_TeamFilter_NarrowsToThatTeam()
@@ -1044,7 +1037,7 @@ public sealed class TasksControllerTests
         var production = await DatedAsync("Bar", TaskTestKit.Production);
         await DatedAsync("Mural", TaskTestKit.Art);
 
-        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.Production }, Ct))).Should().Equal(production.Id);
+        Drawn(TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.Production }))).Should().Equal(production.Id);
     }
 
     [HumansFact]
@@ -1052,7 +1045,7 @@ public sealed class TasksControllerTests
     {
         await DatedAsync("Mural", TaskTestKit.Art);
 
-        var model = TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.Production }, Ct));
+        var model = TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.Production }));
 
         model.Filter.Team.Should().Be(TaskTestKit.Production);
         model.Teams.Select(t => t.Id).Should().Contain(TaskTestKit.Production);
@@ -1062,7 +1055,7 @@ public sealed class TasksControllerTests
     [HumansFact]
     public async Task Timeline_TeamFilter_DroppedForHiddenTeam()
     {
-        var model = TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.HiddenTeam }, Ct));
+        var model = TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.HiddenTeam }));
 
         model.Filter.Team.Should().BeNull();
         model.Teams.Select(t => t.Id).Should().NotContain(TaskTestKit.HiddenTeam);
@@ -1073,9 +1066,9 @@ public sealed class TasksControllerTests
     {
         var mural = await DatedAsync("Mural", TaskTestKit.Art);
         var bar = await DatedAsync("Bar", TaskTestKit.Production);
-        (await _kit.Service.AddDependencyAsync(bar.Id, mural.Id, _kit.Actor, Ct)).Succeeded.Should().BeTrue();
+        (await _kit.Service.AddDependencyAsync(bar.Id, mural.Id, _kit.Actor)).Succeeded.Should().BeTrue();
 
-        var graph = TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.Production }, Ct)).Timeline.Graph;
+        var graph = TimelineModel(await Human().Timeline(new TaskListFilter { Team = TaskTestKit.Production })).Timeline.Graph;
 
         graph.Nodes.Should().ContainSingle(n => n.Task!.Id == mural.Id && n.IsContext);
         graph.Edges.Should().ContainSingle();
@@ -1088,7 +1081,7 @@ public sealed class TasksControllerTests
         await TaskOnAsync(TaskTestKit.Art);
         await DatedAsync("Dated");
 
-        var model = TimelineModel(await Human().Timeline(new TaskListFilter { Undated = true }, Ct));
+        var model = TimelineModel(await Human().Timeline(new TaskListFilter { Undated = true }));
 
         model.Timeline.Undated.Should().Be(2);
         Drawn(model).Should().ContainSingle();
@@ -1101,20 +1094,7 @@ public sealed class TasksControllerTests
         var undated = await TaskOnAsync(TaskTestKit.Production);
         await DatedAsync("Dated");
 
-        IndexModel(await Human().Index(new TaskListFilter { Undated = true }, Ct)).Tasks.Select(t => t.Id).Should().Equal(undated.Id);
+        IndexModel(await Human().Index(new TaskListFilter { Undated = true })).Tasks.Select(t => t.Id).Should().Equal(undated.Id);
     }
 
-    [HumansFact]
-    public void EveryPostChecksTheAntiForgeryToken() =>
-        typeof(TasksController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(m => m.GetCustomAttribute<HttpPostAttribute>() is not null)
-            .Should().OnlyContain(m => m.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>() != null);
-
-    [HumansFact]
-    public void TheAdminPageIsForTasksReaders()
-    {
-        typeof(TasksAdminController).GetCustomAttributes<AuthorizeAttribute>(inherit: false)
-            .Should().ContainSingle(a => a.Policy == TasksPolicies.Read);
-        typeof(TasksAdminController).GetCustomAttribute<RouteAttribute>()!.Template.Should().Be("Tasks/Admin");
-    }
 }

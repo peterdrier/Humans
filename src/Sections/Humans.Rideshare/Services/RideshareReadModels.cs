@@ -34,9 +34,6 @@ internal sealed record TripView(
 
     public bool IsFull => SeatsRemaining <= 0;
 
-    /// <summary>Last day of travel: departure plus duration minus one.</summary>
-    public LocalDate LastTravelDate => RideshareTrip.LastTravelDate(DepartureDate, ExpectedDurationDays);
-
     public bool CoversDate(LocalDate date) => RideshareTrip.CoversDate(DepartureDate, ExpectedDurationDays, date);
 
     public bool IsJoinable => Status == TripStatus.Active && !IsFull;

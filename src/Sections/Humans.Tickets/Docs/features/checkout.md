@@ -1,3 +1,15 @@
+<!-- freshness:triggers
+  src/Sections/Humans.Tickets/Services/Checkout/**
+  src/Sections/Humans.Tickets/Controllers/TicketBuyController.cs
+  src/Sections/Humans.Tickets/Services/TicketQueryService.cs
+  src/Sections/Humans.Tickets/ViewComponents/TicketHoldingsViewComponent.cs
+  src/Sections/Humans.Tickets.Contracts/ITicketingPlatform.cs
+  src/Sections/Humans.Gate/Services/GateService.cs
+-->
+<!-- freshness:flag-on-change
+  Checkout, reconciliation, resale, ticket-rule contracts or remaining-work status changed. The dated design record remains historical.
+-->
+
 # Ticket checkout (2027)
 
 Design record: [`checkout-design.md`](checkout-design.md). Humans decides who may buy which ticket at what price and owns the order and
@@ -5,22 +17,10 @@ the named ticket; the ticketing platform only takes the payment and refunds it.
 
 ## The port
 
-`ITicketingPlatform` in `Humans.Tickets.Contracts`: `Key`, `IsConfigured`, `CreateOrderAsync` (lines with exact
-amounts and VAT, buyer prefilled, expiry, return URL; returns the platform order id and payment URL), `GetStatusAsync`
-(state, fee, method, paid at, refunded total), `RefundAsync` (exact amount, `RefundId` idempotent; may answer
-`ManualRequired` with a dashboard link), `CancelAsync`, `ErasePersonalDataAsync` (GDPR: one person's name and email off
-one order), `EraseEventPersonalDataAsync` (GDPR: what the platform keeps per event, once its post-event hold has passed), `Setup` (display name, hosting, its server settings with secrets only as set or missing, webhook path,
-setup notes), `CheckAsync` (read-only connection test, optionally for one platform event; never throws, answers
-findings) and `ListOrdersAsync` (every order the platform holds created in a period, for reconciliation; read-only,
-throws rather than answer a partial list) and `GetPaymentLedgerAsync` (the payment account's balance movements and
-payouts in a period, for fee and payout reconciliation; null where Humans cannot read the account). Adapters call `ITicketingPlatformEvents.PlatformOrderChangedAsync` from
-their webhook; Tickets then re-reads the status. Each platform is its own section: `Humans.BoxOffice` (`boxoffice`,
-Stripe hosted Checkout), `Humans.Pretix`, `Humans.HiEvents`.
+[ITicketingPlatform](../../../Humans.Tickets.Contracts/ITicketingPlatform.cs) owns the exact adapter contract, including price/idempotency, status, refunds, cancellation, erasure, setup/checks and reconciliation reads. Tickets routes per event to Box Office, pretix or Hi.Events; [Tickets' architecture](../Tickets.md#architecture) owns the section boundary. Adapters notify `ITicketingPlatformEvents.PlatformOrderChangedAsync`; Tickets re-reads platform status rather than trusting a webhook as payment truth.
 
-Rules every platform follows:
+Rules every platform follows (request/write boundaries, order GETs and receipt recovery are canonical in [Tickets](../Tickets.md)):
 
-- **Exact price.** The buyer pays exactly the lines; no fee is added. `PlatformOrderStatus.FeeMinor` is only what the
-  payment provider kept (processing cost), null when unknown.
 - **Late payments.** Tickets owns the hold. When `ExpiresAt` passes unpaid, webhooks and background recovery call `CancelAsync` (also when the
   platform reports Expired or Failed, and the order stays open until that cancel succeeds) so the platform stops taking
   money. A payment that lands anyway is reported as
@@ -37,10 +37,7 @@ Rules every platform follows:
 - **Chargebacks.** `ChargedBackMinor` is what the buyer's bank has taken back and the event has not won. Each change goes on
   the timeline and to the audit log as needing attention; tickets stay valid until the ticketing team decides. It comes
   off what can still be refunded, and the order's tickets cannot be offered for resale while it stands.
-- **Recovery cancellation.** A status read remains cancellable. Before closing a platform order, recovery checks cancellation; once that remote attempt starts, its local outcome finishes independently of job shutdown.
 - **Refund cancellation.** Cancellation is checked before each attempt. A started platform refund and its local completion finish independently of request abort or job shutdown. The initial read-only status fetch stays cancellable; settlement replays finish their saved outcome and timeline before cancellation stops the next refund.
-- **Donation receipts.** A donation-only order queues its buyer receipt as soon as it becomes paid, even though it issues no tickets. Missing delivery uses the same 30-minute grace, seven-day recovery window and timeline markers as ticket orders; no holder email or volunteer invitation is created.
-- **Order page reads.** Buyer/holder and admin GETs read status with the request token and apply local payment, fee, refund-total and chargeback changes, including ticket issuance for a new payment. They never cancel at the platform or replay refunds. An expired/failed status keeps an open order reserved until recovery confirms cancellation; visiting an overdue order cannot release capacity while the platform may still take payment.
 - **Refund outcome.** `RefundedMinor` moves only once money went back. Webhooks and background recovery settle Tickets'
   `Pending` and `ManualRequired` refunds, oldest first. A pending refund the platform knows by id is repeated under that
   id and takes the state the platform answers (`RefundFailed` may follow only the newest refund); one whose call got no
@@ -322,9 +319,13 @@ and nothing goes to Consent.
   (unreadable or invalid), the event is unavailable to buy (`Tickets_Buy_TermsUnavailable`).
 - The order keeps `TermsFolder` and `TermsVersion`; its `TermsAccepted` timeline entry links that exact version on GitHub.
 
+## Integrated ticket views and Gate
+
+Humans-issued tickets already appear in private holder views and Gate's name search/admission flow. [Ticket delivery](ticket-delivery.md) owns the member-facing card/QR journey; [Gate](../../../Humans.Gate/Docs/Gate.md) owns its arrivals report and admission/undo rules. `IGateAdmissions` gives Tickets the live admitted-code read used to refuse resale of used tickets. These are shipped integrations, distinct from Scanner's inspection page.
+
 ## Not yet
 
-- Humans-issued tickets in holdings, the gate list and the Scanner lookup. (Gate admits them: `ITicketGateLookup`.)
+- Scanner inspection of Humans-issued tickets: Scanner still inspects the TicketTailor mirror; this is separate from Gate admission.
 - Telling the team about a chargeback: an email to the ticketing team when one opens, with a link to the order, and a
   daily reminder while it stays open. Today it is only recorded (`ChargedBackMinor`) and flagged on the order and in the
   audit log. Tickets are never voided automatically on a chargeback (Peter, 2026-11-22); see "Chargebacks" above.
@@ -338,7 +339,6 @@ and nothing goes to Consent.
   as not having bought on "Who Hasn't Bought", shift planning and mailing cohorts.
 - Moving a paid child ticket to another adult: refund and reissue for now; a reattach action only if a real case needs it.
 - Payment-method-dependent prices: not planned. One price for every method until the lawyer says a surcharge is allowed.
-- Check-in report: the gate's per-event admission list is not built and Gate has no read Tickets may call.
 - Renaming a ticket to another person moves its order line, so the order is no longer the previous holder's and erasing them
   never asks the platform to erase its copy of that order (pretix, Hi.Events; Box Office keeps none).
 - Matching a payout to the bank statement.

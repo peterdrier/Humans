@@ -8,13 +8,13 @@
     A leaf rather than a Contracts/ folder so emitting sections need not reference the whole
     section (memory/architecture/section-project-cycle-fix.md); everything else stays internal.
 
-    References Humans.Email.Contracts: a source definition carries the MessageCategory its
+    References Humans.Email: a source definition carries the MessageCategory its
     preference check uses.
   -->
 
   <ItemGroup>
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
-    <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
   </ItemGroup>
 
 </Project>

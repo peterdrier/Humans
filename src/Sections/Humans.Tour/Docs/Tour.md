@@ -56,8 +56,7 @@ None — content-only section. No tables, no DbContext, no repository, no migrat
 
 ## Invariants
 
-- `/Tour` renders anonymously: `[AllowAnonymous]` at class scope on `TourController`
-  (`TourControllerTests`).
+- `/Tour` renders anonymously: `[AllowAnonymous]` at class scope on `TourController`.
 - The page shows no member data and calls no services — `TourController` injects nothing and
   the view reads no model. Stats in the hero are static marketing copy, not live queries.
 - The nav link is offered only while signed out (`SectionNavTests`); a member reaches the page
@@ -70,8 +69,8 @@ None — content-only section. No tables, no DbContext, no repository, no migrat
   CSP-legal only because `Views/_ViewImports.cshtml` registers `Humans.Base`'s tag helpers,
   whose `NonceTagHelper` stamps the request nonce on every `<script>`.
 
-The rendered page, its header bar, the Welcome link and the dashboard card are pinned by
-`TourPageRenderTests` in `Humans.Integration.Tests`, a PR check.
+The rendered page, its header bar, the inline script's nonce, the Welcome link and the
+dashboard card are pinned by `TourPageRenderTests` in `Humans.Integration.Tests`, a PR check.
 
 ## Negative Access Rules
 

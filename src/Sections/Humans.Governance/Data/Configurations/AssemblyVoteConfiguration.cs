@@ -41,6 +41,12 @@ internal sealed class AssemblyVoteConfiguration : IEntityTypeConfiguration<Assem
         builder.Property(v => v.CreatedAt).IsRequired();
         builder.Property(v => v.UpdatedAt).IsRequired();
 
+        // Restrict: an assembly is deleted only once its agenda is empty.
+        builder.HasOne<GeneralAssembly>()
+            .WithMany()
+            .HasForeignKey(v => v.GeneralAssemblyId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(v => v.Status);
 
         // Drives the hourly lapse-and-reminder sweep.

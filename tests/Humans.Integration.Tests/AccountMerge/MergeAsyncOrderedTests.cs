@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Xunit;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 
@@ -39,13 +38,13 @@ public class MergeAsyncOrderedTests(HumansTestDatabase database)
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var sut = scope.ServiceProvider.GetRequiredService<IAccountMergeService>();
-            await sut.MergeAsync(survivorId, archivedId, adminId, ct: TestContext.Current.CancellationToken);
+            await sut.MergeAsync(survivorId, archivedId, adminId);
         }
 
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var db = assertScope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        var survivor = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == survivorId, TestContext.Current.CancellationToken);
-        var archived = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == archivedId, TestContext.Current.CancellationToken);
+        var survivor = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == survivorId);
+        var archived = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == archivedId);
         survivor!.MergedToUserId.Should().BeNull("the survivor is never tombstoned");
         archived!.MergedToUserId.Should().Be(survivorId, "the archived account is tombstoned into the survivor");
         archived.MergedAt.Should().NotBeNull("the tombstone is the merge commit point");
@@ -69,13 +68,13 @@ public class MergeAsyncOrderedTests(HumansTestDatabase database)
 
         // A pending email that is already gone is the desired end state: no throw, and the tombstone still lands.
         var act = async () => await sut.MergeAsync(
-            survivorId, archivedId, adminId, pendingEmailIdToVerify: Guid.NewGuid(), ct: TestContext.Current.CancellationToken);
+            survivorId, archivedId, adminId, pendingEmailIdToVerify: Guid.NewGuid());
 
         await act.Should().NotThrowAsync();
 
         await using var assertScope = Factory.Services.CreateAsyncScope();
         var db = assertScope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        (await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == archivedId, TestContext.Current.CancellationToken))!.MergedToUserId
+        (await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == archivedId))!.MergedToUserId
             .Should().Be(survivorId, "the tombstone must still be written when the pending email is gone");
     }
 
@@ -115,7 +114,7 @@ public class MergeAsyncOrderedTests(HumansTestDatabase database)
             CreatedAt = now,
             CreatedByUserId = adminId,
         });
-        await authDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await authDb.SaveChangesAsync();
         return adminId;
     }
 }

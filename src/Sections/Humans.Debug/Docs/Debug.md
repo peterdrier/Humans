@@ -66,7 +66,7 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 
 - Shared table currency and number cells use the selected UI culture; numeric sort values stay invariant.
 
-- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller in the section) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. Pinned by `DebugArchitectureTests`, which discovers the controllers from the assembly rather than listing them, and by `DataMigrationsTests` for the minimal-API endpoint.
+- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller in the section) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. `DataMigrationsTests` exercises the status response, migration execution and audit behavior.
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
@@ -82,9 +82,19 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 
 ## Triggers
 
-The telemetry trackers are fed passively by `ClientStatsMiddleware` (page views; error responses for the `/Debug/HttpErrors` buffer) and a `MeterListener` over the ASP.NET Core hosting meter (status codes). 429s are recorded via the rate limiter's `OnRejected` callback in `Program.cs` rather than `ClientStatsMiddleware` (the limiter rejects before the middleware runs). The write triggers are `ClearHangfireLocks`, an explicit maintenance POST, and `/Debug/DataMigrations/Apply`, which runs one section's migration.
+Telemetry collection is described below. Write triggers are `ClearHangfireLocks` and `/Debug/DataMigrations/Apply`, which runs one section's migration.
 
-The HTTP-error buffer caps URLs at 200 UTF-16 units and user-agent strings at 150, without splitting Unicode surrogate pairs.
+## Telemetry
+
+Client demographics count successful HTML GET responses (2xx/3xx), not assets, JSON or failed form submissions. Shell's `ClientStatsMiddleware` feeds `IClientStatsTracker`; Debug reads its snapshots. User-agent classification supplies operating-system, browser, device and crawler labels. Device classes are Mobile, Desktop and Bot; crawler names have a separate breakdown.
+
+The anonymous `/api/client-metrics` beacon records only screen width and height, with no user, IP or user-agent correlation. `client-metrics.js` uses `sendBeacon` and a sessionStorage guard. Accepted dimensions are 1..16384; resolution buckets have a soft cap of 200, with new values then grouped as Other. Concurrent first sightings may slightly exceed that cap. All telemetry resets on process restart; none is persisted.
+
+`IHttpStatusTracker` passively observes ASP.NET Core's `http.server.request.duration` through a `MeterListener`, counting all response types by status code without resetting or interfering with the OpenTelemetry export.
+
+The HTTP-error buffer retains the latest 1000 entries, newest first. URLs are capped at 200 UTF-16 units and user agents at 150, without splitting surrogate pairs. Lifetime per-code counts survive buffer eviction and support the page's status filters. Entries include time, code, method, URL, IP, authenticated user and classified client label; raw user-agent text is available as a tooltip. These request details are separate from the anonymous resolution tallies.
+
+Aborted requests record as 499, except authenticated `/Profile/Picture` aborts caused by routine navigation. Status-code-page re-executions are skipped to avoid duplicates; exception-handler re-executions retain the original failing path. The rate limiter records 429s through its rejection callback before the middleware runs. Requests rejected by Kestrel before the pipeline do not reach this buffer, so its counts can differ from the status-code meter. These entries do not become Serilog warnings: bot floods must not evict real warnings from the log buffer.
 
 ## Data migrations
 
@@ -93,10 +103,7 @@ The single screen and status endpoint for every section's legacy → new copy, a
 - **Seam:** a section implements `ISectionDataMigrations` (`Humans.Base.Interfaces`) at its project root (`ISectionDataMigrations`) and returns `DataMigration` records: a stable section-first `Key` (`finance.iban-to-payment-details`), `Section`, `Title`, `Retires` (what the retirement PR deletes), a `Status` delegate returning `DataMigrationStatus` (column headings plus **every** pending row — no sampling, no paging) and an `Apply` delegate taking the actor and returning rows written. The delegates resolve the owning section's own services from the request scope, so the copy stays inside the owner; Debug only calls the interface. Discovered like every other contribution seam.
 - **Host:** `DataMigrationService` (scoped, the one registration in `Section.Register`) collects the migrations, reads their status, and applies one by key — then writes `DebugAuditActions.DataMigrationApplied` (entity type `DataMigration`, description naming key, section and rows written, the acting admin as actor). An unknown key writes and audits nothing (404 on the screen).
 - **Ordering:** the screen controller and status endpoint each order reports by ordinal section, then key. Status collection does not impose presentation ordering.
-- Migration Apply resolves the signed-in account before invoking an owner delegate
-  and records the surviving account as actor after a merge. Missing accounts receive
-  401; cancelled account lookups invoke no migration. Widget-gallery account loading
-  also honours request cancellation.
+- Migration Apply resolves the signed-in account before invoking an owner delegate and records the surviving account as actor after a merge. Missing accounts receive 401.
 - **Screen:** `/Debug/DataMigrations` (`DataMigrationsController`, `BoardOrAdmin` to read, `AdminOnly` to apply, linked from the Debug admin group) shows each migration with its pending rows and an **Apply (N)** button (`data-confirm`, `[ValidateAntiForgeryToken]`). Every migration is idempotent: a second apply finds nothing pending, and a done migration shows a Done badge instead of the button.
 - **Endpoint:** `GET /api/data-migrations` (`SectionEndpoints : ISectionEndpoints`, `AllowAnonymous`) returns `{ "version": "...", "migrations": [ { "key": "...", "pending": 0, "done": true } ] }` — the `version` is `/api/version`'s. A development session polls production's endpoint to learn when a migration is done; that reading is the approval for its retirement and drop PRs (`memory/architecture/destructive-drops-need-approval.md`).
 - **Why the counts are safe to publish:** they are membership-shaped aggregates (how many profiles still hold a legacy value) with no row data — no id, name, address or value — and say nothing about any one member. Row data stays behind `BoardOrAdmin` on the screen.
@@ -108,7 +115,7 @@ Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatus
 
 `/Debug/DataMigrations` and `/api/data-migrations` compose every section's `ISectionDataMigrations` contribution and audit through `IAuditLogService`; they name no section.
 
-The all-users grid reads `IUserService.GetAllRawUserInfosAsync` and the `UserInfo` projection, plus Consent's `IConsentService.GetConsentReviewsAsync` for its consent column and Tickets' `ITicketService.GetAllParticipationsAsync` for its has-a-ticket column (any year).
+The all-users grid reads `IUserService.GetAllRawUserInfosAsync` and the `UserInfo` projection, plus Consent's `IConsentService.GetConsentReviewsAsync` for its consent column and Tickets' `ITicketService.GetAllParticipationsAsync` for its has-a-ticket column (any event).
 
 The dashboard card reads other sections through their contracts: `IUserService`, `ITicketService` (the membership card's ticket bit), `ICommunicationPreferenceService` (Email; its marketing bit and the users debug page's opt-out column) and `IShiftView`. The widget gallery reads no section at all: it catalogs Base and Shell widgets itself, and every section-owned widget arrives through the `ChromeSlots.WidgetGallery` chrome slot, contributed by the owning section's `Section` (`ISectionChrome`). `MemberTermStatus` (Governance) and `NotificationBell` (Notifications) get no gallery card at all — they already render on the page through the member-dashboard and header-right chrome-slot demos, and a `WidgetGallery` contribution would only duplicate them.
 

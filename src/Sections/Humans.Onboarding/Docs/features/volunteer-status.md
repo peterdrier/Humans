@@ -16,182 +16,26 @@
 
 # Volunteer Status
 
-## Business Context
-
-App access is the stored **`UserState`**: a human reaches the full application the moment `UserState == Active` — i.e. they have entered their legal name. Access does **not** derive from Volunteers-team membership. The **Volunteers team** is a system-managed Google Workspace provisioning group that named, consented volunteers belong to; `SystemTeamSyncJob` reconciles it on **name + consents** (the consent check / `IsApproved` are an audit annotation, not consulted for membership or access). Membership status is computed by Governance (see Membership Status below).
-
-Volunteer access is the **universal baseline** for all membership tiers. Whether a human selects Volunteer, Colaborador, or Asociado tier, they all become Volunteers first. Tier applications (Colaborador/Asociado) proceed in parallel through the Board voting queue and do not block Volunteer access. See [Membership Tiers](../../../Humans.Governance/Docs/features/membership-tiers.md) and [Onboarding Pipeline](onboarding-pipeline.md).
-
-The consent check is a Consent Admin **audit annotation** on the Volunteer. It gates nothing and is independent of any tier application.
+People need to understand whether they can use the app and what remains to complete. [Onboarding.md](../Onboarding.md) owns the distinction between stored account access, guided setup and Volunteers-team provisioning. Users owns account-state transitions; Consent owns signature requirements and review annotations.
 
 ## User Stories
 
-### US-5.1: View My Status
+### US-5.1: Understand my current access
 
-**As a** human
-**I want to** see my current status on my dashboard
-**So that** I understand my standing in the organization
+As a human, I see my account and membership information and can distinguish an unfinished setup step from a Colaborador or Asociado term. Volunteer is the normal baseline, without a separate tier badge.
 
-**Acceptance Criteria:**
-- Status displayed on dashboard
-- A member who has not finished setup is sent to the onboarding widget (`/OnboardingWidget`), which shows the next step
-- Quick links to Teams and Governance only visible to active volunteers
-- Colaborador/Asociado badge shown if applicable (no badge for Volunteer — that's everyone)
+### US-5.2: Find the next required step
 
-### US-5.2: Understand Status Requirements
+As a human with unfinished setup or new consent requirements, I follow the onboarding banner to the appropriate widget step so I know what to do next.
 
-**As a** new human
-**I want to** see what steps I need to complete to become active
-**So that** I can take action
+### US-5.3: Follow up on account changes
 
-**Acceptance Criteria:**
-- The onboarding widget (`/OnboardingWidget`) dispatches to the next incomplete step
-- While setup is unfinished, the layout banner links back to the widget
+As an authorized administrator, I review account states in the human list and the relevant audit trail so I can investigate suspensions, rejected signups or unfinished setup without treating a consent-review annotation as an access decision.
 
-### US-5.3: Track Status Changes
+## Related
 
-**As an** administrator
-**I want to** monitor humans whose status has changed
-**So that** I can follow up with those at risk
-
-**Acceptance Criteria:**
-- Dashboard shows pending count (consent check pending)
-- Filter the human list by `UserState` (bare/active/suspended/adminsuspended/rejected/deleting/merged/deleted)
-- Audit trail records status-changing events
-
-## Volunteer Gating (MembershipRequiredFilter)
-
-Non-Active users are restricted from most of the application. A global action filter (`MembershipRequiredFilter`) enforces this from the stored `UserState`.
-
-### How It Works
-
-1. `SystemRoleClaimsTransformation` runs on each request and stamps the user's stored `UserState` as a claim
-2. `MembershipRequiredFilter` (registered globally) reads it: only `UserState == Active` reaches the app
-3. Non-Active users are routed by state — `Bare` → name entry, `DeletePending` → cancel-deletion, `Suspended`/`Rejected`/`Deleted`/`Merged` → the account-status page
-
-### Bypass
-
-There is no role bypass. Roles authorize protected features only after `UserState == Active`; non-Active users are routed by state before role-gated controllers run. A Backdoor-API-key REST request is a different kind of exemption: claims transformation stamps its owner's `UserState` as for any sign-in, but every key-authed controller is `[AllowAnonymous]`, so the filter passes it through (`src/Sections/Humans.Backdoor/Docs/Backdoor.md`).
-
-### What a non-Active user still reaches
-
-A controller or action a non-Active user must still reach carries `[AllowBeforeActiveMembership]` (`Humans.Base.Attributes`), declared in its own section and listed in that section's docs; the Shell keeps no list. Onboarding's own are `OnboardingWidgetController` (name entry, the Bare landing) and `GuestController` (the profileless dashboard). Public pages and sign-in use `[AllowAnonymous]` instead. Everything else waits for `UserState == Active`.
-
-`Deleted`/`Merged` accounts are walled off before any of that: only `[AllowAnonymous]` endpoints and an action marked `Terminal = true` (Gdpr's status wall) reach them, so a lingering cookie can't be used to edit an anonymized profile.
-
-Role-gated app controllers are reached only after the `UserState == Active` gate passes; `[AllowAnonymous]`/API-key controllers use anonymous pass-through.
-
-### Navigation Gating
-
-The main navigation hides member links (City, Events, Shifts, Budget, Governance) behind the single `AppAccess` policy — shown when `UserState == Active`.
-
-## Volunteer Onboarding Pipeline
-
-The path to becoming an active volunteer:
-
-```
-Sign Up (Google OAuth)
-    │
-    ▼
-Complete Profile (optional: tier application via Governance, in parallel)
-    │
-    ▼
-Sign Required Legal Documents (Volunteers team docs)
-    │
-    ▼
-Name + all consents → Volunteers team (Google Workspace), reconciled by SystemTeamSyncJob
-
-(parallel, non-gating audit track)
-[Auto] ConsentCheckStatus → Pending → Consent Admin reviews → Cleared (sets IsApproved = true — audit annotation only)
-```
-
-Neither consent-check clearance nor consent submission triggers a per-user team sync any more — `SystemTeamSyncJob` reconciles Volunteers membership on **name + consents** (eventually consistent). App access is unaffected: it was granted at name entry (`UserState == Active`).
-
-The consent check is an audit annotation only; it does not evaluate tier applications.
-
-## Status Dependencies
-
-### Volunteers Team Eligibility
-```
-To be in the Volunteers team, a user must have ALL of:
-├── UserState == Active (legal name entered)
-├── Not suspended / rejected / deleted / merged / delete-pending
-└── All required consents for the Volunteers team signed
-    └── Latest DocumentVersion where EffectiveFrom <= now for each required doc
-```
-
-### Consent Requirements (Per Team)
-```
-For each team the user belongs to:
-├── All LegalDocuments where IsRequired = true AND IsActive = true AND TeamId matches
-└── Latest version where EffectiveFrom <= now must be consented
-└── Per-document GracePeriodDays before team removal on new versions
-```
-
-## Status Transitions
-
-### Becoming Active (Bare -> Active)
-```
-Triggered by:
-  - User enters their legal name during onboarding
-  - Stored User.State becomes UserState.Active
-  - App access opens immediately; Volunteers-team provisioning remains name + consents
-```
-
-### Becoming Inactive (Active → Inactive)
-```
-Triggered by:
-  - New document version requires re-consent AND grace period has expired
-  - New required document added AND grace period has expired
-  - User removed from Volunteers team by system sync
-```
-
-### Becoming Suspended (Any → Suspended)
-```
-Triggered by:
-  - Admin sets IsSuspended = true
-  - Overrides all other status considerations
-  - Removed from Volunteers team by system sync
-```
-
-### Becoming Rejected (Pending → Rejected)
-```
-Triggered by:
-  - A ConsentAdmin, Board member, or Admin rejects the signup
-  - Consent's review records RejectionReason and RejectedAt; Users stores UserState.Rejected
-  - Human is notified, cannot become Volunteer unless rejection is reversed
-```
-
-## Compliance Automation
-
-### Grace Period → Suspension Flow
-```
-Document Updated (new version published)
-    │
-Day 0: Email and in-app notice to the document's team members
-    │
-Before the deadline: re-consent reminder emails (ConsentReminderDaysBeforeSuspension, with cooldown)
-    │
-Day N (GracePeriodDays expires, default 7):
-    │
-    ▼
-Users' SuspendNonCompliantMembersJob suspends the member
-```
-
-### Restoration Flow
-When a user signs the missing documents:
-1. `ConsentController.Submit` writes the `ConsentRecord` (it triggers no per-user team sync)
-2. `SystemTeamSyncJob` re-adds the user to the Volunteers team on its next run (name + consents)
-3. Google Drive permissions and Group memberships are restored
-4. App access is unaffected throughout — it follows `UserState == Active`, not Volunteers membership
-
-## Related Features
-
-- [Membership Tiers](../../../Humans.Governance/Docs/features/membership-tiers.md) — Tier definitions (Volunteer is baseline)
-- [Onboarding Pipeline](onboarding-pipeline.md) — Full onboarding flow
-- [Coordinator Roles](../../../Humans.Shifts/Docs/features/coordinator-roles.md) — Consent Admin performs consent reviews
-- [Authentication](../../../Humans.Auth/Docs/features/authentication.md) — UserState access claim, role claims
-- [Legal Documents & Consent](../../../Humans.Consent/Docs/features/legal-documents-consent.md) — Consent completion contributes to Volunteers eligibility (name + consents)
-- [Teams](../../../Humans.Teams/Docs/features/Teams-feature.md) — Volunteers team is a Google Workspace provisioning group (name + consents), not the access gate
-- [Background Jobs](../../../../../docs/features/global/background-jobs.md) — SystemTeamSyncJob handles team membership
-- [Administration](../../../../../docs/features/global/administration.md) — Admin human management
+- [Onboarding Pipeline](onboarding-pipeline.md) — the guided participation journey.
+- [Users.md](../../../Humans.Users/Docs/Users.md) — stored account state, suspension and restoration.
+- [Consent.md](../../../Humans.Consent/Docs/Consent.md) — required versions, grace periods and consent review.
+- [Membership Tiers](../../../Humans.Governance/Docs/features/membership-tiers.md) — commitments and term membership.
+- [Teams.md](../../../Humans.Teams/Docs/Teams.md) — Volunteers system-team reconciliation.

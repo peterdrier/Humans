@@ -25,20 +25,20 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
             .FirstOrDefaultAsync(n => n.Id == notificationId, ct);
 
         if (notification is null)
-            return new NotificationMutationOutcome(false, NotFound: true, Forbidden: false);
+            return new NotificationMutationOutcome(NotFound: true, Forbidden: false);
 
         if (!notification.Recipients.Any(r => r.UserId == actorUserId))
-            return new NotificationMutationOutcome(false, NotFound: false, Forbidden: true);
+            return new NotificationMutationOutcome(NotFound: false, Forbidden: true);
 
         if (notification.Class != expectedClass)
-            return new NotificationMutationOutcome(false, NotFound: false, Forbidden: true);
+            return new NotificationMutationOutcome(NotFound: false, Forbidden: true);
 
         if (notification.ResolvedAt is not null)
-            return new NotificationMutationOutcome(true, NotFound: false, Forbidden: false);
+            return new NotificationMutationOutcome(NotFound: false, Forbidden: false);
 
         await PersistResolutionAsync(ctx, [notification], now, actorUserId, ct);
 
-        return new NotificationMutationOutcome(true, NotFound: false, Forbidden: false);
+        return new NotificationMutationOutcome(NotFound: false, Forbidden: false);
     }
 
     public async Task<NotificationMutationOutcome> MarkReadAsync(
@@ -49,7 +49,7 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
             .FirstOrDefaultAsync(nr => nr.NotificationId == notificationId && nr.UserId == userId, ct);
 
         if (recipient is null)
-            return new NotificationMutationOutcome(false, NotFound: true, Forbidden: false);
+            return new NotificationMutationOutcome(NotFound: true, Forbidden: false);
 
         if (recipient.ReadAt is null)
         {
@@ -57,7 +57,7 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
             await ctx.SaveChangesAsync(ct);
         }
 
-        return new NotificationMutationOutcome(true, NotFound: false, Forbidden: false);
+        return new NotificationMutationOutcome(NotFound: false, Forbidden: false);
     }
 
     public async Task MarkAllReadAsync(Guid userId, Instant now, CancellationToken ct = default)

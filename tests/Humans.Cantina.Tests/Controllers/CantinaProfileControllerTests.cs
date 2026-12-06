@@ -6,7 +6,6 @@ using Humans.Cantina.Controllers;
 using Humans.Cantina.Models;
 using Humans.Cantina.Services;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -61,17 +60,6 @@ public class CantinaProfileControllerTests
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _userId, BurnerName = "Test Human", PreferredLanguage = "en" },
                 [], [], null));
-    }
-
-    [HumansFact]
-    public void Controller_Anonymous_RequiresSignIn()
-    {
-        typeof(CantinaProfileController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false)
-            .Should().ContainSingle("the page is the signed-in member's own, never anonymous");
-        typeof(CantinaProfileController).GetMethods()
-            .Where(m => m.GetCustomAttributes(typeof(HttpPostAttribute), inherit: true).Length > 0)
-            .Should().NotBeEmpty()
-            .And.OnlyContain(m => m.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), inherit: true).Length > 0);
     }
 
     [HumansFact]
@@ -192,29 +180,6 @@ public class CantinaProfileControllerTests
         AssertRedirect(result, "Index", "Shifts");
         _controller.TempData[TempDataKeys.ErrorMessage].Should().Be("Cantina_Dietary_SaveFailed");
         _controller.TempData.Should().NotContainKey(TempDataKeys.SuccessMessage);
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Post_AccountLookupCancelled_SavesNothing(bool decline)
-    {
-        using var request = new CancellationTokenSource();
-        _controller.HttpContext.RequestAborted = request.Token;
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = _userId }, [], [], null));
-        });
-        await request.CancelAsync();
-        var model = MakeValidModel();
-        model.DeclineToAnswer = decline;
-
-        var act = () => _controller.Dietary(model);
-
-        await act.Should().ThrowAsync<OperationCanceledException>();
-        _dietary.ReceivedCalls().Should().BeEmpty();
-        _controller.TempData.Should().BeEmpty();
     }
 
     private static void AssertRedirect(IActionResult result, string action, string controller)

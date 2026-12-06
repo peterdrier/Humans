@@ -1,31 +1,23 @@
 using System.Net;
 using AwesomeAssertions;
-using Xunit;
 using static Humans.Pretix.Tests.PretixTestHost;
 
 namespace Humans.Pretix.Tests;
 
 public class PretixCheckTests
 {
-    private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
 
     private static FakePretix Organizer() => new FakePretix()
         .On("GET", "/api/v1/organizers/nobodies/events/", HttpStatusCode.OK, new { results = Array.Empty<object>() });
 
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Check_CallerCancels_Propagates(bool cancelCaller)
+    [HumansFact]
+    public async Task Check_ReadTimesOut_ReturnsFinding()
     {
-        using var caller = new CancellationTokenSource();
-        if (cancelCaller) await caller.CancelAsync();
-        var pretix = new FakePretix { Failure = new TaskCanceledException("probe cancelled", null, caller.Token) };
-        var check = () => Create(pretix).CheckAsync(null, caller.Token);
+        var pretix = new FakePretix { Failure = new TaskCanceledException("probe timed out") };
 
-        if (cancelCaller)
-            await check.Should().ThrowAsync<OperationCanceledException>();
-        else
-            (await check()).Should().Contain(f => !f.Ok && f.Text.Contains("could not be read"));
+        var findings = await Create(pretix).CheckAsync(null);
+
+        findings.Should().Contain(f => !f.Ok && f.Text.Contains("could not be read"));
     }
 
     [HumansFact]
@@ -43,7 +35,7 @@ public class PretixCheckTests
                 results = new[] { new { id = 2, internal_name = "humans-donation" } },
             });
 
-        var findings = await Create(pretix).CheckAsync("nowhere2027", Ct);
+        var findings = await Create(pretix).CheckAsync("nowhere2027");
 
         findings.Should().OnlyContain(f => f.Ok);
         pretix.Requests.Should().OnlyContain(r => r.Route.StartsWith("GET ", StringComparison.Ordinal));
@@ -56,7 +48,7 @@ public class PretixCheckTests
             .On("GET", Api, HttpStatusCode.OK, new { currency = "EUR", live = false, testmode = true })
             .On("GET", Api + "items/", HttpStatusCode.OK, new { results = new[] { new { id = 1, internal_name = "humans-ticket" } } });
 
-        var findings = await Create(pretix).CheckAsync("nowhere2027", Ct);
+        var findings = await Create(pretix).CheckAsync("nowhere2027");
 
         findings.Where(f => !f.Ok).Select(f => f.Text).Should().HaveCount(3)
             .And.Contain(t => t.Contains("offline"))
@@ -70,7 +62,7 @@ public class PretixCheckTests
         var pretix = new FakePretix()
             .On("GET", "/api/v1/organizers/nobodies/events/", HttpStatusCode.Unauthorized, new { detail = "Invalid token." });
 
-        var findings = await Create(pretix).CheckAsync("nowhere2027", Ct);
+        var findings = await Create(pretix).CheckAsync("nowhere2027");
 
         findings.Should().Contain(f => !f.Ok && f.Text.Contains("401"));
         pretix.Requests.Should().ContainSingle();
@@ -83,7 +75,7 @@ public class PretixCheckTests
             .On("GET", Api, HttpStatusCode.OK, new { currency = "EUR", live = true, testmode = false })
             .On("GET", Api + "items/", HttpStatusCode.Forbidden, new { detail = "No permission." });
 
-        var findings = await Create(pretix).CheckAsync("nowhere2027", Ct);
+        var findings = await Create(pretix).CheckAsync("nowhere2027");
 
         findings.Should().Contain(f => !f.Ok && f.Text.Contains("403"));
     }
@@ -93,7 +85,7 @@ public class PretixCheckTests
     {
         var pretix = Organizer();
 
-        var findings = await Create(pretix).CheckAsync("..", Ct);
+        var findings = await Create(pretix).CheckAsync("..");
 
         findings.Should().Contain(f => !f.Ok && f.Text.Contains("not a pretix event slug"));
         pretix.Requests.Should().ContainSingle();

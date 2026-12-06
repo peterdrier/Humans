@@ -69,7 +69,7 @@ public sealed class PermissionServiceTests
     {
         var service = Build(holding);
 
-        var result = await service.HasAsync(_userId, key, new Owner(Team, Id(target)), TestContext.Current.CancellationToken);
+        var result = await service.HasAsync(_userId, key, new Owner(Team, Id(target)));
 
         result.Should().Be(expected);
     }
@@ -79,7 +79,7 @@ public sealed class PermissionServiceTests
     {
         var service = Build("coordinator:Production");
 
-        var owners = await service.GetOwnersAsync(_userId, "Shifts.Manage", TestContext.Current.CancellationToken);
+        var owners = await service.GetOwnersAsync(_userId, "Shifts.Manage");
 
         owners.Select(o => o.Id).Should().BeEquivalentTo([Production, Cantina, Power]);
     }
@@ -89,7 +89,7 @@ public sealed class PermissionServiceTests
     {
         var service = Build("none");
 
-        var act = () => service.HasAsync(_userId, "Nope.Manage", new Owner(Team, Cantina), TestContext.Current.CancellationToken);
+        var act = () => service.HasAsync(_userId, "Nope.Manage", new Owner(Team, Cantina));
 
         await act.Should().ThrowAsync<ArgumentException>();
     }

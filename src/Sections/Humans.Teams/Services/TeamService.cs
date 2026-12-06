@@ -207,7 +207,7 @@ internal sealed class TeamService(
                 TeamId = membership.TeamId,
                 UserId = userId,
                 OccurredAt = now,
-                DeduplicationKey = $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}"
+                DeduplicationKey = string.Create(CultureInfo.InvariantCulture, $"{membership.TeamMemberId}:{GoogleSyncOutboxEventTypes.AddUserToTeamResources}:resync:{now}")
             })
             .ToList();
 
@@ -490,7 +490,7 @@ internal sealed class TeamService(
         };
         await repo.AddEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})", actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})"), actorUserId);
         return new();
     }
 
@@ -509,7 +509,7 @@ internal sealed class TeamService(
         grant.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}", actorUserId);
+            string.Create(CultureInfo.InvariantCulture, $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}"), actorUserId);
         return new();
     }
 
@@ -671,7 +671,7 @@ internal sealed class TeamService(
         return team.RequiresApproval != requiresApproval ? "Teams_JoinPolicyChanged" : null;
     }
 
-    public async Task<TeamJoinRequestResult> RequestToJoinTeamAsync(
+    public async Task<TeamMembershipMutationResult> RequestToJoinTeamAsync(
         Guid teamId,
         Guid userId,
         string? message,
@@ -679,24 +679,23 @@ internal sealed class TeamService(
     {
         var team = await repo.GetByIdWithRelationsAsync(teamId, cancellationToken);
         if (team is null)
-            return new TeamJoinRequestResult(ErrorKey: "Teams_NotFound");
+            return new TeamMembershipMutationResult(false, ErrorKey: "Teams_NotFound");
 
         if (SelfJoinRefusal(team, requiresApproval: true) is { } errorKey)
-            return new TeamJoinRequestResult(ErrorKey: errorKey);
+            return new TeamMembershipMutationResult(false, ErrorKey: errorKey);
 
-        TeamJoinRequest request;
         using (await JoinRequestLock.AcquireAsync(logger, cancellationToken))
         {
             var existingRequest = await repo.FindUserPendingRequestAsync(teamId, userId, cancellationToken);
             if (existingRequest is not null)
-                return new TeamJoinRequestResult(ErrorKey: "Teams_Team_AlreadyPendingRequest");
+                return new TeamMembershipMutationResult(false, ErrorKey: "Teams_Team_AlreadyPendingRequest");
 
             var teamInfo = await GetTeamAsync(teamId, cancellationToken);
             var isMember = teamInfo is { IsActive: true } && teamInfo.Members.Any(m => m.UserId == userId);
             if (isMember)
-                return new TeamJoinRequestResult(ErrorKey: "Teams_Team_AlreadyMember");
+                return new TeamMembershipMutationResult(false, ErrorKey: "Teams_Team_AlreadyMember");
 
-            request = new TeamJoinRequest
+            var request = new TeamJoinRequest
             {
                 Id = Guid.NewGuid(),
                 TeamId = teamId,
@@ -714,24 +713,24 @@ internal sealed class TeamService(
         logger.LogInformation("User {UserId} requested to join team {TeamId}", userId, teamId);
         await SendTeamJoinRequestSubmittedNotificationAsync(team, userId, cancellationToken);
 
-        return new TeamJoinRequestResult(request);
+        return new TeamMembershipMutationResult(true);
     }
 
-    public async Task<TeamDirectJoinResult> JoinTeamDirectlyAsync(
+    public async Task<TeamMembershipMutationResult> JoinTeamDirectlyAsync(
         Guid teamId,
         Guid userId,
         CancellationToken cancellationToken = default)
     {
         var team = await repo.GetByIdWithRelationsAsync(teamId, cancellationToken);
         if (team is null)
-            return new TeamDirectJoinResult(ErrorKey: "Teams_NotFound");
+            return new TeamMembershipMutationResult(false, ErrorKey: "Teams_NotFound");
 
         if (SelfJoinRefusal(team, requiresApproval: false) is { } errorKey)
-            return new TeamDirectJoinResult(ErrorKey: errorKey);
+            return new TeamMembershipMutationResult(false, ErrorKey: errorKey);
 
         var existingMember = await repo.IsActiveMemberAsync(teamId, userId, cancellationToken);
         if (existingMember)
-            return new TeamDirectJoinResult(ErrorKey: "Teams_Team_AlreadyMember");
+            return new TeamMembershipMutationResult(false, ErrorKey: "Teams_Team_AlreadyMember");
 
         var member = new TeamMember
         {
@@ -742,8 +741,8 @@ internal sealed class TeamService(
             JoinedAt = clock.GetCurrentInstant()
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, teamId, userId, GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, teamId, userId, GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -757,7 +756,7 @@ internal sealed class TeamService(
         }
 
         if (!success)
-            return new TeamDirectJoinResult(ErrorKey: "Teams_Team_AlreadyMember");
+            return new TeamMembershipMutationResult(false, ErrorKey: "Teams_Team_AlreadyMember");
 
         // The mutation is committed; finish its notices even if the browser disconnects.
         cancellationToken = CancellationToken.None;
@@ -771,7 +770,7 @@ internal sealed class TeamService(
         await SendAddedToTeamEmailAsync(userId, team, cancellationToken);
         await SendTeamMemberAddedNotificationAsync(team, userId, cancellationToken);
 
-        return new TeamDirectJoinResult(member);
+        return new TeamMembershipMutationResult(true);
     }
 
     public async Task<TeamMembershipMutationResult> WithdrawJoinRequestAsync(
@@ -821,9 +820,9 @@ internal sealed class TeamService(
             JoinedAt = now
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
+        var outboxEvent = BuildOutboxEvent(
             member.Id, request.TeamId, request.UserId,
-            GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+            GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -1069,7 +1068,7 @@ internal sealed class TeamService(
         var willBeActiveDepartment = isActive && !parentTeamId.HasValue;
         var coordinatorUserIds = wasActiveDepartment != willBeActiveDepartment
             ? await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken)
-            : (IReadOnlyList<Guid>)[];
+            : [];
 
         var nameChanged = !string.Equals(team.Name, name, StringComparison.Ordinal);
         if (nameChanged)
@@ -1136,7 +1135,7 @@ internal sealed class TeamService(
         var now = clock.GetCurrentInstant();
 
         var coordinatorUserIds = team.ParentTeamId.HasValue
-            ? (IReadOnlyList<Guid>)[]
+            ? []
             : await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken);
         var closedUsers = await repo.DeactivateTeamAsync(teamId, now, cancellationToken);
         foreach (var userId in closedUsers)
@@ -1174,32 +1173,6 @@ internal sealed class TeamService(
 
         logger.LogInformation("Erased membership history of team {TeamId}; {PeopleCount} people", teamId, people);
         return new();
-    }
-
-    public async Task<int> RetireGovernanceBodyTeamsAsync(Guid actorUserId, CancellationToken cancellationToken = default)
-    {
-        var retired = 0;
-        foreach (var teamId in GovernanceBodyTeamIds)
-        {
-            if (await repo.GetByIdAsync(teamId, cancellationToken) is not { IsActive: true } team)
-                continue;
-
-            var closedUsers = await repo.DeactivateTeamAsync(teamId, clock.GetCurrentInstant(), cancellationToken);
-            foreach (var userId in closedUsers)
-            {
-                await auditLogService.LogAsync(
-                    TeamsAuditActions.TeamMemberRemoved, nameof(Team), teamId,
-                    $"Membership ended when {team.Name} was deactivated",
-                    actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
-            }
-
-            logger.LogInformation(
-                "Retired governance body team {TeamId} ({TeamName}); closed {MemberCount} memberships",
-                teamId, team.Name, closedUsers.Count);
-            retired++;
-        }
-
-        return retired;
     }
 
     public async Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default)
@@ -1277,7 +1250,7 @@ internal sealed class TeamService(
                 userId, SystemTeamType.Coordinators, cancellationToken);
         }
 
-        return new TeamMembershipMutationResult(true, WasCoordinator: wasCoordinator);
+        return new TeamMembershipMutationResult(true);
     }
 
     public Task<TeamMemberRemovalResult> RemoveMemberAsync(
@@ -1314,7 +1287,7 @@ internal sealed class TeamService(
             if (mergeTarget is null)
             {
                 var addition = await AddMemberToTeamAsync(teamId, targetUserId, actorUserId, cancellationToken);
-                mergeTarget = addition.Succeeded ? addition.Member! : throw new InvalidOperationException(addition.Refusal);
+                mergeTarget = addition.Succeeded ? addition.Member : throw new InvalidOperationException(addition.Refusal);
             }
         }
         var wasCoordinator = member.Role == TeamMemberRole.Coordinator;
@@ -1384,8 +1357,8 @@ internal sealed class TeamService(
             JoinedAt = clock.GetCurrentInstant()
         };
 
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, teamId, targetUserId, GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, teamId, targetUserId, GoogleSyncOutboxEventTypes.AddUserToTeamResources);
 
         bool success;
         try
@@ -1581,11 +1554,7 @@ internal sealed class TeamService(
             var language = person?.PreferredLanguage;
             return (person?.Id ?? userId, CultureInfo.GetCultureInfo(language.IsSupportedCultureCode() ? language! : "en"));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to resolve notification language for user {UserId}; using English", userId);
             return (userId, CultureInfo.GetCultureInfo("en"));
@@ -1730,10 +1699,6 @@ internal sealed class TeamService(
         }
     }
 
-    // Lazy: Google's identity read resolves Users, which depends on Teams.
-    private IGoogleService GoogleIdentities
-        => serviceProvider.GetRequiredService<IGoogleService>();
-
     internal async Task<bool> TryAddMemberWithOutboxAsync(
         TeamMember member,
         GoogleSyncOutboxEvent? outboxEvent,
@@ -1776,11 +1741,9 @@ internal sealed class TeamService(
         Guid? mergeIntoMemberId,
         CancellationToken ct)
     {
-        var outboxEvent = await BuildOutboxEventAsync(
-            member.Id, member.TeamId, member.UserId, GoogleSyncOutboxEventTypes.RemoveUserFromTeamResources, ct);
+        var outboxEvent = BuildOutboxEvent(
+            member.Id, member.TeamId, member.UserId, GoogleSyncOutboxEventTypes.RemoveUserFromTeamResources);
         var leftAt = clock.GetCurrentInstant();
-        if (outboxEvent is null)
-            return await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
 
         using var scope = CreateTransactionScope();
         var removedAssignments = await repo.MarkMemberLeftAsync(member.Id, leftAt, mergeIntoMemberId, ct);
@@ -1836,22 +1799,12 @@ internal sealed class TeamService(
             new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
             TransactionScopeAsyncFlowOption.Enabled);
 
-    internal async Task<GoogleSyncOutboxEvent?> BuildOutboxEventAsync(
+    internal GoogleSyncOutboxEvent BuildOutboxEvent(
         Guid teamMemberId,
         Guid teamId,
         Guid userId,
-        string eventType,
-        CancellationToken ct)
+        string eventType)
     {
-        var identity = await GoogleIdentities.GetWorkspaceIdentityAsync(userId, ct);
-        if (identity?.Status == GoogleEmailStatus.Rejected)
-        {
-            logger.LogDebug(
-                "Skipping Google sync outbox event {EventType} for user {UserId} — Google identity is Rejected",
-                eventType, userId);
-            return null;
-        }
-
         return new GoogleSyncOutboxEvent
         {
             Id = Guid.NewGuid(),
@@ -2222,9 +2175,9 @@ internal sealed class TeamService(
                 Role = TeamMemberRole.Member,
                 JoinedAt = now
             };
-            outboxEvent = await BuildOutboxEventAsync(
+            outboxEvent = BuildOutboxEvent(
                 autoAddMember.Id, definition.TeamId, targetUserId,
-                GoogleSyncOutboxEventTypes.AddUserToTeamResources, cancellationToken);
+                GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         }
 
         var result = await AssignToRoleWithOutboxAsync(
@@ -2297,11 +2250,11 @@ internal sealed class TeamService(
     /// <summary>Exactly one of the id and the refusal is set.</summary>
     internal async Task<(Guid? UserId, string? Refusal)> ResolveMembershipTargetAsync(Guid userId, CancellationToken ct)
     {
-        var user = await UserService.GetUserInfoAsync(userId, ct);
+        if (await UserService.GetUserInfoAsync(userId, ct) is { } person)
+            return (person.Id, null);
+        var user = await UserService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
             return (null, $"Cannot add account {userId} to a team: it does not exist.");
-        if (!user.IsTombstone)
-            return (user.Id, null);
         var merged = user.State == UserState.Merged || user.MergedToUserId is not null
             || user.IdentityEmailColumn?.EndsWith("@merged.local", StringComparison.OrdinalIgnoreCase) == true;
         return (null, merged

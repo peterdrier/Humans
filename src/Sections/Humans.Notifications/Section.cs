@@ -1,3 +1,4 @@
+using Humans.Notifications.Mcp;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Gdpr.Contracts;
@@ -19,6 +20,7 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddMcpServer().WithTools<NotificationsTool>();
         services.AddSectionDbContext<NotificationsDbContext>(sentinelTable: "notifications");
 
         services.AddSingleton<INotificationRepository, NotificationRepository>();
@@ -53,6 +55,7 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "notifications-cleanup", typeof(CleanupNotificationsJob), "30 4 * * *");
+            "notifications-cleanup", typeof(CleanupNotificationsJob), "40 4 * * *",
+            "Deletes notifications dealt with over 7 days ago, information-only ones older than 30 days, and leftovers of retired features.");
     }
 }

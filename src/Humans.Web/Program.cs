@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
@@ -37,13 +38,15 @@ using Serilog;
 using Serilog.Events;
 using Humans.Web.Hosting;
 using Humans.Web.ModelBinders;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Humans.Users.Contracts;
 using Humans.Web.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Bootstrap static logger for pre-Build callers (section discovery logs during service
-// registration). UseSerilog swaps Log.Logger to the host's full pipeline at Build.
+// registration). Replaced by the host's pipeline right after Build.
 Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateLogger();
 
 builder.Services.AddSingleton<InMemoryLogSink>();
@@ -66,7 +69,7 @@ builder.Host.UseSerilog((_, services, logConfig) =>
             Path.Combine(logDir, "humans-.log"),
             rollingInterval: RollingInterval.Day);
     }
-});
+}, preserveStaticLogger: true);
 
 // Fail fast on DI cycles/captive deps; factory lambdas still need smoke coverage.
 builder.Host.UseDefaultServiceProvider(options =>
@@ -337,7 +340,7 @@ builder.Services.AddRateLimiter(options =>
         string? permitInfo = null;
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
         {
-            permitInfo = $"RetryAfter={retryAfter.TotalSeconds:F0}s";
+            permitInfo = string.Create(CultureInfo.InvariantCulture, $"RetryAfter={retryAfter.TotalSeconds:F0}s");
         }
 
         logger.LogWarning(
@@ -393,7 +396,15 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
 
         // datetime-local inputs post without seconds; NodaTime's LocalDateTime TypeConverter requires them.
         options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());
+        options.ModelBinderProviders.Insert(0, new DotDecimalModelBinderProvider());
         options.ModelMetadataDetailsProviders.Add(new LocalDateEditFormatProvider());
+
+        // Forms bind in the invariant culture; the request culture follows the member.
+        for (var i = 0; i < options.ValueProviderFactories.Count; i++)
+        {
+            if (options.ValueProviderFactories[i] is FormValueProviderFactory or JQueryFormValueProviderFactory)
+                options.ValueProviderFactories[i] = new InvariantFormValueProviderFactory(options.ValueProviderFactories[i]);
+        }
     })
     .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)
     .AddDataAnnotationsLocalization(options =>
@@ -425,6 +436,7 @@ if (builder.Environment.IsProduction())
     mvcBuilder.ConfigureApplicationPartManager(apm =>
         apm.FeatureProviders.Add(new DevLoginControllerExclusionProvider()));
 }
+builder.Services.AddSingleton<IHtmlGenerator, InvariantFormHtmlGenerator>();
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR();
 
@@ -450,23 +462,24 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
             if (context.User.GetUserId() is { } userId)
             {
                 var users = context.RequestServices.GetRequiredService<IUserService>();
-                var user = await users.GetUserInfoAsync(userId, context.RequestAborted);
+                var user = await users.GetUserInfoAsync(userId);
                 if (user is not null && !string.IsNullOrEmpty(user.PreferredLanguage))
                 {
-                    return new ProviderCultureResult(culture: "en", uiCulture: user.PreferredLanguage);
+                    return new ProviderCultureResult(user.PreferredLanguage);
                 }
             }
         }
         return null;
     }));
 
-    // Wrap every provider so the parsing culture is always "en" whichever one wins.
-    options.RequestCultureProviders = options.RequestCultureProviders
-        .Select(provider => (IRequestCultureProvider)new UiCultureOnlyRequestCultureProvider(provider))
-        .ToList();
 });
 
 var app = builder.Build();
+
+// The host logs through its own logger, so parallel test hosts never write into each other's sinks.
+// Static callers (EnumBadgeMap) still need the full pipeline; last host built wins, which in
+// production is the only one.
+Log.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
 
 // Wire IHttpContextAccessor so the ambient Instant display formatters pick up session timezone.
 DateTimeDisplayExtensions.Initialize(app.Services.GetRequiredService<IHttpContextAccessor>());

@@ -21,7 +21,7 @@ Repository: `IBudgetRepository`.
 | BudgetChanges | R (retired; data migration and GDPR export) |
 | TicketingProjections | R/W |
 
-Cross-section calls via `ITeamService`, `IUserService`, `ISettingsService`, `IAuditLogService`, `ITemporaryAuditImport`, plus `IClock`. Summary math lives in the static `BudgetSummaryCalculator`.
+Cross-section calls via `ITeamService`, `IUserService`, `ISettingsService`, `IAuditLogService`, `ITemporaryAuditImport`, plus `IClock`. Summary math lives in `BudgetService`.
 Team labels are stitched at the service layer via `ITeamService`.
 Implements `IUserDataContributor`. No `IMemoryCache`.
 Cash flow (`/Finance/CashFlow`) is not Budget's: Finance's `CashFlowService`
@@ -41,4 +41,4 @@ The class is `internal` per HUM0034 and its contract
 for `TicketingBudgetSyncJob` in `Humans.Budget/Jobs/`; `BudgetAdminController`
 deliberately injects the concrete class for its sync/projection actions. The job's constructor is
 internal too, so its DI registration lives in Budget's own `Section.Register`;
-Hangfire scheduling names the public job class from Shell's roll-call.
+Cron runs it as `budget-ticketing-sync`, nightly at 04:35 UTC.

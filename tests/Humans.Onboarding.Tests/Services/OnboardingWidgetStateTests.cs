@@ -68,7 +68,7 @@ public class OnboardingWidgetStateTests
         _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var step = await BuildSut().GetCurrentStepAsync(inputId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(inputId);
 
         Assert.Equal(missingNames ? OnboardingWidgetStep.Names : OnboardingWidgetStep.Complete, step);
     }
@@ -81,7 +81,7 @@ public class OnboardingWidgetStateTests
         _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var step = await BuildSut().GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Complete, step);
     }
@@ -94,7 +94,7 @@ public class OnboardingWidgetStateTests
             .Returns(false);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        var step = await BuildSut().GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Names, step);
     }
@@ -110,7 +110,7 @@ public class OnboardingWidgetStateTests
             .Returns(false);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(StubUserInfo(userId));
 
-        var step = await BuildSut().GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Names, step);
     }
@@ -125,7 +125,7 @@ public class OnboardingWidgetStateTests
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
         _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
 
-        var step = await BuildSut().GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Shifts, step);
     }
@@ -141,7 +141,7 @@ public class OnboardingWidgetStateTests
         _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
         _session.ShiftSkipActive.Returns(true);
 
-        var step = await BuildSut().GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Consents, step);
     }
@@ -164,7 +164,7 @@ public class OnboardingWidgetStateTests
                 userId,
                 [ShiftFixtures.Signup(shiftId: shiftId, status: SignupStatus.Pending)])));
 
-        var step = await BuildSut().GetCurrentStepAsync(inputId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(inputId);
 
         Assert.Equal(OnboardingWidgetStep.Consents, step);
     }
@@ -176,7 +176,6 @@ public class OnboardingWidgetStateTests
     {
         var userId = Guid.NewGuid();
         var inputId = mergedAlias ? Guid.NewGuid() : userId;
-        var ct = TestContext.Current.CancellationToken;
         _users.GetUserInfoAsync(inputId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
         _consents.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(false);
@@ -186,10 +185,10 @@ public class OnboardingWidgetStateTests
             .Returns(new HashSet<Guid> { Guid.NewGuid() });
         _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn());
 
-        var step = await BuildSut().GetCurrentStepAsync(inputId, ct);
+        var step = await BuildSut().GetCurrentStepAsync(inputId);
 
         Assert.Equal(OnboardingWidgetStep.Consents, step);
-        await _consents.Received(1).GetConsentedVersionIdsAsync(userId, ct);
+        await _consents.Received(1).GetConsentedVersionIdsAsync(userId);
     }
 
     [HumansFact]
@@ -208,7 +207,7 @@ public class OnboardingWidgetStateTests
             .Returns(new HashSet<Guid> { signedDocId });
         _burnSettings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: eventId));
 
-        var step = await BuildSut().GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Consents, step);
     }
@@ -222,7 +221,7 @@ public class OnboardingWidgetStateTests
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(NonStubUserInfo(userId));
         _burnSettings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
-        var step = await BuildSut().GetCurrentStepAsync(userId, TestContext.Current.CancellationToken);
+        var step = await BuildSut().GetCurrentStepAsync(userId);
 
         Assert.Equal(OnboardingWidgetStep.Shifts, step);
     }

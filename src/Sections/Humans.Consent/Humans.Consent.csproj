@@ -26,16 +26,9 @@
     <ProjectReference Include="..\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
     <!-- ISystemRoleService: the population the consent deadline applies to. -->
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
-    <!--
-      Both go through the other section's leaf, never its project, so the graph stays
-      acyclic: the review queue reads tiers through IGovernanceService, and
-      the section declares its notification sources and emits through
-      Humans.Notifications.Contracts. Humans.Governance references Humans.Consent back, which
-      is fine: Humans.Governance.Contracts names no Consent type.
-    -->
-    <ProjectReference Include="..\Humans.Governance.Contracts\Humans.Governance.Contracts.csproj" />
+    <!-- The section declares its notification sources and emits through the Notifications leaf. -->
     <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
-    <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
     <!--
       Onboarding's leaf, for the consent-check threshold ConsentController peer-calls after
       a submit. It is a leaf *project* precisely so this reference is not a cycle:

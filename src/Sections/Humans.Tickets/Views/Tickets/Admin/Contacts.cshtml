@@ -38,7 +38,7 @@
     </div>
 
     @{
-        Func<AttendeeImportDecisionRow, IHtmlContent> contactActionsCell = @<text>
+        Func<AttendeeImportDecision, IHtmlContent> contactActionsCell = @<text>
             @if (item.Outcome is AttendeeImportOutcome.AmbiguousEmailMatches
                               or AttendeeImportOutcome.SkipNoEmail
                               or AttendeeImportOutcome.SkipVoided)
@@ -52,15 +52,16 @@
             }
 
         </text>;
-        Func<AttendeeImportDecisionRow, IHtmlContent> emailCell = @<text>
+        Func<AttendeeImportDecision, IHtmlContent> emailCell = @<text>
+            @{ var groupSize = 1 + (item.AdditionalAttendeeIds?.Count ?? 0); }
             @(item.Email ?? "—")
-            @if (item.GroupSize > 1)
+            @if (groupSize > 1)
             {
-                <span class="badge text-bg-info ms-1" title="@item.GroupSize tickets share this email">×@item.GroupSize</span>
+                <span class="badge text-bg-info ms-1" title="@groupSize tickets share this email">×@groupSize</span>
             }
 
         </text>;
-        Func<AttendeeImportDecisionRow, IHtmlContent> nameCell = @<text>
+        Func<AttendeeImportDecision, IHtmlContent> nameCell = @<text>
             @if (item.ObservedNames is { Count: > 1 } names)
             {
                 <details>
@@ -82,7 +83,7 @@
             }
 
         </text>;
-        Func<AttendeeImportDecisionRow, IHtmlContent> decisionCell = @<text>
+        Func<AttendeeImportDecision, IHtmlContent> decisionCell = @<text>
             @switch (item.Outcome)
             {
                 case AttendeeImportOutcome.AttachVerified:
@@ -106,7 +107,7 @@
             }
 
         </text>;
-        Func<AttendeeImportDecisionRow, IHtmlContent> targetNotesCell = @<text>
+        Func<AttendeeImportDecision, IHtmlContent> targetNotesCell = @<text>
             @if (item.Outcome == AttendeeImportOutcome.AttachVerified && item.TargetUserId is { } uid)
             {
                 <a asp-controller="UsersAdmin" asp-action="AdminDetail" asp-route-id="@uid">

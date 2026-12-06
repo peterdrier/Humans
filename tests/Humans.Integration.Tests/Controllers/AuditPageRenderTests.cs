@@ -22,15 +22,14 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task AuditLogPages_Render_ApplyTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         foreach (var url in Pages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain("Audit log", $"GET {url} must render its own copy");
 
             html.Should().NotContain("<page-header", $"GET {url} left <page-header> unbound");
@@ -43,10 +42,9 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task AuditLog_Unprivileged_IsDenied()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/Audit", ct);
+        var response = await Client.GetAsync("/Audit");
 
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         response.StatusCode.Should().Be(HttpStatusCode.Redirect,
@@ -61,7 +59,6 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task AuditLogComponent_EachAssembly_Renders()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         // ShiftSignupBailed renders its Description as a tail, which carries the marker into the HTML.
@@ -80,10 +77,10 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
         // Both render the widget for the signed-in user with no extra fixtures.
         foreach (var url in new[] { $"/Users/Admin/{adminId}", "/Debug/WidgetGallery" })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(marker,
                 $"GET {url}: the seeded audit row must reach the page — an unbound <vc:audit-log> renders nothing");
             html.Should().NotContain("audit-log-view-component",
@@ -98,7 +95,6 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task SentMessagesPanel_Renders_UsesTableLayout()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var volunteerId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
@@ -115,10 +111,10 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
         }
 
         var url = $"/Profile/{volunteerId}";
-        var response = await Client.GetAsync(url, ct);
+        var response = await Client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain(marker,
             $"GET {url}: the seeded audit row must reach the panel — an unbound <vc:audit-log> renders nothing");
     }
@@ -130,7 +126,6 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task SentMessagesPanel_Renders_LocalizesHeaders()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var volunteerId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
@@ -150,18 +145,18 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var token = ExtractAntiForgeryToken(await (await Client.GetAsync(url, ct)).Content.ReadAsStringAsync(ct));
+        var token = ExtractAntiForgeryToken(await (await Client.GetAsync(url)).Content.ReadAsStringAsync());
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync(url, ct);
+        var response = await Client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Mensajes enviados", "Users_Profile_SentMessages is the panel title");
         html.Should().Contain("Remitente", "Common_Sender must reach the Actor column header");
         html.Should().Contain("Vista previa", "Common_Preview must reach the Description column header");

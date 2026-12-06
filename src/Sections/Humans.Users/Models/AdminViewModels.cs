@@ -1,5 +1,4 @@
 using Humans.Base.Models;
-using Humans.Governance.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Models;
@@ -28,21 +27,15 @@ internal sealed class AdminHumanDetailViewModel
 
     public UserState State { get; set; }
 
+    /// <summary>When a requested deletion will run; null when none is pending.</summary>
+    public DateTime? DeletionDate { get; set; }
+
     public string? AdminNotes { get; set; }
-    public MembershipTier MembershipTier { get; set; }
     public string? PreferredLanguage { get; set; }
-    public List<AdminUserEmailViewModel> UserEmails { get; set; } = [];
+    public IReadOnlyList<UserEmailRowSnapshot> UserEmails { get; set; } = [];
 
     public int ConsentCount { get; set; }
     public IReadOnlyList<ProfileLanguageDisplayViewModel> Languages { get; set; } = [];
-}
-
-internal sealed class AdminUserEmailViewModel
-{
-    public string Email { get; set; } = string.Empty;
-    public bool IsVerified { get; set; }
-    public bool IsPrimary { get; set; }
-    public ContactFieldVisibility? Visibility { get; set; }
 }
 
 internal sealed class AccountMergeQueueViewModel

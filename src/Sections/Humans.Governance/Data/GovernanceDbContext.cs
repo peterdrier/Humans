@@ -9,7 +9,6 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
     : DbContext(options)
 {
     public DbSet<MemberApplication> Applications => Set<MemberApplication>();
-    public DbSet<ApplicationStateHistory> ApplicationStateHistories => Set<ApplicationStateHistory>();
     public DbSet<BoardVote> BoardVotes => Set<BoardVote>();
     public DbSet<AssemblyVote> AssemblyVotes => Set<AssemblyVote>();
     public DbSet<AssemblyVoteOption> AssemblyVoteOptions => Set<AssemblyVoteOption>();
@@ -17,6 +16,7 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
     public DbSet<AssemblyBallot> AssemblyBallots => Set<AssemblyBallot>();
     public DbSet<AssemblyBallotHistory> AssemblyBallotHistories => Set<AssemblyBallotHistory>();
     public DbSet<AssemblyVotePeek> AssemblyVotePeeks => Set<AssemblyVotePeek>();
+    public DbSet<GeneralAssembly> GeneralAssemblies => Set<GeneralAssembly>();
     public DbSet<MembershipTierRecord> MembershipTiers => Set<MembershipTierRecord>();
     public DbSet<GovernanceBodyLinks> GovernanceBodyLinks => Set<GovernanceBodyLinks>();
     public DbSet<GovernanceBodyFile> GovernanceBodyFiles => Set<GovernanceBodyFile>();
@@ -27,7 +27,6 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
         base.OnModelCreating(builder);
 
         builder.ApplyConfiguration(new ApplicationConfiguration());
-        builder.ApplyConfiguration(new ApplicationStateHistoryConfiguration());
         builder.ApplyConfiguration(new BoardVoteConfiguration());
         builder.ApplyConfiguration(new AssemblyVoteConfiguration());
         builder.ApplyConfiguration(new AssemblyVoteOptionConfiguration());
@@ -35,6 +34,7 @@ internal sealed class GovernanceDbContext(DbContextOptions<GovernanceDbContext> 
         builder.ApplyConfiguration(new AssemblyBallotConfiguration());
         builder.ApplyConfiguration(new AssemblyBallotHistoryConfiguration());
         builder.ApplyConfiguration(new AssemblyVotePeekConfiguration());
+        builder.ApplyConfiguration(new GeneralAssemblyConfiguration());
         builder.ApplyConfiguration(new MembershipTierRecordConfiguration());
         builder.ApplyConfiguration(new GovernanceBodyLinksConfiguration());
         builder.ApplyConfiguration(new GovernanceBodyFileConfiguration());

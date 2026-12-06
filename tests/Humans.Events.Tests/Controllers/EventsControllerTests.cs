@@ -118,57 +118,6 @@ public class EventsControllerTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(AdminFormAction.SettingsMissing, AdminFormRead.Edition)]
-    [Xunit.InlineData(AdminFormAction.CreateCategory, AdminFormRead.Slug)]
-    [Xunit.InlineData(AdminFormAction.EditCategory, AdminFormRead.Category)]
-    [Xunit.InlineData(AdminFormAction.EditCategory, AdminFormRead.Slug)]
-    [Xunit.InlineData(AdminFormAction.EditVenue, AdminFormRead.Venue)]
-    public async Task AdminFormReads_RequestCancelled_StopBeforeWrites(AdminFormAction action, AdminFormRead boundary)
-    {
-        using var request = new CancellationTokenSource();
-        var controller = new EventsAdminController(_guide,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsAdminController>.Instance, _users)
-        {
-            ControllerContext = BuildController(Guid.NewGuid()).ControllerContext
-        };
-        controller.HttpContext.RequestAborted = request.Token;
-        controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
-        async Task<T> ReadAsync<T>(T value, AdminFormRead current, CancellationToken ct)
-        {
-            if (current == boundary)
-            {
-                await request.CancelAsync();
-                ct.Should().Be(request.Token);
-            }
-            ct.ThrowIfCancellationRequested();
-            return value;
-        }
-        var id = Guid.NewGuid();
-        var burn = MakeBurnSettings();
-        _guide.GetEventSettingsByIdAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync(action == AdminFormAction.SettingsMissing ? null : burn, AdminFormRead.Edition, call.Arg<CancellationToken>()));
-        _guide.GetEventSettingsOptions().Returns([burn]);
-        _guide.GetCategoryAsync(id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventCategoryView?>(new(id, "Category", "category", false, 0, true), AdminFormRead.Category, call.Arg<CancellationToken>()));
-        _guide.CategorySlugExistsAsync("category", Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync(false, AdminFormRead.Slug, call.Arg<CancellationToken>()));
-        _guide.GetVenueAsync(id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventVenueView?>(new(id, "Venue", null, null, 0, true), AdminFormRead.Venue, call.Arg<CancellationToken>()));
-        Func<Task<IActionResult>> invoke = () => action switch
-        {
-            AdminFormAction.CreateCategory => controller.CreateCategory(new EventCategoryFormViewModel { Name = "Category", Slug = "category" }),
-            AdminFormAction.EditCategory => controller.EditCategory(id, new EventCategoryFormViewModel { Name = "Category", Slug = "category" }),
-            AdminFormAction.EditVenue => controller.EditVenue(id, new GuideVenueFormViewModel { Name = "Venue" }),
-            _ => controller.SaveSettings(new GuideSettingsViewModel { EventSettingsId = burn.Id })
-        };
-
-        (await invoke.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(request.Token);
-        _guide.ReceivedCalls().Where(call => call.GetMethodInfo().Name is
-            nameof(IEventManagement.SaveGuideSettingsAsync) or nameof(IEventManagement.CreateCategoryAsync)
-            or nameof(IEventManagement.UpdateCategoryAsync) or nameof(IEventManagement.UpdateVenueAsync)).Should().BeEmpty();
-    }
-
-    [HumansTheory]
     [Xunit.InlineData("CreateCategory", "IsSensitive", false)]
     [Xunit.InlineData("CreateCategory", "IsActive", false)]
     [Xunit.InlineData("CreateCategory", "DisplayOrder", false)]
@@ -581,205 +530,25 @@ public class EventsControllerTests
             || call.GetMethodInfo().Name == nameof(IEventManagement.ResubmitAsync));
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(nameof(EventsController.MySubmissions), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.MySubmissions), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.MySubmissions), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.MySubmissions), "Submissions")]
-    [Xunit.InlineData(nameof(EventsController.MySubmissions), "Camps")]
-    [Xunit.InlineData(nameof(EventsController.MySubmissions), "CampSummary")]
-    [Xunit.InlineData(nameof(EventsController.Submit), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.Submit), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.Submit), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.Submit), "Venues")]
-    [Xunit.InlineData(nameof(EventsController.Edit), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.Edit), "Event")]
-    [Xunit.InlineData(nameof(EventsController.Edit), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.Edit), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.Edit), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.Edit), "Venues")]
-    [Xunit.InlineData(nameof(EventsController.Schedule), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.Schedule), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.Schedule), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.Schedule), "Favourites")]
-    [Xunit.InlineData(nameof(EventsController.Schedule), "Camps")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Excluded")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Favourites")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Approved")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Camps")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.Browse), "Venues")]
-    [Xunit.InlineData(nameof(EventsController.BarrioSubmit), "Camp")]
-    [Xunit.InlineData(nameof(EventsController.BarrioSubmit), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.BarrioSubmit), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.BarrioSubmit), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.BarrioSubmit), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.BarrioEdit), "Camp")]
-    [Xunit.InlineData(nameof(EventsController.BarrioEdit), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.BarrioEdit), "Event")]
-    [Xunit.InlineData(nameof(EventsController.BarrioEdit), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.BarrioEdit), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.BarrioEdit), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.BulkUploadTemplate), "Camp")]
-    [Xunit.InlineData(nameof(EventsController.BulkUploadTemplate), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.BulkUploadTemplate), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.BulkUploadTemplate), "Template")]
-    [Xunit.InlineData(nameof(EventsController.Create), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.Create), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.Create), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.Create), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.Create), "Venues")]
-    [Xunit.InlineData(nameof(EventsController.Update), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.Update), "Event")]
-    [Xunit.InlineData(nameof(EventsController.Update), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.Update), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.Update), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.Update), "Venues")]
-    [Xunit.InlineData(nameof(EventsController.Withdraw), "Viewer")]
-    [Xunit.InlineData(nameof(EventsController.Withdraw), "Event")]
-    [Xunit.InlineData(nameof(EventsController.BarrioCreate), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.BarrioCreate), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.BarrioCreate), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.BarrioUpdate), "Event")]
-    [Xunit.InlineData(nameof(EventsController.BarrioUpdate), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.BarrioUpdate), "Burn")]
-    [Xunit.InlineData(nameof(EventsController.BarrioUpdate), "Categories")]
-    [Xunit.InlineData(nameof(EventsController.BarrioWithdraw), "Event")]
-    [Xunit.InlineData(nameof(EventsController.BulkUploadImport), "Guide")]
-    [Xunit.InlineData(nameof(EventsController.BulkUploadImport), "Burn")]
-    public async Task MemberReads_StopLoadingAfterRequestCancellation(string route, string boundary)
+    [HumansFact]
+    public async Task Browse_IndividualEvent_KeepsHostPrivate()
     {
-        using var request = new CancellationTokenSource();
         var userId = Guid.NewGuid();
-        var controller = BuildController(userId);
-        controller.HttpContext.RequestAborted = request.Token;
-        controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
-        var abandon = false;
-        async Task<T> ReadAsync<T>(T value, string current, CancellationToken ct)
-        {
-            if (abandon && string.Equals(current, boundary, StringComparison.Ordinal))
-            {
-                await request.CancelAsync();
-                ct.Should().Be(request.Token);
-            }
-            ct.ThrowIfCancellationRequested();
-            return value;
-        }
-        StubEditableGuideSettings();
-        var settings = (await _guide.GetGuideSettingsAsync(Xunit.TestContext.Current.CancellationToken))! with
-        {
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
-        };
-        _clock.GetCurrentInstant().Returns(Instant.FromUtc(2026, 5, 15, 0, 0));
-        var burn = MakeBurnSettings() with { Id = settings.EventSettingsId };
-        var guideEvent = MakeEvent(null, userId, EventStatus.ResubmitRequested);
-        var campId = Guid.NewGuid();
-        var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
-            default, default, default, default, 1, null, null, null, 0, null, null)
-        { LeadUserIds = [userId] };
-        var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
-        var campEvent = MakeEvent(campId, userId, EventStatus.ResubmitRequested);
-        _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<CampInfo?>(camp, "Camp", call.Arg<CancellationToken>()));
-        _guide.GetCampEventAsync(campEvent.Id, camp.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventInfo?>(campEvent, "Event", call.Arg<CancellationToken>()));
-        _guide.BuildBulkUploadTemplateAsync(camp.Id, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<byte[]>([], "Template", call.Arg<CancellationToken>()));
         var submitterId = Guid.NewGuid();
+        StubEditableGuideSettings();
         var approved = new ApprovedEventView(Guid.NewGuid(), null, null, submitterId, Guid.NewGuid(), "music", "Music", false,
             null, "Event", "Description", null, null, Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null);
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-            new ValueTask<UserInfo?>(ReadAsync<UserInfo?>(MakeUserInfo(call.Arg<Guid>(), "Human"),
-                call.Arg<Guid>() == userId ? "Viewer" : "Submitter", call.Arg<CancellationToken>())));
-        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns(call =>
-            new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(ReadAsync<IReadOnlyDictionary<Guid, UserInfo>>(
-                call.Arg<IEnumerable<Guid>>().Distinct().ToDictionary(id => id, id => MakeUserInfo(id, "Human")),
-                "Submitter", call.Arg<CancellationToken>())));
-        _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventGuideSettingsView?>(settings, "Guide", call.Arg<CancellationToken>()));
-        _guide.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventSettingsInfo?>(burn, "Burn", call.Arg<CancellationToken>()));
-        _guide.GetEventForModerationAsync(guideEvent.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventInfo?>(guideEvent, "Event", call.Arg<CancellationToken>()));
-        _guide.GetUserSubmissionsSummaryAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync(new EventSubmissionsSummary(0, 0, 0, []), "Submissions", call.Arg<CancellationToken>()));
-        _camps.GetCampsForEventAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<CampInfo>>([camp], "Camps", call.Arg<CancellationToken>()));
-        _guide.GetCampSubmissionsSummaryAsync(campId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync(new EventSubmissionsSummary(0, 0, 0, []), "CampSummary", call.Arg<CancellationToken>()));
-        _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<EventCategoryView>>([], "Categories", call.Arg<CancellationToken>()));
-        _guide.GetActiveVenuesAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<EventVenueView>>([], "Venues", call.Arg<CancellationToken>()));
-        _guide.GetFavouritesWithEventsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<EventFavouriteInfo>>([], "Favourites", call.Arg<CancellationToken>()));
-        _guide.GetExcludedCategorySlugsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<List<string>>([], "Excluded", call.Arg<CancellationToken>()));
-        _guide.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<IReadOnlyList<ApprovedEventView>>([approved], "Approved", call.Arg<CancellationToken>()));
-        var isPost = route is nameof(EventsController.Create) or nameof(EventsController.Update)
-            or nameof(EventsController.Withdraw) or nameof(EventsController.BarrioCreate)
-            or nameof(EventsController.BarrioUpdate) or nameof(EventsController.BarrioWithdraw)
-            or nameof(EventsController.BulkUploadImport);
-        if (isPost) controller.ModelState.AddModelError("Title", "Required");
-        _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
-        var file = Substitute.For<IFormFile>();
-        file.Length.Returns(6);
-        file.OpenReadStream().Returns(_ =>
-        {
-            return new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Title\n"));
-        });
-        _guide.GetUserEventAsync(guideEvent.Id, userId, Arg.Any<CancellationToken>()).Returns(call =>
-            ReadAsync<EventInfo?>(guideEvent, "Event", call.Arg<CancellationToken>()));
-        Func<Task<IActionResult>> load = route switch
-        {
-            nameof(EventsController.Create) => () => controller.Create(new IndividualEventFormViewModel()),
-            nameof(EventsController.Update) => () => controller.Update(guideEvent.Id, new IndividualEventFormViewModel()),
-            nameof(EventsController.Withdraw) => () => controller.Withdraw(guideEvent.Id),
-            nameof(EventsController.BarrioCreate) => () => controller.BarrioCreate(camp.Slug, new CampEventFormViewModel()),
-            nameof(EventsController.BarrioUpdate) => () => controller.BarrioUpdate(camp.Slug, campEvent.Id, new CampEventFormViewModel()),
-            nameof(EventsController.BarrioWithdraw) => () => controller.BarrioWithdraw(camp.Slug, campEvent.Id),
-            nameof(EventsController.BulkUploadImport) => () => controller.BulkUploadImport(camp.Slug, file),
-            nameof(EventsController.MySubmissions) => controller.MySubmissions,
-            nameof(EventsController.Submit) => controller.Submit,
-            nameof(EventsController.Edit) => () => controller.Edit(guideEvent.Id),
-            nameof(EventsController.BarrioSubmit) => () => controller.BarrioSubmit(camp.Slug),
-            nameof(EventsController.BarrioEdit) => () => controller.BarrioEdit(camp.Slug, campEvent.Id),
-            nameof(EventsController.BulkUploadTemplate) => () => controller.BulkUploadTemplate(camp.Slug),
-            nameof(EventsController.Schedule) => controller.Schedule,
-            _ => () => controller.Browse(null, null, null, null),
-        };
-        var loaded = await load();
-        if (string.Equals(route, nameof(EventsController.Browse), StringComparison.Ordinal))
-        {
-            var browse = ((ViewResult)loaded).Model.Should().BeOfType<BrowseViewModel>().Which;
-            var item = browse.DayGroups.SelectMany(g => g.Items).Should().ContainSingle().Which;
-            item.SubmitterUserId.Should().Be(submitterId);
-            item.Host.Should().BeNull();
-            await _users.DidNotReceive().GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
-        }
-        if (string.Equals(route, nameof(EventsController.BulkUploadTemplate), StringComparison.Ordinal))
-            loaded.Should().BeOfType<FileContentResult>();
-        else if (route is nameof(EventsController.Withdraw) or nameof(EventsController.BarrioWithdraw) or nameof(EventsController.BulkUploadImport))
-            loaded.Should().BeOfType<RedirectToActionResult>();
-        else
-            loaded.Should().BeOfType<ViewResult>();
-        _guide.ClearReceivedCalls();
-        abandon = true;
-        await load.Should().ThrowAsync<OperationCanceledException>();
-        _guide.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should()
-            .NotContain(nameof(IEventManagement.SubmitEventAsync))
-            .And.NotContain(nameof(IEventManagement.ResubmitAsync))
-            .And.NotContain(nameof(IEventManagement.WithdrawEventAsync))
-            .And.NotContain(nameof(IEventManagement.BulkImportAsync));
+        _guide.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(new[] { approved });
+        var controller = BuildController(userId);
+
+        var result = await controller.Browse(null, null, null, null);
+
+        var browse = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<BrowseViewModel>().Which;
+        var item = browse.DayGroups.SelectMany(g => g.Items).Should().ContainSingle().Which;
+        item.SubmitterUserId.Should().Be(submitterId);
+        item.Host.Should().BeNull();
+        await _users.DidNotReceive().GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -969,7 +738,6 @@ public class EventsControllerTests
     [Xunit.InlineData(false, true)]
     public async Task MySubmissions_UsesOnlyTheGuidesEventForCampManagement(bool workshopLead, bool missingGuide)
     {
-        using var request = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())! with
@@ -1002,7 +770,6 @@ public class EventsControllerTests
         _guide.GetCampSubmissionsSummaryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new EventSubmissionsSummary(0, 0, 0, []));
         var controller = BuildController(userId);
-        controller.HttpContext.RequestAborted = request.Token;
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
 
         var result = await controller.MySubmissions();
@@ -1017,7 +784,7 @@ public class EventsControllerTests
         {
             model.Barrios.Should().ContainSingle().Which.CampSlug.Should().Be(selectedCamp.Slug);
             model.Barrios[0].CampName.Should().Be("Selected camp");
-            await _camps.Received(1).GetCampsForEventAsync(settings.EventSettingsId, request.Token);
+            await _camps.Received(1).GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>());
             await _guide.DidNotReceive().GetCampSubmissionsSummaryAsync(otherCampId, Arg.Any<CancellationToken>());
         }
     }
@@ -1082,7 +849,6 @@ public class EventsControllerTests
     [Xunit.InlineData("quote")]
     [Xunit.InlineData("io")]
     [Xunit.InlineData("dependency-format")]
-    [Xunit.InlineData("caller-cancel")]
     [Xunit.InlineData("dependency-cancel")]
     public async Task BulkUpload_SeparatesInputErrorsFromUnexpectedFailures(string failureKind)
     {
@@ -1102,15 +868,8 @@ public class EventsControllerTests
         controller.Url = Substitute.For<IUrlHelper>();
         var file = Substitute.For<IFormFile>();
         file.Length.Returns(100);
-        using var cancellation = new CancellationTokenSource();
         Exception? failure = null;
-        if (string.Equals(failureKind, "caller-cancel", StringComparison.Ordinal))
-        {
-            await cancellation.CancelAsync();
-            controller.HttpContext.RequestAborted = cancellation.Token;
-            failure = new OperationCanceledException(cancellation.Token);
-        }
-        else if (string.Equals(failureKind, "dependency-cancel", StringComparison.Ordinal))
+        if (string.Equals(failureKind, "dependency-cancel", StringComparison.Ordinal))
             failure = new OperationCanceledException("Upload storage cancelled");
         else if (string.Equals(failureKind, "io", StringComparison.Ordinal))
             failure = new IOException("Upload stream unavailable");
@@ -1126,21 +885,13 @@ public class EventsControllerTests
             file.OpenReadStream().Returns(_ => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csv)));
         }
         var act = () => controller.BulkUploadImport(camp.Slug, file);
-        if (string.Equals(failureKind, "caller-cancel", StringComparison.Ordinal))
-        {
-            await act.Should().ThrowAsync<OperationCanceledException>();
-            _logger.ReceivedCalls().Should().BeEmpty();
-        }
-        else
-        {
-            (await act()).Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(EventsController.MySubmissions));
-            controller.TempData[TempDataKeys.ErrorMessage].Should().Be(string.Equals(failureKind, "format", StringComparison.Ordinal)
-                ? "Events_Upload_ParseErrorDetail" : "Events_Upload_ParseFailed");
-            var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
-            args[0].Should().Be(failure is null ? LogLevel.Warning : LogLevel.Error);
-            args[3].Should().BeSameAs(failure);
-            args[2]!.ToString().Should().Contain(camp.Slug);
-        }
+        (await act()).Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(EventsController.MySubmissions));
+        controller.TempData[TempDataKeys.ErrorMessage].Should().Be(string.Equals(failureKind, "format", StringComparison.Ordinal)
+            ? "Events_Upload_ParseErrorDetail" : "Events_Upload_ParseFailed");
+        var args = _logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
+        args[0].Should().Be(failure is null ? LogLevel.Warning : LogLevel.Error);
+        args[3].Should().BeSameAs(failure);
+        args[2]!.ToString().Should().Contain(camp.Slug);
         _guide.ReceivedCalls().Should().NotContain(c => string.Equals(c.GetMethodInfo().Name, nameof(IEventManagement.BulkImportAsync), StringComparison.Ordinal));
     }
 
@@ -1203,14 +954,8 @@ public class EventsControllerTests
     [Xunit.InlineData(true, true)]
     [Xunit.InlineData(false, false, "Events_VenueUnavailable")]
     [Xunit.InlineData(true, false, "Events_VenueUnavailable")]
-    [Xunit.InlineData(false, false, "Events_CategoryUnavailable", OptionsRead.Categories)]
-    [Xunit.InlineData(true, false, "Events_CategoryUnavailable", OptionsRead.Categories)]
-    [Xunit.InlineData(false, true, "Events_CategoryUnavailable", OptionsRead.Categories)]
-    [Xunit.InlineData(true, true, "Events_CategoryUnavailable", OptionsRead.Categories)]
-    [Xunit.InlineData(false, false, "Events_VenueUnavailable", OptionsRead.Venues)]
-    [Xunit.InlineData(true, false, "Events_VenueUnavailable", OptionsRead.Venues)]
     public async Task MemberForm_SelectionRefused_KeepsEnteredContent(
-        bool edit, bool barrio, string refusalKey = "Events_CategoryUnavailable", OptionsRead? cancelAt = null)
+        bool edit, bool barrio, string refusalKey = "Events_CategoryUnavailable")
     {
         var field = string.Equals(refusalKey, "Events_VenueUnavailable", StringComparison.Ordinal) ? "VenueId" : "CategoryId";
         var userId = Guid.NewGuid();
@@ -1228,18 +973,8 @@ public class EventsControllerTests
         var controller = BuildController(userId);
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();
-        using var request = new CancellationTokenSource();
-        controller.HttpContext.RequestAborted = request.Token;
-        async Task<IReadOnlyList<T>> ReadOptionsAsync<T>(CancellationToken ct, OptionsRead boundary)
-        {
-            if (cancelAt == boundary) await request.CancelAsync();
-            ct.ThrowIfCancellationRequested();
-            return [];
-        }
-        _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            ReadOptionsAsync<EventCategoryView>(call.Arg<CancellationToken>(), OptionsRead.Categories));
-        _guide.GetActiveVenuesAsync(Arg.Any<CancellationToken>()).Returns(call =>
-            ReadOptionsAsync<EventVenueView>(call.Arg<CancellationToken>(), OptionsRead.Venues));
+        _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _guide.GetActiveVenuesAsync(Arg.Any<CancellationToken>()).Returns([]);
         object model;
         Func<Task<IActionResult>> invoke;
         if (barrio)
@@ -1269,17 +1004,11 @@ public class EventsControllerTests
             model = input;
             invoke = () => edit ? controller.Update(existing.Id, input) : controller.Create(input);
         }
-        if (cancelAt is not null)
-        {
-            await invoke.Should().ThrowAsync<OperationCanceledException>()
-                .Where(error => error.CancellationToken == request.Token);
-            var mutation = _guide.ReceivedCalls().Single(call =>
-                string.Equals(call.GetMethodInfo().Name, nameof(IEventManagement.SubmitEventAsync), StringComparison.Ordinal)
-                || string.Equals(call.GetMethodInfo().Name, nameof(IEventManagement.ResubmitAsync), StringComparison.Ordinal));
-            mutation.GetArguments()[^1].Should().Be(CancellationToken.None);
-            return;
-        }
         var result = await invoke();
+        var mutation = _guide.ReceivedCalls().Single(call =>
+            string.Equals(call.GetMethodInfo().Name, nameof(IEventManagement.SubmitEventAsync), StringComparison.Ordinal)
+            || string.Equals(call.GetMethodInfo().Name, nameof(IEventManagement.ResubmitAsync), StringComparison.Ordinal));
+        mutation.GetArguments()[^1].Should().Be(CancellationToken.None);
         var inputModel = (EventProposalFormViewModel)model;
         inputModel.Title.Should().Be("Entered title");
         inputModel.Description.Should().Be("Entered description");
@@ -1440,9 +1169,3 @@ public class EventsControllerTests
             profile: profile);
     }
 }
-
-public enum AdminFormAction { SettingsMissing, CreateCategory, EditCategory, EditVenue }
-
-public enum AdminFormRead { Edition, Category, Slug, Venue }
-
-public enum OptionsRead { Categories, Venues }

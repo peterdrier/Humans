@@ -67,8 +67,7 @@ The layout matches this.
 ## 4. Invariants
 
 - The orchestrator's only dependency is the provider fan-out — no repository, no tables
-  (`src/Sections/Humans.EarlyEntry/Services/EarlyEntryService.cs:6`; pinned:
-  `EarlyEntryArchitectureTests.Orchestrator_InjectsOnlyProviderFanout`).
+  (`src/Sections/Humans.EarlyEntry/Services/EarlyEntryService.cs:6`).
 - Per person: **earliest date wins**
   (`src/Sections/Humans.EarlyEntry/Services/EarlyEntryService.cs:28`); reasons are **distinct,
   ordinal-compared**, in provider order
@@ -87,8 +86,7 @@ The layout matches this.
   answer is the invoking page's gate, not this section's.
 - The roster needs `EarlyEntryPolicies.Roster`: Admin, Board or Early Entry Admin
   (`src/Sections/Humans.EarlyEntry/Section.cs:29`, applied at
-  `src/Sections/Humans.EarlyEntry/Controllers/EarlyEntryRosterController.cs:11`; pinned:
-  `EarlyEntryArchitectureTests.Roster_IsGatedByOwnRoles`).
+  `src/Sections/Humans.EarlyEntry/Controllers/EarlyEntryRosterController.cs:11`).
 - The section exposes no write: the roster controller serves GET only
   (`src/Sections/Humans.EarlyEntry/Controllers/EarlyEntryRosterController.cs:16`).
 

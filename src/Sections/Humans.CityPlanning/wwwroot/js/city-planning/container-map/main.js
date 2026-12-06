@@ -45,7 +45,7 @@ async function init() {
     // State + containers are independent — fetch in parallel.
     const [stateData, loadedContainers] = await Promise.all([
         fetch('/api/city-planning/state').then(r => r.json()),
-        loadContainers(CONFIG.YEAR),
+        loadContainers(CONFIG.EVENT_ID),
     ]);
     addBackgroundLayers(map, stateData);
     addContainerLayers(map);
@@ -88,7 +88,7 @@ async function init() {
             );
             if (!confirmed) return;
             try {
-                await clearPlacement(container.id, CONFIG.YEAR);
+                await clearPlacement(container.id, CONFIG.EVENT_ID);
                 patchContainer(container.id, null);
                 setContainers(containers);
                 if (getActiveContainerId() === container.id) {
@@ -127,7 +127,7 @@ async function init() {
         async (container, feature) => {
             try {
                 const geoJson = JSON.stringify(feature);
-                await savePlacement(container.id, CONFIG.YEAR, geoJson);
+                await savePlacement(container.id, CONFIG.EVENT_ID, geoJson);
                 patchContainer(container.id, geoJson);
                 setContainers(containers);
                 markPlaced(container.id);

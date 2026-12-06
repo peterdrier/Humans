@@ -77,7 +77,6 @@ internal sealed class GoogleDriveActivityClient(
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         using var _ = logger.TimeOperation();
-        ct.ThrowIfCancellationRequested();
         var activityService = await GetActivityServiceAsync(ct);
         string? pageToken = null;
         var seenPageTokens = new HashSet<string>(StringComparer.Ordinal);
@@ -157,7 +156,6 @@ internal sealed class GoogleDriveActivityClient(
 
         try
         {
-            ct.ThrowIfCancellationRequested();
             var directoryService = await GetDirectoryServiceAsync(ct);
             var userId = peopleId["people/".Length..];
             var user = await directoryService.Users.Get(userId).ExecuteAsync(ct);

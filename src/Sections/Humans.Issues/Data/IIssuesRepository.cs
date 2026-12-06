@@ -49,5 +49,13 @@ internal interface IIssuesRepository : IRepository
     /// other people's.
     /// </summary>
     Task EraseForUserAsync(Guid userId, CancellationToken ct = default);
-}
 
+    /// <summary>
+    /// Account merge: moves the merged-away account's reported issues, assignments and comments to the survivor.
+    /// Returns the number of rows changed; a re-run finds nothing left to move.
+    /// </summary>
+    Task<int> ReassignToUserAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
+
+    /// <summary>Issue and comment rows naming each of <paramref name="userIds"/>; ids with none are absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountRowsForUsersAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
+}

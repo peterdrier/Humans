@@ -80,7 +80,6 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 
 ## Invariants
 
-- The authorization handlers honour request cancellation; without an HTTP context they use `CancellationToken.None`.
 - Admin program pages and edit forms render manager and actor ids through the Human component without profile links (its localized fallback for missing members), managers joined with ", " in stored order.
 - Program creation and editing resolve posted managers to their surviving ids and deduplicate them before persistence and manager audits. A missing or tombstoned manager refuses the entire save before any program field or manager row changes.
 - A person holds at most one live grant per program (filtered unique index); issuing to a holder is skipped (manual) or returns the existing id (source write). Issuance resolves merged recipient ids before deduplication and saves new grants under the survivor id. A live grant under any of the person's archived ids also counts as held, and source revocation finds it through any alias.
@@ -97,6 +96,8 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 - Resend refuses a known missing or tombstoned holder before changing `NotifiedAt`, auditing or sending notices. Its pre-save recipient lookup is reused for delivery; lookup outages retain independent best-effort channel attempts. Issue and revoke emails also skip tombstones without undoing the committed grant change. Live merge survivors remain deliverable.
 - A failed email or in-app notice is logged and never fails the write; the two channels fail independently (an in-app outage still sends the email, and vice versa); a manager can resend. A successful recipient lookup supplies the email address too; if that lookup fails, the email step looks the person up again and uses that result's id, burner name, language and address.
 - Admin pages and program-level refusals are English text, including for the program managers who reach them (`memory/code/localization-admin-exempt.md`; Peter, 2026-11-08). Member-facing copy (notice, email, My grants card) is in all supported cultures.
+
+The own-profile My grants card includes active grants and grants whose revocation year, or otherwise expiry year, is the current year or later. It is omitted when that selection is empty; it is never shown on another person's profile. The admin detail card retains every state.
 
 ## Negative Access Rules
 

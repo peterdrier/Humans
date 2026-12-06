@@ -90,87 +90,94 @@ the line that enforces it.
 
 - **Identity is written onto a response only for the Identified tier**; the other two tiers leave
   no link, and nothing downstream — results, export, API, drill-down — can re-attach one:
-  `SurveyResponseService.PersistResponseAsync` writes the identity only for Identified responses;
-  `SurveyResultsService` honours the tier on reads.
+  `src/Sections/Humans.Surveys/Services/SurveyResponseService.cs:128` is the only response
+  construction carrying a `UserId`; the CompletionTracked and Anonymous writes null it at `:358`
+  and `:386`. On reads, `src/Sections/Humans.Surveys/Services/SurveyResultsService.cs:270`
+  admits only Identified rows to the drill-down and `:218` only Identified rows to the export.
 - **No completion timestamp for a tracked-but-unlinked answer, and no `UpdatedAt` on the ledger**
-  — a time is a join key: `src/Sections/Humans.Surveys/Domain/SurveyInvitation.cs:15`, with the
+  — a time is a join key: `src/Sections/Humans.Surveys/Domain/SurveyInvitation.cs:14`, with the
   shared epoch that keeps a public start uncorrelated at
-  `SurveyResponseService.NonCorrelatablePublicParticipationCreatedAt`.
+  `src/Sections/Humans.Surveys/Services/SurveyResponseService.cs:158`.
 - **Branching is decided on the server at submit**; a hidden question's answer never lands:
-  `SurveyResponseService.PrepareSubmissionAsync`, over its `VisibleAnswers` effective-state pass.
+  `src/Sections/Humans.Surveys/Services/SurveyResponseService.cs:292`, over the effective-state pass
+  at `:653`.
 - **Sending is additive and idempotent** — the same audience resolved twice invites nobody twice,
-  and never revokes: `src/Sections/Humans.Surveys/Services/SurveyService.cs:716`, with the
-  re-queue-not-re-create branch at `:739`.
+  and never revokes: `src/Sections/Humans.Surveys/Services/SurveyInvitationDelivery.cs:144`
+  excludes every already-sent or completed row, with the reuse-not-re-create branch at `:75`.
 - **Exactly one reminder per invitee, anchored on `ReminderSentAt`**:
-  `src/Sections/Humans.Surveys/Data/SurveyRepository.cs:238` selects only the unstamped,
-  `:250` stamps them.
-- **Individual submissions are never audit-logged; survey lifecycle, sends and availability
-  recounts always are**: the lifecycle writes sit at
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:544`, `:559`, `:787` and `:882`, and
-  `SurveyResponseService` has no audit dependency at all.
+  `src/Sections/Humans.Surveys/Data/SurveyRepository.cs:203` selects only the unstamped,
+  `:215` stamps them.
+- **Individual submissions are never audit-logged; survey lifecycle, sends and exports always
+  are**: the lifecycle writes sit at `src/Sections/Humans.Surveys/Services/SurveyService.cs:140`,
+  `:157`, `:206` and `:551`, the send at
+  `src/Sections/Humans.Surveys/Services/SurveyInvitationDelivery.cs:131`, the export at
+  `src/Sections/Humans.Surveys/Services/SurveyResultsService.cs:260`; `SurveyResponseService` has
+  no audit dependency at all.
 - **Preview writes nothing to this section's tables** — no invitation, response, draft, reminder
   or funnel event. The rendering previews build view models and call no writing service method:
-  `src/Sections/Humans.Surveys/Controllers/SurveyAdminController.cs:242` through
-  `src/Sections/Humans.Surveys/Models/SurveyPageViewModelFactory.cs:27`. The one preview action
-  that writes anywhere is send-preview-to-self, which queues a single email to the requester
-  through the Email crosscut and still creates no Surveys row
-  (`src/Sections/Humans.Surveys/Services/SurveyPreviewEmailService.cs:44`).
+  `src/Sections/Humans.Surveys/Controllers/SurveyAdminController.cs:258` builds the page from the
+  definition alone. The one preview action that writes anywhere is send-preview-to-self, which
+  queues a single email to the requester through the Email crosscut and still creates no Surveys
+  row (`src/Sections/Humans.Surveys/Services/SurveyPreviewEmailService.cs:46`).
 - **A submitted survey leaves PendingApproval only through approval or rejection.** A Draft is
   submitted by its author and by nobody else
-  (`src/Sections/Humans.Surveys/Services/SurveyService.cs:609`); once pending it can be reached by
-  neither of the two status verbs that would walk it back out — Open refuses it (`:533`) and Close
-  refuses it (`:556`), so the `PendingApproval → Closed → Open` route to an unapproved Open survey
-  does not exist. Surveys Admin/Admin keep the pre-existing direct Draft → Open path, which the gate does
+  (`src/Sections/Humans.Surveys/Services/SurveyService.cs:166`); once pending it can be reached by
+  neither of the two status verbs that would walk it back out — Open refuses it (`:128`) and Close
+  refuses it (`:153`), so the `PendingApproval → Closed → Open` route to an unapproved Open survey
+  does not exist. Surveys Admin/Admin keep the direct Draft → Open path, which the gate does
   not touch.
 - **Approval cannot open a survey that has nobody to invite.** Approve-and-send checks the audience
   *configuration* and then resolves it to real recipients, both before the approval is persisted, so
   a Team audience whose team has been deleted fails while the survey is still in the queue where a
-  Surveys Admin can reject it back to its author. It records who approved and sends in the same step:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:632` checks the configuration, `:638`
-  resolves it to recipients, and `:644` persists the approval.
+  Surveys Admin can reject it back to its author:
+  `src/Sections/Humans.Surveys/Services/SurveyService.cs:191` checks the configuration, `:201`
+  refuses an empty recipient set, and `:205` persists the approval.
 - **A rejection carries a reason.** An empty note is refused, the note is trimmed and bounded, and
   the rejection is audited against the author:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:660`, `:668`–`:670` and `:674`.
+  `src/Sections/Humans.Surveys/Services/SurveyService.cs:220`, `:229`–`:230` and `:233`.
 - **An author sees only what they wrote; Surveys Admin and the Board see everything.** The scoping is in the
-  service, not the view: `src/Sections/Humans.Surveys/Services/SurveyService.cs:565`, with the
+  service, not the view: `src/Sections/Humans.Surveys/Services/SurveyService.cs:242`, with the
   browser-side copy of the same state machine at
-  `src/Sections/Humans.Surveys/Authorization/SurveyAuthorizationHandler.cs:30`.
-- **An Asociado vote is CompletionTracked only, targets the Asociados audience only, and checks
-  eligibility at entry, on every page, and again at submit** — current status, not status at send:
-  `SurveyService.ResolveAnswerContextAsync`, `AdvanceWizardAsync` and `PrepareSubmissionAsync`.
+  `src/Sections/Humans.Surveys/Authorization/SurveyAuthorizationHandler.cs:32`.
+- **An Asociado vote is CompletionTracked only and targets the Asociados audience only**
+  (`src/Sections/Humans.Surveys/Services/SurveyDefinitionValidation.cs:197` and `:199`), **and
+  eligibility is checked at entry, on every page, and again at submit** — current status, not
+  status at send: `src/Sections/Humans.Surveys/Services/SurveyResponseService.cs:73`, `:417` and
+  `:272`.
 - **Eligibility requires the stored id to be the live one.** A merged-away id resolves to an
   eligible survivor, and answering under it would give one Asociado two ballots:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:958`.
+  `src/Sections/Humans.Surveys/Services/SurveyAudience.cs:122`.
 - **While an Asociado vote is Open, nothing answer-derived leaves the service**: results, both
   exports, the analysis API and the drill-down all return participation only:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:1475`, `:1652` and `:1686`.
+  `src/Sections/Humans.Surveys/Services/SurveyResultsService.cs:110` decides the embargo for
+  results and drill-down, `:185` refuses the export.
 - **After close, a ballot is shown without name, id, participation id or timestamp, and exported
   without name or user id**, including any legacy Identified row:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:1503` and `:1507`.
+  `src/Sections/Humans.Surveys/Services/SurveyResultsService.cs:141`, `:217` and `:256`.
 - **An Asociado vote's definition and audience are frozen once it opens; a ranked question's
   counting settings freeze at the first saved answer of any survey**; the only post-close mutable
   input is ranked-option availability, which never rewrites a stored ballot:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:255` and `:426` for the vote,
-  `:290` over `:2788` for the ranked settings.
+  `src/Sections/Humans.Surveys/Services/SurveyService.cs:518` for the vote, `:577` for the ranked
+  settings, `:59` for availability.
 - **A closed Asociado vote does not reopen**:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:539`.
+  `src/Sections/Humans.Surveys/Services/SurveyService.cs:135`.
 - **The official ranked method is Ranked Pairs**; authored option order is the disclosed final
   tie-break; every other method is sensitivity analysis and never the headline:
   `src/Sections/Humans.Surveys/Domain/RankedQuestionSettings.cs:14` is what the builder writes,
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:1575` is what the results page calls
+  `src/Sections/Humans.Surveys/Services/SurveyQuestionResults.cs:205` is what the results page calls
   official.
 - **A person leaving takes their answers and their authorship with them, and neither takes the
   survey with it.** Erasure anonymises responses and blanks authorship;
   an account merge moves authorship to the survivor:
-  `src/Sections/Humans.Surveys/Services/SurveyService.cs:1873`, `:1874` and `:1883`, over
-  `src/Sections/Humans.Surveys/Data/SurveyRepository.cs:488` and `:504`.
+  `src/Sections/Humans.Surveys/Services/SurveyService.cs:107`, `:108` and `:118`, over
+  `src/Sections/Humans.Surveys/Data/SurveyRepository.cs:393` and `:441`.
 - **Three slices are exported**: the person's own Identified responses, the surveys they authored,
-  and their invitation ledger (`src/Sections/Humans.Surveys/Services/SurveyService.cs:1842`, `:1843`
-  and `:1844`). The ledger is what a member who was only invited, or who answered under completion
+  and their invitation ledger (`src/Sections/Humans.Surveys/Services/SurveyService.cs:446`, `:447`
+  and `:448`). The ledger is what a member who was only invited, or who answered under completion
   tracking, gets — their response carries no `UserId`, so without it they would have nothing
   exported at all. It carries invitation-side timestamps only, which say nothing about when an
   anonymous answer arrived. Erasure deletes those rows outright:
-  `src/Sections/Humans.Surveys/Data/SurveyRepository.cs:467`.
+  `src/Sections/Humans.Surveys/Data/SurveyRepository.cs:401`.
 
 ## 5. Seams
 
@@ -181,9 +188,9 @@ them.
   wording is not, and the feature doc says so deliberately.
 - **Results filtering by question.** The scope selector splits by anonymity tier only; there is
   no cross-tab.
-- **Ranked data over the analysis API.** The definition snapshot and export rows already carry
-  ranked settings and ballots; Backdoor's controller does not project them yet. That is
-  Backdoor's lane to finish.
+- **Ranked data and comment prompts over the analysis API.** The definition snapshot carries
+  ranked settings and the comment prompt, and export rows carry ballots; Backdoor's definition
+  endpoint projects neither yet. That is Backdoor's lane to finish.
 - **IRV, Baldwin and Coombs** are named in the feature doc as deferred sensitivity methods.
 - **No notification to the author on approve or reject.** The decision is audited and visible on
   the author's own index; nothing is pushed to them.
@@ -245,12 +252,10 @@ Settled decisions that look wrong until you know why. Do not re-litigate these.
   The property is init-only and non-nullable, so erasure and merge set it via
   `ctx.Entry(...).Property(...).CurrentValue` rather than an assignment. An unattributed survey
   carries the same value, so "erased author" and "never had one" are deliberately the same state.
-- **`ApproveAsync` validates the audience *configuration* before it persists the approval,**
-  and then sends with `CancellationToken.None`. A misconfigured audience fails while the survey is
-  still pending, where a Surveys Admin can reject it back to the author; a half-sent batch is worse than
-  a slow request. Configuration is all that is checked — recipients are resolved later, inside
-  `SendInvitesAsync`, so an audience that is well-formed but resolves to nobody still approves and
-  opens.
+- **`ApproveAsync` validates the audience before it persists the approval,** and then sends with
+  `CancellationToken.None`. A misconfigured or empty audience fails while the survey is still
+  pending, where a Surveys Admin can reject it back to the author; a half-sent batch is worse than
+  a slow request.
 
 ## History
 
@@ -263,3 +268,4 @@ stamped with the reforge version that produced it, lives in that run's file and 
 | 2026-08-27 | first doctor run — thank-you copy restored on the invited path, reminder window honoured, anonymous 500 closed, an all-hidden page no longer reports itself as completed, stale prose swept | peterdrier/Humans#1538 |
 | 2026-09-07 | second run, after ranked-choice voting shipped — target gains the Decide shape; JSON export carries ranked ballots again; the ranked-freeze test exercises the freeze; Send page labels the Asociados audience; section docs caught up to the vote schema; comment cuts | peterdrier/Humans#1618 |
 | 2026-09-20 | third run, after the §11 self-service authoring lane shipped — target gains the Approve shape and an enforcement cite on every invariant; docs, comments and two debt rows caught up to open authoring; reject modals left the table; `SurveyDetail` can no longer be built without an author; a dead resx key deleted in six cultures. Author-side navigation and preview stay Board-gated — raised for Peter, not struck | peterdrier/Humans#1747 |
+| 2026-12-01 | fourth run, after the service split: section docs and summaries name the four owners; a dead funnel branch and its session flag deleted; approval and preview comments name Surveys Admin; SurveyAudience logs under its own name; approvals page gets crumbs; close audit pinned; controller-side facts, admin copy and test gaps ledgered | peterdrier/Humans#2832 |

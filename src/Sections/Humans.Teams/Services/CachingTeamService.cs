@@ -171,10 +171,11 @@ internal sealed class CachingTeamService(
 
         var teamsById = await GetTeamsByIdAsync(cancellationToken);
 
-        // A pasted GUID jumps straight to that team, whatever its visibility.
+        // A pasted GUID jumps straight to that team; hidden ones are resolved by ITeamPageService for viewers who
+        // may see them.
         if (Guid.TryParse(query, out var id))
         {
-            return teamsById.TryGetValue(id, out var byId)
+            return teamsById.TryGetValue(id, out var byId) && !byId.IsHidden
                 ? [new TeamSearchHit(byId.Id, byId.Name, StringSearchExtensions.ExactNameScore)]
                 : [];
         }
@@ -263,9 +264,6 @@ internal sealed class CachingTeamService(
 
     public Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.EraseMembersAsync(teamId, actorUserId, cancellationToken), static result => result.Succeeded);
-
-    public Task<int> RetireGovernanceBodyTeamsAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.RetireGovernanceBodyTeamsAsync(actorUserId, cancellationToken), static retired => retired > 0);
 
     public Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.RemoveGovernanceBodyRolesAsync(actorUserId, cancellationToken), static removed => removed > 0);
@@ -594,9 +592,7 @@ internal sealed class CachingTeamService(
         return result;
     }
 
-    public void InvalidateActiveTeamsCache() => InvalidateTeamsCache();
-
-    private void InvalidateTeamsCache() => Clear();
+    public void InvalidateActiveTeamsCache() => Clear();
 
     public Task<int> RevokeAllMembershipsAsync(
         Guid userId,
@@ -635,7 +631,7 @@ internal sealed class CachingTeamService(
         }
         finally
         {
-            InvalidateTeamsCache();
+            Clear();
         }
     }
 
@@ -711,7 +707,7 @@ internal sealed class CachingTeamService(
         finally
         {
             if (invalidate)
-                InvalidateTeamsCache();
+                Clear();
         }
     }
 
@@ -723,7 +719,7 @@ internal sealed class CachingTeamService(
         }
         finally
         {
-            InvalidateTeamsCache();
+            Clear();
         }
     }
 

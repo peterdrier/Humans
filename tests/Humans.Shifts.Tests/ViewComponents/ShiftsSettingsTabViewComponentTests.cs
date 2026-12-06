@@ -50,9 +50,7 @@ public sealed class ShiftsSettingsTabViewComponentTests
     public async Task InvokeAsync_ActiveEventWithKnobs_ReturnsTheKnobs()
     {
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(ActiveEvent);
-        using var cancellation = new CancellationTokenSource();
-        _sut.HttpContext.RequestAborted = cancellation.Token;
-        _shiftMgmt.GetKnobsAsync(ActiveEvent.Id, cancellation.Token).Returns(new ShiftEventKnobs(true));
+        _shiftMgmt.GetKnobsAsync(ActiveEvent.Id, Arg.Any<CancellationToken>()).Returns(new ShiftEventKnobs(true));
 
         var result = await _sut.InvokeAsync();
         var model = (EventSettingsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;

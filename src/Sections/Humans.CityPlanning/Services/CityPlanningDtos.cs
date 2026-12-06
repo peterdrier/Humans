@@ -49,14 +49,14 @@ internal sealed record SaveCampPolygonRequest(
 
 /// <summary>
 /// <c>PlacementState</c> is the window in effect now: <c>PlacementOverride</c> when set (true = forced open,
-/// false = forced closed), else the schedule in the active event's time zone. <c>OpenedAt</c>/<c>ClosedAt</c>
+/// false = forced closed), else the schedule in the event's time zone. <c>OpenedAt</c>/<c>ClosedAt</c>
 /// are when an admin last forced it. The <c>*Offset</c> values are days from gate opening (negative = before):
 /// first open day, last open day, last day a lead may adjust an existing polygon. The matching <c>*On</c>
-/// dates are null when the offset is unset or the row's year is not the active event's.
+/// dates are null when the offset is unset.
 /// </summary>
 internal sealed record CityPlanningSettingsDto(
-    Guid Id,
-    int Year,
+    Guid EventSettingsId,
+    string EventName,
     BarrioPlacementState PlacementState,
     bool? PlacementOverride,
     Instant? OpenedAt,
@@ -69,9 +69,7 @@ internal sealed record CityPlanningSettingsDto(
     LocalDate? PlacementChangeableUntilOn,
     string? LimitZoneGeoJson,
     string? OfficialZonesGeoJson,
-    bool IsContainerPlacementOpen,
-    Instant? ContainerPlacementOpenedAt,
-    Instant? ContainerPlacementClosedAt);
+    bool IsContainerPlacementOpen);
 
 /// <summary>
 /// Where the barrio placement window stands for a camp lead. City-planning team members and

@@ -12,22 +12,23 @@ public interface IContainerService : IApplicationService
     Task<ContainerMutationResult<ContainerDto>> UpdateAsync(Guid id, ContainerData data, Guid actorUserId, CancellationToken ct = default);
     Task DeleteAsync(Guid id, Guid actorUserId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<ContainerPlacementDto>> GetPlacementsByYearAsync(int year, CancellationToken ct = default);
-    Task<ContainerMutationResult<ContainerPlacementDto>> SavePlacementAsync(Guid containerId, int year, string geoJson, Guid actorUserId, CancellationToken ct = default);
-    Task ClearPlacementAsync(Guid containerId, int year, Guid actorUserId, CancellationToken ct = default);
+    // The placement calls throw when the event does not exist: callers resolve it first.
+    Task<IReadOnlyList<ContainerPlacementDto>> GetPlacementsForEventAsync(Guid eventSettingsId, CancellationToken ct = default);
+    Task<ContainerMutationResult<ContainerPlacementDto>> SavePlacementAsync(Guid containerId, Guid eventSettingsId, string geoJson, Guid actorUserId, CancellationToken ct = default);
+    Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default);
 
-    /// <summary>Returns a refusal key when the container has no placement row for the year.</summary>
+    /// <summary>Returns a refusal key when the container has no placement row for the event.</summary>
     Task<ContainerMutationResult<ContainerPlacementDto>> UpdatePlacementNotesAsync(
         Guid containerId,
-        int year,
+        Guid eventSettingsId,
         string? notes,
         ContainerImageUpload? image,
         bool removeImage,
         Guid actorUserId,
         CancellationToken ct = default);
 
-    /// <summary>Includes every camp with a season in the year, even one with no containers.</summary>
-    Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(int year, CancellationToken ct = default);
+    /// <summary>Includes every camp with a season in the event, even one with no containers.</summary>
+    Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(Guid eventSettingsId, CancellationToken ct = default);
 
 }
 
@@ -57,7 +58,7 @@ public record ContainerDto(
 
 public record ContainerPlacementDto(
     Guid ContainerId,
-    int Year,
+    Guid EventSettingsId,
     string? LocationGeoJson,
     string? PlacementNotes,
     string? PlacementImageUrl,

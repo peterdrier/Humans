@@ -1,4 +1,3 @@
-using NSubstitute;
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Agent.Services.Preload;
@@ -18,22 +17,6 @@ namespace Humans.Agent.Tests;
 /// </summary>
 public class AgentSectionDocReaderTests
 {
-    [HumansFact]
-    public async Task CancelledFetch_PropagatesInsteadOfReturningAMiss()
-    {
-        using var cancelled = new CancellationTokenSource();
-        await cancelled.CancelAsync();
-        var source = Substitute.For<IGuideContentSource>();
-        source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromCanceled<string>(cancelled.Token));
-        var reader = new AgentSectionDocReader(source, new MemoryCache(new MemoryCacheOptions()),
-            NullLogger<AgentSectionDocReader>.Instance);
-
-        var read = () => reader.ReadAsync("Shifts", cancelled.Token);
-
-        var thrown = await read.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.CancellationToken.Should().Be(cancelled.Token);
-    }
-
     [HumansTheory]
     [InlineData("Shifts")]
     [InlineData("shifts")]
@@ -43,7 +26,7 @@ public class AgentSectionDocReaderTests
         var source = new FakeSource();
         var reader = MakeReader(source);
 
-        var content = await reader.ReadAsync(key, TestContext.Current.CancellationToken);
+        var content = await reader.ReadAsync(key, CancellationToken.None);
 
         content.Should().NotBeNullOrEmpty();
         source.LastFolder.Should().Be("src/Sections/Humans.Shifts/Docs");
@@ -92,7 +75,7 @@ public class AgentSectionDocReaderTests
         var source = new FakeSource();
         var reader = MakeReader(source);
 
-        var content = await reader.ReadAsync(key, TestContext.Current.CancellationToken);
+        var content = await reader.ReadAsync(key, CancellationToken.None);
 
         content.Should().NotBeNullOrEmpty();
         source.LastStem.Should().Be(expectedStem);
@@ -118,7 +101,7 @@ public class AgentSectionDocReaderTests
     public void AliasTargets_Each_IsWhitelistedSection(string alias)
     {
         AgentSectionKeys.TryResolve(alias, out var target).Should().BeTrue();
-        MakeReader(new FakeSource()).KnownSections.Should().Contain(target!);
+        MakeReader(new FakeSource()).KnownSections.Should().Contain(target);
     }
 
     [HumansFact]
@@ -126,7 +109,7 @@ public class AgentSectionDocReaderTests
     {
         var reader = MakeReader(new FakeSource());
 
-        var content = await reader.ReadAsync("NotASection", TestContext.Current.CancellationToken);
+        var content = await reader.ReadAsync("NotASection", CancellationToken.None);
 
         content.Should().BeNull();
     }
@@ -137,7 +120,7 @@ public class AgentSectionDocReaderTests
         var source = new FakeSource { FailWith = new NotFoundException("missing", System.Net.HttpStatusCode.NotFound) };
         var reader = MakeReader(source);
 
-        var content = await reader.ReadAsync("Shifts", TestContext.Current.CancellationToken);
+        var content = await reader.ReadAsync("Shifts", CancellationToken.None);
 
         content.Should().BeNull();
     }
@@ -153,7 +136,7 @@ public class AgentSectionDocReaderTests
         var logger = new CapturingLogger<AgentSectionDocReader>();
         var reader = new AgentSectionDocReader(source, new MemoryCache(new MemoryCacheOptions()), logger);
 
-        var content = await reader.ReadAsync("Shifts", TestContext.Current.CancellationToken);
+        var content = await reader.ReadAsync("Shifts", CancellationToken.None);
 
         content.Should().BeNull();
         var entry = logger.Entries.Should().ContainSingle().Subject;
@@ -169,8 +152,8 @@ public class AgentSectionDocReaderTests
         var source = new FakeSource();
         var reader = MakeReader(source);
 
-        await reader.ReadAsync("Shifts", TestContext.Current.CancellationToken);
-        await reader.ReadAsync("Shifts", TestContext.Current.CancellationToken);
+        await reader.ReadAsync("Shifts", CancellationToken.None);
+        await reader.ReadAsync("Shifts", CancellationToken.None);
 
         source.CallCount.Should().Be(1);
     }

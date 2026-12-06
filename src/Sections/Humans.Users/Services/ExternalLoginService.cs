@@ -11,6 +11,7 @@ internal sealed class ExternalLoginService(
     UserManager<User> userManager,
     IUserManagement userService,
     IUserEmailService userEmailService,
+    ErasedAddressService erasedAddresses,
     IClock clock,
     ILogger<ExternalLoginService> logger) : IExternalLoginService
 {
@@ -124,6 +125,9 @@ internal sealed class ExternalLoginService(
                 currentUser.Id);
             return new ExternalLoginCompletionResult(ExternalLoginOutcome.LinkToCurrentUserFailed);
         }
+
+        if (await IsErasedAsync(attempt, ct))
+            return new ExternalLoginCompletionResult(ExternalLoginOutcome.ErasedAddress);
 
         var addLinkResult = await userManager.AddLoginAsync(currentUser, attempt.Login);
         if (addLinkResult.Succeeded)
@@ -283,6 +287,9 @@ internal sealed class ExternalLoginService(
         ExternalLoginAttempt attempt,
         CancellationToken ct)
     {
+        if (await IsErasedAsync(attempt, ct))
+            return new ExternalLoginCompletionResult(ExternalLoginOutcome.ErasedAddress);
+
         var now = clock.GetCurrentInstant();
         var user = new User
         {
@@ -360,6 +367,15 @@ internal sealed class ExternalLoginService(
             await TryDeleteOrphanUserAsync(user);
             return new ExternalLoginCompletionResult(ExternalLoginOutcome.SetupFailed);
         }
+    }
+
+    private async Task<bool> IsErasedAsync(ExternalLoginAttempt attempt, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(attempt.Email) || !await erasedAddresses.IsErasedAsync(attempt.Email, ct))
+            return false;
+
+        logger.LogWarning("Refused {Provider} sign-in: its address belongs to an erased account", attempt.Login.LoginProvider);
+        return true;
     }
 
     // Owner of the verified UserEmail row (gmail/googlemail aliased), loaded as the Identity entity for AddLoginAsync.

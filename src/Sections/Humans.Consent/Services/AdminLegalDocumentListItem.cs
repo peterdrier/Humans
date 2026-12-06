@@ -9,6 +9,5 @@ internal sealed record AdminLegalDocumentListItem(
     bool IsRequired,
     bool IsActive,
     int GracePeriodDays,
-    string? GitHubFolderPath,
     string? CurrentVersion,
     Instant? LastSyncedAt);

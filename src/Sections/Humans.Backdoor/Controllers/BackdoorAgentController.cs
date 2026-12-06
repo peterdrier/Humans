@@ -23,25 +23,24 @@ internal sealed class BackdoorAgentController(IAgentTranscriptRead agent, IUserS
         [FromQuery] bool handoffsOnly = false,
         [FromQuery] Guid? userId = null,
         [FromQuery] int take = 50,
-        [FromQuery] int skip = 0,
-        CancellationToken ct = default)
+        [FromQuery] int skip = 0)
     {
         take = take.ClampPageSize(max: 200);
         if (skip < 0) skip = 0;
 
         var rows = await agent.ListConversationsWithMessagesAsync(
-            unansweredOnly, handoffsOnly, userId, take, skip, ct);
-        var resolved = await ResolveUsersAsync(rows.Select(c => c.UserId), ct);
+            unansweredOnly, handoffsOnly, userId, take, skip);
+        var resolved = await ResolveUsersAsync(rows.Select(c => c.UserId));
         return Ok(rows.Select(r => ToSummary(r, resolved)));
     }
 
     [HttpGet("conversations/{id:guid}")]
-    public async Task<IActionResult> Get(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Get(Guid id)
     {
-        var conv = await agent.GetConversationForAdminAsync(id, ct);
+        var conv = await agent.GetConversationForAdminAsync(id);
         if (conv is null) return NotFound();
 
-        var resolved = await ResolveUsersAsync([conv.UserId], ct);
+        var resolved = await ResolveUsersAsync([conv.UserId]);
         var displayName = resolved.TryGetValue(conv.UserId, out var u) ? u.BurnerName : null;
 
         return Ok(new
@@ -53,28 +52,28 @@ internal sealed class BackdoorAgentController(IAgentTranscriptRead agent, IUserS
             StartedAt = conv.StartedAt.ToDateTimeUtc(),
             LastMessageAt = conv.LastMessageAt.ToDateTimeUtc(),
             conv.MessageCount,
-            UnansweredCount = conv.Messages.Count(m => m.Outcome is not null),
-            HandoffCount = conv.Messages.Count(m => m.IsHandoff),
+            conv.UnansweredCount,
+            conv.HandoffCount,
             Messages = conv.Messages.OrderBy(m => m.CreatedAt).Select(ToMessageDto)
         });
     }
 
     [HttpGet("conversations/{id:guid}/messages")]
-    public async Task<IActionResult> GetMessages(Guid id, CancellationToken ct)
+    public async Task<IActionResult> GetMessages(Guid id)
     {
-        var conv = await agent.GetConversationForAdminAsync(id, ct);
+        var conv = await agent.GetConversationForAdminAsync(id);
         if (conv is null) return NotFound();
 
         return Ok(conv.Messages.OrderBy(m => m.CreatedAt).Select(ToMessageDto));
     }
 
     private async Task<IReadOnlyDictionary<Guid, UserInfo>> ResolveUsersAsync(
-        IEnumerable<Guid> ids, CancellationToken ct)
+        IEnumerable<Guid> ids)
     {
         var distinct = ids.Distinct().ToArray();
         if (distinct.Length == 0)
             return new Dictionary<Guid, UserInfo>();
-        return await users.GetUserInfosAsync(distinct, ct);
+        return await users.GetUserInfosAsync(distinct);
     }
 
     private static object ToSummary(
@@ -94,8 +93,8 @@ internal sealed class BackdoorAgentController(IAgentTranscriptRead agent, IUserS
             StartedAt = c.StartedAt.ToDateTimeUtc(),
             LastMessageAt = c.LastMessageAt.ToDateTimeUtc(),
             c.MessageCount,
-            UnansweredCount = c.Messages.Count(m => m.Outcome is not null),
-            HandoffCount = c.Messages.Count(m => m.IsHandoff),
+            c.UnansweredCount,
+            c.HandoffCount,
             LastUserMessagePreview = preview
         };
     }

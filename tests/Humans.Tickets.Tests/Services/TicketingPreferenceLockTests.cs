@@ -9,7 +9,6 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketingPreferenceLockTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [HumansTheory]
     [InlineData(0, false)]
@@ -21,7 +20,7 @@ public sealed class TicketingPreferenceLockTests
         tickets.GetUserTicketHoldingsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserTicketHoldings(orderCount, []));
 
-        var categories = await new TicketingPreferenceLock(tickets).GetLockedCategoriesAsync(userId, Ct);
+        var categories = await new TicketingPreferenceLock(tickets).GetLockedCategoriesAsync(userId);
 
         categories.Should().BeEquivalentTo(locked ? [MessageCategory.Ticketing] : Array.Empty<MessageCategory>());
     }
@@ -35,7 +34,7 @@ public sealed class TicketingPreferenceLockTests
             .Returns(new UserTicketHoldings(0,
                 [new UserTicketHoldingRow(Guid.NewGuid(), "A", null, TicketAttendeeStatus.Valid)]));
 
-        (await new TicketingPreferenceLock(tickets).GetLockedCategoriesAsync(userId, Ct))
+        (await new TicketingPreferenceLock(tickets).GetLockedCategoriesAsync(userId))
             .Should().Equal(MessageCategory.Ticketing);
     }
 }

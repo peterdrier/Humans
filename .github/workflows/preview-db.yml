@@ -1,7 +1,7 @@
 name: Preview Database
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, closed]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, closed]
     branches: [main]
   # Manual path: re-create a preview database by hand (CONTRIBUTING.md).
   workflow_dispatch:
@@ -11,13 +11,12 @@ on:
         required: true
 
 jobs:
-  # Clone only for ready-for-review PRs whose branch lives in this repo
-  # (collaborators) or on manual dispatch. Fork PRs get no preview (AGENTS.md),
-  # and a draft gets no image from build.yml, so no database either: marking it
-  # ready clones one. Cleanup stays unguarded: it runs no PR code and must still
-  # drop clones made before these guards.
+  # Clone only when previews are enabled (vars.COOLIFY_PREVIEWS_ENABLED == 'true')
+  # and for ready-for-review same-repo PRs or manual dispatch. Fork PRs and drafts
+  # get no preview; repos without previews (e.g. production) skip both jobs cleanly
+  # instead of queuing on a missing self-hosted runner.
   clone-db:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed' && !github.event.pull_request.draft)
+    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed' && !github.event.pull_request.draft))
     runs-on: [self-hosted, nuc]
     steps:
       - name: Check the PR is open
@@ -101,7 +100,7 @@ jobs:
             echo "Copied QA uploads to $d ($(du -sh "$d" | cut -f1))"'
 
   cleanup-db:
-    if: github.event.action == 'closed'
+    if: vars.COOLIFY_PREVIEWS_ENABLED == 'true' && (github.event.action == 'closed' || github.event.action == 'converted_to_draft')
     runs-on: [self-hosted, nuc]
     steps:
       - name: Drop preview database

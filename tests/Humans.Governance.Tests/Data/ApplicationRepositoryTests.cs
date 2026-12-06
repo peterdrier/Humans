@@ -57,10 +57,10 @@ public sealed class ApplicationRepositoryTests : IDisposable
             latest.RenewalReminderSentAt = Instant.FromUtc(2027, 10, 31, 0, 0);
         else
             latest.TermExpiresAt = new LocalDate(2029, 12, 31);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var candidates = await _repo.GetExpiringApplicationsNeedingReminderAsync(
-            today, today.PlusDays(90), Xunit.TestContext.Current.CancellationToken);
+            today, today.PlusDays(90));
 
         candidates.Select(a => a.Id).Should().BeEquivalentTo([otherTier.Id, otherUser.Id]);
     }
@@ -69,9 +69,9 @@ public sealed class ApplicationRepositoryTests : IDisposable
     public async Task GetFilteredAsync_LargePageDoesNotWrapToEarlierApplications()
     {
         SeedApp();
-        var first = await _repo.GetFilteredAsync(null, null, null, 1, 50, Xunit.TestContext.Current.CancellationToken);
+        var first = await _repo.GetFilteredAsync(null, null, null, 1, 50);
         first.Items.Should().ContainSingle();
-        var result = await _repo.GetFilteredAsync(null, null, null, int.MaxValue, 50, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetFilteredAsync(null, null, null, int.MaxValue, 50);
         result.Items.Should().BeEmpty();
         result.TotalCount.Should().Be(1);
     }
@@ -88,19 +88,18 @@ public sealed class ApplicationRepositoryTests : IDisposable
             Vote = VoteChoice.Yay,
             VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _repo.GetByIdAsync(app.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetByIdAsync(app.Id);
 
         result.Should().NotBeNull();
         result.BoardVotes.Should().HaveCount(1);
-        result.StateHistory.Should().NotBeNull();
     }
 
     [HumansFact]
     public async Task GetByIdAsync_NonExistent_ReturnsNull()
     {
-        var result = await _repo.GetByIdAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetByIdAsync(Guid.NewGuid());
         result.Should().BeNull();
     }
 
@@ -113,7 +112,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var older = SeedApp(userId, submittedAt: Instant.FromUtc(2026, 1, 1, 0, 0));
         var newer = SeedApp(userId, submittedAt: Instant.FromUtc(2026, 3, 1, 0, 0));
 
-        var result = await _repo.GetByUserIdAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetByUserIdAsync(userId);
 
         result.Should().HaveCount(2);
         result.Select(a => a.Id).Should().BeEquivalentTo([older.Id, newer.Id]);
@@ -127,7 +126,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
         SeedApp(userA);
         SeedApp(userB);
 
-        var result = await _repo.GetByUserIdAsync(userA, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetByUserIdAsync(userA);
 
         result.Should().HaveCount(1);
         result[0].UserId.Should().Be(userA);
@@ -139,8 +138,8 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var userId = Guid.NewGuid();
         SeedApp(userId);
 
-        (await _repo.AnySubmittedForUserAsync(userId, Xunit.TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await _repo.AnySubmittedForUserAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await _repo.AnySubmittedForUserAsync(userId)).Should().BeTrue();
+        (await _repo.AnySubmittedForUserAsync(Guid.NewGuid())).Should().BeFalse();
     }
 
     [HumansFact]
@@ -149,9 +148,9 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var userId = Guid.NewGuid();
         var approved = SeedApp(userId);
         approved.Approve(Guid.NewGuid(), "ok", new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        (await _repo.AnySubmittedForUserAsync(userId, Xunit.TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await _repo.AnySubmittedForUserAsync(userId)).Should().BeFalse();
     }
 
     [HumansFact]
@@ -160,8 +159,8 @@ public sealed class ApplicationRepositoryTests : IDisposable
         SeedApp();
         SeedApp();
 
-        (await _repo.CountByStatusAsync(ApplicationStatus.Submitted, Xunit.TestContext.Current.CancellationToken)).Should().Be(2);
-        (await _repo.CountByStatusAsync(ApplicationStatus.Approved, Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _repo.CountByStatusAsync(ApplicationStatus.Submitted)).Should().Be(2);
+        (await _repo.CountByStatusAsync(ApplicationStatus.Approved)).Should().Be(0);
     }
 
     [HumansFact]
@@ -170,9 +169,9 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var submitted = SeedApp();
         var approved = SeedApp();
         approved.Approve(Guid.NewGuid(), "ok", new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var (items, total) = await _repo.GetFilteredAsync(status: null, tier: null, userId: null, page: 1, pageSize: 10, ct: Xunit.TestContext.Current.CancellationToken);
+        var (items, total) = await _repo.GetFilteredAsync(status: null, tier: null, userId: null, page: 1, pageSize: 10);
 
         total.Should().Be(1);
         items.Should().HaveCount(1);
@@ -185,9 +184,9 @@ public sealed class ApplicationRepositoryTests : IDisposable
         SeedApp();
         var approved = SeedApp();
         approved.Approve(Guid.NewGuid(), "ok", new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var (items, total) = await _repo.GetFilteredAsync(ApplicationStatus.Approved, null, null, 1, 10, Xunit.TestContext.Current.CancellationToken);
+        var (items, total) = await _repo.GetFilteredAsync(ApplicationStatus.Approved, null, null, 1, 10);
 
         total.Should().Be(1);
         items[0].Id.Should().Be(approved.Id);
@@ -200,7 +199,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
         SeedApp(tier: MembershipTier.Asociado);
 
         var (items, total) = await _repo.GetFilteredAsync(
-            ApplicationStatus.Submitted, MembershipTier.Asociado, null, 1, 10, Xunit.TestContext.Current.CancellationToken);
+            ApplicationStatus.Submitted, MembershipTier.Asociado, null, 1, 10);
 
         total.Should().Be(1);
         items[0].MembershipTier.Should().Be(MembershipTier.Asociado);
@@ -213,10 +212,10 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var approved = SeedApp(userId: submitted.UserId);
         approved.Approve(Guid.NewGuid(), "ok", new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
         SeedApp();
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var (items, total) = await _repo.GetFilteredAsync(
-            null, null, submitted.UserId, 1, 10, Xunit.TestContext.Current.CancellationToken);
+            null, null, submitted.UserId, 1, 10);
 
         total.Should().Be(2);
         items.Select(a => a.Id).Should().BeEquivalentTo([submitted.Id, approved.Id]);
@@ -229,7 +228,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             SeedApp();
 
         var (items, total) = await _repo.GetFilteredAsync(
-            ApplicationStatus.Submitted, null, null, page: 1, pageSize: 2, ct: Xunit.TestContext.Current.CancellationToken);
+            ApplicationStatus.Submitted, null, null, page: 1, pageSize: 2);
 
         total.Should().Be(3);
         items.Should().HaveCount(2);
@@ -248,9 +247,9 @@ public sealed class ApplicationRepositoryTests : IDisposable
             UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
         };
 
-        await _repo.AddAsync(app, Xunit.TestContext.Current.CancellationToken);
+        await _repo.AddAsync(app);
 
-        var reloaded = await _dbContext.Applications.FindAsync(app.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.Applications.FindAsync(app.Id);
         reloaded.Should().NotBeNull();
     }
 
@@ -261,12 +260,12 @@ public sealed class ApplicationRepositoryTests : IDisposable
         await _dbContext.BoardVotes.AddRangeAsync(
             new BoardVote { Id = Guid.NewGuid(), ApplicationId = app.Id, BoardMemberUserId = Guid.NewGuid(), Vote = VoteChoice.Yay, VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0) },
             new BoardVote { Id = Guid.NewGuid(), ApplicationId = app.Id, BoardMemberUserId = Guid.NewGuid(), Vote = VoteChoice.No, VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0) });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         app.Approve(Guid.NewGuid(), "ok", new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
-        await _repo.FinalizeAsync(app, Xunit.TestContext.Current.CancellationToken);
+        await _repo.FinalizeAsync(app);
 
-        var remaining = await _dbContext.BoardVotes.Where(bv => bv.ApplicationId == app.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _dbContext.BoardVotes.Where(bv => bv.ApplicationId == app.Id).ToListAsync();
         remaining.Should().BeEmpty();
     }
 
@@ -275,16 +274,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
     [Xunit.InlineData(true)]
     public async Task ApplicationMutation_PreservesExistingChildren(bool finalize)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var app = SeedApp();
-        app.StateHistory.Add(new ApplicationStateHistory
-        {
-            ApplicationId = app.Id,
-            Status = ApplicationStatus.Submitted,
-            ChangedByUserId = app.UserId,
-            ChangedAt = app.SubmittedAt,
-            Notes = "Original submission"
-        });
         app.BoardVotes.Add(new BoardVote
         {
             ApplicationId = app.Id,
@@ -292,28 +282,27 @@ public sealed class ApplicationRepositoryTests : IDisposable
             Vote = VoteChoice.Yay,
             VotedAt = app.SubmittedAt
         });
-        await _dbContext.SaveChangesAsync(ct);
+        await _dbContext.SaveChangesAsync();
 
         var recorder = new ChildWriteRecorder();
         var options = new DbContextOptionsBuilder<GovernanceDbContext>(_options)
             .AddInterceptors(recorder).Options;
         var repo = new ApplicationRepository(new TestDbContextFactory<GovernanceDbContext>(options));
-        var detached = (await repo.GetByIdAsync(app.Id, ct))!;
+        var detached = (await repo.GetByIdAsync(app.Id))!;
         var clock = new FakeClock(app.SubmittedAt + Duration.FromHours(1));
         if (finalize)
         {
             detached.Approve(Guid.NewGuid(), "Approved", clock);
-            await repo.FinalizeAsync(detached, ct);
+            await repo.FinalizeAsync(detached);
         }
         else
         {
             detached.Withdraw(clock);
-            await repo.UpdateAsync(detached, ct);
+            await repo.UpdateAsync(detached);
         }
 
-        var stored = (await repo.GetByIdAsync(app.Id, ct))!;
+        var stored = (await repo.GetByIdAsync(app.Id))!;
         stored.Status.Should().Be(finalize ? ApplicationStatus.Approved : ApplicationStatus.Withdrawn);
-        stored.StateHistory.Should().ContainSingle(h => h.Notes == "Original submission");
         stored.BoardVotes.Should().HaveCount(finalize ? 0 : 1);
         recorder.ModifiedChildren.Should().Be(0);
     }
@@ -324,12 +313,12 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var appA = SeedApp();
         var appB = SeedApp();
         _dbContext.BoardVotes.Add(new BoardVote { Id = Guid.NewGuid(), ApplicationId = appB.Id, BoardMemberUserId = Guid.NewGuid(), Vote = VoteChoice.Yay, VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0) });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         appA.Approve(Guid.NewGuid(), "ok", new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
-        await _repo.FinalizeAsync(appA, Xunit.TestContext.Current.CancellationToken);
+        await _repo.FinalizeAsync(appA);
 
-        var otherVotes = await _dbContext.BoardVotes.Where(bv => bv.ApplicationId == appB.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var otherVotes = await _dbContext.BoardVotes.Where(bv => bv.ApplicationId == appB.Id).ToListAsync();
         otherVotes.Should().HaveCount(1);
     }
 
@@ -342,9 +331,9 @@ public sealed class ApplicationRepositoryTests : IDisposable
         await _dbContext.BoardVotes.AddRangeAsync(
             new BoardVote { Id = Guid.NewGuid(), ApplicationId = app.Id, BoardMemberUserId = voter1, Vote = VoteChoice.Yay, VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0) },
             new BoardVote { Id = Guid.NewGuid(), ApplicationId = app.Id, BoardMemberUserId = voter2, Vote = VoteChoice.No, VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0) });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var ids = await _repo.GetVoterIdsForApplicationAsync(app.Id, Xunit.TestContext.Current.CancellationToken);
+        var ids = await _repo.GetVoterIdsForApplicationAsync(app.Id);
 
         ids.Should().BeEquivalentTo([voter1, voter2]);
     }
@@ -354,7 +343,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
     {
         var app = SeedApp();
 
-        var ids = await _repo.GetVoterIdsForApplicationAsync(app.Id, Xunit.TestContext.Current.CancellationToken);
+        var ids = await _repo.GetVoterIdsForApplicationAsync(app.Id);
 
         ids.Should().BeEmpty();
     }
@@ -365,9 +354,9 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var app = SeedApp();
         app.Withdraw(new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
 
-        await _repo.UpdateAsync(app, Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpdateAsync(app);
 
-        var reloaded = await _dbContext.Applications.FindAsync(app.Id, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.Applications.FindAsync(app.Id);
         reloaded!.Status.Should().Be(ApplicationStatus.Withdrawn);
     }
 
@@ -383,14 +372,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
         ownApplication.SignificantContribution = "private contribution";
         ownApplication.RoleUnderstanding = "private understanding";
         ownApplication.DecisionNote = "private decision";
-        ownApplication.StateHistory.Add(new ApplicationStateHistory
-        {
-            ApplicationId = ownApplication.Id,
-            Status = ApplicationStatus.Submitted,
-            ChangedByUserId = erasedUserId,
-            ChangedAt = clock.GetCurrentInstant(),
-            Notes = "private state note"
-        });
 
         var reviewedApplication = SeedApp(otherUserId);
         reviewedApplication.DecisionNote = "private reviewer decision";
@@ -403,14 +384,14 @@ public sealed class ApplicationRepositoryTests : IDisposable
             Vote = VoteChoice.Yay,
             Note = "private vote note",
             VotedAt = clock.GetCurrentInstant()
-        }, Xunit.TestContext.Current.CancellationToken);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        });
+        await _dbContext.SaveChangesAsync();
 
-        await _repo.ScrubFreeTextForUserAsync(erasedUserId, scrubbedAt, Xunit.TestContext.Current.CancellationToken);
+        await _repo.ScrubFreeTextForUserAsync(erasedUserId, scrubbedAt);
 
         _dbContext.ChangeTracker.Clear();
-        var own = await _dbContext.Applications.Include(application => application.StateHistory)
-            .SingleAsync(application => application.Id == ownApplication.Id, Xunit.TestContext.Current.CancellationToken);
+        var own = await _dbContext.Applications
+            .SingleAsync(application => application.Id == ownApplication.Id);
         own.Motivation.Should().BeEmpty();
         own.AdditionalInfo.Should().BeNull();
         own.SignificantContribution.Should().BeNull();
@@ -418,17 +399,14 @@ public sealed class ApplicationRepositoryTests : IDisposable
         own.DecisionNote.Should().BeNull();
         own.UpdatedAt.Should().Be(scrubbedAt);
         own.UserId.Should().Be(erasedUserId);
-        own.StateHistory.Should().AllSatisfy(history => history.Notes.Should().BeNull());
 
-        var reviewed = await _dbContext.Applications.Include(application => application.StateHistory)
-            .SingleAsync(application => application.Id == reviewedApplication.Id, Xunit.TestContext.Current.CancellationToken);
+        var reviewed = await _dbContext.Applications
+            .SingleAsync(application => application.Id == reviewedApplication.Id);
         reviewed.UserId.Should().Be(otherUserId);
         reviewed.Motivation.Should().Be("m");
         reviewed.DecisionNote.Should().BeNull();
-        reviewed.StateHistory.Should().AllSatisfy(history => history.Notes.Should().BeNull());
 
-        var vote = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == reviewedApplication.Id,
-            Xunit.TestContext.Current.CancellationToken);
+        var vote = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == reviewedApplication.Id);
         vote.Note.Should().BeNull();
         vote.UpdatedAt.Should().Be(scrubbedAt);
     }
@@ -449,7 +427,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
         expiresToday.TermExpiresAt = today;
         expired.TermExpiresAt = today.PlusDays(-1);
         SeedApp(tier: MembershipTier.Asociado); // A submitted application is not a term.
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var applications = Substitute.For<IGovernanceManagement>();
         var tierReads = Substitute.For<IGovernanceService>();
@@ -502,7 +480,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             ModifiedChildren += eventData.Context!.ChangeTracker.Entries().Count(e =>
-                e.State == EntityState.Modified && e.Entity is ApplicationStateHistory or BoardVote);
+                e.State == EntityState.Modified && e.Entity is BoardVote);
             return ValueTask.FromResult(result);
         }
     }

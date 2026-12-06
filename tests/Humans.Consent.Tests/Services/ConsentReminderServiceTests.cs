@@ -29,8 +29,6 @@ public sealed class ConsentReminderServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     private UserInfo SeedUser()
     {
         var id = Guid.NewGuid();
@@ -50,12 +48,12 @@ public sealed class ConsentReminderServiceTests : IDisposable
     private async Task SeedRowAsync(Guid userId, Instant sentAt)
     {
         _db.ConsentReminders.Add(new ConsentReminder { UserId = userId, LastSentAt = sentAt });
-        await _db.SaveChangesAsync(Ct);
+        await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
     }
 
     private Task<ConsentReminder?> RowAsync(Guid userId) =>
-        _db.ConsentReminders.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId, Ct);
+        _db.ConsentReminders.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
 
     [HumansFact]
     public async Task GetLastSent_ReturnsOwnedRows_NeverRemindedIsAbsent()
@@ -64,7 +62,7 @@ public sealed class ConsentReminderServiceTests : IDisposable
         var never = SeedUser();
         await SeedRowAsync(withRow.Id, Now);
 
-        var result = await _sut.GetLastSentAsync([withRow, never], Ct);
+        var result = await _sut.GetLastSentAsync([withRow, never]);
 
         result.Should().BeEquivalentTo(new Dictionary<Guid, Instant>
         {
@@ -86,7 +84,7 @@ public sealed class ConsentReminderServiceTests : IDisposable
         if (hasSurvivorStamp)
             await SeedRowAsync(member.Id, survivorIsNewest ? Now : Earlier);
 
-        var result = await _sut.GetLastSentAsync([member], Ct);
+        var result = await _sut.GetLastSentAsync([member]);
 
         result.Should().BeEquivalentTo(new Dictionary<Guid, Instant> { [member.Id] = Now });
     }
@@ -96,11 +94,11 @@ public sealed class ConsentReminderServiceTests : IDisposable
     {
         var user = SeedUser();
 
-        await _sut.RecordSentAsync(user.Id, Earlier.Plus(Duration.FromDays(1)), Ct);
-        await _sut.RecordSentAsync(user.Id, Now, Ct);
+        await _sut.RecordSentAsync(user.Id, Earlier.Plus(Duration.FromDays(1)));
+        await _sut.RecordSentAsync(user.Id, Now);
 
         (await RowAsync(user.Id))!.LastSentAt.Should().Be(Now);
-        (await _sut.GetLastSentAsync([user], Ct))[user.Id].Should().Be(Now);
+        (await _sut.GetLastSentAsync([user]))[user.Id].Should().Be(Now);
     }
 
     [HumansFact]
@@ -113,14 +111,14 @@ public sealed class ConsentReminderServiceTests : IDisposable
         await SeedRowAsync(withRow.Id, Now);
         await SeedRowAsync(archivedId, Earlier);
 
-        var slice = (await _sut.ContributeForUserAsync(withRow.Id, Ct)).Should().ContainSingle().Subject;
+        var slice = (await _sut.ContributeForUserAsync(withRow.Id, CancellationToken.None)).Should().ContainSingle().Subject;
         slice.SectionName.Should().Be(ConsentReminderService.ConsentReminderSlice);
         slice.Data.Should().BeEquivalentTo(new[]
         {
             new { UserId = withRow.Id, LastSentAt = "2026-10-21T12:00:00Z" },
             new { UserId = archivedId, LastSentAt = "2026-10-01T09:00:00Z" },
         }, options => options.WithStrictOrdering());
-        (await _sut.ContributeForUserAsync(never.Id, Ct)).Single().Data.Should().BeNull();
+        (await _sut.ContributeForUserAsync(never.Id, CancellationToken.None)).Single().Data.Should().BeNull();
     }
 
     [HumansFact]
@@ -129,7 +127,7 @@ public sealed class ConsentReminderServiceTests : IDisposable
         var user = SeedUser();
         await SeedRowAsync(user.Id, Now);
 
-        await _sut.EraseForUserAsync(user.Id, Ct);
+        await _sut.EraseForUserAsync(user.Id, CancellationToken.None);
 
         _sut.ErasureDeclaration[ConsentReminderService.ConsentReminderSlice].Should().BeNull();
         (await RowAsync(user.Id)).Should().BeNull();

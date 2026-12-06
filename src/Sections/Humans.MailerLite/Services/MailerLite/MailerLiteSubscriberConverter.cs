@@ -6,10 +6,6 @@ using NodaTime;
 
 namespace Humans.MailerLite.Services.MailerLite;
 
-/// <summary>
-/// v2 nests the names under <c>fields.name</c> and <c>fields.last_name</c>, so positional binding alone leaves
-/// them null.
-/// </summary>
 internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSubscriber>
 {
     public override MailerLiteSubscriber Read(
@@ -25,19 +21,9 @@ internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSu
         var status = ReadString(root, "status");
         if (string.IsNullOrWhiteSpace(status))
             throw new JsonException("subscriber.status missing");
-        string source = root.TryGetProperty("source", out var sr) ? sr.GetString() ?? "" : "";
 
         Instant? subscribedAt = ParseDate(root, "subscribed_at");
         Instant? unsubscribedAt = ParseDate(root, "unsubscribed_at");
-        Instant? optedInAt = ParseDate(root, "opted_in_at");
-
-        string? firstName = null;
-        string? lastName = null;
-        if (root.TryGetProperty("fields", out var fields) && fields.ValueKind == JsonValueKind.Object)
-        {
-            firstName = ReadString(fields, "name");
-            lastName = ReadString(fields, "last_name");
-        }
 
         var groupIds = new List<string>();
         if (root.TryGetProperty("groups", out var groupsEl))
@@ -60,9 +46,9 @@ internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSu
         }
 
         return new MailerLiteSubscriber(
-            id, email, status, source,
-            subscribedAt, unsubscribedAt, optedInAt,
-            firstName, lastName, groupIds);
+            id, email, status,
+            subscribedAt, unsubscribedAt,
+            groupIds);
     }
 
     public override void Write(Utf8JsonWriter writer, MailerLiteSubscriber value, JsonSerializerOptions options) =>

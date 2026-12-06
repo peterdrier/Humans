@@ -100,15 +100,15 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             .ToListAsync(ct);
     }
 
-    public async Task<ContainerPlacement?> GetPlacementAsync(Guid containerId, int year, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ContainerPlacements
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.ContainerId == containerId && p.Year == year, ct), ct);
+    public async Task<ContainerPlacement?> GetPlacementAsync(
+        Guid containerId, PlacementEventKey key, CancellationToken ct = default) =>
+        await RunAsync(ctx => OfEvent(ctx.ContainerPlacements.AsNoTracking(), key)
+            .FirstOrDefaultAsync(p => p.ContainerId == containerId, ct), ct);
 
-    public async Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(int? year, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ContainerPlacements
+    public async Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(
+        PlacementEventKey? key, CancellationToken ct = default) =>
+        await RunAsync(ctx => (key is { } k ? OfEvent(ctx.ContainerPlacements, k) : ctx.ContainerPlacements)
             .AsNoTracking()
-            .Where(p => year == null || p.Year == year)
             .ToListAsync(ct), ct);
 
     public async Task UpsertPlacementAsync(ContainerPlacement placement, CancellationToken ct = default)
@@ -122,6 +122,7 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
         }
         else
         {
+            existing.EventSettingsId = placement.EventSettingsId;
             existing.LocationGeoJson = placement.LocationGeoJson;
             existing.PlacementNotes = placement.PlacementNotes;
             existing.PlacementImageStoragePath = placement.PlacementImageStoragePath;
@@ -133,7 +134,7 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
     }
 
     public async Task<ContainerPlacement> SavePlacementGeometryAsync(
-        Guid containerId, int year, string geoJson, Instant now, CancellationToken ct = default)
+        Guid containerId, PlacementEventKey key, string geoJson, Instant now, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
@@ -145,14 +146,14 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             throw new InvalidOperationException("Container not found.");
         }
 
-        var placement = await ctx.ContainerPlacements
-            .FirstOrDefaultAsync(p => p.ContainerId == containerId && p.Year == year, ct);
+        var placement = await OfEvent(ctx.ContainerPlacements, key)
+            .FirstOrDefaultAsync(p => p.ContainerId == containerId, ct);
         if (placement is null)
         {
             placement = new ContainerPlacement
             {
                 ContainerId = containerId,
-                Year = year,
+                Year = key.Year,
                 LocationGeoJson = geoJson,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -164,17 +165,44 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             placement.LocationGeoJson = geoJson;
             placement.UpdatedAt = now;
         }
+        placement.EventSettingsId = key.EventSettingsId;
         await ctx.SaveChangesAsync(ct);
         return placement;
     }
 
-    public async Task DeletePlacementAsync(Guid containerId, int year, CancellationToken ct = default)
+    public async Task DeletePlacementAsync(Guid containerId, PlacementEventKey key, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        var placement = await ctx.ContainerPlacements
-            .FirstOrDefaultAsync(p => p.ContainerId == containerId && p.Year == year, ct);
+        var placement = await OfEvent(ctx.ContainerPlacements, key)
+            .FirstOrDefaultAsync(p => p.ContainerId == containerId, ct);
         if (placement is null) return;
         ctx.ContainerPlacements.Remove(placement);
         await ctx.SaveChangesAsync(ct);
     }
+
+    public async Task<IReadOnlyList<(Guid ContainerId, int Year)>> GetUnstampedPlacementsAsync(CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var rows = await ctx.ContainerPlacements.AsNoTracking()
+            .Where(p => p.EventSettingsId == null)
+            .Select(p => new { p.ContainerId, p.Year })
+            .ToListAsync(ct);
+        return [.. rows.Select(r => (r.ContainerId, r.Year))];
+    }
+
+    public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var years = eventByYear.Keys.ToList();
+        var rows = await ctx.ContainerPlacements
+            .Where(p => p.EventSettingsId == null && years.Contains(p.Year))
+            .ToListAsync(ct);
+        foreach (var row in rows) row.EventSettingsId = eventByYear[row.Year];
+        await ctx.SaveChangesAsync(ct);
+        return rows.Count;
+    }
+
+    private static IQueryable<ContainerPlacement> OfEvent(IQueryable<ContainerPlacement> placements, PlacementEventKey key) =>
+        placements.Where(p => p.EventSettingsId == key.EventSettingsId
+            || (key.OwnsUnstampedRows && p.EventSettingsId == null && p.Year == key.Year));
 }

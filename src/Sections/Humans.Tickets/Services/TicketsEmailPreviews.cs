@@ -15,7 +15,6 @@ internal sealed class TicketsEmailPreviews(TicketsEmails emails, TicketCodeImage
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-        ArgumentNullException.ThrowIfNull(persona);
         var (culture, name, email) = (persona.Culture, persona.Name, persona.Email);
 
         return

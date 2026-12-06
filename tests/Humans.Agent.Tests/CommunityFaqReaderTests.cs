@@ -15,67 +15,16 @@ public class CommunityFaqReaderTests
         "# General & Community — NCA\nLast updated: 2026-02-01 · windows merged through 2026-02-01\n\n## Overview\nWhat the NCA is and how to join.\n\n## FAQ\n**Q?**\nA.";
 
     [HumansFact]
-    public async Task CancelledFetch_PropagatesInsteadOfReturningAMiss()
-    {
-        using var cancelled = new CancellationTokenSource();
-        await cancelled.CancelAsync();
-        var source = Substitute.For<IGuideContentSource>();
-        source.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromCanceled<IReadOnlyList<string>>(cancelled.Token));
-        var reader = new CommunityFaqReader(source, new MemoryCache(new MemoryCacheOptions()),
-            NullLogger<CommunityFaqReader>.Instance);
-
-        var read = () => reader.ListTopicsAsync(cancelled.Token);
-
-        var thrown = await read.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.CancellationToken.Should().Be(cancelled.Token);
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CancelledDocumentFetch_DoesNotCacheAnIncompleteTopicIndex(bool reload)
-    {
-        using var cancelled = new CancellationTokenSource();
-        var source = Substitute.For<IGuideContentSource>();
-        source.ListMarkdownStemsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<string>>(["topic"]));
-        source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult("# Original"));
-        var reader = new CommunityFaqReader(source, new MemoryCache(new MemoryCacheOptions()),
-            NullLogger<CommunityFaqReader>.Instance);
-        if (reload) await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(async _ =>
-            {
-                await cancelled.CancelAsync();
-                cancelled.Token.ThrowIfCancellationRequested();
-                return string.Empty;
-            });
-        Func<Task> read = async () =>
-        {
-            if (reload) await reader.ReloadAsync(cancelled.Token);
-            else await reader.ListTopicsAsync(cancelled.Token);
-        };
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-        source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult("# Restored"));
-        var (topics, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        topics.Should().ContainSingle().Which.Title.Should().Be(reload ? "Original" : "Restored");
-    }
-
-    [HumansFact]
-    public async Task ListTopicsAsync_Document_ParsesTitleDateSummary()
+    public async Task ListTopics_Document_ParsesOverview()
     {
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
 
-        var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
 
         entries.Should().ContainSingle();
         var e = entries[0];
         e.Topic.Should().Be("FAQ-general");
-        e.Title.Should().Be("General & Community — NCA");
         e.LastUpdated.Should().Contain("2026-02-01");
         e.Summary.Should().Be("What the NCA is and how to join.");
     }
@@ -90,7 +39,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["topic"] = "# Topic\n\n## Overview\n" + overview } };
         var reader = MakeReader(source);
 
-        var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
 
         entries.Should().ContainSingle().Which.Summary.Should().Be(prefix + (fits ? "😀" : "") + "…");
     }
@@ -101,7 +50,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["bare"] = "# Bare Title\n\nNo overview here." } };
         var reader = MakeReader(source);
 
-        var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
 
         entries[0].Summary.Should().Be("Bare Title");
     }
@@ -119,7 +68,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["lnt"] = body } };
         var reader = MakeReader(source);
 
-        var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
 
         entries[0].Keywords.Should().Be("toilets, TAP, PMS, urinals, vulva urinals, VIPee, Octopee, grey water");
         // The Overview paragraph remains the Summary, separate from keywords.
@@ -132,7 +81,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["bare"] = "# Bare Title\n\n## Overview\nNo keywords here." } };
         var reader = MakeReader(source);
 
-        var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
 
         entries[0].Keywords.Should().BeEmpty();
     }
@@ -143,7 +92,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
 
-        var body = await reader.ReadAsync("FAQ-general", TestContext.Current.CancellationToken);
+        var body = await reader.ReadAsync("FAQ-general", CancellationToken.None);
 
         body.Should().Be(GeneralBody);
     }
@@ -154,7 +103,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
 
-        var body = await reader.ReadAsync("does-not-exist", TestContext.Current.CancellationToken);
+        var body = await reader.ReadAsync("does-not-exist", CancellationToken.None);
 
         body.Should().BeNull();
     }
@@ -168,7 +117,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
 
-        var body = await reader.ReadAsync(topic, TestContext.Current.CancellationToken);
+        var body = await reader.ReadAsync(topic, CancellationToken.None);
 
         body.Should().BeNull();
     }
@@ -179,9 +128,9 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
 
-        await reader.ListTopicsAsync(TestContext.Current.CancellationToken); // warms via index parse
-        await reader.ReadAsync("FAQ-general", TestContext.Current.CancellationToken);
-        await reader.ReadAsync("FAQ-general", TestContext.Current.CancellationToken);
+        await reader.ListTopicsAsync(CancellationToken.None); // warms via index parse
+        await reader.ReadAsync("FAQ-general", CancellationToken.None);
+        await reader.ReadAsync("FAQ-general", CancellationToken.None);
 
         // One raw fetch per file across list + reads.
         source.RawFetches["FAQ-general"].Should().Be(1);
@@ -204,16 +153,16 @@ public class CommunityFaqReaderTests
     {
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
-        await reader.ListTopicsAsync(TestContext.Current.CancellationToken); // initial fetch + cache
+        await reader.ListTopicsAsync(CancellationToken.None); // initial fetch + cache
 
         source.Files["FAQ-general"] = "# New Title\nLast updated: 2026-07-01\n\n## Overview\nFresh content.";
-        await reader.ReloadAsync(TestContext.Current.CancellationToken);
+        await reader.ReloadAsync(CancellationToken.None);
 
-        var body = await reader.ReadAsync("FAQ-general", TestContext.Current.CancellationToken);
+        var body = await reader.ReadAsync("FAQ-general", CancellationToken.None);
         body.Should().Contain("Fresh content.");
 
-        var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
-        entries[0].Title.Should().Be("New Title");
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
+        entries[0].Summary.Should().Be("Fresh content.");
 
         source.RawFetches["FAQ-general"].Should().Be(2); // one initial list, one reload
     }
@@ -223,7 +172,7 @@ public class CommunityFaqReaderTests
     {
         var reader = MakeReader(new FakeSource()); // no files
 
-        var (entries, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
 
         entries.Should().BeEmpty();
     }
@@ -236,7 +185,7 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["FAQ-general"] = GeneralBody } };
         var reader = MakeReader(source);
 
-        var body = await reader.ReadAsync("faq-general", TestContext.Current.CancellationToken);
+        var body = await reader.ReadAsync("faq-general", CancellationToken.None);
 
         body.Should().Be(GeneralBody);
         source.RawFetches.Should().NotContainKey("faq-general"); // no case-mismatched fetch/404
@@ -248,11 +197,11 @@ public class CommunityFaqReaderTests
         var source = new FakeSource { Files = { ["a"] = "# A", ["b"] = "# B" }, FailingStem = "b" };
         var reader = MakeReader(source);
 
-        var (partial, complete) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (partial, complete) = await reader.ListTopicsAsync(CancellationToken.None);
         partial.Should().ContainSingle().Which.Topic.Should().Be("a");
         complete.Should().BeFalse();
         source.FailingStem = null;
-        var (recovered, recoveredComplete) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (recovered, recoveredComplete) = await reader.ListTopicsAsync(CancellationToken.None);
         recovered.Select(entry => entry.Topic).Should().Equal("a", "b");
         recoveredComplete.Should().BeTrue();
         source.RawFetches["a"].Should().Be(1, "successful documents can be reused during recovery");
@@ -263,24 +212,23 @@ public class CommunityFaqReaderTests
     {
         var source = new FakeSource { Files = { ["a"] = "# Original A", ["b"] = "# Original B" } };
         var reader = MakeReader(source);
-        var (original, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (original, _) = await reader.ListTopicsAsync(CancellationToken.None);
         source.Files["a"] = "# Updated A";
         source.FailingStem = "b";
 
-        await reader.ReloadAsync(TestContext.Current.CancellationToken);
+        await reader.ReloadAsync(CancellationToken.None);
 
-        var (afterFailure, _) = await reader.ListTopicsAsync(TestContext.Current.CancellationToken);
+        var (afterFailure, _) = await reader.ListTopicsAsync(CancellationToken.None);
         afterFailure.Should().BeSameAs(original);
-        (await reader.ReadAsync("a", TestContext.Current.CancellationToken)).Should().Be("# Original A");
+        (await reader.ReadAsync("a", CancellationToken.None)).Should().Be("# Original A");
         source.FailingStem = null;
-        await reader.ReloadAsync(TestContext.Current.CancellationToken);
-        (await reader.ReadAsync("a", TestContext.Current.CancellationToken)).Should().Be("# Updated A");
+        await reader.ReloadAsync(CancellationToken.None);
+        (await reader.ReadAsync("a", CancellationToken.None)).Should().Be("# Updated A");
     }
 
     [HumansFact]
     public async Task Listing_PendingAfterReload_IsDiscarded()
     {
-        var token = TestContext.Current.CancellationToken;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var source = Substitute.For<IGuideContentSource>();
@@ -289,20 +237,20 @@ public class CommunityFaqReaderTests
         {
             if (++listings != 1) return Task.FromResult<IReadOnlyList<string>>(["fresh"]);
             started.SetResult();
-            return pending.Task.WaitAsync(token);
+            return pending.Task.WaitAsync(TestContext.Current.CancellationToken);
         });
         source.GetMarkdownAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult($"# {call.ArgAt<string>(1)}"));
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var reader = new CommunityFaqReader(source, cache, NullLogger<CommunityFaqReader>.Instance);
 
-        var oldRead = reader.ListTopicsAsync(token);
-        await started.Task.WaitAsync(token);
-        (await reader.ReloadAsync(token)).Should().BeTrue();
+        var oldRead = reader.ListTopicsAsync(CancellationToken.None);
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        (await reader.ReloadAsync(CancellationToken.None)).Should().BeTrue();
         pending.SetResult(["old"]);
-        await oldRead.WaitAsync(token);
+        await oldRead.WaitAsync(TestContext.Current.CancellationToken);
 
-        var (entries, complete) = await reader.ListTopicsAsync(token);
+        var (entries, complete) = await reader.ListTopicsAsync(CancellationToken.None);
         complete.Should().BeTrue();
         entries.Should().ContainSingle().Which.Topic.Should().Be("fresh");
     }
@@ -310,7 +258,6 @@ public class CommunityFaqReaderTests
     [HumansFact]
     public async Task Document_PendingAfterReload_IsDiscarded()
     {
-        var token = TestContext.Current.CancellationToken;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var source = Substitute.For<IGuideContentSource>();
@@ -321,20 +268,20 @@ public class CommunityFaqReaderTests
         {
             if (++fetches != 1) return Task.FromResult("# Fresh");
             started.SetResult();
-            return pending.Task.WaitAsync(token);
+            return pending.Task.WaitAsync(TestContext.Current.CancellationToken);
         });
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var reader = new CommunityFaqReader(source, cache, NullLogger<CommunityFaqReader>.Instance);
 
-        var oldRead = reader.ListTopicsAsync(token);
-        await started.Task.WaitAsync(token);
-        (await reader.ReloadAsync(token)).Should().BeTrue();
+        var oldRead = reader.ListTopicsAsync(CancellationToken.None);
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken);
+        (await reader.ReloadAsync(CancellationToken.None)).Should().BeTrue();
         pending.SetResult("# Old");
-        await oldRead.WaitAsync(token);
+        await oldRead.WaitAsync(TestContext.Current.CancellationToken);
 
-        var (entries, _) = await reader.ListTopicsAsync(token);
-        entries.Should().ContainSingle().Which.Title.Should().Be("Fresh");
-        (await reader.ReadAsync("topic", token)).Should().Be("# Fresh");
+        var (entries, _) = await reader.ListTopicsAsync(CancellationToken.None);
+        entries.Should().ContainSingle().Which.Summary.Should().Be("Fresh");
+        (await reader.ReadAsync("topic", CancellationToken.None)).Should().Be("# Fresh");
     }
 
     private static CommunityFaqReader MakeReader(FakeSource source) =>

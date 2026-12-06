@@ -32,7 +32,7 @@ public class TeamServiceSlugRaceTests
         var created = await service.CreateTeamAsync(
             name: "Design",
             description: null,
-            requiresApproval: true, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            requiresApproval: true);
 
         created.Name.Should().Be("Design");
         created.Slug.Should().Be("design-2",
@@ -52,7 +52,7 @@ public class TeamServiceSlugRaceTests
         var created = await service.CreateTeamAsync(
             name: "Design",
             description: null,
-            requiresApproval: true, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            requiresApproval: true);
 
         created.Slug.Should().Be("design");
         await repo.Received(1).AddTeamWithRequiresApprovalOverrideAsync(
@@ -68,7 +68,7 @@ public class TeamServiceSlugRaceTests
         var service = BuildService(repo);
 
         var result = await service.CreateTeamWithGoogleGroupAsync("Design", null, false,
-            googleGroupPrefix: "design", cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            googleGroupPrefix: "design");
 
         result.Conflict.Should().Be(TeamUpdateConflict.GroupPrefixTaken);
         result.Team.Should().BeNull();
@@ -109,7 +109,6 @@ public class TeamServiceSlugRaceTests
             Substitute.For<IAdminAuthorizationService>(),
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
-                .With<IGoogleService>()
                 .Build(),
             clock,
             NullLogger<TeamService>.Instance);

@@ -11,7 +11,7 @@
             <a asp-controller="StoreAdmin" asp-action="Summary" class="btn btn-sm btn-outline-secondary">@Localizer["Store_AdminSummary"]</a>
             <a asp-controller="StoreAdmin" asp-action="Payments" class="btn btn-sm btn-outline-secondary">@Localizer["Store_AdminPayments"]</a>
         </div>
-        <span class="badge bg-secondary fs-6">@Model.Year</span>
+        <span class="badge bg-secondary fs-6">@Model.EventLabel</span>
     </div>
 </page-header>
 
@@ -114,10 +114,10 @@ else
     }
 }
 
-<h2 class="h4 mb-3">@Localizer["Store_CatalogHeading", Model.Year]</h2>
+<h2 class="h4 mb-3">@Localizer["Store_CatalogHeading", Model.EventLabel]</h2>
 @if (!Model.Catalog.Any())
 {
-    <empty-state>@Localizer["Store_NoProducts", Model.Year]</empty-state>
+    <empty-state>@Localizer["Store_NoProducts", Model.EventLabel]</empty-state>
 }
 else
 {

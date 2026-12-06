@@ -35,10 +35,6 @@
   <!-- ======================== -->
   <!-- Common / Shared          -->
   <!-- ======================== -->
-  <data name="Onboarding_ReviewProfileSummary" xml:space="preserve"><value>Profile Summary</value></data>
-  <data name="Onboarding_ReviewLegalName" xml:space="preserve"><value>Legal Name</value></data>
-  <data name="Onboarding_ReviewApplicationMotivation" xml:space="preserve"><value>Application Motivation</value></data>
-  <data name="Onboarding_ReviewNotesPlaceholder" xml:space="preserve"><value>Optional notes...</value></data>
   <data name="Onboarding_BannerText" xml:space="preserve"><value>Finish setting up your account to access shifts and team features.</value></data>
   <data name="Onboarding_BannerCta" xml:space="preserve"><value>Continue setup →</value></data>
   <data name="Onboarding_BurnerNameExplainer" xml:space="preserve"><value>The name everyone in the system sees. Uniqueness helps but isn't required, though it may be hard to find "Bob" among the few thousand humans here if someone comes looking for you.</value></data>
@@ -86,7 +82,7 @@
   <data name="Onboarding_GuestCreateProfile" xml:space="preserve"><value>Create my profile</value></data>
   <data name="Onboarding_GuestDataDescription" xml:space="preserve"><value>Download everything we have on you — it's yours</value></data>
   <data name="Onboarding_GuestDataTitle" xml:space="preserve"><value>Your data</value></data>
-  <data name="Onboarding_GuestDeleteDescription" xml:space="preserve"><value>Request full account deletion — 30 days to change your mind</value></data>
+  <data name="Onboarding_GuestDeleteDescription" xml:space="preserve"><value>Request full account deletion — {0} days to change your mind</value></data>
   <data name="Onboarding_GuestDeleteTitle" xml:space="preserve"><value>Disappear</value></data>
   <data name="Onboarding_GuestDeletionCancelButton" xml:space="preserve"><value>Changed my mind</value></data>
   <data name="Onboarding_GuestDeletionHeldUntil" xml:space="preserve"><value>We'll delete everything after {0} — waiting until after the event.</value></data>

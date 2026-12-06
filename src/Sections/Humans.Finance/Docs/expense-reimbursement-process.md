@@ -12,8 +12,8 @@
 
 **This is a business-process doc, not a code spec.** It describes how money actually moves from
 "a member paid for something" to "the books add up to zero", including the manual steps, the
-external parties, and who wears which hat. Code invariants live in [`Finance.md`](Finance.md) and
-[`features/sepa-payout.md`](features/sepa-payout.md); when this doc and the code disagree about
+external parties, and who wears which hat. Code invariants live in [`Finance.md`](Finance.md); the
+[payout use cases](features/sepa-payout.md) describe treasurer tasks. When this doc and the code disagree about
 behavior, the code docs win — when it's about *process*, this doc wins.
 
 Finance is the section where the outside world shows up: **Holded** (accounting system, shared

@@ -22,11 +22,10 @@ internal sealed class ConsentController(
 {
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var (groups, history) = await consentService.GetConsentDashboardAsync(user.Id, HttpContext.RequestAborted);
+        var (groups, history) = await consentService.GetConsentDashboardAsync(userId);
 
         var viewModel = new ConsentIndexViewModel
         {
@@ -40,7 +39,7 @@ internal sealed class ConsentController(
     [HttpGet]
     public async Task<IActionResult> Review(Guid id)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
             return NotFound();
 
@@ -48,7 +47,7 @@ internal sealed class ConsentController(
         if (!user.HasRequiredNameFields)
             return RedirectToProfileEditForStub();
 
-        var viewModel = await BuildConsentReviewViewModelAsync(id, user.Id, HttpContext.RequestAborted);
+        var viewModel = await BuildConsentReviewViewModelAsync(id, user.Id);
         if (viewModel is null)
             return NotFound();
 
@@ -59,13 +58,12 @@ internal sealed class ConsentController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(ConsentSubmitModel model)
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
         if (!model.ExplicitConsent)
         {
-            return await RedisplayUncheckedConsentAsync(model.DocumentVersionId, user.Id, model.ReturnUrl, HttpContext.RequestAborted);
+            return await RedisplayUncheckedConsentAsync(model.DocumentVersionId, userId, model.ReturnUrl);
         }
 
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -75,13 +73,13 @@ internal sealed class ConsentController(
         try
         {
             result = await consentService.SubmitConsentAsync(
-                user.Id, model.DocumentVersionId, model.ExplicitConsent,
+                userId, model.DocumentVersionId, model.ExplicitConsent,
                 ipAddress, userAgent);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to submit consent for user {UserId}, document version {DocumentVersionId}",
-                user.Id, model.DocumentVersionId);
+                userId, model.DocumentVersionId);
             SetError(localizer["Consent_SubmitError"].Value);
             return RedirectAfterSubmit(model.ReturnUrl);
         }
@@ -99,11 +97,11 @@ internal sealed class ConsentController(
         // consent is already recorded: a failed report is logged, never shown as a failed signature.
         try
         {
-            await onboardingService.ConsentSignedAsync(user.Id);
+            await onboardingService.ConsentSignedAsync(userId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Consent recorded but the onboarding report failed for user {UserId}", user.Id);
+            logger.LogError(ex, "Consent recorded but the onboarding report failed for user {UserId}", userId);
         }
 
         SetConsentSubmitSuccessFlash(result);
@@ -114,11 +112,11 @@ internal sealed class ConsentController(
         Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
 
     private async Task<IActionResult> RedisplayUncheckedConsentAsync(
-        Guid documentVersionId, Guid userId, string? returnUrl, CancellationToken ct)
+        Guid documentVersionId, Guid userId, string? returnUrl)
     {
         ModelState.AddModelError(string.Empty, localizer["Consent_MustCheck"].Value);
 
-        var viewModel = await BuildConsentReviewViewModelAsync(documentVersionId, userId, ct);
+        var viewModel = await BuildConsentReviewViewModelAsync(documentVersionId, userId);
         if (viewModel is null)
             return NotFound();
 
@@ -147,9 +145,9 @@ internal sealed class ConsentController(
         return RedirectToAction("Edit", "Profile");
     }
 
-    private async Task<ConsentDetailViewModel?> BuildConsentReviewViewModelAsync(Guid documentVersionId, Guid userId, CancellationToken ct = default)
+    private async Task<ConsentDetailViewModel?> BuildConsentReviewViewModelAsync(Guid documentVersionId, Guid userId)
     {
-        var detail = await consentService.GetConsentReviewDetailAsync(documentVersionId, userId, ct);
+        var detail = await consentService.GetConsentReviewDetailAsync(documentVersionId, userId);
 
         if (detail is null)
         {
@@ -162,7 +160,6 @@ internal sealed class ConsentController(
             DocumentName = detail.DocumentName,
             VersionNumber = detail.VersionNumber,
             Content = new Dictionary<string, string>(detail.Content, StringComparer.Ordinal),
-            EffectiveFrom = detail.EffectiveFrom.ToDateTimeUtc(),
             ChangesSummary = detail.ChangesSummary,
             HasAlreadyConsented = detail.HasAlreadyConsented,
             ConsentedByFullName = detail.UserFullName,

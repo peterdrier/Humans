@@ -30,10 +30,9 @@ internal sealed class AgentController(
 
     [HttpPost("Ask")]
     [ValidateAntiForgeryToken]
-    public async Task Ask([FromBody] AgentAskRequest body, CancellationToken cancellationToken)
+    public async Task Ask([FromBody] AgentAskRequest body)
     {
-        var (missing, user) = await RequireCurrentUserAsync(cancellationToken);
-        if (missing is not null)
+        if (await GetCurrentUserInfoAsync() is not { } user)
         {
             Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
@@ -71,7 +70,7 @@ internal sealed class AgentController(
 
         // Pull the first token before committing the 200: the service checks conversation
         // ownership on that first step, and once the stream is flushed the status is fixed.
-        await using var tokens = agent.AskAsync(req, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        await using var tokens = agent.AskAsync(req).GetAsyncEnumerator();
         bool more;
         try
         {
@@ -87,48 +86,45 @@ internal sealed class AgentController(
         Response.ContentType = "text/event-stream";
         Response.Headers.CacheControl = "no-cache";
         Response.Headers.Connection = "keep-alive";
-        await Response.Body.FlushAsync(cancellationToken);
+        await Response.Body.FlushAsync();
 
         for (; more; more = await tokens.MoveNextAsync())
-            await WriteSse(tokens.Current, cancellationToken);
+            await WriteSse(tokens.Current);
     }
 
     [HttpGet("Conversations")]
     public async Task<IActionResult> Conversations(
         bool unansweredOnly = false, Guid? userId = null,
-        int page = 0, CancellationToken cancellationToken = default)
+        int page = 0)
     {
-        var (missing, currentUser) = await RequireCurrentUserAsync(cancellationToken);
-        if (missing is not null) return missing;
+        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
 
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
         var (rows, hasNext) = await LoadConversationsAsync(
-            isAdmin, currentUser.Id, unansweredOnly, userId, page, cancellationToken);
+            isAdmin, currentUserId, unansweredOnly, userId, page);
         return View(new AgentConversationsViewModel(
             rows, IsAdminView: isAdmin, Page: page < 0 ? 0 : page, HasNext: hasNext));
     }
 
     [HttpGet("Conversation/{id:guid}")]
-    public async Task<IActionResult> Conversation(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Conversation(Guid id)
     {
-        var (missing, currentUser) = await RequireCurrentUserAsync(cancellationToken);
-        if (missing is not null) return missing;
+        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
 
         // 404, not 403: someone else's conversation must not be inferable from the status code.
-        var view = await agent.GetMyConversationAsync(currentUser.Id, id, cancellationToken);
+        var view = await agent.GetMyConversationAsync(currentUserId, id);
         if (view is null) return NotFound();
 
         return View(view);
     }
 
     [HttpGet("Conversations/{id:guid}")]
-    public async Task<IActionResult> ConversationDetail(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConversationDetail(Guid id)
     {
-        var (missing, currentUser) = await RequireCurrentUserAsync(cancellationToken);
-        if (missing is not null) return missing;
+        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
 
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
-        var conv = await LoadConversationForViewerAsync(isAdmin, currentUser.Id, id, cancellationToken);
+        var conv = await LoadConversationForViewerAsync(isAdmin, currentUserId, id);
         if (conv is null) return NotFound();
 
         return View(new AgentConversationDetailViewModel(conv, IsAdminView: isAdmin));
@@ -136,46 +132,43 @@ internal sealed class AgentController(
 
     private async Task<(IReadOnlyList<AgentConversationListSnapshot> Rows, bool HasNext)> LoadConversationsAsync(
         bool isAdmin, Guid currentUserId,
-        bool unansweredOnly, Guid? userId, int page,
-        CancellationToken ct)
+        bool unansweredOnly, Guid? userId, int page)
     {
         const int adminPageSize = 25;
         // Clamp negative page values from the URL — a negative offset would
         // otherwise crash the EF paging call with a 500.
         var safePage = page < 0 ? 0 : page;
         if (!isAdmin)
-            return (await agent.GetHistoryAsync(currentUserId, take: 50, ct), false);
+            return (await agent.GetHistoryAsync(currentUserId, take: 50), false);
 
         // Saturate large offsets so a valid page number cannot wrap into an earlier window.
         var skip = (int)Math.Min((long)safePage * adminPageSize, int.MaxValue);
         // Fetch one extra row so the view knows whether an older page exists.
         var rows = await agent.ListAllConversationsForAdminAsync(
-            unansweredOnly, userId, adminPageSize + 1, skip, ct);
+            unansweredOnly, userId, adminPageSize + 1, skip);
         return rows.Count > adminPageSize
             ? (rows.Take(adminPageSize).ToList(), true)
             : (rows, false);
     }
 
     private async Task<AgentConversationTranscriptSnapshot?> LoadConversationForViewerAsync(
-        bool isAdmin, Guid currentUserId, Guid conversationId, CancellationToken ct)
+        bool isAdmin, Guid currentUserId, Guid conversationId)
     {
         if (isAdmin)
-            return await agent.GetConversationForAdminAsync(conversationId, ct);
+            return await agent.GetConversationForAdminAsync(conversationId);
 
-        return await agent.GetConversationForUserAsync(currentUserId, conversationId, ct);
+        return await agent.GetConversationForUserAsync(currentUserId, conversationId);
     }
 
-    private async Task WriteSse(AgentTurnToken token, CancellationToken cancellationToken)
+    private async Task WriteSse(AgentTurnToken token)
     {
         string eventName = token.TextDelta is not null ? "text"
-                         : token.ToolCall is not null ? "tool"
                          : token.Handoff is not null ? "handoff"
                          : "final";
         var payload = JsonSerializer.Serialize(token, JsonOpts);
         await Response.WriteAsync(
-            string.Create(CultureInfo.InvariantCulture, $"event: {eventName}\ndata: {payload}\n\n"),
-            cancellationToken);
-        await Response.Body.FlushAsync(cancellationToken);
+            string.Create(CultureInfo.InvariantCulture, $"event: {eventName}\ndata: {payload}\n\n"));
+        await Response.Body.FlushAsync();
     }
 }
 

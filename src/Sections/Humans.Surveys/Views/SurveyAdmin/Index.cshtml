@@ -53,10 +53,7 @@
         }
         @if (item.Status == SurveyStatus.Draft && item.CreatedByUserId == viewerId)
         {
-            <form asp-controller="SurveyAdmin" asp-action="Submit" asp-route-id="@item.Id" method="post" class="d-inline">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-success btn-sm">@Localizer["Surveys_Admin_Index_SubmitForApproval"]</button>
-            </form>
+            <a asp-controller="SurveyAdmin" asp-action="Check" asp-route-id="@item.Id" class="btn btn-outline-success btn-sm">@Localizer["Surveys_Admin_Index_SubmitForApproval"]</a>
         }
         @if (Model.SeesEverySurvey)
         {

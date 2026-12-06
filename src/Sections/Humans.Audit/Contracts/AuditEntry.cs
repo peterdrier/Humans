@@ -89,11 +89,6 @@ public sealed record AuditEntry(
         return sb.ToString();
     }
 
-    internal AuditEntryRender RenderStructured() =>
-        new(
-            Verb: Action.Verb,
-            ShouldRenderDescriptionTail: !string.IsNullOrWhiteSpace(Description) && Action.DescriptionIsTail);
-
     /// <summary>Trims a dangling " for"/" to" preposition when the verb has no person.</summary>
     internal static string TrimDanglingPreposition(string verb)
     {
@@ -107,7 +102,3 @@ public sealed record AuditEntry(
     private static string FormatDate(Instant occurredAt) =>
         occurredAt.InUtc().Date.ToInvariantDate();
 }
-
-internal sealed record AuditEntryRender(
-    string? Verb,
-    bool ShouldRenderDescriptionTail);

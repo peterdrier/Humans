@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Audit.Contracts;
 using NodaTime;
 using Humans.Base.Extensions;
@@ -41,17 +42,24 @@ internal sealed class TicketQueryService(
     {
         var info = await userService.GetUserInfoAsync(userId, ct);
         var id = info?.Id ?? userId;
-        return ToParticipationInfos(await participations.GetByUserIdAsync(id, ct));
+        return await ToParticipationInfosAsync(await participations.GetByUserIdAsync(id, ct), ct);
     }
 
     public async Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) =>
-        ToParticipationInfos(await participations.GetAllAsync(ct));
+        await ToParticipationInfosAsync(await participations.GetAllAsync(ct), ct);
 
-    private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
-        [.. rows.Where(r => r.Status is not null).Select(ToParticipationInfo)];
-
-    private static EventParticipationInfo ToParticipationInfo(EventParticipation r) =>
-        new(r.UserId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt);
+    /// <summary>An unstamped row reads as its year's earliest event, the one the data migration will stamp.</summary>
+    private async Task<List<EventParticipationInfo>> ToParticipationInfosAsync(
+        IReadOnlyList<EventParticipation> rows, CancellationToken ct)
+    {
+        var events = rows.Any(r => r.EventSettingsId is null)
+            ? await settingsService.GetAllEventSettingsAsync(ct)
+            : [];
+        return [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
+            r.UserId,
+            r.EventSettingsId ?? EventParticipationService.PickEventForYear(events, r.Year)?.Id,
+            r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
+    }
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
     {
@@ -178,7 +186,7 @@ internal sealed class TicketQueryService(
         await auditLog.LogAsync(
             TicketsAuditActions.TicketDonationsExported,
             "Tickets", Guid.Empty,
-            description: $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR",
+            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"),
             actorUserId: actorUserId);
 
         return rows;
@@ -254,10 +262,10 @@ internal sealed class TicketQueryService(
 
         var activeEvent = settingsService.GetActiveEventSettings();
         HashSet<Guid> notAttendingSet = [];
-        if (activeEvent is not null && activeEvent.Year > 0)
+        if (activeEvent is not null)
         {
             notAttendingSet = (await GetAllParticipationsAsync(ct))
-                .Where(ep => ep.Year == activeEvent.Year && ep.Status == ParticipationStatus.NotAttending)
+                .Where(ep => ep.EventSettingsId == activeEvent.Id && ep.Status == ParticipationStatus.NotAttending)
                 .Select(ep => ep.UserId)
                 .ToHashSet();
         }
@@ -543,7 +551,7 @@ internal sealed class TicketQueryService(
         var target = breakEvenTarget > int.MaxValue ? int.MaxValue : (int)breakEvenTarget;
 
         var detail = canAccessFinance
-            ? $"{currency} {remainingExpenses:N2} remaining expenses / {currency} {grossAverageTicketPrice:N2} gross avg. per ticket = {remainingTicketsToSell:N0} tickets still to sell"
+            ? string.Create(CultureInfo.CurrentCulture, $"{currency} {remainingExpenses:N2} remaining expenses / {currency} {grossAverageTicketPrice:N2} gross avg. per ticket = {remainingTicketsToSell:N0} tickets still to sell")
             : null;
 
         return new BreakEvenResult { Target = target, Detail = detail };

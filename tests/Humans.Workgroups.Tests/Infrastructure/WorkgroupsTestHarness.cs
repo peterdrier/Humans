@@ -5,7 +5,6 @@ using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Holded.Contracts;
 using Humans.Google.Contracts;
-using Humans.Governance.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
@@ -30,7 +29,6 @@ namespace Humans.Workgroups.Tests.Infrastructure;
 public abstract class WorkgroupsTestHarness : IDisposable
 {
     private readonly Dictionary<Guid, UserInfo> _users = [];
-    private readonly Dictionary<Guid, MembershipTier> _tiers = [];
     private readonly Dictionary<Guid, SurveySummary> _surveys = [];
     private bool _disposed;
 
@@ -67,11 +65,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
         Roles = Substitute.For<ISystemRoleService>();
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([]);
-
-        Governance = Substitute.For<IGovernanceService>();
-        Governance.GetMembershipTiersAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyDictionary<Guid, MembershipTier>>(
-                new Dictionary<Guid, MembershipTier>(_tiers)));
 
         Teams = Substitute.For<ITeamService>();
         Teams.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
@@ -117,7 +110,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected ISurveyAnalysisRead Surveys { get; }
     private protected ISystemRoleService Roles { get; }
     private protected ITeamService Teams { get; }
-    private protected IGovernanceService Governance { get; }
     private protected ISettingsService Settings { get; }
     private protected IGoogleSyncService GoogleSyncRead { get; }
     private protected IGoogleSyncWrite GoogleSync { get; }
@@ -134,8 +126,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected WorkgroupsEmails EmailFactory { get; }
     private protected IAuditLogService AuditLog { get; }
     private protected CapturingLogger<WorkgroupService> Logger { get; }
-
-    private protected static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
 
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
     private protected WorkgroupService NewService(IWorkgroupRepository? repository = null) => new(
@@ -155,12 +145,10 @@ public abstract class WorkgroupsTestHarness : IDisposable
 
     /// <summary>Registers a human the <see cref="IUserService"/> substitute knows by burner name.</summary>
     protected Guid SeedUser(
-        string burnerName = "Test Human", Guid? id = null, ProfileInfo? profile = null, string language = "en",
-        MembershipTier tier = MembershipTier.Volunteer)
+        string burnerName = "Test Human", Guid? id = null, ProfileInfo? profile = null, string language = "en")
     {
         var userId = id ?? Guid.NewGuid();
         _users[userId] = UserInfoFor(userId, burnerName, profile, language);
-        if (tier != MembershipTier.Volunteer) _tiers[userId] = tier;
         return userId;
     }
 
@@ -212,7 +200,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
         });
 
         Db.Workgroups.Add(workgroup);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return workgroup;
     }
 
@@ -230,7 +218,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             LeftAt = leftAt,
             IsPending = isPending ? true : null
         });
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
     }
 
     private protected async Task<WorkgroupLogEntry> AddLogEntryAsync(
@@ -252,7 +240,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             UpdatedAt = now
         };
         Db.LogEntries.Add(entry);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return entry;
     }
 
@@ -274,7 +262,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             UpdatedAt = startUtc
         };
         Db.Meetings.Add(meeting);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return meeting;
     }
 
@@ -306,7 +294,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
             UpdatedAt = now
         };
         Db.Documents.Add(document);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return document;
     }
 
@@ -328,13 +316,13 @@ public abstract class WorkgroupsTestHarness : IDisposable
             CreatedAt = createdAt ?? Clock.GetCurrentInstant()
         };
         Db.Comments.Add(comment);
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
         return comment;
     }
 
     private static UserInfo UserInfoFor(
         Guid id, string burnerName, ProfileInfo? profile, string language) => new(
-        id, burnerName, false, language, null, Instant.FromUtc(2026, 1, 1, 0, 0),
+        id, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
         null, null, null, null, null, null,
         null, null, $"{id}@example.org", [], [],
         profile ?? UserFixtures.Profile());

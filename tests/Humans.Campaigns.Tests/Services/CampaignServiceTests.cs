@@ -99,108 +99,27 @@ public sealed class CampaignServiceTests
             NullLogger<CampaignServiceImpl>.Instance);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(CampaignMutationRead.Create)]
-    [Xunit.InlineData(CampaignMutationRead.Edit)]
-    [Xunit.InlineData(CampaignMutationRead.Import)]
-    [Xunit.InlineData(CampaignMutationRead.Generate)]
-    [Xunit.InlineData(CampaignMutationRead.Activate)]
-    [Xunit.InlineData(CampaignMutationRead.Complete)]
-    [Xunit.InlineData(CampaignMutationRead.Wave)]
-    [Xunit.InlineData(CampaignMutationRead.Resend)]
-    [Xunit.InlineData(CampaignMutationRead.ResendGrant)]
-    [Xunit.InlineData(CampaignMutationRead.EditRefusal)]
-    public async Task MutationReads_StopAbandonedRequestsBeforeWrites(CampaignMutationRead operation)
-    {
-        using var request = new CancellationTokenSource();
-        var users = Substitute.For<IUserService>();
-        var repository = Substitute.For<ICampaignRepository>();
-        var observed = CancellationToken.None;
-        void Read(CancellationToken ct)
-        {
-            observed = ct;
-            request.Cancel();
-            ct.ThrowIfCancellationRequested();
-        }
-        users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (operation is not (CampaignMutationRead.ResendGrant or CampaignMutationRead.EditRefusal)) Read(call.Arg<CancellationToken>());
-            return SeedUser(_actorId);
-        });
-        repository.GetCampaignIdForGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(call.Arg<CancellationToken>());
-            return Guid.NewGuid();
-        });
-        repository.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            Read(call.Arg<CancellationToken>());
-            return (Campaign?)null;
-        });
-        var service = new CampaignServiceImpl(repository, Substitute.For<ITeamService>(), users,
-            _notifications, _emailService, _emailMessages, _ticketDiscountCodes, _clock, _audit,
-            NullLogger<CampaignServiceImpl>.Instance);
-        var controller = new CampaignController(service, users, NullLogger<CampaignController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    RequestAborted = request.Token,
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorId.ToString())], "test")),
-                },
-            },
-        };
-        var id = Guid.NewGuid();
-        Func<Task> run = async () =>
-        {
-            _ = operation switch
-            {
-                CampaignMutationRead.Create => await controller.Create("Title", null, "Subject", "Body", null),
-                CampaignMutationRead.Edit => await controller.Edit(id, "Title", null, "Subject", "Body", null),
-                CampaignMutationRead.EditRefusal => await controller.Edit(id, string.Empty, null, "Subject", "Body", null),
-                CampaignMutationRead.Import => await controller.ImportCodes(id, null),
-                CampaignMutationRead.Generate => await controller.GenerateCodes(id, 1, "percentage", 10),
-                CampaignMutationRead.Activate => await controller.Activate(id),
-                CampaignMutationRead.Complete => await controller.Complete(id),
-                CampaignMutationRead.Wave => await controller.SendWave(id, Guid.NewGuid()),
-                _ => await controller.Resend(id),
-            };
-        };
-
-        await run.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        if (operation is CampaignMutationRead.ResendGrant or CampaignMutationRead.EditRefusal)
-            repository.ReceivedCalls().Should().ContainSingle();
-        else
-            repository.ReceivedCalls().Should().BeEmpty();
-        _ticketDiscountCodes.ReceivedCalls().Should().BeEmpty();
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _notifications.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansFact]
     public async Task AdminMutations_Committed_AuditActor()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _audit.LogAsync(CampaignsAuditActions.CampaignCreated, "Campaign", Arg.Any<Guid>(),
             Arg.Any<string>(), _actorId).Returns(async call =>
             {
                 var savedId = call.ArgAt<Guid>(2);
-                (await _campaignsDb.Campaigns.AnyAsync(campaign => campaign.Id == savedId, ct)).Should().BeTrue();
+                (await _campaignsDb.Campaigns.AnyAsync(campaign => campaign.Id == savedId)).Should().BeTrue();
             });
-        var created = await _service.CreateAsync("Audited campaign", null, "Code", "{{Code}}", null, _actorId, ct);
+        var created = await _service.CreateAsync("Audited campaign", null, "Code", "{{Code}}", null, _actorId);
         var campaignId = created.Campaign!.Id;
-        await _service.UpdateAsync(_actorId, campaignId, "Updated campaign", null, "Code", "{{Code}}", null, ct);
-        await _service.ImportCodesAsync(_actorId, campaignId, ["AUDIT-1"], ct);
-        await _service.ActivateAsync(_actorId, campaignId, ct);
+        await _service.UpdateAsync(_actorId, campaignId, "Updated campaign", null, "Code", "{{Code}}", null);
+        await _service.ImportCodesAsync(_actorId, campaignId, ["AUDIT-1"]);
+        await _service.ActivateAsync(_actorId, campaignId);
         var user = SeedUser();
         var team = SeedTeam("Audited team");
         SeedTeamMember(team.Id, user.Id);
-        await _service.SendWaveAsync(_actorId, campaignId, team.Id, ct);
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync(ct);
-        await _service.ResendToGrantAsync(_actorId, grant.Id, ct);
-        await _service.CompleteAsync(_actorId, campaignId, ct);
+        await _service.SendWaveAsync(_actorId, campaignId, team.Id);
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
+        await _service.ResendToGrantAsync(_actorId, grant.Id);
+        await _service.CompleteAsync(_actorId, campaignId);
 
         var entries = _audit.ReceivedCalls().Select(call => call.GetArguments()).ToList();
         entries.Select(args => (AuditActionDefinition)args[0]!).Should().Equal(
@@ -211,8 +130,8 @@ public sealed class CampaignServiceTests
         entries.Should().OnlyContain(args => (Guid)args[4]! == _actorId);
         entries.Single(args => (AuditActionDefinition)args[0]! == CampaignsAuditActions.CampaignWaveSent)[5].Should().Be(user.Id);
         ClearAllTrackers();
-        (await _campaignsDb.Campaigns.SingleAsync(ct)).Status.Should().Be(CampaignStatus.Completed);
-        var reloadedGrant = await _campaignsDb.CampaignGrants.SingleAsync(ct);
+        (await _campaignsDb.Campaigns.SingleAsync()).Status.Should().Be(CampaignStatus.Completed);
+        var reloadedGrant = await _campaignsDb.CampaignGrants.SingleAsync();
         _campaignsDb.Entry(reloadedGrant).Property<EmailOutboxStatus?>("LatestEmailStatus").CurrentValue.Should().BeNull(
             "delivery state is no longer tracked on a grant (nobodies-collective/Humans#1243)");
     }
@@ -220,9 +139,8 @@ public sealed class CampaignServiceTests
     [HumansFact]
     public async Task RefusedMutations_Audit_RecordsNothing()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _service.CreateAsync("", null, "Code", "{{Code}}", null, _actorId, ct)).Success.Should().BeFalse();
-        (await _service.ActivateAsync(_actorId, Guid.NewGuid(), ct)).Success.Should().BeFalse();
+        (await _service.CreateAsync("", null, "Code", "{{Code}}", null, _actorId)).Success.Should().BeFalse();
+        (await _service.ActivateAsync(_actorId, Guid.NewGuid())).Success.Should().BeFalse();
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -248,7 +166,7 @@ public sealed class CampaignServiceTests
 
         foreach (var action in actions)
             (await action()).Should().BeOfType<UnauthorizedResult>();
-        (await _campaignsDb.Campaigns.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _campaignsDb.Campaigns.CountAsync()).Should().Be(0);
         _audit.ReceivedCalls().Should().BeEmpty();
         _emailService.ReceivedCalls().Should().BeEmpty();
         _ticketDiscountCodes.ReceivedCalls().Should().BeEmpty();
@@ -277,7 +195,7 @@ public sealed class CampaignServiceTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         var codes = await _campaignsDb.CampaignCodes.AsNoTracking().Where(c => c.CampaignId == campaign.Id)
-            .OrderBy(c => c.ImportOrder).Select(c => c.Code).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .OrderBy(c => c.ImportOrder).Select(c => c.Code).ToListAsync();
         codes.Should().Equal(format switch { "multiline" => "A,\nOne", "plain" => "AOne", _ => "A,One" },
             format is "plain" ? "BTwo" : "B\"Two");
         controller.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeFalse();
@@ -297,7 +215,7 @@ public sealed class CampaignServiceTests
         var result = await controller.ImportCodes(campaign.Id, file);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        (await _campaignsDb.CampaignCodes.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _campaignsDb.CampaignCodes.CountAsync()).Should().Be(0);
         controller.TempData[TempDataKeys.ErrorMessage].Should().BeOfType<string>();
         _audit.ReceivedCalls().Should().BeEmpty();
     }
@@ -317,7 +235,7 @@ public sealed class CampaignServiceTests
         _audit.ClearReceivedCalls();
         var result = await controller.ImportCodes(campaign.Id, file);
         result.Should().BeOfType<RedirectToActionResult>();
-        var stored = await _campaignsDb.CampaignCodes.AsNoTracking().ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var stored = await _campaignsDb.CampaignCodes.AsNoTracking().ToListAsync();
         if (length <= 200)
         {
             stored.Select(c => c.Code).Should().BeEquivalentTo("VALID", code);
@@ -374,7 +292,7 @@ public sealed class CampaignServiceTests
             result.Should().BeOfType<BadRequestObjectResult>();
             controller.ModelState["discountValue"]!.Errors.Should().HaveCount(submittedValue is null ? 1 : 2);
             _ticketDiscountCodes.ReceivedCalls().Should().BeEmpty();
-            (await _campaignsDb.CampaignCodes.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+            (await _campaignsDb.CampaignCodes.CountAsync()).Should().Be(0);
             _audit.ReceivedCalls().Should().BeEmpty();
         }
         else
@@ -382,7 +300,7 @@ public sealed class CampaignServiceTests
             result.Should().BeOfType<RedirectToActionResult>();
             await _ticketDiscountCodes.Received(1).GenerateAsync(
                 Arg.Is<TicketDiscountCodeRequest>(request => request.Value == 0m), CancellationToken.None);
-            (await _campaignsDb.CampaignCodes.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+            (await _campaignsDb.CampaignCodes.CountAsync()).Should().Be(1);
         }
     }
 
@@ -413,14 +331,14 @@ public sealed class CampaignServiceTests
             controller.TempData[TempDataKeys.ErrorMessage].Should().BeOfType<string>().Which.Should().Contain("The discount must");
             controller.TempData.ContainsKey(TempDataKeys.SuccessMessage).Should().BeFalse();
             _ticketDiscountCodes.ReceivedCalls().Should().BeEmpty();
-            (await _campaignsDb.CampaignCodes.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+            (await _campaignsDb.CampaignCodes.CountAsync()).Should().Be(0);
             _audit.ReceivedCalls().Should().BeEmpty();
             return;
         }
         controller.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeFalse();
         await _ticketDiscountCodes.Received(1).GenerateAsync(
             Arg.Is<TicketDiscountCodeRequest>(request => request.Value == value), CancellationToken.None);
-        (await _campaignsDb.CampaignCodes.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _campaignsDb.CampaignCodes.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]
@@ -434,7 +352,7 @@ public sealed class CampaignServiceTests
         result.Should().BeOfType<RedirectToActionResult>();
         controller.TempData[TempDataKeys.ErrorMessage].Should().BeOfType<string>();
         controller.TempData.ContainsKey(TempDataKeys.SuccessMessage).Should().BeFalse();
-        (await _campaignsDb.CampaignCodes.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _campaignsDb.CampaignCodes.CountAsync()).Should().Be(0);
     }
 
     private CampaignController CreateImportController()
@@ -454,46 +372,16 @@ public sealed class CampaignServiceTests
     }
 
     [HumansFact]
-    public async Task AbandonedAdminPages_CancelRepositoryReads()
-    {
-        var campaign = await SeedCampaignAsync(CampaignStatus.Active);
-        using var request = new CancellationTokenSource();
-        var controller = new CampaignController(_service, Substitute.For<IUserService>(), NullLogger<CampaignController>.Instance)
-        {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { RequestAborted = request.Token }
-            }
-        };
-        Func<Task<IActionResult>>[] pages =
-        [
-            () => controller.Index(),
-            () => controller.Edit(campaign.Id),
-            () => controller.Detail(campaign.Id),
-            () => controller.SendWave(campaign.Id, null)
-        ];
-        foreach (var page in pages)
-            (await page()).Should().BeOfType<ViewResult>();
-
-        await request.CancelAsync();
-        foreach (var page in pages)
-        {
-            Func<Task> read = async () => await page();
-            await read.Should().ThrowAsync<OperationCanceledException>();
-        }
-    }
-
-    [HumansFact]
     public async Task CreateAsync_CreatesCampaignInDraftStatus()
     {
         var userId = Guid.NewGuid();
         SeedUser(userId);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.CreateAsync(
             "Test Campaign", "A description",
             "Your code: {{Code}}", "<p>Hi {{Name}}, your code is {{Code}}</p>",
-            null, userId, Xunit.TestContext.Current.CancellationToken);
+            null, userId);
 
         result.Success.Should().BeTrue();
         result.Campaign.Should().NotBeNull();
@@ -503,7 +391,7 @@ public sealed class CampaignServiceTests
         result.Campaign.CreatedAt.Should().Be(_clock.GetCurrentInstant());
         result.Campaign.CreatedByUserId.Should().Be(userId);
 
-        var inDb = await _campaignsDb.Campaigns.FindAsync(result.Campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var inDb = await _campaignsDb.Campaigns.FindAsync(result.Campaign.Id);
         inDb.Should().NotBeNull();
         inDb.Status.Should().Be(CampaignStatus.Draft);
     }
@@ -550,14 +438,14 @@ public sealed class CampaignServiceTests
         create.ModelState[field]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().NotBeNullOrWhiteSpace();
         var submitted = new CampaignFormValues(title, description, subject, "Changed body", replyTo);
         create.ViewData[nameof(CampaignFormValues)].Should().Be(submitted);
-        (await _campaignsDb.Campaigns.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await _campaignsDb.Campaigns.CountAsync()).Should().Be(1);
 
         var edit = Controller();
         (await edit.Edit(existing.Id, title, description, subject, "Changed body", replyTo)).Should().BeOfType<ViewResult>();
         edit.ModelState.ContainsKey(field).Should().BeTrue();
         edit.ModelState[field]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().NotBeNullOrWhiteSpace();
         edit.ViewData[nameof(CampaignFormValues)].Should().Be(submitted);
-        var stored = await _service.GetByIdAsync(existing.Id, Xunit.TestContext.Current.CancellationToken);
+        var stored = await _service.GetByIdAsync(existing.Id);
         stored!.Title.Should().Be(existing.Title);
         stored.Description.Should().Be(existing.Description);
         stored.EmailSubject.Should().Be(existing.EmailSubject);
@@ -569,7 +457,7 @@ public sealed class CampaignServiceTests
     public async Task EditForm_InvalidSubmission_PreservesClearedFieldsAlongsideStoredIdentity()
     {
         var created = await _service.CreateAsync("Existing title", "Existing description", "Existing subject",
-            "Existing body", "before@example.com", _actorId, Xunit.TestContext.Current.CancellationToken);
+            "Existing body", "before@example.com", _actorId);
         var controller = CreateImportController();
 
         var result = (await controller.Edit(created.Campaign!.Id, null!, null, null!, null!, null))
@@ -592,13 +480,12 @@ public sealed class CampaignServiceTests
         var subject = new string('x', 1000);
         var replyTo = new string('x', 308) + "@example.com";
         var created = await _service.CreateAsync(" " + title + " ", " " + description + " ", " " + subject + " ",
-            "Body", " " + replyTo + " ", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+            "Body", " " + replyTo + " ", Guid.NewGuid());
         created.Success.Should().BeTrue();
         created.Campaign!.ReplyToAddress.Should().Be(replyTo);
-        var updated = await _service.UpdateAsync(_actorId, created.Campaign.Id, title, description, subject, "Body", "   ",
-            Xunit.TestContext.Current.CancellationToken);
+        var updated = await _service.UpdateAsync(_actorId, created.Campaign.Id, title, description, subject, "Body", "   ");
         updated.Success.Should().BeTrue();
-        (await _service.GetByIdAsync(created.Campaign.Id, Xunit.TestContext.Current.CancellationToken))!.ReplyToAddress.Should().BeNull();
+        (await _service.GetByIdAsync(created.Campaign.Id))!.ReplyToAddress.Should().BeNull();
     }
 
     [HumansFact]
@@ -607,11 +494,11 @@ public sealed class CampaignServiceTests
         var result = await _service.CreateAsync(
             "  ", "A description",
             "Subject", "Body",
-            null, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+            null, Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("TitleRequired");
-        (await _campaignsDb.Campaigns.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _campaignsDb.Campaigns.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -619,14 +506,14 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync(CampaignStatus.Active);
 
-        var first = await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE1", "CODE2", "CODE1"], Xunit.TestContext.Current.CancellationToken);
-        var second = await _service.ImportCodesAsync(_actorId, campaign.Id, ["code2", "CODE3"], Xunit.TestContext.Current.CancellationToken);
+        var first = await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE1", "CODE2", "CODE1"]);
+        var second = await _service.ImportCodesAsync(_actorId, campaign.Id, ["code2", "CODE3"]);
 
         first.Should().Be(new CampaignImportResult(true, Imported: 2, Skipped: 1));
         second.Should().Be(new CampaignImportResult(true, Imported: 1, Skipped: 1));
         var codes = await _campaignsDb.CampaignCodes
             .Where(c => c.CampaignId == campaign.Id)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         codes.OrderBy(c => c.ImportOrder).Select(c => c.Code).Should().Equal("CODE1", "CODE2", "CODE3");
         codes.Select(c => c.ImportOrder).Should().OnlyHaveUniqueItems();
     }
@@ -641,7 +528,7 @@ public sealed class CampaignServiceTests
 
         var result = await _service.GenerateDiscountCodesAsync(
             _actorId,
-            campaign.Id, 2, "Fixed", 10m, Xunit.TestContext.Current.CancellationToken);
+            campaign.Id, 2, "Fixed", 10m);
 
         result.Success.Should().BeTrue();
         result.GeneratedCount.Should().Be(2);
@@ -654,7 +541,7 @@ public sealed class CampaignServiceTests
         var codes = await _campaignsDb.CampaignCodes
             .Where(c => c.CampaignId == campaign.Id)
             .Select(c => c.Code)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         codes.Should().BeEquivalentTo("CODE-A", "CODE-B");
     }
 
@@ -662,21 +549,21 @@ public sealed class CampaignServiceTests
     public async Task GenerateAndImportDiscountCodesAsync_CodeAlreadyInCampaign_Skipped()
     {
         var campaign = await SeedCampaignAsync();
-        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE-A"], Xunit.TestContext.Current.CancellationToken);
+        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE-A"]);
         _ticketDiscountCodes
             .GenerateAsync(Arg.Any<TicketDiscountCodeRequest>(), Arg.Any<CancellationToken>())
             .Returns(["CODE-A", "CODE-B"]);
 
         var result = await _service.GenerateDiscountCodesAsync(
             _actorId,
-            campaign.Id, 2, "Fixed", 10m, Xunit.TestContext.Current.CancellationToken);
+            campaign.Id, 2, "Fixed", 10m);
 
         result.Success.Should().BeTrue();
         result.GeneratedCount.Should().Be(1);
         var codes = await _campaignsDb.CampaignCodes
             .Where(c => c.CampaignId == campaign.Id)
             .Select(c => c.Code)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         codes.Should().BeEquivalentTo("CODE-A", "CODE-B");
     }
 
@@ -687,7 +574,7 @@ public sealed class CampaignServiceTests
 
         var result = await _service.GenerateDiscountCodesAsync(
             _actorId,
-            campaign.Id, 2, "Fixed", 10m, Xunit.TestContext.Current.CancellationToken);
+            campaign.Id, 2, "Fixed", 10m);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotDraft");
@@ -705,24 +592,24 @@ public sealed class CampaignServiceTests
 
         var result = await _service.GenerateDiscountCodesAsync(
             _actorId,
-            campaign.Id, 2, discountType, 10m, Xunit.TestContext.Current.CancellationToken);
+            campaign.Id, 2, discountType, 10m);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("InvalidDiscountType");
         await _ticketDiscountCodes.DidNotReceive().GenerateAsync(
             Arg.Any<TicketDiscountCodeRequest>(), Arg.Any<CancellationToken>());
-        (await _campaignsDb.CampaignCodes.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _campaignsDb.CampaignCodes.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
     public async Task ActivateAsync_DraftWithCodes_TransitionsToActive()
     {
         var campaign = await SeedCampaignAsync();
-        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE1"], Xunit.TestContext.Current.CancellationToken);
+        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE1"]);
 
-        await _service.ActivateAsync(_actorId, campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.ActivateAsync(_actorId, campaign.Id);
 
-        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id);
         updated!.Status.Should().Be(CampaignStatus.Active);
     }
 
@@ -731,11 +618,11 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync();
 
-        var result = await _service.ActivateAsync(_actorId, campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.ActivateAsync(_actorId, campaign.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NoCodes");
-        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id);
         updated!.Status.Should().Be(CampaignStatus.Draft);
     }
 
@@ -744,7 +631,7 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync(CampaignStatus.Active);
 
-        var result = await _service.ActivateAsync(_actorId, campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.ActivateAsync(_actorId, campaign.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotDraft");
@@ -762,11 +649,11 @@ public sealed class CampaignServiceTests
             "  Updated description  ",
             "  Updated subject  ",
             "  Updated body  ",
-            "  reply@example.com  ", Xunit.TestContext.Current.CancellationToken);
+            "  reply@example.com  ");
 
         updated.Success.Should().BeTrue();
 
-        var refreshed = await _campaignsDb.Campaigns.FindAsync(campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var refreshed = await _campaignsDb.Campaigns.FindAsync(campaign.Id);
         refreshed.Should().NotBeNull();
         refreshed.Title.Should().Be("Updated Campaign");
         refreshed.Description.Should().Be("Updated description");
@@ -787,7 +674,7 @@ public sealed class CampaignServiceTests
             null,
             " ",
             "Body",
-            null, Xunit.TestContext.Current.CancellationToken);
+            null);
 
         updated.Success.Should().BeFalse();
         updated.ErrorKey.Should().Be("EmailSubjectRequired");
@@ -799,7 +686,7 @@ public sealed class CampaignServiceTests
         var campaign = await SeedActiveCampaignWithCodesAsync(["A", "B", "C"]);
         var user = SeedUser(displayName: "Stats User");
         var grantedCode = await _campaignsDb.CampaignCodes
-            .FirstAsync(c => c.CampaignId == campaign.Id && c.Code == "A", Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(c => c.CampaignId == campaign.Id && c.Code == "A");
 
         _campaignsDb.CampaignGrants.Add(new CampaignGrant
         {
@@ -810,9 +697,9 @@ public sealed class CampaignServiceTests
             AssignedAt = _clock.GetCurrentInstant(),
             RedeemedAt = _clock.GetCurrentInstant()
         });
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var page = await _service.GetDetailPageAsync(campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var page = await _service.GetDetailPageAsync(campaign.Id);
 
         page.Should().NotBeNull();
         page.Campaign.Id.Should().Be(campaign.Id);
@@ -830,9 +717,9 @@ public sealed class CampaignServiceTests
         SeedTeam("Beta Team");
         var alpha = SeedTeam("Alpha Team");
         SeedTeamMember(alpha.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var page = await _service.GetSendWavePageAsync(campaign.Id, alpha.Id, Xunit.TestContext.Current.CancellationToken);
+        var page = await _service.GetSendWavePageAsync(campaign.Id, alpha.Id);
 
         page.Should().NotBeNull();
         page.Campaign.Id.Should().Be(campaign.Id);
@@ -850,7 +737,7 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync(Enum.Parse<CampaignStatus>(status));
 
-        var page = await _service.GetSendWavePageAsync(campaign.Id, null, Xunit.TestContext.Current.CancellationToken);
+        var page = await _service.GetSendWavePageAsync(campaign.Id, null);
 
         page.Should().NotBeNull();
         page.CanSendWave.Should().BeFalse();
@@ -863,11 +750,11 @@ public sealed class CampaignServiceTests
         var user = SeedUser(displayName: "Grant User");
         var team = SeedTeam("Grant Team");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
+        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
 
-        var campaignId = await _service.GetCampaignIdForGrantAsync(grant.Id, Xunit.TestContext.Current.CancellationToken);
+        var campaignId = await _service.GetCampaignIdForGrantAsync(grant.Id);
 
         campaignId.Should().Be(campaign.Id);
     }
@@ -877,9 +764,9 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync(CampaignStatus.Active);
 
-        await _service.CompleteAsync(_actorId, campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.CompleteAsync(_actorId, campaign.Id);
 
-        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id);
         updated!.Status.Should().Be(CampaignStatus.Completed);
     }
 
@@ -888,11 +775,11 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedCampaignAsync();
 
-        var result = await _service.CompleteAsync(_actorId, campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.CompleteAsync(_actorId, campaign.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotActive");
-        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var updated = await _campaignsDb.Campaigns.FindAsync(campaign.Id);
         updated!.Status.Should().Be(CampaignStatus.Draft);
     }
 
@@ -906,15 +793,15 @@ public sealed class CampaignServiceTests
         var user = SeedUser(displayName: "Alice");
         var team = SeedTeam("Alpha");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
         result.SentCount.Should().Be(1);
 
         var grants = await _campaignsDb.CampaignGrants
             .Where(g => g.CampaignId == campaign.Id)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         grants.Should().ContainSingle();
         grants[0].UserId.Should().Be(user.Id);
         _campaignsDb.Entry(grants[0]).Property<EmailOutboxStatus?>("LatestEmailStatus").CurrentValue.Should().BeNull();
@@ -943,9 +830,9 @@ public sealed class CampaignServiceTests
         var user = SeedUser();
         var team = SeedTeam("Notice Team");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
         result.SentCount.Should().Be(1);
         var call = _notifications.ReceivedCalls().Should().ContainSingle().Subject;
@@ -960,7 +847,6 @@ public sealed class CampaignServiceTests
     [HumansFact]
     public async Task SendWaveAsync_MixedLanguages_GroupsByLanguage()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var cultures = CultureCatalog.SupportedCultureCodes;
         var resources = new System.Resources.ResourceManager(typeof(CampaignsResource));
         var campaign = await SeedActiveCampaignWithCodesAsync(Enumerable.Range(0, cultures.Count + 1).Select(i => $"CODE-{i}").ToArray());
@@ -969,14 +855,14 @@ public sealed class CampaignServiceTests
         var fallback = SeedUser(preferredLanguage: "unsupported");
         foreach (var user in recipients.Append(fallback))
             SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
         var attempts = 0;
         _notifications.SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => ++attempts == 1 ? Task.FromException(new InvalidOperationException("notification failure")) : Task.CompletedTask);
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
         result.SentCount.Should().Be(cultures.Count + 1);
         var calls = _notifications.ReceivedCalls().ToList();
@@ -1009,9 +895,9 @@ public sealed class CampaignServiceTests
         var user = SeedUser(displayName: "O'Brien & Co");
         var team = SeedTeam("Gamma");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m =>
@@ -1027,17 +913,16 @@ public sealed class CampaignServiceTests
     public async Task SendWaveAsync_NotActive_ReturnsNotActive()
     {
         var campaign = await SeedCampaignAsync();
-        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE-1"], Xunit.TestContext.Current.CancellationToken);
+        await _service.ImportCodesAsync(_actorId, campaign.Id, ["CODE-1"]);
         var user = SeedUser(displayName: "Draft User");
         var team = SeedTeam("DraftTeam");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
-        result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotActive");
-        (await _campaignsDb.CampaignGrants.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -1050,7 +935,7 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Isolation");
         SeedTeamMember(team.Id, user1.Id);
         SeedTeamMember(team.Id, user2.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var sendCalls = 0;
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
@@ -1058,7 +943,7 @@ public sealed class CampaignServiceTests
                 ? Task.FromException(new InvalidOperationException("enqueue boom"))
                 : Task.CompletedTask);
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
         // The wave survives the throw: both grants exist and the second send still ran.
         result.SentCount.Should().Be(2);
@@ -1066,7 +951,7 @@ public sealed class CampaignServiceTests
         sendCalls.Should().Be(2);
         var grants = await _campaignsDb.CampaignGrants
             .Where(g => g.CampaignId == campaign.Id)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         grants.Should().HaveCount(2);
         var notice = _notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         ((IReadOnlyList<Guid>)notice[4]!).Should().BeEquivalentTo(new[] { user1.Id, user2.Id });
@@ -1085,7 +970,7 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Post outcome");
         SeedTeamMember(team.Id, SeedUser(displayName: "First").Id);
         SeedTeamMember(team.Id, SeedUser(displayName: "Second").Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         var sendCalls = 0;
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(_ => ++sendCalls <= failures
@@ -1097,7 +982,7 @@ public sealed class CampaignServiceTests
 
         response.ActionName.Should().Be(nameof(CampaignController.Detail));
         sendCalls.Should().Be(2);
-        (await _campaignsDb.CampaignGrants.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(2);
+        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(2);
         if (failures == 0)
         {
             controller.TempData[TempDataKeys.SuccessMessage].Should().NotBeNull();
@@ -1118,7 +1003,7 @@ public sealed class CampaignServiceTests
         var user = SeedUser(displayName: "Canceled");
         var team = SeedTeam("Cancellation");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         using var cancellation = new CancellationTokenSource();
         _emailService.SendAsync(Arg.Any<EmailMessage>(), cancellation.Token)
             .Returns(async _ =>
@@ -1130,7 +1015,7 @@ public sealed class CampaignServiceTests
         var act = () => _service.SendWaveAsync(_actorId, campaign.Id, team.Id, cancellation.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
             Arg.Is<string>(description => description.Contains(grant.Id.ToString(), StringComparison.Ordinal)),
             _actorId, user.Id, "User");
@@ -1146,14 +1031,14 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Delta");
         SeedTeamMember(team.Id, user1.Id);
         SeedTeamMember(team.Id, user2.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         // First wave sends to both
-        var wave1 = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var wave1 = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
         wave1.SentCount.Should().Be(2);
 
         // Second wave should send to nobody (both already granted)
-        var wave2 = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var wave2 = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
         wave2.SentCount.Should().Be(0);
     }
 
@@ -1167,15 +1052,14 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Zeta");
         SeedTeamMember(team.Id, user1.Id);
         SeedTeamMember(team.Id, user2.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
-        result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotEnoughCodes");
         result.CodesNeeded.Should().Be(2);
         result.CodesAvailable.Should().Be(1);
-        (await _campaignsDb.CampaignGrants.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(0);
     }
 
 
@@ -1187,14 +1071,14 @@ public sealed class CampaignServiceTests
         var user = SeedUser(displayName: "Dave");
         var team = SeedTeam("Theta");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
         _emailService.ClearReceivedCalls();
 
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
 
-        await _service.ResendToGrantAsync(_actorId, grant.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.ResendToGrantAsync(_actorId, grant.Id);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.UserId == user.Id && m.CampaignId == campaign.Id),
@@ -1213,9 +1097,9 @@ public sealed class CampaignServiceTests
         var user = SeedUser();
         var team = SeedTeam("Resend");
         SeedTeamMember(team.Id, user.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
+        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         _emailService.ClearReceivedCalls();
         if (string.Equals(failure, "user", StringComparison.Ordinal))
             _people.Remove(user.Id);
@@ -1225,18 +1109,17 @@ public sealed class CampaignServiceTests
             _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new InvalidOperationException("enqueue unavailable")));
 
-        var act = () => _service.ResendToGrantAsync(_actorId, grant.Id, Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.ResendToGrantAsync(_actorId, grant.Id);
         await act.Should().ThrowAsync<InvalidOperationException>();
 
         ClearAllTrackers();
-        (await _campaignsDb.CampaignGrants.FindAsync(grant.Id, Xunit.TestContext.Current.CancellationToken))
+        (await _campaignsDb.CampaignGrants.FindAsync(grant.Id))
             .Should().NotBeNull();
     }
 
     [HumansFact]
     public async Task SendWaveAsync_UndeliverableMembers_UsesDeliverableCount()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var campaign = await SeedActiveCampaignWithCodesAsync(["GRANTED", "AVAILABLE"]);
         var recipient = SeedUser(displayName: "Recipient");
         var noEmail = SeedUser(displayName: "No email");
@@ -1247,7 +1130,7 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, noEmail.Id);
         SeedTeamMember(team.Id, recipient.Id);
         SeedTeamMember(team.Id, granted.Id);
-        var assigned = await _campaignsDb.CampaignCodes.SingleAsync(c => c.Code == "GRANTED", ct);
+        var assigned = await _campaignsDb.CampaignCodes.SingleAsync(c => c.Code == "GRANTED");
         _campaignsDb.CampaignGrants.Add(new CampaignGrant
         {
             Id = Guid.NewGuid(),
@@ -1256,19 +1139,19 @@ public sealed class CampaignServiceTests
             UserId = granted.Id,
             AssignedAt = _clock.GetCurrentInstant()
         });
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
-        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id, ct);
+        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
         preview.EligibleCount.Should().Be(1);
         preview.AlreadyGrantedExcluded.Should().Be(1);
         preview.CodesAvailable.Should().Be(1);
         preview.CodesRemainingAfterSend.Should().Be(0);
 
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
-        result.Success.Should().BeTrue();
+        result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(1);
-        (await _campaignsDb.CampaignGrants.CountAsync(ct)).Should().Be(2);
+        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(2);
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(message =>
             message.UserId == recipient.Id && message.HtmlBody.Contains("AVAILABLE")), Arg.Any<CancellationToken>());
         ((IReadOnlyList<Guid>)_notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[4]!)
@@ -1281,21 +1164,20 @@ public sealed class CampaignServiceTests
     [Xunit.InlineData(UserState.Active, true)]
     public async Task SendWaveAsync_TombstoneMember_SkipsAllocation(UserState state, bool legacy)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var campaign = await SeedActiveCampaignWithCodesAsync(["AVAILABLE"]);
         var user = SeedUser();
         _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
         var team = SeedTeam("Unavailable recipient");
         SeedTeamMember(team.Id, user.Id);
 
-        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id, ct);
+        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
         preview.EligibleCount.Should().Be(0);
         preview.CodesRemainingAfterSend.Should().Be(1);
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
-        result.Success.Should().BeTrue();
+        result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(0);
-        (await _campaignsDb.CampaignGrants.CountAsync(ct)).Should().Be(0);
+        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(0);
         _emailService.ReceivedCalls().Should().BeEmpty();
         _notifications.ReceivedCalls().Should().BeEmpty();
     }
@@ -1305,7 +1187,6 @@ public sealed class CampaignServiceTests
     [Xunit.InlineData(true)]
     public async Task SendWaveAsync_MergedAliases_AllocatesOnce(bool includeSurvivor)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var campaign = await SeedActiveCampaignWithCodesAsync(["ONLY-CODE"]);
         var user = SeedUser();
         var archivedId = Guid.NewGuid();
@@ -1315,15 +1196,15 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, archivedId);
         if (includeSurvivor) SeedTeamMember(team.Id, user.Id);
 
-        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id, ct);
+        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
         preview.EligibleCount.Should().Be(1);
         preview.CodesRemainingAfterSend.Should().Be(0);
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
-        result.Success.Should().BeTrue();
+        result.ErrorKey.Should().BeNull();
         result.SentCount.Should().Be(1);
-        (await _campaignsDb.CampaignGrants.SingleAsync(ct)).UserId.Should().Be(user.Id);
-        await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.UserId == user.Id), ct);
+        (await _campaignsDb.CampaignGrants.SingleAsync()).UserId.Should().Be(user.Id);
+        await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.UserId == user.Id));
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
             Arg.Any<string>(), _actorId, user.Id, "User");
         ((IReadOnlyList<Guid>)_notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[4]!)
@@ -1335,7 +1216,6 @@ public sealed class CampaignServiceTests
     [Xunit.InlineData(true)]
     public async Task SendWaveAsync_MergedGrant_ExcludesHuman(bool grantOnArchivedId)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var campaign = await SeedActiveCampaignWithCodesAsync(["GRANTED", "AVAILABLE"]);
         var user = SeedUser();
         var archivedId = Guid.NewGuid();
@@ -1344,7 +1224,7 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Previously granted recipient");
         SeedTeamMember(team.Id, archivedId);
         SeedTeamMember(team.Id, user.Id);
-        var code = await _campaignsDb.CampaignCodes.SingleAsync(c => c.Code == "GRANTED", ct);
+        var code = await _campaignsDb.CampaignCodes.SingleAsync(c => c.Code == "GRANTED");
         _campaignsDb.CampaignGrants.Add(new CampaignGrant
         {
             Id = Guid.NewGuid(),
@@ -1353,15 +1233,15 @@ public sealed class CampaignServiceTests
             UserId = grantOnArchivedId ? archivedId : user.Id,
             AssignedAt = _clock.GetCurrentInstant()
         });
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
 
-        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id, ct);
+        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
         preview.EligibleCount.Should().Be(0);
         preview.AlreadyGrantedExcluded.Should().Be(1);
-        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
+        var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
         result.SentCount.Should().Be(0);
-        (await _campaignsDb.CampaignGrants.CountAsync(ct)).Should().Be(1);
+        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(1);
         _emailService.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -1371,21 +1251,20 @@ public sealed class CampaignServiceTests
     [Xunit.InlineData(UserState.Active, true)]
     public async Task ResendToGrantAsync_TombstoneRecipient_RefusesEnqueue(UserState state, bool legacy)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var campaign = await SeedActiveCampaignWithCodesAsync(["GRANTED"]);
         var user = SeedUser();
         var team = SeedTeam("Resend recipient");
         SeedTeamMember(team.Id, user.Id);
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, ct);
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync(ct);
+        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
+        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         _emailService.ClearReceivedCalls();
         _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
 
-        var act = () => _service.ResendToGrantAsync(_actorId, grant.Id, ct);
+        var act = () => _service.ResendToGrantAsync(_actorId, grant.Id);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         _emailService.ReceivedCalls().Should().BeEmpty();
-        (await _campaignsDb.CampaignGrants.CountAsync(ct)).Should().Be(1);
+        (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]
@@ -1400,10 +1279,10 @@ public sealed class CampaignServiceTests
         SeedTeamMember(team.Id, eligible.Id);
         SeedTeamMember(team.Id, alreadyGranted.Id);
         SeedTeamMember(team.Id, otherUser.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         // Grant a code to alreadyGranted user manually
-        var code = await _campaignsDb.CampaignCodes.FirstAsync(c => c.CampaignId == campaign.Id, Xunit.TestContext.Current.CancellationToken);
+        var code = await _campaignsDb.CampaignCodes.FirstAsync(c => c.CampaignId == campaign.Id);
         _campaignsDb.CampaignGrants.Add(new CampaignGrant
         {
             Id = Guid.NewGuid(),
@@ -1412,9 +1291,9 @@ public sealed class CampaignServiceTests
             UserId = alreadyGranted.Id,
             AssignedAt = _clock.GetCurrentInstant()
         });
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        var preview = await _service.PreviewWaveSendAsync(campaign.Id, team.Id);
 
         preview.EligibleCount.Should().Be(2); // "Eligible" + "Other"
         preview.AlreadyGrantedExcluded.Should().Be(1);
@@ -1432,7 +1311,7 @@ public sealed class CampaignServiceTests
         var archivedId = Guid.NewGuid();
         _people[user.Id] = user with { MergedUserIds = [archivedId] };
         _people[archivedId] = _people[user.Id];
-        var codes = await _campaignsDb.CampaignCodes.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var codes = await _campaignsDb.CampaignCodes.ToListAsync();
         var code = codes.Single(c => string.Equals(c.Code, "EXPORT-CODE", StringComparison.Ordinal));
         _campaignsDb.CampaignGrants.Add(new CampaignGrant
         {
@@ -1450,9 +1329,9 @@ public sealed class CampaignServiceTests
             UserId = SeedUser(displayName: "Unrelated user").Id,
             AssignedAt = _clock.GetCurrentInstant()
         });
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var slices = await _service.ContributeForUserAsync(requestArchivedId ? archivedId : user.Id, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(requestArchivedId ? archivedId : user.Id, CancellationToken.None);
 
         slices.Should().ContainSingle();
         slices[0].SectionName.Should().Be(CampaignService.CampaignGrants);
@@ -1468,7 +1347,7 @@ public sealed class CampaignServiceTests
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["TRACK-CODE"]);
         var recipient = SeedUser(displayName: "Tracker");
-        var code = await _campaignsDb.CampaignCodes.SingleAsync(Xunit.TestContext.Current.CancellationToken);
+        var code = await _campaignsDb.CampaignCodes.SingleAsync();
         var redeemedAt = _clock.GetCurrentInstant();
         await _campaignsDb.CampaignGrants.AddAsync(new CampaignGrant
         {
@@ -1478,10 +1357,10 @@ public sealed class CampaignServiceTests
             UserId = recipient.Id,
             AssignedAt = redeemedAt,
             RedeemedAt = redeemedAt
-        }, Xunit.TestContext.Current.CancellationToken);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        });
+        await SaveAllAsync();
 
-        var tracking = await _service.GetCodeTrackingAsync(Xunit.TestContext.Current.CancellationToken);
+        var tracking = await _service.GetCodeTrackingAsync();
 
         tracking.Campaigns.Should().ContainSingle(summary =>
             summary.CampaignId == campaign.Id && summary.TotalGrants == 1 && summary.Redeemed == 1
@@ -1500,13 +1379,13 @@ public sealed class CampaignServiceTests
         var team = SeedTeam("Erasure");
         SeedTeamMember(team.Id, erased.Id);
         SeedTeamMember(team.Id, kept.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
-        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id, Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
+        await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
 
-        await _service.EraseForUserAsync(erased.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.EraseForUserAsync(erased.Id, CancellationToken.None);
 
         ClearAllTrackers();
-        var remaining = await _campaignsDb.CampaignGrants.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var remaining = await _campaignsDb.CampaignGrants.ToListAsync();
         remaining.Should().ContainSingle();
         remaining[0].UserId.Should().Be(kept.Id);
     }
@@ -1520,9 +1399,9 @@ public sealed class CampaignServiceTests
         await SeedActiveCampaignWithCodesAsync(["B-SRC"]);
         var source = SeedUser(displayName: "Source");
         var target = SeedUser(displayName: "Target");
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var codes = await _campaignsDb.CampaignCodes.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var codes = await _campaignsDb.CampaignCodes.ToListAsync();
         Guid GrantOn(string code, Guid userId)
         {
             var c = codes.Single(x => string.Equals(x.Code, code, StringComparison.Ordinal));
@@ -1540,15 +1419,14 @@ public sealed class CampaignServiceTests
         GrantOn("A-SRC", source.Id);
         var targetGrantA = GrantOn("A-TGT", target.Id);
         var sourceGrantB = GrantOn("B-SRC", source.Id);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         ClearAllTrackers();
 
         await _service.ReassignAsync(
-            source.Id, target.Id, Guid.NewGuid(), _clock.GetCurrentInstant(),
-            Xunit.TestContext.Current.CancellationToken);
+            source.Id, target.Id, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
 
         ClearAllTrackers();
-        var grants = await _campaignsDb.CampaignGrants.ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var grants = await _campaignsDb.CampaignGrants.ToListAsync();
         grants.Should().OnlyContain(g => g.UserId == target.Id);
         grants.Select(g => g.Id).Should().BeEquivalentTo([targetGrantA, sourceGrantB]);
         grants.Single(g => g.CampaignId == campaignA.Id).Id.Should().Be(targetGrantA);
@@ -1573,7 +1451,7 @@ public sealed class CampaignServiceTests
             CreatedByUserId = creatorId
         };
         _campaignsDb.Campaigns.Add(campaign);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         ClearAllTrackers();
         return campaign;
     }
@@ -1600,7 +1478,7 @@ public sealed class CampaignServiceTests
                 ImportedAt = now
             });
         }
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         ClearAllTrackers();
         return campaign;
     }
@@ -1651,5 +1529,3 @@ public sealed class CampaignServiceTests
 
     private void ClearAllTrackers() => _campaignsDb.ChangeTracker.Clear();
 }
-
-public enum CampaignMutationRead { Create, Edit, Import, Generate, Activate, Complete, Wave, Resend, ResendGrant, EditRefusal }

@@ -1,6 +1,6 @@
 ---
 name: Roles are section-owned
-description: A grantable role is a `<Section>Roles` constant declared through `ISectionRoles` in its owning section; Base's `RoleNames` holds only Admin and Board, and a rename keeps the old name in `FormerNames`.
+description: "A grantable role is a `<Section>Roles` constant declared via `ISectionRoles` in its section; Base's `RoleNames` holds only Admin and Board; renames keep `FormerNames`."
 ---
 
 Only `Admin` and `Board` live in `Humans.Base.Constants.RoleNames`. Every other role belongs to one section: the constant and its predicates sit in that section's Contracts (`CampsRoles.CampsAdmin`, `CampsRoles.IsCampsAdmin`), and `Section.cs` declares it through `ISectionRoles` as a `RoleDefinition` — name `<Section><Role>`, title, blurb, icon, `OpensAdminShell`, `FormerNames`. Auth composes the declarations into the `RoleCatalog` singleton, which every consumer (role assignment, Staff page, authorization pill, dev personas, Guide titles, `AnyAdminRole`) reads.

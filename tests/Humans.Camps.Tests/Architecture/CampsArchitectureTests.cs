@@ -1,96 +1,14 @@
-using Humans.Gdpr.Contracts;
-using Humans.Google.Contracts;
 using AwesomeAssertions;
 using Microsoft.Extensions.Configuration;
-using Humans.Base.Caching;
 using Humans.Base.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using NSubstitute;
-using CampRoleService = Humans.Camps.Services.CampRoleService;
-using CampService = Humans.Camps.Services.CampService;
 
 namespace Humans.Camps.Tests.Architecture;
 
 public class CampsArchitectureTests
 {
-    [HumansFact]
-    public void CachingCampService_ImplementsICampManagement()
-    {
-        typeof(ICampManagement).IsAssignableFrom(typeof(CachingCampService))
-            .Should().BeTrue(
-                because: "the decorator transparently substitutes the inner service per the caching pattern (design-rules.md, *Decorator rules*)");
-    }
-
-    [HumansFact]
-    public void CachingCampService_CarriesTheWritesThatReshapeItsProjection()
-    {
-        typeof(ICampRoleService).IsAssignableFrom(typeof(CachingCampService))
-            .Should().BeTrue(
-                because: "role writes reshape the cached role projection, so the cache owner carries them and evicts after the inner write");
-        typeof(IUserDataContributor).IsAssignableFrom(typeof(CachingCampService))
-            .Should().BeTrue(
-                because: "GDPR erasure empties rosters the projection serves, so the cache owner carries it and evicts after the inner erase");
-    }
-
-    [HumansFact]
-    public void CachingCampService_ExtendsTrackedCacheKeyedByCampId()
-    {
-        typeof(CachingCampService).BaseType
-            .Should().Be(typeof(TrackedCache<Guid, CampInfo>),
-                because: "the canonical Camps read-model is keyed by camp id; sub-views (year filters) project from this canonical cache rather than holding their own keys");
-    }
-
-    [HumansFact]
-    public void CachingCampService_LivesInInfrastructureServicesCampsNamespace()
-    {
-        typeof(CachingCampService).Namespace
-            .Should().Be("Humans.Camps.Services",
-                because: "decorators live in Humans.Infrastructure.Services.<Section>");
-    }
-
-    /// <summary>
-    /// CampRoleService is the only Camps-side <see cref="IGoogleGroupMembershipSource"/> claimant, so
-    /// the orchestrator's collision detection sees a single Camps voice per group key.
-    /// </summary>
-    [HumansFact]
-    public void CampRoleService_IsOnlyGroupMembershipSource()
-    {
-        var campsAssembly = typeof(CampService).Assembly;
-        var campsClaimants = campsAssembly
-            .GetTypes()
-            .Where(t => !t.IsAbstract
-                        && !t.IsInterface
-                        && typeof(IGoogleGroupMembershipSource).IsAssignableFrom(t)
-                        && (t.Namespace ?? string.Empty).StartsWith(
-                            "Humans.Camps.Services", StringComparison.Ordinal))
-            .Select(t => t.FullName ?? t.Name)
-            .ToList();
-
-        campsClaimants.Should().BeEquivalentTo([typeof(CampRoleService).FullName!],
-            because: "CampRoleService is the only Camps-side IGoogleGroupMembershipSource claimant; new Camps groups must route through this service so the orchestrator's collision check sees one Camps voice per group key (issue nobodies-collective/Humans#740)");
-    }
-
-    [HumansFact]
-    public void CampRoleService_DependsOnNarrowCampRoleAccess()
-    {
-        var ctor = typeof(CampRoleService).GetConstructors().Single();
-        var paramTypes = ctor.GetParameters().Select(p => p.ParameterType).ToList();
-
-        paramTypes.Should().Contain(typeof(ICampRoleCampAccess),
-            because: "role workflows need only membership/status/settings helpers, not the whole ICampManagement surface");
-        paramTypes.Should().NotContain(typeof(ICampManagement),
-            because: "the role sub-service must not depend on the full Camps service surface");
-    }
-
-    [HumansFact]
-    public void CachingCampService_ImplementsICampRoleCampAccess()
-    {
-        typeof(ICampRoleCampAccess).IsAssignableFrom(typeof(CachingCampService))
-            .Should().BeTrue(
-                because: "CampRoleService must use the decorator-backed port so migration writes still invalidate CampInfo");
-    }
-
     [HumansFact]
     public void CampInfo_Active_ReturnsLatestSeasonByYear()
     {

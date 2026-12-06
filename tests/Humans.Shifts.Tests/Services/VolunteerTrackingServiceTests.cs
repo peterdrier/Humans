@@ -42,7 +42,6 @@ public class VolunteerTrackingServiceTests
     [Xunit.InlineData(TrackingWrite.MissingDayOff)]
     public async Task TrackingWrite_UnknownCompletion_EvictsAffectedViews(TrackingWrite operation)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var es = MakeEvent();
         var userId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
@@ -66,7 +65,7 @@ public class VolunteerTrackingServiceTests
                 BarrioSetupStartDate = es.GateOpeningDate.PlusDays(-2),
                 DayOffs = [new DayOffEntry(-4, null, targetId, TestNow), new DayOffEntry(-2, null, targetId, TestNow)]
             });
-            await seed.SaveChangesAsync(ct);
+            await seed.SaveChangesAsync();
         }
         var failure = new IOException("Persistence acknowledgement failed");
         var writeOptions = new DbContextOptionsBuilder<ShiftsDbContext>(options)
@@ -86,15 +85,15 @@ public class VolunteerTrackingServiceTests
         {
             TrackingWrite.Availability => () => service.SetAvailabilityAsync(userId, es.Id, [-3]),
             TrackingWrite.ClearAvailability => () => service.SetAvailabilityAsync(userId, es.Id, []),
-            TrackingWrite.AddAvailableDay => () => service.SetDayAvailabilityAsync(userId, es.Id, -3, true, targetId, ct),
-            TrackingWrite.RemoveAvailableDay => () => service.SetDayAvailabilityAsync(userId, es.Id, -5, false, targetId, ct),
-            TrackingWrite.CampSetup => () => service.SetCampSetupAsync(userId, es.GateOpeningDate.PlusDays(-3), "Setup", targetId, ct),
-            TrackingWrite.ClearCampSetup => () => service.ClearCampSetupAsync(userId, targetId, ct),
-            TrackingWrite.DayOff => () => service.SetDayOffAsync(userId, -3, "Rest", targetId, ct),
-            TrackingWrite.ClearDayOff => () => service.ClearDayOffAsync(userId, -4, targetId, ct),
-            TrackingWrite.Reassign => () => service.ReassignAsync(userId, targetId, targetId, TestNow, ct),
+            TrackingWrite.AddAvailableDay => () => service.SetDayAvailabilityAsync(userId, es.Id, -3, true, targetId),
+            TrackingWrite.RemoveAvailableDay => () => service.SetDayAvailabilityAsync(userId, es.Id, -5, false, targetId),
+            TrackingWrite.CampSetup => () => service.SetCampSetupAsync(userId, es.GateOpeningDate.PlusDays(-3), "Setup", targetId),
+            TrackingWrite.ClearCampSetup => () => service.ClearCampSetupAsync(userId, targetId),
+            TrackingWrite.DayOff => () => service.SetDayOffAsync(userId, -3, "Rest", targetId),
+            TrackingWrite.ClearDayOff => () => service.ClearDayOffAsync(userId, -4, targetId),
+            TrackingWrite.Reassign => () => service.ReassignAsync(userId, targetId, targetId, TestNow, CancellationToken.None),
             TrackingWrite.MissingDayOff => async () =>
-                (await service.ClearDayOffAsync(userId, -1, targetId, ct)).Removed.Should().BeFalse(),
+                (await service.ClearDayOffAsync(userId, -1, targetId)).Removed.Should().BeFalse(),
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
 
@@ -103,8 +102,8 @@ public class VolunteerTrackingServiceTests
 
         audit.ReceivedCalls().Should().BeEmpty();
         await using var persisted = new ShiftsDbContext(options);
-        var availability = await persisted.GeneralAvailability.SingleAsync(ct);
-        var build = await persisted.VolunteerBuildStatuses.SingleAsync(ct);
+        var availability = await persisted.GeneralAvailability.SingleAsync();
+        var build = await persisted.VolunteerBuildStatuses.SingleAsync();
         switch (operation)
         {
             case TrackingWrite.Availability:
@@ -145,31 +144,11 @@ public class VolunteerTrackingServiceTests
     }
 
     [HumansFact]
-    public async Task AvailabilityPoolRead_PreservesCallerCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-        var eventId = Guid.NewGuid();
-        var repo = Substitute.For<IVolunteerTrackingRepository>();
-        repo.GetAvailabilityForEventAsync(eventId, ct: cancellation.Token)
-            .Returns(Task.FromCanceled<IReadOnlyList<GeneralAvailability>>(cancellation.Token));
-        var service = new VolunteerTrackingService(
-            repo, Substitute.For<IShiftManagementRepository>(),
-            new EventCalendarResolver(Substitute.For<ISettingsService>(), Substitute.For<IShiftManagementRepository>()),
-            Substitute.For<IUserService>(), Substitute.For<ITicketService>(),
-            new FakeClock(TestNow), Substitute.For<IAuditLogService>());
-
-        Func<Task> read = () => service.GetAvailableForDayAsync(eventId, -1, cancellation.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
-    [HumansFact]
     public async Task GetTrackingDataAsync_NoActiveEvent_ReturnsEmpty()
     {
         var sut = BuildSut(activeEvent: null);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         result.HasActiveEvent.Should().BeFalse();
         result.MainCohort.Should().BeEmpty();
@@ -189,18 +168,17 @@ public class VolunteerTrackingServiceTests
             new(userId, -2, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         result.HasActiveEvent.Should().BeTrue();
         result.MainCohort.Should().HaveCount(1);
         var row = result.MainCohort[0];
         row.UserId.Should().Be(userId);
         row.GapCount.Should().Be(0);
-        row.FirstSignupDay.Should().Be(-5);
         row.LastEligibleSignupOffset.Should().Be(-1);
         row.Cells.Should().HaveCount(5);
         row.Cells.Single(c => c.DayOffset == -5).State.Should().Be(VolunteerCellState.Confirmed);
@@ -223,11 +201,11 @@ public class VolunteerTrackingServiceTests
             new(userId, -2, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         var row = result.MainCohort.Single();
         row.GapCount.Should().Be(1);
@@ -247,11 +225,11 @@ public class VolunteerTrackingServiceTests
         {
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         result.MainCohort.Should().BeEmpty();
     }
@@ -269,11 +247,11 @@ public class VolunteerTrackingServiceTests
             new(userId, -2, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         var row = result.MainCohort.Single();
         row.GapCount.Should().Be(0);
@@ -290,7 +268,7 @@ public class VolunteerTrackingServiceTests
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -4, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var bs = new VolunteerBuildStatus
         {
             Id = Guid.NewGuid(),
@@ -301,7 +279,7 @@ public class VolunteerTrackingServiceTests
 
         var sut = BuildSut(es, signups: signups, participations: participations, buildStatuses: [bs]);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         var row = result.MainCohort.Single();
         row.GapCount.Should().Be(0);
@@ -324,11 +302,11 @@ public class VolunteerTrackingServiceTests
         {
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
 
         var sut = BuildSut(es, signups: signups, participations: participations);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         var row = result.MainCohort.Single();
         row.GapCount.Should().Be(4); // -4, -3, -2, -1 are all gaps now.
@@ -341,12 +319,12 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var availability = new[] { Availability(userId, es.Id, [-5, -4, -3]) };
 
         var sut = BuildSut(es, participations: participations, availabilities: availability);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         result.MainCohort.Should().BeEmpty();
         result.UnbookedCohort.Should().HaveCount(1);
@@ -367,7 +345,7 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var availability = new[] { Availability(userId, es.Id, [-5, -4, -3]) };
         var signups = new List<EligibleBuildSignup>
         {
@@ -376,7 +354,7 @@ public class VolunteerTrackingServiceTests
 
         var sut = BuildSut(es, signups: signups, participations: participations, availabilities: availability);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         result.MainCohort.Should().HaveCount(1);
         result.MainCohort[0].UserId.Should().Be(userId);
@@ -388,12 +366,12 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -5);
         var userId = Guid.NewGuid();
-        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.NotAttending, es.Id) };
         var availability = new[] { Availability(userId, es.Id, [-5, -4, -3]) };
 
         var sut = BuildSut(es, participations: participations, availabilities: availability);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         result.MainCohort.Should().BeEmpty();
         result.UnbookedCohort.Should().BeEmpty();
@@ -407,7 +385,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es);
 
         var result = await sut.SetCampSetupAsync(
-            userId, es.GateOpeningDate, notes: null, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            userId, es.GateOpeningDate, notes: null, coordinatorUserId: Guid.NewGuid());
 
         result.Ok.Should().BeFalse();
         result.ErrorMessageKey.Should().Be("Shifts_VolTrack_Err_SetupAtOrAfterGateOpen");
@@ -427,7 +405,7 @@ public class VolunteerTrackingServiceTests
 
         // Setup date at offset -8 (before first signup at -5).
         var result = await sut.SetCampSetupAsync(
-            userId, es.GateOpeningDate.PlusDays(-8), notes: null, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            userId, es.GateOpeningDate.PlusDays(-8), notes: null, coordinatorUserId: Guid.NewGuid());
 
         result.Ok.Should().BeFalse();
         result.ErrorMessageKey.Should().Be("Shifts_VolTrack_Err_SetupBeforeFirstSignup");
@@ -447,7 +425,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, signups: signups, trackingRepo: trackingRepo);
         var setupDate = es.GateOpeningDate.PlusDays(-3);
 
-        var result = await sut.SetCampSetupAsync(userId, setupDate, "left for setup", coordinatorId, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.SetCampSetupAsync(userId, setupDate, "left for setup", coordinatorId);
 
         result.Ok.Should().BeTrue();
         result.ErrorMessageKey.Should().BeNull();
@@ -481,7 +459,7 @@ public class VolunteerTrackingServiceTests
             [bs], []);
         var sut = BuildSut(es, buildStatuses: [bs], trackingRepo: trackingRepo);
 
-        await sut.ClearCampSetupAsync(userId, coordinatorId, Xunit.TestContext.Current.CancellationToken);
+        await sut.ClearCampSetupAsync(userId, coordinatorId);
 
         trackingRepo.UpsertCalls.Should().HaveCount(1);
         var call = trackingRepo.UpsertCalls[0];
@@ -503,9 +481,9 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es);
 
         var below = await sut.SetDayOffAsync(
-            Guid.NewGuid(), -6, reason: null, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid(), -6, reason: null, coordinatorUserId: Guid.NewGuid());
         var above = await sut.SetDayOffAsync(
-            Guid.NewGuid(), 0, reason: null, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid(), 0, reason: null, coordinatorUserId: Guid.NewGuid());
 
         below.Ok.Should().BeFalse();
         below.ErrorMessageKey.Should().Be("Shifts_VolTrack_Err_DayOffOutsideBuild");
@@ -525,7 +503,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, signups: signups);
 
         var result = await sut.SetDayOffAsync(
-            userId, -3, reason: null, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            userId, -3, reason: null, coordinatorUserId: Guid.NewGuid());
 
         result.Ok.Should().BeFalse();
         result.ErrorMessageKey.Should().Be("Shifts_VolTrack_Err_DayOffWithSignups");
@@ -543,7 +521,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, signups: signups);
 
         var result = await sut.SetDayOffAsync(
-            userId, -3, reason: null, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            userId, -3, reason: null, coordinatorUserId: Guid.NewGuid());
 
         result.Ok.Should().BeFalse();
         result.ErrorMessageKey.Should().Be("Shifts_VolTrack_Err_DayOffWithSignups");
@@ -559,7 +537,7 @@ public class VolunteerTrackingServiceTests
             [], []);
         var sut = BuildSut(es, trackingRepo: trackingRepo);
 
-        var result = await sut.SetDayOffAsync(userId, -3, "doctor", coordId, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.SetDayOffAsync(userId, -3, "doctor", coordId);
 
         result.Ok.Should().BeTrue();
         result.ErrorMessageKey.Should().BeNull();
@@ -580,8 +558,8 @@ public class VolunteerTrackingServiceTests
             [], []);
         var sut = BuildSut(es, trackingRepo: trackingRepo);
 
-        await sut.SetDayOffAsync(userId, -3, "doctor", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
-        await sut.SetDayOffAsync(userId, -3, "city visit", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await sut.SetDayOffAsync(userId, -3, "doctor", Guid.NewGuid());
+        await sut.SetDayOffAsync(userId, -3, "city visit", Guid.NewGuid());
 
         var stored = trackingRepo.BuildStatuses.Single();
         stored.DayOffs.Should().HaveCount(1);
@@ -599,12 +577,12 @@ public class VolunteerTrackingServiceTests
             [], []);
         var sut = BuildSut(es, trackingRepo: trackingRepo);
 
-        await sut.SetDayOffAsync(Guid.NewGuid(), -3, "   ", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await sut.SetDayOffAsync(Guid.NewGuid(), -3, "   ", Guid.NewGuid());
         var blank = trackingRepo.UpsertDayOffCalls.Last().Entry.Reason;
 
         var prefix = new string('x', prefixLength);
         var oversized = prefix + boundary + "extra";
-        await sut.SetDayOffAsync(Guid.NewGuid(), -2, oversized, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await sut.SetDayOffAsync(Guid.NewGuid(), -2, oversized, Guid.NewGuid());
         var capped = trackingRepo.UpsertDayOffCalls.Last().Entry.Reason;
 
         blank.Should().BeNull();
@@ -632,7 +610,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, buildStatuses: [bs], trackingRepo: trackingRepo);
 
         // -2 is INSIDE the camp-setup span. The service does NOT reject.
-        var result = await sut.SetDayOffAsync(userId, -2, "doctor", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.SetDayOffAsync(userId, -2, "doctor", Guid.NewGuid());
 
         result.Ok.Should().BeTrue();
     }
@@ -657,7 +635,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, buildStatuses: [bs], trackingRepo: trackingRepo);
 
         var result = await sut.ClearDayOffAsync(
-            userId, -3, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            userId, -3, coordinatorUserId: Guid.NewGuid());
 
         result.Removed.Should().BeTrue();
         bs.DayOffs.Should().BeEmpty();
@@ -672,7 +650,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, trackingRepo: trackingRepo);
 
         var result = await sut.ClearDayOffAsync(
-            Guid.NewGuid(), -3, coordinatorUserId: Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid(), -3, coordinatorUserId: Guid.NewGuid());
 
         result.Removed.Should().BeFalse();
     }
@@ -681,7 +659,7 @@ public class VolunteerTrackingServiceTests
     public async Task GetUserBuildStrip_NoActiveEvent_ReturnsNull()
     {
         var sut = BuildSut(activeEvent: null);
-        (await sut.GetUserBuildStripAsync(Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken)).Should().BeNull();
+        (await sut.GetUserBuildStripAsync(Guid.NewGuid())).Should().BeNull();
     }
 
     [HumansFact]
@@ -691,10 +669,10 @@ public class VolunteerTrackingServiceTests
         var userId = Guid.NewGuid();
         // Harness default: GateOpening 2026-06-16, clock 2026-06-15 → todayOffset = -1.
         var sut = BuildSut(es,
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) },
+            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) },
             availabilities: new[] { Availability(userId, es.Id, [-2, -1]) });
 
-        var strip = await sut.GetUserBuildStripAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var strip = await sut.GetUserBuildStripAsync(userId);
 
         strip.Should().NotBeNull();
         // Declared flag set on exactly the declared days:
@@ -712,9 +690,9 @@ public class VolunteerTrackingServiceTests
         var userId = Guid.NewGuid();
         var sut = BuildSut(es,
             signups: new[] { new EligibleBuildSignup(userId, -3, SignupStatus.Confirmed, "Cleanup") },
-            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) });
+            participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
 
-        var strip = await sut.GetUserBuildStripAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var strip = await sut.GetUserBuildStripAsync(userId);
 
         strip!.Row.Cells.Single(c => c.DayOffset == -3).State.Should().Be(VolunteerCellState.Confirmed);
     }
@@ -724,9 +702,9 @@ public class VolunteerTrackingServiceTests
     {
         var es = MakeEvent(buildStartOffset: -2);
         var userId = Guid.NewGuid();
-        var sut = BuildSut(es, participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) });
+        var sut = BuildSut(es, participations: new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) });
 
-        var strip = await sut.GetUserBuildStripAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var strip = await sut.GetUserBuildStripAsync(userId);
 
         strip.Should().NotBeNull();
         strip.Row.Cells.Should().OnlyContain(c => c.DeclaredAvailable == false);
@@ -742,7 +720,7 @@ public class VolunteerTrackingServiceTests
             new(userId, -5, SignupStatus.Confirmed, "Cleanup"),
             new(userId, -1, SignupStatus.Confirmed, "Cleanup"),
         };
-        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Year) };
+        var participations = new[] { Participation(userId, ParticipationStatus.Ticketed, es.Id) };
         var bs = new VolunteerBuildStatus
         {
             Id = Guid.NewGuid(),
@@ -755,7 +733,7 @@ public class VolunteerTrackingServiceTests
         };
         var sut = BuildSut(es, signups: signups, participations: participations, buildStatuses: [bs]);
 
-        var result = await sut.GetTrackingDataAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.GetTrackingDataAsync();
 
         var row = result.MainCohort.Single();
         // -5 Confirmed, -4 Gap, -3 DayOff (suppresses gap), -2 Gap, -1 Confirmed.
@@ -791,10 +769,9 @@ public class VolunteerTrackingServiceTests
 
         // New camp-setup at -7 → span covers -7, -6, -5, ..., -1.
         var result = await sut.SetCampSetupAsync(
-            userId, es.GateOpeningDate.PlusDays(-7), notes: null, coordId, ct: Xunit.TestContext.Current.CancellationToken);
+            userId, es.GateOpeningDate.PlusDays(-7), notes: null, coordId);
 
         result.Ok.Should().BeTrue();
-        result.AutoClearedDayOffs.Should().Equal(-6);
         bs.DayOffs.Select(d => d.DayOffset).Should().Equal(-9);
     }
 
@@ -818,10 +795,9 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, buildStatuses: [bs], trackingRepo: trackingRepo);
 
         var result = await sut.SetCampSetupAsync(
-            userId, es.GateOpeningDate.PlusDays(-3), notes: null, Guid.NewGuid(), ct: Xunit.TestContext.Current.CancellationToken);
+            userId, es.GateOpeningDate.PlusDays(-3), notes: null, Guid.NewGuid());
 
         result.Ok.Should().BeTrue();
-        result.AutoClearedDayOffs.Should().BeEmpty();
         bs.DayOffs.Should().HaveCount(1);
     }
 
@@ -842,7 +818,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, buildStatuses: [bs], trackingRepo: new FakeVolunteerTrackingRepository([bs], []), audit: audit);
         var setupDate = es.GateOpeningDate.PlusDays(-7);
 
-        await sut.SetCampSetupAsync(userId, setupDate, notes: null, coordId, Xunit.TestContext.Current.CancellationToken);
+        await sut.SetCampSetupAsync(userId, setupDate, notes: null, coordId);
 
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerCampSetupSet, nameof(VolunteerBuildStatus), userId,
@@ -863,7 +839,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, audit: audit);
 
         var result = await sut.SetCampSetupAsync(
-            Guid.NewGuid(), es.GateOpeningDate, "late", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid(), es.GateOpeningDate, "late", Guid.NewGuid());
 
         result.Ok.Should().BeFalse();
         audit.ReceivedCalls().Should().BeEmpty();
@@ -878,7 +854,7 @@ public class VolunteerTrackingServiceTests
         var audit = Substitute.For<IAuditLogService>();
         var sut = BuildSut(es, trackingRepo: new FakeVolunteerTrackingRepository([], []), audit: audit);
 
-        await sut.ClearCampSetupAsync(userId, coordId, Xunit.TestContext.Current.CancellationToken);
+        await sut.ClearCampSetupAsync(userId, coordId);
 
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerCampSetupCleared, nameof(VolunteerBuildStatus), userId,
@@ -896,7 +872,7 @@ public class VolunteerTrackingServiceTests
         var audit = Substitute.For<IAuditLogService>();
         var sut = BuildSut(es, trackingRepo: new FakeVolunteerTrackingRepository([], []), audit: audit);
 
-        await sut.SetDayOffAsync(userId, -3, reason, coordId, Xunit.TestContext.Current.CancellationToken);
+        await sut.SetDayOffAsync(userId, -3, reason, coordId);
 
         await audit.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerDayOffMarked, nameof(VolunteerBuildStatus), userId,
@@ -911,7 +887,7 @@ public class VolunteerTrackingServiceTests
         var sut = BuildSut(es, audit: audit);
 
         var result = await sut.SetDayOffAsync(
-            Guid.NewGuid(), -9, null, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid(), -9, null, Guid.NewGuid());
 
         result.Ok.Should().BeFalse();
         audit.ReceivedCalls().Should().BeEmpty();
@@ -935,7 +911,7 @@ public class VolunteerTrackingServiceTests
         var audit = Substitute.For<IAuditLogService>();
         var sut = BuildSut(es, buildStatuses: [bs], trackingRepo: new FakeVolunteerTrackingRepository([bs], []), audit: audit);
 
-        await sut.ClearDayOffAsync(userId, -3, coordId, Xunit.TestContext.Current.CancellationToken);
+        await sut.ClearDayOffAsync(userId, -3, coordId);
 
         await audit.Received(present ? 1 : 0).LogAsync(
             ShiftsAuditActions.VolunteerDayOffCleared, nameof(VolunteerBuildStatus), userId,
@@ -953,8 +929,8 @@ public class VolunteerTrackingServiceTests
             UpdatedAt = TestNow,
         };
 
-    private static EventParticipationInfo Participation(Guid userId, ParticipationStatus status, int year)
-        => new(userId, year, status, ParticipationSource.UserDeclared, null, null);
+    private static EventParticipationInfo Participation(Guid userId, ParticipationStatus status, Guid eventSettingsId)
+        => new(userId, eventSettingsId, 2026, status, ParticipationSource.UserDeclared, null, null);
 
     private static VolunteerTrackingService BuildSut(
         TestEventCalendar? activeEvent,

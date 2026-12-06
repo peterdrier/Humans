@@ -4,13 +4,11 @@ using Humans.Agent.Data;
 using Humans.Agent.Health;
 using Humans.Agent.Jobs;
 using Humans.Agent.Services;
-using Humans.Agent.Services.Anthropic;
 using Humans.Agent.Services.Preload;
 using Humans.Agent.Services.Stores;
 using Humans.Agent.ViewComponents;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
-using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Services;
@@ -27,10 +25,7 @@ using Humans.Agent.Controllers;
 
 namespace Humans.Agent;
 
-/// <summary>
-/// The Anthropic connector lives here, not in Base: <c>IAnthropicClient</c> streams the section's own
-/// <c>AgentTurnToken</c>.
-/// </summary>
+/// <summary>The help assistant. It calls the model through the LLMs section's <c>ILLMsService</c>.</summary>
 public sealed class Section :
     SectionBase,
     ISectionAdminNav,
@@ -46,12 +41,10 @@ public sealed class Section :
         services.AddSingleton<IAuditActionContributor, AgentAuditActions>();
         services.AddSectionDbContext<AgentDbContext>(sentinelTable: "agent_conversations");
 
-        services.Configure<AnthropicOptions>(configuration.GetSection(AnthropicOptions.SectionName));
         services.Configure<CommunityFaqSettings>(configuration.GetSection(CommunityFaqSettings.SectionName));
 
         services.AddSingleton<IAgentSettingsStore, AgentSettingsStore>();
         services.AddSingleton<IAgentRateLimitStore, AgentRateLimitStore>();
-        services.AddSingleton<IAgentRetentionRunStore, AgentRetentionRunStore>();
 
         services.AddScoped<IAgentRepository, AgentRepository>();
         services.AddScoped<AgentSettingsService>();
@@ -72,7 +65,6 @@ public sealed class Section :
         services.AddSingleton<IAgentPreloadCorpusBuilder, AgentPreloadCorpusBuilder>();
         services.AddSingleton<IAgentPromptAssembler, AgentPromptAssembler>();
         services.AddSingleton<IAgentDistressCheck, AgentDistressCheck>();
-        services.AddSingleton<IAnthropicClient, AnthropicClient>();
 
         services.AddScoped<IAgentToolDispatcher, AgentToolDispatcher>();
         services.AddScoped<AgentService>();
@@ -110,9 +102,6 @@ public sealed class Section :
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
-        configuration.GetOptionalSetting(registry, "Anthropic:ApiKey", "Anthropic", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
-
         configuration.GetOptionalSetting(registry, "CommunityFaq:Owner", "Community FAQ");
         configuration.GetOptionalSetting(registry, "CommunityFaq:Repository", "Community FAQ");
         configuration.GetOptionalSetting(registry, "CommunityFaq:Branch", "Community FAQ");
@@ -121,14 +110,14 @@ public sealed class Section :
 
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration)
     {
-        builder.AddCheck<AnthropicHealthCheck>("anthropic-api-reachable", tags: [HealthCheckTags.External]);
         builder.AddCheck<AgentDocsHealthCheck>("agent-grounding-docs");
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "agent-conversation-retention", typeof(AgentConversationRetentionJob), "15 3 * * *");
+            "agent-conversation-retention", typeof(AgentConversationRetentionJob), "20 3 * * *",
+            "Deletes help-assistant conversations older than the retention set on the Agent admin page (90 days by default).");
     }
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>

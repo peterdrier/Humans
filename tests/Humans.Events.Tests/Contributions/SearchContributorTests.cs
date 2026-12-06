@@ -23,7 +23,7 @@ public sealed class SearchContributorTests
         var services = Services(eventsEnabled: true);
 
         var category = Category();
-        var hits = await category.SearchAsync(services, "Kitchen", TestContext.Current.CancellationToken);
+        var hits = await category.SearchAsync(services, "Kitchen", CancellationToken.None);
 
         category.Label(services).Should().Be("Events");
         category.ResultComponent.Should().Be<EventsSearchResultViewComponent>();

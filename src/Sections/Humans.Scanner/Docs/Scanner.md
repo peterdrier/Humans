@@ -53,6 +53,8 @@
 - Ticket-card requests reject redirects and display the lookup failure; login or access-denied pages cannot become ticket cards.
 - The camera stream is released (`MediaStreamTrack.stop()` on every track) on Stop, on `pagehide` and on `beforeunload`. A camera acquired after its startup was abandoned is released immediately. Stopped or superseded sessions cannot deliver decoded results or restart their frame loop; late ZXing controls are stopped, and restart waits for pending decoder cleanup before reusing the preview.
 
+Camera decoding uses native `BarcodeDetector` when available, falling back to `@zxing/browser@0.1.5` from jsDelivr. Supported native formats include QR, CODE128/39, EAN-13/8, UPC-A/E, PDF417 and Data Matrix. Duplicate values within 1.5 seconds are suppressed; the displayed history is client-only and clears on refresh. Only HTTP(S) decoded values become links. Scan starts from a user gesture in a secure context; Stop and page-exit cleanup release the camera tracks and decoder controls.
+
 ## Negative Access Rules
 
 - Neither scanner tool **can** be used as a check-in gateway. Do **not** wire either to attendance records, `EventParticipation`, ticket check-in state, or anything that would mark a human as having entered an event.
@@ -71,7 +73,7 @@ Project references (`Humans.Scanner.csproj`): `Humans.Base` (including `IIssueQu
 - **Tickets**: `ITicketService.FindCurrentEventAttendeeByBarcodeAsync` (read-only) and `<vc:ticket-stub>`. The barcode tool has no runtime Tickets coupling — it is gated behind `ScannerAccess` because its use case is reading TicketTailor ticket stubs.
 - **EarlyEntry**: `IEarlyEntryService.GetForUserAsync` — earliest entry date and grant-source list for the matched Human.
 - **Consent**: `IConsentService.GetPendingDocumentNamesAsync` — names of unsigned required consent documents for the matched Human.
-- **Tickets**: `ITicketService.GetParticipationsAsync` — the matched Human's check-in timestamp for the active event year.
+- **Tickets**: `ITicketService.GetParticipationsAsync` — the matched Human's check-in timestamp for the active event.
 - **Events**: `IEventService.GetApprovedEventsAsync` — events the matched Human is offering (`SubmitterUserId` match, non-camp, expanded per occurrence for recurring events).
 - **Settings / Calendar**: `ISettingsService.GetActiveEventSettings` (`EventSettingsInfo`) for the active event year and time zone; `IICalFeedService.GetFeedItemsAsync` for the Human's shift commitments (`Shifts`-sourced items only).
 - **Issues**: feedback filed from `/Scanner/*` routes to the `Scanner` queue this section declares on its own `Section` through `IIssueQueueOwner` (see "Issue queue" below), which TicketsAdmin and Board handlers see. Scanner does not call `IIssuesService`.

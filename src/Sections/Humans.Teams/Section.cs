@@ -1,3 +1,4 @@
+using Humans.Auth.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -122,17 +123,11 @@ public sealed class Section :
         services.AddHostedService(sp => sp.GetRequiredService<TeamsMetricsService>());
     }
 
-    internal const string RetireGovernanceBodiesKey = "teams.retire-governance-bodies";
     internal const string RemoveGovernanceBodyRolesKey = "teams.remove-governance-body-roles";
     internal const string MoveRolesKey = "teams.move-roles";
 
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
     [
-        new(RetireGovernanceBodiesKey, "Teams",
-            "Deactivate the Asociados, Colaboradores and Board teams, ending their memberships, now that Governance runs those bodies",
-            "The three governance system teams, when their rows are deleted",
-            RetireGovernanceBodiesStatusAsync,
-            (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().RetireGovernanceBodyTeamsAsync(actorUserId, ct)),
         new(RemoveGovernanceBodyRolesKey, "Teams",
             "Delete the role slots left on the Asociados, Colaboradores and Board teams, so the teams themselves can be deleted",
             "The three governance system teams' role slots, when their rows are deleted",
@@ -161,19 +156,6 @@ public sealed class Section :
         }
 
         return new(["Team", "Role", "Filled slots"], rows);
-    }
-
-    private static async Task<DataMigrationStatus> RetireGovernanceBodiesStatusAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var teams = sp.GetRequiredService<ITeamService>();
-        var rows = new List<IReadOnlyList<string>>();
-        foreach (var teamId in TeamService.GovernanceBodyTeamIds)
-        {
-            if (await teams.GetTeamAsync(teamId, ct) is { IsActive: true } team)
-                rows.Add([team.Name, team.Members.Count.ToString(CultureInfo.InvariantCulture)]);
-        }
-
-        return new(["Team", "Active members"], rows);
     }
 
     string IIssueQueueOwner.QueueKey => "Teams";
@@ -228,7 +210,8 @@ public sealed class Section :
     {
         // ISystemTeamSync returns a report, so it can't implement IRecurringJob. Disable it without a redeploy by setting
         // its service mode to "None" in Admin/SyncSettings.
-        yield return new RecurringJobDescriptor("teams-system-sync", typeof(ISystemTeamSync), "0 * * * *");
+        yield return new RecurringJobDescriptor("teams-system-sync", typeof(ISystemTeamSync), "0 * * * *",
+            "Puts the right people in the system teams (Volunteers, leads and so on) and their Google groups and drives.");
     }
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
@@ -260,6 +243,7 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchTeamsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ITeamService>().SearchAsync(query, int.MaxValue, ct))
+        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
+                sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
             .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))];
 }

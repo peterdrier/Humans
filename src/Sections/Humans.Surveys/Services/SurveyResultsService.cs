@@ -28,7 +28,6 @@ internal sealed class SurveyResultsService(
             s.CreatedByUserId)).ToList();
     }
 
-
     /// <summary>
     /// The machine-readable question graph behind <c>/api/backdoor/surveys/{id}</c>. Built on
     /// <see cref="ISurveyService.GetForEditAsync"/> so there is one read path, then flattened: localized text
@@ -63,7 +62,12 @@ internal sealed class SurveyResultsService(
                     q.IsRequired,
                     q.RatingMin,
                     q.RatingMax,
-                    ToBranchCondition(q.ShowIf),
+                    q.ShowIf is { } condition
+                        ? new SurveyBranchCondition(
+                            condition.Combine.ToString(),
+                            [.. condition.Clauses.Select(c => new SurveyBranchClause(
+                                c.QuestionId, c.Operator.ToString(), c.OptionValues))])
+                        : null,
                     q.GridSelectionMode,
                     [.. (q.GridRows ?? [])
                         .Select(row => new SurveyExportGridRow(row.Value, row.Label.Resolve(culture, culture)))],
@@ -83,14 +87,6 @@ internal sealed class SurveyResultsService(
                          ? new SurveyDefinitionComment(comment.Prompt.Resolve(culture, culture), comment.OptionValues)
                          : null))]);
     }
-
-    private static SurveyBranchCondition? ToBranchCondition(BranchCondition? condition) =>
-        condition is null
-            ? null
-            : new SurveyBranchCondition(
-                condition.Combine.ToString(),
-                [.. condition.Clauses.Select(c => new SurveyBranchClause(
-                    c.QuestionId, c.Operator.ToString(), c.OptionValues))]);
 
     public async Task<SurveyResultsView?> GetResultsAsync(Guid surveyId, CancellationToken ct = default)
     {
@@ -258,7 +254,7 @@ internal sealed class SurveyResultsService(
             })
             .ToList();
 
-        await auditLog.LogAsync(SurveysAuditActions.SurveyResponsesExported, "Survey", surveyId,
+        await auditLog.LogAsync(SurveysAuditActions.SurveyResponsesExported, SurveysAuditSubjectTypes.Survey, surveyId,
             $"Survey responses exported: {rows.Count} rows", actorUserId);
         return new SurveyResponseExport(surveyId, survey.Title.Resolve(culture, culture), culture, questions, rows);
     }

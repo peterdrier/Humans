@@ -1,11 +1,11 @@
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Services;
 
 internal interface IAgentToolDispatcher
 {
-    Task<AnthropicToolResult> DispatchAsync(
-        AnthropicToolCall call,
+    Task<LLMToolResult> DispatchAsync(
+        LLMToolCall call,
         Guid userId,
         CancellationToken cancellationToken);
 }

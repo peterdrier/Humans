@@ -16,12 +16,10 @@ internal sealed class RolesCardViewComponent(IRoleManagementService roles) : Vie
     public async Task<IViewComponentResult> InvokeAsync(Owner owner)
     {
         if (UserClaimsPrincipal.GetUserId() is not { } userId) return Content(string.Empty);
+        if ((await roles.GetOwnersAsync()).FirstOrDefault(o => o.Owner == owner) is not { } view) return Content(string.Empty);
 
-        var ct = HttpContext.RequestAborted;
-        if ((await roles.GetOwnersAsync(ct)).FirstOrDefault(o => o.Owner == owner) is not { } view) return Content(string.Empty);
-
-        var canManage = await roles.CanManageAsync(owner, userId, ct);
-        var rows = (await roles.GetVisibleRolesAsync(userId, ct))
+        var canManage = await roles.CanManageAsync(owner, userId);
+        var rows = (await roles.GetVisibleRolesAsync(userId))
             .Where(r => r.Owner == owner)
             .OrderBy(r => r.SortOrder).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => new RoleRow(r, Url.Action("Role", "Roles", new { kind = owner.Kind, key = view.Key, slug = r.CustomSlug ?? r.Slug })!))

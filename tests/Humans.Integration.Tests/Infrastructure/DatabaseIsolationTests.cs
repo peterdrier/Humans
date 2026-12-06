@@ -24,7 +24,6 @@ public sealed class DatabaseIsolationTests(HumansTestDatabase database) : Integr
     [InlineData(2)]
     public async Task Database_EachTest_StartsEmpty(int caseNumber)
     {
-        var ct = TestContext.Current.CancellationToken;
 
         using (var scope = Factory.Services.CreateScope())
         {
@@ -36,15 +35,15 @@ public sealed class DatabaseIsolationTests(HumansTestDatabase database) : Integr
                 Name = $"Isolation probe {caseNumber}",
                 Slug = SharedSlug
             });
-            await db.SaveChangesAsync(ct);
+            await db.SaveChangesAsync();
 
-            var written = await db.Teams.AsNoTracking().CountAsync(t => t.Slug == SharedSlug, ct);
+            var written = await db.Teams.AsNoTracking().CountAsync(t => t.Slug == SharedSlug);
 
             written.Should().Be(1,
                 "each theory case gets its own database — on a shared one the second case collides with the first case's row");
         }
 
-        var login = await Client.GetAsync("/dev/login/volunteer", ct);
+        var login = await Client.GetAsync("/dev/login/volunteer");
         login.StatusCode.Should().Be(HttpStatusCode.Redirect,
             "the app's caches must stay coherent with the database it is bound to");
     }

@@ -10,7 +10,7 @@ what's overdue.
 | Process | Last Run | Next Due | Cadence | Est. Cost | Notes |
 |---------|----------|----------|---------|-----------|-------|
 | NuGet vulnerability check | 2026-10-21 | 2026-10-28 | Weekly | — | `dotnet list package --vulnerable`. 2026-10-21: 0 vulnerable (incl. transitive). |
-| Freshness sweep (diff) | 2026-11-29 | 2026-12-02 | Weekly | — | `/freshness-sweep` — report at `docs/freshness/last-report.md`; narrative lives in each sweep's PR body. 2026-11-29: three-week window (Audit rename, Roles/Permissions, Governance bodies, org time zone, sign-in link, ticket checkout); nothing prunable. |
+| Freshness sweep (diff) | 2026-12-02 | 2026-12-09 | Weekly | — | `/freshness-sweep` — report at `docs/freshness/last-report.md`; narrative lives in each sweep's PR body. 2026-12-02: General Assembly agenda and elections, legacy Google-sync columns dropped, pending-only things to do; nothing prunable. |
 | Section doctor | 2026-08-17 | — | 1–2×/day | — | `/section-doctor` — frozen row (nobodies-collective/Humans#1069); each run writes `docs/health/runs/<date>-<Section>.md`. |
 | Debt sweep | 2026-11-13 | 2026-11-14 | Daily | — | Nightly [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Freshness sweep (full) | — | — | Weekly | — | `/freshness-sweep --full` — full regeneration of every catalog entry. First run pending. |
@@ -36,9 +36,8 @@ what's overdue.
 
 ## Section Refactor History
 
-Tracks per-section surface-refactor lanes (refactor-swarm, Reforge-guided reductions, read-splits,
-section-aligns) so targeting doesn't default to "biggest score wins" — the biggest sections have
-also absorbed the most refactoring attention, and score-only ranking starves the small sections
+Tracks per-section surface-refactor lanes (Reforge-guided reductions, read-splits) so targeting
+doesn't default to "biggest score wins" — the biggest sections have also absorbed the most refactoring attention, and score-only ranking starves the small sections
 indefinitely.
 
 **Selection rule for new waves:** never-served sections first (current score descending); among
@@ -47,9 +46,8 @@ a large delta means the section is re-accumulating debt fastest), tie-break by L
 Skip sections with in-flight or imminently-planned feature work (check the active sprint plan).
 
 **Maintaining the table:** each lane records its Post-Lane Score (the section's built
-`reforge surface-score` after the final accepted commit) and Last Lane (date + PR) — the
-refactor-swarm coordinator does this in one wave-end docs commit; /section-align
-updates its own section's row in the PR. Each wave also re-snapshots the
+`reforge surface-score` after the final accepted commit) and Last Lane (date + PR) in one
+wave-end docs commit. Each wave also re-snapshots the
 Score column for all sections from `reforge surface-score --format compact` so deltas stay honest.
 
 Scores below are the 2026-06-11 wave-end snapshot (solution combined: 59182, built at c698496bc

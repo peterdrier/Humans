@@ -13,13 +13,9 @@
 
 # Public Coordinator Popover
 
-## Business Context
+Anonymous visitors to a public team page can recognize its coordinators without signing in. The reduced hover card exposes only what the public coordinator listing already shows.
 
-The public team page (`/Teams/{slug}`) renders coordinator cards when the team has `IsPublicPage && ShowCoordinatorsOnPublicPage` enabled, so anonymous visitors can see who the coordinator faces are without logging in. The authenticated `<vc:human>` hover popover surfaces a fuller card (city/country, full team list, languages, etc.) but is `[Authorize]`-gated by the existing `/Profile/{id}/Popover` action. Anonymous viewers got no hover affordance at all — only the static card.
-
-This feature adds a reduced popover for anonymous viewers that mirrors the data already visible on the public team page (avatar, BurnerName, public coordinator role labels) and explicitly omits everything else.
-
-Fixes [nobodies-collective/Humans#771](https://github.com/nobodies-collective/Humans/issues/771).
+Resolves [nobodies-collective/Humans#771](https://github.com/nobodies-collective/Humans/issues/771).
 
 ## User Stories
 
@@ -46,33 +42,6 @@ Fixes [nobodies-collective/Humans#771](https://github.com/nobodies-collective/Hu
 - `<vc:human>` with `link="InsideControl"` or `link="Kiosk"`, or any signed-out viewer, gets no link and no popover by default.
 - `<vc:human popover-public="true">` opts in to the reduced popover when there is no link.
 
-## Endpoints
+## Functional contract
 
-| Method | Route | Auth | Returns |
-|---|---|---|---|
-| `GET` | `/Profile/{id}/PublicPopover` | `[AllowAnonymous]` | `_HumanPopoverPublic` partial (200) when active public coordinator; 404 otherwise |
-
-Allowlisted in `EndpointAuthorizationTests` alongside the `[AllowAnonymous]` `/Profile/Picture?id={id}` endpoint.
-
-## Data Model
-
-No schema changes. The public-coordinator gate filters the existing `ITeamService.GetTeamsAsync()` projection inline on the controller — mirroring the existing inline `TeamInfo` filter in the authenticated `Popover` action. No new method is added to `ITeamService` (see [`memory/architecture/interface-method-additions-are-debt.md`](../../../../../memory/architecture/interface-method-additions-are-debt.md) and `docs/architecture/peters-hard-rules.md` — controllers own filtering).
-
-`PublicPopoverViewModel` (web layer):
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserId` | `Guid` | Resolved target; Human renders its name and avatar |
-| `RoleLabels` | `IReadOnlyList<string>` | One entry per active public coordinator role, localized coordinator label + `" · {TeamName}"` |
-
-## View Component Wiring
-
-`HumanViewComponent` gains a `popoverPublic` parameter (and `HumanViewModel.ShowPopoverPublic` flag). When set, `Default.cshtml` emits `data-human-popover-public="true"` on the Card no-link branch and bypasses the usual signed-in link gate. The scope is intentionally limited to the Card no-link branch — that is the only layout the public coordinator card uses today, and other layouts have no public-popover caller. See the `Default.cshtml` comments for the explicit scope contract.
-
-`wwwroot/js/site.js` popover bootstrap delegate matches `[data-human-popover-public]` in addition to `[data-human-popover]` and fetches `/Profile/{id}/PublicPopover` on hover or keyboard focus. Public no-link cards have `tabindex="0"`; focus and hover share initialization and the cache. Requests reject redirects instead of embedding or caching another page as profile content. A 404 response disposes the popover silently. Other HTTP or network failures dispose the loading spinner and allow the next hover or focus to retry.
-
-## Related
-
-- [Users section doc](../Users.md) — Profile invariants.
-- [`src/Sections/Humans.Teams/Docs/Teams.md`](../../../Humans.Teams/Docs/Teams.md) — `IsPublicPage` and `ShowCoordinatorsOnPublicPage` flags.
-- [`src/Sections/Humans.Users/Docs/features/profile-pictures-birthdays.md`](profile-pictures-birthdays.md) — `[AllowAnonymous] /Profile/{id}/Picture` pattern this endpoint mirrors.
+[Users: people discovery](../Users.md#people-discovery) owns the public endpoint's gate, reduced fields and component opt-in. The shared hover/focus request behavior is documented in [Users' profile invariants](../Users.md#invariants). [Teams](../../../Humans.Teams/Docs/Teams.md) owns public-page and coordinator-publication settings.

@@ -89,7 +89,7 @@ internal sealed class GrantService(
     internal async Task<IReadOnlyList<Guid>?> ResolveAvailablePersonIdsAsync(Guid userId, CancellationToken ct)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
-        if (person is not null && !person.IsTombstone) return person.AllUserIds;
+        if (person is not null) return person.AllUserIds;
 
         logger.LogWarning("Grant write refused for unavailable person {UserId}", userId);
         return null;
@@ -140,7 +140,7 @@ internal sealed class GrantService(
         {
             // Reuse a successful lookup; email still gets its independent attempt after a lookup failure.
             var recipient = person ?? await users.GetUserInfoAsync(grant.UserId, ct);
-            if (recipient is null || recipient.IsTombstone || string.IsNullOrWhiteSpace(recipient.Email))
+            if (recipient is null || string.IsNullOrWhiteSpace(recipient.Email))
             {
                 logger.LogWarning("Skipping grant {Kind} email for {UserId} on grant {GrantId}: unavailable recipient or no effective email",
                     kind, grant.UserId, grant.Id);
@@ -161,11 +161,7 @@ internal sealed class GrantService(
         {
             await send();
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed the grant {Kind} {Step} for grant {GrantId}", kind, step, grantId);
         }
@@ -216,7 +212,6 @@ internal sealed class GrantService(
     public async Task<GrantMutationResult<Guid>> CreateProgramAsync(
         ProgramSave save, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         if (Validate(save) is { } invalid) return new(Refusal: invalid);
         var events = await settingsService.GetAllEventSettingsAsync(ct);
         if (ChosenEvent(save, events) is not { } evt) return new(Refusal: NoEvent);
@@ -261,7 +256,6 @@ internal sealed class GrantService(
     public async Task<GrantMutationResult> UpdateProgramAsync(
         Guid programId, ProgramSave save, Guid actorUserId, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(save);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new("Program not found.");
         if (Validate(save) is { } invalid) return new(invalid);
@@ -377,7 +371,6 @@ internal sealed class GrantService(
         Guid programId, IReadOnlyList<Guid> userIds, LocalDate? expiresOn, Guid actorUserId,
         CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(userIds);
         var program = await repository.GetProgramAsync(programId, ct);
         if (program is null) return new(Refusal: "Program not found.");
         if (program.Status == GrantProgramStatus.Closed) return new(Refusal: "The program is closed.");
@@ -432,7 +425,7 @@ internal sealed class GrantService(
             person = await users.GetUserInfoAsync(grant.UserId, ct);
             recipientResolved = true;
         }, ct);
-        if (recipientResolved && (person is null || person.IsTombstone))
+        if (recipientResolved && person is null)
             return new("The grant holder is no longer available.");
 
         var year = await YearOfAsync(grant.Program, ct);

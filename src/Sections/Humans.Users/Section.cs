@@ -1,3 +1,4 @@
+using DnsClient;
 using Humans.Base.Extensions;
 using System.Globalization;
 using System.Security.Claims;
@@ -116,6 +117,9 @@ public sealed class Section :
 
         services.AddHostedService(sp => sp.GetRequiredService<CachingUserService>());
 
+        services.AddSingleton<UsersMetricsService>();
+        services.AddHostedService(sp => sp.GetRequiredService<UsersMetricsService>());
+
 
         services.AddScoped<ContactFieldService>();
         services.AddScoped<IContactFieldService>(sp => sp.GetRequiredService<ContactFieldService>());
@@ -129,7 +133,13 @@ public sealed class Section :
         services.AddScoped<IEmailPreviewContributor, UsersEmailPreviews>();
 
         services.AddScoped<IEmailProblemsService, EmailProblemsService>();
+        services.AddSingleton<ILookupClient>(new LookupClient(new LookupClientOptions
+        {
+            Timeout = TimeSpan.FromSeconds(3),
+            Retries = 1,
+        }));
         services.AddScoped<IProfileEditorService, ProfileEditorService>();
+        services.AddScoped<ErasedAddressService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 
         services.AddSingleton<IAuthorizationHandler, UserEmailAuthorizationHandler>();
@@ -199,6 +209,7 @@ public sealed class Section :
             AdminLink<UsersAdminController>("Humans", nameof(UsersAdminController.AdminList), "fa-solid fa-users", UsersPolicies.Read, weight: 0),
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
+            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45),
             AdminLink<UsersAdminController>("Audience segmentation", nameof(UsersAdminController.Audience), "fa-solid fa-chart-pie", PolicyNames.AdminOnly, weight: 50)
         ])
     ];
@@ -303,10 +314,12 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "users-account-deletions", typeof(ProcessAccountDeletionsJob), "0 0 * * *");
+            "users-account-deletions", typeof(ProcessAccountDeletionsJob), "0 0 * * *",
+            "Anonymizes accounts whose deletion grace period has ended, and emails each a confirmation.");
 
         yield return new RecurringJobDescriptor(
-            "users-suspend-non-compliant", typeof(SuspendNonCompliantMembersJob), "30 4 * * *");
+            "users-suspend-non-compliant", typeof(SuspendNonCompliantMembersJob), "30 4 * * *",
+            "Suspends members who still haven't signed a required document after the grace period.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

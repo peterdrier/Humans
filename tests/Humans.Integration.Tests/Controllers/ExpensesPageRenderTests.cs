@@ -26,7 +26,7 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     /// One active year with a department category, and one report in CoordinatorEndorsed with a cap below its receipts
     /// total: the state the decision card exists to resolve.
     /// </summary>
-    private async Task<Guid> SeedEndorsedReportAsync(CancellationToken ct)
+    private async Task<Guid> SeedEndorsedReportAsync()
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         using var scope = Factory.Services.CreateScope();
@@ -64,7 +64,7 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
             CreatedAt = now,
             UpdatedAt = now,
         });
-        await budget.SaveChangesAsync(ct);
+        await budget.SaveChangesAsync(CancellationToken.None);
 
         var expenses = scope.ServiceProvider.GetRequiredService<ExpensesDbContext>();
         var reportId = Guid.NewGuid();
@@ -95,7 +95,7 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
             LineType = ExpenseLineType.Receipt,
             SortOrder = 0,
         });
-        await expenses.SaveChangesAsync(ct);
+        await expenses.SaveChangesAsync(CancellationToken.None);
 
         return reportId;
     }
@@ -103,13 +103,12 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     [HumansFact(Timeout = 120000)]
     public async Task ReviewQueue_Renders_GroupsByStatus()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedEndorsedReportAsync(ct);
+        await SeedEndorsedReportAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Expenses/Review", ct);
+        var response = await Client.GetAsync("/Expenses/Review");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Expenses_", "the queue must resolve its own resource set");
 
@@ -128,13 +127,12 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     [HumansFact(Timeout = 120000)]
     public async Task ReportPage_Renders_DecisionCardWithAudit()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var reportId = await SeedEndorsedReportAsync(ct);
+        var reportId = await SeedEndorsedReportAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync($"/Expenses/{reportId}", ct);
+        var response = await Client.GetAsync($"/Expenses/{reportId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // An unbound <vc:> is inert text, so the card header is the proof the tag helper bound.
         html.Should().NotContain("vc:audit-log");
@@ -152,14 +150,13 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     public async Task Queue_Volunteer_ShowsOwnReports()
     {
         // A plain member reaches the queue, in the member shell, seeing only their own rows.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedEndorsedReportAsync(ct);
+        await SeedEndorsedReportAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/Expenses/Review", ct);
+        var response = await Client.GetAsync("/Expenses/Review");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().NotContain("admin-shell", "a member is not put inside the admin chrome");
         html.Should().NotContain(DepartmentName,
             "someone else's report is not this member's to see");
@@ -171,23 +168,22 @@ public class ExpensesPageRenderTests(HumansTestDatabase database) : IntegrationT
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedEndorsedReportAsync(ct);
+        await SeedEndorsedReportAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var page = await (await Client.GetAsync("/Expenses/Review", ct)).Content.ReadAsStringAsync(ct);
+        var page = await (await Client.GetAsync("/Expenses/Review")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(page);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/Expenses/Review", ct);
+        var response = await Client.GetAsync("/Expenses/Review");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Cuenta");                // Expenses_HoldedAccount
         html.Should().Contain("Enviado por");           // Expenses_ColSubmittedBy
         html.Should().NotContain("Expenses_");

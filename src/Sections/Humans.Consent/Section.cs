@@ -205,12 +205,14 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        // Both at 04:00, 30 minutes before Users' SuspendNonCompliantMembersJob.
+        // 04:00 and 04:05, before Users' SuspendNonCompliantMembersJob at 04:30.
         yield return new RecurringJobDescriptor(
-            "consent-reconsent-reminders", typeof(SendReConsentReminderJob), "0 4 * * *");
+            "consent-reconsent-reminders", typeof(SendReConsentReminderJob), "5 4 * * *",
+            "Emails members who still have to sign a new version of a required document.");
 
         yield return new RecurringJobDescriptor(
-            "consent-legal-document-sync", typeof(SyncLegalDocumentsJob), "0 4 * * *");
+            "consent-legal-document-sync", typeof(SyncLegalDocumentsJob), "0 4 * * *",
+            "Pulls the legal documents from GitHub, so a new version shows up in Humans.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

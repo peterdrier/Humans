@@ -1,6 +1,6 @@
 ---
 name: burnername-is-the-display-name
-description: HARD RULE. A person's name renders only through `<vc:human>` with its profile-popup link (no link only inside a control or on the person's own page; HUM0041) — never `DisplayName` or a name string in a view model.
+description: "HARD RULE. A person's name renders only through `<vc:human>` with its profile-popup link (HUM0041); never `DisplayName` or a name string in a view model."
 ---
 
 `User.BurnerName` is the only name the UI ever renders. `User.DisplayName` is a legacy field that can't

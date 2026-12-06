@@ -62,9 +62,8 @@ public sealed class SectionRulesAnalyzer : DiagnosticAnalyzer
 
         if (context.Compilation.AssemblyName?.EndsWith(".Contracts", StringComparison.Ordinal) == true)
         {
-            var leafGrandfathered = GrandfatheredCheck.Resolve(context.Compilation);
             context.RegisterSymbolAction(
-                ctx => PublicSurfaceRule.AnalyzeContractsLeaf(ctx, leafGrandfathered),
+                PublicSurfaceRule.AnalyzeContractsLeaf,
                 SymbolKind.NamedType);
             return;
         }
@@ -73,13 +72,12 @@ public sealed class SectionRulesAnalyzer : DiagnosticAnalyzer
             return;
 
         var surface = PublicSurfaceRule.Prepare(context.Compilation);
-        var grandfatheredAttr = GrandfatheredCheck.Resolve(context.Compilation);
 
         context.RegisterSymbolAction(
             ctx =>
             {
-                PublicSurfaceRule.Analyze(ctx, surface, grandfatheredAttr);
-                RepositoryPlacementRule.Analyze(ctx, surface.RepositoryMarker, grandfatheredAttr);
+                PublicSurfaceRule.Analyze(ctx, surface);
+                RepositoryPlacementRule.Analyze(ctx, surface.RepositoryMarker);
             },
             SymbolKind.NamedType);
     }

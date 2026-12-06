@@ -7,7 +7,7 @@ internal interface IOnsiteRosterService : IApplicationService
 {
     /// <summary>Filters and name deduplication are case-insensitive. Rows and name lists are unordered: the caller sorts.</summary>
     Task<OnsiteRosterResult> GetRosterAsync(
-        int year,
+        Guid eventSettingsId,
         string? campFilter,
         string? teamFilter,
         string? roleFilter,

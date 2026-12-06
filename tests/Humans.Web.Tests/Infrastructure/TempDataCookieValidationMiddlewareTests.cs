@@ -47,7 +47,7 @@ public class TempDataCookieValidationMiddlewareTests
     }
 
     private static IList<SetCookieHeaderValue> ParseSetCookies(HttpResponse response)
-        => SetCookieHeaderValue.ParseList(response.Headers.SetCookie.Where(v => v is not null).ToList()!);
+        => SetCookieHeaderValue.ParseList(response.Headers.SetCookie.OfType<string>().ToList());
 
     /// <summary>The Cookie request header a browser would send back for a real provider's Set-Cookie headers.</summary>
     private static string ToRequestCookieHeader(HttpResponse response)
@@ -257,7 +257,7 @@ public class TempDataCookieValidationMiddlewareTests
     [HumansFact(Timeout = 10_000)]
     public async Task HostileChunkCount_IsBoundedByCookiesActuallySent()
     {
-        var context = new DefaultHttpContext { RequestAborted = Xunit.TestContext.Current.CancellationToken };
+        var context = new DefaultHttpContext();
         // The marker is client-supplied, so its declared count must never bound the loop. The xUnit timeout is the
         // assertion here.
         context.Request.Headers.Cookie = $"{CookieName}=chunks-2147483647";

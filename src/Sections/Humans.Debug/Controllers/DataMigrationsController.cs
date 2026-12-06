@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Debug.Services;
@@ -15,8 +16,8 @@ internal sealed class DataMigrationsController(
     DataMigrationService dataMigrations) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct) =>
-        View((await dataMigrations.GetReportsAsync(ct))
+    public async Task<IActionResult> Index() =>
+        View((await dataMigrations.GetReportsAsync())
             .OrderBy(report => report.Migration.Section, StringComparer.Ordinal)
             .ThenBy(report => report.Migration.Key, StringComparer.Ordinal)
             .ToList());
@@ -24,17 +25,16 @@ internal sealed class DataMigrationsController(
     [HttpPost("Apply")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Apply(string key, CancellationToken ct)
+    public async Task<IActionResult> Apply(string key)
     {
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null)
+        if (GetCurrentUserId() is not { } actorId)
             return Unauthorized();
 
-        var rows = await dataMigrations.ApplyAsync(key, actor.Id, ct);
+        var rows = await dataMigrations.ApplyAsync(key, actorId);
         if (rows is null)
             return NotFound();
 
-        SetSuccess($"{key}: {rows} row(s) written.");
+        SetSuccess(string.Create(CultureInfo.InvariantCulture, $"{key}: {rows} row(s) written."));
         return RedirectToAction(nameof(Index), null, key);
     }
 }

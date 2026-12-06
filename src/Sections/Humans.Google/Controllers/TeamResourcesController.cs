@@ -27,15 +27,15 @@ internal sealed class TeamResourcesController(
     [HttpGet("")]
     public async Task<IActionResult> Index(string slug)
     {
-        var (error, _, team) = await ResolveManageableTeamAsync(slug, HttpContext.RequestAborted, allowTeamsReaders: true);
+        var (error, _, team) = await ResolveManageableTeamAsync(slug, allowTeamsReaders: true);
         if (error is not null)
         {
             return error;
         }
 
         var canManage = (await authorizationService.AuthorizeAsync(User, team, TeamResourceManageRequirement.Instance)).Succeeded;
-        var resources = await teamResources.GetTeamResourcesAsync(team.Id, HttpContext.RequestAborted);
-        var serviceAccountEmail = await teamResources.GetServiceAccountEmailAsync(HttpContext.RequestAborted);
+        var resources = await teamResources.GetTeamResourcesAsync(team.Id);
+        var serviceAccountEmail = await teamResources.GetServiceAccountEmailAsync();
 
         var viewModel = new TeamResourcesViewModel
         {
@@ -43,26 +43,7 @@ internal sealed class TeamResourcesController(
             TeamSlug = team.Slug,
             CanManage = canManage,
             ServiceAccountEmail = serviceAccountEmail,
-            Resources = resources.OrderBy(r => r.ProvisionedAt).Select(r => new GoogleResourceViewModel
-            {
-                Id = r.Id,
-                ResourceType = r.ResourceType switch
-                {
-                    GoogleResourceType.DriveFolder => "Drive Folder",
-                    GoogleResourceType.SharedDrive => "Shared Drive",
-                    GoogleResourceType.Group => "Google Group",
-                    GoogleResourceType.DriveFile => "Drive File",
-                    _ => r.ResourceType.ToString()
-                },
-                Name = r.Name,
-                Url = r.Url,
-                LastSyncedAt = r.LastSyncedAt?.ToDateTimeUtc(),
-                ErrorMessage = r.ErrorMessage,
-                DrivePermissionLevel = r.DrivePermissionLevel,
-                IsDriveResource = r.ResourceType is GoogleResourceType.DriveFolder or GoogleResourceType.DriveFile or GoogleResourceType.SharedDrive,
-                RestrictInheritedAccess = r.RestrictInheritedAccess,
-                IsDriveFolder = r.ResourceType is GoogleResourceType.DriveFolder
-            }).ToList()
+            Resources = resources.OrderBy(r => r.ProvisionedAt).ToList()
         };
 
         return View(viewModel);
@@ -73,7 +54,7 @@ internal sealed class TeamResourcesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> LinkDriveResource(string slug, LinkDriveResourceModel model)
     {
-        var (error, user, team) = await ResolveManageableTeamAsync(slug);
+        var (error, userId, team) = await ResolveManageableTeamAsync(slug);
         if (error is not null)
         {
             return error;
@@ -85,7 +66,7 @@ internal sealed class TeamResourcesController(
             return RedirectToAction(nameof(Index), new { slug });
         }
 
-        var result = await teamResources.LinkDriveResourceAsync(team.Id, model.ResourceUrl, model.PermissionLevel, actorUserId: user.Id);
+        var result = await teamResources.LinkDriveResourceAsync(team.Id, model.ResourceUrl, model.PermissionLevel, actorUserId: userId);
         if (result.Success)
             SetSuccess($"Drive resource '{result.Resource!.Name}' linked successfully.");
         else
@@ -99,7 +80,7 @@ internal sealed class TeamResourcesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> LinkGroup(string slug, LinkGroupModel model)
     {
-        var (error, user, team) = await ResolveManageableTeamAsync(slug);
+        var (error, userId, team) = await ResolveManageableTeamAsync(slug);
         if (error is not null)
         {
             return error;
@@ -111,7 +92,7 @@ internal sealed class TeamResourcesController(
             return RedirectToAction(nameof(Index), new { slug });
         }
 
-        var result = await teamResources.LinkGroupAsync(team.Id, model.GroupEmail, actorUserId: user.Id);
+        var result = await teamResources.LinkGroupAsync(team.Id, model.GroupEmail, actorUserId: userId);
         if (result.Success)
             SetSuccess(localizer["Google_TeamResources_GroupLinked", result.Resource!.Name]);
         else
@@ -125,7 +106,7 @@ internal sealed class TeamResourcesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdatePermissionLevel(string slug, Guid resourceId, DrivePermissionLevel level)
     {
-        var (error, user, team) = await ResolveManageableTeamAsync(slug);
+        var (error, userId, team) = await ResolveManageableTeamAsync(slug);
         if (error is not null)
         {
             return error;
@@ -140,7 +121,7 @@ internal sealed class TeamResourcesController(
             return RedirectToAction(nameof(Index), new { slug });
         }
 
-        await teamResources.UpdatePermissionLevelAsync(resourceId, level, actorUserId: user.Id);
+        await teamResources.UpdatePermissionLevelAsync(resourceId, level, actorUserId: userId);
         SetSuccess($"Permission level updated to {level}.");
 
         return RedirectToAction(nameof(Index), new { slug });
@@ -151,7 +132,7 @@ internal sealed class TeamResourcesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleRestrictInheritedAccess(string slug, Guid resourceId, [BindRequired] bool restrict)
     {
-        var (error, user, team) = await ResolveManageableTeamAsync(slug);
+        var (error, userId, team) = await ResolveManageableTeamAsync(slug);
         if (error is not null)
         {
             return error;
@@ -169,8 +150,7 @@ internal sealed class TeamResourcesController(
         var result = await teamResources.SetRestrictInheritedAccessWithResultAsync(
             resourceId,
             restrict,
-            user.Id,
-            CancellationToken.None);
+            userId);
         if (result.Succeeded)
         {
             var label = restrict ? "enabled" : "disabled";
@@ -189,7 +169,7 @@ internal sealed class TeamResourcesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnlinkResource(string slug, Guid resourceId)
     {
-        var (error, user, team) = await ResolveManageableTeamAsync(slug);
+        var (error, userId, team) = await ResolveManageableTeamAsync(slug);
         if (error is not null)
         {
             return error;
@@ -198,7 +178,7 @@ internal sealed class TeamResourcesController(
         if (!await ResourceMatchesTeamAsync(resourceId, team.Id))
             return NotFound();
 
-        await teamResources.UnlinkResourceAsync(resourceId, actorUserId: user.Id);
+        await teamResources.UnlinkResourceAsync(resourceId, actorUserId: userId);
         SetSuccess(localizer["Google_TeamResources_ResourceUnlinked"].Value);
 
         return RedirectToAction(nameof(Index), new { slug });
@@ -220,11 +200,9 @@ internal sealed class TeamResourcesController(
 
         try
         {
-            // Not RequestAborted: navigating away mid-reconcile would leave the resource half-synced.
             var diff = await googleSync.SyncSingleResourceAsync(
                 resourceId,
-                SyncAction.Execute,
-                CancellationToken.None);
+                SyncAction.Execute);
             if (diff.ErrorMessage is not null)
                 SetError(localizer["Google_TeamResources_ResourceSyncFailed", diff.ErrorMessage]);
             else
@@ -243,36 +221,35 @@ internal sealed class TeamResourcesController(
     /// Current user, then team by slug (404), then the manage-resources gate (403). With
     /// <paramref name="allowTeamsReaders"/>, Teams readers (Board) pass the gate to view.
     /// </summary>
-    private async Task<(IActionResult? Error, UserInfo User, TeamInfo Team)> ResolveManageableTeamAsync(
-        string slug, CancellationToken ct = default, bool allowTeamsReaders = false)
+    private async Task<(IActionResult? Error, Guid UserId, TeamInfo Team)> ResolveManageableTeamAsync(
+        string slug, bool allowTeamsReaders = false)
     {
-        var (currentUserNotFound, user) = await RequireCurrentUserAsync(ct);
-        if (currentUserNotFound is not null)
+        if (GetCurrentUserId() is not { } userId)
         {
-            return (currentUserNotFound, user, null!);
+            return (NotFound(), default, null!);
         }
 
         // Slug first, then the GUID in the same slot (slug-routes-fallback-to-guid).
-        var team = await teamService.GetTeamBySlugAsync(slug, ct);
+        var team = await teamService.GetTeamBySlugAsync(slug);
         if (team is null && Guid.TryParse(slug, out var teamId))
-            team = await teamService.GetTeamAsync(teamId, ct);
+            team = await teamService.GetTeamAsync(teamId);
         if (team is null)
         {
-            return (NotFound(), user, null!);
+            return (NotFound(), userId, null!);
         }
 
         if (!(await authorizationService.AuthorizeAsync(User, team, TeamResourceManageRequirement.Instance)).Succeeded
             && !(allowTeamsReaders && (await authorizationService.AuthorizeAsync(User, TeamsPolicies.Read)).Succeeded))
         {
-            return (Forbid(), user, team);
+            return (Forbid(), userId, team);
         }
 
-        return (null, user, team);
+        return (null, userId, team);
     }
 
     private async Task<bool> ResourceMatchesTeamAsync(Guid resourceId, Guid teamId)
     {
-        var resource = await teamResources.GetResourceByIdAsync(resourceId, HttpContext.RequestAborted);
+        var resource = await teamResources.GetResourceByIdAsync(resourceId);
         if (resource?.TeamId == teamId) return true;
         logger.LogWarning("Rejected resource {ResourceId} outside requested team {TeamId}", resourceId, teamId);
         return false;

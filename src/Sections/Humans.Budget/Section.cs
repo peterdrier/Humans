@@ -97,7 +97,8 @@ public sealed class Section :
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            "budget-ticketing-sync", typeof(TicketingBudgetSyncJob), "30 4 * * *");
+            "budget-ticketing-sync", typeof(TicketingBudgetSyncJob), "35 4 * * *",
+            "Turns each week's ticket sales into actual amounts on the budget's ticketing lines.");
     }
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>

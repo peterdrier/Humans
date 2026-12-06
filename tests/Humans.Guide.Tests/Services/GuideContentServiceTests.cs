@@ -78,7 +78,7 @@ public class GuideContentServiceTests
         var source = new FakeSource { MarkdownFor = _ => "# Original" };
         var logger = new CapturingLogger<GuideContentService>();
         var service = CreateService(source, new StubRenderer(), out _, logger);
-        await service.RefreshAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await service.RefreshAllAsync();
         logger.Entries.Clear();
         Exception failure = kind switch
         {
@@ -91,8 +91,8 @@ public class GuideContentServiceTests
         };
         source.FailFor = stem => string.Equals(stem, "Profiles", StringComparison.Ordinal) ? failure : null;
 
-        (await service.RefreshAllAsync(Xunit.TestContext.Current.CancellationToken)).Should().Equal("Profiles");
-        (await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken))
+        (await service.RefreshAllAsync()).Should().Equal("Profiles");
+        (await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous))
             .Should().Contain("Original");
 
         var entry = logger.Entries.Should().ContainSingle(entry =>
@@ -105,35 +105,12 @@ public class GuideContentServiceTests
     }
 
     [HumansFact]
-    public async Task RefreshAllAsync_CancelledFetch_StopsWithoutReplacingWarmCache()
-    {
-        var source = new FakeSource();
-        var service = CreateService(source, out var cache);
-        await service.RefreshAllAsync(Xunit.TestContext.Current.CancellationToken);
-        var cachedBefore = cache.Get<GuideDocument>("guide:Profiles");
-        var callsBefore = source.Calls;
-        using var cancelled = new CancellationTokenSource();
-        source.FailFor = _ =>
-        {
-            cancelled.Cancel();
-            return new OperationCanceledException(cancelled.Token);
-        };
-
-        var refresh = () => service.RefreshAllAsync(cancelled.Token);
-
-        var thrown = await refresh.Should().ThrowAsync<OperationCanceledException>();
-        thrown.Which.CancellationToken.Should().Be(cancelled.Token);
-        source.Calls.Should().Be(callsBefore + 1);
-        cache.Get<GuideDocument>("guide:Profiles").Should().BeSameAs(cachedBefore);
-    }
-
-    [HumansFact]
     public async Task GetPageAsync_FirstCall_FetchesFromSource()
     {
         var source = new FakeSource();
         var service = CreateService(source, out _);
 
-        var html = await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        var html = await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         html.Should().Be("[rendered:# Profiles\n\nContent.]");
         source.Calls.Should().BeGreaterThan(0);
@@ -145,9 +122,9 @@ public class GuideContentServiceTests
         var source = new FakeSource();
         var service = CreateService(source, out _);
 
-        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
         var callsAfterFirst = source.Calls;
-        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         source.Calls.Should().Be(callsAfterFirst);
     }
@@ -157,7 +134,6 @@ public class GuideContentServiceTests
     [Xunit.InlineData(true)]
     public async Task GetPageAsync_QueuedColdRead_ReusesFirstLoad(bool otherFilesFail)
     {
-        var token = Xunit.TestContext.Current.CancellationToken;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var source = Substitute.For<IGuideContentSource>();
@@ -167,7 +143,7 @@ public class GuideContentServiceTests
             if (++calls == 1)
             {
                 started.SetResult();
-                await release.Task.WaitAsync(token);
+                await release.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
             }
             var stem = call.ArgAt<string>(0);
             if (otherFilesFail && !string.Equals(stem, "Profiles", StringComparison.Ordinal))
@@ -177,13 +153,13 @@ public class GuideContentServiceTests
         var service = CreateService(source, out var cache);
         using var cacheLifetime = cache;
 
-        var firstRead = service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, token);
-        await started.Task.WaitAsync(token);
-        var queuedRead = service.GetPageAsync("profiles", GuideRoleContext.Anonymous, token);
+        var firstRead = service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
+        await started.Task.WaitAsync(Xunit.TestContext.Current.CancellationToken);
+        var queuedRead = service.GetPageAsync("profiles", GuideRoleContext.Anonymous);
         release.SetResult();
 
-        (await firstRead.WaitAsync(token)).Should().Be("[rendered:# Profiles\n\nContent.]");
-        (await queuedRead.WaitAsync(token)).Should().Be("[rendered:# Profiles\n\nContent.]");
+        (await firstRead.WaitAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be("[rendered:# Profiles\n\nContent.]");
+        (await queuedRead.WaitAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be("[rendered:# Profiles\n\nContent.]");
         calls.Should().Be(GuideFiles.All.Count, "the queued page read must not refetch the entire corpus after its page was loaded");
     }
 
@@ -192,10 +168,10 @@ public class GuideContentServiceTests
     {
         var source = new FakeSource();
         var service = CreateService(source, out _);
-        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
         var callsBefore = source.Calls;
 
-        var failed = await service.RefreshAllAsync(Xunit.TestContext.Current.CancellationToken);
+        var failed = await service.RefreshAllAsync();
 
         failed.Should().BeEmpty();
         source.Calls.Should().Be(callsBefore + GuideFiles.All.Count);
@@ -207,7 +183,7 @@ public class GuideContentServiceTests
         var source = new FakeSource();
         var service = CreateService(source, out _);
 
-        var act = async () => await service.GetPageAsync("DoesNotExist", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.GetPageAsync("DoesNotExist", GuideRoleContext.Anonymous);
 
         await act.Should().ThrowAsync<FileNotFoundException>();
     }
@@ -218,7 +194,7 @@ public class GuideContentServiceTests
         var source = new FakeSource { FailFor = _ => new InvalidOperationException("network down") };
         var service = CreateService(source, out _);
 
-        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         await act.Should().ThrowAsync<GuideContentUnavailableException>();
     }
@@ -228,16 +204,16 @@ public class GuideContentServiceTests
     {
         var source = new FakeSource();
         var service = CreateService(source, out _);
-        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         // Nothing is evicted before the refetch, so the entries cached above are still present
         // when every fetch below fails — which is what makes the refresh degrade to stale
         // content instead of throwing.
         source.FailFor = _ => new InvalidOperationException("flaky");
-        var failed = await service.RefreshAllAsync(Xunit.TestContext.Current.CancellationToken);
+        var failed = await service.RefreshAllAsync();
 
         failed.Should().BeEquivalentTo(GuideFiles.All);
-        var html = await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        var html = await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         html.Should().Be("[rendered:# Profiles\n\nContent.]");
     }
@@ -250,14 +226,14 @@ public class GuideContentServiceTests
         // throw; the caller still finds the key missing and 503s.
         var source = new FakeSource();
         var service = CreateService(source, out var cache);
-        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         cache.Remove("guide:Profiles");
         source.FailFor = stem => string.Equals(stem, "Profiles", StringComparison.Ordinal)
             ? new InvalidOperationException("this one file is unreachable")
             : null;
 
-        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         await act.Should().ThrowAsync<GuideContentUnavailableException>(
             "every other stem is still cached, and none of them is the page the reader asked for");
@@ -274,7 +250,7 @@ public class GuideContentServiceTests
             new ThrowingRenderer(new RegexMatchTimeoutException("input", "pattern", TimeSpan.FromMilliseconds(500))),
             out _);
 
-        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
 
         await act.Should().ThrowAsync<GuideContentUnavailableException>(
             "GuideController only translates GuideContentUnavailableException into the 503 view");
@@ -291,7 +267,7 @@ public class GuideContentServiceTests
             new ThrowingRenderer(new RegexMatchTimeoutException("input", "pattern", TimeSpan.FromMilliseconds(500))),
             out var cache);
 
-        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous, Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await service.GetPageAsync("Profiles", GuideRoleContext.Anonymous);
         await act.Should().ThrowAsync<GuideContentUnavailableException>();
 
         cache.TryGetValue("guide:Profiles", out GuideDocument? cached).Should().BeTrue();

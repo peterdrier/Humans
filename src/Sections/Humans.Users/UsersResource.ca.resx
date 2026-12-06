@@ -792,13 +792,13 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Selecciona etiquetes que coincideixin amb el treball que t'agrada. Els torns coincidents es ressaltaran amb una estrella.</value>
   </data>
-  <data name="Users_Status_Board" xml:space="preserve"><value>Junta</value></data>
   <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Eliminacions de comptes pendents</value></data>
   <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>administradors</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>Vols afegir {0} al teu compte?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Confirma aquesta adreça</value></data>
   <data name="Users_ConfirmEmail_Invalid" xml:space="preserve"><value>Aquest enllaç ja no funciona. Un enllaç serveix una sola vegada, durant una hora. Per rebre'n un de nou, treu l'adreça a la configuració de correu i torna-la a afegir.</value></data>
+  <data name="Users_Email_Erased" xml:space="preserve"><value>Aquesta adreça es va eliminar del nostre sistema. Contacta amb la Junta si vols tornar.</value></data>
   <data name="Users_ConfirmEmail_WrongAccount" xml:space="preserve"><value>Aquest enllaç l'ha creat un compte diferent del que tens obert.</value></data>
   <data name="Users_ConfirmEmail_LinkMadeBy" xml:space="preserve"><value>Enllaç creat per:</value></data>
   <data name="Users_ConfirmEmail_SignedInAs" xml:space="preserve"><value>Has iniciat sessió com a:</value></data>

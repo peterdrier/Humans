@@ -61,7 +61,7 @@ public class NotificationInboxServiceTests : IDisposable
         });
 
         _dbContext.Notifications.Add(notification);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         return notification;
     }
 
@@ -79,9 +79,9 @@ public class NotificationInboxServiceTests : IDisposable
         };
         other.Recipients.Add(new NotificationRecipient { NotificationId = other.Id, UserId = Guid.NewGuid() });
         _dbContext.Notifications.Add(other);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var slices = await _service.ContributeForUserAsync(_userId, Xunit.TestContext.Current.CancellationToken);
+        var slices = await _service.ContributeForUserAsync(_userId, CancellationToken.None);
 
         var slice = slices.Should().ContainSingle().Subject;
         slice.SectionName.Should().Be(NotificationInboxService.Notifications);
@@ -94,7 +94,6 @@ public class NotificationInboxServiceTests : IDisposable
     [Xunit.InlineData("suspension")]
     public async Task ResolveBySourceAsync_RefreshesBadgesForEveryRecipient(string? sourceKey)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var otherUserId = Guid.NewGuid();
         var shared = await CreateNotificationAsync(NotificationClass.Actionable, TestSources.Plain);
         shared.SourceKey = "suspension";
@@ -107,39 +106,37 @@ public class NotificationInboxServiceTests : IDisposable
                 UserId = otherUserId,
             });
         }
-        await _dbContext.SaveChangesAsync(ct);
+        await _dbContext.SaveChangesAsync();
 
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((1, 1));
-        (await _service.GetUnreadBadgeCountsAsync(otherUserId, ct)).Should().Be((1, 1));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((1, 1));
+        (await _service.GetUnreadBadgeCountsAsync(otherUserId)).Should().Be((1, 1));
 
-        await _service.ResolveBySourceAsync(_userId, TestSources.Plain, ct, sourceKey);
+        await _service.ResolveBySourceAsync(_userId, TestSources.Plain, sourceKey: sourceKey);
 
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 1));
-        (await _service.GetUnreadBadgeCountsAsync(otherUserId, ct)).Should().Be((0, 1));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 1));
+        (await _service.GetUnreadBadgeCountsAsync(otherUserId)).Should().Be((0, 1));
     }
 
     [HumansFact]
     public async Task GetBadgeCounts_ReadRacesMarkAllRead_StaysFresh()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var snapshot = new TaskCompletionSource<(int Actionable, int Informational)>(TaskCreationOptions.RunContinuationsAsynchronously);
         var repo = Substitute.For<INotificationRepository>();
-        repo.GetUnreadBadgeCountsAsync(_userId, ct)
+        repo.GetUnreadBadgeCountsAsync(_userId)
             .Returns(snapshot.Task, Task.FromResult((Actionable: 0, Informational: 0)));
         var service = new NotificationInboxService(repo, TestSources.Registry, _clock);
 
-        var beforeWrite = service.GetUnreadBadgeCountsAsync(_userId, ct);
-        await service.MarkAllReadAsync(_userId, ct);
+        var beforeWrite = service.GetUnreadBadgeCountsAsync(_userId);
+        await service.MarkAllReadAsync(_userId);
         snapshot.SetResult((1, 0));
         (await beforeWrite).Should().Be((1, 0));
 
-        (await service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 0));
+        (await service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 0));
     }
 
     [HumansFact]
     public async Task PurgeExpiredAsync_PurgedRows_UpdateRecipientBadges()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var otherUserId = Guid.NewGuid();
         var stale = await CreateNotificationAsync();
         _clock.Advance(Duration.FromDays(40));
@@ -153,35 +150,34 @@ public class NotificationInboxServiceTests : IDisposable
                 UserId = otherUserId,
             });
         }
-        await _dbContext.SaveChangesAsync(ct);
+        await _dbContext.SaveChangesAsync();
 
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((1, 2));
-        (await _service.GetUnreadBadgeCountsAsync(otherUserId, ct)).Should().Be((1, 1));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((1, 2));
+        (await _service.GetUnreadBadgeCountsAsync(otherUserId)).Should().Be((1, 1));
 
-        (await _service.PurgeExpiredAsync(ct)).Should().Be((0, 1, 1));
+        (await _service.PurgeExpiredAsync()).Should().Be((0, 1, 1));
 
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 1));
-        (await _service.GetUnreadBadgeCountsAsync(otherUserId, ct)).Should().Be((0, 0));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 1));
+        (await _service.GetUnreadBadgeCountsAsync(otherUserId)).Should().Be((0, 0));
     }
 
     [HumansFact]
     public async Task PurgeExpiredAsync_ShowsCommittedDeletionAfterLaterFailure()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var repo = Substitute.For<INotificationRepository>();
-        repo.DeleteUnresolvedInformationalOlderThanAsync(Arg.Any<Instant>(), ct)
+        repo.DeleteUnresolvedInformationalOlderThanAsync(Arg.Any<Instant>())
             .Returns(1);
-        repo.DeleteUnresolvedBySourcesAsync(Arg.Any<IReadOnlyList<string>>(), ct)
+        repo.DeleteUnresolvedBySourcesAsync(Arg.Any<IReadOnlyList<string>>())
             .Returns<Task<int>>(_ =>
                 throw new InvalidOperationException("Retention storage failed."));
-        repo.GetUnreadBadgeCountsAsync(_userId, ct).Returns((0, 1), (0, 0));
+        repo.GetUnreadBadgeCountsAsync(_userId).Returns((0, 1), (0, 0));
         var service = new NotificationInboxService(repo, TestSources.Registry, _clock);
-        (await service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 1));
+        (await service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 1));
 
-        await ((Func<Task>)(async () => await service.PurgeExpiredAsync(ct)))
+        await ((Func<Task>)(async () => await service.PurgeExpiredAsync()))
             .Should().ThrowAsync<InvalidOperationException>();
 
-        (await service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 0));
+        (await service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 0));
     }
 
     [HumansFact]
@@ -189,12 +185,11 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        var result = await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.ResolveAsync(notification.Id, _userId);
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
         var stored = await _dbContext.Notifications.AsNoTracking()
-            .SingleAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(n => n.Id == notification.Id);
         stored.ResolvedAt.Should().BeNull();
         stored.ResolvedByUserId.Should().BeNull();
     }
@@ -204,11 +199,11 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync(NotificationClass.Actionable);
 
-        var result = await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.ResolveAsync(notification.Id, _userId);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
 
-        var updated = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
+        var updated = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id);
         updated.ResolvedAt.Should().NotBeNull();
         updated.ResolvedByUserId.Should().Be(_userId);
     }
@@ -219,14 +214,13 @@ public class NotificationInboxServiceTests : IDisposable
         // Resolve leaves ReadAt alone: unread queries also filter ResolvedAt == null.
         var notification = await CreateNotificationAsync(NotificationClass.Actionable);
 
-        await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.ResolveAsync(notification.Id, _userId);
 
         var recipient = await _dbContext.NotificationRecipients.AsNoTracking()
-            .SingleAsync(r => r.NotificationId == notification.Id && r.UserId == _userId,
-                Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(r => r.NotificationId == notification.Id && r.UserId == _userId);
         recipient.ReadAt.Should().BeNull();
 
-        var counts = await _service.GetUnreadBadgeCountsAsync(_userId, Xunit.TestContext.Current.CancellationToken);
+        var counts = await _service.GetUnreadBadgeCountsAsync(_userId);
         counts.Actionable.Should().Be(0);
         counts.Informational.Should().Be(0);
     }
@@ -237,8 +231,7 @@ public class NotificationInboxServiceTests : IDisposable
         await CreateNotificationAsync(resolvedAt: _clock.GetCurrentInstant(), resolvedByUserId: _userId);
 
         var result = await _service.GetInboxAsync(
-            _userId, search: null, filter: "resolved", tab: "unread",
-            ct: Xunit.TestContext.Current.CancellationToken);
+            _userId, search: null, filter: "resolved", tab: "unread");
 
         result.EffectiveTab.Should().Be("all");
         result.Resolved.Should().ContainSingle();
@@ -255,10 +248,9 @@ public class NotificationInboxServiceTests : IDisposable
             NotificationId = notification.Id,
             UserId = Guid.NewGuid(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         var result = await _service.GetInboxAsync(
-            _userId, search: null, filter: "resolved", tab: "all",
-            ct: Xunit.TestContext.Current.CancellationToken);
+            _userId, search: null, filter: "resolved", tab: "all");
 
         result.Resolved.Should().ContainSingle().Which.ResolvedByUserId.Should().Be(resolverId);
     }
@@ -266,9 +258,8 @@ public class NotificationInboxServiceTests : IDisposable
     [HumansFact]
     public async Task ResolveAsync_ReturnsNotFoundForMissingNotification()
     {
-        var result = await _service.ResolveAsync(Guid.NewGuid(), _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.ResolveAsync(Guid.NewGuid(), _userId);
 
-        result.Success.Should().BeFalse();
         result.NotFound.Should().BeTrue();
     }
 
@@ -277,9 +268,8 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync(NotificationClass.Actionable);
 
-        var result = await _service.ResolveAsync(notification.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.ResolveAsync(notification.Id, Guid.NewGuid());
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
     }
 
@@ -292,9 +282,9 @@ public class NotificationInboxServiceTests : IDisposable
             resolvedAt: now,
             resolvedByUserId: _userId);
 
-        var result = await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.ResolveAsync(notification.Id, _userId);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
     }
 
     [HumansFact]
@@ -302,11 +292,11 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        var result = await _service.DismissAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.DismissAsync(notification.Id, _userId);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
 
-        var updated = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
+        var updated = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id);
         updated.ResolvedAt.Should().NotBeNull();
     }
 
@@ -315,9 +305,8 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync(NotificationClass.Actionable);
 
-        var result = await _service.DismissAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.DismissAsync(notification.Id, _userId);
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
     }
 
@@ -326,20 +315,18 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        var result = await _service.DismissAsync(notification.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.DismissAsync(notification.Id, Guid.NewGuid());
 
-        result.Success.Should().BeFalse();
         result.Forbidden.Should().BeTrue();
-        var unchanged = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
+        var unchanged = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id);
         unchanged.ResolvedAt.Should().BeNull();
     }
 
     [HumansFact]
     public async Task DismissAsync_ReturnsNotFoundForMissing()
     {
-        var result = await _service.DismissAsync(Guid.NewGuid(), _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.DismissAsync(Guid.NewGuid(), _userId);
 
-        result.Success.Should().BeFalse();
         result.NotFound.Should().BeTrue();
     }
 
@@ -348,13 +335,13 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        var result = await _service.MarkReadAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.MarkReadAsync(notification.Id, _userId);
 
-        result.Success.Should().BeTrue();
+        result.Should().Be(new NotificationMutationOutcome(NotFound: false, Forbidden: false));
 
         var recipient = await _dbContext.NotificationRecipients
             .AsNoTracking()
-            .FirstAsync(nr => nr.NotificationId == notification.Id && nr.UserId == _userId, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(nr => nr.NotificationId == notification.Id && nr.UserId == _userId);
         recipient.ReadAt.Should().NotBeNull();
     }
 
@@ -363,9 +350,8 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        var result = await _service.MarkReadAsync(notification.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.MarkReadAsync(notification.Id, Guid.NewGuid());
 
-        result.Success.Should().BeFalse();
         result.NotFound.Should().BeTrue();
     }
 
@@ -375,12 +361,12 @@ public class NotificationInboxServiceTests : IDisposable
         await CreateNotificationAsync();
         await CreateNotificationAsync();
 
-        await _service.MarkAllReadAsync(_userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.MarkAllReadAsync(_userId);
 
         var unread = await _dbContext.NotificationRecipients
             .AsNoTracking()
             .Where(nr => nr.UserId == _userId && nr.ReadAt == null)
-            .CountAsync(Xunit.TestContext.Current.CancellationToken);
+            .CountAsync();
         unread.Should().Be(0);
     }
 
@@ -390,12 +376,12 @@ public class NotificationInboxServiceTests : IDisposable
         var n1 = await CreateNotificationAsync(NotificationClass.Actionable);
         var n2 = await CreateNotificationAsync(NotificationClass.Actionable);
 
-        await _service.BulkResolveAsync([n1.Id, n2.Id], _userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.BulkResolveAsync([n1.Id, n2.Id], _userId);
 
         var resolved = await _dbContext.Notifications
             .AsNoTracking()
             .Where(n => n.ResolvedAt != null)
-            .CountAsync(Xunit.TestContext.Current.CancellationToken);
+            .CountAsync();
         resolved.Should().Be(2);
     }
 
@@ -405,12 +391,12 @@ public class NotificationInboxServiceTests : IDisposable
         var actionable = await CreateNotificationAsync(NotificationClass.Actionable);
         var informational = await CreateNotificationAsync();
 
-        await _service.BulkResolveAsync([actionable.Id, informational.Id], _userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.BulkResolveAsync([actionable.Id, informational.Id], _userId);
 
-        var resolvedActionable = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == actionable.Id, Xunit.TestContext.Current.CancellationToken);
+        var resolvedActionable = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == actionable.Id);
         resolvedActionable.ResolvedAt.Should().NotBeNull();
 
-        var unresolvedInfo = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == informational.Id, Xunit.TestContext.Current.CancellationToken);
+        var unresolvedInfo = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == informational.Id);
         unresolvedInfo.ResolvedAt.Should().BeNull();
     }
 
@@ -419,9 +405,9 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync(NotificationClass.Actionable);
 
-        await _service.BulkResolveAsync([notification.Id], Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await _service.BulkResolveAsync([notification.Id], Guid.NewGuid());
 
-        var unchanged = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
+        var unchanged = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id);
         unchanged.ResolvedAt.Should().BeNull();
     }
 
@@ -431,12 +417,12 @@ public class NotificationInboxServiceTests : IDisposable
         var n1 = await CreateNotificationAsync();
         var n2 = await CreateNotificationAsync();
 
-        await _service.BulkDismissAsync([n1.Id, n2.Id], _userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.BulkDismissAsync([n1.Id, n2.Id], _userId);
 
         var resolved = await _dbContext.Notifications
             .AsNoTracking()
             .Where(n => n.ResolvedAt != null)
-            .CountAsync(Xunit.TestContext.Current.CancellationToken);
+            .CountAsync();
         resolved.Should().Be(2);
     }
 
@@ -446,12 +432,12 @@ public class NotificationInboxServiceTests : IDisposable
         var actionable = await CreateNotificationAsync(NotificationClass.Actionable);
         var informational = await CreateNotificationAsync();
 
-        await _service.BulkDismissAsync([actionable.Id, informational.Id], _userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.BulkDismissAsync([actionable.Id, informational.Id], _userId);
 
-        var unresolvedActionable = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == actionable.Id, Xunit.TestContext.Current.CancellationToken);
+        var unresolvedActionable = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == actionable.Id);
         unresolvedActionable.ResolvedAt.Should().BeNull();
 
-        var resolvedInfo = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == informational.Id, Xunit.TestContext.Current.CancellationToken);
+        var resolvedInfo = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == informational.Id);
         resolvedInfo.ResolvedAt.Should().NotBeNull();
     }
 
@@ -460,9 +446,9 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        await _service.BulkDismissAsync([notification.Id], Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        await _service.BulkDismissAsync([notification.Id], Guid.NewGuid());
 
-        var unchanged = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id, Xunit.TestContext.Current.CancellationToken);
+        var unchanged = await _dbContext.Notifications.AsNoTracking().FirstAsync(n => n.Id == notification.Id);
         unchanged.ResolvedAt.Should().BeNull();
     }
 
@@ -471,13 +457,13 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        var url = await _service.ClickThroughAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        var url = await _service.ClickThroughAsync(notification.Id, _userId);
 
         url.Should().Be("/test");
 
         var recipient = await _dbContext.NotificationRecipients
             .AsNoTracking()
-            .FirstAsync(nr => nr.NotificationId == notification.Id && nr.UserId == _userId, Xunit.TestContext.Current.CancellationToken);
+            .FirstAsync(nr => nr.NotificationId == notification.Id && nr.UserId == _userId);
         recipient.ReadAt.Should().NotBeNull();
     }
 
@@ -486,7 +472,7 @@ public class NotificationInboxServiceTests : IDisposable
     {
         var notification = await CreateNotificationAsync();
 
-        var url = await _service.ClickThroughAsync(notification.Id, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var url = await _service.ClickThroughAsync(notification.Id, Guid.NewGuid());
 
         url.Should().BeNull();
     }
@@ -501,7 +487,7 @@ public class NotificationInboxServiceTests : IDisposable
             resolvedAt: _clock.GetCurrentInstant(),
             resolvedByUserId: _userId); // resolved — should not appear
 
-        var result = await _service.GetPopupAsync(_userId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.GetPopupAsync(_userId);
 
         result.Actionable.Should().HaveCount(1);
         result.Informational.Should().HaveCount(1);
@@ -512,48 +498,44 @@ public class NotificationInboxServiceTests : IDisposable
     public async Task GetPopupAsync_DropsAnItemOnceItsRecipientOpensIt()
     {
         var opened = await CreateNotificationAsync(NotificationClass.Actionable);
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        await _service.ClickThroughAsync(opened.Id, _userId, ct);
+        await _service.ClickThroughAsync(opened.Id, _userId);
 
-        var result = await _service.GetPopupAsync(_userId, ct);
+        var result = await _service.GetPopupAsync(_userId);
         result.Actionable.Should().BeEmpty();
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 0));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 0));
     }
 
     [HumansFact]
     public async Task ResolveAsync_UpdatesBadgeCounts()
     {
         var notification = await CreateNotificationAsync(NotificationClass.Actionable);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((1, 0));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((1, 0));
 
-        await _service.ResolveAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.ResolveAsync(notification.Id, _userId);
 
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 0));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 0));
     }
 
     [HumansFact]
     public async Task MarkReadAsync_UpdatesBadgeCounts()
     {
         var notification = await CreateNotificationAsync();
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 1));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 1));
 
-        await _service.MarkReadAsync(notification.Id, _userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.MarkReadAsync(notification.Id, _userId);
 
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 0));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 0));
     }
 
     [HumansFact]
     public async Task MarkAllReadAsync_UpdatesBadgeCounts()
     {
         await CreateNotificationAsync();
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 1));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 1));
 
-        await _service.MarkAllReadAsync(_userId, Xunit.TestContext.Current.CancellationToken);
+        await _service.MarkAllReadAsync(_userId);
 
-        (await _service.GetUnreadBadgeCountsAsync(_userId, ct)).Should().Be((0, 0));
+        (await _service.GetUnreadBadgeCountsAsync(_userId)).Should().Be((0, 0));
     }
 }

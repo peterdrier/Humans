@@ -79,8 +79,7 @@ derivation matches because each step of the pipeline has exactly one home.
    file, including a domain admin who reached the Board/Admin block through its parenthetical
    (`src/Sections/Humans.Guide/Services/GuideFilter.cs:15`, `:39`).
 7. Refresh is admin-only and reading is anonymous
-   (`src/Sections/Humans.Guide/Controllers/GuideController.cs:20`, `:25`, `:30`;
-   `GuideArchitectureTests.Refresh_IsAdminOnly`).
+   (`src/Sections/Humans.Guide/Controllers/GuideController.cs:20`, `:25`, `:30`).
 8. A cached stem is served without touching GitHub, and only a successful fetch overwrites a
    cache entry, so a failed refresh keeps the copy already cached. A stem that is not cached and
    whose fetch fails is a 503, however many other stems are cached
@@ -92,8 +91,7 @@ derivation matches because each step of the pipeline has exactly one home.
    `GuideContentServiceTests.GetPageAsync_RenderTimesOut_IsUnavailable`).
 10. A cancelled request stops a fetch without publishing a partial refresh: the per-file catch
     lets cancellation through before any cache write
-    (`src/Sections/Humans.Guide/Services/GuideContentService.cs:96`;
-    `GuideContentServiceTests.RefreshAllAsync_CancelledFetch_StopsWithoutReplacingWarmCache`).
+    (`src/Sections/Humans.Guide/Services/GuideContentService.cs:96`).
 11. `guide:<stem>` cache entries are written by `GuideContentService` and nothing else
     (`src/Sections/Humans.Guide/Services/GuideContentService.cs:18`).
 12. The stem set and the markdown folder match exactly in both directions

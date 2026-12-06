@@ -3,7 +3,6 @@ using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Onboarding.Services;
-using Humans.Onboarding.Models;
 using Humans.Users.Contracts;
 
 namespace Humans.Onboarding.Controllers;
@@ -14,29 +13,20 @@ internal sealed class GuestController(
     IUserService userService,
     IOnboardingWidgetState widgetState) : HumansControllerBase(userService)
 {
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(cancellationToken);
+        var user = await GetCurrentUserInfoAsync();
         if (user is null)
         {
             return Challenge();
         }
 
-        var step = await widgetState.GetCurrentStepAsync(user.Id, cancellationToken);
+        var step = await widgetState.GetCurrentStepAsync(user.Id);
         if (step != OnboardingWidgetStep.Complete)
         {
             return RedirectToAction("Index", "OnboardingWidget");
         }
 
-        return View(BuildDashboardViewModel(user));
+        return View(user);
     }
-
-    private static GuestDashboardViewModel BuildDashboardViewModel(UserInfo user) => new()
-    {
-        UserId = user.Id,
-        IsDeletionPending = user.IsDeletionPending,
-        DeletionRequestedAt = user.DeletionRequestedAt?.ToDateTimeUtc(),
-        DeletionScheduledFor = user.DeletionScheduledFor?.ToDateTimeUtc(),
-        DeletionEligibleAfter = user.DeletionEligibleAfter?.ToDateTimeUtc(),
-    };
 }

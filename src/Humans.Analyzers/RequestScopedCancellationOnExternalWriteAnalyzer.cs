@@ -37,7 +37,7 @@ public sealed class RequestScopedCancellationOnExternalWriteAnalyzer : Diagnosti
     /// would retire HUM0033 silently.
     /// </summary>
     public static readonly string ExternalWriteAttributeFullName =
-        typeof(ExternalWriteAttribute).FullName!;
+        typeof(ExternalWriteAttribute).FullName;
 
     private const string MvcNamespace = "Microsoft.AspNetCore.Mvc";
     private const string RequestAbortedPropertyName = "RequestAborted";
@@ -86,17 +86,14 @@ public sealed class RequestScopedCancellationOnExternalWriteAnalyzer : Diagnosti
         if (externalWrite is null)
             return;
 
-        var grandfathered = GrandfatheredCheck.Resolve(context.Compilation);
-
         context.RegisterOperationAction(
-            ctx => AnalyzeInvocation(ctx, externalWrite, grandfathered),
+            ctx => AnalyzeInvocation(ctx, externalWrite),
             OperationKind.Invocation);
     }
 
     private static void AnalyzeInvocation(
         OperationAnalysisContext context,
-        INamedTypeSymbol externalWriteAttribute,
-        INamedTypeSymbol? grandfatheredAttribute)
+        INamedTypeSymbol externalWriteAttribute)
     {
         var op = (IInvocationOperation)context.Operation;
         if (!ExternalWriteCheck.IsExternalWrite(op.TargetMethod, externalWriteAttribute))
@@ -114,8 +111,7 @@ public sealed class RequestScopedCancellationOnExternalWriteAnalyzer : Diagnosti
             context.ReportDiagnostic(Diagnostic.Create(
                 descriptor: Rule,
                 location: argument.Value.Syntax.GetLocation(),
-                effectiveSeverity: GrandfatheredCheck.EffectiveSeverity(
-                    action, grandfatheredAttribute, DiagnosticId),
+                effectiveSeverity: DiagnosticSeverity.Error,
                 additionalLocations: null,
                 properties: null,
                 messageArgs: [action.Name, op.TargetMethod.Name]));

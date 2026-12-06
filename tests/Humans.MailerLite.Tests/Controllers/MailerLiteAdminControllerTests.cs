@@ -73,52 +73,19 @@ public class MailerLiteAdminControllerTests
             PrefsFlippedToOptIn: 2, PrefsFlippedToOptOut: 1,
             PrefsKeptByConflict: 0, MarketingFlagsReset: 0,
             UnverifiedEmailsReplaced: 0,
-            AmbiguousSkipped: 0, UnconfirmedSkipped: 0,
+            AmbiguousSkipped: 0, UnconfirmedSkipped: 0, ErasedSkipped: 0,
             VanishedBetweenPlanAndApply: 0, DecisionsThrottled: 0,
             Errors: 0, Elapsed: Duration.Zero);
 
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AudienceSyncActorRead_PropagatesRequestCancellationBeforeWrites(bool all)
+    public async Task AudienceSyncRemoteTimeout_ShowsBanner(bool all)
     {
-        using var request = new CancellationTokenSource();
-        var observed = CancellationToken.None;
-        async ValueTask<UserInfo?> CancelActorAsync(CancellationToken ct)
-        {
-            observed = ct;
-            await request.CancelAsync();
-            throw new TaskCanceledException("Actor lookup cancelled", null, observed);
-        }
-        _userService.GetUserInfoAsync(_actorUserId, Arg.Any<CancellationToken>())
-            .Returns(call => CancelActorAsync(call.Arg<CancellationToken>()));
         var audience = Substitute.For<IMailerLiteAudience>();
         audience.Key.Returns("test");
         audience.DisplayName.Returns("Test audience");
-        var controller = BuildSut(audiences: [audience]);
-        controller.HttpContext.RequestAborted = request.Token;
-        Func<Task> sync = () => all ? controller.SyncAll() : controller.SyncAudience("test");
-
-        await sync.Should().ThrowAsync<TaskCanceledException>();
-        observed.Should().Be(request.Token);
-        _audienceSync.ReceivedCalls().Should().BeEmpty();
-        controller.TempData.ContainsKey("Banner").Should().BeFalse();
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AudienceSyncRemoteTimeout_StillShowsBannerAfterRequestAbandonment(bool all)
-    {
-        using var request = new CancellationTokenSource();
-        var audience = Substitute.For<IMailerLiteAudience>();
-        audience.Key.Returns("test");
-        audience.DisplayName.Returns("Test audience");
-        async Task<T> TimeoutAsync<T>()
-        {
-            await request.CancelAsync();
-            throw new TaskCanceledException("HTTP timeout");
-        }
+        static Task<T> TimeoutAsync<T>() => Task.FromException<T>(new TaskCanceledException("HTTP timeout"));
         if (all)
             _audienceSync.SyncAllAsync(_actorUserId, Arg.Any<CancellationToken>())
                 .Returns(_ => TimeoutAsync<IReadOnlyList<AudienceSyncResult>>());
@@ -126,7 +93,6 @@ public class MailerLiteAdminControllerTests
             _audienceSync.SyncAsync(audience, _actorUserId, Arg.Any<CancellationToken>())
                 .Returns(_ => TimeoutAsync<AudienceSyncResult>());
         var controller = BuildSut(audiences: [audience]);
-        controller.HttpContext.RequestAborted = request.Token;
 
         var result = all ? await controller.SyncAll() : await controller.SyncAudience("test");
 
@@ -136,55 +102,6 @@ public class MailerLiteAdminControllerTests
             await _audienceSync.Received(1).SyncAllAsync(_actorUserId, CancellationToken.None);
         else
             await _audienceSync.Received(1).SyncAsync(audience, _actorUserId, CancellationToken.None);
-    }
-
-    [HumansTheory]
-    [InlineData(AccountScenario.Merged)]
-    [InlineData(AccountScenario.Missing)]
-    [InlineData(AccountScenario.Cancelled)]
-    public async Task Commit_Actor_ResolvedBeforePlanning(AccountScenario account)
-    {
-        using var request = new CancellationTokenSource();
-        var survivor = Guid.NewGuid();
-        _userService.GetUserInfoAsync(_actorUserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (account == AccountScenario.Cancelled)
-            {
-                request.Cancel();
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            }
-            return account == AccountScenario.Missing
-                ? null : UserInfo.Create(new User { Id = survivor }, [], [], profile: null);
-        });
-        var plan = new ImportPlan([Decision(SubscriberOutcome.CreateNewHuman)], TotalPulled: 1);
-        _importService.BuildPlanAsync(Arg.Any<CancellationToken>()).Returns(plan);
-        _importService.ApplyAsync(Arg.Any<ImportPlan>(), Arg.Any<Guid>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
-            .Returns(StubResult());
-        var controller = BuildSut();
-        controller.HttpContext.RequestAborted = request.Token;
-
-        if (account == AccountScenario.Cancelled)
-        {
-            Func<Task> commit = () => controller.Commit(null, request.Token);
-            await commit.Should().ThrowAsync<OperationCanceledException>();
-            _importService.ReceivedCalls().Should().BeEmpty();
-        }
-        else
-        {
-            var result = await controller.Commit(null, request.Token);
-            if (account == AccountScenario.Missing)
-            {
-                result.Should().BeOfType<UnauthorizedResult>();
-                _importService.ReceivedCalls().Should().BeEmpty();
-            }
-            else
-            {
-                result.Should().BeOfType<RedirectToActionResult>();
-                await _importService.Received(1).BuildPlanAsync(request.Token);
-                await _importService.Received(1).ApplyAsync(plan, survivor, null, CancellationToken.None);
-            }
-        }
-        await _userService.Received(1).GetUserInfoAsync(_actorUserId, request.Token);
     }
 
     [HumansFact]
@@ -197,7 +114,7 @@ public class MailerLiteAdminControllerTests
         var controller = BuildSut();
         controller.ModelState.AddModelError("maxPerOutcome", "Not an integer.");
 
-        Assert.IsType<BadRequestObjectResult>(await controller.Commit(null, TestContext.Current.CancellationToken));
+        Assert.IsType<BadRequestObjectResult>(await controller.Commit(null));
         Assert.Empty(_importService.ReceivedCalls());
     }
 
@@ -227,7 +144,7 @@ public class MailerLiteAdminControllerTests
 
         var ctrl = BuildSut(snapshot);
 
-        var result = await ctrl.Commit(maxPerOutcome: null, TestContext.Current.CancellationToken);
+        var result = await ctrl.Commit(maxPerOutcome: null);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Import), redirect.ActionName);
@@ -259,7 +176,7 @@ public class MailerLiteAdminControllerTests
             .Returns(3);
         var ctrl = BuildSut();
 
-        var result = await ctrl.Index(TestContext.Current.CancellationToken);
+        var result = await ctrl.Index();
 
         // Page rendered with friendly error, Humans-side data preserved, no ML data.
         var view = Assert.IsType<ViewResult>(result);
@@ -274,43 +191,33 @@ public class MailerLiteAdminControllerTests
     }
 
     [HumansTheory]
-    [InlineData(MailerLiteIndexBoundary.Summary, false)]
-    [InlineData(MailerLiteIndexBoundary.Groups, false)]
-    [InlineData(MailerLiteIndexBoundary.Drift, false)]
-    [InlineData(MailerLiteIndexBoundary.Summary, true)]
-    [InlineData(MailerLiteIndexBoundary.Groups, true)]
-    [InlineData(MailerLiteIndexBoundary.Drift, true)]
-    public async Task Index_TimeoutKeepsLocalCounts_ButCallerCancellationPropagates(MailerLiteIndexBoundary boundary, bool callerCanceled)
+    [InlineData(MailerLiteIndexBoundary.Summary)]
+    [InlineData(MailerLiteIndexBoundary.Groups)]
+    [InlineData(MailerLiteIndexBoundary.Drift)]
+    public async Task Index_ReadTimesOut_PreservesLocalCounts(MailerLiteIndexBoundary boundary)
     {
-        using var request = new CancellationTokenSource();
-        if (callerCanceled) await request.CancelAsync();
-        var timeout = new TaskCanceledException("MailerLite read timed out", null, request.Token);
-        _mlService.GetAccountSummaryAsync(request.Token).Returns(new MailerLiteAccountSummary(1, 0, 0, 0, 0));
-        _mlService.ListGroupsAsync(request.Token).Returns(Array.Empty<MailerLiteGroup>());
+        var timeout = new TaskCanceledException("MailerLite read timed out", null);
+        _mlService.GetAccountSummaryAsync().Returns(new MailerLiteAccountSummary(1, 0, 0, 0, 0));
+        _mlService.ListGroupsAsync().Returns(Array.Empty<MailerLiteGroup>());
         if (boundary is MailerLiteIndexBoundary.Summary)
-            _mlService.GetAccountSummaryAsync(request.Token).ThrowsAsync(timeout);
+            _mlService.GetAccountSummaryAsync().ThrowsAsync(timeout);
         else if (boundary is MailerLiteIndexBoundary.Groups)
-            _mlService.ListGroupsAsync(request.Token).ThrowsAsync(timeout);
+            _mlService.ListGroupsAsync().ThrowsAsync(timeout);
         else
-            _importService.ComputeDriftAsync(request.Token).ThrowsAsync(timeout);
-        _userService.GetAllUserInfosAsync(request.Token).Returns(Array.Empty<UserInfo>());
-        _prefs.GetCountAsync(MessageCategory.Marketing, false, request.Token).Returns(7);
-        _prefs.GetCountAsync(MessageCategory.Marketing, true, request.Token).Returns(3);
-        _audienceSync.ComputeAllStatsAsync(request.Token).Returns(Array.Empty<AudienceStats>());
+            _importService.ComputeDriftAsync().ThrowsAsync(timeout);
+        _userService.GetAllUserInfosAsync().Returns(Array.Empty<UserInfo>());
+        _prefs.GetCountAsync(MessageCategory.Marketing, false).Returns(7);
+        _prefs.GetCountAsync(MessageCategory.Marketing, true).Returns(3);
+        _audienceSync.ComputeAllStatsAsync().Returns(Array.Empty<AudienceStats>());
         var ctrl = BuildSut();
-        Func<Task<IActionResult>> read = () => ctrl.Index(request.Token);
+        Func<Task<IActionResult>> read = () => ctrl.Index();
 
-        if (callerCanceled)
-            (await Record.ExceptionAsync(read)).Should().BeSameAs(timeout);
-        else
-        {
-            var view = (await read()).Should().BeOfType<ViewResult>().Subject;
-            var model = view.Model.Should().BeOfType<MailerLiteDashboardViewModel>().Subject;
-            model.MlError.Should().Contain("timed out");
-            model.HumansMarketingOptedIn.Should().Be(7);
-            model.HumansMarketingOptedOut.Should().Be(3);
-            model.Drift.Should().BeNull();
-        }
+        var view = (await read()).Should().BeOfType<ViewResult>().Subject;
+        var model = view.Model.Should().BeOfType<MailerLiteDashboardViewModel>().Subject;
+        model.MlError.Should().Contain("timed out");
+        model.HumansMarketingOptedIn.Should().Be(7);
+        model.HumansMarketingOptedOut.Should().Be(3);
+        model.Drift.Should().BeNull();
     }
 
     [HumansFact]
@@ -318,7 +225,7 @@ public class MailerLiteAdminControllerTests
     {
         var ctrl = BuildSut();
 
-        var result = await ctrl.Refresh(TestContext.Current.CancellationToken);
+        var result = await ctrl.Refresh();
 
         await _mlService.Received(1).RefreshAsync(Arg.Any<CancellationToken>());
         var redirect = Assert.IsType<RedirectToActionResult>(result);
@@ -337,7 +244,7 @@ public class MailerLiteAdminControllerTests
 
         var ctrl = BuildSut();
 
-        var result = await ctrl.Refresh(TestContext.Current.CancellationToken);
+        var result = await ctrl.Refresh();
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Index), redirect.ActionName);
@@ -357,7 +264,7 @@ public class MailerLiteAdminControllerTests
 
         var ctrl = BuildSut();
 
-        var result = await ctrl.Refresh(TestContext.Current.CancellationToken);
+        var result = await ctrl.Refresh();
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Index), redirect.ActionName);
@@ -397,7 +304,7 @@ public class MailerLiteAdminControllerTests
 
         var ctrl = BuildSut(snapshot);
 
-        var result = await ctrl.Commit(maxPerOutcome: limit, TestContext.Current.CancellationToken);
+        var result = await ctrl.Commit(maxPerOutcome: limit);
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(MailerLiteAdminController.Index), redirect.ActionName);
@@ -436,8 +343,7 @@ public class MailerLiteAdminControllerTests
         var ctrl = BuildSut(audiences: [audience, other]);
 
         var result = await ctrl.Debug(
-            "ticket-no-shifts",
-            ct: TestContext.Current.CancellationToken);
+            "ticket-no-shifts");
 
         var view = Assert.IsType<ViewResult>(result);
         var vm = Assert.IsType<MailerLiteAudienceDebugViewModel>(view.Model);
@@ -460,7 +366,7 @@ public class MailerLiteAdminControllerTests
     {
         var ctrl = BuildSut(audiences: []);
 
-        var result = await ctrl.Debug("missing", ct: TestContext.Current.CancellationToken);
+        var result = await ctrl.Debug("missing");
 
         Assert.IsType<NotFoundResult>(result);
     }

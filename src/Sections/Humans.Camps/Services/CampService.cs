@@ -508,7 +508,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         // flag on the Removed row so the slot-cap count still includes it —
         // otherwise removing the member frees the slot for a second entry.
         var retainConsumedEeGrant = member.HasEarlyEntry
-            && await HasEnteredEventAsync(member.UserId, member.CampSeason.Year, cancellationToken);
+            && await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken);
 
         var now = _clock.GetCurrentInstant();
         member.Status = CampMemberStatus.Removed;
@@ -545,8 +545,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         if (season is null)
         {
             return new CampMemberRequestResult(
-                Guid.Empty,
-                CampMemberRequestOutcome.NoOpenSeason,
                 "Camps_Flash_RequestNoOpenSeason",
                 CampMemberRequestNoticeLevel.Error);
         }
@@ -567,20 +565,14 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         {
             CampMemberInsertOutcome.Created =>
                 new CampMemberRequestResult(
-                    insert.MemberId,
-                    CampMemberRequestOutcome.Created,
                     "Camps_Flash_RequestCreated",
                     CampMemberRequestNoticeLevel.Success),
             CampMemberInsertOutcome.AlreadyActive =>
                 new CampMemberRequestResult(
-                    insert.MemberId,
-                    CampMemberRequestOutcome.AlreadyActive,
                     "Camps_Flash_RequestAlreadyActive",
                     CampMemberRequestNoticeLevel.Info),
             _ =>
                 new CampMemberRequestResult(
-                    insert.MemberId,
-                    CampMemberRequestOutcome.AlreadyPending,
                     "Camps_Flash_RequestAlreadyPending",
                     CampMemberRequestNoticeLevel.Info)
         };
@@ -660,7 +652,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
     private async Task<Guid?> EnsureActiveCampMemberAsync(Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
-        if (user is null || user.IsTombstone)
+        if (user is null)
             return null;
         // Merge aliases identify the survivor; never create a new footprint on the archived account.
         userId = user.Id;
@@ -718,7 +710,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             return AssignCampRoleOutcome.SeasonNotFound;
 
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
-        if (user is null || user.IsTombstone)
+        if (user is null)
             return AssignCampRoleOutcome.MemberNotFound;
         return await _campRoleService.Value.AssignAsync(
             openSeason.Id, roleDefinitionId, Guid.Empty, actorUserId, cancellationToken, addUserId: userId);
@@ -786,7 +778,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             if (current >= member.CampSeason.EeSlotCount)
                 return SetEarlyEntryOutcome.SlotCapExceeded;
         }
-        else if (await HasEnteredEventAsync(member.UserId, member.CampSeason.Year, cancellationToken))
+        else if (await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken))
         {
             // The grant is consumed once the holder is through the gate —
             // revoking it would free the slot for someone else, yielding
@@ -809,10 +801,10 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         return SetEarlyEntryOutcome.Success;
     }
 
-    /// <summary>An Attended participation row for the season's year (gate check-in via ticket sync).</summary>
-    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, int year, CancellationToken ct) =>
-        (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
-            p.Year == year && p.Status == ParticipationStatus.Attended);
+    /// <summary>An Attended participation row for the season's event (gate check-in via ticket sync).</summary>
+    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, Guid? eventSettingsId, CancellationToken ct) =>
+        eventSettingsId is not null && (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
+            p.EventSettingsId == eventSettingsId && p.Status == ParticipationStatus.Attended);
 
     /// <summary>
     /// Special-role user-id lists (Lead/Workshop) keyed by season+role, plus the full

@@ -2,11 +2,10 @@ using AwesomeAssertions;
 using Humans.Agent.Data;
 using Humans.Agent.Domain;
 using Humans.Agent.Services;
-using Humans.Agent.Services.Anthropic;
+using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Stores;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
 
@@ -23,41 +22,19 @@ public class AgentConversationRetentionTests
 
         db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(200), LastMessageAt = now - Duration.FromDays(120), Locale = "es" });
         db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(30), LastMessageAt = now - Duration.FromDays(10), Locale = "es" });
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
         var clock = new FakeClock(now);
         var repo = new AgentRepository(db, clock);
-        var runStore = new AgentRetentionRunStore();
-
-        var deleted = await MakeService(repo, runStore, clock, retentionDays: 90)
-            .PurgeExpiredConversationsAsync(Xunit.TestContext.Current.CancellationToken);
+        var deleted = await MakeService(repo, clock, retentionDays: 90)
+            .PurgeExpiredConversationsAsync(CancellationToken.None);
 
         deleted.Should().Be(1);
-        (await db.AgentConversations.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
-        runStore.Snapshot.LastRunAt.Should().Be(now);
-        runStore.Snapshot.LastDeletedCount.Should().Be(1);
-    }
-
-    [HumansFact]
-    public async Task Run_NothingDeleted_IsStillRecorded()
-    {
-        // The admin status panel needs the timestamp to show the job is alive; a purge that
-        // deletes nothing is the normal case on most nights.
-        await using var db = InMemoryDb();
-        var now = Instant.FromUtc(2026, 4, 21, 3, 0);
-        var clock = new FakeClock(now);
-        var runStore = new AgentRetentionRunStore();
-
-        var deleted = await MakeService(new AgentRepository(db, clock), runStore, clock, retentionDays: 90)
-            .PurgeExpiredConversationsAsync(Xunit.TestContext.Current.CancellationToken);
-
-        deleted.Should().Be(0);
-        runStore.Snapshot.LastRunAt.Should().Be(now);
-        runStore.Snapshot.LastDeletedCount.Should().Be(0);
+        (await db.AgentConversations.CountAsync()).Should().Be(1);
     }
 
     private static AgentService MakeService(
-        IAgentRepository repo, IAgentRetentionRunStore runStore, IClock clock, int retentionDays)
+        IAgentRepository repo, IClock clock, int retentionDays)
     {
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
@@ -70,19 +47,17 @@ public class AgentConversationRetentionTests
             UpdatedAt: clock.GetCurrentInstant()));
 
         // Everything below the retention path is substituted: purge touches settings, the
-        // repository, the run store and the clock, and nothing else.
+        // repository and the clock, and nothing else.
         return new AgentService(
             settings,
             Substitute.For<IAgentRateLimitStore>(),
             Substitute.For<IAgentDistressCheck>(),
             repo,
-            runStore,
             Substitute.For<IAgentUserContextProvider>(),
             Substitute.For<IAgentPreloadCorpusBuilder>(),
             Substitute.For<IAgentPromptAssembler>(),
             Substitute.For<IAgentToolDispatcher>(),
-            Substitute.For<IAnthropicClient>(),
-            Options.Create(new AnthropicOptions()),
+            Substitute.For<ILLMsService>(),
             clock,
             NullLogger<AgentService>.Instance,
             Substitute.For<Humans.Users.Contracts.IUserService>());

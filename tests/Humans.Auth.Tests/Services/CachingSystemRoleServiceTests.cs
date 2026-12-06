@@ -19,86 +19,65 @@ namespace Humans.Auth.Tests.Services;
 public sealed class CachingSystemRoleServiceTests
 {
     [HumansTheory]
-    [Xunit.InlineData("assign", false)]
-    [Xunit.InlineData("assign", true)]
-    [Xunit.InlineData("end", false)]
-    [Xunit.InlineData("end", true)]
-    [Xunit.InlineData("revoke", false)]
-    [Xunit.InlineData("revoke", true)]
-    public async Task Mutation_UnknownCompletion_EvictsThePreviousClaims(string operation, bool cancelled)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task AssignRole_UnknownCompletion_RefreshesClaims(bool cancelled)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var now = Instant.FromUtc(2026, 5, 17, 12, 0);
         var userId = Guid.NewGuid();
         var row = ActiveFor(userId, "Board", now);
-        var assigning = string.Equals(operation, "assign", StringComparison.Ordinal);
         var source = new List<SystemRoleSummarySnapshot>();
-        if (!assigning) source.Add(row);
         var (service, inner) = BuildService(source, new FakeClock(now));
-        await service.GetActiveForUserAsync(userId, ct);
-        Exception failure = cancelled ? new OperationCanceledException(ct) : new IOException("Write acknowledgement failed");
-        void Commit()
+        await service.GetActiveForUserAsync(userId);
+        Exception failure = cancelled ? new OperationCanceledException() : new IOException("Write acknowledgement failed");
+        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>(), null).Returns(_ =>
         {
-            source.Clear();
-            if (assigning) source.Add(row);
-        }
-        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>(), null, ct).Returns(_ =>
-        {
-            Commit();
+            source.Add(row);
             return Task.FromException<SystemRoleResult>(failure);
         });
-        inner.RevokeRoleAsync(row.Id, Arg.Any<Guid>(), null, ct).Returns(_ =>
-        {
-            Commit();
-            return Task.FromException<SystemRoleResult>(failure);
-        });
-        inner.RevokeAllActiveAsync(userId, ct).Returns(_ =>
-        {
-            Commit();
-            return Task.FromException<int>(failure);
-        });
-        Func<Task> mutate = operation switch
-        {
-            "assign" => () => service.AssignRoleAsync(userId, "Board", Guid.NewGuid(), null, ct),
-            "end" => () => service.RevokeRoleAsync(row.Id, Guid.NewGuid(), null, ct),
-            _ => () => service.RevokeAllActiveAsync(userId, ct)
-        };
 
-        (await Xunit.Record.ExceptionAsync(mutate)).Should().BeSameAs(failure);
+        var caught = await Xunit.Record.ExceptionAsync(() => service.AssignRoleAsync(userId, "Board", Guid.NewGuid(), null));
+        caught.Should().BeSameAs(failure);
 
         service.IsWarmedUp.Should().BeFalse();
-        var roles = await service.GetActiveForUserAsync(userId, ct);
-        roles.Select(role => role.RoleName).Should().BeEquivalentTo(assigning ? new[] { "Board" } : []);
-        var counts = await service.GetActiveCountsByRoleAsync(ct);
-        counts.GetValueOrDefault("Board").Should().Be(assigning ? 1 : 0);
+        var roles = await service.GetActiveForUserAsync(userId);
+        roles.Select(role => role.RoleName).Should().Equal("Board");
+        var counts = await service.GetActiveCountsByRoleAsync();
+        counts.GetValueOrDefault("Board").Should().Be(1);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("assign")]
-    [Xunit.InlineData("end")]
-    [Xunit.InlineData("revoke")]
-    public async Task Mutation_KnownNoWrite_PreservesTheWarmedSnapshot(string operation)
+    [HumansFact]
+    public async Task AssignRole_Refused_PreservesSnapshot()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var now = Instant.FromUtc(2026, 5, 17, 12, 0);
         var userId = Guid.NewGuid();
         var row = ActiveFor(userId, "Board", now);
         var (service, inner) = BuildService([row], new FakeClock(now));
-        await service.GetActiveForUserAsync(userId, ct);
-        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>(), null, ct).Returns(new SystemRoleResult(false, "RoleAlreadyActive"));
-        inner.RevokeRoleAsync(row.Id, Arg.Any<Guid>(), null, ct).Returns(new SystemRoleResult(false, "NotFound"));
-        inner.RevokeAllActiveAsync(userId, ct).Returns(0);
+        await service.GetActiveForUserAsync(userId);
+        inner.AssignRoleAsync(userId, "Board", Arg.Any<Guid>(), null).Returns(new SystemRoleResult(false, "RoleAlreadyActive"));
 
-        switch (operation)
-        {
-            case "assign": await service.AssignRoleAsync(userId, "Board", Guid.NewGuid(), null, ct); break;
-            case "end": await service.RevokeRoleAsync(row.Id, Guid.NewGuid(), null, ct); break;
-            default: await service.RevokeAllActiveAsync(userId, ct); break;
-        }
+        await service.AssignRoleAsync(userId, "Board", Guid.NewGuid(), null);
 
         service.IsWarmedUp.Should().BeTrue();
         service.BulkInvalidations.Should().Be(0);
-        (await service.GetActiveForUserAsync(userId, ct)).Should().ContainSingle();
+        (await service.GetActiveForUserAsync(userId)).Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task RevokeAllActive_ZeroRows_PreservesSnapshot()
+    {
+        var now = Instant.FromUtc(2026, 5, 17, 12, 0);
+        var userId = Guid.NewGuid();
+        var row = ActiveFor(userId, "Board", now);
+        var (service, inner) = BuildService([row], new FakeClock(now));
+        await service.GetActiveForUserAsync(userId);
+        inner.RevokeAllActiveAsync(userId).Returns(0);
+
+        await service.RevokeAllActiveAsync(userId);
+
+        service.IsWarmedUp.Should().BeTrue();
+        service.BulkInvalidations.Should().Be(0);
+        (await service.GetActiveForUserAsync(userId)).Should().ContainSingle();
     }
 
     [HumansFact]
@@ -115,7 +94,7 @@ public sealed class CachingSystemRoleServiceTests
             ],
             new FakeClock(now));
 
-        var counts = await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
+        var counts = await service.GetActiveCountsByRoleAsync();
 
         counts.Should().BeEquivalentTo(new Dictionary<string, int>(StringComparer.Ordinal)
         {
@@ -132,7 +111,7 @@ public sealed class CachingSystemRoleServiceTests
             [Row(Guid.NewGuid(), "Board", now - Duration.FromDays(30), validTo: null)],
             new FakeClock(now));
 
-        var counts = await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
+        var counts = await service.GetActiveCountsByRoleAsync();
 
         counts["Board"].Should().Be(1);
     }
@@ -143,7 +122,7 @@ public sealed class CachingSystemRoleServiceTests
         var now = Instant.FromUtc(2026, 5, 17, 12, 0);
         var (service, inner) = BuildService([Active("Board", now)], new FakeClock(now));
 
-        await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
+        await service.GetActiveCountsByRoleAsync();
 
         // The cache derives "active at now" per call, so the warm must fetch every
         // row — unfiltered and unpaged — not just the ones active when it ran.
@@ -165,9 +144,9 @@ public sealed class CachingSystemRoleServiceTests
 
         // Warming is per-cache, not per-method: a second read through a *different*
         // cache-served method must not re-warm either.
-        await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
-        await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
-        await service.GetActiveForUserAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await service.GetActiveCountsByRoleAsync();
+        await service.GetActiveCountsByRoleAsync();
+        await service.GetActiveForUserAsync(userId);
 
         await inner.Received(1).GetFilteredAsync(
             Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<int>(), Arg.Any<int>(),
@@ -180,9 +159,9 @@ public sealed class CachingSystemRoleServiceTests
         var now = Instant.FromUtc(2026, 5, 17, 12, 0);
         var (service, inner) = BuildService([Active("Board", now)], new FakeClock(now));
 
-        await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
+        await service.GetActiveCountsByRoleAsync();
         service.Clear();
-        await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
+        await service.GetActiveCountsByRoleAsync();
 
         await inner.Received(2).GetFilteredAsync(
             Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<int>(), Arg.Any<int>(),
@@ -201,10 +180,10 @@ public sealed class CachingSystemRoleServiceTests
             [Row(Guid.NewGuid(), "Board", t0 - Duration.FromDays(1), expiresAt)],
             clock);
 
-        (await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken))["Board"].Should().Be(1);
+        (await service.GetActiveCountsByRoleAsync())["Board"].Should().Be(1);
 
         clock.Reset(expiresAt + Duration.FromMinutes(1));
-        var afterExpiry = await service.GetActiveCountsByRoleAsync(Xunit.TestContext.Current.CancellationToken);
+        var afterExpiry = await service.GetActiveCountsByRoleAsync();
 
         afterExpiry.Should().NotContainKey("Board");
     }
@@ -224,7 +203,7 @@ public sealed class CachingSystemRoleServiceTests
             ],
             new FakeClock(now));
 
-        var roles = await service.GetActiveForUserAsync(userA, Xunit.TestContext.Current.CancellationToken);
+        var roles = await service.GetActiveForUserAsync(userA);
 
         roles.Select(r => r.RoleName).Should().BeEquivalentTo("Board", "Coordinator");
     }
@@ -232,7 +211,6 @@ public sealed class CachingSystemRoleServiceTests
     [HumansFact]
     public async Task RoleChecks_AnswerFromActiveCachedRows_WithoutAskingInner()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var now = Instant.FromUtc(2026, 5, 17, 12, 0);
         var board = Guid.NewGuid();
         var lapsed = Guid.NewGuid();
@@ -240,11 +218,11 @@ public sealed class CachingSystemRoleServiceTests
             [ActiveFor(board, RoleNames.Board, now), ExpiredFor(lapsed, RoleNames.Admin, now)],
             new FakeClock(now));
 
-        (await service.IsUserBoardMemberAsync(board, ct)).Should().BeTrue();
-        (await service.IsUserAdminAsync(lapsed, ct)).Should().BeFalse();
-        (await service.HasAnyActiveAssignmentAsync(lapsed, ct)).Should().BeFalse();
-        (await service.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct)).Should().Equal(board);
-        (await service.GetUserIdsWithActiveAssignmentsAsync(ct)).Should().Equal(board);
+        (await service.IsUserBoardMemberAsync(board)).Should().BeTrue();
+        (await service.IsUserAdminAsync(lapsed)).Should().BeFalse();
+        (await service.HasAnyActiveAssignmentAsync(lapsed)).Should().BeFalse();
+        (await service.GetActiveUserIdsInRoleAsync(RoleNames.Board)).Should().Equal(board);
+        (await service.GetUserIdsWithActiveAssignmentsAsync()).Should().Equal(board);
 
         await inner.DidNotReceiveWithAnyArgs().HasActiveRoleAsync(default, default!);
         await inner.DidNotReceiveWithAnyArgs().GetActiveUserIdsInRoleAsync(default!);

@@ -39,11 +39,6 @@ internal sealed class ApplicationConfiguration : IEntityTypeConfiguration<Member
         builder.Property(a => a.UpdatedAt)
             .IsRequired();
 
-        builder.HasMany(a => a.StateHistory)
-            .WithOne(sh => sh.Application)
-            .HasForeignKey(sh => sh.ApplicationId)
-            .OnDelete(DeleteBehavior.Cascade);
-
         builder.HasMany(a => a.BoardVotes)
             .WithOne(bv => bv.Application)
             .HasForeignKey(bv => bv.ApplicationId)

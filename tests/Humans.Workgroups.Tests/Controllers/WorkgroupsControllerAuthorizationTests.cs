@@ -1,6 +1,5 @@
 using Humans.Calendar.Contracts;
 using Humans.Calendar;
-using Humans.Governance.Contracts;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Primitives;
@@ -11,7 +10,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Workgroups.Controllers;
 using Humans.Workgroups.Domain;
@@ -62,14 +60,14 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var entry = await AddLogEntryAsync(group.Id, WorkgroupLogKind.Note);
         var draft = await AddDocumentAsync(group.Id);
         var service = Substitute.For<IWorkgroupService>();
-        service.GetBySlugAsync(group.Slug, Ct).Returns(await NewService().GetBySlugAsync(group.Slug, Ct));
-        service.AddLogEntryAsync(group.Id, actor, Arg.Any<WorkgroupLogEntrySave>(), Ct)
+        service.GetBySlugAsync(group.Slug).Returns(await NewService().GetBySlugAsync(group.Slug));
+        service.AddLogEntryAsync(group.Id, actor, Arg.Any<WorkgroupLogEntrySave>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
-        service.UpdateLogEntryAsync(entry.Id, actor, Arg.Any<WorkgroupLogEntrySave>(), Ct)
+        service.UpdateLogEntryAsync(entry.Id, actor, Arg.Any<WorkgroupLogEntrySave>())
             .Returns(new WorkgroupMutationResult());
-        service.CreateDocumentAsync(group.Id, actor, Arg.Any<WorkgroupDocumentSave>(), Ct)
+        service.CreateDocumentAsync(group.Id, actor, Arg.Any<WorkgroupDocumentSave>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
-        service.UpdateDocumentAsync(draft.Id, actor, Arg.Any<WorkgroupDocumentSave>(), Ct)
+        service.UpdateDocumentAsync(draft.Id, actor, Arg.Any<WorkgroupDocumentSave>())
             .Returns(new WorkgroupMutationResult());
         var controller = BuildController(actor, isBoard: false, service);
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
@@ -95,8 +93,8 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
         var result = document
-            ? await controller.SaveDocument(group.Slug, (DocumentFormViewModel)model, Ct)
-            : await controller.SaveLogEntry(group.Slug, (LogEntryFormViewModel)model, Ct);
+            ? await controller.SaveDocument(group.Slug, (DocumentFormViewModel)model)
+            : await controller.SaveLogEntry(group.Slug, (LogEntryFormViewModel)model);
 
         if (missingField is not null)
         {
@@ -130,8 +128,8 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var group = await SeedWorkgroupAsync();
         var actor = group.Members.Single().UserId;
         var service = Substitute.For<IWorkgroupService>();
-        service.GetBySlugAsync(group.Slug, Ct).Returns(await NewService().GetBySlugAsync(group.Slug, Ct));
-        service.CreateMeetingAsync(group.Id, actor, Arg.Any<WorkgroupMeetingSave>(), Ct)
+        service.GetBySlugAsync(group.Slug).Returns(await NewService().GetBySlugAsync(group.Slug));
+        service.CreateMeetingAsync(group.Id, actor, Arg.Any<WorkgroupMeetingSave>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
         var controller = BuildController(actor, isBoard: false, service);
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
@@ -159,7 +157,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var model = (MeetingFormViewModel)binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
-        var result = await controller.SaveMeeting(group.Slug, model, Ct);
+        var result = await controller.SaveMeeting(group.Slug, model);
 
         if (missingField is not null)
         {
@@ -173,7 +171,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             controller.ModelState.IsValid.Should().BeTrue();
             result.Should().BeOfType<RedirectToActionResult>();
             await service.Received(1).CreateMeetingAsync(group.Id, actor,
-                Arg.Is<WorkgroupMeetingSave>(save => !save.IsPublic && save.RecurrenceRule == null), Ct);
+                Arg.Is<WorkgroupMeetingSave>(save => !save.IsPublic && save.RecurrenceRule == null));
         }
     }
 
@@ -191,10 +189,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var group = await SeedWorkgroupAsync(isSensitive: true);
         var actor = group.Members.Single().UserId;
         var service = Substitute.For<IWorkgroupService>();
-        service.GetBySlugAsync(group.Slug, Ct).Returns(await NewService().GetBySlugAsync(group.Slug, Ct));
-        service.ApplyAsync(actor, Arg.Any<WorkgroupApplication>(), Ct)
+        service.GetBySlugAsync(group.Slug).Returns(await NewService().GetBySlugAsync(group.Slug));
+        service.ApplyAsync(actor, Arg.Any<WorkgroupApplication>())
             .Returns(new WorkgroupMutationResult<Guid>(Guid.NewGuid()));
-        service.EditRegisterAsync(group.Id, actor, Arg.Any<WorkgroupRegisterEdit>(), Ct)
+        service.EditRegisterAsync(group.Id, actor, Arg.Any<WorkgroupRegisterEdit>())
             .Returns(new WorkgroupMutationResult());
         var controller = BuildController(actor, isBoard: false, service);
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
@@ -218,7 +216,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var model = (WorkgroupFormViewModel)binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
 
-        var result = editing ? await controller.Edit(group.Slug, model, Ct) : await controller.Apply(model, Ct);
+        var result = editing ? await controller.Edit(group.Slug, model) : await controller.Apply(model);
 
         if (missingField is not null)
         {
@@ -234,10 +232,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             result.Should().BeOfType<RedirectToActionResult>();
             if (editing)
                 await service.Received(1).EditRegisterAsync(group.Id, actor,
-                    Arg.Is<WorkgroupRegisterEdit>(save => !save.IsSensitive && save.DeliverableKind == WorkgroupDeliverableKind.Recommendation && save.Audience == WorkgroupAudience.Board), Ct);
+                    Arg.Is<WorkgroupRegisterEdit>(save => !save.IsSensitive && save.DeliverableKind == WorkgroupDeliverableKind.Recommendation && save.Audience == WorkgroupAudience.Board));
             else
                 await service.Received(1).ApplyAsync(actor,
-                    Arg.Is<WorkgroupApplication>(save => !save.IsSensitive && save.DeliverableKind == WorkgroupDeliverableKind.Recommendation && save.Audience == WorkgroupAudience.Board), Ct);
+                    Arg.Is<WorkgroupApplication>(save => !save.IsSensitive && save.DeliverableKind == WorkgroupDeliverableKind.Recommendation && save.Audience == WorkgroupAudience.Board));
         }
     }
 
@@ -251,18 +249,18 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var workgroup = await SeedWorkgroupAsync();
         var actor = workgroup.Members.Single().UserId;
         var service = Substitute.For<IWorkgroupService>();
-        service.GetBySlugAsync(workgroup.Slug, Ct).Returns(await NewService().GetBySlugAsync(workgroup.Slug, Ct));
+        service.GetBySlugAsync(workgroup.Slug).Returns(await NewService().GetBySlugAsync(workgroup.Slug));
         Exception failure = unauthorized ? new UnauthorizedAccessException("Dependency denied access")
             : new KeyNotFoundException("Dependency lookup failed");
-        service.MarkDoneAsync(workgroup.Id, actor, WorkgroupDormantReason.Delivered, Ct)
+        service.MarkDoneAsync(workgroup.Id, actor, WorkgroupDormantReason.Delivered)
             .Returns(Task.FromException<WorkgroupMutationResult>(failure));
-        service.CreateMeetingAsync(workgroup.Id, actor, Arg.Any<WorkgroupMeetingSave>(), Ct)
+        service.CreateMeetingAsync(workgroup.Id, actor, Arg.Any<WorkgroupMeetingSave>())
             .Returns(Task.FromException<WorkgroupMutationResult<Guid>>(failure));
         var controller = BuildController(actor, isBoard: false, service);
         var now = Clock.GetCurrentInstant();
         Func<Task<IActionResult>> act = form
-            ? () => controller.SaveMeeting(workgroup.Slug, Meeting(workgroup.Slug, now, now + Duration.FromHours(1)), Ct)
-            : () => controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered, Ct);
+            ? () => controller.SaveMeeting(workgroup.Slug, Meeting(workgroup.Slug, now, now + Duration.FromHours(1)))
+            : () => controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered);
 
         (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
         controller.TempData.Should().BeEmpty();
@@ -285,16 +283,16 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         {
             var now = Clock.GetCurrentInstant();
             var model = Meeting(workgroup.Slug, now, now);
-            result = await controller.SaveMeeting(workgroup.Slug, model, Ct);
+            result = await controller.SaveMeeting(workgroup.Slug, model);
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(model);
             controller.ModelState.IsValid.Should().BeFalse();
-            (await OpenContext().Meetings.ToListAsync(Ct)).Should().BeEmpty();
+            (await OpenContext().Meetings.ToListAsync()).Should().BeEmpty();
         }
         else
         {
-            result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Quiet, Ct);
+            result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Quiet);
             result.Should().BeOfType<RedirectToActionResult>();
-            (await OpenContext().Workgroups.FindAsync([workgroup.Id], Ct))!.Status
+            (await OpenContext().Workgroups.FindAsync([workgroup.Id]))!.Status
                 .Should().Be(WorkgroupStatus.Active);
         }
 
@@ -351,7 +349,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         Settings.GetTimeZoneIdAsync(Arg.Any<CancellationToken>()).Returns("America/New_York");
         var (controller, workgroup) = await BuildAsync(asMember: true);
 
-        var created = await controller.CreateMeeting(workgroup.Slug, Ct);
+        var created = await controller.CreateMeeting(workgroup.Slug);
         var model = created.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MeetingFormViewModel>().Subject;
         model.TimeZoneId.Should().Be("America/New_York");
 
@@ -359,10 +357,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         model.StartDate = model.EndDate = new LocalDate(2026, 6, 2);
         model.StartTime = new LocalTime(10, 0);
         model.EndTime = new LocalTime(11, 0);
-        (await controller.SaveMeeting(workgroup.Slug, model, Ct)).Should().BeOfType<RedirectToActionResult>();
+        (await controller.SaveMeeting(workgroup.Slug, model)).Should().BeOfType<RedirectToActionResult>();
 
         // June in New York is UTC-4.
-        (await OpenContext().Meetings.SingleAsync(Ct)).StartUtc.Should().Be(Instant.FromUtc(2026, 6, 2, 14, 0));
+        (await OpenContext().Meetings.SingleAsync()).StartUtc.Should().Be(Instant.FromUtc(2026, 6, 2, 14, 0));
     }
 
     [HumansFact]
@@ -370,10 +368,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     {
         var (controller, workgroup) = await BuildAsync(asMember: false);
 
-        var result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered, Ct);
+        var result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered);
 
         result.Should().BeOfType<ForbidResult>();
-        (await OpenContext().Workgroups.FindAsync([workgroup.Id], Ct))!
+        (await OpenContext().Workgroups.FindAsync([workgroup.Id]))!
             .Status.Should().Be(WorkgroupStatus.Active, "the mutation must not have run");
     }
 
@@ -383,10 +381,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var (controller, workgroup) = await BuildAsync(asMember: false);
         var meeting = await AddMeetingAsync(workgroup.Id, Clock.GetCurrentInstant());
 
-        var result = await controller.DeleteMeeting(workgroup.Slug, meeting.Id, Ct);
+        var result = await controller.DeleteMeeting(workgroup.Slug, meeting.Id);
 
         result.Should().BeOfType<ForbidResult>();
-        (await OpenContext().Meetings.FindAsync([meeting.Id], Ct))!
+        (await OpenContext().Meetings.FindAsync([meeting.Id]))!
             .DeletedAt.Should().BeNull();
     }
 
@@ -396,10 +394,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var (controller, workgroup) = await BuildAsync(asMember: false);
         var document = await AddDocumentAsync(workgroup.Id);
 
-        var result = await controller.PublishDocument(workgroup.Slug, document.Id, Ct);
+        var result = await controller.PublishDocument(workgroup.Slug, document.Id);
 
         result.Should().BeOfType<ForbidResult>();
-        (await OpenContext().Documents.FindAsync([document.Id], Ct))!
+        (await OpenContext().Documents.FindAsync([document.Id]))!
             .Status.Should().Be(WorkgroupDocumentStatus.Draft);
     }
 
@@ -410,10 +408,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var document = await AddDocumentAsync(workgroup.Id);
         var comment = await AddCommentAsync(document.Id);
 
-        var result = await controller.HideComment(workgroup.Slug, comment.Id, document.Id, "spam", Ct);
+        var result = await controller.HideComment(workgroup.Slug, comment.Id, document.Id, "spam");
 
         result.Should().BeOfType<ForbidResult>();
-        (await OpenContext().Comments.FindAsync([comment.Id], Ct))!
+        (await OpenContext().Comments.FindAsync([comment.Id]))!
             .HiddenAt.Should().BeNull();
     }
 
@@ -423,10 +421,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var (controller, workgroup) = await BuildAsync(asMember: false);
         var outsider = Guid.NewGuid();
 
-        var result = await controller.Coordinators(workgroup.Slug, [outsider], Ct);
+        var result = await controller.Coordinators(workgroup.Slug, [outsider]);
 
         result.Should().BeOfType<ForbidResult>();
-        (await OpenContext().Members.AnyAsync(m => m.WorkgroupId == workgroup.Id && m.UserId == outsider, Ct))
+        (await OpenContext().Members.AnyAsync(m => m.WorkgroupId == workgroup.Id && m.UserId == outsider))
             .Should().BeFalse();
     }
 
@@ -435,7 +433,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     {
         var (controller, workgroup) = await BuildAsync(asMember: true);
 
-        var result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered, Ct);
+        var result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered);
 
         result.Should().BeOfType<RedirectToActionResult>();
     }
@@ -454,14 +452,14 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         controller.ModelState.AddModelError(coordinators ? "coordinatorUserIds[1]" : "reason", "Invalid value.");
 
         var result = coordinators
-            ? await controller.Coordinators(workgroup.Slug, [replacement, null], Ct)
-            : await controller.Done(workgroup.Slug, default, Ct);
+            ? await controller.Coordinators(workgroup.Slug, [replacement, null])
+            : await controller.Done(workgroup.Slug, default);
 
         if (asMember) result.Should().BeOfType<BadRequestObjectResult>();
         else result.Should().BeOfType<ForbidResult>();
         await using var context = OpenContext();
-        (await context.Workgroups.FindAsync([workgroup.Id], Ct))!.Status.Should().Be(WorkgroupStatus.Active);
-        var members = await context.Members.Where(m => m.WorkgroupId == workgroup.Id).ToListAsync(Ct);
+        (await context.Workgroups.FindAsync([workgroup.Id]))!.Status.Should().Be(WorkgroupStatus.Active);
+        var members = await context.Members.Where(m => m.WorkgroupId == workgroup.Id).ToListAsync();
         members.Single(m => m.UserId == originalCoordinator).Role.Should().Be(WorkgroupMemberRole.Coordinator);
         members.Single(m => m.UserId == replacement).Role.Should().Be(WorkgroupMemberRole.Member);
     }
@@ -506,9 +504,9 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
 
         var result = action switch
         {
-            nameof(WorkgroupsController.Done) => await controller.Done(workgroup.Slug, default, Ct),
-            nameof(WorkgroupsController.RespondToCategory) => await controller.RespondToCategory(workgroup.Slug, document.Id, "Scope", default, "Response", Ct),
-            _ => await controller.RespondToComment(workgroup.Slug, comment.Id, document.Id, default, "Response", Ct)
+            nameof(WorkgroupsController.Done) => await controller.Done(workgroup.Slug, default),
+            nameof(WorkgroupsController.RespondToCategory) => await controller.RespondToCategory(workgroup.Slug, document.Id, "Scope", default, "Response"),
+            _ => await controller.RespondToComment(workgroup.Slug, comment.Id, document.Id, default, "Response")
         };
 
         if (!asMember) result.Should().BeOfType<ForbidResult>();
@@ -516,9 +514,9 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         else result.Should().BeOfType<RedirectToActionResult>();
         var isDone = string.Equals(action, nameof(WorkgroupsController.Done), StringComparison.Ordinal);
         await using var context = OpenContext();
-        (await context.Workgroups.FindAsync([workgroup.Id], Ct))!.Status.Should()
+        (await context.Workgroups.FindAsync([workgroup.Id]))!.Status.Should()
             .Be(asMember && present && isDone ? WorkgroupStatus.Dormant : WorkgroupStatus.Active);
-        (await context.Comments.FindAsync([comment.Id], Ct))!.Response.Should()
+        (await context.Comments.FindAsync([comment.Id]))!.Response.Should()
             .Be(asMember && present && !isDone ? "Response" : null);
         if (!asMember || !present)
         {
@@ -533,7 +531,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     {
         var (controller, workgroup) = await BuildAsync(asMember: false, isBoard: true);
 
-        var result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered, Ct);
+        var result = await controller.Done(workgroup.Slug, WorkgroupDormantReason.Delivered);
 
         result.Should().BeOfType<RedirectToActionResult>();
     }
@@ -543,7 +541,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
     {
         var (controller, workgroup) = await BuildAsync(asMember: false);
 
-        var result = await controller.Join(workgroup.Slug, Ct);
+        var result = await controller.Join(workgroup.Slug);
 
         result.Should().BeOfType<RedirectToActionResult>();
     }
@@ -558,10 +556,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
         var controller = BuildController(member, isBoard: false);
 
-        (await controller.ApproveMember(workgroup.Slug, requester, Ct)).Should().BeOfType<ForbidResult>();
-        (await controller.DeclineMember(workgroup.Slug, requester, Ct)).Should().BeOfType<ForbidResult>();
-        (await controller.AddMember(workgroup.Slug, SeedUser(), Ct)).Should().BeOfType<ForbidResult>();
-        (await OpenContext().Members.SingleAsync(m => m.UserId == requester, Ct)).IsPending.Should().BeTrue();
+        (await controller.ApproveMember(workgroup.Slug, requester)).Should().BeOfType<ForbidResult>();
+        (await controller.DeclineMember(workgroup.Slug, requester)).Should().BeOfType<ForbidResult>();
+        (await controller.AddMember(workgroup.Slug, SeedUser())).Should().BeOfType<ForbidResult>();
+        (await OpenContext().Members.SingleAsync(m => m.UserId == requester)).IsPending.Should().BeTrue();
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -577,10 +575,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var actor = isBoard ? SeedUser("Secretary") : coordinator;
         var controller = BuildController(actor, isBoard);
 
-        var result = await controller.ApproveMember(workgroup.Slug, requester, Ct);
+        var result = await controller.ApproveMember(workgroup.Slug, requester);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        (await OpenContext().Members.SingleAsync(m => m.UserId == requester, Ct)).IsPending.Should().NotBe(true);
+        (await OpenContext().Members.SingleAsync(m => m.UserId == requester)).IsPending.Should().NotBe(true);
     }
 
     [HumansFact]
@@ -593,17 +591,9 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var member = BuildController(coordinator, isBoard: false);
         var board = BuildController(SeedUser("Secretary"), isBoard: true);
 
-        (await outsider.Document(workgroup.Slug, document.Id, Ct)).Should().BeOfType<NotFoundResult>();
-        (await member.Document(workgroup.Slug, document.Id, Ct)).Should().BeOfType<ViewResult>();
-        (await board.Document(workgroup.Slug, document.Id, Ct)).Should().BeOfType<ViewResult>();
-    }
-
-    [HumansFact]
-    public void RequestStatus_IsGatedByBoardOrAdmin()
-    {
-        typeof(WorkgroupsController).GetMethod(nameof(WorkgroupsController.RequestStatus))!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
-            .Cast<AuthorizeAttribute>().Should().Contain(a => a.Policy == PolicyNames.BoardOrAdmin);
+        (await outsider.Document(workgroup.Slug, document.Id)).Should().BeOfType<NotFoundResult>();
+        (await member.Document(workgroup.Slug, document.Id)).Should().BeOfType<ViewResult>();
+        (await board.Document(workgroup.Slug, document.Id)).Should().BeOfType<ViewResult>();
     }
 
     [HumansFact]
@@ -618,10 +608,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             opensAt: now - Duration.FromHours(1),
             closesAt: now + Duration.FromHours(1));
 
-        var result = await controller.AddComment(workgroup.Slug, document.Id, "Scope", "A remark", Ct);
+        var result = await controller.AddComment(workgroup.Slug, document.Id, "Scope", "A remark");
 
         result.Should().BeOfType<RedirectToActionResult>();
-        (await OpenContext().Comments.ToListAsync(Ct)).Should().ContainSingle();
+        (await OpenContext().Comments.ToListAsync()).Should().ContainSingle();
     }
 
     [HumansFact]
@@ -631,10 +621,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var other = await SeedWorkgroupAsync(name: "Other Group");
         var meeting = await AddMeetingAsync(other.Id, Clock.GetCurrentInstant());
 
-        var result = await controller.DeleteMeeting(mine.Slug, meeting.Id, Ct);
+        var result = await controller.DeleteMeeting(mine.Slug, meeting.Id);
 
         result.Should().BeOfType<NotFoundResult>();
-        (await OpenContext().Meetings.FindAsync([meeting.Id], Ct))!.DeletedAt.Should().BeNull();
+        (await OpenContext().Meetings.FindAsync([meeting.Id]))!.DeletedAt.Should().BeNull();
     }
 
     [HumansFact]
@@ -644,10 +634,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var other = await SeedWorkgroupAsync(name: "Other Group");
         var document = await AddDocumentAsync(other.Id);
 
-        var result = await controller.PublishDocument(mine.Slug, document.Id, Ct);
+        var result = await controller.PublishDocument(mine.Slug, document.Id);
 
         result.Should().BeOfType<NotFoundResult>();
-        (await OpenContext().Documents.FindAsync([document.Id], Ct))!
+        (await OpenContext().Documents.FindAsync([document.Id]))!
             .Status.Should().Be(WorkgroupDocumentStatus.Draft);
     }
 
@@ -659,10 +649,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         var document = await AddDocumentAsync(other.Id);
         var comment = await AddCommentAsync(document.Id);
 
-        var result = await controller.HideComment(mine.Slug, comment.Id, document.Id, "spam", Ct);
+        var result = await controller.HideComment(mine.Slug, comment.Id, document.Id, "spam");
 
         result.Should().BeOfType<NotFoundResult>();
-        (await OpenContext().Comments.FindAsync([comment.Id], Ct))!.HiddenAt.Should().BeNull();
+        (await OpenContext().Comments.FindAsync([comment.Id]))!.HiddenAt.Should().BeNull();
     }
 
     [HumansFact]
@@ -678,10 +668,10 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             opensAt: now - Duration.FromHours(1),
             closesAt: now + Duration.FromHours(1));
 
-        var result = await controller.AddComment(mine.Slug, document.Id, "Scope", "A remark", Ct);
+        var result = await controller.AddComment(mine.Slug, document.Id, "Scope", "A remark");
 
         result.Should().BeOfType<NotFoundResult>();
-        (await OpenContext().Comments.ToListAsync(Ct)).Should().BeEmpty();
+        (await OpenContext().Comments.ToListAsync()).Should().BeEmpty();
     }
 
     /// <summary>An Active group whose only member is its coordinator, plus a controller for
@@ -724,7 +714,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()]
             .Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
         var controller = new WorkgroupsController(
-            service ?? NewService(), Users, Roles, Governance,
+            service ?? NewService(), Users,
             _localizer,
             CalendarLocalizer(),
             Settings,
@@ -751,27 +741,16 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         return controller;
     }
 
-    [HumansFact]
-    public void Budget_AdminController_IsBoardOrAdminGated()
-    {
-        var method = typeof(WorkgroupsAdminController).GetMethod(nameof(WorkgroupsAdminController.Budget));
-        method.Should().NotBeNull();
-        typeof(WorkgroupsAdminController).GetCustomAttributes(typeof(AuthorizeAttribute), true)
-            .Cast<AuthorizeAttribute>().Should().Contain(a => a.Policy == PolicyNames.BoardOrAdmin);
-    }
-
     [HumansTheory]
-    [InlineData(nameof(MembershipTier.Volunteer), false)]
-    [InlineData(nameof(MembershipTier.Colaborador), true)]
-    [InlineData(nameof(MembershipTier.Asociado), true)]
-    public async Task Details_BudgetBlockVisibility_FollowsMembershipTier(string tierName, bool expected)
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Details_Budget_ShowsOnlyToAdministrators(bool isBoard, bool expected)
     {
-        var tier = Enum.Parse<MembershipTier>(tierName);
         var workgroup = await SeedWorkgroupAsync();
-        var viewer = SeedUser("Viewer", tier: tier);
-        var controller = BuildController(viewer, isBoard: false);
+        var viewer = SeedUser("Viewer");
+        var controller = BuildController(viewer, isBoard);
 
-        var result = await controller.Details(workgroup.Slug, Ct);
+        var result = await controller.Details(workgroup.Slug);
 
         var vm = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<WorkgroupPageViewModel>().Which;
         vm.CanSeeBudget.Should().Be(expected);

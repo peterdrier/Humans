@@ -102,7 +102,7 @@ public class CantinaDailyRosterServiceTests
         SetupDay(2, id);
         SetupHumans(Human(id, "Arriver", "Vegan"));
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 1, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 1));
 
         result.People.Should().ContainSingle(p => p.UserId == id);
         result.TotalOnSite.Should().Be(1);
@@ -123,7 +123,7 @@ public class CantinaDailyRosterServiceTests
         SetupDay(2, id);
         SetupHumans(Human(id, "Arriver", "Vegan"));
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0));
 
         result.People.Should().BeEmpty();
         result.TotalOnSite.Should().Be(0);
@@ -134,7 +134,7 @@ public class CantinaDailyRosterServiceTests
     {
         _burnSettings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 3, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 3));
 
         result.DayOffset.Should().Be(3);
         result.CalendarDate.Should().BeNull();
@@ -152,7 +152,7 @@ public class CantinaDailyRosterServiceTests
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0));
 
         result.CalendarDate.Should().Be(GateOpening);
         result.EventName.Should().Be(EventName);
@@ -179,7 +179,7 @@ public class CantinaDailyRosterServiceTests
             Human(b, "Beth", "Omnivore", allergies: ["Peanut"]),
             Human(c, "Cleo"));
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0));
 
         result.TotalOnSite.Should().Be(3);
         result.UnansweredCount.Should().Be(1);
@@ -247,7 +247,7 @@ public class CantinaDailyRosterServiceTests
                         profile: UserFixtures.Profile()),
                 }));
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0));
 
         result.People.Single().BurnerName.Should().Be("Nombre");
     }
@@ -269,7 +269,7 @@ public class CantinaDailyRosterServiceTests
         SetupHumans((userId, UserFixtures.Profile(), "Sensitive",
             new DietaryProfileInfo(userId, "Omnivore", [], null, [], null)));
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0));
 
         var json = JsonSerializer.Serialize(result);
         json.Should().NotContain("MedicalConditions");
@@ -285,9 +285,9 @@ public class CantinaDailyRosterServiceTests
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);
 
-        Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(0, ct: Xunit.TestContext.Current.CancellationToken)).WeekStartOffset.Should().Be(-1);
-        Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(-3, ct: Xunit.TestContext.Current.CancellationToken)).WeekStartOffset.Should().Be(-8);
-        Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(5, ct: Xunit.TestContext.Current.CancellationToken)).WeekStartOffset.Should().Be(-1);
+        Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(0)).WeekStartOffset.Should().Be(-1);
+        Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(-3)).WeekStartOffset.Should().Be(-8);
+        Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(5)).WeekStartOffset.Should().Be(-1);
     }
 
     [HumansFact]
@@ -297,7 +297,7 @@ public class CantinaDailyRosterServiceTests
         // and GateOpening is 7 Jul, so "today" is offset 0.
         _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync());
 
         result.DayOffset.Should().Be(0);
     }
@@ -307,7 +307,7 @@ public class CantinaDailyRosterServiceTests
     {
         _burnSettings.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync());
 
         result.DayOffset.Should().Be(0);
     }
@@ -328,7 +328,7 @@ public class CantinaDailyRosterServiceTests
         SetupDay(0, c, b, a);
         SetupHumans(Human(c, "Charlie"), Human(b, "Bob"), Human(a, "Alice"));
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(dayOffset: 0));
 
         result.People.Select(p => p.BurnerName).Should().Equal("Charlie", "Bob", "Alice");
     }
@@ -344,7 +344,7 @@ public class CantinaDailyRosterServiceTests
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);
 
-        var result = Xunit.Assert.IsType<DailyMatrixDto>(await service.GetDailyRosterAsync(dayOffset: 0, ct: Xunit.TestContext.Current.CancellationToken));
+        var result = Xunit.Assert.IsType<DailyMatrixDto>(await service.GetDailyRosterAsync(dayOffset: 0));
 
         // CET = UTC+2 in July (DST). 23:30 UTC = 01:30 next day Madrid time.
         result.EventTodayDate.Should().Be(GateOpening.PlusDays(1));

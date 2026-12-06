@@ -24,7 +24,7 @@ internal sealed class Survey
     public int PublicStartedCount { get; set; }               // all slug-path starts; tracked users also have a per-person ledger row
     public Guid CreatedByUserId { get; init; }
     public Instant? SubmittedAt { get; set; }                  // stamped entering PendingApproval; cleared on approve/reject
-    public string? RejectionNote { get; set; }                 // Board's note when a submission is rejected back to Draft; cleared on resubmit/approve
+    public string? RejectionNote { get; set; }                 // reviewer's note when a submission is rejected back to Draft; cleared on resubmit/approve
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
     public ICollection<SurveyQuestion> Questions { get; set; } = new List<SurveyQuestion>();

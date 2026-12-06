@@ -21,12 +21,12 @@
     <Project Path="src/Sections/Humans.CityPlanning.Contracts/Humans.CityPlanning.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Containers/Humans.Containers.csproj" />
     <Project Path="src/Sections/Humans.Consent/Humans.Consent.csproj" />
+    <Project Path="src/Sections/Humans.Cron/Humans.Cron.csproj" />
     <Project Path="src/Sections/Humans.Onboarding/Humans.Onboarding.csproj" />
     <Project Path="src/Sections/Humans.Onboarding.Contracts/Humans.Onboarding.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Debug/Humans.Debug.csproj" />
     <Project Path="src/Sections/Humans.Development/Humans.Development.csproj" />
     <Project Path="src/Sections/Humans.Email/Humans.Email.csproj" />
-    <Project Path="src/Sections/Humans.Email.Contracts/Humans.Email.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Google/Humans.Google.csproj" />
     <Project Path="src/Sections/Humans.Events/Humans.Events.csproj" />
     <Project Path="src/Sections/Humans.Expenses/Humans.Expenses.csproj" />
@@ -35,13 +35,13 @@
     <Project Path="src/Sections/Humans.Gate/Humans.Gate.csproj" />
     <Project Path="src/Sections/Humans.Gdpr/Humans.Gdpr.csproj" />
     <Project Path="src/Sections/Humans.Governance/Humans.Governance.csproj" />
-    <Project Path="src/Sections/Humans.Governance.Contracts/Humans.Governance.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Grants/Humans.Grants.csproj" />
     <Project Path="src/Sections/Humans.Guide/Humans.Guide.csproj" />
     <Project Path="src/Sections/Humans.Holded/Humans.Holded.csproj" />
     <Project Path="src/Sections/Humans.Pleo/Humans.Pleo.csproj" />
     <Project Path="src/Sections/Humans.Pretix/Humans.Pretix.csproj" />
     <Project Path="src/Sections/Humans.Issues/Humans.Issues.csproj" />
+    <Project Path="src/Sections/Humans.LLMs/Humans.LLMs.csproj" />
     <Project Path="src/Sections/Humans.LowIncome/Humans.LowIncome.csproj" />
     <Project Path="src/Sections/Humans.MailerLite/Humans.MailerLite.csproj" />
     <Project Path="src/Sections/Humans.Monitor/Humans.Monitor.csproj" />
@@ -91,6 +91,7 @@
     <Project Path="tests/Humans.CityPlanning.Tests/Humans.CityPlanning.Tests.csproj" />
     <Project Path="tests/Humans.Containers.Tests/Humans.Containers.Tests.csproj" />
     <Project Path="tests/Humans.Consent.Tests/Humans.Consent.Tests.csproj" />
+    <Project Path="tests/Humans.Cron.Tests/Humans.Cron.Tests.csproj" />
     <Project Path="tests/Humans.Onboarding.Tests/Humans.Onboarding.Tests.csproj" />
     <Project Path="tests/Humans.Debug.Tests/Humans.Debug.Tests.csproj" />
     <Project Path="tests/Humans.Development.Tests/Humans.Development.Tests.csproj" />
@@ -107,6 +108,7 @@
     <Project Path="tests/Humans.Pretix.Tests/Humans.Pretix.Tests.csproj" />
     <Project Path="tests/Humans.Grants.Tests/Humans.Grants.Tests.csproj" />
     <Project Path="tests/Humans.Issues.Tests/Humans.Issues.Tests.csproj" />
+    <Project Path="tests/Humans.LLMs.Tests/Humans.LLMs.Tests.csproj" />
     <Project Path="tests/Humans.Google.Tests/Humans.Google.Tests.csproj" />
     <Project Path="tests/Humans.LowIncome.Tests/Humans.LowIncome.Tests.csproj" />
     <Project Path="tests/Humans.MailerLite.Tests/Humans.MailerLite.Tests.csproj" />

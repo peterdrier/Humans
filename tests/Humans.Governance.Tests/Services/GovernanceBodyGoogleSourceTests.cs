@@ -11,7 +11,6 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using Xunit;
 
 namespace Humans.Governance.Tests.Services;
 
@@ -26,8 +25,6 @@ public sealed class GovernanceBodyGoogleSourceTests
     private GovernanceBodyGoogleSource Source(IGovernanceBodyRepository? bodies = null) => new(
         bodies ?? _bodies, new GovernanceBodyRosters(_applications, _roles, new FakeClock(Now)),
         NullLogger<GovernanceBodyGoogleSource>.Instance);
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [HumansFact]
     public async Task Each_body_claims_its_group_and_files_for_its_roster()
@@ -44,19 +41,19 @@ public sealed class GovernanceBodyGoogleSourceTests
             File(GovernanceBody.Board, "closed", DrivePermissionLevel.None));
         await StoreAsync(GovernanceBody.Colaboradores, null);
 
-        var groups = await Source().GetExpectedAsync(ct: Ct);
-        var files = await Source().GetExpectedAccessAsync(ct: Ct);
+        var groups = await Source().GetExpectedAsync();
+        var files = await Source().GetExpectedAccessAsync();
 
         groups.Keys.Should().BeEquivalentTo($"asociados@{DomainConstants.GoogleGroupDomain}", $"board@{DomainConstants.GoogleGroupDomain}");
         groups[$"board@{DomainConstants.GoogleGroupDomain}"].Should().Equal(boardMember);
-        (await Source().GetExpectedAsync($"ASOCIADOS@{DomainConstants.GoogleGroupDomain}", Ct)).Values.Single().Should().Equal(asociada);
+        (await Source().GetExpectedAsync($"ASOCIADOS@{DomainConstants.GoogleGroupDomain}")).Values.Single().Should().Equal(asociada);
         files["shared"].Access.Should().BeEquivalentTo(new Dictionary<Guid, DrivePermissionLevel>
         {
             [asociada] = DrivePermissionLevel.Viewer,
             [boardMember] = DrivePermissionLevel.ContentManager,
         });
         files["closed"].Access.Should().BeEmpty();
-        (await Source().GetExpectedAccessAsync("closed", Ct)).Keys.Should().Equal("closed");
+        (await Source().GetExpectedAccessAsync("closed")).Keys.Should().Equal("closed");
     }
 
     [HumansFact]
@@ -65,12 +62,12 @@ public sealed class GovernanceBodyGoogleSourceTests
         var broken = Substitute.For<IGovernanceBodyRepository>();
         broken.GetAllAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("db down"));
 
-        (await Source(broken).GetExpectedAsync(ct: Ct)).Should().BeEmpty();
-        (await Source(broken).GetExpectedAccessAsync(ct: Ct)).Should().BeEmpty();
+        (await Source(broken).GetExpectedAsync()).Should().BeEmpty();
+        (await Source(broken).GetExpectedAccessAsync()).Should().BeEmpty();
     }
 
     private Task StoreAsync(GovernanceBody body, string? prefix, params GovernanceBodyFile[] files) =>
-        _bodies.ReplaceAsync(new GovernanceBodyLinks { Body = body, GoogleGroupPrefix = prefix, UpdatedAt = Now, Files = [.. files] }, Ct);
+        _bodies.ReplaceAsync(new GovernanceBodyLinks { Body = body, GoogleGroupPrefix = prefix, UpdatedAt = Now, Files = [.. files] });
 
     private static GovernanceBodyFile File(GovernanceBody body, string googleId, DrivePermissionLevel level) => new()
     {

@@ -13,4 +13,7 @@ internal sealed class ShiftsNotificationSources : NotificationSourceContributor
 
     /// <summary>Enrolled (voluntold) by a coordinator.</summary>
     public static readonly NotificationSourceDefinition ShiftAssigned = new("ShiftAssigned", MessageCategory.VolunteerUpdates);
+
+    /// <summary>A coordinator approved or refused the volunteer's own signup.</summary>
+    public static readonly NotificationSourceDefinition ShiftSignupReviewed = new("ShiftSignupReviewed", MessageCategory.VolunteerUpdates);
 }

@@ -19,20 +19,13 @@ internal sealed class SearchController(
     [HttpGet("")]
     public async Task<IActionResult> Index(
         string? q,
-        string? filter,
-        CancellationToken ct)
+        string? filter)
     {
         var trimmed = (q ?? string.Empty).Trim();
         try
         {
-            var results = await searchService.SearchAsync(trimmed, filter, ct);
+            var results = await searchService.SearchAsync(trimmed, filter);
             return View(BuildViewModel(trimmed.Length < SearchService.MinQueryLength ? q : results.Query, results));
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            logger.LogWarning("Global search request cancelled");
-            // User navigated away — let ASP.NET handle it (don't return a 200 shell).
-            throw;
         }
         catch (Exception ex)
         {

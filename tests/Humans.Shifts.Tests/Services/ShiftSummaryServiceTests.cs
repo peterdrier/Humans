@@ -130,29 +130,9 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildSummaryAsync_RotaScope_PreservesCancellationInScopeReads()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var seeded = await _service.GetRotaRowsAsync(ct: Xunit.TestContext.Current.CancellationToken);
-        var rows = Substitute.For<IShiftRotaRows>();
-        rows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>()).Returns(seeded);
-        var services = new ServiceLocatorBuilder()
-            .With(_teamService).With(_userService).With(_campService).With(rows).Build();
-        var service = new ShiftManagementService(
-            Substitute.For<IShiftManagementRepository>(), AuditLog, services, NewCalendarResolver(), Clock,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
-
-        var summary = await service.BuildSummaryAsync(_burn, "power", _rPower, cancellation.Token);
-
-        summary.Should().NotBeNull();
-        await _teamService.Received(1).GetTeamsAsync(cancellation.Token);
-        await rows.Received(1).GetRotaRowsAsync(null, cancellation.Token);
-    }
-
-    [HumansFact]
     public async Task BuildSummaryAsync_Global_ListsEveryConfirmedHuman()
     {
-        var summary = await _service.BuildSummaryAsync(_burn, ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn);
 
         summary.Should().NotBeNull();
         summary.Scope.Should().Be(ShiftSummaryScope.Global);
@@ -197,9 +177,9 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         ShiftsDb.ShiftSignups.AddRange(
             MakeSignup(_userB, allDay, SignupStatus.Confirmed),
             MakeSignup(_userA, otherShift, SignupStatus.Confirmed));
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
 
-        var summary = await _service.BuildSummaryAsync(_burn, ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn);
 
         var byUser = summary!.Humans.ToDictionary(h => h.UserId);
         byUser[_userB].Hours.Should().Be(8.0 + Shift.AllDayWindowHours);
@@ -227,19 +207,19 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         _campService.GetCampsForEventAsync(_event.Id, Arg.Any<CancellationToken>())
             .Returns([camp with { Seasons = [current] }]);
 
-        var summary = await _service.BuildSummaryAsync(_burn, ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn);
 
         summary!.Humans.Where(h => h.CampId == _fuego).Select(h => h.CampName)
             .Should().Equal("Current event camp", "Current event camp");
         summary.Camps.Single(c => c.CampId == _fuego).CampName.Should().Be("Current event camp");
         summary.Camps.Should().NotContain(c => c.CampId == _tiny);
-        await _campService.Received(1).GetCampsForEventAsync(_event.Id, Xunit.TestContext.Current.CancellationToken);
+        await _campService.Received(1).GetCampsForEventAsync(_event.Id);
     }
 
     [HumansFact]
     public async Task BuildSummaryAsync_Global_PivotLeftJoinsRosterWithCamplessBucket()
     {
-        var summary = await _service.BuildSummaryAsync(_burn, ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn);
 
         var byCamp = summary!.Camps.ToDictionary(c => c.CampId ?? Guid.Empty);
 
@@ -264,7 +244,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task BuildSummaryAsync_Global_LinksToEachDepartment()
     {
-        var summary = await _service.BuildSummaryAsync(_burn, ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn);
 
         // Non-promoted sub-team "Sub" rolls up into "Power"; departments = Power, Water.
         summary!.TeamLinks.Select(t => t.Slug).Should().BeEquivalentTo(["power", "water"]);
@@ -274,7 +254,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task BuildSummaryAsync_TeamScope_LimitsTableToTeams()
     {
-        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "power", ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "power");
 
         summary.Should().NotBeNull();
         summary.Scope.Should().Be(ShiftSummaryScope.Team);
@@ -299,7 +279,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task BuildSummaryAsync_RotaScope_RestrictsToSingleRota()
     {
-        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "power", rotaId: _rPower, ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "power", rotaId: _rPower);
 
         summary.Should().NotBeNull();
         summary.Scope.Should().Be(ShiftSummaryScope.Rota);
@@ -315,7 +295,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     public async Task BuildSummaryAsync_RotaNotInTeamSet_ReturnsNull()
     {
         // rWater belongs to Water, not Power's team-set.
-        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "power", rotaId: _rWater, ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "power", rotaId: _rWater);
 
         summary.Should().BeNull();
     }
@@ -323,7 +303,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task BuildSummaryAsync_UnknownTeamSlug_ReturnsNull()
     {
-        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "does-not-exist", ct: Xunit.TestContext.Current.CancellationToken);
+        var summary = await _service.BuildSummaryAsync(_burn, teamSlug: "does-not-exist");
 
         summary.Should().BeNull();
     }

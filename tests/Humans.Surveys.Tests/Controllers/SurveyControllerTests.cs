@@ -1,7 +1,3 @@
-using Humans.Governance.Contracts;
-using Humans.Shifts.Contracts;
-using Humans.Teams.Contracts;
-using Humans.Tickets.Contracts;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using AwesomeAssertions;
 using Humans.Surveys.Contracts;
@@ -15,8 +11,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
-using NodaTime;
-using NodaTime.Testing;
 using NSubstitute;
 using System.Security.Claims;
 using System.Globalization;
@@ -41,7 +35,7 @@ public sealed class SurveyControllerTests
     [Xunit.InlineData("Identified")]
     [Xunit.InlineData("CompletionTracked")]
     [Xunit.InlineData("Anonymous")]
-    public async Task InvitedStart_RequiresPostedAnonymityBeforeCreatingWizardState(string? choice)
+    public async Task Start_NoPostedAnonymity_CreatesNoWizardState(string? choice)
     {
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
@@ -66,12 +60,12 @@ public sealed class SurveyControllerTests
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
             metadata, bindingInfo: null, modelName: "");
         await binder.BindModelAsync(binding);
-        services.GetRequiredService<IObjectModelValidator>().Validate(sut.ControllerContext, null, "", binding.Result.Model!);
+        services.GetRequiredService<IObjectModelValidator>().Validate(sut.ControllerContext, null, "", binding.Result.Model);
         if (choice is not null)
             sut.ModelState.IsValid.Should().BeTrue(string.Join("; ", sut.ModelState.Select(field =>
                 $"{field.Key}: {field.Value!.ValidationState} {string.Join(", ", field.Value.Errors.Select(error => error.ErrorMessage))}")));
 
-        var result = await sut.Start((SurveyStartViewModel)binding.Result.Model!, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.Start((SurveyStartViewModel)binding.Result.Model!);
 
         if (choice is null)
         {
@@ -85,16 +79,15 @@ public sealed class SurveyControllerTests
         {
             result.Should().BeOfType<RedirectToActionResult>();
             SurveyWizardSession.Load(session, Token)!.Anonymity.Should().Be(Enum.Parse<ResponseAnonymity>(choice));
-            await responses.Received(1).MarkInvitationStartedAsync(invitationId, Xunit.TestContext.Current.CancellationToken);
-            if (!string.Equals(choice, "Identified", StringComparison.Ordinal))
-                await responses.DidNotReceiveWithAnyArgs().StartIdentifiedDraftAsync(default, default, default, default, default!);
+            await responses.Received(1).StartInvitedAsync(Arg.Any<Guid>(), invitationId, Arg.Any<Guid>(),
+                Enum.Parse<ResponseAnonymity>(choice), "en");
         }
     }
 
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task InvitedStart_RejectsInvalidAnonymityBeforeStartingWizard(bool bindingFailed)
+    public async Task Start_InvalidAnonymity_CreatesNoWizardState(bool bindingFailed)
     {
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
@@ -110,13 +103,11 @@ public sealed class SurveyControllerTests
             Token = Token,
             Culture = "en",
             Anonymity = bindingFailed ? ResponseAnonymity.Identified : (ResponseAnonymity)999,
-        }, Xunit.TestContext.Current.CancellationToken);
+        });
 
         result.Should().BeOfType<BadRequestResult>();
         SurveyWizardSession.Load(session, Token).Should().BeNull();
-        await responses.DidNotReceive().MarkInvitationStartedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(Arg.Any<Guid>(), Arg.Any<Guid>(),
-            Arg.Any<Guid>(), Arg.Any<SurveyInputMethod>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await responses.DidNotReceiveWithAnyArgs().StartInvitedAsync(default, default, default, default, default!);
     }
 
     [HumansTheory]
@@ -139,9 +130,11 @@ public sealed class SurveyControllerTests
         var responses = Substitute.For<ISurveyResponses>();
         responses.ResolvePublicContextAsync("volunteer-survey", userId, Arg.Any<CancellationToken>()).Returns(
             new SurveyPublicContext(surveyId, Detail(surveyId, "Thanks!", allowAnonymous: allowAnonymous,
-                publicSlug: "volunteer-survey", isAsociadoVote: asociadoVote)));
-        responses.StartPublicTrackedResponseAsync(surveyId, Arg.Any<Guid>(), Arg.Any<ResponseAnonymity>(), "en", Arg.Any<CancellationToken>())
-            .Returns(call => new SurveyPublicStart(participationId,
+                publicSlug: "volunteer-survey", isAsociadoVote: asociadoVote),
+                FixedAnonymity: allowAnonymous && loggedIn ? null : expected));
+        responses.StartPublicAsync(surveyId, Arg.Any<Guid?>(), Arg.Any<ResponseAnonymity>(), "en", Arg.Any<CancellationToken>())
+            .Returns(call => new SurveyPublicStart(
+                call.Arg<ResponseAnonymity>() == ResponseAnonymity.Anonymous ? null : participationId,
                 call.Arg<ResponseAnonymity>() == ResponseAnonymity.Identified ? draftId : null, []));
         var sut = CreateController(surveys, responses, out var session, userId);
         var registrations = new ServiceCollection().AddLogging();
@@ -171,15 +164,14 @@ public sealed class SurveyControllerTests
         var argument = binding.IsModelSet ? binding.Model : Activator.CreateInstance(parameter.ParameterType);
 
         var result = await (Task<IActionResult>)method.Invoke(sut,
-            ["volunteer-survey", "en", argument, Xunit.TestContext.Current.CancellationToken])!;
+            ["volunteer-survey", "en", argument])!;
 
         if (expected is null)
         {
             result.Should().BeOfType<BadRequestResult>();
             session.Keys.Should().BeEmpty();
             responses.ReceivedCalls().Select(call => call.GetMethodInfo().Name).Should()
-                .NotContain(nameof(ISurveyResponses.StartPublicTrackedResponseAsync))
-                .And.NotContain(nameof(ISurveyResponses.IncrementPublicStartedAsync));
+                .NotContain(nameof(ISurveyResponses.StartPublicAsync));
         }
         else
         {
@@ -189,13 +181,8 @@ public sealed class SurveyControllerTests
             state.Anonymity.Should().Be(expected.Value);
             state.UserId.Should().Be(expected == ResponseAnonymity.Anonymous ? null : userId);
             state.DraftResponseId.Should().Be(expected == ResponseAnonymity.Identified ? draftId : null);
-            await responses.Received(1).IncrementPublicStartedAsync(surveyId, Xunit.TestContext.Current.CancellationToken);
-            if (expected == ResponseAnonymity.Anonymous)
-                await responses.DidNotReceive().StartPublicTrackedResponseAsync(surveyId, Arg.Any<Guid>(),
-                    Arg.Any<ResponseAnonymity>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-            else
-                await responses.Received(1).StartPublicTrackedResponseAsync(surveyId, userId!.Value,
-                    expected.Value, "en", Xunit.TestContext.Current.CancellationToken);
+            await responses.Received(1).StartPublicAsync(surveyId, userId,
+                expected.Value, "en");
         }
     }
 
@@ -249,7 +236,7 @@ public sealed class SurveyControllerTests
             metadata, value: null);
 
         var result = await sut.PublicSubmitPage(
-            "volunteer-survey", (SurveyPageInputModel)binding.Model!, Xunit.TestContext.Current.CancellationToken);
+            "volunteer-survey", (SurveyPageInputModel)binding.Model!);
 
         if (field is null)
         {
@@ -281,7 +268,7 @@ public sealed class SurveyControllerTests
             session, Token, new SurveyWizardState { SurveyId = surveyId, Culture = "es" });
 
         var result = await sut.SubmitPage(
-            new SurveyPageInputModel { Token = Token }, Xunit.TestContext.Current.CancellationToken);
+            new SurveyPageInputModel { Token = Token });
 
         result.Should().BeOfType<RedirectToActionResult>().Subject.ActionName.Should().Be("ThankYou");
         SurveyWizardSession.Load(session, Token).Should().BeNull("the wizard state is cleared at submit");
@@ -303,7 +290,7 @@ public sealed class SurveyControllerTests
         var sut = CreateController(surveys, responses, out var session);
         SurveyWizardSession.SaveCompleted(session, Token, new SurveyCompletion(surveyId, "en"));
 
-        var result = await sut.ThankYou(Token, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.ThankYou(Token);
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<SurveyThankYouViewModel>().Subject;
@@ -322,7 +309,7 @@ public sealed class SurveyControllerTests
         var sut = CreateController(surveys, responses, out var session);
         SurveyWizardSession.SaveCompleted(session, Token, new SurveyCompletion(surveyId, "es"));
 
-        var result = await sut.ThankYou(Token, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.ThankYou(Token);
 
         result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<SurveyThankYouViewModel>().Subject
@@ -345,7 +332,7 @@ public sealed class SurveyControllerTests
                 DraftResponseId: null), Failure: null));
         var sut = CreateController(surveys, responses, out _);
 
-        var result = await sut.ThankYou(Token, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.ThankYou(Token);
 
         result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<SurveyThankYouViewModel>().Subject
@@ -366,7 +353,7 @@ public sealed class SurveyControllerTests
             session, "open-survey", new SurveyCompletion(surveyId, "en"));
 
         var result = await sut.PublicThankYou(
-            "other-survey", Xunit.TestContext.Current.CancellationToken);
+            "other-survey");
 
         result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<SurveyThankYouViewModel>().Subject
@@ -387,7 +374,7 @@ public sealed class SurveyControllerTests
                 SurveyPublicAccess.AuthenticationRequired));
         var sut = CreateController(surveys, responses, out _);
 
-        var result = await sut.Public("board-vote", Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.Public("board-vote");
 
         result.Should().BeOfType<ChallengeResult>();
     }
@@ -402,10 +389,10 @@ public sealed class SurveyControllerTests
         var detail = Detail(
             surveyId, "Thanks!", allowAnonymous: false, publicSlug: "board-vote");
         responses.ResolvePublicContextAsync("board-vote", userId, Arg.Any<CancellationToken>())
-            .Returns(new SurveyPublicContext(surveyId, detail));
+            .Returns(new SurveyPublicContext(surveyId, detail, FixedAnonymity: ResponseAnonymity.Identified));
         var sut = CreateController(surveys, responses, out _, userId);
 
-        var result = await sut.Public("board-vote", Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.Public("board-vote");
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<SurveyIntroViewModel>().Subject;
@@ -425,8 +412,8 @@ public sealed class SurveyControllerTests
         var detail = Detail(
             surveyId, "Thanks!", allowAnonymous: false, publicSlug: "board-vote");
         responses.ResolvePublicContextAsync("board-vote", userId, Arg.Any<CancellationToken>())
-            .Returns(new SurveyPublicContext(surveyId, detail));
-        responses.StartPublicTrackedResponseAsync(
+            .Returns(new SurveyPublicContext(surveyId, detail, FixedAnonymity: ResponseAnonymity.Identified));
+        responses.StartPublicAsync(
                 surveyId,
                 userId,
                 ResponseAnonymity.Identified,
@@ -438,8 +425,7 @@ public sealed class SurveyControllerTests
         var result = await sut.PublicStart(
             "board-vote",
             "en",
-            ResponseAnonymity.Anonymous,
-            Xunit.TestContext.Current.CancellationToken);
+            ResponseAnonymity.Anonymous);
 
         result.Should().BeOfType<RedirectToActionResult>().Subject.ActionName
             .Should().Be("PublicPage");
@@ -465,8 +451,8 @@ public sealed class SurveyControllerTests
             publicSlug: "asociado-vote",
             isAsociadoVote: true);
         responses.ResolvePublicContextAsync("asociado-vote", userId, Arg.Any<CancellationToken>())
-            .Returns(new SurveyPublicContext(surveyId, detail));
-        responses.StartPublicTrackedResponseAsync(
+            .Returns(new SurveyPublicContext(surveyId, detail, FixedAnonymity: ResponseAnonymity.CompletionTracked));
+        responses.StartPublicAsync(
                 surveyId,
                 userId,
                 ResponseAnonymity.CompletionTracked,
@@ -478,8 +464,7 @@ public sealed class SurveyControllerTests
         var result = await sut.PublicStart(
             "asociado-vote",
             "en",
-            ResponseAnonymity.Identified,
-            Xunit.TestContext.Current.CancellationToken);
+            ResponseAnonymity.Identified);
 
         result.Should().BeOfType<RedirectToActionResult>().Subject.ActionName
             .Should().Be("PublicPage");
@@ -506,7 +491,7 @@ public sealed class SurveyControllerTests
                 userId,
                 Detail(surveyId, "Thanks!", allowAnonymous: false, isAsociadoVote: true),
                 [],
-                DraftResponseId: null), Failure: null));
+                DraftResponseId: null, FixedAnonymity: ResponseAnonymity.CompletionTracked), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
 
         var result = await sut.Start(
@@ -515,8 +500,7 @@ public sealed class SurveyControllerTests
                 Token = Token,
                 Culture = "en",
                 Anonymity = ResponseAnonymity.Identified,
-            },
-            Xunit.TestContext.Current.CancellationToken);
+            });
 
         result.Should().BeOfType<RedirectToActionResult>().Subject.ActionName.Should().Be("Page");
         var state = SurveyWizardSession.Load(session, Token);
@@ -525,13 +509,12 @@ public sealed class SurveyControllerTests
         state.UserId.Should().Be(userId);
         state.InvitationId.Should().Be(invitationId);
         state.DraftResponseId.Should().BeNull();
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<SurveyInputMethod>(),
-            Arg.Any<string>(),
-            Arg.Any<CancellationToken>());
+        await responses.Received(1).StartInvitedAsync(
+            surveyId,
+            invitationId,
+            userId,
+            ResponseAnonymity.CompletionTracked,
+            "en");
     }
 
     [HumansFact]
@@ -550,10 +533,10 @@ public sealed class SurveyControllerTests
                 userId,
                 Detail(surveyId, "Thanks!", allowAnonymous: false, isAsociadoVote: true),
                 [new SurveyDraftAnswer(questionId, ["yes"], null, null)],
-                DraftResponseId: Guid.NewGuid()), Failure: null));
+                DraftResponseId: Guid.NewGuid(), FixedAnonymity: ResponseAnonymity.CompletionTracked), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
 
-        var result = await sut.Answer(Token, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.Answer(Token);
 
         result.Should().BeOfType<RedirectToActionResult>().Subject.ActionName.Should().Be("Page");
         var state = SurveyWizardSession.Load(session, Token);
@@ -561,13 +544,7 @@ public sealed class SurveyControllerTests
         state.Anonymity.Should().Be(ResponseAnonymity.CompletionTracked);
         state.DraftResponseId.Should().BeNull();
         state.Answers[questionId.ToString()].SelectedOptionValues.Should().ContainSingle("yes");
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<SurveyInputMethod>(),
-            Arg.Any<string>(),
-            Arg.Any<CancellationToken>());
+        await responses.DidNotReceiveWithAnyArgs().StartInvitedAsync(default, default, default, default, default!);
     }
 
     [HumansFact]
@@ -587,19 +564,13 @@ public sealed class SurveyControllerTests
                 DraftResponseId: draftId), Failure: null));
         var sut = CreateController(surveys, responses, out var session);
 
-        var result = await sut.Answer(Token, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.Answer(Token);
 
         result.Should().BeOfType<RedirectToActionResult>().Subject.ActionName.Should().Be("Page");
         var state = SurveyWizardSession.Load(session, Token);
         state!.Anonymity.Should().Be(ResponseAnonymity.Identified);
         state.DraftResponseId.Should().Be(draftId);
-        await responses.DidNotReceive().StartIdentifiedDraftAsync(
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<Guid>(),
-            Arg.Any<SurveyInputMethod>(),
-            Arg.Any<string>(),
-            Arg.Any<CancellationToken>());
+        await responses.DidNotReceiveWithAnyArgs().StartInvitedAsync(default, default, default, default, default!);
     }
 
     [HumansFact]
@@ -623,7 +594,7 @@ public sealed class SurveyControllerTests
         });
 
         var result = await sut.PublicPage(
-            "board-vote", Xunit.TestContext.Current.CancellationToken);
+            "board-vote");
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         view.ViewName.Should().Be("Closed");
@@ -639,12 +610,12 @@ public sealed class SurveyControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         // No questions at all — the same state branching produces when it hides every one of them.
-        surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
-            .Returns(Detail(surveyId, thankYou: "Thanks — see you at the gate."));
+        responses.GetWizardContextAsync(Arg.Any<SurveyWizardState>(), Arg.Any<CancellationToken>())
+            .Returns(new SurveyWizardContext(Detail(surveyId, "Thanks — see you at the gate."), null, 0, [], []));
         var sut = CreateController(surveys, responses, out var session);
         SurveyWizardSession.Save(session, Token, new SurveyWizardState { SurveyId = surveyId });
 
-        var result = await sut.Page(Token, Xunit.TestContext.Current.CancellationToken);
+        var result = await sut.Page(Token);
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         view.ViewName.Should().Be("Closed");
@@ -666,13 +637,12 @@ public sealed class SurveyControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         var sut = CreateController(surveys, responses, out _);
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        (await sut.Public(slug, ct)).Should().BeOfType<NotFoundResult>();
-        (await sut.PublicStart(slug, "en", ResponseAnonymity.Anonymous, ct)).Should().BeOfType<NotFoundResult>();
-        (await sut.PublicPage(slug, ct)).Should().BeOfType<NotFoundResult>();
-        (await sut.PublicSubmitPage(slug, new SurveyPageInputModel(), ct)).Should().BeOfType<NotFoundResult>();
-        (await sut.PublicThankYou(slug, ct)).Should().BeOfType<NotFoundResult>();
+        (await sut.Public(slug)).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicStart(slug, "en", ResponseAnonymity.Anonymous)).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicPage(slug)).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicSubmitPage(slug, new SurveyPageInputModel())).Should().BeOfType<NotFoundResult>();
+        (await sut.PublicThankYou(slug)).Should().BeOfType<NotFoundResult>();
         surveys.ReceivedCalls().Should().BeEmpty();
         responses.ReceivedCalls().Should().BeEmpty();
     }
@@ -698,11 +668,7 @@ public sealed class SurveyControllerTests
         return new SurveyController(
             surveys,
             responses,
-            new SurveyAudience(Substitute.For<ITeamService>(), Substitute.For<IUserService>(),
-                Substitute.For<IGovernanceService>(), Substitute.For<ITicketService>(), Substitute.For<IShiftView>(),
-                NullLogger.Instance),
             Substitute.For<IUserService>(),
-            new FakeClock(Instant.FromUtc(2026, 8, 27, 9, 0)),
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-thankyou-tests")),
             localizer,
             NullLogger<SurveyController>.Instance)

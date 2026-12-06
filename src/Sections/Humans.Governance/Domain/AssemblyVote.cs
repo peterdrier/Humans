@@ -41,8 +41,20 @@ internal sealed class AssemblyVote
 
     public AssemblyVoteStatus Status { get; set; } = AssemblyVoteStatus.Draft;
 
-    /// <summary>The assembly this vote belongs to, for the acta. Not a link to an entity.</summary>
+    /// <summary>
+    /// The assembly date printed in the acta. Copied from <see cref="GeneralAssemblyId"/>'s start,
+    /// in the org time zone, whenever the vote or its assembly is saved.
+    /// </summary>
     public LocalDate? AssemblyDate { get; set; }
+
+    /// <summary>The General Assembly whose agenda this vote is an item of; null for a standalone vote.</summary>
+    public Guid? GeneralAssemblyId { get; set; }
+
+    /// <summary>Position on the assembly's agenda, ascending.</summary>
+    public int? AgendaOrder { get; set; }
+
+    /// <summary>How many people a RankedChoice vote elects; null means one. Immutable once Open.</summary>
+    public int? Seats { get; set; }
 
     /// <summary>
     /// The announced closing time. Extendable while Open; a vote whose

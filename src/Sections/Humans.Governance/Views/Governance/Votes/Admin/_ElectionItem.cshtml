@@ -1,0 +1,192 @@
+@model AssemblyVoteDraftFormViewModel
+@{
+    var knownRole = AssemblyVoteDraftFormViewModel.ElectionRoles.Any(r => r.Role == Model.Role);
+    Model.Title.TryGetValue(Model.OfficialCulture, out var storedTitle);
+    var keys = Model.Options.Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
+    var members = Model.Options.Where(o => o.UserId is not null).Select(o => o.UserId).ToHashSet();
+    var elections = Model.OtherAgendaItems.Where(i => i.Kind == AssemblyVoteKind.RankedChoice).ToList();
+    var standing = elections
+        .SelectMany(i => i.Options)
+        .Where(o => !keys.Contains(o.Key) && (o.UserId is null || !members.Contains(o.UserId)))
+        .DistinctBy(o => o.Key)
+        .ToList();
+}
+
+@* An election is a role, seats and candidates: the title comes from the role, and a candidate's
+   key from their member or name. The Title and Official text cards stay in the form, hidden, so
+   an older election keeps what it stored. *@
+<div class="card mb-3" data-item="election" hidden="@(Model.ItemType != AgendaItemType.Election)">
+    <div class="card-header fw-semibold">Election</div>
+    <div class="card-body">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label for="electionRole" class="form-label small">Role</label>
+                <select id="electionRole" name="Role" class="form-select form-select-sm" required data-off-when-hidden>
+                    @if (!knownRole && !string.IsNullOrWhiteSpace(storedTitle))
+                    {
+                        <option value="@AssemblyVoteDraftFormViewModel.KeepTitle" selected>@storedTitle</option>
+                    }
+                    else if (!knownRole)
+                    {
+                        <option value="" disabled selected>Choose the role</option>
+                    }
+                    @foreach (var (role, name) in AssemblyVoteDraftFormViewModel.ElectionRoles)
+                    {
+                        if (role == Model.Role)
+                        {
+                            <option value="@role" selected>@name</option>
+                        }
+                        else
+                        {
+                            <option value="@role">@name</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Seats" class="form-label small">Seats</label>
+                <input asp-for="Seats" type="number" min="1" class="form-control form-control-sm" placeholder="1" />
+            </div>
+            <div class="col-md-6">
+                <label for="electionInfoUrl" class="form-label small">Link to the candidates page (optional)</label>
+                <input id="electionInfoUrl" name="InfoUrl" value="@Model.InfoUrl" type="url" class="form-control form-control-sm"
+                       maxlength="2000" placeholder="https://…" data-off-when-hidden />
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold">Candidates</span>
+            <button type="button" id="addCandidateBtn" class="btn btn-outline-primary btn-sm">Add candidate</button>
+        </div>
+        <p class="text-muted small mb-2">No candidates yet is fine. Voting needs at least two.</p>
+        @foreach (var item in elections)
+        {
+            var shared = item.Options.Where(o => keys.Contains(o.Key)).Select(o => o.Label).ToList();
+            @* Only an earlier item's winners are left out here; Open refuses a blank or shared order. *@
+            var place = item.AgendaOrder is { } other && Model.AgendaOrder is { } own && other != own
+                ? (other < own ? "earlier in the chain" : "later in the chain")
+                : "order unclear, give each ranked item its own agenda order";
+            @if (shared.Count > 0)
+            {
+                <p class="small mb-1">Also standing in “@item.Title” (@place): @string.Join(", ", shared)</p>
+            }
+        }
+
+        <div id="candidateRows">
+            @foreach (var row in Model.Options)
+            {
+                await Line(row, Guid.NewGuid().ToString("N"));
+            }
+        </div>
+        <template id="candidateTemplate">
+            @{ await Line(null, "__ROWKEY__"); }
+        </template>
+
+        @if (standing.Count > 0)
+        {
+            <div id="alsoStanding" class="d-flex flex-wrap align-items-center gap-2 mt-3 small">
+                <span>Also standing in this assembly's other elections:</span>
+                @foreach (var person in standing)
+                {
+                    <span class="standing-person">
+                        @person.Label
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 add-standing"
+                                data-key="@person.Key" data-label="@person.Label" data-user-id="@person.UserId" data-url="@person.Url">Add</button>
+                    </span>
+                }
+                <button type="button" id="addAllStanding" class="btn btn-outline-primary btn-sm py-0">Add all</button>
+            </div>
+        }
+    </div>
+</div>
+
+@functions {
+    // One candidate line, for the stored rows and for the template the script copies. The key is
+    // hidden: a blank one is filled by the service, a stored one is kept.
+    private async Task Line(AssemblyVoteDraftOptionFormRow? row, string rowKey)
+    {
+        var name = row is not null && row.Label.TryGetValue(Model.OfficialCulture, out var label) ? label : null;
+        <div class="candidate-row d-flex flex-wrap align-items-center gap-2 mb-2">
+            <input type="hidden" name="Options.Index" value="@rowKey" />
+            <input type="hidden" name="Options[@rowKey].Key" value="@row?.Key" class="candidate-key" />
+            <div class="d-flex" style="flex:1 1 12rem; min-width:12rem;">
+                <vc:human-search field-name="@($"Options[{rowKey}].UserId")" instance-key="@($"cand-{rowKey}")"
+                                 placeholder="Member (optional)" selected-user-id="@row?.UserId" />
+            </div>
+            <input type="text" name="Options[@rowKey].Label[@Model.OfficialCulture]" value="@name"
+                   class="form-control form-control-sm candidate-name" style="flex:1 1 10rem;"
+                   placeholder="Name" aria-label="Name" />
+            <input type="url" name="Options[@rowKey].Url" value="@row?.Url"
+                   class="form-control form-control-sm candidate-url" style="flex:1 1 12rem;" maxlength="2000"
+                   placeholder="Link (optional)" aria-label="Link (optional)" />
+            <button type="button" class="btn btn-outline-danger btn-sm remove-candidate" aria-label="Remove candidate">&times;</button>
+        </div>
+    }
+}
+
+<script>
+    (function () {
+        var rows = document.getElementById('candidateRows');
+        var template = document.getElementById('candidateTemplate');
+        var addBtn = document.getElementById('addCandidateBtn');
+        if (!rows || !template || !addBtn) return;
+
+        function freshKey() {
+            return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, '');
+        }
+
+        function addLine(person) {
+            var rowKey = freshKey();
+            var wrapper = document.createElement('div');
+            wrapper.innerHTML = template.innerHTML.split('__ROWKEY__').join(rowKey).trim();
+            var row = wrapper.firstElementChild;
+            rows.appendChild(row);
+            // innerHTML leaves the member picker's own script inert; a fresh copy runs it.
+            row.querySelectorAll('script').forEach(function (inert) {
+                var script = document.createElement('script');
+                script.nonce = inert.nonce;
+                script.textContent = inert.textContent;
+                inert.replaceWith(script);
+            });
+            if (!person) return;
+            // The same key as in the other election: the count knows them as one person by it.
+            row.querySelector('.candidate-key').value = person.key;
+            row.querySelector('.candidate-name').value = person.label || '';
+            row.querySelector('.candidate-url').value = person.url || '';
+            if (person.userId) {
+                document.getElementById('human-search-hidden-cand-' + rowKey).value = person.userId;
+                document.getElementById('human-search-cand-' + rowKey).value = person.label || '';
+            }
+        }
+
+        addBtn.addEventListener('click', function () { addLine(null); });
+
+        rows.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('.remove-candidate');
+            if (btn) btn.closest('.candidate-row').remove();
+        });
+
+        // A different member means a different person, so their key is filled afresh.
+        rows.addEventListener('input', function (ev) {
+            if (ev.target.getAttribute('role') !== 'combobox') return;
+            ev.target.closest('.candidate-row').querySelector('.candidate-key').value = '';
+        });
+
+        var standing = document.getElementById('alsoStanding');
+        if (!standing) return;
+
+        function addStanding(btn) {
+            addLine(btn.dataset);
+            btn.closest('.standing-person').remove();
+            if (!standing.querySelector('.add-standing')) standing.remove();
+        }
+
+        standing.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('.add-standing');
+            if (btn) addStanding(btn);
+        });
+        document.getElementById('addAllStanding').addEventListener('click', function () {
+            standing.querySelectorAll('.add-standing').forEach(addStanding);
+        });
+    })();
+</script>

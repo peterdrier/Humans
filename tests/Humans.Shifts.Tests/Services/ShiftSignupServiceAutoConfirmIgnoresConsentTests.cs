@@ -95,7 +95,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
         // reference it), so the review's approval cannot change this outcome either way.
         Assert.True(_userInfo.HasRequiredNameFields);
         var (_, shift) = SeedShiftScenario(SignupPolicy.Public);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.SignUpAsync(_userId, shift.Id, _userId);
 
@@ -107,7 +107,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
     public async Task SignUp_ApprovalRotaMissingConsents_StaysPending()
     {
         var (_, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.SignUpAsync(_userId, shift.Id, _userId);
 
@@ -124,14 +124,14 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
         {
             SeedAllDayShift(rota, day);
         }
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.SignUpRangeAsync(_userId, rota.Id, -3, -1, _userId);
 
         Assert.True(result.Success);
         var blockSignups = await ShiftsDb.ShiftSignups
             .Where(s => s.UserId == _userId)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
         Assert.Equal(3, blockSignups.Count);
         Assert.All(blockSignups, s => Assert.Equal(SignupStatus.Confirmed, s.Status));
         Assert.NotNull(blockSignups[0].SignupBlockId);

@@ -1,3 +1,4 @@
+using Humans.Calendar.Mcp;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -23,6 +24,7 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionNav, IUserPar
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddMcpServer().WithTools<MyCalendarTool>();
         services.AddSingleton<IAuditActionContributor, CalendarAuditActions>();
         services.AddSectionDbContext<CalendarDbContext>(sentinelTable: "calendar_events");
 

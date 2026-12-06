@@ -22,7 +22,7 @@ internal sealed class ProgramOperationRequirement : IAuthorizationRequirement
     }
 }
 
-internal sealed class ProgramAuthorizationHandler(IUserService users, IHttpContextAccessor httpContextAccessor)
+internal sealed class ProgramAuthorizationHandler(IUserService users)
     : AuthorizationHandler<ProgramOperationRequirement, ProgramInfo>
 {
     protected override async Task HandleRequirementAsync(
@@ -35,8 +35,7 @@ internal sealed class ProgramAuthorizationHandler(IUserService users, IHttpConte
         }
         else if (requirement != ProgramOperationRequirement.Administer
             && context.User.GetUserId() is { } userId
-            && await users.GetUserInfoAsync(userId,
-                httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None) is { } viewer
+            && await users.GetUserInfoAsync(userId) is { } viewer
             && viewer.AllUserIds.Any(resource.IsManager))
         {
             context.Succeed(requirement);

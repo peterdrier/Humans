@@ -11,7 +11,6 @@ namespace Humans.Web.Tests.Controllers;
 
 public class FileStatsApiControllerTests
 {
-    private static readonly CancellationToken Ct = Xunit.TestContext.Current.CancellationToken;
     private readonly FileStatsApiController _sut;
 
     public FileStatsApiControllerTests()
@@ -50,12 +49,12 @@ public class FileStatsApiControllerTests
     [Xunit.InlineData("2025-11-02")]
     public async Task Get_InvalidAsOfDate_IsRejected(string asOfDate)
     {
-        (await _sut.Get(asOfDate, Ct)).Should().BeOfType<BadRequestObjectResult>();
+        (await _sut.Get(asOfDate)).Should().BeOfType<BadRequestObjectResult>();
     }
 
     private async Task<List<JsonElement>> DaysAsync(string? asOfDate)
     {
-        var result = await _sut.Get(asOfDate, Ct);
+        var result = await _sut.Get(asOfDate);
         var json = JsonSerializer.Serialize(result.Should().BeOfType<OkObjectResult>().Subject.Value);
         return JsonDocument.Parse(json).RootElement.EnumerateArray().ToList();
     }

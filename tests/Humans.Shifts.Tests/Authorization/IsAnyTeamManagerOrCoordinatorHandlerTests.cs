@@ -6,7 +6,6 @@ using Humans.Base.Constants;
 using Humans.Shifts.Authorization;
 using Humans.Shifts.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 
@@ -17,13 +16,12 @@ public sealed class IsAnyTeamManagerOrCoordinatorHandlerTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IShiftService _shiftManagement = Substitute.For<IShiftService>();
     private readonly IsAnyTeamManagerOrCoordinatorHandler _handler;
-    private readonly HttpContextAccessor _httpContext = new();
 
     public IsAnyTeamManagerOrCoordinatorHandlerTests()
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new IsAnyTeamManagerOrCoordinatorHandler(_shiftManagement, _users, _httpContext);
+        _handler = new IsAnyTeamManagerOrCoordinatorHandler(_shiftManagement, _users);
         _shiftManagement.CanManageOrApproveAnyShiftsAsync(Arg.Any<Guid>()).Returns(false);
     }
 
@@ -46,39 +44,6 @@ public sealed class IsAnyTeamManagerOrCoordinatorHandlerTests
         var allowed = await EvaluateAsync(CreateUserInRole(cookieId, "SomeNonAdminRole"));
 
         allowed.Should().Be(accountExists && survivorAuthorized);
-    }
-
-    [HumansTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task CoordinatorLookup_PropagatesAbandonedRequests(bool atUser)
-    {
-        using var request = new CancellationTokenSource();
-        _httpContext.HttpContext = new DefaultHttpContext { RequestAborted = request.Token };
-        var userId = Guid.NewGuid();
-        var observed = CancellationToken.None;
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var ct = call.Arg<CancellationToken>();
-            if (atUser)
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-            return UserInfo.Create(new User { Id = userId }, [], [], null);
-        });
-        _shiftManagement.CanManageOrApproveAnyShiftsAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            observed = call.Arg<CancellationToken>();
-            if (!atUser) request.Cancel();
-            observed.ThrowIfCancellationRequested();
-            return true;
-        });
-
-        Func<Task> authorize = () => EvaluateAsync(CreateUserInRole(userId, "SomeNonAdminRole"));
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
     }
 
     [HumansTheory]

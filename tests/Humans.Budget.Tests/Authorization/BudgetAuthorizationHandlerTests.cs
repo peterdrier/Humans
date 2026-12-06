@@ -9,7 +9,6 @@ using Humans.Budget.Contracts;
 using Humans.Base.Constants;
 using Humans.Budget.Authorization;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Xunit;
 
@@ -29,7 +28,7 @@ public sealed class BudgetAuthorizationHandlerTests
     {
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new BudgetAuthorizationHandler(_permissions, _users, new HttpContextAccessor());
+        _handler = new BudgetAuthorizationHandler(_permissions, _users);
         Holds(UserId);
     }
 
@@ -53,49 +52,6 @@ public sealed class BudgetAuthorizationHandlerTests
             viewing ? BudgetOperationRequirement.View : BudgetOperationRequirement.Edit);
 
         allowed.Should().Be(accountExists && survivorAuthorized);
-    }
-
-    [HumansTheory]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    public async Task AuthorizationRead_PropagatesAbandonedRequests(bool atUser, bool viewing)
-    {
-        using var request = new CancellationTokenSource();
-        var http = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = request.Token } };
-        var observed = CancellationToken.None;
-        _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var ct = call.Arg<CancellationToken>();
-            if (atUser)
-            {
-                observed = ct;
-                request.Cancel();
-            }
-            ct.ThrowIfCancellationRequested();
-            return UserInfo.Create(new User { Id = UserId }, [], [], null);
-        });
-        bool Permission(CancellationToken ct)
-        {
-            observed = ct;
-            if (!atUser) request.Cancel();
-            ct.ThrowIfCancellationRequested();
-            return true;
-        }
-        _permissions.HasAsync(UserId, BudgetPermissions.Edit, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
-            .Returns(call => Permission(call.Arg<CancellationToken>()));
-        _permissions.GetOwnersAsync(UserId, BudgetPermissions.Edit, Arg.Any<CancellationToken>())
-            .Returns(call => Permission(call.Arg<CancellationToken>())
-                ? [new Owner(TeamOwner.Kind, EditorTeamId)]
-                : []);
-        var handler = new BudgetAuthorizationHandler(_permissions, _users, http);
-        var requirement = viewing ? BudgetOperationRequirement.View : BudgetOperationRequirement.Edit;
-        var context = new AuthorizationHandlerContext([requirement], CreateUser("editor"), CreateCategory("editor"));
-        Func<Task> authorize = () => handler.HandleAsync(context);
-        await authorize.Should().ThrowAsync<OperationCanceledException>();
-        observed.Should().Be(request.Token);
-        context.HasSucceeded.Should().BeFalse();
     }
 
     public static TheoryData<string, string, bool, bool, bool, bool, bool> BudgetAuthorizationCases => new()

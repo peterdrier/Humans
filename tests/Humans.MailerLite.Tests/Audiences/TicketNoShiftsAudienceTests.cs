@@ -25,7 +25,7 @@ public class TicketNoShiftsAudienceTests
             ticketHolders: [userA, userB, userD],
             shiftCommitted: [userB, userD]);
 
-        var members = await audience.ComputeMemberUserIdsAsync(TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([userA]);
     }
@@ -37,7 +37,7 @@ public class TicketNoShiftsAudienceTests
             ticketHolders: [],
             shiftCommitted: []);
 
-        var members = await audience.ComputeMemberUserIdsAsync(TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEmpty();
     }
@@ -73,7 +73,7 @@ public class TicketNoShiftsAudienceTests
             shiftCommitted: [],
             summaryOverrides: new Dictionary<Guid, ShiftUserSummary> { [userA] = summary });
 
-        var members = await audience.ComputeMemberUserIdsAsync(TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([userA]);
     }

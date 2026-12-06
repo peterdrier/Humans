@@ -6,7 +6,6 @@ using Humans.Users.Contracts;
 using MemberApplication = Humans.Governance.Domain.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Governance.Jobs;
 using Humans.Governance.Services;
@@ -39,7 +38,7 @@ public sealed class MembershipTierExpiryJobTests
             new CachingGovernanceService(Substitute.For<IServiceScopeFactory>(),
                 NullLogger<CachingGovernanceService>.Instance),
             new FakeClock(Instant.FromUtc(2028, 1, 1, 0, 5)));
-        _job = new MembershipTierExpiryJob(_governance, Substitute.For<IHumansMetrics>(),
+        _job = new MembershipTierExpiryJob(_governance,
             NullLogger<MembershipTierExpiryJob>.Instance, new FakeClock(Instant.FromUtc(2028, 1, 1, 0, 5)));
     }
 
@@ -60,22 +59,19 @@ public sealed class MembershipTierExpiryJobTests
                 if (kind == ExpiryFailureKind.Shutdown) await shutdown.CancelAsync();
                 throw failure;
             });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<MembershipTierExpiryJob>();
-        var job = new MembershipTierExpiryJob(_governance, metrics, logger,
+        var job = new MembershipTierExpiryJob(_governance, logger,
             new FakeClock(Instant.FromUtc(2028, 1, 1, 0, 5)));
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
         error.Should().BeSameAs(failure);
-        metrics.DidNotReceive().RecordJobRun("membership_tier_expiry", "success");
         if (kind == ExpiryFailureKind.Shutdown)
         {
-            metrics.DidNotReceive().RecordJobRun("membership_tier_expiry", "failure");
             logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning && entry.Exception == null);
             logger.Entries.Should().NotContain(entry => entry.Level == LogLevel.Error);
         }
-        else metrics.Received(1).RecordJobRun("membership_tier_expiry", "failure");
+        else logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Error);
     }
 
     [HumansFact]
@@ -88,9 +84,8 @@ public sealed class MembershipTierExpiryJobTests
                 await shutdown.CancelAsync();
                 return [];
             });
-        var metrics = Substitute.For<IHumansMetrics>();
         var logger = new CapturingLogger<MembershipTierExpiryJob>();
-        var job = new MembershipTierExpiryJob(_governance, metrics, logger,
+        var job = new MembershipTierExpiryJob(_governance, logger,
             new FakeClock(Instant.FromUtc(2028, 1, 1, 0, 5)));
 
         var error = await Xunit.Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
@@ -98,8 +93,6 @@ public sealed class MembershipTierExpiryJobTests
         error.Should().BeAssignableTo<OperationCanceledException>();
         await _applications.DidNotReceive().GetActiveApprovedTierUserIdsAsync(
             MembershipTier.Colaborador, Today, Arg.Any<CancellationToken>());
-        metrics.DidNotReceive().RecordJobRun("membership_tier_expiry", "success");
-        metrics.DidNotReceive().RecordJobRun("membership_tier_expiry", "failure");
     }
 
     [HumansFact]

@@ -12,31 +12,12 @@ namespace Humans.Teams.Models;
 
 internal sealed class TeamIndexViewModel
 {
-    public List<TeamSummaryViewModel> MyTeams { get; set; } = [];
-    public List<TeamSummaryViewModel> Departments { get; set; } = [];
-    public List<TeamSummaryViewModel> SystemTeams { get; set; } = [];
-    public List<TeamSummaryViewModel> HiddenTeams { get; set; } = [];
+    public List<TeamDirectorySummary> MyTeams { get; set; } = [];
+    public List<TeamDirectorySummary> Departments { get; set; } = [];
+    public List<TeamDirectorySummary> SystemTeams { get; set; } = [];
+    public List<TeamDirectorySummary> HiddenTeams { get; set; } = [];
     public bool CanCreateTeam { get; set; }
     public bool IsAuthenticated { get; set; }
-}
-
-internal sealed class TeamSummaryViewModel
-{
-    public Guid Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string? Description { get; set; }
-    public string Slug { get; set; } = string.Empty;
-    public int MemberCount { get; set; }
-    public bool IsSystemTeam { get; set; }
-    public bool IsHidden { get; set; }
-    public bool RequiresApproval { get; set; }
-    public bool IsCurrentUserMember { get; set; }
-    public bool IsCurrentUserCoordinator { get; set; }
-    public string? ParentTeamName { get; set; }
-    public string? ParentTeamSlug { get; set; }
-
-    /// <summary>Groups sub-teams under their parent.</summary>
-    public string SortKey => ParentTeamName is not null ? $"{ParentTeamName} - {Name}" : Name;
 }
 
 internal sealed class TeamDetailViewModel
@@ -105,7 +86,7 @@ internal sealed class TeamMemberViewModel
 internal sealed class MyTeamsViewModel
 {
     public List<MyTeamMembershipViewModel> Memberships { get; set; } = [];
-    public List<TeamJoinRequestSummaryViewModel> PendingRequests { get; set; } = [];
+    public IReadOnlyList<TeamJoinRequestSnapshot> PendingRequests { get; set; } = [];
 }
 
 internal sealed class MyTeamMembershipViewModel
@@ -119,15 +100,6 @@ internal sealed class MyTeamMembershipViewModel
     public int PendingRequestCount { get; set; }
 }
 
-internal sealed class TeamJoinRequestSummaryViewModel
-{
-    public Guid Id { get; set; }
-    public string TeamName { get; set; } = string.Empty;
-    public string TeamSlug { get; set; } = string.Empty;
-    public string StatusBadgeClass { get; set; } = "bg-secondary";
-    public DateTime RequestedAt { get; set; }
-}
-
 internal sealed class JoinTeamViewModel
 {
     public Guid TeamId { get; set; }
@@ -137,14 +109,6 @@ internal sealed class JoinTeamViewModel
 
     [StringLength(2000, ErrorMessage = "Validation_MaxLength")]
     public string? Message { get; set; }
-}
-
-internal sealed class TeamJoinRequestViewModel
-{
-    public Guid Id { get; set; }
-    public Guid UserId { get; set; }
-    public string? Message { get; set; }
-    public DateTime RequestedAt { get; set; }
 }
 
 internal sealed class CreateTeamViewModel : TeamFormViewModelBase;
@@ -221,7 +185,7 @@ internal sealed class TeamMembersViewModel
     /// </summary>
     public List<Guid> AllMemberUserIds { get; set; } = [];
 
-    public List<TeamJoinRequestViewModel> PendingRequests { get; set; } = [];
+    public IReadOnlyList<TeamJoinRequestSnapshot> PendingRequests { get; set; } = [];
     public bool CanManageRoles { get; set; }
     public bool CanProvisionEmails { get; set; }
 

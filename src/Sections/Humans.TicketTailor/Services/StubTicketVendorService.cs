@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using Humans.Tickets.Contracts;
 using NodaTime;
@@ -27,15 +28,11 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         "Sala", "Vidal", "Roig", "Pons", "Santos", "Prats", "Valle", "Luna", "Guasch", "Casals"
     ];
 
-    // A recognizable dev/preview user with attendee rows, for ticket-transfer testing.
+    // A recognizable dev/preview user with attendee rows.
     private const string TestUserEmail = "peter@nobodies.team";
     private const string TestUserName = "Peter Drier";
 
     private static readonly Lazy<SampleData> Sample = new(BuildSampleData);
-
-    // Per-instance copies: void/issue mutate _tickets, so nothing persists across requests.
-    private readonly List<VendorTicketDto> _tickets = [.. Sample.Value.Tickets];
-    private readonly List<VendorCheckInDto> _checkIns = [.. Sample.Value.CheckIns];
 
     public Task<IReadOnlyList<VendorOrderDto>> GetOrdersAsync(
         Instant? since, string eventId, CancellationToken ct = default)
@@ -53,7 +50,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         // Tickets have no timestamp of their own: all on the first sync, none on incremental.
         IReadOnlyList<VendorTicketDto> tickets = since.HasValue
             ? []
-            : _tickets.ToList();
+            : Sample.Value.Tickets;
 
         return Task.FromResult(tickets);
     }
@@ -64,7 +61,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         // As with tickets: all on the first full sync, none on incremental.
         IReadOnlyList<VendorCheckInDto> checkIns = since.HasValue
             ? []
-            : _checkIns.ToList();
+            : Sample.Value.CheckIns;
 
         return Task.FromResult(checkIns);
     }
@@ -73,7 +70,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         string eventId, CancellationToken ct = default)
     {
         // Check-in is a separate resource; checked-in tickets stay "valid".
-        var ticketsSold = _tickets.Count(t =>
+        var ticketsSold = Sample.Value.Tickets.Count(t =>
             string.Equals(t.Status, "valid", StringComparison.Ordinal));
 
         return Task.FromResult(new VendorEventSummaryDto(
@@ -88,41 +85,9 @@ internal sealed class StubTicketVendorService : ITicketVendorService
     {
         var prefix = spec.DiscountType == DiscountType.Percentage ? "PCT" : "FIX";
         IReadOnlyList<string> codes = Enumerable.Range(1, spec.Count)
-            .Select(i => $"DEMO-{prefix}-{i:0000}")
+            .Select(i => string.Create(CultureInfo.InvariantCulture, $"DEMO-{prefix}-{i:0000}"))
             .ToList();
         return Task.FromResult(codes);
-    }
-
-    public Task<VoidIssuedTicketResult> VoidIssuedTicketAsync(
-        string vendorTicketId, bool voidToHold, CancellationToken ct = default)
-    {
-        var index = _tickets.FindIndex(t =>
-            string.Equals(t.VendorTicketId, vendorTicketId, StringComparison.Ordinal));
-
-        if (index < 0)
-            throw new TicketVendorWriteException(
-                $"Stub: ticket '{vendorTicketId}' not found.", TicketVendorFailureKind.NotFound);
-
-        _tickets[index] = _tickets[index] with { Status = "voided" };
-
-        var holdId = voidToHold ? $"hold_stub_{Guid.NewGuid().ToString("N")[..8]}" : null;
-        return Task.FromResult(new VoidIssuedTicketResult(vendorTicketId, holdId));
-    }
-
-    public Task<VendorTicketDto> IssueTicketAsync(
-        IssueTicketRequest request, CancellationToken ct = default)
-    {
-        var issued = new VendorTicketDto(
-            VendorTicketId: $"tt_stub_{Guid.NewGuid().ToString("N")[..8]}",
-            VendorOrderId: null,
-            AttendeeName: request.FullName,
-            AttendeeEmail: request.Email,
-            TicketTypeName: "Stub Reissued Ticket",
-            Price: 0m,
-            Status: "valid");
-
-        _tickets.Add(issued);
-        return Task.FromResult(issued);
     }
 
     private static SampleData BuildSampleData()
@@ -161,7 +126,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
             var orderTickets = ticketPool.Skip(ticketCursor).Take(size).ToList();
             ticketCursor += size;
 
-            var vendorOrderId = $"stub-order-{orderIndex + 1:D4}";
+            var vendorOrderId = string.Create(CultureInfo.InvariantCulture, $"stub-order-{orderIndex + 1:D4}");
             var buyer = orderIndex == 0
                 ? (Name: TestUserName, Email: TestUserEmail)
                 : BuildPerson(orderIndex);
@@ -178,7 +143,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
             decimal? discountAmount = null;
             if (orderIndex % 11 == 0)
             {
-                discountCode = $"COMMUNITY-2026-{orderIndex + 1:D3}";
+                discountCode = string.Create(CultureInfo.InvariantCulture, $"COMMUNITY-2026-{orderIndex + 1:D3}");
                 discountAmount = 30m;
             }
 
@@ -191,7 +156,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
                 var attendee = orderIndex == 0
                     ? (Name: $"{TestUserName} (ticket {t + 1})", Email: TestUserEmail)
                     : BuildPerson(orderIndex * 10 + t + 500);
-                var vendorTicketId = $"stub-ticket-{orderIndex + 1:D4}-{t + 1:D2}";
+                var vendorTicketId = string.Create(CultureInfo.InvariantCulture, $"stub-ticket-{orderIndex + 1:D4}-{t + 1:D2}");
 
                 var ticketDto = new VendorTicketDto(
                     VendorTicketId: vendorTicketId,
@@ -205,7 +170,6 @@ internal sealed class StubTicketVendorService : ITicketVendorService
 
                 tickets.Add(ticketDto);
 
-                // The first ticket of each paid order is checked in.
                 if (t == 0)
                 {
                     var gateDay = new LocalDate(2026, 7, 8);
@@ -240,10 +204,10 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         for (var i = 0; i < nonPaidStatuses.Length; i++)
         {
             var idx = orderSizes.Count + i + 1;
-            var vendorOrderId = $"stub-order-{idx:D4}";
+            var vendorOrderId = string.Create(CultureInfo.InvariantCulture, $"stub-order-{idx:D4}");
             var buyer = BuildPerson(700 + i);
             var ticket = TicketMix[i % TicketMix.Length];
-            var vendorTicketId = $"stub-ticket-{idx:D4}-01";
+            var vendorTicketId = string.Create(CultureInfo.InvariantCulture, $"stub-ticket-{idx:D4}-01");
 
             var ticketDto = new VendorTicketDto(
                 VendorTicketId: vendorTicketId,
@@ -292,7 +256,7 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         var last = LastNames[(seed * 11) % LastNames.Length];
         var name = $"{first} {last}";
         var slug = $"{first.ToLowerInvariant()}.{last.ToLowerInvariant()}";
-        var email = $"{slug}.{seed:D4}@ticketstub.local";
+        var email = string.Create(CultureInfo.InvariantCulture, $"{slug}.{seed:D4}@ticketstub.local");
         return (name, email);
     }
 

@@ -10,7 +10,6 @@ using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 
 namespace Humans.Governance.Tests.Services;
@@ -39,14 +38,14 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([boardMember]));
         _fx.StubActiveUsers(asociado, boardMember);
 
-        var result = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var (result, _) = await _fx.Service.OpenAsync(
+            vote.Id, Guid.NewGuid());
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
         var roster = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
             .Where(r => r.VoteId == vote.Id)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
 
         roster.Should().HaveCount(2);
         roster.Should().OnlyContain(r => r.IsOfficial);
@@ -65,12 +64,12 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([person]));
         _fx.StubActiveUsers(person);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
 
         var roster = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
             .Where(r => r.VoteId == vote.Id)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
 
         roster.Should().ContainSingle(r => r.UserId == person);
         roster.Single().IsOfficial.Should().BeTrue();
@@ -87,11 +86,11 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([colaborador]));
         _fx.StubActiveUsers(colaborador);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
 
         var row = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
-            .SingleAsync(r => r.VoteId == vote.Id, TestContext.Current.CancellationToken);
+            .SingleAsync(r => r.VoteId == vote.Id);
         row.IsOfficial.Should().BeFalse();
     }
 
@@ -110,11 +109,11 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                     TeamMemberRole.Member, _fx.Clock.GetCurrentInstant())])));
         _fx.StubActiveUsers(volunteer);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
 
         var row = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
-            .SingleAsync(r => r.VoteId == vote.Id, TestContext.Current.CancellationToken);
+            .SingleAsync(r => r.VoteId == vote.Id);
         row.UserId.Should().Be(volunteer);
         row.IsOfficial.Should().BeFalse();
     }
@@ -129,7 +128,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
         _fx.StubActiveUsers(asociado);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
 
         await _fx.Teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -145,13 +144,13 @@ public sealed class AssemblyVoteRosterTests : IDisposable
         // Deliberately not stubbed active: GetUserInfosAsync returns the fixture's default
         // empty map, so the candidate has no known Active state and is dropped.
 
-        var result = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var (result, _) = await _fx.Service.OpenAsync(
+            vote.Id, Guid.NewGuid());
 
         // No survivors at all makes an empty roster, which OpenAsync itself refuses.
         result.Should().Be(AssemblyVoteActionResult.Invalid);
         (await _fx.Db.AssemblyVoteRosterEntries
-            .CountAsync(r => r.VoteId == vote.Id, TestContext.Current.CancellationToken))
+            .CountAsync(r => r.VoteId == vote.Id))
             .Should().Be(0);
     }
 
@@ -188,12 +187,12 @@ public sealed class AssemblyVoteRosterTests : IDisposable
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
 
         var roster = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
             .Where(r => r.VoteId == vote.Id)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
         roster.Should().ContainSingle(r => r.UserId == active);
         roster.Should().NotContain(r => r.UserId == suspended);
     }
@@ -207,7 +206,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([earlyAsociado]));
         _fx.StubActiveUsers(earlyAsociado);
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
 
         // A member becomes Asociado only after the vote already opened.
         var lateAsociado = Guid.NewGuid();
@@ -217,12 +216,11 @@ public sealed class AssemblyVoteRosterTests : IDisposable
         _fx.StubActiveUsers(earlyAsociado, lateAsociado);
 
         var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, lateAsociado, AssemblyBallotChoice.Yes, null,
-            TestContext.Current.CancellationToken);
+            vote.Id, lateAsociado, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.NotOnRoster);
         (await _fx.Db.AssemblyVoteRosterEntries
-            .CountAsync(r => r.VoteId == vote.Id, TestContext.Current.CancellationToken))
+            .CountAsync(r => r.VoteId == vote.Id))
             .Should().Be(1);
     }
 
@@ -235,7 +233,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
         _fx.StubActiveUsers(asociado);
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid(), TestContext.Current.CancellationToken);
+        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
 
         // Their term now expires; the roster row does not know or care.
         _fx.Applications.GetActiveApprovedTierUserIdsAsync(
@@ -243,8 +241,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
         var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, asociado, AssemblyBallotChoice.Yes, null,
-            TestContext.Current.CancellationToken);
+            vote.Id, asociado, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.Recorded);
     }

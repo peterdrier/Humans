@@ -136,14 +136,14 @@
   <data name="Expenses_Flash_EndorseFailed" xml:space="preserve"><value>Could not endorse the report.</value></data>
   <data name="Expenses_Flash_ReportRejected" xml:space="preserve"><value>Report rejected.</value></data>
   <data name="Expenses_Flash_RejectFailed" xml:space="preserve"><value>Could not reject the report.</value></data>
-  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Invalid line data.</value></data>
+  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Check the line: it needs a description and an amount from 0.01 to 1000000, with a dot for decimals, like 12.50.</value></data>
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Receipt added.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Invoice added. Now add the receipts behind it.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Line added.</value></data>
   <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Please select a file.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Attachment removed.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>Failed to load IBAN form.</value></data>
-  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Invalid maximum amount.</value></data>
+  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Enter the maximum as an amount from 0.01 to 1000000, with a dot for decimals, like 250.00.</value></data>
   <data name="Expenses_Flash_RejectionReasonRequired" xml:space="preserve"><value>A rejection reason is required.</value></data>
   <data name="Expenses_Flash_LoadReviewQueueFailed" xml:space="preserve"><value>Failed to load the review queue.</value></data>
   <data name="Expenses_Flash_InvalidApprovalInput" xml:space="preserve"><value>Invalid approval input.</value></data>
@@ -236,7 +236,7 @@
   <data name="Expenses_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Expenses_ReceiptBehindInvoice" xml:space="preserve"><value>Receipt behind the invoice</value></data>
   <data name="Expenses_Iban_ReportNotFound" xml:space="preserve"><value>Report not found.</value></data>
-  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Invalid IBAN format.</value></data>
+  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>That IBAN could not be read. Enter the country code and then the digits, like ES91 2100 0418 4502 0005 1332.</value></data>
   <data name="Expenses_Iban_RequiredForPendingReport" xml:space="preserve"><value>This report is awaiting payment and needs an IBAN. Replace it instead of removing it.</value></data>
   <data name="Expenses_Iban_SaveFailed" xml:space="preserve"><value>Failed to save IBAN.</value></data>
   <data name="Expenses_Iban_Removed" xml:space="preserve"><value>IBAN removed.</value></data>
@@ -279,6 +279,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Submitted &amp; approved</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Registered in Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} owed to you</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} owed to the member</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Includes {0} other (fronted / adjustments in Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Paid {0} — balance €0</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Paid {0} on {1} — balance €0</value></data>

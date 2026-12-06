@@ -54,14 +54,12 @@
          <vc:audit-log>. AuditLog reaches back only to Humans.Users.Contracts: no cycle. -->
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\Humans.Consent\Humans.Consent.csproj" />
-    <ProjectReference Include="..\Humans.Email.Contracts\Humans.Email.Contracts.csproj" />
+    <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
     <ProjectReference Include="..\Humans.Gdpr\Humans.Gdpr.csproj" />
     <!--
-      Governance for the tier and application reads on the profile pages, and
       Google for IGoogleSyncService (SuspendNonCompliantMembersJob drops the
-      suspended human from their teams' Drive/Groups). Acyclic: neither names a Humans.Users type.
+      suspended human from their teams' Drive/Groups). Acyclic: it names no Humans.Users type.
     -->
-    <ProjectReference Include="..\Humans.Governance.Contracts\Humans.Governance.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Google\Humans.Google.csproj" />
     <ProjectReference Include="..\Humans.Notifications.Contracts\Humans.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Onboarding.Contracts\Humans.Onboarding.Contracts.csproj" />
@@ -79,6 +77,8 @@
     <!-- Jobs/ProcessAccountDeletionsJob.cs and Jobs/SuspendNonCompliantMembersJob.cs:
          [DisableConcurrentExecution] and IRecurringJob. Package, not project, so no cycle. -->
     <PackageReference Include="Hangfire.Core" />
+    <!-- Services/EmailProblemsService.cs: MX lookups for the mail-domain check. -->
+    <PackageReference Include="DnsClient" />
     <!-- Helpers/ProfilePictureProcessor.cs — profile-picture resize/orient on upload. -->
     <PackageReference Include="Magick.NET-Q8-AnyCPU" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
