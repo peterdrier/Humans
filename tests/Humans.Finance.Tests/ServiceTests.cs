@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Base.Caching;
 using Humans.Base.Extensions;
 using System.Security.Cryptography;
@@ -1591,7 +1592,7 @@ public class HoldedFinanceServiceTests
                 Id = Guid.NewGuid(),
                 BudgetCategoryId = Guid.NewGuid(),
                 HoldedAccountNumber = 62900000 + index,
-                HoldedAccountId = "mapped-" + index,
+                HoldedAccountId = "mapped-" + index.ToString(CultureInfo.InvariantCulture),
                 Tag = tag,
                 CreatedAt = FixedNow,
                 UpdatedAt = FixedNow,

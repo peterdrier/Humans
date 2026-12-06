@@ -2493,7 +2493,7 @@ internal sealed class Service(
                 {
                     entryAmount = 0m;
                     return await RefusedMidBookingAsync(
-                        ex, "journal entry", "creditor account " + transfer.SupplierAccountNum);
+                        ex, "journal entry", "creditor account " + transfer.SupplierAccountNum.ToString(CultureInfo.InvariantCulture));
                 }
             }
         }
