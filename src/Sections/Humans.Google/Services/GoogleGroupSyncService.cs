@@ -426,16 +426,18 @@ internal sealed class GoogleGroupSyncService(
         // A refused address must not hold back the members after it.
         ResourceSyncDiff? refusal = null;
         var hourly = claim.SyncSource == GoogleSyncSource.SystemTeamSync;
+        var scheduled = hourly || claim.SyncSource == GoogleSyncSource.ScheduledSync;
         // Read once per group, not per member. An unregistered group logs Guid.Empty and is read per member.
-        var groupLog = hourly && resource is not null && members.Any(m => m.State == MemberSyncState.Missing)
+        var groupLog = scheduled && resource is not null && members.Any(m => m.State == MemberSyncState.Missing)
             ? await googleSyncLogViewer.GetForResourceAsync(resource.Id, ct)
             : null;
         foreach (var member in members.Where(m => m.State == MemberSyncState.Missing))
         {
             ct.ThrowIfCancellationRequested();
+            var refusedBefore = scheduled && await LastAddRefusedAsync(claim, member, groupLog, ct);
             // The hourly run skips an address this group refused, so a refusal is not retried and logged every
             // hour; every other sync of the group tries it again.
-            if (hourly && await LastAddRefusedAsync(claim, member, groupLog, ct))
+            if (hourly && refusedBefore)
                 continue;
             try
             {
@@ -455,6 +457,13 @@ internal sealed class GoogleGroupSyncService(
                 if (add.Outcome == GroupMembershipMutationOutcome.Failed)
                 {
                     var failure = DescribeGroupAddFailure(resource, claim.GroupKey, member.Email, add.Error);
+                    // A scheduled run that hits the same refusal again only logs it: the first refusal already
+                    // raised the error, and repeating it would re-alert admins every day.
+                    if (failure.RejectTarget && refusedBefore)
+                    {
+                        await LogRepeatedRefusalAsync(claim, resource, member, failure.Error, commitCt);
+                        continue;
+                    }
                     var diff = await BuildMemberMutationErrorDiffAsync(
                         claim,
                         resource,
@@ -564,6 +573,26 @@ internal sealed class GoogleGroupSyncService(
         }
 
         return null;
+    }
+
+    private Task LogRepeatedRefusalAsync(
+        GroupClaim claim, GoogleResourceSnapshot? resource, MemberSyncStatus member, string error, CancellationToken ct)
+    {
+        logger.LogInformation(
+            "Google again rejected target member email {Email} for Google Group {GroupKey}; already reported",
+            member.Email, claim.GroupKey);
+        return googleSyncLog.LogAsync(
+            GoogleSyncLogAction.AccessGranted,
+            resource?.Id ?? Guid.Empty,
+            $"{error} (group {claim.GroupKey})",
+            nameof(GoogleGroupSyncService),
+            member.Email,
+            "MEMBER",
+            claim.SyncSource,
+            success: false,
+            errorMessage: error,
+            userId: member.UserId,
+            ct: ct);
     }
 
     private async Task<ResourceSyncDiff> BuildMemberMutationErrorDiffAsync(

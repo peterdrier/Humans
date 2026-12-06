@@ -820,6 +820,37 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
+    public async Task ReconcileAllAsync_DailyRunRepeatsRefusal_ReportsNoError()
+    {
+        var userId = Guid.NewGuid();
+        var service = CreateService(new StaticSource("team@nobodies.team", userId));
+        var resource = StageResource("team@nobodies.team");
+        StubUsers((userId, "Alice", "alice@external.test"));
+        StubGroup("team@nobodies.team", "group-1");
+        _syncLogViewer.GetForResourceAsync(resource.Id, Arg.Any<CancellationToken>()).Returns(
+        [
+            new GoogleSyncLogView(GoogleSyncLogAction.AccessGranted, _clock.GetCurrentInstant(),
+                "Google rejected alice@external.test for group membership (HTTP 400): Invalid Input: memberKey (group team@nobodies.team)",
+                resource.Name, "alice@external.test", "MEMBER", GoogleSyncSource.ScheduledSync, Success: false,
+                ErrorMessage: "Google rejected alice@external.test for group membership (HTTP 400): Invalid Input: memberKey",
+                UserId: userId)
+        ]);
+        _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed,
+                new GoogleClientError(400, "Invalid Input: memberKey")));
+
+        var result = await service.ReconcileAllAsync(SyncAction.Execute, CancellationToken.None);
+
+        result.ErrorCount.Should().Be(0);
+        await _membershipClient.Received(1)
+            .CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>());
+        await _googleSyncLog.Received(1).LogAsync(GoogleSyncLogAction.AccessGranted, resource.Id,
+            Arg.Any<string>(), nameof(GoogleGroupSyncService), "alice@external.test", "MEMBER",
+            GoogleSyncSource.ScheduledSync, success: false, errorMessage: Arg.Any<string>(), userId: userId,
+            ct: Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task ReconcileOneAsync_DriveRejectedAddress_StaysInGroup()
     {
         var userId = Guid.NewGuid();
