@@ -179,7 +179,7 @@ internal sealed class ShiftManagementService(
             foreach (var copied in outcomes.Where(o => o.Status == TeamCopyStatus.Copied))
             {
                 await auditLogService.LogAsync(
-                    ShiftsAuditActions.ShiftsCopiedFromEvent, nameof(Rota), copied.TeamId,
+                    ShiftsAuditActions.ShiftsCopiedFromEvent, "Team", copied.TeamId,
                     $"Copied {copied.Rotas} rotas and {copied.Shifts} shifts for {copied.TeamName} "
                     + $"from {source.EventName} to {target.EventName}",
                     actorUserId);

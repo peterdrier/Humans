@@ -28,6 +28,9 @@ internal sealed class CachingShiftService(
     // lands in the middle of a warmup and a warmup never reads rows a refresh is about to replace.
     private readonly TrackedLock _refreshLock = new("Shifts.RotaRefresh");
 
+    // The copy's skip rule reads cached rows, so a second copy must wait until the first one's refresh lands.
+    private readonly TrackedLock _copyLock = new("Shifts.EventCopy");
+
     // ── Rows ────────────────────────────────────────────────────────────
 
     public async Task<IReadOnlyList<ShiftAdminRota>> GetRotaRowsAsync(
@@ -127,6 +130,7 @@ internal sealed class CachingShiftService(
     public async Task<RotaCopyResult> CopyEventRotasAsync(
         Guid sourceEventId, Guid actorUserId, CancellationToken ct = default)
     {
+        using var _ = await _copyLock.AcquireAsync(logger, ct);
         RotaCopyResult? result = null;
         return await WriteAsync(
             async () => result = await MgmtAsync(m => m.CopyEventRotasAsync(sourceEventId, actorUserId, ct)),
