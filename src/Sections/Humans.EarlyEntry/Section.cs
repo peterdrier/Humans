@@ -2,6 +2,8 @@ using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.EarlyEntry.Contracts;
 using Humans.EarlyEntry.Services;
+using Humans.EarlyEntry.Models;
+using Humans.Audit.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +27,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     {
         // Scoped and uncached: fresh every request, so no contributing section has to evict anything.
         services.AddScoped<IEarlyEntryService, EarlyEntryService>();
+        services.AddScoped<EarlyEntryRosterXlsxBuilder>();
+        services.AddSingleton<IAuditActionContributor, EarlyEntryAuditActions>();
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options) =>
