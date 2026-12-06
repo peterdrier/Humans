@@ -35,6 +35,7 @@ public class BackdoorClientMetadataReaderTests
     [InlineData("https://tools.example/")]
     [InlineData("https://tools.example:8443/c")]
     [InlineData("https://127.0.0.1/c")]
+    [InlineData("https://tools.example/a-path-long-enough-to-overflow-the-hundred-character-client-id-column-in-humans")]
     public void IsMetadataAddress_WrongShape_ReturnsFalse(string clientId) =>
         BackdoorClientMetadataReader.IsMetadataAddress(clientId, out _).Should().BeFalse();
 

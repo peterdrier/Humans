@@ -16,6 +16,9 @@ internal sealed record BackdoorOAuthClient(string ClientId, string ClientName, I
 /// </summary>
 internal static class BackdoorOAuthClients
 {
+    /// <summary>The length of the stored client id columns.</summary>
+    public const int MaxClientIdLength = 100;
+
     /// <summary>The id people typed into Claude before Claude sent its own address; connections made with it keep working.</summary>
     public static readonly BackdoorOAuthClient ClaudeTypedId =
         new("humans-claude", "Claude", ["https://claude.ai/api/mcp/auth_callback"]);

@@ -14,6 +14,7 @@ internal sealed class BackdoorClientMetadataReader(IHttpClientFactory httpClient
 {
     internal const string HttpClientName = "BackdoorClientMetadata";
     private const int MaxBytes = 16 * 1024;
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan KeepFor = TimeSpan.FromHours(1);
 
     public async Task<BackdoorOAuthClient?> FindAsync(string? clientId, CancellationToken ct = default)
@@ -22,6 +23,10 @@ internal sealed class BackdoorClientMetadataReader(IHttpClientFactory httpClient
         if (!IsMetadataAddress(clientId, out var address)) return null;
         if (cache.TryGetValue(CacheKey(clientId!), out BackdoorOAuthClient? cached)) return cached;
 
+        // One deadline for headers and body: the client's own timeout stops at the headers.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(Deadline);
+        ct = deadline.Token;
         try
         {
             using var response = await httpClients.CreateClient(HttpClientName)
@@ -55,10 +60,14 @@ internal sealed class BackdoorClientMetadataReader(IHttpClientFactory httpClient
         }
     }
 
-    /// <summary>An https address with a path, no port, no fragment, no user: the shape the CIMD draft requires.</summary>
+    /// <summary>
+    /// An https address with a path, no port, no fragment, no user: the shape the CIMD draft requires. No longer than
+    /// the stored client id column, so an approval can always be saved.
+    /// </summary>
     internal static bool IsMetadataAddress(string? clientId, out Uri address)
     {
         address = null!;
+        if (clientId is not { Length: <= BackdoorOAuthClients.MaxClientIdLength }) return false;
         if (!Uri.TryCreate(clientId, UriKind.Absolute, out var uri)) return false;
         address = uri;
         return string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal) && uri.IsDefaultPort && uri.AbsolutePath.Length > 1
