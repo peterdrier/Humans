@@ -1,0 +1,48 @@
+@model IdleTicketHolders?
+
+@{
+    ViewData["Title"] = "Ticket holders not volunteering";
+}
+
+<div class="container py-4">
+    <page-header title="Ticket holders not volunteering">
+        @if (Model is not null)
+        {
+            <span class="badge bg-secondary fs-6">Event @Model.EventYear</span>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to workload</a>
+    </page-header>
+
+    @if (Model is null)
+    {
+        <div class="alert alert-warning">No active event is configured, so there are no ticket holders to show.</div>
+        return;
+    }
+
+    <p class="text-muted">
+        People holding a ticket for this event with no shift signup (confirmed or pending) and no team role.
+        Camp roles don't count as volunteering. Once the gate has admitted someone, their arrival shows under <strong>On site since</strong>.
+    </p>
+
+    @if (Model.TicketHolderCount == 0)
+    {
+        <empty-state>No ticket holders are known for this event yet.</empty-state>
+        return;
+    }
+    @if (Model.Rows.Count == 0)
+    {
+        <empty-state>All @Model.TicketHolderCount ticket holders have a shift signup or a team role.</empty-state>
+        return;
+    }
+
+    <h2 class="h5">@Model.Rows.Count of @Model.TicketHolderCount ticket holders</h2>
+    @{
+        var table = TableModel.For(Model.Rows)
+            .Human("Human", r => r.UserId, HumanLink.Admin)
+            .Template("Email", @<text>@if (item.Email is { } email) { <a href="mailto:@email">@email</a> }</text>)
+            .Column("On site since", r => r.OnsiteSince?.ToWeekdayDayMonth() ?? "", c => c.Css("text-nowrap"))
+            .Css("table-striped")
+            .Build();
+    }
+    <partial name="_Table" model="table" />
+</div>

@@ -34,4 +34,10 @@ internal sealed class ShiftWorkloadAdminController(IUserService userService, IWo
                 .ToList(),
         });
     }
+
+    /// <summary>Volunteer coordinators chase ticket holders who have not stepped up yet; Board reads workload but not this list.</summary>
+    [HttpGet("NotVolunteering")]
+    [Authorize(Policy = ShiftsPolicies.Manage)]
+    public async Task<IActionResult> NotVolunteering() =>
+        View(await workloadService.GetIdleTicketHoldersAsync());
 }

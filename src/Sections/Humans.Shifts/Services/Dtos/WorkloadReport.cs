@@ -50,3 +50,9 @@ internal sealed record WorkloadByDepartmentRow(
     int FilledSlots,
     decimal PlannedHours,
     decimal FilledHours);
+
+/// <summary>The active event's ticket holders who have not signed up for a shift or taken a team role.</summary>
+internal sealed record IdleTicketHolders(int EventYear, int TicketHolderCount, IReadOnlyList<IdleTicketHolderRow> Rows);
+
+/// <summary><paramref name="OnsiteSince"/> is set once the gate has admitted them.</summary>
+internal sealed record IdleTicketHolderRow(Guid UserId, string DisplayName, string? Email, NodaTime.Instant? OnsiteSince);

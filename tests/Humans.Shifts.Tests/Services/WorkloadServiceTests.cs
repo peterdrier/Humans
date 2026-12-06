@@ -13,6 +13,7 @@ using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Users.Domain;
+using Humans.Tickets.Contracts;
 
 using Humans.Shifts.Contracts;
 namespace Humans.Shifts.Tests.Services;
@@ -22,6 +23,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
     private readonly WorkloadService _service;
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly IRoleService _roleService = Substitute.For<IRoleService>();
+    private readonly ITicketService _tickets = Substitute.For<ITicketService>();
 
     public WorkloadServiceTests() : base(Instant.FromUtc(2026, 7, 1, 12, 0))
     {
@@ -35,7 +37,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
 
         _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<RoleInfo>());
 
-        _service = new WorkloadService(rows, _teamService, _roleService, NewDbBackedUserService(), NewCalendarResolver());
+        _service = new WorkloadService(rows, _teamService, _roleService, NewDbBackedUserService(), NewCalendarResolver(), _tickets);
     }
 
     private Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamInfosAsync() =>
@@ -464,6 +466,67 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
             Guid.NewGuid(), teamId, teamName, teamSlug, "Role", null, slotCount, estimatedHours,
             [], 0, false, period, true, assignments);
     }
+
+    [HumansFact]
+    public async Task IdleHolders_UnstaffedTicket_ListsHolder()
+    {
+        var es = await SeedEventAsync();
+        var team = await SeedWorkloadTeamAsync("Gate");
+        var shift = await SeedShiftAsync(await SeedRotaAsync(team, es), dayOffset: 1, hours: 4);
+        var idle = await SeedUserWithProfileAsync("Idle");
+        var confirmed = await SeedUserWithProfileAsync("Confirmed");
+        var pending = await SeedUserWithProfileAsync("Pending");
+        var bailed = await SeedUserWithProfileAsync("Bailed");
+        await SeedSignupAsync(shift, confirmed.Id, SignupStatus.Confirmed);
+        await SeedSignupAsync(shift, pending.Id, SignupStatus.Pending);
+        await SeedSignupAsync(shift, bailed.Id, SignupStatus.Bailed);
+        GivenTickets(es.Id, idle.Id, confirmed.Id, pending.Id, bailed.Id);
+
+        var report = await _service.GetIdleTicketHoldersAsync();
+
+        report!.Rows.Select(r => r.DisplayName).Should().Equal("Bailed", "Idle");
+        report.TicketHolderCount.Should().Be(4);
+    }
+
+    [HumansFact]
+    public async Task IdleHolders_UnestimatedRole_CountsAsWork()
+    {
+        var es = await SeedEventAsync();
+        var team = await SeedWorkloadTeamAsync("Gate");
+        var holder = await SeedUserWithProfileAsync("Holder");
+        _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new RoleInfo(Guid.NewGuid(), new Owner(TeamOwner.Kind, team.Id), "Lead", "lead", null, null, SlotCount: 1, [],
+                SortOrder: 0, Roles.Contracts.RolePeriod.YearRound, EstimatedHours: null, IsPublic: true, IsCoordinator: false, [],
+                [new RoleHolder(holder.Id, 0)]),
+        ]);
+        GivenTickets(es.Id, holder.Id);
+
+        var report = await _service.GetIdleTicketHoldersAsync();
+
+        report!.Rows.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task IdleHolders_NoActiveTicket_LeftOut()
+    {
+        var es = await SeedEventAsync();
+        var otherEvent = await SeedUserWithProfileAsync("Last year");
+        var notGoing = await SeedUserWithProfileAsync("Not going");
+        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new EventParticipationInfo(otherEvent.Id, Guid.NewGuid(), 2025, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null),
+            new EventParticipationInfo(notGoing.Id, es.Id, 2026, ParticipationStatus.NotAttending, ParticipationSource.UserDeclared, null, null),
+        ]);
+
+        var report = await _service.GetIdleTicketHoldersAsync();
+
+        report!.Rows.Should().BeEmpty();
+    }
+
+    private void GivenTickets(Guid eventId, params Guid[] userIds) =>
+        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(
+            [.. userIds.Select(id => new EventParticipationInfo(id, eventId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null))]);
 
     private async Task<EventSettings> SeedEventAsync()
     {

@@ -23,6 +23,9 @@ Find rotas that need more people by comparing planned and filled slots/hours, co
 ### US-WL.3: Admin Sees Per-Department Roll-Up
 Compare each owning team's planned and filled work, including role estimates, while keeping slot coverage specific to shifts. Include teams with role estimates even when they have no event shifts.
 
+### US-WL.4: Shifts Admin Finds Ticket Holders Who Aren't Volunteering
+Before and during the event, list the people holding a ticket who have no shift signup and no team role, with their email and whether they have arrived, so volunteer coordinators can reach them and match them to gaps. Camp roles don't count as volunteering. Board can read the workload report but not this contact list.
+
 ## Functional Contract
 
 [Shifts invariants](../Shifts.md#invariants) owns shift/role inclusion, hour arithmetic, role-period mapping and default display ordering. [Routing](../Shifts.md#routing) owns the restricted endpoint. The report uses the active event and current role holders; it has no year filter or historical role-assignment projection.

@@ -14,6 +14,7 @@
 | `ShiftDashboardController.SearchVolunteers` | Action | `Admin, ShiftsAdmin` | `ShiftsPolicies.Manage` |
 | `ShiftDashboardController.Voluntell` | Action | `Admin, ShiftsAdmin` | `ShiftsPolicies.Manage` |
 | `ShiftWorkloadAdminController` | Class | `Admin, Board, ShiftsAdmin` | `ShiftsPolicies.Read` |
+| `ShiftWorkloadAdminController.NotVolunteering` | Action | `Admin, ShiftsAdmin` (Board cannot) | `ShiftsPolicies.Manage` |
 | `VolunteerTrackingController` | Class | `Admin, Board, ShiftsAdmin` | `ShiftsPolicies.Read`; `ExportXlsx` carries `ShiftsPolicies.Manage` (`Admin, ShiftsAdmin`) |
 | `VolunteerTrackingController.SetCampSetup` / `ClearCampSetup` / `SetDayOff` / `ClearDayOff` / `SetAvailabilityDay` / `ClearAvailabilityDay` | Action | `Admin, ShiftsAdmin` | `ShiftsPolicies.ManageVolunteers` |
 | `ShiftProfileController` (`[Route("Shifts")]`) | Class | `[Authorize]` (authenticated) | — (`ShiftInfo` GET/POST, the self-service shift-info panel embedded on the profile page) |

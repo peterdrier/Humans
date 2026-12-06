@@ -10,6 +10,7 @@
         {
             <span class="badge bg-secondary fs-6">Event @Model.EventYear</span>
         }
+        <a asp-action="NotVolunteering" class="btn btn-outline-secondary" authorize-policy="@ShiftsPolicies.Manage">Ticket holders not volunteering</a>
     </page-header>
 
     @if (Model is null)

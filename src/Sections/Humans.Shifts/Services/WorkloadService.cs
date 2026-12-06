@@ -5,6 +5,7 @@ using Humans.Shifts.Domain;
 using Humans.Shifts.Data;
 using Humans.Users.Contracts;
 using Humans.Roles.Contracts;
+using Humans.Tickets.Contracts;
 using RolePeriod = Humans.Roles.Contracts.RolePeriod;
 
 namespace Humans.Shifts.Services;
@@ -15,7 +16,8 @@ internal sealed class WorkloadService(
     ITeamService teamService,
     IRoleService roleService,
     IUserService userService,
-    EventCalendarResolver calendarResolver) : IWorkloadService
+    EventCalendarResolver calendarResolver,
+    ITicketService tickets) : IWorkloadService
 {
     private static readonly decimal AllDayShiftHours = (decimal)Shift.AllDayWindowHours;
 
@@ -47,6 +49,41 @@ internal sealed class WorkloadService(
             ByPerson: byPerson,
             ByRota: byRota,
             ByDepartment: byDepartment);
+    }
+
+    public async Task<IdleTicketHolders?> GetIdleTicketHoldersAsync(CancellationToken ct = default)
+    {
+        var calendar = await calendarResolver.GetActiveAsync(ct);
+        if (calendar is null) return null;
+
+        // Unfiltered like the workload report: a signup on a hidden or admin-only rota still counts.
+        var entries = await rotaRows.GetEventShiftsAsync(new ShiftEventQuery(calendar.Id), ct);
+        var contributing = entries
+            .SelectMany(e => e.Signups)
+            .Where(s => s.Status is SignupStatus.Confirmed or SignupStatus.Pending)
+            .Select(s => s.UserId)
+            .ToHashSet();
+        var roles = ActiveRoles(await teamService.GetTeamsAsync(ct), await roleService.GetRolesAsync(ct));
+        contributing.UnionWith(roles.SelectMany(r => r.HolderIds));
+
+        var holders = (await tickets.GetAllParticipationsAsync(ct))
+            .Where(p => p.EventSettingsId == calendar.Id && p.HasTicket)
+            .DistinctBy(p => p.UserId)
+            .ToList();
+        var idle = holders.Where(p => !contributing.Contains(p.UserId)).ToList();
+        var users = await userService.GetUserInfosAsync(idle.Select(p => p.UserId), ct);
+
+        var rows = idle
+            .Where(p => users.TryGetValue(p.UserId, out var user) && !user.IsGdprAnonymized)
+            .Select(p =>
+            {
+                var user = users[p.UserId];
+                var name = !string.IsNullOrWhiteSpace(user.BurnerName) ? user.BurnerName : "(no name)";
+                return new IdleTicketHolderRow(p.UserId, name, user.Email, p.OnsiteSince);
+            })
+            .OrderBy(r => r.DisplayName, StringComparer.Ordinal)
+            .ToList();
+        return new IdleTicketHolders(calendar.Year, holders.Count, rows);
     }
 
     private static decimal HoursOf(ShiftInfo shift) =>
