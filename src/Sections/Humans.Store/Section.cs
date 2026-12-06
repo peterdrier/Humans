@@ -69,7 +69,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("store.orders", "Store orders", "fa-solid fa-cart-shopping", OrdersAsync,
+        new AdminTile("store.orders", "Store orders", OrdersAsync,
             Policy: StorePolicies.Read, Weight: 120)
     ];
 

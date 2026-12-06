@@ -8,6 +8,8 @@ internal sealed class LLMsServiceFake : ILLMsService
 {
     private readonly Queue<IReadOnlyList<LLMStreamEvent>> _scripted = new();
 
+    public string DefaultModel { get; set; } = "claude-sonnet-4-6";
+
     public LLMRequest? LastRequest { get; private set; }
 
     /// <summary>Value returned by <see cref="CountTokensAsync"/>; set <see cref="CountTokensFailure"/> to simulate a failure.</summary>
@@ -16,16 +18,13 @@ internal sealed class LLMsServiceFake : ILLMsService
 
     public void EnqueueTurn(params LLMStreamEvent[] tokens) => _scripted.Enqueue(tokens);
 
-    public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default)
+    public Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return CountTokensFailure is { } failure
             ? throw failure
             : Task.FromResult(CountTokensResult);
     }
-
-    public Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<LLMModelInfo>>([]);
 
     public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
         LLMRequest request,
@@ -38,7 +37,11 @@ internal sealed class LLMsServiceFake : ILLMsService
         foreach (var token in _scripted.Dequeue())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return token;
+            yield return token with
+            {
+                Final = token.Final is { } final ? final with { Model = request.Model ?? DefaultModel } : null,
+                Usage = token.Usage is { } usage ? usage with { Model = request.Model ?? DefaultModel } : null
+            };
             await Task.Yield();
         }
     }

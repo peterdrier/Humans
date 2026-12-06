@@ -1,5 +1,4 @@
 using Humans.Teams.Contracts;
-using Humans.Base.Helpers;
 using Humans.Camps.Contracts;
 using Humans.Users.Contracts;
 
@@ -30,14 +29,7 @@ internal static class ProfileSummaryViewModelBuilder
             IsSuspended = info.IsSuspended,
             Teams = orderedMemberships.Where(m => !m.IsHidden).Select(m => m.TeamName).ToList(),
             HiddenTeams = orderedMemberships.Where(m => m.IsHidden).Select(m => m.TeamName).ToList(),
-            Languages = profile.Languages
-                .OrderByDescending(pl => pl.Proficiency)
-                .ThenBy(pl => pl.LanguageCode, StringComparer.OrdinalIgnoreCase)
-                .Select(pl => new ProfileLanguageDisplayViewModel
-                {
-                    LanguageName = LanguageCatalog.GetDisplayName(pl.LanguageCode),
-                    Proficiency = pl.Proficiency
-                }).ToList(),
+            Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile.Languages),
             CampName = camp?.Season?.Name,
             CampRoles = camp?.Roles
                 .OrderBy(role => role.SortOrder)

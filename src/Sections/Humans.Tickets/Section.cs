@@ -222,7 +222,7 @@ public sealed class Section :
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-        [new AdminTile("tickets.holders", "Ticket holders", "fa-solid fa-ticket", TicketHoldersAsync, Weight: 30)];
+        [new AdminTile("tickets.holders", "Ticket holders", TicketHoldersAsync, Weight: 30)];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
     {

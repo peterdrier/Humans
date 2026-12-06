@@ -216,8 +216,8 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("users.total", "Total users", "fa-solid fa-users", TotalAsync, Weight: 10),
-        new AdminTile("users.profiles", "Active (has profile)", "fa-solid fa-id-card", ProfilesAsync, Weight: 20)
+        new AdminTile("users.total", "Total users", TotalAsync, Weight: 10),
+        new AdminTile("users.profiles", "Active (has profile)", ProfilesAsync, Weight: 20)
     ];
 
     private static async ValueTask<AdminTileValue?> TotalAsync(IServiceProvider sp, CancellationToken ct)

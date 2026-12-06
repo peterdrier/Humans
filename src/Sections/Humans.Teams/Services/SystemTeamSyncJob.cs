@@ -136,14 +136,14 @@ internal sealed class SystemTeamSyncJob(
                 ? user.BurnerName : member.UserId.ToString();
             if (change.Role == TeamMemberRole.Coordinator)
             {
-                step.Fixed(member.UserId, userName, $"Promoted to Coordinator on {member.TeamName}");
+                step.Fixed(member.UserId, $"Promoted to Coordinator on {member.TeamName}");
                 logger.LogInformation(
                     "Reconciled {UserName} to Coordinator on team {TeamId} (had IsManagement role assignment)",
                     userName, member.TeamId);
             }
             else
             {
-                step.Fixed(member.UserId, userName, $"Demoted to Member on {member.TeamName} (no IsManagement role)");
+                step.Fixed(member.UserId, $"Demoted to Member on {member.TeamName} (no IsManagement role)");
                 logger.LogInformation(
                     "Reconciled {UserName} to Member on team {TeamId} (no IsManagement role assignment)",
                     userName, member.TeamId);
@@ -360,7 +360,7 @@ internal sealed class SystemTeamSyncJob(
         foreach (var userId in toAdd)
         {
             var userName = userNames.GetValueOrDefault(userId, userId.ToString());
-            step?.Added(userId, userName);
+            step?.Added(userId);
             await auditLogService.LogAsync(
                 // A persisted audit discriminator: stays a literal.
                 TeamsAuditActions.TeamMemberAdded, "Team", team.Id,
@@ -372,7 +372,7 @@ internal sealed class SystemTeamSyncJob(
         foreach (var userId in toRemove)
         {
             var userName = userNames.GetValueOrDefault(userId, userId.ToString());
-            step?.Removed(userId, userName);
+            step?.Removed(userId);
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRemoved, "Team", team.Id,
                 $"{userName} removed from {team.Name} by system sync",

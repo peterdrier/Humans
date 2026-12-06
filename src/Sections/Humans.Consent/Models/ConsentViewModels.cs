@@ -2,12 +2,6 @@ using Humans.Consent.Services;
 
 namespace Humans.Consent.Models;
 
-internal sealed class ConsentIndexViewModel
-{
-    public IReadOnlyList<ConsentDashboardTeamGroup> TeamGroups { get; set; } = [];
-    public IReadOnlyList<ConsentDashboardHistoryItem> ConsentHistory { get; set; } = [];
-}
-
 internal sealed class ConsentDetailViewModel
 {
     public Guid DocumentVersionId { get; set; }

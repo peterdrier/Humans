@@ -46,7 +46,6 @@ public sealed class AdminAgentControllerTests
 
     [HumansTheory]
     [Xunit.InlineData("Enabled", false)]
-    [Xunit.InlineData("Model", false)]
     [Xunit.InlineData("DailyMessageCap", false)]
     [Xunit.InlineData("HourlyMessageCap", false)]
     [Xunit.InlineData("DailyTokenCap", false)]
@@ -78,7 +77,6 @@ public sealed class AdminAgentControllerTests
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["Enabled"] = zeroChoices ? "false" : "true",
-            ["Model"] = "selected-model",
             ["DailyMessageCap"] = zeroChoices ? "0" : "40",
             ["HourlyMessageCap"] = zeroChoices ? "0" : "20",
             ["DailyTokenCap"] = zeroChoices ? "0" : "60000",
@@ -112,7 +110,6 @@ public sealed class AdminAgentControllerTests
             result.Should().BeOfType<RedirectResult>();
             await settings.Received(1).UpdateAsync(Arg.Any<Action<AgentSettings>>(), actor);
             saved.Enabled.Should().Be(!zeroChoices);
-            saved.Model.Should().Be("selected-model");
             saved.DailyMessageCap.Should().Be(zeroChoices ? 0 : 40);
             saved.HourlyMessageCap.Should().Be(zeroChoices ? 0 : 20);
             saved.DailyTokenCap.Should().Be(zeroChoices ? 0 : 60000);

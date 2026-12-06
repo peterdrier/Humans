@@ -1,6 +1,6 @@
 namespace Humans.Teams.Contracts;
 
-public record SyncAffectedUser(Guid UserId, string DisplayName);
+public record SyncAffectedUser(Guid UserId);
 
 public record SyncChange(string Action, SyncAffectedUser User, string Detail);
 
@@ -12,14 +12,14 @@ public record SyncStepResult(string StepName)
     public int TotalChanges => Changes.Count;
     public bool HasChanges => Changes.Count > 0;
 
-    public void Added(Guid userId, string displayName, string? detail = null) =>
-        Changes.Add(new SyncChange("Added", new SyncAffectedUser(userId, displayName), detail ?? ""));
+    public void Added(Guid userId, string? detail = null) =>
+        Changes.Add(new SyncChange("Added", new SyncAffectedUser(userId), detail ?? ""));
 
-    public void Removed(Guid userId, string displayName, string? detail = null) =>
-        Changes.Add(new SyncChange("Removed", new SyncAffectedUser(userId, displayName), detail ?? ""));
+    public void Removed(Guid userId, string? detail = null) =>
+        Changes.Add(new SyncChange("Removed", new SyncAffectedUser(userId), detail ?? ""));
 
-    public void Fixed(Guid userId, string displayName, string detail) =>
-        Changes.Add(new SyncChange("Fixed", new SyncAffectedUser(userId, displayName), detail));
+    public void Fixed(Guid userId, string detail) =>
+        Changes.Add(new SyncChange("Fixed", new SyncAffectedUser(userId), detail));
 }
 
 public class SyncReport

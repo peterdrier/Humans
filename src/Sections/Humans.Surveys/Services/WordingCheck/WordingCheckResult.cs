@@ -69,10 +69,9 @@ internal sealed record WordingCheckResult(
     WordingTextCheck? Title,
     WordingTextCheck? Intro,
     IReadOnlyList<WordingQuestionCheck> Questions,
-    SurveyAudienceFacts? Facts,
     WordingCheckFailure? Failure = null,
     string? FailureDetail = null)
 {
-    public static WordingCheckResult Failed(WordingCheckFailure failure, SurveyAudienceFacts? facts, string? detail = null) =>
-        new(null, null, [], facts, failure, detail);
+    public static WordingCheckResult Failed(WordingCheckFailure failure, string? detail = null) =>
+        new(null, null, [], failure, detail);
 }

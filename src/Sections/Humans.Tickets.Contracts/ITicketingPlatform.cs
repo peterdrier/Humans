@@ -205,14 +205,12 @@ public sealed record PlatformSetting(string Name, string Purpose, bool IsSecret,
 public sealed record PlatformFinding(bool Ok, string Text);
 
 /// <summary>
-/// <paramref name="EventId"/> is the Humans (Settings) event the order is for; several events may sell at once.
 /// <paramref name="PlatformEventRef"/> is the event's id inside the platform (a pretix event slug, a Hi.Events event id),
 /// set per event in Tickets; null for a platform that needs none. <paramref name="ReturnUrl"/> is where the buyer lands
 /// after paying or abandoning; Tickets reads the outcome from <see cref="ITicketingPlatform.GetStatusAsync"/>.
 /// </summary>
 public sealed record PlatformOrderRequest(
     Guid OrderId,
-    Guid EventId,
     string? PlatformEventRef,
     string BuyerName,
     string BuyerEmail,

@@ -226,7 +226,7 @@ internal sealed class GoogleDriveAccessSyncService(
             if (member.State != MemberSyncState.Extra || !owners.TryGetValue(member.Email, out var ownerId))
                 continue;
             members[i] = users.TryGetValue(ownerId, out var user)
-                ? member with { UserId = ownerId, DisplayName = user.BurnerName, ProfilePictureUrl = user.ProfilePictureUrl }
+                ? member with { UserId = ownerId, DisplayName = user.BurnerName }
                 : member with { UserId = ownerId };
         }
     }
@@ -327,7 +327,7 @@ internal sealed class GoogleDriveAccessSyncService(
                 result[userId] = new DriveExpectedMember(
                     member.UserId,
                     DrivePlusAddressFallback.Apply(driveEmails, member.UserId, member.IdentityEmail, member.Email),
-                    member.DisplayName, member.ProfilePictureUrl, level, member.IdentityEmail, member.DriveRefused);
+                    member.DisplayName, level, member.IdentityEmail, member.DriveRefused);
         }
 
         return result;

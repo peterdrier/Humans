@@ -16,12 +16,9 @@ public interface ILLMsService : IApplicationService
 
     /// <summary>
     /// Counted as the cached <c>system</c> block, with a few tokens of request framing (≈, not exact). Counts are
-    /// model-specific: pass the model the text will be sent to.
+    /// model-specific: pass the model the text will be sent to, or null for the default.
     /// </summary>
-    Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default);
-
-    /// <summary>The models the API key can call, newest first, as the provider reports them.</summary>
-    Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default);
+    Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default);
 }
 
 public sealed record LLMModelInfo(string Id, string DisplayName);

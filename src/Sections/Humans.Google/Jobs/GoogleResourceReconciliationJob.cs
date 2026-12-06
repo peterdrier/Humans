@@ -66,10 +66,11 @@ internal sealed class GoogleResourceReconciliationJob(
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var groupResult = await googleGroupSync.ReconcileAllAsync(SyncAction.Execute, cancellationToken);
-                if (groupResult.ErrorCount > 0)
+                var newErrors = groupResult.Diffs.Count(diff => diff.ErrorMessage is not null && !diff.OnlyKnownRejections);
+                if (newErrors > 0)
                 {
                     logger.LogError("Google reconciliation phase 'Group membership reconcile' had {ErrorCount} resource error(s)",
-                        groupResult.ErrorCount);
+                        newErrors);
                     phaseFailures.Add("Group membership reconcile");
                 }
             }

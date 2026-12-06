@@ -25,15 +25,7 @@ internal sealed class ConsentController(
         if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var (groups, history) = await consentService.GetConsentDashboardAsync(userId);
-
-        var viewModel = new ConsentIndexViewModel
-        {
-            TeamGroups = groups,
-            ConsentHistory = history.Take(10).ToList()
-        };
-
-        return View(viewModel);
+        return View(await consentService.GetConsentDashboardAsync(userId));
     }
 
     [HttpGet]

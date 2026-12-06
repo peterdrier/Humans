@@ -9,7 +9,6 @@ internal sealed record LLMsDashboard(
     string DefaultModel,
     IReadOnlyList<string> Models,
     bool OutOfCredit,
-    LLMsCallRow? LatestCall,
     IReadOnlyList<LLMsCallerRow> Callers,
     IReadOnlyList<LLMsDayRow> Days,
     IReadOnlyList<LLMsCallRow> Problems);
@@ -30,4 +29,4 @@ internal sealed record LLMsCallerRow(
 internal sealed record LLMsDayRow(LocalDate Date, int Calls, long InputTokens, long OutputTokens);
 
 internal sealed record LLMsCallRow(
-    Instant StartedAt, string Caller, string Model, LLMCallOutcome Outcome, string? Error, int DurationMs);
+    Instant StartedAt, string Caller, string Model, LLMCallOutcome Outcome, string? Error);

@@ -267,7 +267,7 @@ internal sealed class ShiftsController(
             UserId = userId,
         };
 
-        var teamIds = ShiftSignupBucketer.GetTeamIds(signups);
+        var teamIds = signups.Select(signup => signup.Rota.TeamId).Distinct().ToList();
 
         // Mirrors the per-team bail gate in ShiftSignupService: after early-entry close only those who can approve
         // for the signup's own department may bail. Checked once per distinct team, not per row.

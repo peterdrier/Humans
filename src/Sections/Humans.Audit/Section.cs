@@ -73,7 +73,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("audit.total", "Audit entries", "fa-solid fa-list-check", TotalAsync, Weight: 100)
+        new AdminTile("audit.total", "Audit entries", TotalAsync, Weight: 100)
     ];
 
     // Page size 1, no filter: TotalCount is the tile.

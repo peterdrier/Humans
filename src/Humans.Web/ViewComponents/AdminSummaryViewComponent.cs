@@ -64,7 +64,7 @@ public sealed class AdminSummaryViewComponent(
     }
 
     private AdminTile Presence(string key, string label, Duration window, string? detail, int weight) =>
-        new(key, label, "fa-solid fa-signal", (_, _) =>
+        new(key, label, (_, _) =>
             ValueTask.FromResult<AdminTileValue?>(
                 new AdminTileValue(activityTracker.CountActiveWithin(window).ToString(CultureInfo.CurrentCulture), Detail: detail)),
             Weight: weight);
