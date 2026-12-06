@@ -79,52 +79,6 @@ public class BackdoorFinanceControllerTests
         await _users.Received(1).GetUserInfoAsync(survivor, Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ExpenseReport_MergedSubmitter_KeepsFieldSeparation(bool financeAccess)
-    {
-        var survivor = Guid.NewGuid();
-        var archived = Guid.NewGuid();
-        SetPrincipal(survivor);
-        SetFinanceAdmin(financeAccess);
-        var viewer = UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [archived] };
-        _users.GetUserInfoAsync(survivor, Arg.Any<CancellationToken>()).Returns(viewer);
-        _users.GetUserInfoAsync(archived, Arg.Any<CancellationToken>()).Returns(viewer);
-        var report = Report(submitterUserId: archived) with { HoldedContactId = "contact" };
-        SetCanView(true, report);
-        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
-
-        var json = Emitted(await _sut.ExpenseReport(report.Id));
-
-        json.Should().Contain(@"""payeeName"":""Ana Torres""").And.Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""registeredInHolded"":true").And.Contain(@"""owedToMember"":100");
-        json.Should().Contain(financeAccess ? @"""holdedContactId"":""contact""" : @"""holdedContactId"":null");
-        json.Should().Contain(financeAccess ? @"""syncState"":""Pushed""" : @"""syncState"":null");
-        json.Should().NotContain("ES7921000813610123456789");
-        await _expenses.Received(1).GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>());
-        await _users.Received(1).GetUserInfoAsync(survivor, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task ExpenseReport_MissingViewer_IsNotOwner()
-    {
-        var actor = Guid.NewGuid();
-        SetPrincipal(actor);
-        SetFinanceAdmin(false);
-        _users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
-        var report = Report(submitterUserId: actor);
-        SetCanView(true, report);
-        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        _expenses.GetHoldedTimelineAsync(report, Arg.Any<CancellationToken>()).Returns(Timeline());
-
-        var json = Emitted(await _sut.ExpenseReport(report.Id));
-
-        json.Should().Contain(@"""payeeName"":null").And.Contain(@"""payeeIbanMasked"":null");
-        json.Should().Contain(@"""owedToMember"":null").And.Contain(@"""paid"":null");
-    }
-
     [HumansFact]
     public async Task ExpenseReports_Candidates_AreAuthorizedFirst()
     {
@@ -358,11 +312,10 @@ public class BackdoorFinanceControllerTests
         json.Should().NotContain($@"""id"":""{submitted.Id}""");
     }
 
-    /// <summary>On the list route, a coordinator's own
-    /// review queue never includes reports they submitted or a finance admin's, so this exercises
-    /// the "neither" row shape the detail test already covers.</summary>
+    /// <summary>A coordinator sees another member's row whole, payee included, but not the push state only a
+    /// finance admin can act on.</summary>
     [HumansFact]
-    public async Task ExpenseReports_OtherPersonsRow_HidesPayeeIban()
+    public async Task ExpenseReports_OtherPersonsRow_ShowsMaskedPayee()
     {
         var userId = Guid.NewGuid();
         SetPrincipal(userId);
@@ -375,8 +328,8 @@ public class BackdoorFinanceControllerTests
         var result = await _sut.ExpenseReports(null, null);
 
         var json = Emitted(result);
-        json.Should().Contain(@"""payeeName"":null");
-        json.Should().Contain(@"""payeeIbanMasked"":null");
+        json.Should().Contain(@"""payeeName"":""Ana Torres""");
+        json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
         json.Should().Contain(@"""syncState"":null");
         await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
     }
@@ -426,9 +379,6 @@ public class BackdoorFinanceControllerTests
         result.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
 
-    /// <summary>The timeline and masked IBAN are the
-    /// submitter/finance-admin split <c>ExpensesController.Detail</c> uses, not a blanket grant to
-    /// anyone whose <c>View</c> check passes.</summary>
     [HumansFact]
     public async Task ExpenseReport_Submitter_SeesPaymentHalf()
     {
@@ -478,14 +428,13 @@ public class BackdoorFinanceControllerTests
         json.Should().Contain(@"""syncState"":""Pushed""");
         json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
         json.Should().Contain(@"""registeredInHolded"":true").And.Contain(@"""paid"":false");
-        json.Should().Contain(@"""owedToMember"":null");
+        json.Should().Contain(@"""owedToMember"":100");
     }
 
-    /// <summary>A category coordinator's <c>View</c> succeeds on a different
-    /// ground, but they are neither the submitter nor a finance admin — so, as on
-    /// <c>/Expenses/{id}</c>, they learn only that the report reached Holded.</summary>
+    /// <summary>A category coordinator who may view the report sees all of it, as on <c>/Expenses/{id}</c>:
+    /// payee, masked IBAN and payment state. Only the raw IBAN and the finance-admin push tooling stay out.</summary>
     [HumansFact]
-    public async Task ExpenseReport_OtherCoordinator_SeesNoPayeeIban()
+    public async Task ExpenseReport_Coordinator_SeesWholeReport()
     {
         SetPrincipal(Guid.NewGuid());
         SetFinanceAdmin(false);
@@ -497,12 +446,13 @@ public class BackdoorFinanceControllerTests
         var result = await _sut.ExpenseReport(report.Id);
 
         var json = Emitted(result);
-        json.Should().Contain(@"""payeeName"":null");
-        json.Should().Contain(@"""payeeIbanMasked"":null");
+        json.Should().Contain(@"""payeeName"":""Ana Torres""");
+        json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
+        json.Should().NotContain("ES7921000813610123456789");
         json.Should().Contain(@"""holdedContactId"":null");
         json.Should().Contain(@"""syncState"":null");
         json.Should().Contain(@"""registeredInHolded"":true");
-        json.Should().Contain(@"""owedToMember"":null").And.Contain(@"""paid"":null");
+        json.Should().Contain(@"""owedToMember"":100").And.Contain(@"""paid"":false");
     }
 
     /// <summary>The submitter half: they see the payee name (it is their own reimbursement)

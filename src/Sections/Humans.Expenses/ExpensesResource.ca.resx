@@ -266,6 +266,7 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Enviat i aprovat</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Registrat a Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Se’t deuen {0}</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Se li deuen {0} al membre</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Inclou {0} per altres conceptes (bestretes / ajustos a Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagat {0} — saldo 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagat {0} el {1} — saldo 0 €</value></data>

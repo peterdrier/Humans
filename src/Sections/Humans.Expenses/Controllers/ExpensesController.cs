@@ -175,13 +175,11 @@ internal sealed class ExpensesController(
             var isSubmitter = user.AllUserIds.Contains(report.SubmitterUserId);
             var canEdit = await AllowsAsync(report, ExpenseReportOperation.Edit);
             // Always the report's IBAN state, never the viewer's: an admin setting it up needs the member's answer.
-            var iban = isSubmitter || canEdit
-                ? await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId)
-                : (HasIban: false, MaskedIban: null);
+            var iban = await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId);
 
             var isFinanceAdmin = await IsFinanceAdminAsync();
             var decisions = await ResolveDecisionsAsync(report);
-            // Anyone who may view the report sees its whole Holded timeline; nothing in it is sensitive.
+            // Anyone who may view the report sees all of it, payment state included; only the raw IBAN is withheld.
             var timeline = await service.GetHoldedTimelineAsync(report);
             var creditor = await GetCreditorBindingViewAsync(report.SubmitterUserId, isFinanceAdmin);
             var grant = report.PreapprovalGrantId is { } grantId
@@ -189,7 +187,7 @@ internal sealed class ExpensesController(
                 : null;
 
             // Reaching this page needs View, which only the submitter, the first reviewer and finance admins
-            // hold, so the viewer may see who submitted. The IBAN stays behind CanSeePayee.
+            // hold, so the viewer may see who submitted.
             var submitterInfo = await UserService.GetUserInfoAsync(report.SubmitterUserId);
             var profileLegalName = submitterInfo?.FullName ?? string.Empty;
 
