@@ -215,11 +215,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FILES: ${{ steps.changed.outputs.any_files }}
           IMAGE_CHANGED: ${{ steps.filter.outputs.image }}
+          CONTEXTS: ${{ steps.affected.outputs.contexts }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           qa_verified=false
           qa_migrations_verified=false
+          qa_integration_verified=false
           qa_sha=""
           promote_from=""
 
@@ -283,7 +285,7 @@ jobs:
             fi
 
             for run_id in $run_ids; do
-              local jobs_json b_ok cq_ok mig_ok
+              local jobs_json b_ok cq_ok mig_ok int_ok
               jobs_json=$(api_get "repos/$repo/actions/runs/$run_id/jobs?per_page=30" || true)
               [ -n "$jobs_json" ] || continue
               b_ok=$(jq -r '[.jobs[] | select(.name == "build" and .status == "completed" and .conclusion == "success")] | length' <<<"$jobs_json" 2>/dev/null || echo 0)
@@ -297,25 +299,43 @@ jobs:
                   if [ "$mig_ok" -ge 1 ]; then
                     qa_migrations_verified=true
                   fi
+                else
+                  # Promotion skips production's integration shards; only allow it
+                  # when all 4 QA integration shards actually passed on this commit.
+                  int_ok=$(jq -r '[.jobs[] | select((.name | test("^integration \\([1-4]/4\\)$")) and .status == "completed" and .conclusion == "success") | .name] | unique | length' <<<"$jobs_json" 2>/dev/null || echo 0)
+                  if [ "$int_ok" -eq 4 ]; then
+                    qa_integration_verified=true
+                  fi
                 fi
-                echo "Verified green build + code-quality in $repo run $run_id ($event) for $qa_sha (migrations_verified=$qa_migrations_verified)."
+                echo "Verified green build + code-quality in $repo run $run_id ($event) for $qa_sha (migrations_verified=$qa_migrations_verified, integration_verified=$qa_integration_verified)."
                 return 0
               fi
             done
             return 1
           }
 
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && qa_jobs_ok "$GITHUB_REPOSITORY" "pull_request" ""; then
+          if qa_jobs_ok "peterdrier/Humans" "push" "main"; then
             qa_verified=true
-          elif qa_jobs_ok "peterdrier/Humans" "push" "main"; then
-            qa_verified=true
-          else
+          fi
+
+          # On prod push, also inspect this repo's PR run: covers auto-flow fixes
+          # where the PR ran full CI before QA finished, and detects whether the
+          # PR already verified the full batch's migrations.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && { [ "$qa_verified" != "true" ] || [ -n "$CONTEXTS" ]; }; then
+            if qa_jobs_ok "$GITHUB_REPOSITORY" "pull_request" ""; then
+              qa_verified=true
+            fi
+          fi
+
+          if [ "$qa_verified" != "true" ]; then
             echo "No green build + code-quality found yet for $qa_sha; running full CI."
             exit 0
           fi
 
-          # On prod push, promote the already-built QA container if its exact tag exists on ghcr.io.
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$IMAGE_CHANGED" = "true" ]; then
+          # On prod push, promote the already-built QA container only when all 4 QA
+          # integration shards also succeeded and the exact tag exists on ghcr.io;
+          # otherwise fall back to app-build so prod runs integration shards as usual.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$IMAGE_CHANGED" = "true" ] && [ "$qa_integration_verified" = "true" ]; then
             qa_short="${qa_sha:0:7}"
             ghcr_token=$(curl -fsSL "https://ghcr.io/token?scope=repository:peterdrier/humans:pull" | jq -r '.token // empty' 2>/dev/null || true)
             if [ -n "$ghcr_token" ]; then
@@ -567,8 +587,9 @@ jobs:
     # implicit success() to skip every integration shard (actions/runner#491).
     # On a push to main the shards run beside unit tests and code-quality; deploy
     # does not wait for them, so they never delay QA. Skipped when app-build
-    # promoted a QA container directly (QA already ran integration on that commit,
-    # and the nightly schedule still covers production main).
+    # promoted a QA container directly (promotion is gated on all 4 QA integration
+    # shards having succeeded on that commit, and the nightly schedule still covers
+    # production main).
     if: >-
       !cancelled() && needs.app-build.result == 'success' &&
       needs.app-build.outputs.promoted != 'true' &&
