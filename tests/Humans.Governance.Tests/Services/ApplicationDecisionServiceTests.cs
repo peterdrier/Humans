@@ -1652,8 +1652,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Applicant",
             UserName = "a@t.com",
-            Email = "a@t.com",
-            ProfilePictureUrl = "https://example.com/pic.png"
+            Email = "a@t.com"
         };
         _userService.GetUserInfoAsync(applicantId, Arg.Any<CancellationToken>())
             .Returns(UserInfoFixtures.FromUser(applicant));
