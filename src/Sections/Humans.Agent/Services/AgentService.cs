@@ -706,7 +706,7 @@ internal sealed class AgentService : IAgentService
         var preloadText = await _preload.BuildAsync(ct);
         var systemPrompt = _assembler.BuildSystemPrompt(preloadText);
         var tail = _assembler.BuildUserContextTail(snapshot);
-        var toolDefs = _assembler.BuildToolDefinitions();
+        var tools = _assembler.BuildToolDefinitions();
 
         // Mirror AskAsync's history replay rules so the preview matches what
         // would actually be sent on the next turn.
@@ -714,10 +714,6 @@ internal sealed class AgentService : IAgentService
             .Select(m => new AgentPromptHistoryTurn(
                 Role: m.Role == AgentRole.User ? "user" : "assistant",
                 Text: m.Content))
-            .ToList();
-
-        var tools = toolDefs
-            .Select(t => new AgentPromptToolDefinition(t.Name, t.Description, t.JsonSchema))
             .ToList();
 
         // Measure the system prompt with the real tokenizer (count_tokens). This is a diagnostic
