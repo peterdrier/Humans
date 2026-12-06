@@ -1,5 +1,4 @@
 using Humans.Backdoor.Models;
-using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Services;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
@@ -127,7 +126,6 @@ internal sealed class BackdoorController(
             ShowsKeys = seesEveryKey || await keys.IsEligibleAsync(viewerId),
             Connections = [.. connectionRows.OrderByDescending(c => c.CreatedAt)],
             McpAddress = Section.McpResource(Request),
-            ClaudeClientId = BackdoorOAuthClients.Claude.ClientId,
         };
     }
 
