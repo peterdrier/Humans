@@ -1,7 +1,6 @@
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Humans.Users.Models;
-using Humans.Base.Helpers;
 using Humans.Auth.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Base.Enums;
@@ -119,14 +118,7 @@ public sealed class ProfileCardViewComponent(
                     Description = cv.Description
                 }).ToList(),
             Teams = displayableTeams,
-            Languages = (profile?.Languages ?? [])
-                .OrderByDescending(pl => pl.Proficiency)
-                .ThenBy(pl => pl.LanguageCode, StringComparer.OrdinalIgnoreCase)
-                .Select(pl => new ProfileLanguageDisplayViewModel
-                {
-                    LanguageName = LanguageCatalog.GetDisplayName(pl.LanguageCode),
-                    Proficiency = pl.Proficiency
-                }).ToList(),
+            Languages = ProfileLanguageDisplayViewModel.FromLanguages(profile?.Languages ?? []),
             PreferredLanguage = info.PreferredLanguage,
         };
         // The card offers one way to reach the member: the email it shows, or else the button.

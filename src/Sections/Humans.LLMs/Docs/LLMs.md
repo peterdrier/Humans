@@ -20,7 +20,7 @@ The language-model connector: the one Anthropic client every section calls throu
   refused with HTTP 402 / `billing_error`, or with HTTP 400 whose message says the credit balance is too low. It stays
   flagged until the model next answers a call (succeeded or refused); interrupted or failed calls leave it as it is.
 - The **default model** is the model a request gets when its `Model` is null. It is the `LLMs:DefaultModel` setting,
-  set on `/LLMs`; unset, it is `claude-sonnet-5-5`. The Agent still keeps its own model setting.
+  set on `/LLMs`; unset, it is `claude-sonnet-5-5`. The Agent uses this default.
 
 ## Data Model (`LLMsDbContext`, history `__EFMigrationsHistory_LLMs`)
 
@@ -65,7 +65,7 @@ The register of every caller and what it sends to Anthropic. A new caller adds i
   propagates.
 - Out of credit logs an Error and turns the `anthropic-api-reachable` health check Unhealthy until a call succeeds.
   With no API key the check is Healthy and does not probe; otherwise it is a DNS probe of `api.anthropic.com`.
-- Token counts and model lists (`CountTokensAsync`, `ListModelsAsync`) are not logged: they cost nothing.
+- Token counts and model lists are not logged: they cost nothing.
 - `llm-calls-prune` (Cron, daily 03:55 UTC) deletes calls started more than 90 days ago.
 - No Anthropic SDK type crosses the section boundary: callers see `LLMRequest`, `LLMStreamEvent` and their records.
 
@@ -84,9 +84,11 @@ The register of every caller and what it sends to Anthropic. A new caller adds i
 
 ## Architecture
 
-- `ILLMsService` (public, `Contracts/`): `StreamAsync`, `CountTokensAsync`, `ListModelsAsync`. A request may carry a
+- `ILLMsService` (public, `Contracts/`): `StreamAsync`, `CountTokensAsync`. A request may carry a
   JSON schema (`JsonOutputSchema`), and the model's answer then follows it (Anthropic structured output).
 - `LLMsService` implements it and the internal `ILLMsCallLogService` (dashboard, out-of-credit read, prune); it is
   the only caller of `ILLMsRepository`, which owns `llm_calls`.
 - `AnthropicClient` (internal, singleton, behind `IAnthropicClient`) is the only code that touches the Anthropic SDK.
   Config: `Anthropic:ApiKey` (`Anthropic__ApiKey`).
+
+Stream usage and final events carry the resolved model id, including when the caller requests the default with `Model: null`. Token counts also accept a null model to use the configured default.

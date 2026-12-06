@@ -74,7 +74,7 @@ internal static class DrivePermissionPlanning
 
             members.Add(new MemberSyncStatus(
                 member.Email, member.DisplayName, state, [],
-                currentRole, expectedRole, member.UserId, member.ProfilePictureUrl));
+                currentRole, expectedRole, member.UserId));
         }
 
         var extraEmails = directEmails.Where(email => !byEmail.ContainsKey(email)).ToList();
@@ -106,7 +106,7 @@ internal static class DrivePermissionPlanning
     }
 
     internal sealed record DriveExpectedMember(
-        Guid UserId, string Email, string DisplayName, string? ProfilePictureUrl, DrivePermissionLevel Level, string IdentityEmail,
+        Guid UserId, string Email, string DisplayName, DrivePermissionLevel Level, string IdentityEmail,
         bool Refused);
 
     internal sealed record DrivePlan(

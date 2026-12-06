@@ -298,6 +298,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             Id = Guid.NewGuid(),
             EventSettingsId = other.Id,
             PlatformKey = "test",
+            PlatformEventRef = "elsewhere-platform",
             Mode = TicketSalesMode.Open,
             Capacity = 10,
             Waves = [new TicketSalesWave { Name = "Only", EndsOn = new LocalDate(2027, 8, 1), PriceMinor = 9000 }],
@@ -314,7 +315,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             .Refusal.Should().BeNull();
         _repo.Orders.Last().TotalMinor.Should().Be(9000);
         await _platform.Received(1).CreateOrderAsync(
-            Arg.Is<PlatformOrderRequest>(r => r.EventId == other.Id), Arg.Any<CancellationToken>());
+            Arg.Is<PlatformOrderRequest>(r => r.PlatformEventRef == "elsewhere-platform"), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

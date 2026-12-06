@@ -3,9 +3,9 @@ using NodaTime;
 
 namespace Humans.Google.Contracts;
 
-public record TeamResourceSummary(bool HasMailGroup, int DriveResourceCount)
+public record TeamResourceSummary(int DriveResourceCount)
 {
-    public static TeamResourceSummary Empty { get; } = new(false, 0);
+    public static TeamResourceSummary Empty { get; } = new(0);
 }
 
 public record GoogleResourceSnapshot(

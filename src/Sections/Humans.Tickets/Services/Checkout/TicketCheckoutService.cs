@@ -441,7 +441,6 @@ internal sealed partial class TicketCheckoutService(
         {
             var session = await platform.CreateOrderAsync(new PlatformOrderRequest(
                 order.Id,
-                ticketing.EventSettingsId,
                 ticketing.PlatformEventRef,
                 order.BuyerName,
                 order.BuyerEmail,

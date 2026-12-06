@@ -36,7 +36,6 @@ internal sealed class AdminAgentController(
     {
         if (!ModelState.IsValid)
         {
-            vm.ModelOptions = await settings.GetModelOptionsAsync();
             return View("~/Views/Admin/Agent/Settings.cshtml", vm);
         }
 
@@ -45,7 +44,6 @@ internal sealed class AdminAgentController(
         await settings.UpdateAsync(s =>
         {
             s.Enabled = vm.Enabled;
-            s.Model = vm.Model;
             s.DailyMessageCap = vm.DailyMessageCap;
             s.HourlyMessageCap = vm.HourlyMessageCap;
             s.DailyTokenCap = vm.DailyTokenCap;

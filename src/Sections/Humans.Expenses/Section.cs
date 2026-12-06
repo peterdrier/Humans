@@ -109,7 +109,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("expenses.reports", "Expense reports", "fa-solid fa-receipt", ReportsAsync,
+        new AdminTile("expenses.reports", "Expense reports", ReportsAsync,
             Policy: FinancePolicies.Read, Weight: 130)
     ];
 

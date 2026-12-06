@@ -72,8 +72,7 @@
 }
 
 <h2 class="h5 mt-4">Pending applications</h2>
-@{ var pending = Model.Pending.ToList(); }
-@if (pending.Count == 0)
+@if (pendingTable.RowCount == 0)
 {
     <empty-state>Nothing waiting on the Secretary.</empty-state>
 }
@@ -83,8 +82,7 @@ else
 }
 
 <h2 class="h5 mt-4">Awaiting disposition</h2>
-@{ var awaiting = Model.AwaitingDisposition.ToList(); }
-@if (awaiting.Count == 0)
+@if (awaitingTable.RowCount == 0)
 {
     <empty-state>Nothing delivered is waiting on a Board reply.</empty-state>
 }
@@ -94,10 +92,7 @@ else
 }
 
 <h2 class="h5 mt-4">Active groups</h2>
-@{
-    var active = Model.Active.ToList();
-}
-@if (active.Count == 0)
+@if (activeTable.RowCount == 0)
 {
     <empty-state>No active groups.</empty-state>
 }
@@ -107,8 +102,7 @@ else
 }
 
 <h2 class="h5 mt-4">Archive</h2>
-@{ var dormant = Model.Register.Where(w => w.Status == WorkgroupStatus.Dormant).ToList(); }
-@if (dormant.Count == 0)
+@if (dormantTable.RowCount == 0)
 {
     <empty-state>No dormant groups.</empty-state>
 }

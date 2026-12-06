@@ -38,8 +38,13 @@ internal sealed class LLMsService(
         LLMStreamEvent? final = null;
         try
         {
-            await foreach (var evt in client.StreamAsync(request, cancellationToken))
+            await foreach (var chunk in client.StreamAsync(request, cancellationToken))
             {
+                var evt = chunk with
+                {
+                    Final = chunk.Final is { } completed ? completed with { Model = request.Model } : null,
+                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null
+                };
                 latest = evt.Final ?? evt.Usage ?? latest;
                 if (evt.Final is not null)
                     final = evt;
@@ -53,17 +58,13 @@ internal sealed class LLMsService(
         }
     }
 
-    public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default) =>
-        client.CountTokensAsync(model, text, cancellationToken);
-
-    public Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default) =>
-        client.ListModelsAsync(cancellationToken);
+    public async Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default) =>
+        await client.CountTokensAsync(model ?? await GetDefaultModelAsync(cancellationToken), text, cancellationToken);
 
     public async Task<LLMsDashboard> GetDashboardAsync(CancellationToken ct = default)
     {
         var now = clock.GetCurrentInstant();
         var calls = await repo.GetSinceAsync(now - DashboardWindow, ct);
-        var latest = await repo.GetLatestAsync(ct: ct);
         var defaultModel = await GetDefaultModelAsync(ct);
         var keyConfigured = !string.IsNullOrWhiteSpace(options.Value.ApiKey);
         var models = keyConfigured ? await ListModelIdsAsync(ct) : [];
@@ -103,7 +104,6 @@ internal sealed class LLMsService(
             DefaultModel: defaultModel,
             Models: models,
             OutOfCredit: await IsOutOfCreditAsync(ct),
-            LatestCall: latest is null ? null : ToRow(latest),
             Callers: callers,
             Days: days,
             Problems: problems);
@@ -192,5 +192,5 @@ internal sealed class LLMsService(
     };
 
     private static LLMsCallRow ToRow(LLMCall c) =>
-        new(c.StartedAt, c.Caller, c.Model, c.Outcome, c.Error, c.DurationMs);
+        new(c.StartedAt, c.Caller, c.Model, c.Outcome, c.Error);
 }

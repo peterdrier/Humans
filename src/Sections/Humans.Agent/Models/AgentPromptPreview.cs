@@ -1,3 +1,5 @@
+using Humans.LLMs.Contracts;
+
 namespace Humans.Agent.Models;
 
 /// <summary>
@@ -8,10 +10,8 @@ internal sealed record AgentPromptPreview(
     string Model,
     string SystemPrompt,
     string UserContextTail,
-    IReadOnlyList<AgentPromptToolDefinition> Tools,
+    IReadOnlyList<LLMToolDefinition> Tools,
     IReadOnlyList<AgentPromptHistoryTurn> ReplayedHistory,
     int? SystemPromptTokens);
-
-internal sealed record AgentPromptToolDefinition(string Name, string Description, string JsonSchema);
 
 internal sealed record AgentPromptHistoryTurn(string Role, string Text);

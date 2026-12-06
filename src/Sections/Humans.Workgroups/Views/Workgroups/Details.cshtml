@@ -349,7 +349,6 @@
         {
             <h3 class="h6">@Localizer["Workgroups_Coordinators"]</h3>
             <form method="post" asp-action="Coordinators" asp-route-slug="@w.Slug" class="mb-3">
-                @{ var c = coordinatorIds.ToList(); }
                 <div class="mb-2">
                     @for (var slot = 0; slot < 2; slot++)
                     {
@@ -357,7 +356,7 @@
                             <option value="">—</option>
                             @foreach (var member in members)
                             {
-                                <option value="@member.UserId" selected="@(c.Count > slot && c[slot] == member.UserId)">@Model.DisplayName(member.UserId)</option>
+                                <option value="@member.UserId" selected="@(coordinatorIds.Count > slot && coordinatorIds[slot] == member.UserId)">@Model.DisplayName(member.UserId)</option>
                             }
                         </select>
                     }

@@ -41,13 +41,10 @@ public sealed class DriveActivityResourceNotFoundException : Exception
     public DriveActivityResourceNotFoundException(string googleItemId)
         : base($"Drive item '{googleItemId}' not found (404)")
     {
-        GoogleItemId = googleItemId;
     }
 
     public DriveActivityResourceNotFoundException(string message, Exception innerException)
         : base(message, innerException)
     {
     }
-
-    public string? GoogleItemId { get; }
 }

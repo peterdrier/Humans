@@ -214,6 +214,25 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         _notifications.ReceivedCalls().Should().AllSatisfy(call => call.GetArguments().Last().Should().Be(CancellationToken.None));
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task ExecuteAsync_KnownGroupRejections_AlertOnlyOnNewFailures(bool newFailure)
+    {
+        var diffs = new List<ResourceSyncDiff>
+        {
+            new() { ErrorMessage = "Previously rejected member", OnlyKnownRejections = true }
+        };
+        if (newFailure) diffs.Add(new ResourceSyncDiff { ErrorMessage = "New failure" });
+        _googleGroupSync.ReconcileAllAsync(SyncAction.Execute, Arg.Any<CancellationToken>())
+            .Returns(new SyncPreviewResult { Diffs = diffs });
+
+        await _job.ExecuteAsync();
+
+        _notifications.ReceivedCalls().Count(call =>
+            Equals(call.GetArguments()[0], GoogleNotificationSources.SyncError)).Should().Be(newFailure ? 1 : 0);
+    }
+
     [HumansFact]
     public async Task ExecuteAsync_GroupErrors_ReachFailureSummary()
     {

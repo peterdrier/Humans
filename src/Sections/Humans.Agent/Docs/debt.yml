@@ -1,9 +1,9 @@
 # Section debt ledger for Humans.Agent. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 5
+next_id: 6
 inbox:
-  - added: 2026-12-04
-    id: AGENT-4
-    what: "AgentSettings.Model keeps its own model choice, separate from the LLMs section's default model (LLMs:DefaultModel, set on /LLMs). Two places pick a model; the Agent should send Model: null and use the LLMs default, or say why it needs its own. Found while adding the default model for the survey wording check."
-    review: panel
+  - added: 2026-12-06
+    id: AGENT-5
+    what: "AgentSettings.Model (agent_settings.model column, AgentSettingsConfiguration seed) is still mapped but nothing reads it since Agent turns use the LLMs default model (AGENT-4, peterdrier/Humans#2931). Drop the property, seed value and column with an EF-generated Agent migration through the destructive-drop approval path."
+    review: standard

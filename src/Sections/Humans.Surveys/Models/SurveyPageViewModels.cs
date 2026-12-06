@@ -62,7 +62,7 @@ internal sealed class SurveyPageQuestion
     public string RatingMaxLabel { get; init; } = string.Empty;
     public IReadOnlyList<SurveyPageOption> Options { get; init; } = [];
     public GridSelectionMode? GridSelectionMode { get; init; }
-    public IReadOnlyList<SurveyPageGridRow> GridRows { get; init; } = [];
+    public IReadOnlyList<SurveyPageOption> GridRows { get; init; } = [];
     public IReadOnlyList<SurveyPageInformationImage> InformationImages { get; init; } = [];
     public bool AsksForComment { get; init; }
     public string CommentPrompt { get; init; } = string.Empty;
@@ -82,8 +82,6 @@ internal sealed class SurveyPageQuestion
 }
 
 internal sealed record SurveyPageOption(string Value, string Label);
-
-internal sealed record SurveyPageGridRow(string Value, string Label);
 
 internal sealed record SurveyPageInformationImage(string Url, string Label, string AltText);
 

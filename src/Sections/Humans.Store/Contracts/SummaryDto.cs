@@ -26,13 +26,8 @@ internal sealed record ProductAggregateDto(
     decimal TotalRevenueEur);
 
 internal sealed record CrossTabDto(
-    IReadOnlyList<CrossTabColumn> Products,
+    IReadOnlyList<ProductAggregateDto> Products,
     IReadOnlyList<CrossTabRow> Counterparties);
-
-internal sealed record CrossTabColumn(
-    Guid ProductId,
-    string ProductName,
-    long TotalQty);
 
 internal sealed record CrossTabRow(
     OrderCounterpartyType CounterpartyType,

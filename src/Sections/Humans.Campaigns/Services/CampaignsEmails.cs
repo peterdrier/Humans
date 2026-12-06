@@ -11,8 +11,6 @@ internal sealed class CampaignsEmails
 {
     public EmailMessage CampaignCode(CampaignCodeEmailRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         // Keep values out of the Markdown parser, including code spans and link destinations.
         // Restore HTML-encoded data before the shared sanitizer checks the completed HTML/URLs.
         var encodedCode = Encode(request.Code);

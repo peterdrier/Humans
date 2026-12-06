@@ -738,7 +738,7 @@ public class HiEventsPlatformTests
     private static PlatformOrderRequest Request(params PlatformOrderLine[] lines) => RequestFor("7", lines);
 
     private static PlatformOrderRequest RequestFor(string? platformEventRef, params PlatformOrderLine[] lines) => new(
-        OrderId, Guid.NewGuid(), platformEventRef, "Ana Buyer", "ana@example.org", "EUR", "es-ES", lines,
+        OrderId, platformEventRef, "Ana Buyer", "ana@example.org", "EUR", "es-ES", lines,
         Now.Plus(Duration.FromMinutes(30)), new Uri("https://humans.example/Tickets/Return"));
 
     private const int VisibleProductId = 999;
