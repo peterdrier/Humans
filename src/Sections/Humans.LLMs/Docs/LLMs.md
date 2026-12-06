@@ -20,7 +20,7 @@ The language-model connector: the one Anthropic client every section calls throu
   refused with HTTP 402 / `billing_error`, or with HTTP 400 whose message says the credit balance is too low. It stays
   flagged until the model next answers a call (succeeded or refused); interrupted or failed calls leave it as it is.
 - The **default model** is the model a request gets when its `Model` is null. It is the `LLMs:DefaultModel` setting,
-  set on `/LLMs`; unset, it is `claude-sonnet-5-5`. The Agent still keeps its own model setting.
+  set on `/LLMs`; unset, it is `claude-sonnet-5-5`. The Agent uses this default.
 
 ## Data Model (`LLMsDbContext`, history `__EFMigrationsHistory_LLMs`)
 

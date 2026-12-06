@@ -82,7 +82,7 @@ else if (!Model.KeyConfigured)
 <div class="card mb-4">
     <div class="card-header"><i class="fa-solid fa-sliders me-1"></i>Default model</div>
     <div class="card-body">
-        <p class="mb-2">Callers that name no model of their own use <code>@Model.DefaultModel</code>. The Agent keeps its own model on its settings tab.</p>
+        <p class="mb-2">Callers that name no model of their own, including the Agent, use <code>@Model.DefaultModel</code>.</p>
         <form asp-action="DefaultModel" method="post" class="d-flex flex-wrap gap-2" authorize-policy="@PolicyNames.AdminOnly">
             <label class="visually-hidden" for="default-model">Default model</label>
             <input id="default-model" name="model" class="form-control" style="max-width: 22rem" list="llm-models" value="@Model.DefaultModel" required />
