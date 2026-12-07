@@ -237,7 +237,6 @@ internal sealed class Service(
         return MutationResult.Failure(errorKey);
     }
 
-    /// <summary>Where a FinanceAdmin issues a refund of the payment by hand.</summary>
     public async Task<OrderYearRepairReport> GetOrderYearRepairReportAsync(CancellationToken ct = default)
     {
         var orders = await repo.GetOrdersWithMissingYearAsync(ct);

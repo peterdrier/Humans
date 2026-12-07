@@ -2524,8 +2524,7 @@ public class ServiceTests
     [HumansFact]
     public async Task HandleStripeCheckoutWebhookEventAsync_UnpaidSession_RecordsPending()
     {
-        // SEPA / async Bizum: completed fires with payment_status "unpaid" — only the mandate is
-        // captured. We record Pending so the order balance does NOT count it as paid.
+        // SEPA / async Bizum: completed fires with payment_status "unpaid": only the mandate is captured.
         var orderId = Guid.NewGuid();
         _repo.StripePaymentIntentExistsAsync("pi_sepa", Arg.Any<CancellationToken>())
             .Returns(false);
