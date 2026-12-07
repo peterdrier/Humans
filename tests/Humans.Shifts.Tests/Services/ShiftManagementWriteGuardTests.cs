@@ -867,7 +867,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         if (expectedSuccess)
         {
             rows.Should().Contain(row => row.Duration == Duration.FromHours(hours));
-            var resolvedCalendar = await NewCalendarResolver().GetAsync(calendar.Id);
+            var resolvedCalendar = await NewCalendarResolver().GetByIdAsync(calendar.Id);
             foreach (var row in rows)
             {
                 var end = row.GetAbsoluteEnd(resolvedCalendar!);

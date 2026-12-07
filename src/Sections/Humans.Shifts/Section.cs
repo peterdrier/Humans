@@ -110,7 +110,7 @@ public sealed class Section :
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingShiftService>());
         services.AddHostedService(sp => sp.GetRequiredService<CachingShiftService>());
 
-        services.AddScoped<IBurnSettingsService, BurnSettingsService>();
+        services.AddScoped<IBurnSettingsService>(sp => sp.GetRequiredService<EventCalendarResolver>());
 
         services.AddScoped<EventCalendarResolver>();
 

@@ -22,7 +22,7 @@ internal sealed class VolunteerTrackingService(
 {
     public async Task<bool> SetAvailabilityAsync(Guid userId, Guid eventSettingsId, IReadOnlyList<int> dayOffsets)
     {
-        var calendar = await calendarResolver.GetAsync(eventSettingsId);
+        var calendar = await calendarResolver.GetByIdAsync(eventSettingsId);
         if (calendar is null || dayOffsets.Any(day => day < calendar.BuildStartOffset || day > calendar.StrikeEndOffset))
             return false;
 
@@ -55,7 +55,7 @@ internal sealed class VolunteerTrackingService(
     {
         if (available)
         {
-            var calendar = await calendarResolver.GetAsync(eventSettingsId, ct).ConfigureAwait(false);
+            var calendar = await calendarResolver.GetByIdAsync(eventSettingsId, ct).ConfigureAwait(false);
             if (calendar is null || dayOffset < calendar.BuildStartOffset || dayOffset >= 0)
                 return false;
         }
