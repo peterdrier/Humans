@@ -1116,7 +1116,7 @@ internal sealed class Service(
         if (count > 0)
         {
             await audit.LogAsync(
-                StoreAuditActions.StorePaymentsReconciled, "Store", Guid.Empty,
+                StoreAuditActions.StorePaymentsReconciled, StoreAuditSubjectTypes.Store, Guid.Empty,
                 string.Create(CultureInfo.InvariantCulture, $"Reconciled {count} Stripe payment(s) totalling EUR {total:0.00} from the Store Stripe account"),
                 actorUserId);
         }
