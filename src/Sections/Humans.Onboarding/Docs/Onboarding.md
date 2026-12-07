@@ -42,6 +42,8 @@ Where it points them depends on what the association needs right now. The shifts
 
 ## Concepts
 
+Widget step selection reads the current-event signup summary from `IShiftView`; Shifts supplies an empty summary when no event is active. The shifts form still reads event metadata from Settings.
+
 - **Onboarding** is the process a new human goes through to become an active Volunteer: sign up via Google OAuth, complete their profile, and consent to all required legal documents. Once both are done, admission to the Volunteers team is automatic — no Consent Admin approval is required for entry.
 - The **access gate** is the stored `User.State` (`UserState`): the full application is reachable only when state is `Active` — i.e. the user has entered their legal name. `MembershipRequiredFilter` routes everyone else by state (`Bare` → name entry, `DeletePending` → cancel-deletion screen, `Suspended`/`Rejected`/`Deleted`/`Merged` → the account-status wall). A controller or action a non-`Active` account must still reach carries `[AllowBeforeActiveMembership]` in its own section. Access is **not** derived from Volunteers-team membership, and roles do not bypass the gate. A Backdoor-API-key REST request skips the gate because every key-authed controller is `[AllowAnonymous]` (`src/Sections/Humans.Backdoor/Docs/Backdoor.md`).
 - **Profileless accounts** are authenticated users with no Profile record (e.g., ticket holders, newsletter subscribers created by imports). With no legal name they are `UserState.Bare` and are routed to name entry, not to the Guest dashboard — `Guest` is not exempt from `NameRequiredFilter`. `/Guest` is reachable only by typing the URL, and only once a name is on file.

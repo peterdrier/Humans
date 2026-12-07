@@ -169,10 +169,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             "If this is being called on the inner CampService it indicates a DI registration " +
             "mistake — ICampService must resolve to the caching decorator.");
 
-    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct) =>
-        ReassignCoreAsync(sourceUserId, targetUserId, ct);
-
     /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
         _repo.GetActiveLeadUserIdsAsync(cancellationToken);
@@ -185,7 +181,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
     internal const string CampRoleAssignments = "CampRoleAssignments";
     internal const string CampMemberships = "CampMemberships";
 
-    internal async Task ReassignCoreAsync(Guid sourceUserId, Guid targetUserId,
+    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct)
     {
         // Called from AccountMergeService.MergeAsync's ordered fan-out; must stay idempotent.
@@ -1757,7 +1753,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
             var camp = await _repo.GetByIdAsync(campId, CancellationToken.None);
             var name = camp?.Seasons.FirstOrDefault(s => s.Id == seasonId)?.Name ?? camp?.Slug;
-            var slug = camp?.Slug;
             var recipientsByCulture = new Dictionary<CultureInfo, List<Guid>>();
             var recipientIds = new HashSet<Guid>();
             foreach (var userId in pendingUserIds)
@@ -1784,8 +1779,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                         title,
                         recipients,
                         body: NoticeResources.GetString("Camps_Notification_SeasonClosedBody", culture),
-                        actionUrl: slug is null ? null : $"/Barrios/{slug}",
-                        actionLabel: slug is null ? null : NoticeResources.GetString("Camps_Notification_ViewCamp", culture),
                         cancellationToken: CancellationToken.None);
                 }
                 catch (Exception ex)
@@ -1807,8 +1800,12 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         {
             var camp = await _repo.GetByIdAsync(campId, CancellationToken.None);
             var slug = approved ? camp?.Slug : null;
+            var season = camp?.Seasons.FirstOrDefault(s => s.Id == seasonId);
+            var actionUrl = slug is null ? null : season?.EventSettingsId is { } eventId
+                ? $"/Barrios/{slug}/Season/{eventId}"
+                : $"/Barrios/{slug}";
             var (recipientId, culture) = await ResolveRecipientAsync(userId);
-            var campName = camp?.Seasons.FirstOrDefault(s => s.Id == seasonId)?.Name ?? camp?.Slug
+            var campName = season?.Name ?? camp?.Slug
                 ?? NoticeResources.GetString("Camps_Notification_GenericCamp", culture)!;
             var titleKey = approved ? "Camps_Notification_MembershipApproved" : "Camps_Notification_MembershipRejected";
             var title = string.Format(culture, NoticeResources.GetString(titleKey, culture)!, campName);
@@ -1819,7 +1816,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                 title,
                 [recipientId],
                 body: null,
-                actionUrl: slug is null ? null : $"/Barrios/{slug}",
+                actionUrl: actionUrl,
                 actionLabel: slug is null ? null : NoticeResources.GetString("Camps_Notification_ViewCamp", culture),
                 cancellationToken: CancellationToken.None);
         }

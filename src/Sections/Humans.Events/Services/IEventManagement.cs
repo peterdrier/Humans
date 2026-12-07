@@ -1,5 +1,4 @@
 using Humans.Events.Services.Dtos;
-using Humans.Settings.Contracts;
 using Humans.Events.Domain;
 using NodaTime;
 using Humans.Events.Contracts;
@@ -14,8 +13,6 @@ internal interface IEventManagement : IEventService
 
     Task<HashSet<Guid>> GetFavouriteEventIdsAsync(Guid userId, CancellationToken ct = default);
 
-    IReadOnlyList<EventSettingsInfo> GetEventSettingsOptions();
-    Task<EventSettingsInfo?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default);
     /// <summary>False when the selected event edition no longer exists; dependency failures propagate.</summary>
     Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,

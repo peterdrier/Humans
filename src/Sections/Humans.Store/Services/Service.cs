@@ -603,7 +603,7 @@ internal sealed class Service(
     internal async Task<IReadOnlyList<(int Year, int Products, int Orders, EventSettingsInfo Event)>> GetEventIdPlanAsync(
         CancellationToken ct = default)
     {
-        var all = await storeEvents.GetAllAsync(ct);
+        var all = await settingsService.GetAllEventSettingsAsync(ct);
         return [.. (await repo.GetUnstampedCountsAsync(ct))
             .Select(r => (r.Year, r.Products, r.Orders, Event: StoreEvents.PickEventForYear(all, r.Year)))
             .Where(r => r.Event is not null)

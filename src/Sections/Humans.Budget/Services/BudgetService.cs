@@ -689,9 +689,6 @@ internal sealed class BudgetService(
                 .ToList());
     }
 
-    public async Task<IReadOnlyList<TeamInfo>> GetActiveTeamsAsync(CancellationToken ct = default) =>
-        (await teamService.GetTeamsAsync(ct)).Values.Where(team => team.IsActive).ToList();
-
     public Task<Guid?> GetLineItemCategoryIdAsync(Guid id, CancellationToken ct = default) =>
         repository.GetLineItemCategoryIdAsync(id, ct);
 

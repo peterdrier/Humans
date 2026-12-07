@@ -291,10 +291,6 @@ internal sealed class CampRoleService(
         return true;
     }
 
-    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
-        GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct = default) =>
-        GetDirectoryRoleSummariesCoreAsync(eventSettingsId, ct);
-
     public async Task<int> SeedSystemRolesAsync(
         Guid actorUserId, CancellationToken ct = default)
     {
@@ -449,7 +445,7 @@ internal sealed class CampRoleService(
     }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
-        GetDirectoryRoleSummariesCoreAsync(Guid eventSettingsId, CancellationToken ct = default)
+        GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct = default)
     {
         var definitions = await repo.ListDefinitionsAsync(includeDeactivated: false, ct);
         var targetEvent = await FindEventAsync(eventSettingsId, ct);

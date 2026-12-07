@@ -81,7 +81,8 @@
             }
         </text>;
         var rosterTable = TableModel.For(Model.Camps)
-            .Link("Barrio", r => r.CampName, r => Url.Action("Details", "Camp", new { slug = r.CampSlug }))
+            .Link("Barrio", r => r.CampName, r => Url.Action("SeasonDetails", "Camp",
+                new { slug = r.CampSlug, eventSettingsId = Model.Event.EventSettingsId }))
             .Template("Assignees", assigneesCell)
             .Build();
         <partial name="_Table" model="rosterTable" />

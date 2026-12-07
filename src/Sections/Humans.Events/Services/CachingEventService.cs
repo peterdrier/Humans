@@ -48,15 +48,6 @@ internal sealed class CachingEventService(
     public Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default) =>
         GetSettingsViewAsync(ct);
 
-    public IReadOnlyList<EventSettingsInfo> GetEventSettingsOptions()
-    {
-        using var scope = scopeFactory.CreateScope();
-        return scope.ServiceProvider.GetRequiredKeyedService<IEventManagement>(InnerServiceKey).GetEventSettingsOptions();
-    }
-
-    public Task<EventSettingsInfo?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetEventSettingsByIdAsync(id, ct));
-
     public Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
         LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,

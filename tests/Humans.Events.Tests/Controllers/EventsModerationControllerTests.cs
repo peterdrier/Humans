@@ -21,6 +21,7 @@ namespace Humans.Events.Tests.Controllers;
 public sealed class EventsModerationControllerTests
 {
     private readonly IEventManagement _guide = Substitute.For<IEventManagement>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ICampService _camps = Substitute.For<ICampService>();
 
@@ -39,7 +40,7 @@ public sealed class EventsModerationControllerTests
             _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
                 Guid.NewGuid(), settings.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
                 settings.TimeZoneId));
-            _guide.GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(settings);
+            _settings.GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(settings);
         }
         _guide.GetEventsByStatusAsync(EventStatus.Pending, Arg.Any<CancellationToken>()).Returns([pending]);
         _guide.GetEventStatusCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<EventStatus, int>());
@@ -95,7 +96,7 @@ public sealed class EventsModerationControllerTests
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
             Guid.NewGuid(), settingsId, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
             "Europe/Madrid"));
-        _guide.GetEventSettingsByIdAsync(settingsId, Arg.Any<CancellationToken>()).Returns(new EventSettingsInfo(
+        _settings.GetEventSettingsByIdAsync(settingsId, Arg.Any<CancellationToken>()).Returns(new EventSettingsInfo(
             settingsId, "Burn", 2026, "Europe/Madrid", new LocalDate(2026, 8, 1),
             0, 2, 2, new Dictionary<int, int>(), null, null));
         _users.GetUserInfoAsync(moderatorId, Arg.Any<CancellationToken>())
@@ -262,7 +263,7 @@ public sealed class EventsModerationControllerTests
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
             Guid.NewGuid(), settings.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
             settings.TimeZoneId));
-        _guide.GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(settings);
+        _settings.GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(settings);
         _camps.GetCampsForEventAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
         _guide.GetEventStatusCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<EventStatus, int>());
         _guide.GetEventsByStatusAsync(EventStatus.Pending, Arg.Any<CancellationToken>()).Returns([pending]);
@@ -278,7 +279,7 @@ public sealed class EventsModerationControllerTests
         var history = model.Events.Single().History;
         history.Select(h => h.ActorUserId).Should().Equal(laterModeratorId, moderatorId);
         await _guide.Received(1).GetGuideSettingsAsync(Arg.Any<CancellationToken>());
-        await _guide.Received(1).GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>());
+        await _settings.Received(1).GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>());
         await _guide.Received(1).GetEventStatusCountsAsync(Arg.Any<CancellationToken>());
         await _guide.Received(1).GetEventsByStatusAsync(EventStatus.Pending, Arg.Any<CancellationToken>());
         await _camps.Received(1).GetCampsForEventAsync(settings.Id, Arg.Any<CancellationToken>());
@@ -312,8 +313,8 @@ public sealed class EventsModerationControllerTests
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
             Guid.NewGuid(), current.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
             current.TimeZoneId));
-        _guide.GetEventSettingsByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
-        _guide.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);
+        _settings.GetEventSettingsByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
+        _settings.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);
         _guide.GetActiveCategoriesAsync(Arg.Any<CancellationToken>()).Returns([]);
         _guide.GetActiveVenuesAsync(Arg.Any<CancellationToken>()).Returns([]);
         _users.GetUserInfoAsync(moderatorId, Arg.Any<CancellationToken>()).Returns(UserInfoFor(moderatorId));
@@ -349,7 +350,7 @@ public sealed class EventsModerationControllerTests
             await _guide.Received(1).AdminUpdateAsync(entry.Id,
                 Arg.Is<EventEdit>(edit => edit.StartAt == start), moderatorId, Arg.Any<string?>(), Arg.Any<CancellationToken>());
         }
-        await _guide.Received(1).GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>());
+        await _settings.Received(1).GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -365,8 +366,8 @@ public sealed class EventsModerationControllerTests
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
             Guid.NewGuid(), current.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
             current.TimeZoneId));
-        _guide.GetEventSettingsByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
-        _guide.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);
+        _settings.GetEventSettingsByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
+        _settings.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);
         _camps.GetCampsForEventAsync(current.Id, Arg.Any<CancellationToken>()).Returns([]);
         _camps.GetCampsForEventAsync(original.Id, Arg.Any<CancellationToken>())
             .Returns([new CampInfo(campId, "old-camp", "camp@example.org", "", false, 0, [])]);
@@ -392,7 +393,7 @@ public sealed class EventsModerationControllerTests
                 [new Claim(ClaimTypes.NameIdentifier, moderatorId.ToString())], "test")),
         };
         var controller = new EventsModerationController(
-            _guide, _users, _camps,
+            _guide, _settings, _users, _camps,
             NullLogger<EventsModerationController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },

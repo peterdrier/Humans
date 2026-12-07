@@ -815,7 +815,8 @@ internal sealed class TicketQueryService(
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees
-            .Where(a => TicketAttendeeOwnership.IsCurrentOwner(a, userId))
+            // Never fall back to the order buyer: that leaks tickets across accounts.
+            .Where(a => a.MatchedUserId == userId)
             .Select(a => new UserTicketHoldingRow(
                 a.AttendeeName,
                 a.AttendeeEmail,

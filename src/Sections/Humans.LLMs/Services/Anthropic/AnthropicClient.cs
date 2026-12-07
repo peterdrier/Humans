@@ -355,12 +355,8 @@ internal sealed class AnthropicClient : IAnthropicClient
         _ => throw new ArgumentOutOfRangeException(nameof(block), block.GetType().Name, "Unknown assistant block"),
     };
 
-    private static ContentBlockParam MapToolUse(LLMToolCall call)
-    {
-        var input = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(call.JsonArguments)
-                    ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        return new ContentBlockParam(new ToolUseBlockParam { ID = call.Id, Name = call.Name, Input = input });
-    }
+    private static ContentBlockParam MapToolUse(LLMToolCall call) =>
+        new(new ToolUseBlockParam { ID = call.Id, Name = call.Name, Input = ParseObject(call.JsonArguments) });
 
     private enum ResponseBlockKind { Text, Thinking, RedactedThinking, ToolUse }
 

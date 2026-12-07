@@ -21,6 +21,7 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsController(
     IEventManagement guide,
+    ISettingsService settingsService,
     IUserService users,
     ICampService camps,
     IAuthorizationService authorizationService,
@@ -28,7 +29,7 @@ internal sealed class EventsController(
     ILogger<EventsController> logger,
     IStringLocalizer<EventsResource> localizer) : HumansCampControllerBase(users, camps, authorizationService)
 {
-    private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, camps);
+    private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, settingsService, camps);
 
     [HttpGet("MySubmissions")]
     public async Task<IActionResult> MySubmissions()
@@ -36,7 +37,7 @@ internal sealed class EventsController(
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var isSubmissionOpen = IsSubmissionOpen(guideSettings);
 
         var tz = eventSettings?.TimeZone;
@@ -119,7 +120,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var model = await BuildFormAsync(eventSettings);
         return View("IndividualEventForm", model);
@@ -138,7 +139,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -211,7 +212,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
         var localStart = ToLocalDateTime(guideEvent.StartAt, tz);
@@ -241,7 +242,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: editable.Event!.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: editable.Event!.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -410,7 +411,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var model = await BuildBarrioFormAsync(slug, camp, eventSettings);
         return View("BarrioEventForm", model);
@@ -430,7 +431,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -502,7 +503,7 @@ internal sealed class EventsController(
 
         var guideSettings = await guide.GetGuideSettingsAsync()
             ?? throw new InvalidOperationException("Guide settings not configured.");
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
         var localStart = ToLocalDateTime(guideEvent.StartAt, tz);
@@ -533,7 +534,7 @@ internal sealed class EventsController(
 
         var guideSettings = await guide.GetGuideSettingsAsync()
             ?? throw new InvalidOperationException("Guide settings not configured.");
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -626,7 +627,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
 

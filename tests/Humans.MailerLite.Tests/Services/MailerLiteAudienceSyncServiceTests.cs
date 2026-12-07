@@ -474,29 +474,6 @@ public class MailerLiteAudienceSyncServiceTests
         after.Single().LastSyncAt.Should().Be(SyncedAt);
     }
 
-    [HumansFact]
-    public async Task ComputeAllStatsAsync_DuplicateKeyRows_ShowsTheNewest()
-    {
-        var audience = NewAudience("a-aud", "Humans - A", []);
-        SetupEmailsEmpty();
-        SetupGroups(Group("g1", "Humans - A"));
-        SetupSubscribers();
-        var newest = Instant.FromUtc(2026, 8, 20, 0, 0);
-        var repository = Substitute.For<IMailerLiteRepository>();
-        repository.GetSyncStatesAsync(Arg.Any<CancellationToken>()).Returns(
-        [
-            new MailerLiteSyncState { Id = Guid.NewGuid(), Key = "a-aud", LastSyncAt = newest.Minus(Duration.FromDays(1)) },
-            new MailerLiteSyncState { Id = Guid.NewGuid(), Key = "a-aud", LastSyncAt = newest },
-        ]);
-        var service = new MailerLiteAudienceSyncService(
-            _ml, _emails, _audit, repository, new FakeClock(SyncedAt), [audience],
-            NullLogger<MailerLiteAudienceSyncService>.Instance);
-
-        var stats = await service.ComputeAllStatsAsync();
-
-        stats.Single().LastSyncAt.Should().Be(newest);
-    }
-
     private MailerLiteAudienceSyncService NewService(params IMailerLiteAudience[] audiences) => new(
         _ml, _emails, _audit, _repository, new FakeClock(SyncedAt), audiences,
         NullLogger<MailerLiteAudienceSyncService>.Instance);

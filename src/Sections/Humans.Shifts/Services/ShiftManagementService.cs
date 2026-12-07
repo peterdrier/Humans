@@ -108,7 +108,7 @@ internal sealed class ShiftManagementService(
             throw new InvalidOperationException("Rotas cannot be created on system teams.");
 
         // Any real Settings cycle will do; it need not be the active one.
-        if (await calendarResolver.GetAsync(rota.EventSettingsId) is null)
+        if (await calendarResolver.GetByIdAsync(rota.EventSettingsId) is null)
             throw new InvalidOperationException("Event not found.");
 
         await EnsureKnobsRowAsync(rota.EventSettingsId);
@@ -354,7 +354,7 @@ internal sealed class ShiftManagementService(
                 return ShiftGenerationResult.Failure(refusal);
         }
 
-        var es = await calendarResolver.GetAsync(rota.EventSettingsId);
+        var es = await calendarResolver.GetByIdAsync(rota.EventSettingsId);
         if (es is null)
             return ShiftGenerationResult.Failure("Event calendar not configured.");
 
@@ -407,7 +407,7 @@ internal sealed class ShiftManagementService(
         if (rota.Period != RotaPeriod.Event)
             return ShiftGenerationResult.Failure("Event shift generation is only for Event-period rotas.");
 
-        var es = await calendarResolver.GetAsync(rota.EventSettingsId);
+        var es = await calendarResolver.GetByIdAsync(rota.EventSettingsId);
         if (es is null)
             return ShiftGenerationResult.Failure("Event calendar not configured.");
         if (input.StartDayOffset < 0 ||
@@ -467,7 +467,7 @@ internal sealed class ShiftManagementService(
         if (rota is null || rota.TeamId != input.TeamId)
             return ShiftMutationResult.Failure("Rota not found.");
 
-        var es = await calendarResolver.GetAsync(rota.EventSettingsId);
+        var es = await calendarResolver.GetByIdAsync(rota.EventSettingsId);
         if (es is null)
             return ShiftMutationResult.Failure("Event calendar not configured.");
         var (periodStart, periodEnd) = GetRotaDayOffsetBounds(rota.Period, es);
@@ -508,7 +508,7 @@ internal sealed class ShiftManagementService(
         if (shift is null || shift.Rota.TeamId != input.TeamId)
             return ShiftMutationResult.Failure("Shift not found.");
 
-        var es = await calendarResolver.GetAsync(shift.Rota.EventSettingsId);
+        var es = await calendarResolver.GetByIdAsync(shift.Rota.EventSettingsId);
         if (es is null)
             return ShiftMutationResult.Failure("Event calendar not configured.");
         var (periodStart, periodEnd) = GetRotaDayOffsetBounds(shift.Rota.Period, es);
@@ -566,7 +566,7 @@ internal sealed class ShiftManagementService(
         BuildSubPeriod? subPeriod = null,
         bool includeRestricted = false, CancellationToken ct = default)
     {
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
 
         var (minDayOffset, maxDayOffset) = BuildSubPeriodClassifier.GetDayOffsetBounds(period, subPeriod, es);
@@ -619,7 +619,7 @@ internal sealed class ShiftManagementService(
 
     public async Task<IReadOnlyList<UrgentShiftInfo>> GetBrowseShiftsAsync(ShiftBrowseQuery query, CancellationToken ct = default)
     {
-        var es = await calendarResolver.GetAsync(query.EventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(query.EventSettingsId, ct);
         if (es is null) return [];
 
         int? fromOffset = query.FromDate.HasValue
@@ -719,7 +719,7 @@ internal sealed class ShiftManagementService(
         Guid eventSettingsId, Guid? departmentId = null, ShiftPeriod? period = null,
         BuildSubPeriod? subPeriod = null, CancellationToken ct = default)
     {
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return ShiftStaffingSnapshot.Empty;
 
         var tz = es.TimeZone;
@@ -814,7 +814,7 @@ internal sealed class ShiftManagementService(
         LocalDate? toDate = null,
         CancellationToken ct = default)
     {
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
 
         var allRotas = (await RotaRows.GetRotaRowsAsync(ct: ct))
@@ -894,7 +894,7 @@ internal sealed class ShiftManagementService(
 
     public async Task<DashboardOverview> GetDashboardOverviewAsync(Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null, CancellationToken ct = default)
     {
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null)
             return new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0, []);
 
@@ -961,7 +961,7 @@ internal sealed class ShiftManagementService(
 
         if (period is not null)
         {
-            var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+            var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
             if (es is null) return [];
             (minDayOffset, maxDayOffset) = BuildSubPeriodClassifier.GetDayOffsetBounds(period, subPeriod, es);
         }
@@ -1049,7 +1049,7 @@ internal sealed class ShiftManagementService(
         // CreatedAt is Shifts-owned, not on the Settings calendar; TrendWindow.All starts there.
         var local = await repo.GetEventSettingsByIdAsync(eventSettingsId, ct);
         if (local is null) return [];
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
 
         var tz = es.TimeZone;
@@ -1117,7 +1117,7 @@ internal sealed class ShiftManagementService(
         if (period is not (ShiftPeriod.Build or ShiftPeriod.Strike))
             return [];
 
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
 
         var tz = es.TimeZone;
@@ -1180,7 +1180,7 @@ internal sealed class ShiftManagementService(
             [],
             []);
 
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return empty;
 
         var tz = es.TimeZone;
@@ -1283,7 +1283,7 @@ internal sealed class ShiftManagementService(
     {
         if (period is null) return [];
 
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
 
         var allShifts = await RotaRows.GetEventShiftsAsync(new ShiftEventQuery(
@@ -1406,7 +1406,7 @@ internal sealed class ShiftManagementService(
         Guid eventSettingsId,
         CancellationToken ct = default)
     {
-        var es = await calendarResolver.GetAsync(eventSettingsId, ct);
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null)
             return null;
 

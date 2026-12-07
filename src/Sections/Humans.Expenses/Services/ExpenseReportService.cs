@@ -562,7 +562,7 @@ internal sealed class ExpenseReportService(
             Paid = paid,
             PaidOn = paidOn,
             TotalPaid = totalPaid,
-            SyncState = ResolveSyncState(outboxEvent),
+            SyncState = ResolveSyncState(outboxEvent, holded.IsConfigured),
             QueuedAt = outboxEvent?.OccurredAt,
             SettledAt = outboxEvent?.ProcessedAt,
             RetryCount = outboxEvent?.RetryCount ?? 0,
@@ -584,9 +584,6 @@ internal sealed class ExpenseReportService(
             : PayableAllocation.Allocate(report)
                 .Where(a => a.Line.HoldedDocId is not null)
                 .Sum(a => a.Booked);
-
-    private ExpenseHoldedSyncState ResolveSyncState(HoldedExpenseOutboxEvent? outboxEvent) =>
-        ResolveSyncState(outboxEvent, holded.IsConfigured);
 
     internal static ExpenseHoldedSyncState ResolveSyncState(
         HoldedExpenseOutboxEvent? outboxEvent, bool holdedConfigured)
@@ -677,7 +674,7 @@ internal sealed class ExpenseReportService(
 
         // On the report so it lands in the history the correcting admin is looking at. Unmasked when set for another
         // member, as above.
-        var description = await IsSubmitterAsync(report, actorUserId, ct)
+        var description = await IsSameUserAsync(report.SubmitterUserId, actorUserId, ct)
             ? "Payee IBAN updated"
             : $"Payee IBAN updated for {await DescribeMemberAsync(report.SubmitterUserId, ct)} to {normalizedIban}";
 
@@ -719,15 +716,9 @@ internal sealed class ExpenseReportService(
             : (null, ExpenseMutationResult.Failure("Expenses_Validation_ReportCannotBeEditedInStatus", report.Status));
     }
 
-    internal Task<bool> IsSubmitterAsync(ExpenseReportDto report, Guid actorUserId, CancellationToken ct) =>
-        IsSameUserAsync(report.SubmitterUserId, actorUserId, ct);
-
     private async Task<bool> IsSameUserAsync(Guid targetUserId, Guid actorUserId, CancellationToken ct) =>
         targetUserId == actorUserId
         || (await userService.GetUserInfoAsync(actorUserId, ct))?.AllUserIds.Contains(targetUserId) == true;
-
-    private async Task<IReadOnlyList<Guid>> AllIdsAsync(Guid userId, CancellationToken ct) =>
-        (await userService.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId];
 
     /// <summary>Submitted, not yet approved: has a payee snapshot and a booked year, but is not final.</summary>
     internal static bool IsPendingApproval(ExpenseReportStatus status) =>
@@ -742,7 +733,8 @@ internal sealed class ExpenseReportService(
         Guid grantId, Guid submitterUserId, Guid? heldGrantId, CancellationToken ct)
     {
         var grant = await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId, ct);
-        if (grantId != heldGrantId && grant is not null && !(await AllIdsAsync(submitterUserId, ct)).Contains(grant.HolderUserId))
+        if (grantId != heldGrantId && grant is not null
+            && !((await userService.GetUserInfoAsync(submitterUserId, ct))?.AllUserIds ?? [submitterUserId]).Contains(grant.HolderUserId))
             return (null, ExpenseMutationResult.Failure("Expenses_Validation_PreapprovalNotTheirs"));
         if (grant is null || (grantId != heldGrantId && !grant.ClaimableToday))
             return (null, GrantUnavailable(grant));
@@ -828,7 +820,7 @@ internal sealed class ExpenseReportService(
     internal async Task AuditOnBehalfEditAsync(
         ExpenseReportDto report, Guid actorUserId, string whatChanged, CancellationToken ct)
     {
-        if (await IsSubmitterAsync(report, actorUserId, ct)) return;
+        if (await IsSameUserAsync(report.SubmitterUserId, actorUserId, ct)) return;
 
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
@@ -1415,7 +1407,7 @@ internal sealed class ExpenseReportService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseSubmit,
             ExpensesAuditSubjectTypes.Report, reportId,
-            (await IsSubmitterAsync(report, actorUserId, ct)
+            (await IsSameUserAsync(report.SubmitterUserId, actorUserId, ct)
                 ? "Submitted expense report."
                 : $"Submitted expense report on behalf of {await DescribeMemberAsync(report.SubmitterUserId, ct)}.")
             + ExpenseReportService.DescribeGrant(report.PreapprovalGrantId),
@@ -1432,7 +1424,7 @@ internal sealed class ExpenseReportService(
         using var transition = await TransitionLock.AcquireAsync(logger, ct);
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null) return ExpenseMutationResult.Failure("Expenses_Flash_WithdrawFailed");
-        if (!await IsSubmitterAsync(report, submitterUserId, ct))
+        if (!await IsSameUserAsync(report.SubmitterUserId, submitterUserId, ct))
             return ExpenseMutationResult.Failure("Expenses_Validation_OnlySubmitterCanWithdraw");
 
         // Approval queues the Holded push, so only a report still pending approval can be

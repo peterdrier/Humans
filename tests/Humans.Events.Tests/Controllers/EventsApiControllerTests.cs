@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Camps.Contracts;
@@ -25,6 +26,7 @@ namespace Humans.Events.Tests.Controllers;
 public class EventsApiControllerTests
 {
     private readonly IEventManagement _guide = Substitute.For<IEventManagement>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly ICampService _camps = Substitute.For<ICampService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
 
@@ -212,7 +214,7 @@ public class EventsApiControllerTests
 
     private EventsApiController BuildController()
     {
-        var controller = new EventsApiController(_guide, _camps, _users, NullLogger<EventsApiController>.Instance)
+        var controller = new EventsApiController(_guide, _settings, _camps, _users, NullLogger<EventsApiController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

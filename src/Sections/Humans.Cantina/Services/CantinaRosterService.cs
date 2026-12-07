@@ -117,9 +117,13 @@ internal sealed class CantinaRosterService : ICantinaRosterService
         var days = BuildDaySummaries(daysOnSiteByUserId, weekStartOffset, weekStartDate, dietById);
 
         // Every aggregate below is over unique humans: a person on site several days counts once.
-        var uniqueProfiles = BuildUniqueProfiles(uniqueUserIds, dietById);
+        var uniqueProfiles = uniqueUserIds.Where(dietById.ContainsKey)
+            .Select(id => dietById[id]).ToList();
 
-        var weekDays = BuildWeekDays(weekStartDate);
+        var weekDays = weekStartDate is null
+            ? Array.Empty<LocalDate>()
+            : Enumerable.Range(0, DaysPerWeek)
+                .Select(i => weekStartDate.Value.PlusDays(i)).ToArray();
 
         var people = BuildWeeklyPeople(uniqueUserIds, userInfoById, dietById, daysOnSiteByUserId, arrivesOnByUser, weekDays);
 

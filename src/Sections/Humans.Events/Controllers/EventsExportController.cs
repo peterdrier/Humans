@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Events.Contracts;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
@@ -18,6 +19,7 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsExportController(
     IEventManagement guide,
+    ISettingsService settingsService,
     ICampService camps,
     IUserService userService) : HumansControllerBase(userService)
 {
@@ -39,7 +41,7 @@ internal sealed class EventsExportController(
     {
         var events = await guide.GetApprovedEventsAsync(null, null, null, null, []);
         var settings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, settings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, settings);
         var tz = eventSettings?.TimeZone;
         var maxSlots = settings?.MaxPrintSlots;
         var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
