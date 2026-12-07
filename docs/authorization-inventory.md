@@ -284,6 +284,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | Expenses | `ExpenseReportView` |
 | Finance | `FinancePolicies.Read`, `FinancePolicies.Manage` (also gate Budget admin, Holded, Pleo, the Stripe mirror and the expense decisions) |
 | Grants | `GrantsPolicies.Read`, `GrantsPolicies.Manage`; `GrantPrograms` — section-local in `GrantProgramsPolicy` |
+| Permissions | `PermissionsPolicies.Read` (cross-section; registered in Shell's `AuthorizationPolicyExtensions`) |
 | Preapprovals | `PreapprovalsManage`, `PreapprovalsAccess` — section-local in `PreapprovalsPolicies` |
 | Rideshare | `RidesharePolicies.Read`, `RidesharePolicies.Manage` |
 | Roles | `RolesPolicies.Read` |
@@ -324,6 +325,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | `GrantsPolicies.Manage` | GrantsAdmin, Admin | Create and edit programs |
 | `SurveysPolicies.Read` | SurveysAdmin, Board, Admin | The approval queue, recipient review, the official link |
 | `SurveysPolicies.Manage` | SurveysAdmin, Admin | Approve, reject, open, close, send, ranked availability |
+| `PermissionsPolicies.Read` | RolesAdmin, Board, Admin | `/Permissions/Admin`, read-only overview of declared permissions and active grants |
 | `RolesPolicies.Read` | RolesAdmin, Board, Admin | `/Roles/Admin`, read-only; managing an owner's roles is `IRoleManagementService.CanManageAsync`, not a policy |
 | `TasksPolicies.Read` | TasksAdmin, Board, Admin | `/Tasks/Admin` and seeing hidden tasks; writes need the `Tasks.Manage` permission |
 | `EarlyEntryPolicies.Roster` | EarlyEntryAdmin, Board, Admin | The early-entry roster |

@@ -187,4 +187,43 @@ public sealed class RolesControllerTests
         }
     }
 
+    [HumansTheory]
+    [InlineData(true, new[] { "Edit budget", "Manage shifts" })]
+    [InlineData(false, new[] { "Manage shifts" })]
+    public async Task Role_NonManager_PopulatesGrantedPermissions(bool isCoordinator, string[] expectedTitles)
+    {
+        var userId = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
+        var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "cantina", "Cantina", "/", false, true, null);
+        var role = new RoleInfo(Guid.NewGuid(), owner.Owner, "Lead", "lead", null, null, 1, [SlotPriority.None], 0,
+            RolePeriod.Event, null, true, isCoordinator, isCoordinator ? [] : ["Shifts.Manage"], []);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
+        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>()).Returns([role]);
+        roles.CanManageAsync(owner.Owner, userId, Arg.Any<CancellationToken>()).Returns(false);
+        roles.GetContactsAsync(owner.Owner, Arg.Any<CancellationToken>()).Returns([]);
+        roles.GetPermissionChoicesAsync(owner.Owner, Arg.Any<CancellationToken>()).Returns(
+        [
+            new Humans.Permissions.Contracts.Permission("Shifts.Manage", "Manage shifts", "Create rotas", ["Team"], false, [], typeof(RolesControllerTests)),
+            new Humans.Permissions.Contracts.Permission("Budget.Edit", "Edit budget", "Edit budget", ["Team"], true, [], typeof(RolesControllerTests)),
+        ]);
+        var controller = new RolesController(roles, users, Substitute.For<IStringLocalizer<RolesResource>>(), NullLogger<RolesController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                },
+            },
+            Url = Substitute.For<IUrlHelper>(),
+        };
+
+        var model = (RolePageViewModel)((ViewResult)await controller.Role("Team", "cantina", "lead")).Model!;
+
+        model.CanManage.Should().BeFalse();
+        model.Permissions.Should().BeEmpty();
+        model.GrantedPermissions.Select(p => p.Title).Should().Equal(expectedTitles);
+    }
 }

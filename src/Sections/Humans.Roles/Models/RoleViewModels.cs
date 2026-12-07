@@ -45,6 +45,7 @@ internal sealed record RolePageViewModel(
     bool CanManage,
     bool CanChangeHolders,
     IReadOnlyList<Guid> Contacts,
+    IReadOnlyList<Permission> GrantedPermissions,
     IReadOnlyList<Permission> Permissions,
     bool CanSetCoordinator,
     RoleForm EditForm);

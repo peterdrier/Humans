@@ -1,8 +1,11 @@
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Constants;
+using Humans.Base.Interfaces;
 using Humans.Permissions.Contracts;
 using Humans.Permissions.Services;
+using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
 
@@ -13,13 +16,13 @@ public sealed class PermissionServiceTests
     private const string Team = "Team";
 
     private static readonly Permission ShiftsManage = new(
-        "Shifts.Manage", "Manage shifts", "", [Team], TopLevelOnly: false, AdminRoles: ["ShiftsAdmin"], typeof(PermissionServiceTests));
+        "Shifts.Manage", "Manage shifts", "Create and edit rotas", [Team], TopLevelOnly: false, AdminRoles: ["ShiftsAdmin"], typeof(PermissionServiceTests));
 
     private static readonly Permission TeamsManage = new(
-        "Teams.Manage", "Manage the team", "", [Team], TopLevelOnly: false, AdminRoles: ["TeamsAdmin"], typeof(PermissionServiceTests));
+        "Teams.Manage", "Manage the team", "Manage members and settings", [Team], TopLevelOnly: false, AdminRoles: ["TeamsAdmin"], typeof(PermissionServiceTests));
 
     private static readonly Permission BudgetEdit = new(
-        "Budget.Edit", "Edit the budget", "", [Team], TopLevelOnly: true, AdminRoles: ["FinanceAdmin"], typeof(PermissionServiceTests));
+        "Budget.Edit", "Edit the budget", "Edit department budgets", [Team], TopLevelOnly: true, AdminRoles: ["FinanceAdmin"], typeof(PermissionServiceTests));
 
     // Production (department) > Cantina, Power (projects). Art is another department.
     private static readonly Guid Production = Guid.NewGuid();
@@ -38,6 +41,16 @@ public sealed class PermissionServiceTests
         new(Closed, null, IsActive: false, IsSystem: false),
         new(SystemTeam, null, IsActive: true, IsSystem: true),
     ];
+
+    private static readonly Dictionary<Guid, EntityName> Names = new()
+    {
+        [Production] = new("Production", "production"),
+        [Cantina] = new("Cantina", "cantina"),
+        [Power] = new("Power", "power"),
+        [Art] = new("Art", "art"),
+        [Closed] = new("Closed", "closed"),
+        [SystemTeam] = new("Volunteers", "volunteers"),
+    };
 
     private readonly Guid _userId = Guid.NewGuid();
 
@@ -98,11 +111,81 @@ public sealed class PermissionServiceTests
     public void Permissions_RefusesAKeyDeclaredTwice()
     {
         var service = new PermissionService(
-            [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>());
+            [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>(),
+            [], PassThroughLocalizerFactory());
 
         var act = () => service.Permissions;
 
         act.Should().Throw<InvalidOperationException>();
+    }
+
+    [HumansFact]
+    public async Task GetOverviewAsync_ProjectsActiveGrants()
+    {
+        var adminUser = Guid.NewGuid();
+        var shiftsAdminUser = Guid.NewGuid();
+        var prodLead = Guid.NewGuid();
+        var cantinaPlanner = Guid.NewGuid();
+        var cantinaCoord = Guid.NewGuid();
+        var plainMember = Guid.NewGuid();
+
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>()).Returns([adminUser]);
+        roles.GetActiveUserIdsInRoleAsync("ShiftsAdmin", Arg.Any<CancellationToken>()).Returns([shiftsAdminUser]);
+        roles.GetActiveUserIdsInRoleAsync("TeamsAdmin", Arg.Any<CancellationToken>()).Returns([]);
+        roles.GetActiveUserIdsInRoleAsync("FinanceAdmin", Arg.Any<CancellationToken>()).Returns([]);
+
+        var holdings = new Holding[]
+        {
+            new(prodLead, new Owner(Team, Production), IsCoordinator: true, [], "Role: Coordinator"),
+            new(cantinaCoord, new Owner(Team, Cantina), IsCoordinator: true, [], "Old team role"),
+            new(cantinaPlanner, new Owner(Team, Cantina), IsCoordinator: false, ["Shifts.Manage", "Budget.Edit"], "Role: Shift planner"),
+            new(plainMember, new Owner(Team, Cantina), IsCoordinator: false, [], "Role: Bartender"),
+            new(Guid.NewGuid(), new Owner(Team, Closed), IsCoordinator: true, [], "Role: Coordinator"),
+            new(Guid.NewGuid(), new Owner(Team, SystemTeam), IsCoordinator: true, [], "Role: Coordinator"),
+        };
+
+        var service = new PermissionService(
+            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
+            [new Teams()],
+            [new Source(holdings)],
+            roles,
+            [new StaticNames()],
+            PassThroughLocalizerFactory());
+
+        var overview = await service.GetOverviewAsync();
+
+        var shifts = overview.Catalog.Single(c => string.Equals(c.Key, "Shifts.Manage", StringComparison.Ordinal));
+        shifts.Title.Should().Be("Manage shifts");
+        shifts.AdminRoles.Should().Equal(RoleNames.Admin, "ShiftsAdmin");
+        shifts.GlobalHolderCount.Should().Be(2);
+        shifts.ScopedHolderCount.Should().Be(3);
+
+        var budget = overview.Catalog.Single(c => string.Equals(c.Key, "Budget.Edit", StringComparison.Ordinal));
+        budget.TopLevelOnly.Should().BeTrue();
+        budget.GlobalHolderCount.Should().Be(1);
+        budget.ScopedHolderCount.Should().Be(1);
+
+        var prodGrant = overview.Grants.Single(g => g.UserId == prodLead);
+        prodGrant.OwnerName.Should().Be("Production");
+        prodGrant.PermissionKeys.Should().BeEquivalentTo(["Budget.Edit", "Shifts.Manage", "Teams.Manage"]);
+        prodGrant.InheritedOwners.Select(o => o.Id).Should().BeEquivalentTo([Cantina, Power]);
+
+        // Child-owner coordinator cannot hold TopLevelOnly Budget.Edit.
+        var cantinaCoordGrant = overview.Grants.Single(g => g.UserId == cantinaCoord);
+        cantinaCoordGrant.OwnerName.Should().Be("Production › Cantina");
+        cantinaCoordGrant.Source.Should().Be("Old team role");
+        cantinaCoordGrant.PermissionKeys.Should().BeEquivalentTo(["Shifts.Manage", "Teams.Manage"]);
+
+        // Explicit TopLevelOnly key on a child owner is ignored; zero-permission, closed and system holdings are dropped.
+        overview.Grants.Single(g => g.UserId == cantinaPlanner).PermissionKeys.Should().Equal("Shifts.Manage");
+        overview.Grants.Should().NotContain(g => g.UserId == plainMember);
+        overview.Grants.Should().NotContain(g => g.Owner == new Owner(Team, Closed));
+        overview.Grants.Should().NotContain(g => g.Owner == new Owner(Team, SystemTeam));
+
+        overview.Grants.Single(g => g.UserId == adminUser).Source.Should().Be("System role: Admin");
+        overview.Grants.Single(g => g.UserId == shiftsAdminUser).PermissionKeys.Should().Equal("Shifts.Manage");
+        overview.Owners.Select(o => o.Id).Should().BeEquivalentTo([Production, Cantina, Power, Art]);
     }
 
     private PermissionService Build(string holding)
@@ -118,15 +201,26 @@ public sealed class PermissionServiceTests
             roles.GetActiveForUserAsync(_userId, Arg.Any<CancellationToken>()).Returns([]);
 
         if (string.Equals(parts[0], "coordinator", StringComparison.Ordinal))
-            holdings.Add(new Holding(new Owner(Team, Id(parts[1])), IsCoordinator: true, []));
+            holdings.Add(new Holding(_userId, new Owner(Team, Id(parts[1])), IsCoordinator: true, [], "Role: Coordinator"));
         else if (parts[0].Contains('.', StringComparison.Ordinal))
-            holdings.Add(new Holding(new Owner(Team, Id(parts[1])), IsCoordinator: false, [parts[0]]));
+            holdings.Add(new Holding(_userId, new Owner(Team, Id(parts[1])), IsCoordinator: false, [parts[0]], "Role: Custom"));
 
         return new PermissionService(
             [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
             [new Teams()],
             [new Source(holdings)],
-            roles);
+            roles,
+            [new StaticNames()],
+            PassThroughLocalizerFactory());
+    }
+
+    private static IStringLocalizerFactory PassThroughLocalizerFactory()
+    {
+        var localizer = Substitute.For<IStringLocalizer>();
+        localizer[Arg.Any<string>()].Returns(call => new LocalizedString((string)call[0], (string)call[0]));
+        var factory = Substitute.For<IStringLocalizerFactory>();
+        factory.Create(Arg.Any<Type>()).Returns(localizer);
+        return factory;
     }
 
     private static Guid Id(string name) => name switch
@@ -155,7 +249,15 @@ public sealed class PermissionServiceTests
 
     private sealed class Source(IReadOnlyList<Holding> holdings) : IPermissionSource
     {
-        public Task<IReadOnlyList<Holding>> GetHoldingsAsync(Guid userId, CancellationToken ct = default) =>
+        public Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
             Task.FromResult(holdings);
+    }
+
+    private sealed class StaticNames : IEntityNameContributor
+    {
+        public Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(
+            IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, EntityName>>(
+                ids.Where(Names.ContainsKey).ToDictionary(id => id, id => Names[id]));
     }
 }

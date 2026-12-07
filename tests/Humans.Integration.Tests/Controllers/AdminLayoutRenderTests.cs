@@ -63,6 +63,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         ("/Governance/BoardVoting", "Humans.Governance"),
         ("/Governance/Applications/Admin", "Humans.Governance"),
         ("/MailerLite/Admin", "Humans.MailerLite"),
+        ("/Permissions/Admin", "Humans.Permissions"),
         ("/Consent/ReviewQueue", "Humans.Consent"),
         ("/Scanner", "Humans.Scanner"),
         ("/Shifts/Dashboard", "Humans.Shifts"),

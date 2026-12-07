@@ -64,6 +64,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
       { label: 'LLMs', items: ['LLMs'] },
+      { label: 'Permissions', items: ['Permissions'] },
       { label: 'Pleo', items: ['Summary', 'Entries', 'Categories'] },
       { label: 'pretix', items: ['pretix'] },
       { label: 'Rideshare', items: ['Settings & stats', 'Day roster'] },
