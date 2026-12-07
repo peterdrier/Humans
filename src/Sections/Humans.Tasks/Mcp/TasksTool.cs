@@ -19,19 +19,23 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
     private const int MaxItems = 200;
 
     [McpServerTool(Name = "tasks", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Tasks you can see, most needed first. Default: the active event's and undated ones, unfinished.")]
-    public async Task<IReadOnlyList<TaskRow>> ListAsync(
+    [Description("Tasks you can see, most needed first; with id, that one task in full. Filters: the active event's and undated, unfinished.")]
+    public async Task<object> TasksAsync(
         RequestContext<CallToolRequestParams> context,
+        [Description("One task, in full; no filters.")] Guid? id = null,
         [Description("Team slug or id.")] string? team = null,
         [Description("Only this status.")] TaskItemStatus? status = null,
-        [Description("Event name or id; 'any' for all events. Default: the active event.")] string? @event = null,
+        [Description("Event name or id; 'any' for all. Default: active.")] string? @event = null,
         [Description("Include done and cancelled.")] bool includeFinished = false,
-        [Description("Only tasks with a free slot.")] bool openSlotsOnly = false,
-        [Description("Only tasks you are on or asked to join.")] bool mine = false,
-        [Description("Rows to return, 1 to 200. Default 50.")] int limit = 50,
+        [Description("Only with a free slot.")] bool openSlotsOnly = false,
+        [Description("Only ones you are on or asked to join.")] bool mine = false,
+        [Description("Rows, 1 to 200. Default 50.")] int limit = 50,
         CancellationToken ct = default)
     {
         var access = await kit.AccessAsync(context, ct);
+        if (id is { } one)
+            return await kit.ViewAsync(await kit.SeeAsync(one, access, ct), access, ct);
+
         var all = await tasks.GetTasksAsync(ct);
         var filter = new TaskListFilter { Status = status, Finished = includeFinished, Event = await EventChoiceAsync(@event, ct) };
 
@@ -47,18 +51,7 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
             .Where(t => access.CanSee(t) && filter.Matches(t)
                 && (!openSlotsOnly || (!t.IsFinished && t.OpenSlots > 0))
                 && (!mine || t.Assignments.Any(a => a.UserId == access.UserId)));
-        return [.. TaskRowOrder.Order(shown).Take(Math.Clamp(limit, 1, MaxItems)).Select(t => TasksMcpKit.Row(t, access))];
-    }
-
-    [McpServerTool(Name = "task", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("One task as its page shows it: details, who is on it, what it waits on. Missing if it is not yours to see.")]
-    public async Task<TaskView> GetAsync(
-        RequestContext<CallToolRequestParams> context,
-        [Description("The task id.")] Guid id,
-        CancellationToken ct = default)
-    {
-        var access = await kit.AccessAsync(context, ct);
-        return await kit.ViewAsync(await kit.SeeAsync(id, access, ct), access, ct);
+        return TaskRowOrder.Order(shown).Take(Math.Clamp(limit, 1, MaxItems)).Select(t => TasksMcpKit.Row(t, access)).ToList();
     }
 
     private async Task<string> EventChoiceAsync(string? text, CancellationToken ct) =>

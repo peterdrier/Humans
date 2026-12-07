@@ -70,6 +70,19 @@ public sealed class TasksMcpToolTests
 
     private TaskManagerTool Managers() => new(NewKit(), _kit.Service);
 
+    private async Task<TaskView> GetAsync(RequestContext<CallToolRequestParams> context, Guid id) =>
+        (TaskView)await Reads().TasksAsync(context, id);
+
+    private async Task<List<TaskRow>> ListAsync(
+        RequestContext<CallToolRequestParams> context, string? team = null, bool mine = false, bool openSlotsOnly = false) =>
+        [.. (IEnumerable<TaskRow>)await Reads().TasksAsync(context, team: team, mine: mine, openSlotsOnly: openSlotsOnly)];
+
+    private Task<TaskView> MineAsync(
+        RequestContext<CallToolRequestParams> context, TaskMineAction action, Guid id, TaskItemStatus? status = null, string? note = null) =>
+        Members().MineAsync(context, action, id, status, note);
+
+    private static TaskView AsView(object result) => (TaskView)result;
+
     private async Task<TaskInfo> TaskOnAsync(Guid team, bool hidden = false, Guid? confirmed = null, int slots = 1, bool needsApproval = false)
     {
         var task = await _kit.CreateAsync(TaskTestKit.Input(team, hidden: hidden, slots: slots, needsApproval: needsApproval));
@@ -125,8 +138,9 @@ public sealed class TasksMcpToolTests
             .OfType<McpServerToolAttribute>()
             .ToList();
 
-        tools.Where(t => t.ReadOnly).Select(t => t.Name).Should().BeEquivalentTo("tasks", "task");
-        tools.Select(t => t.Name).Should().OnlyHaveUniqueItems();
+        tools.Select(t => t.Name).Should().BeEquivalentTo("tasks", "task_mine", "task_manage");
+        tools.Where(t => t.ReadOnly).Select(t => t.Name).Should().Equal("tasks");
+        tools.Single(t => string.Equals(t.Name, "task_manage", StringComparison.Ordinal)).Destructive.Should().BeTrue();
     }
 
     // ---- reads
@@ -136,7 +150,7 @@ public sealed class TasksMcpToolTests
     {
         var hidden = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        var act = () => Reads().GetAsync(Human(), hidden.Id);
+        var act = () => GetAsync(Human(), hidden.Id);
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("No such task.");
     }
@@ -146,10 +160,10 @@ public sealed class TasksMcpToolTests
     {
         var hidden = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        var view = await Reads().GetAsync(Manager(TaskTestKit.Production), hidden.Id);
+        var view = await GetAsync(Manager(TaskTestKit.Production), hidden.Id);
 
-        view.Task.Id.Should().Be(hidden.Id);
-        view.Task.Hidden.Should().BeTrue();
+        view.Id.Should().Be(hidden.Id);
+        view.Hidden.Should().BeTrue();
     }
 
     [HumansFact]
@@ -158,7 +172,7 @@ public sealed class TasksMcpToolTests
         var visible = await TaskOnAsync(TaskTestKit.Production);
         await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        (await Reads().ListAsync(Human())).Select(r => r.Id).Should().Equal(visible.Id);
+        (await ListAsync(Human())).Select(r => r.Id).Should().Equal(visible.Id);
     }
 
     [HumansFact]
@@ -167,7 +181,7 @@ public sealed class TasksMcpToolTests
         var visible = await TaskOnAsync(TaskTestKit.Production);
         var hidden = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        (await Reads().ListAsync(Human(TasksSystemRoles.TasksAdmin))).Select(r => r.Id)
+        (await ListAsync(Human(TasksSystemRoles.TasksAdmin))).Select(r => r.Id)
             .Should().BeEquivalentTo([visible.Id, hidden.Id]);
     }
 
@@ -176,7 +190,7 @@ public sealed class TasksMcpToolTests
     {
         await TaskOnAsync(TaskTestKit.HiddenTeam);
 
-        var act = () => Reads().ListAsync(Human(), team: "secret");
+        var act = () => ListAsync(Human(), team: "secret");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("No such team.");
     }
@@ -189,10 +203,10 @@ public sealed class TasksMcpToolTests
         var open = await TaskOnAsync(TaskTestKit.Art);
         var context = Human();
 
-        (await Reads().ListAsync(context, mine: true)).Select(r => r.Id).Should().Equal(mine.Id);
-        (await Reads().ListAsync(context, openSlotsOnly: true)).Select(r => r.Id).Should().BeEquivalentTo([mine.Id, open.Id]);
-        (await Reads().ListAsync(context, team: "art")).Select(r => r.Id).Should().BeEquivalentTo([full.Id, open.Id]);
-        (await Reads().ListAsync(context, team: TaskTestKit.Art.ToString(), openSlotsOnly: true)).Select(r => r.Id).Should().Equal(open.Id);
+        (await ListAsync(context, mine: true)).Select(r => r.Id).Should().Equal(mine.Id);
+        (await ListAsync(context, openSlotsOnly: true)).Select(r => r.Id).Should().BeEquivalentTo([mine.Id, open.Id]);
+        (await ListAsync(context, team: "art")).Select(r => r.Id).Should().BeEquivalentTo([full.Id, open.Id]);
+        (await ListAsync(context, team: TaskTestKit.Art.ToString(), openSlotsOnly: true)).Select(r => r.Id).Should().Equal(open.Id);
     }
 
     [HumansFact]
@@ -204,7 +218,7 @@ public sealed class TasksMcpToolTests
         (await _kit.Service.AddDependencyAsync(waiting.Id, secret.Id, _kit.Actor)).Succeeded.Should().BeTrue();
         (await _kit.Service.AddDependencyAsync(waiting.Id, plain.Id, _kit.Actor)).Succeeded.Should().BeTrue();
 
-        var view = await Reads().GetAsync(Human(), waiting.Id);
+        var view = await GetAsync(Human(), waiting.Id);
 
         view.WaitingOn.Should().ContainSingle(w => w.Id == secret.Id).Which.Should().Match<TaskWait>(w => w.Title == "hidden task" && w.Status == null);
         view.WaitingOn.Should().ContainSingle(w => w.Id == plain.Id).Which.Title.Should().Be(plain.Title);
@@ -216,7 +230,7 @@ public sealed class TasksMcpToolTests
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: Guid.NewGuid(), slots: 2, needsApproval: true);
         (await _kit.Service.ClaimAsync(task.Id, Guid.NewGuid())).Succeeded.Should().BeTrue();
 
-        var view = await Reads().GetAsync(Human(), task.Id);
+        var view = await GetAsync(Human(), task.Id);
 
         view.People.Should().ContainSingle().Which.Confirmed.Should().BeTrue();
     }
@@ -228,7 +242,7 @@ public sealed class TasksMcpToolTests
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: Guid.NewGuid(), slots: 2, needsApproval: true);
         (await _kit.Service.ClaimAsync(task.Id, requester)).Succeeded.Should().BeTrue();
 
-        var view = await Reads().GetAsync(Manager(TaskTestKit.Production), task.Id);
+        var view = await GetAsync(Manager(TaskTestKit.Production), task.Id);
 
         view.People.Should().ContainSingle(p => !p.Confirmed).Which.UserId.Should().Be(requester);
     }
@@ -240,12 +254,10 @@ public sealed class TasksMcpToolTests
             start: new TaskDateInput(false, new NodaTime.LocalDate(2027, 2, 3)),
             due: new TaskDateInput(true, new NodaTime.LocalDate(2027, 3, 12)), eventId: TaskTestKit.Spring), _kit.Actor);
 
-        var view = await Reads().GetAsync(Human(), created.Task!.Id);
+        var view = await GetAsync(Human(), created.Task!.Id);
 
-        view.Task.Start.Should().Be("2027-02-03");
-        view.Task.Due.Should().Be("2027-03-12");
-        view.DueRelative.Should().BeTrue();
-        view.StartRelative.Should().BeFalse();
+        view.Start.Should().Be("2027-02-03");
+        view.Due.Should().Be("~2027-03-12");
     }
 
     // ---- member writes
@@ -255,9 +267,9 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var view = await Members().ClaimAsync(Human(), task.Id);
+        var view = await MineAsync(Human(), TaskMineAction.Claim, task.Id);
 
-        view.Task.Place.Should().Be("Confirmed");
+        view.Place.Should().Be("Confirmed");
         (await StoredAsync(task.Id)).Assignments.Should().ContainSingle(a => a.UserId == _me && a.IsConfirmed);
         _kit.Audit.ReceivedCalls().Should().Contain(c => c.GetArguments().Contains(_me));
     }
@@ -267,7 +279,7 @@ public sealed class TasksMcpToolTests
     {
         var hidden = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        var act = () => Members().ClaimAsync(Human(), hidden.Id);
+        var act = () => MineAsync(Human(), TaskMineAction.Claim, hidden.Id);
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("No such task.");
         (await StoredAsync(hidden.Id)).Assignments.Should().BeEmpty();
@@ -278,7 +290,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, needsApproval: true);
 
-        (await Members().ClaimAsync(Human(), task.Id)).Task.Place.Should().Be("Requested");
+        (await MineAsync(Human(), TaskMineAction.Claim, task.Id)).Place.Should().Be("Requested");
     }
 
     [HumansFact]
@@ -287,7 +299,7 @@ public sealed class TasksMcpToolTests
         var task = await TaskOnAsync(TaskTestKit.Production, needsApproval: true);
         (await _kit.Service.ClaimAsync(task.Id, _me)).Succeeded.Should().BeTrue();
 
-        (await Members().WithdrawAsync(Human(), task.Id)).Task.Place.Should().Be("CanClaim");
+        (await MineAsync(Human(), TaskMineAction.Withdraw, task.Id)).Place.Should().Be("CanClaim");
     }
 
     [HumansFact]
@@ -295,7 +307,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: Guid.NewGuid());
 
-        var act = () => Members().ClaimAsync(Human(), task.Id);
+        var act = () => MineAsync(Human(), TaskMineAction.Claim, task.Id);
 
         await act.Should().ThrowAsync<McpException>();
         (await StoredAsync(task.Id)).Assignments.Should().NotContain(a => a.UserId == _me);
@@ -306,7 +318,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        var view = await Members().ReleaseAsync(Human(), task.Id);
+        var view = await MineAsync(Human(), TaskMineAction.Release, task.Id);
 
         view.People.Should().BeEmpty();
     }
@@ -316,9 +328,9 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        var view = await Members().SetStatusAsync(Human(), task.Id, TaskItemStatus.InProgress);
+        var view = await MineAsync(Human(), TaskMineAction.Status, task.Id, TaskItemStatus.InProgress);
 
-        view.Task.Status.Should().Be(nameof(TaskItemStatus.InProgress));
+        view.Status.Should().Be(nameof(TaskItemStatus.InProgress));
         (await StoredAsync(task.Id)).Status.Should().Be(TaskItemStatus.InProgress);
     }
 
@@ -327,7 +339,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        var act = () => Members().SetStatusAsync(Human(), task.Id, TaskItemStatus.Cancelled);
+        var act = () => MineAsync(Human(), TaskMineAction.Status, task.Id, TaskItemStatus.Cancelled);
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
         (await StoredAsync(task.Id)).Status.Should().Be(TaskItemStatus.Todo);
@@ -338,7 +350,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var act = () => Members().SetStatusAsync(Human(), task.Id, TaskItemStatus.Done);
+        var act = () => MineAsync(Human(), TaskMineAction.Status, task.Id, TaskItemStatus.Done);
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
         (await StoredAsync(task.Id)).Status.Should().Be(TaskItemStatus.Todo);
@@ -349,7 +361,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        var act = () => Members().SetStatusAsync(Human(), task.Id, TaskItemStatus.Blocked);
+        var act = () => MineAsync(Human(), TaskMineAction.Status, task.Id, TaskItemStatus.Blocked);
 
         await act.Should().ThrowAsync<McpException>();
         (await StoredAsync(task.Id)).Status.Should().Be(TaskItemStatus.Todo);
@@ -360,7 +372,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
-        var view = await Members().SetStatusAsync(Human(), task.Id, TaskItemStatus.Blocked, "Waiting for paint");
+        var view = await MineAsync(Human(), TaskMineAction.Status, task.Id, TaskItemStatus.Blocked, "Waiting for paint");
 
         view.BlockedNote.Should().Be("Waiting for paint");
     }
@@ -372,7 +384,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var act = () => Managers().EditAsync(Human(), task.Id, title: "Hijacked");
+        var act = () => Managers().ManageAsync(Human(), TaskManageAction.Edit, task.Id, title: "Hijacked");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
         (await StoredAsync(task.Id)).Title.Should().Be(task.Title);
@@ -383,7 +395,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var act = () => Managers().EditAsync(Manager(TaskTestKit.Art), task.Id, title: "Hijacked");
+        var act = () => Managers().ManageAsync(Manager(TaskTestKit.Art), TaskManageAction.Edit, task.Id, title: "Hijacked");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
     }
@@ -393,7 +405,7 @@ public sealed class TasksMcpToolTests
     {
         var hidden = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
-        var act = () => Managers().EditAsync(Manager(TaskTestKit.Art), hidden.Id, title: "x");
+        var act = () => Managers().ManageAsync(Manager(TaskTestKit.Art), TaskManageAction.Edit, hidden.Id, title: "x");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("No such task.");
     }
@@ -407,19 +419,18 @@ public sealed class TasksMcpToolTests
             due: new TaskDateInput(true, new NodaTime.LocalDate(2027, 3, 12))), _kit.Actor);
         var task = created.Task!;
 
-        var view = await Managers().EditAsync(Manager(TaskTestKit.Production), task.Id, title: "Build the big bar");
+        var view = AsView(await Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Edit, task.Id, title: "Build the big bar"));
 
-        view.Task.Title.Should().Be("Build the big bar");
+        view.Title.Should().Be("Build the big bar");
         var stored = await StoredAsync(task.Id);
         stored.Should().BeEquivalentTo(task with { Title = "Build the big bar" }, o => o.Excluding(t => t.Assignments).Excluding(t => t.WaitingOn));
-        view.Task.Slots.Should().Be(3);
-        view.Task.NeedsApproval.Should().BeTrue();
-        view.Task.Hidden.Should().BeTrue();
-        view.Task.Due.Should().Be("2027-03-12");
-        view.DueRelative.Should().BeTrue();
+        view.Slots.Should().Be(3);
+        view.NeedsApproval.Should().BeTrue();
+        view.Hidden.Should().BeTrue();
+        view.Due.Should().Be("~2027-03-12");
         view.Description.Should().Be("Wood and nails");
         view.ApprovalReason.Should().Be("Training");
-        view.EventId.Should().Be(TaskTestKit.Spring);
+        view.Event.Should().Be("Spring");
     }
 
     [HumansFact]
@@ -427,12 +438,12 @@ public sealed class TasksMcpToolTests
     {
         var created = await _kit.Service.CreateAsync(TaskTestKit.Input(eventId: TaskTestKit.Spring, description: "Notes"), _kit.Actor);
 
-        var view = await Managers().EditAsync(
-            Manager(TaskTestKit.Production), created.Task!.Id, description: "", @event: "none", due: "2027-05-01");
+        var view = AsView(await Managers().ManageAsync(
+            Manager(TaskTestKit.Production), TaskManageAction.Edit, created.Task!.Id, description: "", @event: "none", due: "2027-05-01"));
 
         view.Description.Should().BeNull();
-        view.EventId.Should().BeNull();
-        view.Task.Due.Should().Be("2027-05-01");
+        view.Event.Should().BeNull();
+        view.Due.Should().Be("2027-05-01");
     }
 
     [HumansFact]
@@ -440,7 +451,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var act = () => Managers().EditAsync(Manager(TaskTestKit.Production), task.Id, due: "1 May");
+        var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Edit, task.Id, due: "1 May");
 
         await act.Should().ThrowAsync<McpException>();
     }
@@ -450,28 +461,29 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var refused = () => Managers().EditAsync(Manager(TaskTestKit.Production), task.Id, team: "art");
-        var moved = await Managers().EditAsync(Manager(TaskTestKit.Production, TaskTestKit.Art), task.Id, team: "art");
+        var refused = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Edit, task.Id, team: "art");
+        var moved = AsView(await Managers().ManageAsync(Manager(TaskTestKit.Production, TaskTestKit.Art), TaskManageAction.Edit, task.Id, team: "art"));
 
         (await refused.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
-        moved.Task.TeamSlug.Should().Be("art");
+        moved.Team.Should().Be("art");
     }
 
     [HumansFact]
     public async Task Add_ManagedTeam_CreatesAsTheCaller()
     {
-        var view = await Managers().AddAsync(
-            Manager(TaskTestKit.Production), "production", "Paint the gate", due: "2027-03-01", priority: SlotPriority.Critical, slots: 2);
+        var view = AsView(await Managers().ManageAsync(
+            Manager(TaskTestKit.Production), TaskManageAction.Add, team: "production", title: "Paint the gate", due: "2027-03-01",
+            priority: SlotPriority.Critical, slots: 2));
 
-        view.Task.Should().Match<TaskRow>(t => t.Team == "Production" && t.Priority == "Critical" && t.Slots == 2 && t.Due == "2027-03-01");
-        view.EventId.Should().Be(TaskTestKit.Spring);
+        view.Should().Match<TaskRow>(t => t.Team == "production" && t.Priority == "Critical" && t.Slots == 2 && t.Due == "2027-03-01");
+        view.Event.Should().Be("Spring");
         _kit.Audit.ReceivedCalls().Should().Contain(c => c.GetArguments().Contains(_me));
     }
 
     [HumansFact]
     public async Task Add_UnmanagedTeam_Refused()
     {
-        var act = () => Managers().AddAsync(Manager(TaskTestKit.Production), "art", "Paint the gate");
+        var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Add, team: "art", title: "Paint the gate");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
     }
@@ -479,7 +491,7 @@ public sealed class TasksMcpToolTests
     [HumansFact]
     public async Task Add_ByANonManager_IsRefused()
     {
-        var act = () => Managers().AddAsync(Human(), "production", "Paint the gate");
+        var act = () => Managers().ManageAsync(Human(), TaskManageAction.Add, team: "production", title: "Paint the gate");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
         (await _kit.Service.GetTasksAsync()).Should().BeEmpty();
@@ -490,7 +502,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var act = () => Managers().DeleteAsync(Human(), task.Id);
+        var act = () => Managers().ManageAsync(Human(), TaskManageAction.Delete, task.Id);
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
         (await _kit.Service.GetTaskAsync(task.Id)).Should().NotBeNull();
@@ -501,7 +513,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var removed = await Managers().DeleteAsync(Manager(TaskTestKit.Production), task.Id);
+        var removed = (TaskRemoved)await Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Delete, task.Id);
 
         removed.Id.Should().Be(task.Id);
         (await _kit.Service.GetTaskAsync(task.Id)).Should().BeNull();
@@ -515,7 +527,7 @@ public sealed class TasksMcpToolTests
         _kit.Users.SearchUsersAsync("Sam", PersonSearchFields.Name, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([new HumanSearchResult(sam, "Sam", null, null, null, null, 1)]);
 
-        var view = await Managers().AssignAsync(Manager(TaskTestKit.Production), task.Id, "Sam");
+        var view = AsView(await Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Assign, task.Id, "Sam"));
 
         view.People.Should().ContainSingle().Which.UserId.Should().Be(sam);
     }
@@ -527,7 +539,7 @@ public sealed class TasksMcpToolTests
         _kit.Users.SearchUsersAsync("Alex", PersonSearchFields.Name, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([new HumanSearchResult(Guid.NewGuid(), "Alex A", null, null, null, null, 1), new HumanSearchResult(Guid.NewGuid(), "Alex B", null, null, null, null, 1)]);
 
-        var act = () => Managers().AssignAsync(Manager(TaskTestKit.Production), task.Id, "Alex");
+        var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Assign, task.Id, "Alex");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("Which one?*Alex A*Alex B*");
     }
@@ -537,7 +549,7 @@ public sealed class TasksMcpToolTests
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var act = () => Managers().AssignAsync(Human(), task.Id, "Sam");
+        var act = () => Managers().ManageAsync(Human(), TaskManageAction.Assign, task.Id, "Sam");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
         await _kit.Users.DidNotReceiveWithAnyArgs().SearchUsersAsync(default!, default, default, default);
@@ -549,7 +561,7 @@ public sealed class TasksMcpToolTests
         var person = Guid.NewGuid();
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: person);
 
-        var view = await Managers().UnassignAsync(Manager(TaskTestKit.Production), task.Id, person);
+        var view = AsView(await Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Unassign, task.Id, person.ToString()));
 
         view.People.Should().BeEmpty();
     }
@@ -560,7 +572,7 @@ public sealed class TasksMcpToolTests
         var task = await TaskOnAsync(TaskTestKit.Production);
         var secret = await TaskOnAsync(TaskTestKit.Art, hidden: true);
 
-        var act = () => Managers().AddWaitAsync(Manager(TaskTestKit.Production), task.Id, secret.Id);
+        var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.WaitAdd, task.Id, waitOn: secret.Id);
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("No such task.");
     }
@@ -572,8 +584,8 @@ public sealed class TasksMcpToolTests
         var other = await TaskOnAsync(TaskTestKit.Art);
         var context = Manager(TaskTestKit.Production);
 
-        var added = await Managers().AddWaitAsync(context, task.Id, other.Id);
-        var removed = await Managers().RemoveWaitAsync(context, task.Id, other.Id);
+        var added = AsView(await Managers().ManageAsync(context, TaskManageAction.WaitAdd, task.Id, waitOn: other.Id));
+        var removed = AsView(await Managers().ManageAsync(context, TaskManageAction.WaitRemove, task.Id, waitOn: other.Id));
 
         added.WaitingOn.Should().ContainSingle().Which.Id.Should().Be(other.Id);
         removed.WaitingOn.Should().BeEmpty();
@@ -586,7 +598,7 @@ public sealed class TasksMcpToolTests
         var task = await TaskOnAsync(TaskTestKit.Production, needsApproval: true);
         (await _kit.Service.ClaimAsync(task.Id, asker)).Succeeded.Should().BeTrue();
 
-        var act = () => Managers().ApproveAsync(Human(), task.Id, asker);
+        var act = () => Managers().ManageAsync(Human(), TaskManageAction.Approve, task.Id, asker.ToString());
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
         (await StoredAsync(task.Id)).Assignments.Should().ContainSingle(a => !a.IsConfirmed);
@@ -599,7 +611,7 @@ public sealed class TasksMcpToolTests
         var task = await TaskOnAsync(TaskTestKit.Production, needsApproval: true);
         (await _kit.Service.ClaimAsync(task.Id, asker)).Succeeded.Should().BeTrue();
 
-        var view = await Managers().ApproveAsync(Manager(TaskTestKit.Production), task.Id, asker);
+        var view = AsView(await Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Approve, task.Id, asker.ToString()));
 
         view.People.Should().ContainSingle(p => p.UserId == asker && p.Confirmed);
     }
@@ -611,8 +623,75 @@ public sealed class TasksMcpToolTests
         var task = await TaskOnAsync(TaskTestKit.Production, needsApproval: true);
         (await _kit.Service.ClaimAsync(task.Id, asker)).Succeeded.Should().BeTrue();
 
-        var view = await Managers().DeclineAsync(Manager(TaskTestKit.Production), task.Id, asker, "Full team");
+        var view = AsView(await Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Decline, task.Id, asker.ToString(), reason: "Full team"));
 
         view.People.Should().BeEmpty();
+    }
+
+    // ---- one tool per audience: what each action needs
+
+    [HumansTheory]
+    [InlineData("Add", "team, title")]
+    [InlineData("Edit", "id")]
+    [InlineData("Delete", "id")]
+    [InlineData("Assign", "id, person")]
+    [InlineData("Unassign", "id, person")]
+    [InlineData("WaitAdd", "id, waitOn")]
+    [InlineData("WaitRemove", "id, waitOn")]
+    [InlineData("Approve", "id, person")]
+    [InlineData("Decline", "id, person")]
+    public async Task Manage_MissingArguments_NamesThemInOneLine(string action, string missing)
+    {
+        var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), Enum.Parse<TaskManageAction>(action));
+
+        (await act.Should().ThrowAsync<McpException>()).WithMessage($"Missing: {missing}.");
+    }
+
+    [HumansFact]
+    public async Task Mine_StatusWithoutAStatus_NamesIt()
+    {
+        var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
+
+        var act = () => MineAsync(Human(), TaskMineAction.Status, task.Id);
+
+        (await act.Should().ThrowAsync<McpException>()).WithMessage("Missing: status.");
+    }
+
+    [HumansFact]
+    public async Task Edit_DateWithTilde_CountsFromGateOpening()
+    {
+        var task = (await _kit.Service.CreateAsync(TaskTestKit.Input(eventId: TaskTestKit.Spring), _kit.Actor)).Task!;
+        var context = Manager(TaskTestKit.Production);
+
+        var relative = AsView(await Managers().ManageAsync(context, TaskManageAction.Edit, task.Id, due: "~2027-03-12"));
+        var absolute = AsView(await Managers().ManageAsync(context, TaskManageAction.Edit, task.Id, due: "2027-03-12"));
+
+        relative.Due.Should().Be("~2027-03-12");
+        absolute.Due.Should().Be("2027-03-12");
+    }
+
+    [HumansFact]
+    public async Task Manage_ActionByItsName_AnswersFlatJson()
+    {
+        var task = await TaskOnAsync(TaskTestKit.Production);
+        var other = await TaskOnAsync(TaskTestKit.Production);
+        var method = typeof(TaskManagerTool).GetMethod(nameof(TaskManagerTool.ManageAsync))!;
+        var tool = McpServerTool.Create(method, _ => Managers());
+        var context = Manager(TaskTestKit.Production);
+        context.Params = new CallToolRequestParams
+        {
+            Name = "task_manage",
+            Arguments = new Dictionary<string, System.Text.Json.JsonElement>(StringComparer.Ordinal)
+            {
+                ["action"] = System.Text.Json.JsonSerializer.SerializeToElement("wait_add"),
+                ["id"] = System.Text.Json.JsonSerializer.SerializeToElement(task.Id),
+                ["waitOn"] = System.Text.Json.JsonSerializer.SerializeToElement(other.Id),
+            },
+        };
+
+        var result = await tool.InvokeAsync(context);
+
+        var text = result.Content.OfType<TextContentBlock>().Single().Text;
+        text.Should().Contain($"\"id\":\"{task.Id}\"").And.Contain("\"waitingOn\":[{").And.NotContain("\"row\"").And.NotContain("\"hidden\":null");
     }
 }

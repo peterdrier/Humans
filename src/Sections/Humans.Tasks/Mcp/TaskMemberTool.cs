@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -7,38 +8,38 @@ using ModelContextProtocol.Server;
 
 namespace Humans.Tasks.Mcp;
 
+/// <summary>What <c>task_mine</c> does.</summary>
+internal enum TaskMineAction
+{
+    [JsonStringEnumMemberName("claim")] Claim,
+    [JsonStringEnumMemberName("release")] Release,
+    [JsonStringEnumMemberName("withdraw")] Withdraw,
+    [JsonStringEnumMemberName("status")] Status,
+}
+
 /// <summary>What any member may do on a task they can see: take a place, give it back, take back a request, set a status they may.</summary>
 [McpServerToolType]
 [Authorize]
 internal sealed class TaskMemberTool(TasksMcpKit kit, ITaskService tasks)
 {
-    [McpServerTool(Name = "task_claim", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Take a free slot on a task, or ask to when it needs approval.")]
-    public Task<TaskView> ClaimAsync(
-        RequestContext<CallToolRequestParams> context, [Description("The task id.")] Guid id, CancellationToken ct = default) =>
-        kit.ChangeAsync(context, id, (_, _) => true, a => tasks.ClaimAsync(id, a.UserId, ct), ct);
-
-    [McpServerTool(Name = "task_release", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Give back your own place on a task.")]
-    public Task<TaskView> ReleaseAsync(
-        RequestContext<CallToolRequestParams> context, [Description("The task id.")] Guid id, CancellationToken ct = default) =>
-        kit.ChangeAsync(context, id, (_, _) => true, a => tasks.ReleaseAsync(id, a.UserId, ct), ct);
-
-    [McpServerTool(Name = "task_withdraw", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Take back your own request to join a task.")]
-    public Task<TaskView> WithdrawAsync(
-        RequestContext<CallToolRequestParams> context, [Description("The task id.")] Guid id, CancellationToken ct = default) =>
-        kit.ChangeAsync(context, id, (_, _) => true, a => tasks.WithdrawRequestAsync(id, a.UserId, ct), ct);
-
-    [McpServerTool(Name = "task_status", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Set a task's status. Managers set any; people on it any but Cancelled. Blocked needs a note.")]
-    public Task<TaskView> SetStatusAsync(
+    [McpServerTool(Name = "task_mine", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Your place on a task: claim a free slot (or ask, if it needs approval), release it, withdraw a request, or set the status (people on it any but Cancelled; Blocked needs a note).")]
+    public Task<TaskView> MineAsync(
         RequestContext<CallToolRequestParams> context,
-        [Description("The task id.")] Guid id,
-        [Description("The new status.")] TaskItemStatus status,
-        [Description("Why it is blocked.")] string? blockedNote = null,
+        [Description("What to do.")] TaskMineAction action,
+        [Description("Task id.")] Guid id,
+        [Description("New status (status).")] TaskItemStatus? status = null,
+        [Description("Why blocked (status).")] string? note = null,
         CancellationToken ct = default) =>
-        kit.ChangeAsync(
-            context, id, (task, access) => access.CanSetStatus(task, status),
-            a => tasks.SetStatusAsync(id, status, blockedNote, a.UserId, ct), ct);
+        action switch
+        {
+            TaskMineAction.Claim => kit.ChangeAsync(context, id, (_, _) => true, a => tasks.ClaimAsync(id, a.UserId, ct), ct),
+            TaskMineAction.Release => kit.ChangeAsync(context, id, (_, _) => true, a => tasks.ReleaseAsync(id, a.UserId, ct), ct),
+            TaskMineAction.Withdraw => kit.ChangeAsync(context, id, (_, _) => true, a => tasks.WithdrawRequestAsync(id, a.UserId, ct), ct),
+            TaskMineAction.Status when status is { } set => kit.ChangeAsync(
+                context, id, (task, access) => access.CanSetStatus(task, set),
+                a => tasks.SetStatusAsync(id, set, note, a.UserId, ct), ct),
+            TaskMineAction.Status => throw TasksMcpKit.Fail("Missing: status."),
+            _ => throw TasksMcpKit.Fail("Unknown action."),
+        };
 }
