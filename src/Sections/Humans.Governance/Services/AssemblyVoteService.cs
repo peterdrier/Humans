@@ -126,7 +126,8 @@ internal sealed class AssemblyVoteService(
                 IsOfficial: false,
                 HasBallot: false,
                 await repository.GetParticipationAsync(vote.Id, ct),
-                vote.GeneralAssemblyId));
+                vote.GeneralAssemblyId,
+                vote.AgendaOrder));
         }
 
         return items;
@@ -1472,7 +1473,8 @@ internal sealed class AssemblyVoteService(
                 IsOfficial: roster?.IsOfficial ?? false,
                 HasBallot: ballot is not null,
                 await repository.GetParticipationAsync(vote.Id, ct),
-                vote.GeneralAssemblyId));
+                vote.GeneralAssemblyId,
+                vote.AgendaOrder));
         }
 
         return items;
