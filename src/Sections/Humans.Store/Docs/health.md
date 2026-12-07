@@ -199,4 +199,4 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
 | 1 | 2026-08-25 | first doctor run | peterdrier/Humans#1520 |
 | 2 | 2026-09-27 | admin pages take the catalog year from the service; docs stop describing unbuilt payment paths as live | peterdrier/Humans#1829 |
 | 3 | 2026-10-21 | docs and comments tell the true authorization story; the order page decides its money grants in one place | peterdrier/Humans#2057 |
-| 4 | 2026-12-07 | the target, contracts README, guide and design record match today's Store; write-off guards get a test | pending |
+| 4 | 2026-12-07 | the target, contracts README, guide and design record match today's Store; write-off guards get a test | peterdrier/Humans#2959 |
