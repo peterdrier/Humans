@@ -25,8 +25,8 @@ internal sealed class LLMsService(
     private static readonly Duration Retention = Duration.FromDays(90);
     private static readonly Duration DashboardWindow = Duration.FromDays(30);
 
-    /// <summary>Used until an admin picks a model on <c>/LLMs</c>, and when the picked one leaves the catalog.</summary>
-    internal const string FallbackModel = "claude-sonnet-5-5";
+    /// <summary>Used until an admin picks a family on <c>/LLMs</c>, and when the saved one is not in the catalog.</summary>
+    internal const string FallbackFamily = "sonnet";
 
     public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
         LLMRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -121,7 +121,7 @@ internal sealed class LLMsService(
         return new LLMsDashboard(
             KeyConfigured: keyConfigured,
             Default: current,
-            Choices: LLMModelCatalog.Selectable.ToList(),
+            Families: LLMModelCatalog.CurrentModels.ToList(),
             OutOfCredit: await IsOutOfCreditAsync(ct),
             Callers: callers,
             Days: days,
@@ -137,34 +137,39 @@ internal sealed class LLMsService(
 
     public async Task<LLMsDefault> GetDefaultAsync(CancellationToken ct = default)
     {
-        var model = await settings.GetValueAsync(SettingKeys.LLMsDefaultModel, ct);
-        if (string.IsNullOrEmpty(model))
+        var stored = await settings.GetValueAsync(SettingKeys.LLMsDefaultModel, ct);
+        if (string.IsNullOrEmpty(stored))
             return FallbackDefault(null);
 
-        // A model saved before effort was stored has none: it takes the model's own default.
-        var effort = await settings.GetValueAsync(SettingKeys.LLMsDefaultEffort, ct);
-        var row = LLMModelCatalog.FindSelectable(model);
-        if (row is null || (!string.IsNullOrEmpty(effort) && !LLMModelCatalog.IsValidPair(model, effort)))
-            return FallbackDefault(string.IsNullOrEmpty(effort) ? model : $"{model} at {effort} effort");
-        return new LLMsDefault(model, string.IsNullOrEmpty(effort) ? row.DefaultEffort! : effort, null);
+        var storedEffort = await settings.GetValueAsync(SettingKeys.LLMsDefaultEffort, ct);
+        var current = LLMModelCatalog.FamilyOf(stored) is { } family ? LLMModelCatalog.FindCurrent(family) : null;
+        if (current is null || (!string.IsNullOrEmpty(storedEffort) && !LLMModelCatalog.EffortLevels.Contains(storedEffort)))
+            return FallbackDefault(string.IsNullOrEmpty(storedEffort) ? stored : $"{stored} at {storedEffort} effort");
+
+        // A default saved before effort was stored has none: it takes the current model's own default.
+        var picked = string.IsNullOrEmpty(storedEffort) ? current.DefaultEffort! : storedEffort;
+        return new LLMsDefault(current.Family, picked, current.Id, LLMModelCatalog.NearestEffort(current, picked), null);
     }
 
-    private static LLMsDefault FallbackDefault(string? unusable) =>
-        new(FallbackModel, LLMModelCatalog.FindSelectable(FallbackModel)!.DefaultEffort!, unusable);
-
-    public async Task<bool> SetDefaultAsync(string model, string effort, Guid actorUserId, CancellationToken ct = default)
+    private static LLMsDefault FallbackDefault(string? unusable)
     {
-        if (!LLMModelCatalog.IsValidPair(model, effort))
+        var current = LLMModelCatalog.FindCurrent(FallbackFamily)!;
+        return new LLMsDefault(current.Family, current.DefaultEffort!, current.Id, current.DefaultEffort!, unusable);
+    }
+
+    public async Task<bool> SetDefaultAsync(string family, string effort, Guid actorUserId, CancellationToken ct = default)
+    {
+        if (LLMModelCatalog.FindCurrent(family)?.Efforts.Contains(effort, StringComparer.Ordinal) != true)
             return false;
         var previous = await GetDefaultAsync(ct);
         if (previous.Unusable is null
-            && string.Equals(previous.Model, model, StringComparison.Ordinal)
-            && string.Equals(previous.Effort, effort, StringComparison.Ordinal))
+            && string.Equals(previous.Family, family, StringComparison.Ordinal)
+            && string.Equals(previous.PickedEffort, effort, StringComparison.Ordinal))
             return true;
-        await settings.SetValueAsync(SettingKeys.LLMsDefaultModel, model, ct);
+        await settings.SetValueAsync(SettingKeys.LLMsDefaultModel, family, ct);
         await settings.SetValueAsync(SettingKeys.LLMsDefaultEffort, effort, ct);
         await auditLog.LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, AuditSubjectType, Guid.Empty,
-            $"Default model changed from {previous.Model} at {previous.Effort} effort to {model} at {effort} effort", actorUserId);
+            $"Default model changed from {previous.Family} at {previous.PickedEffort} effort to {family} at {effort} effort", actorUserId);
         return true;
     }
 

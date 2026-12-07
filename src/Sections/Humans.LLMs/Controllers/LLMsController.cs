@@ -26,7 +26,7 @@ internal sealed class LLMsController(
         if (parts.Length == 2 && await log.SetDefaultAsync(parts[0], parts[1], actorId))
             SetSuccess("Default model saved.");
         else
-            SetError("That model and effort are not in the catalog.");
+            SetError("That family and effort are not in the catalog.");
         return RedirectToAction(nameof(Index));
     }
 }

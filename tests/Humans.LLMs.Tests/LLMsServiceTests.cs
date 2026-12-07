@@ -19,6 +19,8 @@ namespace Humans.LLMs.Tests;
 public sealed class LLMsServiceTests
 {
     private static readonly Instant Now = Instant.FromUtc(2026, 12, 4, 12, 0);
+    private static readonly string OpusNow = LLMModelCatalog.FindCurrent("opus")!.Id;
+    private static readonly LLMModelRow SonnetNow = LLMModelCatalog.FindCurrent(LLMsService.FallbackFamily)!;
     private static readonly LLMRequest Request = new("Agent", "claude-test", "System", [], [], 100);
 
     private readonly ILLMsRepository _repo = Substitute.For<ILLMsRepository>();
@@ -58,8 +60,7 @@ public sealed class LLMsServiceTests
     [HumansFact]
     public async Task StreamAsync_DefaultRequested_ReportsResolvedModel()
     {
-        _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>())
-            .Returns("claude-opus-5-5");
+        _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>()).Returns("opus");
         var service = CreateService(
             new LLMStreamEvent(null, null, null, Usage: new LLMUsage(100, 1, 0, 0, null)),
             Final("end_turn"));
@@ -68,18 +69,17 @@ public sealed class LLMsServiceTests
         await foreach (var evt in service.StreamAsync(Request with { Model = null }))
             events.Add(evt);
 
-        events[0].Usage!.Model.Should().Be("claude-opus-5-5");
-        events[1].Final!.Model.Should().Be("claude-opus-5-5");
-        _logged!.Model.Should().Be("claude-opus-5-5");
+        events[0].Usage!.Model.Should().Be(OpusNow);
+        events[1].Final!.Model.Should().Be(OpusNow);
+        _logged!.Model.Should().Be(OpusNow);
     }
 
     [HumansFact]
     public async Task CountTokensAsync_DefaultRequested_UsesConfiguredModel()
     {
-        _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>())
-            .Returns("claude-opus-5-5");
+        _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>()).Returns("opus");
         var client = Substitute.For<IAnthropicClient>();
-        client.CountTokensAsync("claude-opus-5-5", "System", Arg.Any<CancellationToken>()).Returns(42);
+        client.CountTokensAsync(OpusNow, "System", Arg.Any<CancellationToken>()).Returns(42);
         var service = new LLMsService(client, _repo, Options.Create(new AnthropicOptions()),
             new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, Substitute.For<IAuditLogService>(),
             NullLogger<LLMsService>.Instance);
@@ -129,10 +129,11 @@ public sealed class LLMsServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("claude-opus-5-5", "claude-opus-5-5")]
-    [Xunit.InlineData("claude-retired", LLMsService.FallbackModel)]
-    [Xunit.InlineData(null, LLMsService.FallbackModel)]
-    public async Task StreamAsync_NoModel_UsesDefaultModel(string? setting, string expected)
+    [Xunit.InlineData("opus", "opus")]
+    [Xunit.InlineData("claude-opus-4-8", "opus")]
+    [Xunit.InlineData("claude-retired", LLMsService.FallbackFamily)]
+    [Xunit.InlineData(null, LLMsService.FallbackFamily)]
+    public async Task StreamAsync_NoModel_UsesDefaultFamilyCurrentModel(string? setting, string expectedFamily)
     {
         _settings.GetValueAsync(SettingKeys.LLMsDefaultModel, Arg.Any<CancellationToken>()).Returns(setting);
 
@@ -141,7 +142,7 @@ public sealed class LLMsServiceTests
         {
         }
 
-        _logged!.Model.Should().Be(expected);
+        _logged!.Model.Should().Be(LLMModelCatalog.FindCurrent(expectedFamily)!.Id);
     }
 
     [HumansTheory]
@@ -176,48 +177,61 @@ public sealed class LLMsServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(null, null, LLMsService.FallbackModel, "high", null)]
-    [Xunit.InlineData("claude-opus-5-5", null, "claude-opus-5-5", "medium", null)]
-    [Xunit.InlineData("claude-opus-5-5", "max", "claude-opus-5-5", "max", null)]
-    [Xunit.InlineData("claude-retired", "high", LLMsService.FallbackModel, "high", "claude-retired at high effort")]
-    [Xunit.InlineData("claude-retired", null, LLMsService.FallbackModel, "high", "claude-retired")]
-    [Xunit.InlineData("claude-opus-4-6", "xhigh", LLMsService.FallbackModel, "high", "claude-opus-4-6 at xhigh effort")]
-    public async Task GetDefault_StoredChoice_ResolvesOrFallsBack(
-        string? model, string? effort, string expectedModel, string expectedEffort, string? expectedUnusable)
+    [Xunit.InlineData(null, null, "sonnet", "high", null)]
+    [Xunit.InlineData("opus", "max", "opus", "max", null)]
+    [Xunit.InlineData("claude-sonnet-4-6", "xhigh", "sonnet", "xhigh", null)]
+    [Xunit.InlineData("claude-opus-4-8", "low", "opus", "low", null)]
+    [Xunit.InlineData("claude-retired", "high", "sonnet", "high", "claude-retired at high effort")]
+    [Xunit.InlineData("claude-retired", null, "sonnet", "high", "claude-retired")]
+    [Xunit.InlineData("opus", "extreme", "sonnet", "high", "opus at extreme effort")]
+    public async Task GetDefault_StoredChoice_ResolvesToFamilyCurrentModel(
+        string? stored, string? effort, string expectedFamily, string expectedEffort, string? expectedUnusable)
     {
-        StoreDefault(model, effort);
+        StoreDefault(stored, effort);
 
         var current = await CreateService().GetDefaultAsync(Xunit.TestContext.Current.CancellationToken);
 
-        current.Should().Be(new LLMsDefault(expectedModel, expectedEffort, expectedUnusable));
+        var model = LLMModelCatalog.FindCurrent(expectedFamily)!;
+        current.Should().Be(new LLMsDefault(expectedFamily, expectedEffort, model.Id, expectedEffort, expectedUnusable));
+        current.Clamped.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task GetDefault_NoStoredEffort_TakesCurrentModelsDefault()
+    {
+        StoreDefault("opus", null);
+
+        var current = await CreateService().GetDefaultAsync(Xunit.TestContext.Current.CancellationToken);
+
+        current.Effort.Should().Be(LLMModelCatalog.FindCurrent("opus")!.DefaultEffort);
     }
 
     [HumansFact]
     public async Task StreamAsync_NoModel_SendsDefaultPair()
     {
-        StoreDefault("claude-opus-5-5", "xhigh");
+        StoreDefault("opus", "xhigh");
 
         var sent = await SentAsync(Request with { Model = null });
 
-        (sent.Model, sent.Effort).Should().Be(("claude-opus-5-5", "xhigh"));
+        (sent.Model, sent.Effort).Should().Be((OpusNow, "xhigh"));
     }
 
     [HumansFact]
     public async Task StreamAsync_NoModelRetiredDefault_SendsFallbackPair()
     {
-        StoreDefault("claude-retired", "high");
+        StoreDefault("claude-retired", "xhigh");
 
         var sent = await SentAsync(Request with { Model = null });
 
-        (sent.Model, sent.Effort).Should().Be((LLMsService.FallbackModel, "high"));
+        (sent.Model, sent.Effort).Should().Be((SonnetNow.Id, SonnetNow.DefaultEffort));
     }
 
     [HumansFact]
     public async Task StreamAsync_DefaultModelNamedWithoutEffort_SendsDefaultEffort()
     {
-        StoreDefault("claude-opus-5-5", "xhigh");
+        StoreDefault("opus", "xhigh");
 
-        var sent = await SentAsync(Request with { Model = "claude-opus-5-5" });
+        var sent = await SentAsync(Request with { Model = OpusNow });
 
         sent.Effort.Should().Be("xhigh");
     }
@@ -225,9 +239,9 @@ public sealed class LLMsServiceTests
     [HumansFact]
     public async Task StreamAsync_OtherModelWithoutEffort_SendsNone()
     {
-        StoreDefault("claude-opus-5-5", "xhigh");
+        StoreDefault("opus", "xhigh");
 
-        var sent = await SentAsync(Request with { Model = "claude-sonnet-5-5" });
+        var sent = await SentAsync(Request with { Model = SonnetNow.Id });
 
         sent.Effort.Should().BeNull();
     }
@@ -235,9 +249,9 @@ public sealed class LLMsServiceTests
     [HumansFact]
     public async Task StreamAsync_ExplicitEffort_IsSentUnchanged()
     {
-        StoreDefault("claude-opus-5-5", "xhigh");
+        StoreDefault("opus", "xhigh");
 
-        var sent = await SentAsync(Request with { Model = "claude-sonnet-5-5", Effort = "low" });
+        var sent = await SentAsync(Request with { Model = SonnetNow.Id, Effort = "low" });
 
         sent.Effort.Should().Be("low");
     }
@@ -256,34 +270,34 @@ public sealed class LLMsServiceTests
     [HumansFact]
     public async Task SetDefault_ValidPair_SavesBothSettings()
     {
-        var saved = await CreateService().SetDefaultAsync("claude-opus-5-5", "xhigh", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var saved = await CreateService().SetDefaultAsync("opus", "xhigh", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeTrue();
-        await _settings.Received().SetValueAsync(SettingKeys.LLMsDefaultModel, "claude-opus-5-5", Arg.Any<CancellationToken>());
+        await _settings.Received().SetValueAsync(SettingKeys.LLMsDefaultModel, "opus", Arg.Any<CancellationToken>());
         await _settings.Received().SetValueAsync(SettingKeys.LLMsDefaultEffort, "xhigh", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task SetDefault_ValidPair_AuditsEffort()
+    public async Task SetDefault_ValidPair_AuditsTheChange()
     {
-        StoreDefault("claude-sonnet-5-5", "high");
+        StoreDefault("sonnet", "high");
         var actor = Guid.NewGuid();
 
-        await CreateService().SetDefaultAsync("claude-opus-5-5", "xhigh", actor, Xunit.TestContext.Current.CancellationToken);
+        await CreateService().SetDefaultAsync("opus", "xhigh", actor, Xunit.TestContext.Current.CancellationToken);
 
         await _audit.Received().LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, Arg.Any<string>(), Guid.Empty,
-            "Default model changed from claude-sonnet-5-5 at high effort to claude-opus-5-5 at xhigh effort", actor,
+            "Default model changed from sonnet at high effort to opus at xhigh effort", actor,
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
-    [Xunit.InlineData("claude-opus-4-6", "xhigh")]
+    [Xunit.InlineData("opus", "extreme")]
     [Xunit.InlineData("claude-retired", "high")]
-    [Xunit.InlineData("claude-opus-5-5", "")]
-    [Xunit.InlineData("claude-haiku-4-5", "high")]
-    public async Task SetDefault_PairNotInCatalog_SavesNothing(string model, string effort)
+    [Xunit.InlineData("claude-opus-5-5", "high")]
+    [Xunit.InlineData("opus", "")]
+    public async Task SetDefault_PairNotInCatalog_SavesNothing(string family, string effort)
     {
-        var saved = await CreateService().SetDefaultAsync(model, effort, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var saved = await CreateService().SetDefaultAsync(family, effort, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeFalse();
         await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
@@ -293,9 +307,9 @@ public sealed class LLMsServiceTests
     [HumansFact]
     public async Task SetDefault_SameAsCurrent_WritesNothing()
     {
-        StoreDefault("claude-opus-5-5", "xhigh");
+        StoreDefault("opus", "xhigh");
 
-        var saved = await CreateService().SetDefaultAsync("claude-opus-5-5", "xhigh", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+        var saved = await CreateService().SetDefaultAsync("opus", "xhigh", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeTrue();
         await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);

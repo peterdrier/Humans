@@ -23,8 +23,38 @@ public sealed class LLMModelCatalogTests
     }
 
     [HumansFact]
-    public void FallbackModel_InCatalog_IsSelectable() =>
-        LLMModelCatalog.FindSelectable(LLMsService.FallbackModel).Should().NotBeNull();
+    public void Models_EachFamily_HasExactlyOneCurrent()
+    {
+        foreach (var family in LLMModelCatalog.Models.Select(m => m.Family).Distinct(StringComparer.Ordinal))
+            LLMModelCatalog.Models.Count(m => m.Current && string.Equals(m.Family, family, StringComparison.Ordinal)).Should().Be(1, family);
+        LLMModelCatalog.CurrentModels.Should().OnlyContain(m => m.Efforts.Count > 0);
+    }
+
+    [HumansFact]
+    public void FallbackFamily_InCatalog_HasCurrentModel() =>
+        LLMModelCatalog.FindCurrent(LLMsService.FallbackFamily).Should().NotBeNull();
+
+    [HumansTheory]
+    [Xunit.InlineData("sonnet", "sonnet")]
+    [Xunit.InlineData("claude-sonnet-4-6", "sonnet")]
+    [Xunit.InlineData("claude-haiku-4-5", "haiku")]
+    [Xunit.InlineData("claude-fable-5", "fable")]
+    [Xunit.InlineData("claude-retired", null)]
+    [Xunit.InlineData("claude-sonnet-4-6-20260101", null)]
+    public void FamilyOf_Stored_IsTheFamilyOrNone(string stored, string? expected) =>
+        LLMModelCatalog.FamilyOf(stored).Should().Be(expected);
+
+    [HumansTheory]
+    [Xunit.InlineData("claude-opus-4-6", "xhigh", "high")]
+    [Xunit.InlineData("claude-opus-4-6", "max", "max")]
+    [Xunit.InlineData("claude-opus-4-6", "low", "low")]
+    [Xunit.InlineData("claude-sonnet-4-6", "xhigh", "high")]
+    public void NearestEffort_UnsupportedLevel_IsTheClosestAcceptedLower(string model, string effort, string expected)
+    {
+        var row = LLMModelCatalog.Models.Single(m => string.Equals(m.Id, model, StringComparison.Ordinal));
+
+        LLMModelCatalog.NearestEffort(row, effort).Should().Be(expected);
+    }
 
     [HumansTheory]
     [Xunit.InlineData("claude-opus-5-5", "xhigh", true)]
