@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Humans.Backdoor.Tests" />
+    <!-- The MCP budget test measures the gateway's list and each tool's description. -->
+    <InternalsVisibleTo Include="Humans.Web.Tests" />
     <!-- The one assembly allowed to see many sections. -->
     <InternalsVisibleTo Include="Humans.Integration.Tests" />
   </ItemGroup>
