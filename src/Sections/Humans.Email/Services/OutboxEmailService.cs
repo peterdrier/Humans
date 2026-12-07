@@ -24,8 +24,6 @@ internal sealed class OutboxEmailService(
 
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(message);
-
         var userId = message.UserId;
 
         var category = message.Category;
