@@ -46,7 +46,8 @@ internal sealed record GeneralAssemblyAgendaItem(
     RequiredMajority RequiredMajority,
     string? InfoUrl,
     AssemblyVoteStatus Status,
-    IReadOnlyList<AssemblyVoteOptionView> Options);
+    IReadOnlyList<AssemblyVoteOptionView> Options,
+    int? Seats = null);
 
 /// <summary>Authored content of an assembly, as submitted by the Board.</summary>
 internal sealed record GeneralAssemblyDraft(

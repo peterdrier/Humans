@@ -24,10 +24,32 @@
     Func<GeneralAssemblyAgendaItem, IHtmlContent> statusCell = @<text>
         <span class="badge @EnumBadgeMap.For(item.Status)">@item.Status</span>
     </text>;
+    @* The open-election form is TEMPORARY (December 2026 test GA); the plain count stays. *@
+    Func<GeneralAssemblyAgendaItem, IHtmlContent> seatsCell = @<text>
+        @if (item.Kind != AssemblyVoteKind.RankedChoice)
+        {
+            <span class="text-muted">—</span>
+        }
+        else if (item.Status == AssemblyVoteStatus.Open)
+        {
+            <form asp-action="ChangeSeats" asp-route-assemblyId="@Model.AssemblyId" asp-route-voteId="@item.VoteId" method="post"
+                  class="input-group input-group-sm flex-nowrap" authorize-policy="AdminOnly">
+                @Html.AntiForgeryToken()
+                <input type="number" name="seats" min="1" value="@(item.Seats ?? 1)" class="form-control" aria-label="Seats for @item.Title" required />
+                <button type="submit" class="btn btn-outline-primary"
+                        data-confirm="Change the seats of this open election? Ballots already cast stay valid and are counted for the new number.">Change</button>
+            </form>
+        }
+        else
+        {
+            <strong>@(item.Seats ?? 1)</strong>
+        }
+    </text>;
     var table = TableModel.For(items)
         .Column("#", i => positions[i.VoteId])
         .Template("Item", titleCell)
         .Column("Kind", i => i.Kind == AssemblyVoteKind.RankedChoice ? "Election" : i.RequiredMajority == RequiredMajority.TwoThirds ? "Yes/no, two-thirds majority" : "Yes/no, simple majority")
+        .Template("Seats", seatsCell)
         .Template("Status", statusCell)
         .Empty("No agenda items yet. Add the first one below.")
         .Build();

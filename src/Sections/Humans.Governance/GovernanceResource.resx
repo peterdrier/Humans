@@ -166,6 +166,8 @@
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve"><value>Rank</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve"><value>Unranked</value></data>
   <data name="Governance_Votes_Submit" xml:space="preserve"><value>Submit ballot</value></data>
+  <data name="Governance_Votes_ElectsOne" xml:space="preserve"><value>This vote elects 1 person.</value></data>
+  <data name="Governance_Votes_ElectsMany" xml:space="preserve"><value>This vote fills {0} seats. Rank everyone you would accept: up to {0} of them are elected.</value></data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve"><value>Add everyone you would accept, best first. Anyone you leave out gets a vote against from you.</value></data>
   <data name="Governance_Votes_RankYourOrder" xml:space="preserve"><value>Your order (votes for)</value></data>
   <data name="Governance_Votes_RankOrderEmpty" xml:space="preserve"><value>Nobody yet. Tap a name below to add it.</value></data>

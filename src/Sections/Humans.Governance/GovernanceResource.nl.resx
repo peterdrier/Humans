@@ -431,6 +431,12 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Stembiljet indienen</value>
   </data>
+  <data name="Governance_Votes_ElectsOne" xml:space="preserve">
+    <value>Deze stemming kiest 1 persoon.</value>
+  </data>
+  <data name="Governance_Votes_ElectsMany" xml:space="preserve">
+    <value>Deze stemming vult {0} plaatsen. Rangschik iedereen die je zou accepteren: tot {0} van hen worden gekozen.</value>
+  </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
     <value>Voeg iedereen toe die je zou accepteren, de beste eerst. Wie je weglaat, krijgt van jou een stem tegen.</value>
   </data>

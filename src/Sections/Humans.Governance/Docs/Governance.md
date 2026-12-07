@@ -181,7 +181,7 @@ A binding vote of the association. Full design in [`features/assembly-votes.md`]
 | AssemblyDate | LocalDate? | The assembly this vote belongs to, for the acta; set from the General Assembly's start (org zone) when the vote is on an agenda |
 | GeneralAssemblyId | Guid? | FK to `governance_general_assemblies` (Restrict): the agenda this vote is an item of |
 | AgendaOrder | int? | Position on that agenda; unordered items follow, oldest first |
-| Seats | int? | How many people a RankedChoice vote elects; null means one. Immutable once Open |
+| Seats | int? | How many people a RankedChoice vote elects; null means one. Shown on the ballot. Immutable once Open, except the temporary Admin change below |
 | ClosesAt | Instant | Announced closing time; extendable while Open. On an agenda item, the assembly's start plus 7 days: a backstop for a vote the Board never stopped, moved with the assembly while Draft and never shown or mailed |
 | OpenedAt / OpenedByUserId | Instant? / Guid? | Who opened it and when — **FK only**, no nav |
 | ClosedAt / ClosedByUserId | Instant? / Guid? | Null `ClosedByUserId` on a lapse means the job closed it |
@@ -386,7 +386,7 @@ Approval and rejection share the same ordered eligibility check (application exi
 - **A ranked draft is publishable only when every option carries a label in the vote's official culture** — a keyed-but-unlabelled option would open as a blank line on a binding ballot.
 - **Only roster rows with `IsOfficial = true`** contribute to the official result. Indicative ballots are tallied separately and never merged.
 - **A ballot** can be cast or changed only while `Status = Open` and `now < ClosesAt`, by the roster member it belongs to. One ballot per roster row; changes bump `Revision`, preserve `CastAt`, and append a history row. Nothing is ever deleted.
-- **Content** (`Title`, `OfficialText`, options, `Kind`, `RequiredMajority`, audiences, disclosure) is immutable once Open. The one permitted change is extending `ClosesAt`.
+- **Content** (`Title`, `OfficialText`, options, `Kind`, `RequiredMajority`, audiences, disclosure) is immutable once Open. The one permitted change is extending `ClosesAt`. TEMPORARY (December 2026 test GA): an Admin can also change `Seats` on an Open RankedChoice item from the General Assembly admin page (`POST /Governance/Assembly/Admin/{assemblyId}/Items/{voteId}/Seats`, audited as `AssemblyVoteSeatsChanged`). Ballots hold rankings only and seats are read when counting, so ballots already cast count toward the new number. Remove once the seat count is clear on entry.
 - **The embargo:** no read path returns per-option counts, rankings, or any ballot content for an Open vote except `Peek`, which writes its audit entry and peek row in the same unit of work as the read. Structurally, only `GetResultsAsync`, `PeekAsync` and `GetBallotsForBoardAsync` on `IAssemblyVoteService` can return ballot-derived content; a fourth such path is a change to the association's voting guarantees, not a refactor.
 - Bounded assembly notice/email titles retain their UTF-16 limits without splitting a Unicode surrogate pair.
 - Ranked ballot forms reject binding errors before projecting ranks or casting: the existing localized invalid-ballot message redisplays the submitted choice and leaves the stored ballot, revision and ballot history unchanged, without writing a ballot audit. Redisplay skips missing option keys and refuses non-roster POSTs. Intentional blank ranks remain valid, and Abstain ignores inactive rank fields, including their binding errors.
