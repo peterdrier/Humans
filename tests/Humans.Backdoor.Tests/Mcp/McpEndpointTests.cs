@@ -3,6 +3,7 @@ using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using System.ComponentModel;
+using Xunit;
 using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
@@ -62,6 +63,43 @@ public sealed class McpEndpointTests : IAsyncDisposable
         _keys.MayConnectAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_admin, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
         _keys.AdmitsAsync(_tasksManager, BackdoorScope.Tasks, Arg.Any<CancellationToken>()).Returns(true);
+    }
+
+    [HumansFact]
+    public async Task Get_BrowserAcceptingHtml_ShowsInstructionsPageWithAddress()
+    {
+        var baseUri = await StartAsync();
+        using var http = new HttpClient();
+        http.DefaultRequestHeaders.Accept.ParseAdd("text/html,application/xhtml+xml;q=0.9,*/*;q=0.8");
+
+        var response = await http.GetAsync(new Uri(baseUri, Section.McpPath));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/html");
+        (await response.Content.ReadAsStringAsync()).Should().Contain(new Uri(baseUri, Section.McpPath).ToString());
+    }
+
+    [HumansTheory]
+    [InlineData("text/event-stream")]
+    [InlineData("application/json")]
+    [InlineData("*/*")]
+    public async Task Get_NonHtmlAccept_ShowsNoInstructionsPage(string accept)
+    {
+        var baseUri = await StartAsync();
+        using var http = new HttpClient();
+        http.DefaultRequestHeaders.Accept.ParseAdd(accept);
+
+        var response = await http.GetAsync(new Uri(baseUri, Section.McpPath));
+
+        response.StatusCode.Should().NotBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.Should().NotBe("text/html");
+    }
+
+    [HumansFact]
+    public void McpAddressPage_IsOpenToAnonymousVisitors()
+    {
+        typeof(BackdoorController).GetMethod(nameof(BackdoorController.McpAddress))!
+            .GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>().Should().NotBeNull();
     }
 
     [HumansFact]
@@ -480,8 +518,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
     /// <summary>Sections' controllers are internal, which MVC skips; the Shell adds them, this adds the one under test.</summary>
     private sealed class ApprovalPageOnly : IApplicationFeatureProvider<ControllerFeature>
     {
-        public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature) =>
-            feature.Controllers.Add(typeof(BackdoorOAuthController).GetTypeInfo());
+        public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
+            {
+                feature.Controllers.Add(typeof(BackdoorOAuthController).GetTypeInfo());
+                feature.Controllers.Add(typeof(BackdoorController).GetTypeInfo());
+            }
     }
 
     /// <summary>Stands in for the Identity cookie: every request is signed in as one person.</summary>

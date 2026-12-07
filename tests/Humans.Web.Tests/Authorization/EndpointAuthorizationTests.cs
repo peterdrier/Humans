@@ -319,6 +319,8 @@ public class EndpointAuthorizationTests
             "TicketBuyController.Index",
             "TicketBuyController.Public",
             "TicketBuyController.SendLink",
+            // What a browser sees at the MCP address: instructions only, no data.
+            "BackdoorController.McpAddress",
         };
 
         var controllerTypes = AllControllerTypes(includeApiControllers: true)
