@@ -9,9 +9,11 @@ using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Permissions.Contracts;
+using Humans.Tasks.Authorization;
 using Humans.Tasks.Contracts;
 using Humans.Tasks.Data;
 using Humans.Tasks.Domain;
+using Humans.Tasks.Mcp;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
 using Humans.Tasks.Services.Demo;
@@ -52,9 +54,13 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
         [AdminGroup([AdminLink<TasksAdminController>("Tasks", nameof(TasksAdminController.Index), "fa-solid fa-list-check", TasksPolicies.Read)])];
 
-    void ISectionPolicies.AddPolicies(AuthorizationOptions options) =>
+    void ISectionPolicies.AddPolicies(AuthorizationOptions options)
+    {
         options.AddPolicy(TasksPolicies.Read, policy =>
             policy.RequireRole(TasksSystemRoles.TasksAdmin, RoleNames.Board, RoleNames.Admin));
+        options.AddPolicy(TasksManagerPolicy.Name, policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new TasksManagerRequirement()));
+    }
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -78,6 +84,10 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddSingleton<ITaskRepository, TaskRepository>();   // IDbContextFactory => Singleton-safe
 
         services.AddDemoStory<TasksDemoStory>(configuration);
+
+        services.AddScoped<IAuthorizationHandler, TasksManagerHandler>();
+        services.AddScoped<TasksMcpKit>();
+        services.AddMcpServer().WithTools<TasksTool>().WithTools<TaskMemberTool>().WithTools<TaskManagerTool>();
 
         services.AddScoped<TasksEmails>();
         services.AddScoped<IEmailPreviewContributor, TasksEmailPreviews>();
