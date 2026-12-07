@@ -59,12 +59,19 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             var eventId = Guid.NewGuid();
             Calendars[eventId] = new TestEventCalendar
             {
-                Id = eventId, EventName = "Gap Event", TimeZoneId = "Europe/Madrid", GateOpeningDate = new LocalDate(2026, 7, 1),
-                BuildStartOffset = -14, EventEndOffset = 6, StrikeEndOffset = 9, IsActive = true,
+                Id = eventId,
+                EventName = "Gap Event",
+                TimeZoneId = "Europe/Madrid",
+                GateOpeningDate = new LocalDate(2026, 7, 1),
+                BuildStartOffset = -14,
+                EventEndOffset = 6,
+                StrikeEndOffset = 9,
+                IsActive = true,
             };
             await _service.NotifyCoverageGapAsync(new ShiftSignup { Id = Guid.NewGuid() }, new Shift
             {
-                Id = Guid.NewGuid(), MinVolunteers = 1,
+                Id = Guid.NewGuid(),
+                MinVolunteers = 1,
                 Rota = new Rota { Id = Guid.NewGuid(), TeamId = team.Id, Name = "Rota", EventSettingsId = eventId },
             });
         }
