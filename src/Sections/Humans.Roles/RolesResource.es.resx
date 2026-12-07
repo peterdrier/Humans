@@ -35,18 +35,17 @@
   <data name="Roles_Added" xml:space="preserve"><value>Se ha añadido {0}.</value></data>
   <data name="Roles_Assigned" xml:space="preserve"><value>Se ha añadido a la persona a {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Críticas</value></data>
-  <data name="Roles_Board_Empty" xml:space="preserve"><value>Ahora mismo todos los roles están cubiertos.</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Plazas abiertas</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Todos los roles que aún buscan gente, los más necesarios primero.</value></data>
-  <data name="Roles_Board_Title" xml:space="preserve"><value>Roles abiertos</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Todos los roles abiertos</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Todos los roles y quién los ocupa, los más necesarios primero.</value></data>
+  <data name="Roles_Board_Title" xml:space="preserve"><value>Roles</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Todos los roles</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Gestionar roles</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Roles</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Cubiertas</value></data>
+  <data name="Roles_Col_HeldBy" xml:space="preserve"><value>Ocupado por</value></data>
   <data name="Roles_Col_OpenPriority" xml:space="preserve"><value>Más necesaria</value></data>
   <data name="Roles_Col_Owner" xml:space="preserve"><value>Equipo</value></data>
   <data name="Roles_Col_Period" xml:space="preserve"><value>Periodo</value></data>
-  <data name="Roles_Col_Priority" xml:space="preserve"><value>Prioridad</value></data>
   <data name="Roles_Col_Public" xml:space="preserve"><value>Público</value></data>
   <data name="Roles_Col_Role" xml:space="preserve"><value>Rol</value></data>
   <data name="Roles_Deleted" xml:space="preserve"><value>Se ha eliminado {0}.</value></data>

@@ -35,6 +35,39 @@ public sealed class RolesControllerTests
         RolesController.OwnerLabel(child, [parent, child]).Should().Be(expected);
     }
 
+    [HumansFact]
+    public async Task Index_FilledRole_ListedAfterOpenRoles()
+    {
+        var userId = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
+        var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "team", "Team", "/", false, true, null);
+        var filled = new RoleInfo(Guid.NewGuid(), owner.Owner, "Anchor", "anchor", null, null, 1, [SlotPriority.Critical], 0,
+            RolePeriod.Event, null, true, false, [], [new RoleHolder(Guid.NewGuid(), 0)]);
+        var open = new RoleInfo(Guid.NewGuid(), owner.Owner, "Zebra", "zebra", null, null, 2, [SlotPriority.Critical, SlotPriority.None], 0,
+            RolePeriod.Event, null, true, false, [], [new RoleHolder(Guid.NewGuid(), 1)]);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
+        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>()).Returns([filled, open]);
+        var controller = new RolesController(roles, users, Substitute.For<IStringLocalizer<RolesResource>>(), NullLogger<RolesController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                },
+            },
+            Url = Substitute.For<IUrlHelper>(),
+        };
+
+        var model = (BoardViewModel)((ViewResult)await controller.Index()).Model!;
+
+        model.Rows.Select(r => r.Row.Role.Name).Should().Equal("Zebra", "Anchor");
+        model.OpenCount.Should().Be(1);
+        model.CriticalCount.Should().Be(1);
+    }
+
     [HumansTheory]
     [InlineData(101)]
     [InlineData(int.MaxValue)]
