@@ -26,6 +26,10 @@ The connection journey is:
 3. Review the app and return address, then allow or deny the connection. Approve only a sign-in you started yourself.
 4. Return to the app and use the tools it is allowed to list.
 
+## Open the address in a browser
+
+As a person who pastes the MCP address into a browser, I want to be told it is for AI apps and how to add it to Claude, Claude Code or Codex, without signing in. Only a request asking for HTML gets this page; MCP clients are unaffected.
+
 ## Check the connection
 
 As an Admin or Board member using `hello`, I want to see which Humans server answered and who I am signed in as so I can distinguish production from staging and spot a wrong account.

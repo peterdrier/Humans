@@ -84,4 +84,12 @@
   <data name="Backdoor_Connection_Notification_Title" xml:space="preserve"><value>{0} s'ha connectat al teu compte de Humans</value></data>
   <data name="Backdoor_Connection_Notification_Body" xml:space="preserve"><value>Si no has estat tu, revoca-ho a la teva pàgina de claus API.</value></data>
   <data name="Backdoor_Connection_Notification_Action" xml:space="preserve"><value>Revisar</value></data>
+  <data name="Backdoor_Mcp_Title" xml:space="preserve"><value>Això és un servidor MCP, no una pàgina web</value></data>
+  <data name="Backdoor_Mcp_Intro" xml:space="preserve"><value>Aquesta adreça és perquè la utilitzin aplicacions d'IA, no un navegador. Afegeix-la a la teva aplicació d'IA i ella s'encarrega de la resta.</value></data>
+  <data name="Backdoor_Mcp_Copy" xml:space="preserve"><value>Copiar</value></data>
+  <data name="Backdoor_Mcp_Copied" xml:space="preserve"><value>Adreça copiada</value></data>
+  <data name="Backdoor_Mcp_Claude" xml:space="preserve"><value>A Claude (claude.ai o l'aplicació d'escriptori), afegeix un connector personalitzat amb aquesta adreça. Claude obrirà Humans, on inicies sessió i ho permets.</value></data>
+  <data name="Backdoor_Mcp_Other" xml:space="preserve"><value>Altres aplicacions</value></data>
+  <data name="Backdoor_Mcp_OtherBody" xml:space="preserve"><value>Afegeix un servidor MCP remot (HTTP en streaming, inici de sessió amb OAuth) amb aquesta adreça, tal com descriu la documentació de la teva aplicació. Les aplicacions que només ofereixen el registre automàtic de clients (DCR) encara no es poden connectar.</value></data>
+  <data name="Backdoor_Mcp_Manage" xml:space="preserve"><value>Per veure o finalitzar les connexions que has fet, obre</value></data>
 </root>
