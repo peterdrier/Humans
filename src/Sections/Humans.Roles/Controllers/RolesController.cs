@@ -209,13 +209,20 @@ internal sealed class RolesController(
     {
         var canManage = await roles.CanManageAsync(owner.Owner, userId);
         var isRolesAdmin = IsRolesAdmin();
+        var choices = await roles.GetPermissionChoicesAsync(owner.Owner);
+        var granted = (role.IsCoordinator
+                ? choices
+                : choices.Where(p => role.PermissionKeys.Contains(p.Key, StringComparer.Ordinal)))
+            .OrderBy(p => p.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
         return new RolePageViewModel(
             owner,
             role,
             canManage,
             CanChangeHolders: role.IsCoordinator ? isRolesAdmin : canManage,
             await roles.GetContactsAsync(owner.Owner),
-            canManage ? await roles.GetPermissionChoicesAsync(owner.Owner) : [],
+            granted,
+            canManage ? choices : [],
             isRolesAdmin,
             editForm);
     }

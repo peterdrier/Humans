@@ -8,11 +8,14 @@ namespace Humans.Permissions.Contracts;
 /// </summary>
 public interface IPermissionSource
 {
-    Task<IReadOnlyList<Holding>> GetHoldingsAsync(Guid userId, CancellationToken ct = default);
+    /// <summary>Every active holding from this source, served from the section's cache.</summary>
+    Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default);
 }
 
 /// <summary>What one person holds on one owner.</summary>
+/// <param name="UserId">Who holds it.</param>
 /// <param name="Owner">Where the holding is.</param>
 /// <param name="IsCoordinator">The owner's coordinator role: every permission that applies to the owner's kind.</param>
 /// <param name="Keys">Permission keys held when not the coordinator. Keys no section declares are ignored.</param>
-public sealed record Holding(Owner Owner, bool IsCoordinator, IReadOnlyList<string> Keys);
+/// <param name="Source">Short human-readable reason for the holding (e.g. "Role: Shift planner", "Old team role").</param>
+public sealed record Holding(Guid UserId, Owner Owner, bool IsCoordinator, IReadOnlyList<string> Keys, string Source);

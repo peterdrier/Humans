@@ -23,7 +23,7 @@ Standing responsibilities on an owner (a team today, camps next): Cantina coordi
 |---|---|---|
 | `GET /Roles` | Roles board: every role the viewer can see, filled or not, with its holders; roles with open slots first, most needed first. Filters: owner, most needed, period. In the main nav. | Signed-in members |
 | `GET /Roles/{kind}/{key}` | An owner's roles, plus the add form | Whoever manages that owner's roles |
-| `GET /Roles/{kind}/{key}/{slug}` | One role: description, slots and holders, who to talk to; for managers, assign, unassign, edit and delete | Anyone who can see the role |
+| `GET /Roles/{kind}/{key}/{slug}` | One role: description, slots and holders, who to talk to, and what permissions the role grants (read-only for every viewer); for managers, assign, unassign, edit and delete | Anyone who can see the role |
 | `GET /Roles/Admin` | Every active owner: its coordinators, role count, open slots, hidden flag. Each links to the manage page where the viewer manages it, else the owner's own page. The admin sidebar's Roles group. English only (admin page). | Admin, RolesAdmin, Board (`RolesPolicies.Read`) |
 
 - An owner's roles card (`RolesCard.Component` with `RolesCardArgs(Owner)`, in Roles' contracts) is invoked by type from the owner's page; Teams shows it on non-system team pages. It renders nothing when the viewer sees no roles and can't manage them.

@@ -96,7 +96,7 @@
     </div>
 
     <div class="col-lg-4">
-        <div class="card">
+        <div class="card mb-4">
             <div class="card-header"><h2 class="h5 mb-0">@Localizer["Roles_Role_Contacts"]</h2></div>
             @if (Model.Contacts.Count == 0)
             {
@@ -112,5 +112,33 @@
                 </ul>
             }
         </div>
+
+        @if (role.IsCoordinator || Model.GrantedPermissions.Count > 0)
+        {
+            <div class="card">
+                <div class="card-header"><h2 class="h5 mb-0">@Localizer["Roles_Form_Permissions"]</h2></div>
+                @if (role.IsCoordinator)
+                {
+                    <div class="card-body">
+                        <p class="text-muted small mb-0">@Localizer["Roles_Form_CoordinatorHelp"]</p>
+                    </div>
+                }
+                @if (Model.GrantedPermissions.Count > 0)
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var permission in Model.GrantedPermissions)
+                        {
+                            <li class="list-group-item">
+                                <div class="fw-semibold">@permission.Title</div>
+                                @if (!string.IsNullOrWhiteSpace(permission.Blurb))
+                                {
+                                    <div class="small text-muted">@permission.Blurb</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
     </div>
 </div>
