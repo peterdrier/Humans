@@ -75,27 +75,6 @@ internal static class CantinaRosterCalculation
         return days;
     }
 
-    public static List<DietaryProfileInfo> BuildUniqueProfiles(
-        IReadOnlyList<Guid> uniqueUserIds,
-        IReadOnlyDictionary<Guid, DietaryProfileInfo> dietById)
-    {
-        var uniqueProfiles = new List<DietaryProfileInfo>(uniqueUserIds.Count);
-        foreach (var id in uniqueUserIds)
-        {
-            if (dietById.TryGetValue(id, out var diet))
-                uniqueProfiles.Add(diet);
-        }
-
-        return uniqueProfiles;
-    }
-
-    public static LocalDate[] BuildWeekDays(LocalDate? weekStartDate)
-        => weekStartDate is null
-            ? Array.Empty<LocalDate>()
-            : Enumerable.Range(0, DaysPerWeek)
-                .Select(i => weekStartDate.Value.PlusDays(i))
-                .ToArray();
-
     public static List<RosterPersonDto> BuildWeeklyPeople(
         IReadOnlyList<Guid> uniqueUserIds,
         IReadOnlyDictionary<Guid, UserInfo> userInfoById,
