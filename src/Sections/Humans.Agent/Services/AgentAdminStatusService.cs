@@ -1,6 +1,7 @@
 using Humans.Agent.Contracts;
 using Humans.Agent.Data;
 using Humans.Agent.Services.Stores;
+using Humans.LLMs.Contracts;
 using NodaTime;
 using Humans.Agent.Models;
 
@@ -10,6 +11,7 @@ internal sealed class AgentAdminStatusService(
     IAgentRepository repo,
     IAgentSettingsService settings,
     IAgentRateLimitStore rateLimit,
+    ILLMsService llms,
     IClock clock) : IAgentAdminStatusService
 {
     public async Task<AgentAdminStatusReport> GetStatusAsync(CancellationToken cancellationToken = default)
@@ -129,7 +131,7 @@ internal sealed class AgentAdminStatusService(
             P95TurnMs: p95Ms);
     }
 
-    private static AgentSpendStats BuildSpend(
+    private AgentSpendStats BuildSpend(
         IReadOnlyList<AgentStatusMessageRow> rows, Instant since)
     {
         // Per-message pricing so windows spanning a model change still report correctly.
@@ -137,11 +139,10 @@ internal sealed class AgentAdminStatusService(
         foreach (var r in rows)
         {
             if (r.CreatedAt < since) break;
-            var model = r.Model;
-            var per = AgentPricing.Compute(r.PromptTokens, r.OutputTokens, r.CachedTokens, model);
-            input += per.InputUsd;
-            output += per.OutputUsd;
-            cacheRead += per.CacheReadUsd;
+            var price = llms.GetPrice(r.Model);
+            input += r.PromptTokens / 1_000_000m * price.Input;
+            output += r.OutputTokens / 1_000_000m * price.Output;
+            cacheRead += r.CachedTokens / 1_000_000m * price.CacheRead;
         }
         return new AgentSpendStats(input, output, cacheRead, input + output + cacheRead);
     }

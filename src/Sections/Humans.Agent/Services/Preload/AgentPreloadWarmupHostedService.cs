@@ -24,7 +24,8 @@ internal sealed class AgentPreloadWarmupHostedService(
         try
         {
             using var scope = scopes.CreateScope();
-            await WarmCachesAsync(scope.ServiceProvider, lifetime.ApplicationStopping);
+            var corpus = scope.ServiceProvider.GetRequiredService<IAgentPreloadCorpusBuilder>();
+            await corpus.BuildAsync(lifetime.ApplicationStopping);
             logger.LogInformation("Agent preload caches warmed");
         }
         catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancellationRequested)
@@ -36,17 +37,6 @@ internal sealed class AgentPreloadWarmupHostedService(
             // A warm-up miss must never crash the host; the lazy paths still fill the caches on first use.
             logger.LogWarning(ex, "Agent preload warm-up failed; caches will populate lazily on first use");
         }
-    }
-
-    internal static async Task WarmCachesAsync(IServiceProvider sp, CancellationToken cancellationToken)
-    {
-        var corpus = sp.GetRequiredService<IAgentPreloadCorpusBuilder>();
-        await corpus.BuildAsync(cancellationToken);
-
-        // ListTopicsAsync reads every community doc to build the index, which warms the
-        // per-file cache that fetch_community_faq serves from.
-        var community = sp.GetRequiredService<CommunityFaqReader>();
-        await community.ListTopicsAsync(cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

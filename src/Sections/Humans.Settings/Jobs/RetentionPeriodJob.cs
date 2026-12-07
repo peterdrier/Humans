@@ -21,7 +21,7 @@ internal sealed class RetentionPeriodJob(
 
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        var days = RetentionPeriod.Parse(await settings.GetValueAsync(RetentionPeriod.Key, cancellationToken));
+        var days = await settings.GetRetentionDaysAsync(cancellationToken);
         var cutoff = clock.GetCurrentInstant() - Duration.FromDays(days);
         var failed = false;
 

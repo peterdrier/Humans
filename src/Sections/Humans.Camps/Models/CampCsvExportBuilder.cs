@@ -39,12 +39,8 @@ internal sealed class CampCsvExportBuilder(
                     .Select(id =>
                     {
                         var user = leadUsers.TryGetValue(id, out var u) ? u : null;
-                        return $"{user?.BurnerName ?? string.Empty} <{user?.Email ?? string.Empty}>";
+                        return $"{user?.BurnerName} <{user?.Email}>";
                     }));
-
-                var vibes = season.Vibes.Count > 0
-                    ? string.Join(", ", season.Vibes)
-                    : "";
 
                 csv.WriteRow(
                     season.Name,
@@ -55,13 +51,13 @@ internal sealed class CampCsvExportBuilder(
                     leads,
                     season.Languages,
                     season.MemberCount,
-                    season.SpaceRequirement?.ToString() ?? "",
-                    season.SoundZone?.ToString() ?? "",
-                    season.ElectricalGrid?.ToString() ?? "",
+                    season.SpaceRequirement?.ToString(),
+                    season.SoundZone?.ToString(),
+                    season.ElectricalGrid?.ToString(),
                     season.AcceptingMembers,
                     season.KidsWelcome,
                     season.AdultPlayspace,
-                    vibes,
+                    string.Join(", ", season.Vibes),
                     camp.IsSwissCamp ? "Yes" : "No",
                     camp.TimesAtNowhere);
                 rowCount++;

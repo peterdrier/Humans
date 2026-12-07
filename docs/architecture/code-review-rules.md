@@ -102,6 +102,10 @@ Rules are ordered by historical frequency — the patterns that have caused the 
 - **No lossy casts in display logic.** `(int)duration.TotalHours` silently drops fractional hours. Use `PlusMinutes((int)duration.TotalMinutes)` or equivalent. Applies to any numeric conversion where precision matters for display.
 - **JS array indices for model binding must be contiguous.** ASP.NET MVC model binding breaks on gaps (e.g., `[0], [2]` after removing `[1]`). When removing dynamic form rows, reindex remaining elements.
 
+## One-Off Styling in Views
+
+- **No hand-picked styling in `.cshtml`, and no page-local class to hide it.** Reject `style=` that sets a real property (`style="--custom-prop: …"` is fine), `display-*` on a non-heading, `fa-2x`+/`fa-lg`, `fs-*`, `text-white`, `bg-white`/`bg-dark`/`bg-light`, `*-subtle`, `text-bg-*`. Also reject a new `site.css` class used by one view. The fix is a shared component or a standard utility — see `memory/code/no-one-off-styling-in-views.md`.
+
 ## Content Security Policy
 
 - **No inline event handlers.** Never use `onclick`, `onsubmit`, `onchange` etc. in HTML attributes — CSP blocks them. Use `data-*` attributes and attach event listeners in a nonce'd `<script>` block. Pattern: `data-confirm="message"` + `.addEventListener('click', ...)` in the page's script section.

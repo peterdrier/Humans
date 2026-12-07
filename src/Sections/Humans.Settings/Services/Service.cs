@@ -85,7 +85,7 @@ internal sealed class Service(
         if (days < 1)
             return new(false, "The retention period must be at least 1 day.");
 
-        var previous = RetentionPeriod.Parse(await repository.GetValueAsync(RetentionPeriod.Key, cancellationToken));
+        var previous = await GetRetentionDaysAsync(cancellationToken);
         await SetValueAsync(RetentionPeriod.Key, days.ToString(CultureInfo.InvariantCulture), cancellationToken);
         await auditLog.LogAsync(
             SettingsAuditActions.RetentionPeriodChanged, SettingsAuditSubjectTypes.RetentionPeriod, Guid.Empty,

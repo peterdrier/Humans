@@ -4,7 +4,6 @@ using System.Text.Json;
 using Anthropic.Core;
 using Anthropic.Exceptions;
 using Anthropic.Models.Messages;
-using Anthropic.Models.Models;
 using Humans.Base.Extensions;
 using Microsoft.Extensions.Options;
 using Humans.LLMs.Contracts;
@@ -60,9 +59,7 @@ internal sealed class AnthropicClient : IAnthropicClient
                 })
                 .ToList(),
             ToolChoice = request.DisallowToolUse ? new ToolChoice(new ToolChoiceNone()) : null,
-            OutputConfig = request.JsonOutputSchema is { } schema
-                ? new OutputConfig { Format = new JsonOutputFormat { Schema = ParseObject(schema) } }
-                : null,
+            OutputConfig = BuildOutputConfig(request),
         };
 
         long inputTokens = 0;
@@ -250,18 +247,6 @@ internal sealed class AnthropicClient : IAnthropicClient
         return ClampToInt(result.InputTokens);
     }
 
-    public async Task<IReadOnlyList<LLMModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
-    {
-        return await ReadAsync(async () =>
-        {
-            var page = await _sdk.Models.List(new ModelListParams { Limit = 100 }, cancellationToken).ConfigureAwait(false);
-            var models = new List<LLMModelInfo>();
-            await foreach (var model in global::Anthropic.IPageExtensions.Paginate(page, cancellationToken).ConfigureAwait(false))
-                models.Add(new LLMModelInfo(model.ID, model.DisplayName));
-            return models;
-        }).ConfigureAwait(false);
-    }
-
     private static async Task<T> ReadAsync<T>(Func<Task<T>> read)
     {
         try
@@ -291,6 +276,29 @@ internal sealed class AnthropicClient : IAnthropicClient
             return new LLMFailure(OutOfCredit: string.Equals(raw, BillingError, StringComparison.Ordinal), raw);
         return new LLMFailure(OutOfCredit: false, ex.GetType().Name);
     }
+
+    // A property set to null is sent as JSON null, so each one is set only when it has a value.
+    private static OutputConfig? BuildOutputConfig(LLMRequest request) => (request.Effort, request.JsonOutputSchema) switch
+    {
+        (null, null) => null,
+        ({ } effort, null) => new OutputConfig { Effort = MapEffort(effort) },
+        (null, { } schema) => new OutputConfig { Format = new JsonOutputFormat { Schema = ParseObject(schema) } },
+        ({ } effort, { } schema) => new OutputConfig
+        {
+            Effort = MapEffort(effort),
+            Format = new JsonOutputFormat { Schema = ParseObject(schema) },
+        },
+    };
+
+    private static Effort MapEffort(string effort) => effort switch
+    {
+        "low" => Effort.Low,
+        "medium" => Effort.Medium,
+        "high" => Effort.High,
+        "xhigh" => Effort.Xhigh,
+        "max" => Effort.Max,
+        _ => throw new ArgumentOutOfRangeException(nameof(effort), effort, "Unknown effort level"),
+    };
 
     private static Dictionary<string, JsonElement> ParseObject(string json) =>
         JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)
@@ -355,12 +363,8 @@ internal sealed class AnthropicClient : IAnthropicClient
         _ => throw new ArgumentOutOfRangeException(nameof(block), block.GetType().Name, "Unknown assistant block"),
     };
 
-    private static ContentBlockParam MapToolUse(LLMToolCall call)
-    {
-        var input = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(call.JsonArguments)
-                    ?? new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        return new ContentBlockParam(new ToolUseBlockParam { ID = call.Id, Name = call.Name, Input = input });
-    }
+    private static ContentBlockParam MapToolUse(LLMToolCall call) =>
+        new(new ToolUseBlockParam { ID = call.Id, Name = call.Name, Input = ParseObject(call.JsonArguments) });
 
     private enum ResponseBlockKind { Text, Thinking, RedactedThinking, ToolUse }
 

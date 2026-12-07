@@ -12,6 +12,7 @@ using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Debug.Controllers;
+using Humans.Debug.Mcp;
 
 namespace Humans.Debug;
 
@@ -38,6 +39,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddSingleton<IAuditActionContributor, DebugAuditActions>();
         // Scoped: the migrations' delegates resolve the request's services.
         services.AddScoped<DataMigrationService>();
+        services.AddMcpServer().WithTools<LogsTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>

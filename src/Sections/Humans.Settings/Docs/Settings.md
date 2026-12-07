@@ -43,7 +43,7 @@ with `DateFormattingExtensions.Iso8601InstantPattern`, using the shared seconds-
   `RetentionPeriodJob` (03:45) asks every Base `IRetentionPeriodContributor` to delete
   what is older and audits each deletion with its count (`RetentionPeriodDeleted`); one
   contributor failing does not stop the others, and the run then reports as failed.
-  Contributors never read the period. An admin sets it on `/Settings#retention`
+  The tab and job read days through `GetRetentionDaysAsync`; contributors never read the period. An admin sets it on `/Settings#retention`
   (`RetentionPeriodChanged`); below 1 day is refused.
 - **EventSettingsStatus** is `Active` (at most one row), `Inactive`, `Deleted`.
   Other sections store the id, so a cycle ends by going `Inactive`; nothing sets

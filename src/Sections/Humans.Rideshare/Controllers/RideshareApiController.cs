@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Rideshare.Domain;
@@ -16,6 +17,7 @@ namespace Humans.Rideshare.Controllers;
 [Route("api/rideshare")]
 internal sealed class RideshareApiController(
     IRideshareService rideshare,
+    ISettingsService settingsService,
     IUserService users,
     IStringLocalizer<RideshareResource> localizer,
     IClock clock,
@@ -26,7 +28,7 @@ internal sealed class RideshareApiController(
     {
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         var dir = direction ?? RideshareDirection.Inbound;
         var day = RideshareDates.Parse(date) ?? BoardViewModel.DefaultDate(snapshot.Settings, dir, RideshareDates.Today(clock));
 

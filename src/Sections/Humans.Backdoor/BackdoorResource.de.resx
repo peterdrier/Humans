@@ -73,9 +73,8 @@
   <data name="Backdoor_Connections_Revoked" xml:space="preserve"><value>Verbindung widerrufen.</value></data>
   <data name="Backdoor_Connections_Error_NotFound" xml:space="preserve"><value>Diese Verbindung gibt es nicht mehr.</value></data>
   <data name="Backdoor_Connect_Title" xml:space="preserve"><value>Claude verbinden</value></data>
-  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Füge in Claude einen benutzerdefinierten Connector mit dieser Adresse hinzu. Gib unter Erweiterte Einstellungen die OAuth-Client-ID unten ein. Claude öffnet dann Humans, wo du dich anmeldest und den Zugriff erlaubst.</value></data>
+  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Füge in Claude einen benutzerdefinierten Connector mit dieser Adresse hinzu. Claude öffnet dann Humans, wo du dich anmeldest und den Zugriff erlaubst.</value></data>
   <data name="Backdoor_Connect_Address" xml:space="preserve"><value>Adresse</value></data>
-  <data name="Backdoor_Connect_ClientId" xml:space="preserve"><value>OAuth-Client-ID</value></data>
   <data name="Backdoor_Authorize_Title" xml:space="preserve"><value>{0} erlauben, Humans in deinem Namen zu nutzen?</value></data>
   <data name="Backdoor_Authorize_Body" xml:space="preserve"><value>{0} kann die Humans-Werkzeuge nutzen, die du nutzen darfst, und handelt dabei in deinem Namen, bis du den Zugriff auf deiner API-Schlüssel-Seite widerrufst oder 30 Tage vergehen.</value></data>
   <data name="Backdoor_Authorize_ReturnsTo" xml:space="preserve"><value>Nachdem du es erlaubst, wirst du zurückgeschickt zu:</value></data>

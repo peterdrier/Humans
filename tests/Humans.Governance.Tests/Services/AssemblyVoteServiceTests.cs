@@ -111,7 +111,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             ordered = view.Model.Should().BeAssignableTo<IReadOnlyList<AssemblyVoteListItem>>().Subject;
         }
         ordered.Select(v => v.Id).Should().Equal(admin
-            ? [closed.Id, late.Id, early.Id] : new[] { late.Id, early.Id, closed.Id });
+            ? [closed.Id, late.Id, early.Id] : new[] { early.Id, late.Id, closed.Id });
     }
 
 
@@ -785,6 +785,37 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         var result = await _fx.Service.ExtendAsync(
             vote.Id, _fx.Clock.GetCurrentInstant() + Duration.FromDays(2), Guid.NewGuid());
+
+        result.Should().Be(AssemblyVoteActionResult.WrongState);
+    }
+
+    [HumansFact]
+    public async Task ChangeSeatsAsync_OpenElection_CountsCastBallotsForNewSeats()
+    {
+        var vote = await _fx.AddVoteAsync(
+            kind: AssemblyVoteKind.RankedChoice,
+            options: [("a", 0), ("b", 1), ("c", 2)]);
+        for (var i = 0; i < 3; i++)
+        {
+            var voter = Guid.NewGuid();
+            await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
+            await _fx.Service.CastBallotAsync(vote.Id, voter, AssemblyBallotChoice.Ranked, ["a", "b"]);
+        }
+        _fx.Db.ChangeTracker.Clear();
+
+        (await _fx.Service.ChangeSeatsAsync(vote.Id, 2, Guid.NewGuid())).Should().Be(AssemblyVoteActionResult.Ok);
+        _fx.Db.ChangeTracker.Clear();
+
+        var (_, elections, _) = await _fx.Service.PeekAsync(vote.Id, Guid.NewGuid());
+        elections!.Official.Branches.Single().Count.Elected.Should().BeEquivalentTo(["a", "b"]);
+    }
+
+    [HumansFact]
+    public async Task ChangeSeatsAsync_DraftVote_ReturnsWrongState()
+    {
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice);
+
+        var result = await _fx.Service.ChangeSeatsAsync(vote.Id, 2, Guid.NewGuid());
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }

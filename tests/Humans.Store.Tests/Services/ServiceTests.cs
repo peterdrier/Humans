@@ -2301,6 +2301,22 @@ public class ServiceTests
     }
 
     [HumansTheory]
+    [InlineData(" ", "reason")]
+    [InlineData("Camp folded", "before invoicing")]
+    public async Task RecordAdminPaymentAsync_WriteOff_IsRefused(string notes, string refusal)
+    {
+        var order = MakeDepositOrder(Guid.NewGuid(), depositTotal: 0m);
+        _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        var result = await _service.RecordAdminPaymentAsync(order.Id, PaymentMethod.WriteOff, 10m, null, notes,
+            null, Guid.NewGuid());
+
+        result.Succeeded.Should().BeFalse();
+        result.Refusal.Should().Contain(refusal);
+        await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
     [InlineData(nameof(PaymentMethod.Stripe))]
     [InlineData(nameof(PaymentMethod.Manual))]
     public async Task RecordAdminPaymentAsync_OtherMethods_AreRejected(string methodName)
@@ -2524,8 +2540,7 @@ public class ServiceTests
     [HumansFact]
     public async Task HandleStripeCheckoutWebhookEventAsync_UnpaidSession_RecordsPending()
     {
-        // SEPA / async Bizum: completed fires with payment_status "unpaid" — only the mandate is
-        // captured. We record Pending so the order balance does NOT count it as paid.
+        // SEPA / async Bizum: completed fires with payment_status "unpaid": only the mandate is captured.
         var orderId = Guid.NewGuid();
         _repo.StripePaymentIntentExistsAsync("pi_sepa", Arg.Any<CancellationToken>())
             .Returns(false);

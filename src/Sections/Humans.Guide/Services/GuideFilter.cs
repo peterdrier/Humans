@@ -14,32 +14,15 @@ internal static class GuideFilter
             IsVisible(s, context));
 
         return string.Join('\n', document.Segments
-            .Where(s => IsSegmentVisible(s, context, fileSeesBoardAdmin))
+            .Where(s => IsVisible(s, context) || fileSeesBoardAdmin &&
+                string.Equals(s.Role, GuideDocument.Coordinator, StringComparison.Ordinal))
             .Select(s => s.Markdown));
-    }
-
-    private static bool IsSegmentVisible(
-        GuideSegment segment,
-        GuideRoleContext context,
-        bool fileSeesBoardAdmin)
-    {
-        if (segment.Role is null)
-        {
-            return true;
-        }
-
-        if (IsVisible(segment, context))
-        {
-            return true;
-        }
-
-        return fileSeesBoardAdmin &&
-            string.Equals(segment.Role, GuideDocument.Coordinator, StringComparison.Ordinal);
     }
 
     private static bool IsVisible(GuideSegment segment, GuideRoleContext context) =>
         segment.Role switch
         {
+            null => true,
             GuideDocument.Volunteer => true,
             GuideDocument.Coordinator => IsCoordinatorVisible(segment.Privileges, context),
             GuideDocument.BoardAdmin => IsBoardAdminVisible(segment.Privileges, context),

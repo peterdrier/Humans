@@ -1,4 +1,3 @@
-using Humans.Teams.Contracts;
 using Humans.Budget.Data;
 using Humans.Budget.Contracts;
 using NodaTime;
@@ -44,7 +43,6 @@ internal interface IBudgetManagement : IBudgetService
     Task<BudgetSaveResult<BudgetGroupDetail>> UpdateGroupAsync(Guid groupId, string name, int sortOrder, bool isRestricted, Guid actorUserId);
     Task<BudgetSaveResult<BudgetGroupDetail>> DeleteGroupAsync(Guid groupId, Guid actorUserId);
 
-    Task<IReadOnlyList<TeamInfo>> GetActiveTeamsAsync(CancellationToken ct = default);
     Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(Guid budgetGroupId, string name, decimal allocatedAmount, ExpenditureType expenditureType, Guid? teamId, Guid actorUserId);
     Task<BudgetSaveResult<BudgetCategoryDetail>> UpdateCategoryAsync(Guid categoryId, string name, decimal allocatedAmount, ExpenditureType expenditureType, Guid actorUserId);
     Task<BudgetSaveResult<BudgetCategoryDetail>> DeleteCategoryAsync(Guid categoryId, Guid actorUserId);

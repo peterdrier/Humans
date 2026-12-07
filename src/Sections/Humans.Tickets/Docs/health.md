@@ -70,7 +70,7 @@ them.
 ## Invariants
 
 - Buyer-only matches never count as holding a vendor ticket: ownership is the attendee's
-  `MatchedUserId` (`Services/TicketAttendeeOwnership.cs:12`) and `HasEventTicketAsync` reads
+  `MatchedUserId` (filtered directly by `TicketQueryService.GetUserTicketHoldingsAsync`) and `HasEventTicketAsync` reads
   attendee rows only (`Data/TicketRepository.cs:408`).
 - Sync is cursor-driven: success moves `LastSyncAt` (`Services/TicketSyncService.cs:137`), a
   transient vendor error restores the previous cursor (`Services/TicketSyncService.cs:159`), any

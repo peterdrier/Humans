@@ -166,13 +166,11 @@ repositories plus the cached rota rows. Keyed `"shift-inner"`; `CachingShiftServ
 resolves it per call in a new scope. Nothing here is cached.
 
 
-### BurnSettingsService (Scoped)
+### EventCalendarResolver (Scoped)
 
-No repository, no tables. Reads through the section's `EventCalendarResolver`, which composes
-`ISettingsService`'s event dates with Shifts' own build sub-periods.
-
-Read-only adapter exposing the composed `BurnSettingsInfo` DTO to the
-section's own pages. Section-internal. No cache (single active row, cold path).
+Implements internal `IBurnSettingsService` directly, composing Settings' event dates with
+Shifts' own build sub-periods and browsing switch through `IShiftManagementRepository`.
+Pages and internal readers share its per-event cache within the scope; it owns no tables.
 
 ### RotaCoordinatorMessageService (Scoped)
 

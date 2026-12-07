@@ -240,7 +240,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
 
 `PreapprovalService` is one class in one file holding reads,
 the three Expenses transitions, program create and edit, export/erasure/merge and audit text.
-`PreapprovalInput` owns the money and text rules; grant and program mutations call it directly.
+`PreapprovalService` owns the shared money and text rules as private members used by its grant and program mutations.
 `GetGrantsAsync` builds the public grant options directly from the repository, preserving all statuses,
 manager/holder identities and the org-date claimability rule. Neither path has a forwarding alias.
 

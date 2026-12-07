@@ -33,8 +33,9 @@ public sealed class RetentionPeriodJobTests
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_UnsetPeriod_DeletesOlderThan365Days()
+    public async Task ExecuteAsync_ConfiguredPeriod_DeletesOlderThanCutoff()
     {
+        _settings.GetRetentionDaysAsync(Arg.Any<CancellationToken>()).Returns(365);
         var contributor = Contributor("temporary audit entries", 3);
 
         await Job(contributor).ExecuteAsync();
@@ -47,7 +48,7 @@ public sealed class RetentionPeriodJobTests
     [HumansFact]
     public async Task ExecuteAsync_OneContributorFails_OthersStillRunThenThrows()
     {
-        _settings.GetValueAsync(RetentionPeriod.Key, Arg.Any<CancellationToken>()).Returns("30");
+        _settings.GetRetentionDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
         var failing = Contributor("broken rows", 0);
         failing.DeleteOlderThanAsync(Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("down"));

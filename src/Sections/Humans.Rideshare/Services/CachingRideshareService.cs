@@ -23,12 +23,6 @@ internal sealed class CachingRideshareService(
 
     public ICacheStats SnapshotCacheStats => this;
 
-    public Guid? GetActiveEventId()
-    {
-        using var scope = scopeFactory.CreateScope();
-        return scope.ServiceProvider.GetRequiredKeyedService<IRideshareService>(InnerServiceKey).GetActiveEventId();
-    }
-
     public async Task<RideshareSnapshot> GetSnapshotAsync(Guid? eventSettingsId, CancellationToken ct = default) =>
         eventSettingsId is { } id
             ? (await GetAsync(id, ct))!

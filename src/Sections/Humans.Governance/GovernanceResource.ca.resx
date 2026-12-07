@@ -431,6 +431,12 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Envia el vot</value>
   </data>
+  <data name="Governance_Votes_ElectsOne" xml:space="preserve">
+    <value>Aquesta votació elegeix 1 persona.</value>
+  </data>
+  <data name="Governance_Votes_ElectsMany" xml:space="preserve">
+    <value>Aquesta votació cobreix {0} llocs. Ordena totes les persones que acceptaries: se n'elegeixen fins a {0}.</value>
+  </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
     <value>Afegeix totes les persones que acceptaries, la millor primer. Qui deixis fora rep el teu vot en contra.</value>
   </data>
@@ -1061,6 +1067,7 @@
   <data name="Governance_Flow_Skip" xml:space="preserve"><value>Salta sense votar</value></data>
   <data name="Governance_Flow_Keep" xml:space="preserve"><value>Deixa el meu vot com està</value></data>
   <data name="Governance_Flow_Footer" xml:space="preserve"><value>La votació acaba durant l'assemblea. Fins aleshores pots canviar qualsevol vot.</value></data>
+  <data name="Governance_Assembly_VotingClosesNotice" xml:space="preserve"><value>La votació continua oberta fins a l'assemblea. Es tanca durant la reunió del {0} a les {1}, quan la presidència ho indiqui. Fins aleshores pots canviar els teus vots.</value></data>
   <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>Els teus vots</value></data>
   <data name="Governance_Flow_AllIn" xml:space="preserve"><value>Els teus vots estan registrats</value></data>
   <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>Falta el teu vot en un punt</value></data>

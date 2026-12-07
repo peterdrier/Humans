@@ -91,7 +91,7 @@ internal sealed class BackdoorConnectionService(
             .Where(c => string.Equals(c.Status, Statuses.Valid, StringComparison.Ordinal)
                 && (seesEveryConnection || c.UserId == viewerId))
             .Select(c => new BackdoorConnectionRow(
-                c.Id, c.UserId, BackdoorOAuthClients.Find(c.ClientId)?.ClientName ?? c.ClientId, c.CreatedAt,
+                c.Id, c.UserId, BackdoorOAuthClients.DisplayName(c.ClientId), c.CreatedAt,
                 isAdmin || c.UserId == viewerId))];
     }
 
@@ -120,7 +120,7 @@ internal sealed class BackdoorConnectionService(
             BackdoorAuditActions.BackdoorConnectionRevoked,
             BackdoorAuditSubjectTypes.BackdoorConnection,
             connectionId,
-            $"Sign in with Humans: {BackdoorOAuthClients.Find(connection.ClientId)?.ClientName ?? connection.ClientId} connection revoked",
+            $"Sign in with Humans: {BackdoorOAuthClients.DisplayName(connection.ClientId)} connection revoked",
             actorUserId,
             targetId: connection.UserId,
             targetType: AuditSubjectTypes.User);
@@ -149,7 +149,7 @@ internal sealed class BackdoorConnectionService(
             .OrderByDescending(c => c.CreatedAt)
             .Select(c => new
             {
-                Client = BackdoorOAuthClients.Find(c.ClientId)?.ClientName ?? c.ClientId,
+                Client = BackdoorOAuthClients.DisplayName(c.ClientId),
                 c.Status,
                 CreatedAt = c.CreatedAt.ToIso8601(),
             })

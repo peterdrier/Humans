@@ -73,9 +73,8 @@
   <data name="Backdoor_Connections_Revoked" xml:space="preserve"><value>Koppeling ingetrokken.</value></data>
   <data name="Backdoor_Connections_Error_NotFound" xml:space="preserve"><value>Die koppeling bestaat niet meer.</value></data>
   <data name="Backdoor_Connect_Title" xml:space="preserve"><value>Claude koppelen</value></data>
-  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Voeg in Claude een aangepaste connector toe met dit adres. Vul onder Geavanceerde instellingen de OAuth-client-ID hieronder in. Claude opent dan Humans, waar je inlogt en toestemming geeft.</value></data>
+  <data name="Backdoor_Connect_Steps" xml:space="preserve"><value>Voeg in Claude een aangepaste connector toe met dit adres. Claude opent dan Humans, waar je inlogt en toestemming geeft.</value></data>
   <data name="Backdoor_Connect_Address" xml:space="preserve"><value>Adres</value></data>
-  <data name="Backdoor_Connect_ClientId" xml:space="preserve"><value>OAuth-client-ID</value></data>
   <data name="Backdoor_Authorize_Title" xml:space="preserve"><value>{0} toestaan Humans namens jou te gebruiken?</value></data>
   <data name="Backdoor_Authorize_Body" xml:space="preserve"><value>{0} kan de Humans-tools gebruiken die jij mag gebruiken, namens jou, totdat je het intrekt op je API-sleutelpagina of er 30 dagen voorbij zijn.</value></data>
   <data name="Backdoor_Authorize_ReturnsTo" xml:space="preserve"><value>Nadat je toestemming geeft, word je teruggestuurd naar:</value></data>

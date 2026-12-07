@@ -35,7 +35,7 @@ One person's Allow for an app through Sign in with Humans. It acts as that perso
 _Avoid_: authorization, grant, session
 
 **Client id**:
-The fixed name (`humans-claude`) the person types into Claude so Humans knows which app is asking.
+How Humans knows which app is asking: the address of the app's own metadata page, which the app sends by itself; `humans-claude`, which people once typed into Claude, still works for their connections.
 _Avoid_: app id, client secret
 
 **Tool**:

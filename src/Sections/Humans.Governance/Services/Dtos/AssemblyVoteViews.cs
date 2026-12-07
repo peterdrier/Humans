@@ -19,7 +19,8 @@ internal sealed record AssemblyVoteListItem(
     bool IsOfficial,
     bool HasBallot,
     AssemblyVoteParticipation Participation,
-    Guid? GeneralAssemblyId = null);
+    Guid? GeneralAssemblyId = null,
+    int? AgendaOrder = null);
 
 /// <summary>
 /// A vote as shown on its own page; only the ballot-form fields differ by roster membership.
@@ -47,7 +48,8 @@ internal sealed record AssemblyVoteDetail(
     IReadOnlyList<AssemblyVoteOptionView> Options,
     AssemblyBallotView? OwnBallot,
     AssemblyVoteParticipation Participation,
-    Guid? GeneralAssemblyId = null);
+    Guid? GeneralAssemblyId = null,
+    int? Seats = null);
 
 /// <summary>
 /// One authored option, resolved to the viewer's culture; <paramref name="UserId"/> is the linked

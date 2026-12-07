@@ -31,7 +31,7 @@ The Backdoor API. Every key-authed API an agent talks to lives here, under `/api
 - A **Backdoor API key** is a key created for a *person*, not a service. Its plaintext exists only at the moment of creation; the database keeps a SHA-256 hash and a 12-character display prefix.
 - **Create / rotate / revoke** are the whole lifecycle. There is no "read the key back" — a lost key is rotated.
 - A **scope** (`BackdoorScope`) names who a key-authed controller serves. Every controller declares one with `[BackdoorScope(...)]`. A person may hold a key when any scope other than Member admits their active account, and the key reaches only the controllers whose scope admits them. There are three: **Member** (`Member`: any active member who has filled in the names the site asks for before any page, the same two gates every page applies), which no controller declares and which lets every such member connect to `/mcp` through "Sign in with Humans" and see the tools meant for any member, but never hold a key (Peter, 2026-12-02: keys may go away in favour of MCP); **Admin and Board** (`AdminAndBoard`: a full Admin or a Board member), declared by every controller except tasks; and **Tasks** (holds `Tasks.Manage` on some team, through `IPermissionService`; TasksAdmin and Admin hold it everywhere), declared by the tasks bulk-load controller. A new scope is an enum value plus its test in `BackdoorApiKeyService.AdmitsAsync`.
-- A **connection** is one person's "Sign in with Humans" approval for the Claude apps: the OAuth authorization behind their tokens. Like a key it acts as that person; unlike a key it is made by pressing Allow, not created on the keys page.
+- A **connection** is one person's "Sign in with Humans" approval for one app (Claude, Claude Code, Codex, VS Code or any other that identifies itself by a metadata address): the OAuth authorization behind their tokens. Like a key it acts as that person; unlike a key it is made by pressing Allow, not created on the keys page.
 - The **Backdoor API** is the key-authed APIs Backdoor owns. Each is a thin orchestrator over another section's public contracts interface; Backdoor owns no domain data beyond its keys.
 
 ## Data Model
@@ -66,7 +66,7 @@ The Backdoor API. Every key-authed API an agent talks to lives here, under `/api
 |----------|------|-------|
 | Id | Guid | PK |
 | UserId | Guid | The person who pressed Allow (OpenIddict's subject) |
-| ClientId | string(100) | The OAuth client, today always `humans-claude` |
+| ClientId | string(100) | The OAuth client: the app's metadata address (such as `https://claude.ai/oauth/mcp-oauth-client-metadata`), or `humans-claude` for connections made before Claude sent its own |
 | Status | string(50) | `valid` or `revoked` |
 | Type | string(50) | `permanent` for an approval; `ad-hoc` for OpenIddict's own |
 | Scopes | string(500) | Space-separated; only `offline_access` is granted |
@@ -119,8 +119,8 @@ The Backdoor API. Every key-authed API an agent talks to lives here, under `/api
 | `/api/backdoor/tasks/bulk` | write | `POST`: loads a whole set of tasks, or checks it with `dryRun`, via `ITaskWrite.BulkLoadAsync`. The key owner needs `Tasks.Manage` on every team the payload names (403 otherwise, nothing loaded; a team that does not exist gets the same 403). Every problem in the payload comes back at once as 422; nothing is created unless there are none. An unknown JSON field is a 400, so a misspelt `dryRun` never loads for real. Loading a payload twice creates the tasks twice. Shape and rules: Tasks' `Docs/Tasks.md` |
 | `/api/backdoor/notifications` | read | The key owner's unread notifications, newest first, and the live meters their roles unlock, via `INotificationInboxRead`. Polling marks nothing read |
 | `/mcp` | MCP | The MCP endpoint (stateless HTTP), signed in with an API key or a "Sign in with Humans" token. Lists and runs only the tools whose scope admits the caller; see [`features/mcp.md`](features/mcp.md). Tools: `hello` (Admin and Board), which returns a greeting, the server's address, environment and version, and the caller's id, name, roles and how they signed in. Other sections own their tools and authorization; [connection use cases](features/mcp.md) describe setup and revocation |
-| `/Backdoor` | Key page | Anyone a key scope admits makes, rotates and revokes their own keys; a member only Member admits sees the page as "Connected apps", with no key form or list; Admin and Board see every key, and Admin creates, rotates and revokes anyone's. Also shows the MCP address and Claude's client id, and lists connections with Revoke (own; Admin revokes anyone's). Linked from the admin nav (Admin and Board only) and from the connection-approved notification, which goes to whoever approved |
-| `/Backdoor/OAuth/Authorize` | Approval page | Cookie sign-in. The "Sign in with Humans" page: names Claude and the return address, Allow or Deny with antiforgery. Anyone no scope admits is sent to the access-denied page |
+| `/Backdoor` | Key page | Anyone a key scope admits makes, rotates and revokes their own keys; a member only Member admits sees the page as "Connected apps", with no key form or list; Admin and Board see every key, and Admin creates, rotates and revokes anyone's. Also shows the MCP address, and lists connections with Revoke (own; Admin revokes anyone's). Linked from the admin nav (Admin and Board only) and from the connection-approved notification, which goes to whoever approved |
+| `/Backdoor/OAuth/Authorize` | Approval page | Cookie sign-in. The "Sign in with Humans" page: names the app (a known client's name, else the host of its metadata address, never the name its document claims) and the return address's host, Allow or Deny with antiforgery. Anyone no scope admits is sent to the access-denied page |
 | `/api/backdoor/oauth/token` | public | OpenIddict's token endpoint: code and refresh grants for the registered client, PKCE required |
 | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/.well-known/jwks` | public | Discovery: where the MCP endpoint's sign-in lives |
 
@@ -131,7 +131,7 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 | Actor | Capabilities |
 |-------|--------------|
 | Owner of an active key | The controllers whose scope admits them, acting as themselves and scoped to their own roles |
-| Any member the Member scope admits | Connects Claude through "Sign in with Humans" and sees and revokes their own connections at `/Backdoor`. No keys |
+| Any member the Member scope admits | Connects an app through "Sign in with Humans" and sees and revokes their own connections at `/Backdoor`. No keys |
 | Anyone a key scope admits | Makes, rotates and revokes their own keys at `/Backdoor`. Below Admin and Board, a key expires 30 days after it is made or rotated |
 | Board member | All of the above, with keys that never expire. Reads every key at `/Backdoor` (owner, label, prefix, dates); never a key value |
 | Admin | All Board capabilities. Additionally: creates a key for any Admin or Board member, and rotates or revokes anyone's key |
@@ -235,7 +235,7 @@ No section depends on Backdoor. It is a leaf, and deliberately so — the fan-in
 **Owned tables:** `backdoor_api_keys`, `backdoor_oauth_connections`, `backdoor_oauth_tokens`
 **Status:** (A) Migrated — created at this shape in nobodies-collective/Humans#1128 (2026-08).
 
-OpenIddict uses Backdoor's custom stores over `IBackdoorOAuthRepository`. Its EF stores would bypass the repository boundary and require concurrency tokens, so they are not used (Peter, 2026-11-26). OAuth clients come from `BackdoorOAuthClients` in code, not dynamic registration.
+OpenIddict uses Backdoor's custom stores over `IBackdoorOAuthRepository`. Its EF stores would bypass the repository boundary and require concurrency tokens, so they are not used (Peter, 2026-11-26). OAuth clients are never registered at run time (no dynamic registration). `humans-claude` is the one client in code (`BackdoorOAuthClients`), kept for connections made with it. Every other client is a Client ID Metadata Document (CIMD): its id is an https address on a name, default port, with a path, and `BackdoorClientMetadataReader` fetches it (public addresses only, checked on the address dialled; 5 s; 16 KB; no redirects) and accepts it only when its `client_id` equals that address, it lists https or loopback-http return addresses, and it asks for no secret. A good document is kept an hour. Loopback return addresses match on any port (RFC 8252 7.3, `BackdoorOAuthClientManager`); others match exactly. Discovery advertises `client_id_metadata_document_supported` and the `none` token auth method, without which apps fall back to registration and fail.
 
 ### Cross-section read interface
 

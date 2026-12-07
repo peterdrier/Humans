@@ -39,7 +39,11 @@ internal sealed class WorkgroupDriveAccessSource(
         if (await workgroups.GetRootDriveFolderIdAsync(ct) is { Length: > 0 } root
             && !claimed.ContainsKey(root))
         {
-            claimed[root] = new GoogleDriveAccessClaim(await RootReadersAsync(ct), ResourceName: RootFolderName);
+            // The Board reads the root; everyone else reaches only their own groups' subfolders.
+            var readers = (await roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct))
+                .Distinct()
+                .ToDictionary(id => id, _ => DrivePermissionLevel.Viewer);
+            claimed[root] = new GoogleDriveAccessClaim(readers, ResourceName: RootFolderName);
         }
 
         // Asked about one folder: anything else this source claims isn't this pass's business.
@@ -49,10 +53,4 @@ internal sealed class WorkgroupDriveAccessSource(
 
     /// <summary>Shown in removal emails and the sync log for the root folder.</summary>
     private const string RootFolderName = "Workgroups";
-
-    /// <summary>The Board reads the root; everyone else reaches only their own groups' subfolders.</summary>
-    private async Task<Dictionary<Guid, DrivePermissionLevel>> RootReadersAsync(CancellationToken ct) =>
-        (await roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, ct))
-            .Distinct()
-            .ToDictionary(id => id, _ => DrivePermissionLevel.Viewer);
 }

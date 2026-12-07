@@ -24,10 +24,8 @@ internal sealed class BackdoorKeysViewModel
     /// <summary>Working "Sign in with Humans" connections, scoped like <see cref="Keys"/>.</summary>
     public IReadOnlyList<BackdoorConnectionRow> Connections { get; init; } = [];
 
-    /// <summary>The address and client id a person types into Claude's connector dialog.</summary>
+    /// <summary>The address a person types into Claude's connector dialog.</summary>
     public string McpAddress { get; init; } = string.Empty;
-
-    public string ClaudeClientId { get; init; } = string.Empty;
 }
 
 internal sealed record BackdoorKeyCandidate(Guid UserId, string DisplayName);

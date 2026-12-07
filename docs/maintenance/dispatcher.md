@@ -41,6 +41,9 @@ At most one maintenance PR a day. At the first tick at or after 07:00, look up t
 | Thursday | Section doctor | `section-doctor/README.md` | open PR branch starts `section-doctor/` |
 | Friday | Section doctor | `section-doctor/README.md` | open PR branch starts `section-doctor/` |
 | Saturday | Drift radar | `drift-radar.md` | open issue labeled `drift-radar` |
+| First Saturday of the month | Reality check (instead of Drift radar) | `reality-check.md` | open PR branch starts `reality-check/` |
+
+This table is the single source of truth for schedules; `docs/architecture/maintenance-log.md` has a row only for a job listed here or with its own scheduled task.
 
 ## 5. Questions for Peter
 

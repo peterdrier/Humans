@@ -10,7 +10,6 @@ using Humans.Notifications.ViewComponents;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 [assembly: Humans.Base.Demo.NoDemoStory("Crosscut: filled by the actions other sections' stories take.")]
 
@@ -27,7 +26,6 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
 
         services.AddSingleton<INotificationSourceContributor, RetiredNotificationSources>();
         services.AddSingleton<NotificationSourceRegistry>();
-        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<NotificationSourceRegistry>());
 
         // Only ValidateOnBuild at startup catches a regression of the emitter's DI-cycle break.
         services.AddScoped<NotificationEmitter>();

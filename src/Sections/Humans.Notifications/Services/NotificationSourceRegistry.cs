@@ -1,13 +1,11 @@
 using Humans.Notifications.Contracts;
-using Microsoft.Extensions.Hosting;
 
 namespace Humans.Notifications.Services;
 
 /// <summary>
-/// Every section's notification sources, collected once at startup. Registered as a hosted service only so the
-/// host constructs it on boot: a duplicate or over-long name fails the start instead of the first inbox read.
+/// Every section's notification sources, collected and validated once on first use.
 /// </summary>
-internal sealed class NotificationSourceRegistry : IHostedService
+internal sealed class NotificationSourceRegistry
 {
     private readonly IReadOnlyList<NotificationSourceDefinition> _sources;
 
@@ -40,7 +38,4 @@ internal sealed class NotificationSourceRegistry : IHostedService
     public IReadOnlyList<string> NamesIn(NotificationInboxGroup group) =>
         _sources.Where(s => s.InboxGroup == group).Select(s => s.Name).ToList();
 
-    Task IHostedService.StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

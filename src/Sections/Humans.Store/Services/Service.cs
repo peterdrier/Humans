@@ -237,7 +237,6 @@ internal sealed class Service(
         return MutationResult.Failure(errorKey);
     }
 
-    /// <summary>Where a FinanceAdmin issues a refund of the payment by hand.</summary>
     public async Task<OrderYearRepairReport> GetOrderYearRepairReportAsync(CancellationToken ct = default)
     {
         var orders = await repo.GetOrdersWithMissingYearAsync(ct);
@@ -604,7 +603,7 @@ internal sealed class Service(
     internal async Task<IReadOnlyList<(int Year, int Products, int Orders, EventSettingsInfo Event)>> GetEventIdPlanAsync(
         CancellationToken ct = default)
     {
-        var all = await storeEvents.GetAllAsync(ct);
+        var all = await settingsService.GetAllEventSettingsAsync(ct);
         return [.. (await repo.GetUnstampedCountsAsync(ct))
             .Select(r => (r.Year, r.Products, r.Orders, Event: StoreEvents.PickEventForYear(all, r.Year)))
             .Where(r => r.Event is not null)
@@ -1117,7 +1116,7 @@ internal sealed class Service(
         if (count > 0)
         {
             await audit.LogAsync(
-                StoreAuditActions.StorePaymentsReconciled, "Store", Guid.Empty,
+                StoreAuditActions.StorePaymentsReconciled, StoreAuditSubjectTypes.Store, Guid.Empty,
                 string.Create(CultureInfo.InvariantCulture, $"Reconciled {count} Stripe payment(s) totalling EUR {total:0.00} from the Store Stripe account"),
                 actorUserId);
         }

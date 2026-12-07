@@ -212,7 +212,6 @@ internal sealed class StoreController(
         }
         catch (HoldedPermanentException ex) when (ex.StatusCode == 403)
         {
-            // The key lacks a scope: the message names it and where to add it.
             logger.LogWarning("Holded refused invoice issuance for order {OrderId}: {Message}", id, ex.Message);
             SetError(ex.Message);
         }

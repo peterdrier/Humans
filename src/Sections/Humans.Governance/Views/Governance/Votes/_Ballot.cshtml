@@ -42,6 +42,10 @@
             else
             {
                 var isAbstain = Model.Detail.ChoiceToShow == AssemblyBallotChoice.Abstain;
+                var seats = vote.Seats ?? 1;
+                <p class="alert alert-primary fw-semibold">
+                    @(seats == 1 ? Localizer["Governance_Votes_ElectsOne"] : Localizer["Governance_Votes_ElectsMany", seats])
+                </p>
                 <div class="d-flex gap-2 mb-3">
                     <input type="radio" class="btn-check" name="Choice" id="choice-Ranked" value="Ranked" @(isAbstain ? "" : "checked") />
                     <label class="btn btn-outline-primary py-2 flex-fill" for="choice-Ranked">@Localizer["Governance_Votes_RankOptions"]</label>

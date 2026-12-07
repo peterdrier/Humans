@@ -431,6 +431,12 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Stembiljet indienen</value>
   </data>
+  <data name="Governance_Votes_ElectsOne" xml:space="preserve">
+    <value>Deze stemming kiest 1 persoon.</value>
+  </data>
+  <data name="Governance_Votes_ElectsMany" xml:space="preserve">
+    <value>Deze stemming vult {0} plaatsen. Rangschik iedereen die je zou accepteren: tot {0} van hen worden gekozen.</value>
+  </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
     <value>Voeg iedereen toe die je zou accepteren, de beste eerst. Wie je weglaat, krijgt van jou een stem tegen.</value>
   </data>
@@ -1061,6 +1067,7 @@
   <data name="Governance_Flow_Skip" xml:space="preserve"><value>Overslaan zonder te stemmen</value></data>
   <data name="Governance_Flow_Keep" xml:space="preserve"><value>Mijn stem laten zoals hij is</value></data>
   <data name="Governance_Flow_Footer" xml:space="preserve"><value>De stemming eindigt tijdens de vergadering. Tot dan kun je elke stem wijzigen.</value></data>
+  <data name="Governance_Assembly_VotingClosesNotice" xml:space="preserve"><value>De stemming blijft open tot de vergadering. Ze sluit tijdens de vergadering op {0} om {1}, wanneer de voorzitter de stemming beëindigt. Tot dan kun je je stemmen wijzigen.</value></data>
   <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>Je stemmen</value></data>
   <data name="Governance_Flow_AllIn" xml:space="preserve"><value>Je stemmen zijn binnen</value></data>
   <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>Eén punt wacht nog op je stem</value></data>

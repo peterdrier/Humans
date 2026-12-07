@@ -4,7 +4,7 @@ The Saturday slot of the [maintenance dispatcher](dispatcher.md) follows this do
 
 ## Posture
 
-- **Read-only toward the repo.** This run does not edit code, add rules, or open a PR. It reports to Peter by opening at most one concise GitHub issue on `peterdrier/Humans` when something trips the bar.
+- **Read-only toward the repo.** This run does not edit code or add rules, and opens a PR only for its maintenance-log row (step 7). It reports to Peter by opening at most one concise GitHub issue on `peterdrier/Humans` when something trips the bar.
 - **Never propose CI checks or build gates** ([`no-new-ci-checks`](../../memory/process/no-new-ci-checks.md)). Name the finding and pick a non-CI lever.
 - **Unattended-safe** ([`unattended-runs-never-prompt`](../../memory/process/unattended-runs-never-prompt.md)): run repo scripts by their repo path, stay inside the checkout, never wait on a prompt.
 
@@ -54,6 +54,8 @@ The Saturday slot of the [maintenance dispatcher](dispatcher.md) follows this do
    - End the issue with a collapsible `<details>` block containing the Stage 1 markdown table.
 
 6. **Report** in at most 5 lines: the issue link and one line per finding (or "No drift findings above threshold" if none).
+
+7. **Update your row** in `docs/architecture/maintenance-log.md` (Last Run, Next Due, one-line note). This is the one repo edit the run makes; it goes in a tiny `drift-radar-log/<date>` PR only when step 5 opened an issue, otherwise skip it.
 
 ## Declined
 

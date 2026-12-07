@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
@@ -187,6 +188,20 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
+    public async Task Discovery_AuthorizationServer_AdvertisesClaudeMetadataClient()
+    {
+        var baseUri = await StartAsync();
+        using var http = new HttpClient();
+
+        var metadata = await http.GetFromJsonAsync<JsonElement>(
+            new Uri(baseUri, "/.well-known/oauth-authorization-server"));
+
+        metadata.GetProperty("client_id_metadata_document_supported").GetBoolean().Should().BeTrue();
+        metadata.GetProperty("token_endpoint_auth_methods_supported").EnumerateArray()
+            .Select(m => m.GetString()).Should().Contain("none");
+    }
+
+    [HumansFact]
     public async Task SignIn_Approved_HelloSaysSignInWithHumans()
     {
         _keys.AdmitsAsync(BrowserSession.UserId, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(true);
@@ -199,6 +214,20 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var hello = Json(result);
         hello.GetProperty("userId").GetGuid().Should().Be(BrowserSession.UserId);
         hello.GetProperty("signedInWith").GetString().Should().Be("Sign in with Humans");
+    }
+
+    [HumansFact]
+    public async Task SignIn_MetadataClientOnAnyLoopbackPort_GetsTokens()
+    {
+        var baseUri = await StartAsync();
+        var desktop = new BackdoorOAuthClient(
+            "https://tools.example/oauth/client", "tools.example", ["http://127.0.0.1/callback"]);
+        _app!.Services.GetRequiredService<IMemoryCache>()
+            .Set(BackdoorClientMetadataReader.CacheKey(desktop.ClientId), desktop);
+
+        var tokens = await SignInAsync(baseUri, desktop, "http://127.0.0.1:53111/callback");
+
+        tokens.AccessToken.Should().NotBeEmpty();
     }
 
     [HumansFact]
@@ -221,7 +250,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
             {
                 ["grant_type"] = "refresh_token",
                 ["refresh_token"] = tokens.RefreshToken,
-                ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
+                ["client_id"] = BackdoorOAuthClients.ClaudeTypedId.ClientId,
             }));
         refresh.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
@@ -369,12 +398,14 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private sealed record Tokens(string AccessToken, string RefreshToken);
 
     /// <summary>The Claude app's side of "Sign in with Humans": approval page, Allow, then the code for tokens.</summary>
-    private static async Task<Tokens> SignInAsync(Uri baseUri)
+    private static async Task<Tokens> SignInAsync(Uri baseUri, BackdoorOAuthClient? client = null, string? redirectUri = null)
     {
+        client ??= BackdoorOAuthClients.ClaudeTypedId;
+        redirectUri ??= client.RedirectUris[0];
         var verifier = NewVerifier();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
 
-        var authorize = AuthorizeUri(baseUri, Challenge(verifier));
+        var authorize = AuthorizeUri(baseUri, Challenge(verifier), client: client, redirectUri: redirectUri);
         var page = await http.GetAsync(authorize);
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await page.Content.ReadAsStringAsync();
@@ -386,7 +417,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         form["__RequestVerificationToken"] = antiforgery;
         var allowed = await http.PostAsync(new Uri(baseUri, "/" + Section.AuthorizePath), new FormUrlEncodedContent(form));
         allowed.StatusCode.Should().Be(HttpStatusCode.Redirect);
-        allowed.Headers.Location!.ToString().Should().StartWith(BackdoorOAuthClients.Claude.RedirectUri);
+        allowed.Headers.Location!.ToString().Should().StartWith(redirectUri);
         var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(allowed.Headers.Location.Query)["code"].ToString();
 
         var exchange = await http.PostAsync(new Uri(baseUri, "/" + Section.TokenPath), new FormUrlEncodedContent(
@@ -394,8 +425,8 @@ public sealed class McpEndpointTests : IAsyncDisposable
             {
                 ["grant_type"] = "authorization_code",
                 ["code"] = code,
-                ["redirect_uri"] = BackdoorOAuthClients.Claude.RedirectUri,
-                ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
+                ["redirect_uri"] = redirectUri,
+                ["client_id"] = client.ClientId,
                 ["code_verifier"] = verifier,
             }));
         var body = await exchange.Content.ReadFromJsonAsync<JsonElement>();
@@ -403,13 +434,14 @@ public sealed class McpEndpointTests : IAsyncDisposable
         return new Tokens(body.GetProperty("access_token").GetString()!, body.GetProperty("refresh_token").GetString()!);
     }
 
-    private static Uri AuthorizeUri(Uri baseUri, string challenge, string? resource = null) =>
+    private static Uri AuthorizeUri(
+        Uri baseUri, string challenge, string? resource = null, BackdoorOAuthClient? client = null, string? redirectUri = null) =>
         new(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
             new Uri(baseUri, "/" + Section.AuthorizePath).ToString(),
             new Dictionary<string, string?>(StringComparer.Ordinal)
             {
-                ["client_id"] = BackdoorOAuthClients.Claude.ClientId,
-                ["redirect_uri"] = BackdoorOAuthClients.Claude.RedirectUri,
+                ["client_id"] = (client ?? BackdoorOAuthClients.ClaudeTypedId).ClientId,
+                ["redirect_uri"] = redirectUri ?? (client ?? BackdoorOAuthClients.ClaudeTypedId).RedirectUris[0],
                 ["response_type"] = "code",
                 ["code_challenge"] = challenge,
                 ["code_challenge_method"] = "S256",

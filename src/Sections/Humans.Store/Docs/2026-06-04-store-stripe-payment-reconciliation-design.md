@@ -7,7 +7,7 @@
 ## Problem
 
 Store payments are recorded only by the Stripe webhook (`POST /Store/StripeWebhook` →
-`HandleStripeCheckoutWebhookEventAsync` → `RecordStripePaymentAsync` → `Payment` row).
+`HandleStripeCheckoutWebhookEventAsync` → `RecordStripePaymentCoreAsync` → `Payment` row).
 When `STRIPE_STORE_WEBHOOK_SECRET` is unset the endpoint returns 503 to every Stripe
 delivery (`StoreStripeWebhookController.Receive`'s webhook-configured check), so a paid
 Checkout Session is never recorded — the order balance stays at the full amount even
@@ -92,20 +92,20 @@ connector seam (design-rules.md, *Layers and projects*).
   (`GetOrderByIdAsync`) for the distinct matched ids.
 - `Task<StripeReconciliationResult> RecordMissingStripePaymentsAsync(Guid actorUserId, CancellationToken ct = default)`
   — re-pulls the Stripe list (never trusts client-posted amounts), records every
-  paid+matched+unrecorded session via the existing **idempotent** `RecordStripePaymentAsync`,
+  paid+matched+unrecorded session via the existing **idempotent** `RecordStripePaymentCoreAsync`,
   writes one `StorePaymentsReconciled` summary audit entry (plus the per-payment audit each
   record already emits). Team-owned orders are skipped (defense-in-depth already in
-  `RecordStripePaymentAsync`).
+  `RecordStripePaymentCoreAsync`).
 - New read-model records (Application, no EF types): `StripeReconciliationReport`
   (`WebhookConfigured`, `CheckoutConfigured`, `Rows`, `Orphans`, count summary),
   `StripeReconciliationRow` (session/PI id, amount, status enum, created, OrderId?, OrderLabel?),
   `StripeReconciliationResult` (`RecordedCount`, `TotalEur`).
 
-**Web (`StoreAdminController`, route `Store/Admin`, policy `StoreCatalogAdmin`)**
+**Web (`StoreAdminController`, route `Store/Admin`, policies `StorePolicies.Read` (page) and `StorePolicies.Manage` (record))**
 - `GET Store/Admin/Payments` → `GetStripeReconciliationAsync` → `Views/StoreAdmin/Payments.cshtml`.
 - `POST Store/Admin/Payments/RecordMissing` `[ValidateAntiForgeryToken]` → `RecordMissingStripePaymentsAsync`
   → redirect back with a success summary.
-- `PaymentsReconciliationViewModel`; controller does formatting/ordering only.
+- `StripeReconciliationReport`; controller does formatting/ordering only.
 - Nav link "Payments" added to the Store admin area alongside Catalog / Summary.
 
 **Forward fix (in scope — so this can't recur invisibly)**
@@ -124,7 +124,7 @@ GET /Store/Admin/Payments
 
 POST /Store/Admin/Payments/RecordMissing
   re-pull Stripe list → for each paid+matched+unrecorded:
-    RecordStripePaymentAsync(orderId, piId, amountEur)   // idempotent on PI id
+    RecordStripePaymentCoreAsync(orderId, piId, amountEur)   // idempotent on PI id
   → one StorePaymentsReconciled audit + per-payment audits → summary
 ```
 

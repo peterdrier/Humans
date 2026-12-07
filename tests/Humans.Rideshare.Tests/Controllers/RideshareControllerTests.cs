@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
@@ -32,6 +33,7 @@ public sealed class RideshareControllerTests
     private static readonly Instant Now = Instant.FromUtc(2026, 3, 1, 12, 0);
 
     private readonly IRideshareService _rideshare = Substitute.For<IRideshareService>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IStringLocalizer<RideshareResource> _localizer = Substitute.For<IStringLocalizer<RideshareResource>>();
     private static readonly Guid EventId = Guid.NewGuid();
@@ -43,7 +45,7 @@ public sealed class RideshareControllerTests
         _localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), "L:" + ci.Arg<string>()));
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(ci => new LocalizedString(ci.Arg<string>(), "L:" + ci.Arg<string>()));
         _users.GetUserInfoAsync(_me, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(User(_me)));
-        _rideshare.GetActiveEventId().Returns(EventId);
+        _settings.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: EventId));
     }
 
     [HumansFact]
@@ -107,7 +109,7 @@ public sealed class RideshareControllerTests
     {
         var member = BuildController();
         var controller = new RideshareAdminController(
-            _rideshare, _users, _localizer, Substitute.For<IClock>(),
+            _rideshare, _settings, _users, _localizer, Substitute.For<IClock>(),
             Substitute.For<ILogger<RideshareAdminController>>())
         {
             ControllerContext = member.ControllerContext,
@@ -393,7 +395,7 @@ public sealed class RideshareControllerTests
             .Returns(new RideshareSnapshot(EventId, "Test Burn", null, [], [], []));
         var logger = Substitute.For<ILogger<RideshareAdminController>>();
         var memberController = BuildController();
-        var controller = new RideshareAdminController(_rideshare, _users, _localizer, Substitute.For<IClock>(), logger)
+        var controller = new RideshareAdminController(_rideshare, _settings, _users, _localizer, Substitute.For<IClock>(), logger)
         {
             ControllerContext = memberController.ControllerContext,
             TempData = memberController.TempData
@@ -470,7 +472,7 @@ public sealed class RideshareControllerTests
         _rideshare.CreateOfferAsync(_me, EventId, Arg.Any<TripSave>(), Arg.Any<CancellationToken>()).ThrowsAsync(fault);
         _rideshare.SaveSettingsAsync(EventId, Arg.Any<SettingsSave>(), _me, Arg.Any<CancellationToken>()).ThrowsAsync(fault);
         var member = BuildController();
-        var admin = new RideshareAdminController(_rideshare, _users, _localizer, Substitute.For<IClock>(),
+        var admin = new RideshareAdminController(_rideshare, _settings, _users, _localizer, Substitute.For<IClock>(),
             Substitute.For<ILogger<RideshareAdminController>>())
         {
             ControllerContext = member.ControllerContext,
@@ -503,7 +505,7 @@ public sealed class RideshareControllerTests
     private RideshareController BuildController(bool signedIn = true)
     {
         var controller = new RideshareController(
-            _rideshare, _users, _localizer, Substitute.For<IClock>(), _logger);
+            _rideshare, _settings, _users, _localizer, Substitute.For<IClock>(), _logger);
 
         var services = new ServiceCollection();
         services.AddLogging();
