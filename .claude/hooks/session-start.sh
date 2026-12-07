@@ -32,6 +32,9 @@ request only when explicitly asked. Where the two conflict, this rule wins.
 - The PR body's first line links this session:
   _Requested by **<name>** · [project thread](<link>)_ linking the Claude project
   thread if there is one, else the session URL (https://claude.ai/code/session_…).
+  In T3 Code (CLAUDE_CODE_ENTRYPOINT=t3-code): t3_thread_read $T3CODE_THREAD_ID,
+  take <env>/<thread> from its t3-thread://v2/<env>/<thread> link, and link
+  https://app.t3.codes/threads/<env>/<thread>. Never the t3-thread:// link.
 - Work that will take further intermediate pushes opens as a draft PR
   (memory/process/wip-prs-as-draft.md), still without asking.
 - Unrelated work gets its own branch and its own PR — that is not a reason

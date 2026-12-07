@@ -12,7 +12,7 @@ When work on a feature branch is done, push and open the pull request. Don't ask
 **How to apply:**
 
 - Finished: `git push -u origin <branch>`, then open the PR against `main` on `peterdrier/Humans`, body from `.github/pull_request_template.md`.
-- Made by an AI session: the body's first line links it, `_Requested by **<name>** · [project thread](<link>)_`, linking the Claude project thread, or the session URL (`https://claude.ai/code/session_…`) when there is none. Peter, 2026-12-05: every AI-made PR, not only some.
+- Made by an AI session: the body's first line links it, `_Requested by **<name>** · [project thread](<link>)_`, linking the Claude project thread, or the session URL (`https://claude.ai/code/session_…`) when there is none. Peter, 2026-12-05: every AI-made PR, not only some. In T3 Code (`CLAUDE_CODE_ENTRYPOINT=t3-code`) it is the thread's web URL: `t3_thread_read` on `$T3CODE_THREAD_ID` returns `t3-thread://v2/<env>/<thread>`; link `https://app.t3.codes/threads/<env>/<thread>` as `[T3 thread]`. The `t3-thread://` link is dead on GitHub; never use it, and never leave the slot unlinked.
 - More pushes still to come: open it as a draft ([`wip-prs-as-draft`](wip-prs-as-draft.md)), still without asking.
 - Unrelated work gets its own branch and PR.
 
