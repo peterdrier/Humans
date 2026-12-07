@@ -169,10 +169,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             "If this is being called on the inner CampService it indicates a DI registration " +
             "mistake — ICampService must resolve to the caching decorator.");
 
-    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct) =>
-        ReassignCoreAsync(sourceUserId, targetUserId, ct);
-
     /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
         _repo.GetActiveLeadUserIdsAsync(cancellationToken);
@@ -185,7 +181,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
     internal const string CampRoleAssignments = "CampRoleAssignments";
     internal const string CampMemberships = "CampMemberships";
 
-    internal async Task ReassignCoreAsync(Guid sourceUserId, Guid targetUserId,
+    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct)
     {
         // Called from AccountMergeService.MergeAsync's ordered fan-out; must stay idempotent.
