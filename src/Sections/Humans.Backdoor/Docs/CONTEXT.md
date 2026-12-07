@@ -40,6 +40,10 @@ _Avoid_: app id, client secret
 
 **Tool**:
 One named thing the MCP endpoint lets a client do, such as `hello`. Each declares a scope.
+
+**Gateway**:
+The four tools `/mcp` lists: `find_tools`, `describe_tool`, `read` and `write`. Every other tool is found and run through them.
+_Avoid_: proxy, router
 _Avoid_: function, command
 
 **Scope**:
