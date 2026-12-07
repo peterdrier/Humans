@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 using Humans.Users.Contracts;
+using Humans.Teams.Contracts;
 
 namespace Humans.Budget.Controllers;
 
@@ -19,6 +20,7 @@ namespace Humans.Budget.Controllers;
 internal sealed class BudgetController(
     IPermissionService permissions,
     IBudgetManagement budgetService,
+    ITeamService teamService,
     IAuthorizationService authService,
     IUserService userService,
     IStringLocalizer<BudgetResource> localizer,
@@ -119,7 +121,8 @@ internal sealed class BudgetController(
             {
                 Category = category,
                 CanEdit = canEdit,
-                Teams = (await budgetService.GetActiveTeamsAsync())
+                Teams = (await teamService.GetTeamsAsync()).Values
+                    .Where(team => team.IsActive)
                     .OrderBy(t => t.Name, StringComparer.Ordinal)
                     .ToList()
             };

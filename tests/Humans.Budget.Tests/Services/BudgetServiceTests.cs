@@ -109,7 +109,7 @@ public sealed class BudgetServiceTests
         var auth = Substitute.For<IAuthorizationService>();
         auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
             .Returns(finance ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        var controller = new BudgetController(_permissions, budget, auth, users,
+        var controller = new BudgetController(_permissions, budget, _teamService, auth, users,
             Substitute.For<IStringLocalizer<BudgetResource>>(), NullLogger<BudgetController>.Instance)
         { ControllerContext = admin.ControllerContext, TempData = admin.TempData };
 
@@ -141,7 +141,15 @@ public sealed class BudgetServiceTests
         var category = (await _service.GetCategoryByIdAsync(seeded.Id))!;
         var (admin, budget, viewerId) = CreateAdminController();
         budget.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(found ? category : null);
-        budget.GetActiveTeamsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        var teamId = Guid.NewGuid();
+        var teamInfo = new TeamInfo(
+            teamId, "Kitchen", null, "kitchen",
+            IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
+            RequiresApproval: false, IsPublicPage: false, IsHidden: false,
+            IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
+            Members: []);
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(
+            new Dictionary<Guid, TeamInfo> { [teamId] = teamInfo, [Guid.NewGuid()] = teamInfo with { IsActive = false } });
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(viewerId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = viewerId }, [], [], null));
@@ -151,7 +159,7 @@ public sealed class BudgetServiceTests
         auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), category, Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(call => permitted && call.Arg<IEnumerable<IAuthorizationRequirement>>().Contains(BudgetOperationRequirement.View)
                 ? AuthorizationResult.Success() : AuthorizationResult.Failed());
-        var controller = new BudgetController(_permissions, budget, auth, users,
+        var controller = new BudgetController(_permissions, budget, _teamService, auth, users,
             Substitute.For<IStringLocalizer<BudgetResource>>(), NullLogger<BudgetController>.Instance)
         { ControllerContext = admin.ControllerContext, TempData = admin.TempData };
 
@@ -165,8 +173,9 @@ public sealed class BudgetServiceTests
                 .Should().BeOfType<CategoryDetailViewModel>().Which;
             model.Category.Should().Be(category);
             model.CanEdit.Should().BeFalse();
+            model.Teams.Should().ContainSingle().Which.Id.Should().Be(teamId);
         }
-        _ = budget.Received(found && permitted ? 1 : 0).GetActiveTeamsAsync(Arg.Any<CancellationToken>());
+        _ = _teamService.Received(found && permitted ? 1 : 0).GetTeamsAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -646,7 +655,7 @@ public sealed class BudgetServiceTests
         var localizer = Substitute.For<IStringLocalizer<BudgetResource>>();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        var controller = new BudgetController(_permissions, budget, auth, users, localizer, NullLogger<BudgetController>.Instance)
+        var controller = new BudgetController(_permissions, budget, _teamService, auth, users, localizer, NullLogger<BudgetController>.Instance)
         {
             ControllerContext = admin.ControllerContext,
             TempData = admin.TempData,
@@ -716,7 +725,7 @@ public sealed class BudgetServiceTests
             new LocalizedString(call.Arg<string>(), string.Format(culture,
                 resources.GetString(call.Arg<string>(), culture)!, call.Arg<object[]>())));
         var logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<BudgetController>>();
-        var controller = new BudgetController(_permissions, budget, auth, users, localizer, logger)
+        var controller = new BudgetController(_permissions, budget, _teamService, auth, users, localizer, logger)
         {
             ControllerContext = admin.ControllerContext,
             TempData = admin.TempData,
@@ -1153,26 +1162,6 @@ public sealed class BudgetServiceTests
     }
 
     [HumansFact]
-    public async Task GetActiveTeamsAsync_ReturnsOnlyActiveTeams()
-    {
-        var teamId = Guid.NewGuid();
-        var teamInfo = new TeamInfo(
-            teamId, "Kitchen", null, "kitchen",
-            IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
-            RequiresApproval: false, IsPublicPage: false, IsHidden: false,
-            IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
-            Members: []);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(
-            new Dictionary<Guid, TeamInfo> { [teamId] = teamInfo, [Guid.NewGuid()] = teamInfo with { IsActive = false } });
-
-        var result = await _service.GetActiveTeamsAsync();
-
-        result.Should().HaveCount(1);
-        result[0].Id.Should().Be(teamId);
-        result[0].Name.Should().Be("Kitchen");
-    }
-
-    [HumansFact]
     public async Task BudgetIndex_UsesTheTeamsOwnedScope()
     {
         var (admin, budget, userId) = CreateAdminController();
@@ -1187,7 +1176,7 @@ public sealed class BudgetServiceTests
         var auth = Substitute.For<IAuthorizationService>();
         auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
             .Returns(AuthorizationResult.Failed());
-        var controller = new BudgetController(_permissions, budget, auth, users,
+        var controller = new BudgetController(_permissions, budget, _teamService, auth, users,
             Substitute.For<IStringLocalizer<BudgetResource>>(), NullLogger<BudgetController>.Instance)
         { ControllerContext = admin.ControllerContext, TempData = admin.TempData };
 
@@ -2197,7 +2186,7 @@ public sealed class BudgetServiceTests
             var auth = Substitute.For<IAuthorizationService>();
             auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
                 .Returns(AuthorizationResult.Success());
-            var controller = new BudgetController(_permissions, budget, auth, users,
+            var controller = new BudgetController(_permissions, budget, _teamService, auth, users,
                 Substitute.For<IStringLocalizer<BudgetResource>>(), NullLogger<BudgetController>.Instance)
             { ControllerContext = admin.ControllerContext, TempData = admin.TempData, Url = admin.Url };
             var view = (await controller.Summary()).Should().BeOfType<ViewResult>().Subject;
