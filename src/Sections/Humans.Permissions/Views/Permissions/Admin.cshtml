@@ -105,7 +105,14 @@
                     <option value="">All permissions</option>
                     @foreach (var item in Model.Catalog)
                     {
-                        <option value="@item.Key" selected="@string.Equals(Model.SelectedPermission, item.Key, StringComparison.Ordinal)">@item.Key — @item.Title</option>
+                        if (string.Equals(Model.SelectedPermission, item.Key, StringComparison.Ordinal))
+                        {
+                            <option value="@item.Key" selected>@item.Key — @item.Title</option>
+                        }
+                        else
+                        {
+                            <option value="@item.Key">@item.Key — @item.Title</option>
+                        }
                     }
                 </select>
             </div>
@@ -115,7 +122,14 @@
                     <option value="">All owners</option>
                     @foreach (var owner in Model.Owners)
                     {
-                        <option value="@owner.Id" selected="@(Model.SelectedOwnerId == owner.Id)">@owner.OwnerName</option>
+                        if (Model.SelectedOwnerId == owner.Id)
+                        {
+                            <option value="@owner.Id" selected>@owner.OwnerName</option>
+                        }
+                        else
+                        {
+                            <option value="@owner.Id">@owner.OwnerName</option>
+                        }
                     }
                 </select>
             </div>
