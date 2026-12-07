@@ -308,6 +308,21 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
+    public async Task DeleteRoleDefinitionAsync_EmptyManagementRole_Deletes()
+    {
+        var admin = SeedUser("Admin");
+        SeedAdminRole(admin);
+        var team = SeedTeam("Test Team");
+        var mgmtRole = SeedRoleDefinition(team, "Lead", slotCount: 1, sortOrder: 0, isManagement: true);
+        await SaveAllAsync();
+
+        var result = await _service.DeleteRoleDefinitionAsync(mgmtRole.Id, admin.Id);
+
+        result.Succeeded.Should().BeTrue();
+        (await _service.GetRoleDefinitionsAsync(team.Id)).Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task UpdateRoleDefinitionAsync_CannotReduceSlotsBelowFilled()
     {
         var admin = SeedUser("Admin");

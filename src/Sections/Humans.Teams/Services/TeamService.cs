@@ -2622,7 +2622,7 @@ internal sealed class TeamService(
                                       || string.Equals(r.CustomSlug, slug, StringComparison.Ordinal)) is { } clash)
             return $"Same link as '{clash.Name}' in Roles: rename the old role or change that role's link";
         if (definition.IsManagement && owned.FirstOrDefault(r => r.IsCoordinator) is { } coordinator)
-            return $"The team already has coordinator role '{coordinator.Name}' in Roles: reconcile on the new page";
+            return $"The team already has coordinator role '{coordinator.Name}' in Roles: unassign and delete this old role";
 
         return null;
     }
