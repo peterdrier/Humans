@@ -84,4 +84,12 @@
   <data name="Backdoor_Connection_Notification_Title" xml:space="preserve"><value>{0} wurde mit deinem Humans-Konto verbunden</value></data>
   <data name="Backdoor_Connection_Notification_Body" xml:space="preserve"><value>Wenn du das nicht warst, widerrufe es auf deiner API-Schlüssel-Seite.</value></data>
   <data name="Backdoor_Connection_Notification_Action" xml:space="preserve"><value>Prüfen</value></data>
+  <data name="Backdoor_Mcp_Title" xml:space="preserve"><value>Das ist ein MCP-Server, keine Webseite</value></data>
+  <data name="Backdoor_Mcp_Intro" xml:space="preserve"><value>Diese Adresse ist für KI-Apps gedacht, nicht für den Browser. Füge sie deiner KI-App hinzu, den Rest erledigt sie.</value></data>
+  <data name="Backdoor_Mcp_Copy" xml:space="preserve"><value>Kopieren</value></data>
+  <data name="Backdoor_Mcp_Copied" xml:space="preserve"><value>Adresse kopiert</value></data>
+  <data name="Backdoor_Mcp_Claude" xml:space="preserve"><value>Füge in Claude (claude.ai oder der Desktop-App) einen benutzerdefinierten Connector mit dieser Adresse hinzu. Claude öffnet dann Humans, wo du dich anmeldest und den Zugriff erlaubst.</value></data>
+  <data name="Backdoor_Mcp_Other" xml:space="preserve"><value>Andere Apps</value></data>
+  <data name="Backdoor_Mcp_OtherBody" xml:space="preserve"><value>Füge mit dieser Adresse einen entfernten MCP-Server (Streamable HTTP, Anmeldung per OAuth) hinzu, wie es die Dokumentation deiner App beschreibt. Apps, die nur die automatische Client-Registrierung (DCR) bieten, können sich noch nicht verbinden.</value></data>
+  <data name="Backdoor_Mcp_Manage" xml:space="preserve"><value>Um deine Verbindungen zu sehen oder zu beenden, öffne</value></data>
 </root>

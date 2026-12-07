@@ -5,6 +5,7 @@ using Humans.Base.Controllers;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
 using Microsoft.Extensions.Localization;
 
 namespace Humans.Backdoor.Controllers;
@@ -35,6 +36,15 @@ internal sealed class BackdoorController(
 
         return View(await BuildViewModelAsync(meId, TempData[NewKeyTempDataKey] as string));
     }
+
+    /// <summary>
+    /// What a browser sees at the MCP address: an explanation for the person, who is never signed in here. Only a GET
+    /// that asks for HTML matches; every MCP call and any other GET reaches the endpoint exactly as before.
+    /// </summary>
+    [HttpGet(Section.McpPath)]
+    [AcceptsHtml]
+    [AllowAnonymous]
+    public IActionResult McpAddress() => View(nameof(McpAddress), Section.McpResource(Request));
 
     /// <summary>No owner means the caller's own key; naming someone else is Admin-only.</summary>
     [HttpPost("Create")]
@@ -139,4 +149,15 @@ internal sealed class BackdoorController(
             .Select(kv => new BackdoorKeyCandidate(kv.Key, kv.Value.BurnerName))
             .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)];
     }
+}
+
+/// <summary>Matches only a request whose Accept header asks for HTML, as a browser's does and an MCP client's never does.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class AcceptsHtmlAttribute : Attribute, IActionConstraint
+{
+    public int Order => 0;
+
+    public bool Accept(ActionConstraintContext context) =>
+        context.RouteContext.HttpContext.Request.GetTypedHeaders().Accept
+            .Any(a => a.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase));
 }

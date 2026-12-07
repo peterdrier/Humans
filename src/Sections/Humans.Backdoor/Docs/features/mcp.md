@@ -36,6 +36,10 @@ As a connected agent, I want to find the tools my human may use without carrying
 4. `read` runs a read tool and `write` a write tool, with the tool's name and its arguments; my app may ask my human before a write.
 5. Results come back as Markdown: a table for a list, `key: value` lines for one record.
 
+## Open the address in a browser
+
+As a person who pastes the MCP address into a browser, I want to be told it is for AI apps and how to add it to Claude, Claude Code or Codex, without signing in. Only a request asking for HTML gets this page; MCP clients are unaffected.
+
 ## Check the connection
 
 As an Admin or Board member using `hello`, I want to see which Humans server answered and who I am signed in as so I can distinguish production from staging and spot a wrong account.

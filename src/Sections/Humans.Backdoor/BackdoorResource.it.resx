@@ -84,4 +84,12 @@
   <data name="Backdoor_Connection_Notification_Title" xml:space="preserve"><value>{0} è stato collegato al tuo account Humans</value></data>
   <data name="Backdoor_Connection_Notification_Body" xml:space="preserve"><value>Se non sei stato tu, revocalo nella tua pagina delle chiavi API.</value></data>
   <data name="Backdoor_Connection_Notification_Action" xml:space="preserve"><value>Controlla</value></data>
+  <data name="Backdoor_Mcp_Title" xml:space="preserve"><value>Questo è un server MCP, non una pagina web</value></data>
+  <data name="Backdoor_Mcp_Intro" xml:space="preserve"><value>Questo indirizzo è pensato per le app di IA, non per un browser. Aggiungilo alla tua app di IA e il resto lo fa lei.</value></data>
+  <data name="Backdoor_Mcp_Copy" xml:space="preserve"><value>Copia</value></data>
+  <data name="Backdoor_Mcp_Copied" xml:space="preserve"><value>Indirizzo copiato</value></data>
+  <data name="Backdoor_Mcp_Claude" xml:space="preserve"><value>In Claude (claude.ai o l'app desktop), aggiungi un connettore personalizzato con questo indirizzo. Claude aprirà Humans, dove accedi e lo autorizzi.</value></data>
+  <data name="Backdoor_Mcp_Other" xml:space="preserve"><value>Altre app</value></data>
+  <data name="Backdoor_Mcp_OtherBody" xml:space="preserve"><value>Aggiungi un server MCP remoto (HTTP in streaming, accesso con OAuth) con questo indirizzo, come descritto nella documentazione della tua app. Le app che offrono solo la registrazione automatica dei client (DCR) non possono ancora collegarsi.</value></data>
+  <data name="Backdoor_Mcp_Manage" xml:space="preserve"><value>Per vedere o terminare le connessioni che hai creato, apri</value></data>
 </root>
