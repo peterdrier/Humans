@@ -228,7 +228,7 @@ Selected routes:
 | `GET /Shifts/Dashboard/VolunteerTracking/ExportXlsx` | Grid export, burner names only (`ShiftsPolicies.Manage`) |
 | `POST /Shifts/Dashboard/VolunteerTracking/{SetCampSetup,ClearCampSetup,SetDayOff,ClearDayOff,SetAvailabilityDay,ClearAvailabilityDay}` | Coordinator edits to a volunteer's build-week status and per-day availability (`ShiftsPolicies.ManageVolunteers`) |
 | `GET /Shifts/Admin/Workload` | Per-person / per-department hour workload (`ShiftsPolicies.Read`) |
-| `GET /Shifts/Admin/Copy` | Admin: pick a past event to copy rotas from (default: the latest whose gate opening is before the active event's); lists each rota-owning team's published-of-total rotas in the active event (nobodies-collective/Humans#1312) |
+| `GET /Shifts/Admin/Copy` | Admin: pick an earlier event to copy rotas from (listed newest first; nothing is preselected, since an organisation running several events a year may copy from an older one); lists each rota-owning team's published-of-total rotas in the active event (nobodies-collective/Humans#1312) |
 | `POST /Shifts/Admin/Copy` | Admin: copies the chosen event's rotas and shifts into the active event and re-renders the page with the result (teams copied, skipped, shifts left out) |
 | `GET /Shifts/ShiftInfo` | Volunteer's own shift-matching profile (skills, quirks, languages, preferred shift tags); linked from `/Profile/Me/Edit` |
 | `POST /Shifts/ShiftInfo` | Save shift-matching profile and tag preferences (`SetVolunteerTagPreferencesAsync`) |

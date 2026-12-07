@@ -107,8 +107,14 @@ public class CachingShiftServiceTests
 
     private static TestEventCalendar Calendar(string name, LocalDate gateOpening, bool isActive) => new()
     {
-        EventName = name, Year = gateOpening.Year, TimeZoneId = "Europe/Madrid", GateOpeningDate = gateOpening,
-        BuildStartOffset = -14, EventEndOffset = 6, StrikeEndOffset = 9, IsActive = isActive,
+        EventName = name,
+        Year = gateOpening.Year,
+        TimeZoneId = "Europe/Madrid",
+        GateOpeningDate = gateOpening,
+        BuildStartOffset = -14,
+        EventEndOffset = 6,
+        StrikeEndOffset = 9,
+        IsActive = isActive,
     };
 
     private static ServiceProvider BuildProvider(

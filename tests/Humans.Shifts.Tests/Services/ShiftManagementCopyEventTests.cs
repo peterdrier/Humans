@@ -72,6 +72,19 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
     }
 
     [HumansFact]
+    public async Task CopyEventRotas_FractionalHourShift_KeepsExactDuration()
+    {
+        var team = SeedTeam();
+        var rota = SeedRota(_source.Id, team, RotaPeriod.Event, 1);
+        rota.Shifts.Single().Duration = Duration.FromSeconds(8280);
+        await SaveAllAsync();
+
+        await _service.CopyEventRotasAsync(_source.Id, _actorId);
+
+        (await TargetShiftsAsync()).Single().Duration.Should().Be(Duration.FromSeconds(8280));
+    }
+
+    [HumansFact]
     public async Task CopyEventRotas_CopiedRota_IsHiddenFromVolunteers()
     {
         var team = SeedTeam();
@@ -204,7 +217,10 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         ShiftsDb.EventSettings.Local.Single(e => e.Id == _source.Id).SubPeriodFirstCrewStart = -30;
         ShiftsDb.EventSettings.Add(new EventSettings
         {
-            Id = _target.Id, SubPeriodFirstCrewStart = -20, CreatedAt = TestNow, UpdatedAt = TestNow,
+            Id = _target.Id,
+            SubPeriodFirstCrewStart = -20,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow,
         });
         await SaveAllAsync();
 

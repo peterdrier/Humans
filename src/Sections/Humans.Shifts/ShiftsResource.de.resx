@@ -1326,6 +1326,4 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Deine Schichten für {0} sind bereit zur Durchsicht</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Deine Schichtpläne wurden von der letzten Veranstaltung kopiert und sind für Freiwillige verborgen. Passe sie an und zeige dann jeden Schichtplan mit dem Augen-Button den Freiwilligen an.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Schichten prüfen →</value></data>
-  <data name="Shifts_ShiftDash_CopyReminder" xml:space="preserve"><value>Diese Veranstaltung hat noch keine Schichtpläne.</value></data>
-  <data name="Shifts_ShiftDash_CopyReminderLink" xml:space="preserve"><value>Schichten der letzten Veranstaltung kopieren</value></data>
 </root>

@@ -1327,6 +1327,4 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Tus turnos para {0} están listos para revisar</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Tus rotas se copiaron de la última edición y están ocultas para los voluntarios. Ajústalas y luego usa el botón del ojo para mostrar cada rota a los voluntarios.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Revisar turnos →</value></data>
-  <data name="Shifts_ShiftDash_CopyReminder" xml:space="preserve"><value>Esta edición aún no tiene rotas.</value></data>
-  <data name="Shifts_ShiftDash_CopyReminderLink" xml:space="preserve"><value>Copiar los turnos de la última edición</value></data>
 </root>

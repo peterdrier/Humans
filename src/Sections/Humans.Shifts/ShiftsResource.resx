@@ -519,6 +519,4 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>Your shifts for {0} are ready to review</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Your rotas were copied from the last event and are hidden from volunteers. Adjust them, then use the eye button to show each rota to volunteers.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Review shifts →</value></data>
-  <data name="Shifts_ShiftDash_CopyReminder" xml:space="preserve"><value>This event has no rotas yet.</value></data>
-  <data name="Shifts_ShiftDash_CopyReminderLink" xml:space="preserve"><value>Copy last event's shifts</value></data>
 </root>

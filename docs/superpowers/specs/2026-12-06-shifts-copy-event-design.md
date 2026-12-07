@@ -63,8 +63,9 @@ action, so leads start from a draft and only adjust.
 
 - New page `GET /Shifts/Admin/Copy`, Admin only, linked from the Shifts admin area.
 - While the active event has no rotas, the Shifts admin pages show a reminder linking to it.
-- The page offers a source-event picker (past events with rotas, defaulting to the most recent one before the active
-  event) and a **Copy** button (`POST /Shifts/Admin/Copy`).
+- The page offers a source-event picker (earlier events, newest first, nothing preselected: an organisation running
+  two events a year copies the fall event from last fall, not from the spring) and a **Copy** button
+  (`POST /Shifts/Admin/Copy`).
 - After a copy, the page shows the result: departments copied with rota/shift counts, departments skipped and why, and
   every shift left out (department, rota, day).
 - The page always lists each team that has rotas in the active event with "N of M rotas published".

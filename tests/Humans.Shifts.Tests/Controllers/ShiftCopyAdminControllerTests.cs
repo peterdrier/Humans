@@ -66,7 +66,7 @@ public sealed class ShiftCopyAdminControllerTests
     }
 
     [HumansFact]
-    public async Task Index_ActiveEvent_DefaultsToLatestPastEvent()
+    public async Task Index_ActiveEvent_ListsEarlierEventsNewestFirst()
     {
         var model = Model(await _controller.Index());
 

@@ -1326,6 +1326,4 @@
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>I tuoi turni per {0} sono pronti da rivedere</value></data>
   <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Le tue rotazioni sono state copiate dall'ultima edizione e sono nascoste ai volontari. Modificale, poi usa il pulsante con l'occhio per mostrare ogni rotazione ai volontari.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Rivedi i turni →</value></data>
-  <data name="Shifts_ShiftDash_CopyReminder" xml:space="preserve"><value>Questa edizione non ha ancora rotazioni.</value></data>
-  <data name="Shifts_ShiftDash_CopyReminderLink" xml:space="preserve"><value>Copia i turni dell'ultima edizione</value></data>
 </root>

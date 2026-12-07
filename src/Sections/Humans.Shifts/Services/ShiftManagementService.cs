@@ -226,7 +226,7 @@ internal sealed class ShiftManagementService(
         Description = source.Description,
         DayOffset = source.DayOffset,
         StartTime = source.StartTime,
-        Duration = source.Duration,
+        Duration = ToShiftDuration(source.DurationHours),
         IsAllDay = source.IsAllDay,
         MinVolunteers = source.MinVolunteers,
         MaxVolunteers = source.MaxVolunteers,

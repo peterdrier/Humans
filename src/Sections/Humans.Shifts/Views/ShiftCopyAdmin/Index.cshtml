@@ -83,7 +83,8 @@
                     @Html.AntiForgeryToken()
                     <div class="col-12 col-md-6">
                         <label for="sourceEventId" class="form-label">Copy from</label>
-                        <select id="sourceEventId" name="sourceEventId" class="form-select">
+                        <select id="sourceEventId" name="sourceEventId" class="form-select" required>
+                            <option value="" selected disabled>Choose an event…</option>
                             @foreach (var source in Model.Sources)
                             {
                                 <option value="@source.Id">@source.Name</option>
@@ -99,31 +100,17 @@
     </div>
 
     <h2 class="h5">Published rotas per team</h2>
-    @if (Model.Teams.Count == 0)
-    {
-        <p class="text-muted">No team has rotas in this event yet.</p>
+    @{
+        Func<TeamPublishedRow, IHtmlContent> publishedCell = @<text>
+            <span class="badge @(item.Published == item.Total ? "text-bg-success" : "text-bg-warning")">
+                @item.Published of @item.Total
+            </span>
+        </text>;
+        var teamsTable = TableModel.For(Model.Teams)
+            .Column("Team", t => t.TeamName)
+            .Template("Published", publishedCell, c => c.End(), sortBy: t => t.Total == 0 ? 0 : (double)t.Published / t.Total)
+            .Empty("No team has rotas in this event yet.")
+            .Build();
     }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <thead>
-                    <tr><th>Team</th><th class="text-end">Published</th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var team in Model.Teams)
-                    {
-                        <tr>
-                            <td>@team.TeamName</td>
-                            <td class="text-end">
-                                <span class="badge @(team.Published == team.Total ? "text-bg-success" : "text-bg-warning")">
-                                    @team.Published of @team.Total
-                                </span>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+    <partial name="_Table" model="teamsTable" />
 </div>
