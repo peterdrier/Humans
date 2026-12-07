@@ -288,6 +288,7 @@ internal sealed class MyCampsViewModel
 
 internal sealed class MyCampsEventGroup
 {
+    public Guid EventSettingsId { get; set; }
     public string EventName { get; set; } = string.Empty;
     public List<MyCampsMembership> Memberships { get; set; } = [];
 }
