@@ -38,7 +38,7 @@ else
 {
     <h2 class="h5">Arrivals by day</h2>
     var daysTable = TableModel.For(Model.Days)
-        .Template("Day", @<text><a asp-action="Index" asp-route-from="@item.Date.ToInvariantDate()" asp-route-to="@item.Date.ToInvariantDate()">@item.Date.ToWeekdayDayMonth()</a></text>, c => c.Css("text-nowrap"))
+        .Template("Day", @<text><a asp-action="Index" asp-route-from="@item.Date.ToInvariantDate()" asp-route-to="@item.Date.ToInvariantDate()">@item.Date.ToWeekdayDayMonth()</a></text>, c => c.Css("text-nowrap"), sortBy: d => d.Date.ToInvariantDate())
         .Column("Arriving", d => d.Arriving, c => c.End())
         .Column("On site", d => d.OnSite, c => c.End())
         .Build();

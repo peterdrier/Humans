@@ -4,7 +4,6 @@ namespace Humans.EarlyEntry.Models;
 
 internal sealed record EarlyEntryRosterRowVm(
     Guid UserId,
-    string BurnerName,
     string LegalName,
     LocalDate EarliestEntryDate,
     IReadOnlyList<string> Sources,

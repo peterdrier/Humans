@@ -1,13 +1,17 @@
 using ClosedXML.Excel;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
+using Humans.Users.Contracts;
 
 namespace Humans.EarlyEntry.Models;
 
 internal sealed record EarlyEntryRosterXlsx(byte[] Content, string ContentType, string FileName);
 
-/// <summary>The roster page as a workbook, for the people planning food, beds and gate staffing. Audited: it carries legal names.</summary>
-internal sealed class EarlyEntryRosterXlsxBuilder(IAuditLogService audit)
+/// <summary>
+/// The roster page as a workbook, for the people planning arrivals. Burner names only: a file travels beyond Humans, so
+/// legal names stay on the page. Audited, since it still names people.
+/// </summary>
+internal sealed class EarlyEntryRosterXlsxBuilder(IAuditLogService audit, IUserService users)
 {
     private const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -23,12 +27,14 @@ internal sealed class EarlyEntryRosterXlsxBuilder(IAuditLogService audit)
             WriteRow(arrivals, i + 2, day.Date.ToInvariantDate(), day.Date.ToInvariantWeekdayAbbrev(), day.Arriving, day.OnSite);
         }
 
+        var people = await users.GetUserInfosAsync(page.Rows.Select(r => r.UserId));
         var roster = workbook.Worksheets.Add("Roster");
-        WriteRow(roster, 1, "Enters", "Burner name", "Legal name", "Source(s)", "Multiple");
+        WriteRow(roster, 1, "Enters", "Burner name", "Source(s)", "Multiple");
         for (var i = 0; i < page.Rows.Count; i++)
         {
             var row = page.Rows[i];
-            WriteRow(roster, i + 2, row.EarliestEntryDate.ToInvariantDate(), row.BurnerName, row.LegalName,
+            var burnerName = people.TryGetValue(row.UserId, out var person) ? person.BurnerName : string.Empty;
+            WriteRow(roster, i + 2, row.EarliestEntryDate.ToInvariantDate(), burnerName,
                 string.Join(", ", row.Sources), row.HasMultiple ? "yes" : "");
         }
 

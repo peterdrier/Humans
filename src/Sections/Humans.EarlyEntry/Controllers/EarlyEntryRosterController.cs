@@ -39,7 +39,7 @@ internal sealed class EarlyEntryRosterController(
 
     private async Task<EarlyEntryRosterPageVm> BuildPageAsync(LocalDate? from, LocalDate? to)
     {
-        var rows = await earlyEntryService.GetRosterAsync(HttpContext.RequestAborted);
+        var rows = await earlyEntryService.GetRosterAsync();
         bool InRange(LocalDate d) => (from is null || d >= from) && (to is null || d <= to);
 
         // On-site counts run over the whole roster before the range is applied: earlier arrivals are still there.
@@ -47,12 +47,12 @@ internal sealed class EarlyEntryRosterController(
             .Where(d => InRange(d.Date))
             .ToList();
 
-        // Burner name renders from UserId via <vc:human>; the legal name and the download's burner name are the read below.
+        // Burner name renders from UserId via <vc:human>; only the page's legal name is read here.
         var vms = new List<EarlyEntryRosterRowVm>();
         foreach (var r in rows.Where(r => InRange(r.EarliestEntryDate)).OrderBy(r => r.EarliestEntryDate).ThenBy(r => r.UserId))
         {
             var info = await FindUserInfoByIdAsync(r.UserId);
-            vms.Add(new EarlyEntryRosterRowVm(r.UserId, info?.BurnerName ?? string.Empty, info?.FullName ?? string.Empty,
+            vms.Add(new EarlyEntryRosterRowVm(r.UserId, info?.FullName ?? string.Empty,
                 r.EarliestEntryDate, r.Sources, r.HasMultiple));
         }
 

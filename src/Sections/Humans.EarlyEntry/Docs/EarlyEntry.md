@@ -53,7 +53,8 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
 - `GET /Shifts/Admin/EarlyEntry?from=&to=` — the roster plus **arrivals by day**: per entry date, how many arrive
   and how many are on site by then. Both dates are optional and inclusive, and filter on each human's earliest entry date.
 - `GET /Shifts/Admin/EarlyEntry/Xlsx?from=&to=` — the same range as a workbook: an "Arrivals by day" sheet and a
-  "Roster" sheet (entry date, burner name, legal name, sources). Every download writes an
+  "Roster" sheet (entry date, burner name, sources). Legal names stay on the page: a downloaded file travels beyond
+  Humans and nobody planning arrivals needs them. Every download writes an
   `EarlyEntryRosterExported` audit row naming the actor, row count and range.
 
 ## Actors & Roles
