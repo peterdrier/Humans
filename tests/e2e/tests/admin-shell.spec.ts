@@ -39,6 +39,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Budget', items: ['Overview'] },
       { label: 'Cantina', items: ['Roster'] },
       { label: 'Consent', items: ['Review queue', 'Legal documents'] },
+      { label: 'Cron', items: ['Cron'] },
       {
         label: 'Debug',
         items: [
@@ -62,6 +63,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Hi.Events', items: ['Hi.Events'] },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
+      { label: 'LLMs', items: ['LLMs'] },
       { label: 'Pleo', items: ['Summary', 'Entries', 'Categories'] },
       { label: 'pretix', items: ['pretix'] },
       { label: 'Rideshare', items: ['Settings & stats', 'Day roster'] },
