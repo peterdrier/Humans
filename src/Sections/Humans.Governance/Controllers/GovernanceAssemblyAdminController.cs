@@ -279,6 +279,33 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
+    /// <summary>TEMPORARY (December 2026 test GA): fixes the seat count of an open election.</summary>
+    [HttpPost("{assemblyId:guid}/Items/{voteId:guid}/Seats")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> ChangeSeats(Guid assemblyId, Guid voteId, int seats)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
+
+        var result = await voteService.ChangeSeatsAsync(voteId, seats, actorId);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess($"Seats changed to {seats}. Ballots already cast stay valid.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                SetError("Only an open election's seats can be changed here; edit a draft instead.");
+                break;
+            default:
+                SetError("Seats must be 1 or more.");
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
     private static bool IsTranslate(string? submitAction) =>
         string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
 

@@ -48,7 +48,8 @@ internal sealed record AssemblyVoteDetail(
     IReadOnlyList<AssemblyVoteOptionView> Options,
     AssemblyBallotView? OwnBallot,
     AssemblyVoteParticipation Participation,
-    Guid? GeneralAssemblyId = null);
+    Guid? GeneralAssemblyId = null,
+    int? Seats = null);
 
 /// <summary>
 /// One authored option, resolved to the viewer's culture; <paramref name="UserId"/> is the linked

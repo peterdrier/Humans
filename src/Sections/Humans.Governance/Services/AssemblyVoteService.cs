@@ -470,6 +470,34 @@ internal sealed class AssemblyVoteService(
         return AssemblyVoteActionResult.Ok;
     }
 
+    public async Task<AssemblyVoteActionResult> ChangeSeatsAsync(
+        Guid voteId, int seats, Guid adminUserId, CancellationToken ct = default)
+    {
+        if (seats < 1) return AssemblyVoteActionResult.Invalid;
+
+        var vote = await SettleAsync(voteId, ct);
+        if (vote is null) return AssemblyVoteActionResult.NotFound;
+        // Closed is excluded: its stored result was counted for the old number.
+        if (vote.Status != AssemblyVoteStatus.Open || vote.Kind != AssemblyVoteKind.RankedChoice)
+            return AssemblyVoteActionResult.WrongState;
+
+        var previous = vote.Seats ?? 1;
+        var readAt = vote.UpdatedAt;
+        vote.Seats = seats;
+        vote.UpdatedAt = clock.GetCurrentInstant();
+        if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Open, readAt, ct))
+            return AssemblyVoteActionResult.WrongState;
+
+        await AfterTransitionAsync(
+            "auditing the seat change", vote.Id,
+            _ => audit.LogAsync(
+                GovernanceAuditActions.AssemblyVoteSeatsChanged, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
+                string.Create(CultureInfo.InvariantCulture, $"Changed seats of open assembly vote {vote.Id} from {previous} to {seats}."),
+                adminUserId));
+
+        return AssemblyVoteActionResult.Ok;
+    }
+
     public async Task<AssemblyVoteActionResult> CancelAsync(
         Guid voteId, string reason, Guid adminUserId, CancellationToken ct = default)
     {
@@ -1534,7 +1562,8 @@ internal sealed class AssemblyVoteService(
                 .ToList(),
             ballot is null ? null : BallotView(ballot),
             await repository.GetParticipationAsync(vote.Id, ct),
-            vote.GeneralAssemblyId);
+            vote.GeneralAssemblyId,
+            vote.Seats);
     }
 
     private static AssemblyBallotView BallotView(AssemblyBallot ballot) =>
@@ -2459,7 +2488,8 @@ internal sealed class AssemblyVoteService(
                 v.Status,
                 [.. v.Options.OrderBy(o => o.Order)
                     .Select(o => new AssemblyVoteOptionView(
-                        o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))]))
+                        o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))],
+                v.Seats))
             .ToList();
 
         return new GeneralAssemblyAgenda(

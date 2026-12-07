@@ -431,6 +431,12 @@
   <data name="Governance_Votes_Submit" xml:space="preserve">
     <value>Invia voto</value>
   </data>
+  <data name="Governance_Votes_ElectsOne" xml:space="preserve">
+    <value>Questa votazione elegge 1 persona.</value>
+  </data>
+  <data name="Governance_Votes_ElectsMany" xml:space="preserve">
+    <value>Questa votazione assegna {0} posti. Ordina tutte le persone che accetteresti: ne vengono elette fino a {0}.</value>
+  </data>
   <data name="Governance_Votes_RankHelp" xml:space="preserve">
     <value>Aggiungi tutte le persone che accetteresti, la migliore per prima. Chi lasci fuori riceve da te un voto contro.</value>
   </data>
