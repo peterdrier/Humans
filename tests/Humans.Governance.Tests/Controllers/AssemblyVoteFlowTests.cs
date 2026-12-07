@@ -124,6 +124,28 @@ public sealed class AssemblyVoteFlowTests
         await _votes.DidNotReceiveWithAnyArgs().CastBallotAsync(default, default, default, default);
     }
 
+    [HumansFact]
+    public async Task Index_OpenItems_OrdersByMeetingThenAgendaOrder()
+    {
+        var later = Guid.NewGuid();
+        AssemblyVoteListItem Item(Guid assemblyId, int order) =>
+            Mine(Guid.NewGuid()) with { GeneralAssemblyId = assemblyId, AgendaOrder = order };
+        var laterFirst = Item(later, 1);
+        var soonSecond = Item(_assemblyId, 2);
+        var soonFirst = Item(_assemblyId, 1);
+        _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns([laterFirst, soonSecond, soonFirst]);
+        _votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new GeneralAssemblyListItem(later, ClosesAt + Duration.FromDays(30), "Online", null, "", null, 1),
+            new GeneralAssemblyListItem(_assemblyId, ClosesAt, "Online", null, "", null, 2)
+        ]);
+
+        var result = await Controller().Index();
+
+        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeAssignableTo<IReadOnlyList<AssemblyVoteListItem>>()
+            .Which.Should().Equal(soonFirst, soonSecond, laterFirst);
+    }
+
     private AssemblyVoteSteps Steps(params AssemblyVoteListItem[] mine) =>
         AssemblyVoteSteps.For(Agenda(mine.Select(m => m.Id).ToArray()), mine);
 
