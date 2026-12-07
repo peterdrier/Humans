@@ -25,9 +25,9 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveSettings(GuideSettingsViewModel model)
     {
+        model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
         if (!ModelState.IsValid)
         {
-            model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
             return View("Settings", model);
         }
 
@@ -35,7 +35,6 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
         if (eventSettings == null)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
             return View("Settings", model);
         }
 
@@ -49,7 +48,6 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
         if (!saved)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
             return View("Settings", model);
         }
 
