@@ -136,7 +136,8 @@ public class CampAdminViewTests
         var userId = Guid.NewGuid();
         var camp = CampService.CreateCampInfo(new Camp
         {
-            Slug = "camp", Seasons = [new CampSeason
+            Slug = "camp",
+            Seasons = [new CampSeason
             {
                 EventSettingsId = future.EventSettingsId, Name = "Autumn Camp", Year = 2026,
                 Members = [new CampMember { UserId = userId, Status = CampMemberStatus.Active }]
@@ -145,7 +146,8 @@ public class CampAdminViewTests
         var camps = Substitute.For<ICampService>();
         camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
         {
-            ActiveEventSettingsId = active.EventSettingsId, Events = [active, future]
+            ActiveEventSettingsId = active.EventSettingsId,
+            Events = [active, future]
         });
         camps.GetCampsForEventAsync(active.EventSettingsId).Returns([]);
         camps.GetCampsForEventAsync(future.EventSettingsId).Returns([camp]);
