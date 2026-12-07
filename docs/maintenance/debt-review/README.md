@@ -210,3 +210,7 @@ when the PR is merged or closed, `unsubscribe_pr_activity` and stop.
 Summary: PR URL, verdict counts (good / repaired / reverted), findings
 fixed / declined / filed, issues filed, pushed sha, and the drop PR opened (⚠️, with its URL)
 or why none was due.
+
+## 8. Update your row
+
+Update your row in `docs/architecture/maintenance-log.md` (Last Run, Next Due, one-line note), in the §4 commit.

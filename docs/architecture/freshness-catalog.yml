@@ -285,6 +285,90 @@ mechanical:
     update: script
     script: docs/scripts/generate-reforge-history.sh
 
+  - id: dev-stats-json
+    # The /About engineering panel reads this snapshot; nothing else writes it, and it
+    # drifted a month behind docs/development-stats.md. Needs pwsh and an authenticated
+    # `gh`; without them, report it under Needs Peter and leave the file unchanged.
+    target: src/Humans.Web/wwwroot/data/dev-stats.json
+    triggers:
+      - "src/**/*.cs"
+      - "src/**/*.cshtml"
+      - "tests/**/*.cs"
+    update: prompt
+    prompt: |
+      From the repo root run `pwsh scripts/dev-stats.ps1`, which rewrites
+      src/Humans.Web/wwwroot/data/dev-stats.json. Commit only that file. If pwsh or
+      `gh` auth is unavailable, or the script throws, leave the file unchanged and add
+      a Needs Peter line saying the snapshot is stale.
+
+  - id: section-help-guides
+    # In-app help guides and glossaries feed the help widget and the AI assistant. A
+    # guide that describes a moved button is worse than none. No markers: these files
+    # are rendered/embedded as-is, so a leading comment would leak into the content.
+    target: src/Sections/*/Docs/help/*.md
+    triggers:
+      - "src/Sections/*/Views/**/*.cshtml"
+      - "src/Sections/*/Controllers/**/*.cs"
+    update: prompt
+    prompt: |
+      For each section whose Views/ or Controllers/ changed in the diff window, read
+      its src/Sections/Humans.<X>/Docs/help/*.guide.md and *.glossary.md and compare
+      them with the changed pages: button and menu labels, steps, who may do what,
+      dated claims. Edit only the help files whose claims are now wrong, using the
+      labels in the section's .resx. Do not add features the diff does not show.
+      Touch no other section's help files.
+
+  - id: assistant-prompt-lists
+    # Hand-written lists the AI assistant trusts. A user-facing section missing from
+    # AgentSectionKeys.Canonical is invisible to the assistant.
+    target: src/Sections/Humans.Agent/Services/AgentPromptAssembler.cs
+    triggers:
+      - "src/Sections/*/Docs/*.md"
+      - "src/Sections/Humans.Agent/Services/AgentToolNames.cs"
+      - "src/Sections/Humans.Agent/Contracts/AgentSectionKeys.cs"
+      - "src/Sections/*/Mcp/*.cs"
+      - "src/Sections/Humans.Agent/**/*Tool*.cs"
+    update: prompt
+    prompt: |
+      Check three hand-written files against the code. (1) AgentPromptAssembler.cs:
+      every tool name and scope sentence in the prompt matches the tools that
+      actually exist. (2) AgentToolNames.cs: every constant names a live tool and no
+      live tool is missing. (3) src/Sections/Humans.Agent/Contracts/AgentSectionKeys.cs
+      `Canonical`: every section with a src/Sections/Humans.<X>/Docs/<X>.md that
+      members or admins can reach has a key, and no key names a removed section.
+      Fix the lists in place. A section you can't classify as user-facing goes under
+      Needs Peter.
+
+  - id: section-help-content
+    target: src/Humans.Base/Models/SectionHelpContent.cs
+    triggers:
+      - "src/Sections/*/Views/**/*.cshtml"
+      - "src/Sections/*/Controllers/**/*.cs"
+      - "src/Sections/*/Docs/*.md"
+    update: prompt
+    prompt: |
+      SectionHelpContent.cs holds the assistant's FAQ facts per section. For each
+      section whose pages, controllers or invariants doc changed in the diff window,
+      check its entries against the current behavior and its Docs/<Section>.md.
+      Fix wrong or removed facts in place; drop a dated claim that is now past.
+      Never add a fact the code does not show.
+
+  - id: mcp-tool-descriptions
+    # [Description(...)] text on MCP tools is what an LLM client reads to choose and
+    # call a tool; a stale one makes the tool misused.
+    target: src/Sections/*/Mcp/*.cs
+    triggers:
+      - "src/Sections/*/Mcp/*.cs"
+      - "src/Sections/*/Services/**/*.cs"
+      - "src/Sections/*/Contracts/**/*.cs"
+    update: prompt
+    prompt: |
+      For each MCP tool file that changed, or whose backing service or contract
+      changed, in the diff window, read the [Description(...)] on the tool and each
+      parameter and fix any that no longer match what the code does (parameters,
+      defaults, returned fields, who may call it). Change descriptions only, never
+      tool names or signatures.
+
 # Editorial doc trees — walked recursively for .md files. Each .md may include
 # inline freshness markers (freshness:triggers, freshness:auto, freshness:flag-on-change).
 editorial_trees:
@@ -349,6 +433,6 @@ ignore:
   # list every single sweep, asking for freshness:triggers markers they must never
   # carry: they are regenerated wholesale from source, not reviewed as prose.
   - src/Sections/*/Docs/authorization.md
-  # Section help guides and glossaries: in-app help content rendered by the Guide/Agent
-  # help seam, not invariant or feature docs (Peter, 2026-09-22).
+  # Section help guides and glossaries are covered by the mechanical `section-help-guides`
+  # entry, not the editorial walk: they are rendered as-is, so they carry no markers.
   - src/Sections/*/Docs/help/**
