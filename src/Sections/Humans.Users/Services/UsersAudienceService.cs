@@ -18,14 +18,9 @@ internal sealed class UsersAudienceService(
         var end = year.HasValue ? Instant.FromUtc(year.Value + 1, 1, 1, 0, 0) : default;
         IReadOnlySet<Guid> ticketUserIds = matchedOrders
             .Where(o => !year.HasValue || (o.PurchasedAt >= start && o.PurchasedAt < end))
-            .SelectMany(o => o.MatchedUserId.HasValue
-                ? o.Attendees
-                    .Where(a => a.MatchedUserId.HasValue)
-                    .Select(a => a.MatchedUserId!.Value)
-                    .Append(o.MatchedUserId.Value)
-                : o.Attendees
-                    .Where(a => a.MatchedUserId.HasValue)
-                    .Select(a => a.MatchedUserId!.Value))
+            .SelectMany(o => o.Attendees.Select(a => a.MatchedUserId).Append(o.MatchedUserId))
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
             .ToHashSet();
 
         var withProfile = 0;
