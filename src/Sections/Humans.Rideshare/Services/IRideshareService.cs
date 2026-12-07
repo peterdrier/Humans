@@ -10,9 +10,6 @@ namespace Humans.Rideshare.Services;
 /// </summary>
 internal interface IRideshareService : IApplicationService
 {
-    /// <summary>Null when no event is active.</summary>
-    Guid? GetActiveEventId();
-
     /// <summary>A null or unknown event gives an empty snapshot with no settings, labelled with the current year.</summary>
     Task<RideshareSnapshot> GetSnapshotAsync(Guid? eventSettingsId, CancellationToken ct = default);
 

@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Rideshare.Domain;
@@ -15,6 +16,7 @@ namespace Humans.Rideshare.Controllers;
 [Route("Rideshare")]
 internal sealed class RideshareController(
     IRideshareService rideshare,
+    ISettingsService settingsService,
     IUserService users,
     IStringLocalizer<RideshareResource> localizer,
     IClock clock,
@@ -25,7 +27,7 @@ internal sealed class RideshareController(
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         var dir = direction ?? RideshareDirection.Inbound;
         var day = RideshareDates.Parse(date) ?? BoardViewModel.DefaultDate(snapshot.Settings, dir, RideshareDates.Today(clock));
 
@@ -37,7 +39,7 @@ internal sealed class RideshareController(
     {
         if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         if (id is null)
             return View(OfferFormViewModel.ForNew(user, direction ?? RideshareDirection.Inbound, snapshot.Settings, RideshareDates.Today(clock)));
 
@@ -64,7 +66,7 @@ internal sealed class RideshareController(
         return await SaveFormAsync(model, async () =>
         {
             if (model.Id is { } id) return await rideshare.UpdateOfferAsync(id, userId, save);
-            else return await rideshare.CreateOfferAsync(userId, rideshare.GetActiveEventId(), save);
+            else return await rideshare.CreateOfferAsync(userId, settingsService.GetActiveEventSettings()?.Id, save);
         }, "Rideshare_OfferSaved");
     }
 
@@ -82,7 +84,7 @@ internal sealed class RideshareController(
     {
         if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         if (id is null)
             return View(RequestFormViewModel.ForNew(user, direction ?? RideshareDirection.Inbound, snapshot.Settings, RideshareDates.Today(clock)));
 
@@ -109,7 +111,7 @@ internal sealed class RideshareController(
         return await SaveFormAsync(model, async () =>
         {
             if (model.Id is { } id) return await rideshare.UpdateRequestAsync(id, userId, save);
-            else return await rideshare.CreateRequestAsync(userId, rideshare.GetActiveEventId(), save);
+            else return await rideshare.CreateRequestAsync(userId, settingsService.GetActiveEventSettings()?.Id, save);
         }, "Rideshare_RequestSaved");
     }
 
@@ -126,7 +128,7 @@ internal sealed class RideshareController(
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId());
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         return View(MineViewModel.Build(snapshot, userId));
     }
 
