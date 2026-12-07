@@ -36,7 +36,8 @@
                         <span class="badge bg-warning text-dark ms-1">Management</span>
                     }
                 </div>
-                @if (!role.IsManagement)
+                @* An empty management role is deletable: the way out for a team with a second one Roles won't take. *@
+                @if (!role.IsManagement || !role.Slots.Any(s => s.IsFilled))
                 {
                     <form asp-controller="TeamAdmin" asp-action="DeleteRole" asp-route-slug="@Model.Slug" asp-route-roleId="@role.Id" method="post"
                           class="d-inline">

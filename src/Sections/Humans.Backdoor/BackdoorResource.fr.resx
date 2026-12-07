@@ -84,4 +84,12 @@
   <data name="Backdoor_Connection_Notification_Title" xml:space="preserve"><value>{0} a été connecté à ton compte Humans</value></data>
   <data name="Backdoor_Connection_Notification_Body" xml:space="preserve"><value>Si ce n'était pas toi, révoque-le sur ta page de clés API.</value></data>
   <data name="Backdoor_Connection_Notification_Action" xml:space="preserve"><value>Vérifier</value></data>
+  <data name="Backdoor_Mcp_Title" xml:space="preserve"><value>Ceci est un serveur MCP, pas une page web</value></data>
+  <data name="Backdoor_Mcp_Intro" xml:space="preserve"><value>Cette adresse est destinée aux applications d'IA, pas à un navigateur. Ajoute-la à ton application d'IA, elle s'occupe du reste.</value></data>
+  <data name="Backdoor_Mcp_Copy" xml:space="preserve"><value>Copier</value></data>
+  <data name="Backdoor_Mcp_Copied" xml:space="preserve"><value>Adresse copiée</value></data>
+  <data name="Backdoor_Mcp_Claude" xml:space="preserve"><value>Dans Claude (claude.ai ou l'application de bureau), ajoute un connecteur personnalisé avec cette adresse. Claude ouvre alors Humans, où tu te connectes et l'autorises.</value></data>
+  <data name="Backdoor_Mcp_Other" xml:space="preserve"><value>Autres applications</value></data>
+  <data name="Backdoor_Mcp_OtherBody" xml:space="preserve"><value>Ajoute un serveur MCP distant (HTTP en streaming, connexion par OAuth) avec cette adresse, comme le décrit la documentation de ton application. Les applications qui n'offrent que l'enregistrement automatique des clients (DCR) ne peuvent pas encore se connecter.</value></data>
+  <data name="Backdoor_Mcp_Manage" xml:space="preserve"><value>Pour voir ou mettre fin aux connexions que tu as faites, ouvre</value></data>
 </root>
