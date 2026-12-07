@@ -519,10 +519,10 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private sealed class ApprovalPageOnly : IApplicationFeatureProvider<ControllerFeature>
     {
         public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
-            {
-                feature.Controllers.Add(typeof(BackdoorOAuthController).GetTypeInfo());
-                feature.Controllers.Add(typeof(BackdoorController).GetTypeInfo());
-            }
+        {
+            feature.Controllers.Add(typeof(BackdoorOAuthController).GetTypeInfo());
+            feature.Controllers.Add(typeof(BackdoorController).GetTypeInfo());
+        }
     }
 
     /// <summary>Stands in for the Identity cookie: every request is signed in as one person.</summary>
