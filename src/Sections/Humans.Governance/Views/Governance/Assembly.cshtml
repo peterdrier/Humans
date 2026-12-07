@@ -24,6 +24,9 @@
     <div class="col-lg-8">
         @if (Model.Steps.All.Count > 0)
         {
+            <div class="alert alert-warning fw-semibold" role="note">
+                <i class="fa-solid fa-clock me-2" aria-hidden="true"></i>@Localizer["Governance_Assembly_VotingClosesNotice", agenda.StartsAt.ToDate(orgZone), agenda.StartsAt.ToTime(orgZone)]
+            </div>
             <div class="row mb-4">
                 <div class="col-md-7 col-xl-6 text-center">
                     <partial name="~/Views/Governance/_AssemblyVoteButton.cshtml" model="Model" />
