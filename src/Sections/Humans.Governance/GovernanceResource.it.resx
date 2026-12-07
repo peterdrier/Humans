@@ -1061,6 +1061,7 @@
   <data name="Governance_Flow_Skip" xml:space="preserve"><value>Salta senza votare</value></data>
   <data name="Governance_Flow_Keep" xml:space="preserve"><value>Lascia il mio voto com'è</value></data>
   <data name="Governance_Flow_Footer" xml:space="preserve"><value>La votazione termina durante l'assemblea. Fino ad allora puoi modificare qualsiasi voto.</value></data>
+  <data name="Governance_Assembly_VotingClosesNotice" xml:space="preserve"><value>La votazione resta aperta fino all'assemblea. Si chiude durante la riunione del {0} alle {1}, quando la presidenza lo annuncia. Fino ad allora puoi modificare i tuoi voti.</value></data>
   <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>I tuoi voti</value></data>
   <data name="Governance_Flow_AllIn" xml:space="preserve"><value>I tuoi voti sono registrati</value></data>
   <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>Manca ancora il tuo voto su un punto</value></data>

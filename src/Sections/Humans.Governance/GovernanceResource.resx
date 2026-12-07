@@ -485,6 +485,7 @@
   <data name="Governance_Flow_Skip" xml:space="preserve"><value>Skip without voting</value></data>
   <data name="Governance_Flow_Keep" xml:space="preserve"><value>Keep my vote as it is</value></data>
   <data name="Governance_Flow_Footer" xml:space="preserve"><value>Voting ends during the assembly. You can change any vote until then.</value></data>
+  <data name="Governance_Assembly_VotingClosesNotice" xml:space="preserve"><value>Voting stays open until the assembly. It closes during the meeting on {0} at {1}, when the chair calls a stop. You can change your votes until then.</value><comment>{0} = assembly date, {1} = start time (24h)</comment></data>
   <data name="Governance_Flow_YourVotes" xml:space="preserve"><value>Your votes</value></data>
   <data name="Governance_Flow_AllIn" xml:space="preserve"><value>Your votes are in</value></data>
   <data name="Governance_Flow_OneMissing" xml:space="preserve"><value>One item still needs your vote</value></data>
