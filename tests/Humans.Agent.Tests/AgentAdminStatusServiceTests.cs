@@ -6,6 +6,7 @@ using NodaTime;
 using NSubstitute;
 using Humans.Agent.Domain;
 using Humans.Agent.Contracts;
+using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Tests;
 
@@ -185,14 +186,30 @@ public class AgentAdminStatusServiceTests
         rows.Should().ContainSingle().Which.Id.Should().Be(conv.Id);
     }
 
+    [HumansFact]
+    public async Task Spend_Tokens_UseLLMsPricePerMillion()
+    {
+        await using var db = InMemoryDb();
+        var now = Instant.FromUtc(2026, 5, 17, 12, 0);
+        SeedMessage(db, SeedConversation(db, Guid.NewGuid(), now).Id, now - Duration.FromHours(1),
+            prompt: 1_000_000, output: 500_000, cached: 100_000);
+        await db.SaveChangesAsync();
+        var llms = Substitute.For<ILLMsService>();
+        llms.GetPrice("claude-sonnet-4-6").Returns(new LLMModelPrice(3m, 15m, 0.30m));
+
+        var spend = (await BuildService(db, new FakeClock(now), llms: llms).GetStatusAsync()).Spend24Hours;
+
+        (spend.InputUsd, spend.OutputUsd, spend.CacheReadUsd, spend.TotalUsd).Should().Be((3.00m, 7.50m, 0.03m, 10.53m));
+    }
+
     private static AgentAdminStatusService BuildService(
         AgentDbContext db, IClock clock,
-        IAgentSettingsService? settings = null)
+        IAgentSettingsService? settings = null, ILLMsService? llms = null)
     {
         settings ??= MakeSettings();
         var repo = new AgentRepository(db, clock);
         var rate = new AgentRateLimitStore();
-        return new AgentAdminStatusService(repo, settings, rate, clock);
+        return new AgentAdminStatusService(repo, settings, rate, llms ?? new LLMsServiceFake(), clock);
     }
 
     private static IAgentSettingsService MakeSettings()

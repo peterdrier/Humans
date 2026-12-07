@@ -82,16 +82,30 @@ else if (!Model.KeyConfigured)
 <div class="card mb-4">
     <div class="card-header"><i class="fa-solid fa-sliders me-1"></i>Default model</div>
     <div class="card-body">
-        <p class="mb-2">Callers that name no model of their own, including the Agent, use <code>@Model.DefaultModel</code>.</p>
+        @if (Model.Default.Unusable is { } unusable)
+        {
+            <div class="alert alert-warning" role="alert">
+                The saved default, <code>@unusable</code>, is no longer in the catalog. Calls use the fallback below until you save a new choice.
+            </div>
+        }
+        <p class="mb-2">Callers that name no model of their own, including the Agent, use <code>@Model.Default.Model</code> at <code>@Model.Default.Effort</code> effort.</p>
+        @if (Model.Choices.FirstOrDefault(c => string.Equals(c.Id, Model.Default.Model, StringComparison.Ordinal))?.Note is { } note)
+        {
+            <p class="text-muted small mb-2">@note</p>
+        }
         <form asp-action="DefaultModel" method="post" class="d-flex flex-wrap gap-2" authorize-policy="@PolicyNames.AdminOnly">
-            <label class="visually-hidden" for="default-model">Default model</label>
-            <input id="default-model" name="model" class="form-control" style="max-width: 22rem" list="llm-models" value="@Model.DefaultModel" required />
-            <datalist id="llm-models">
-                @foreach (var id in Model.Models)
+            <label class="visually-hidden" for="default-model">Default model and effort</label>
+            <select id="default-model" name="choice" class="form-select w-auto">
+                @foreach (var c in Model.Choices)
                 {
-                    <option value="@id"></option>
+                    <optgroup label="@c.DisplayName: $@c.Input.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) in, $@c.Output.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) out per 1M tokens">
+                        @foreach (var effort in c.Efforts)
+                        {
+                            <option value="@c.Id|@effort" selected="@(c.Id == Model.Default.Model && effort == Model.Default.Effort)">@effort@(effort == c.DefaultEffort ? " (model default)" : "")</option>
+                        }
+                    </optgroup>
                 }
-            </datalist>
+            </select>
             <button type="submit" class="btn btn-outline-primary">Save</button>
         </form>
     </div>

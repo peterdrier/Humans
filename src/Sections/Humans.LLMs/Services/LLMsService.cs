@@ -25,14 +25,13 @@ internal sealed class LLMsService(
     private static readonly Duration Retention = Duration.FromDays(90);
     private static readonly Duration DashboardWindow = Duration.FromDays(30);
 
-    /// <summary>Used until an admin picks a model on <c>/LLMs</c>.</summary>
+    /// <summary>Used until an admin picks a model on <c>/LLMs</c>, and when the picked one leaves the catalog.</summary>
     internal const string FallbackModel = "claude-sonnet-5-5";
 
     public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
         LLMRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        if (request.Model is null)
-            request = request with { Model = await GetDefaultModelAsync(cancellationToken) };
+        request = await ResolveAsync(request, cancellationToken);
         var startedAt = clock.GetCurrentInstant();
         LLMUsage? latest = null;
         LLMStreamEvent? final = null;
@@ -59,15 +58,35 @@ internal sealed class LLMsService(
     }
 
     public async Task<int> CountTokensAsync(string? model, string text, CancellationToken cancellationToken = default) =>
-        await client.CountTokensAsync(model ?? await GetDefaultModelAsync(cancellationToken), text, cancellationToken);
+        await client.CountTokensAsync(model ?? (await GetDefaultAsync(cancellationToken)).Model, text, cancellationToken);
+
+    public LLMModelPrice GetPrice(string model) => LLMModelCatalog.GetPrice(model);
+
+    /// <summary>
+    /// A null model takes the default model and effort. A named model takes the default effort only when it is the
+    /// default model (the Agent pins the model it was given across a turn's calls). An effort the model does not
+    /// accept is dropped rather than sent.
+    /// </summary>
+    private async Task<LLMRequest> ResolveAsync(LLMRequest request, CancellationToken ct)
+    {
+        if (request.Model is null || request.Effort is null)
+        {
+            var current = await GetDefaultAsync(ct);
+            if (request.Model is null || string.Equals(request.Model, current.Model, StringComparison.Ordinal))
+                request = request with { Model = current.Model, Effort = request.Effort ?? current.Effort };
+        }
+
+        return request.Effort is { } effort && !LLMModelCatalog.IsValidPair(request.Model, effort)
+            ? request with { Effort = null }
+            : request;
+    }
 
     public async Task<LLMsDashboard> GetDashboardAsync(CancellationToken ct = default)
     {
         var now = clock.GetCurrentInstant();
         var calls = await repo.GetSinceAsync(now - DashboardWindow, ct);
-        var defaultModel = await GetDefaultModelAsync(ct);
+        var current = await GetDefaultAsync(ct);
         var keyConfigured = !string.IsNullOrWhiteSpace(options.Value.ApiKey);
-        var models = keyConfigured ? await ListModelIdsAsync(ct) : [];
 
         var callers = calls
             .GroupBy(c => (c.Caller, c.Model))
@@ -101,8 +120,8 @@ internal sealed class LLMsService(
 
         return new LLMsDashboard(
             KeyConfigured: keyConfigured,
-            DefaultModel: defaultModel,
-            Models: models,
+            Default: current,
+            Choices: LLMModelCatalog.Selectable.ToList(),
             OutOfCredit: await IsOutOfCreditAsync(ct),
             Callers: callers,
             Days: days,
@@ -116,32 +135,37 @@ internal sealed class LLMsService(
     private static readonly LLMCallOutcome[] CreditOutcomes =
         [LLMCallOutcome.Succeeded, LLMCallOutcome.Refused, LLMCallOutcome.OutOfCredit];
 
-    public async Task<string> GetDefaultModelAsync(CancellationToken ct = default) =>
-        await settings.GetValueAsync(SettingKeys.LLMsDefaultModel, ct) is { Length: > 0 } model ? model : FallbackModel;
-
-    public async Task SetDefaultModelAsync(string model, Guid actorUserId, CancellationToken ct = default)
+    public async Task<LLMsDefault> GetDefaultAsync(CancellationToken ct = default)
     {
-        var previous = await GetDefaultModelAsync(ct);
-        var trimmed = model.Trim();
-        if (trimmed.Length == 0 || string.Equals(trimmed, previous, StringComparison.Ordinal))
-            return;
-        await settings.SetValueAsync(SettingKeys.LLMsDefaultModel, trimmed, ct);
-        await auditLog.LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, AuditSubjectType, Guid.Empty,
-            $"Default model changed from {previous} to {trimmed}", actorUserId);
+        var model = await settings.GetValueAsync(SettingKeys.LLMsDefaultModel, ct);
+        if (string.IsNullOrEmpty(model))
+            return FallbackDefault(null);
+
+        // A model saved before effort was stored has none: it takes the model's own default.
+        var effort = await settings.GetValueAsync(SettingKeys.LLMsDefaultEffort, ct);
+        var row = LLMModelCatalog.FindSelectable(model);
+        if (row is null || (!string.IsNullOrEmpty(effort) && !LLMModelCatalog.IsValidPair(model, effort)))
+            return FallbackDefault(string.IsNullOrEmpty(effort) ? model : $"{model} at {effort} effort");
+        return new LLMsDefault(model, string.IsNullOrEmpty(effort) ? row.DefaultEffort! : effort, null);
     }
 
-    private async Task<IReadOnlyList<string>> ListModelIdsAsync(CancellationToken ct)
+    private static LLMsDefault FallbackDefault(string? unusable) =>
+        new(FallbackModel, LLMModelCatalog.FindSelectable(FallbackModel)!.DefaultEffort!, unusable);
+
+    public async Task<bool> SetDefaultAsync(string model, string effort, Guid actorUserId, CancellationToken ct = default)
     {
-        try
-        {
-            return (await client.ListModelsAsync(ct)).Select(m => m.Id).ToList();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            // The picker falls back to typing a model id; the page itself must still render.
-            logger.LogWarning(ex, "Could not list Anthropic models for /LLMs");
-            return [];
-        }
+        if (!LLMModelCatalog.IsValidPair(model, effort))
+            return false;
+        var previous = await GetDefaultAsync(ct);
+        if (previous.Unusable is null
+            && string.Equals(previous.Model, model, StringComparison.Ordinal)
+            && string.Equals(previous.Effort, effort, StringComparison.Ordinal))
+            return true;
+        await settings.SetValueAsync(SettingKeys.LLMsDefaultModel, model, ct);
+        await settings.SetValueAsync(SettingKeys.LLMsDefaultEffort, effort, ct);
+        await auditLog.LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, AuditSubjectType, Guid.Empty,
+            $"Default model changed from {previous.Model} at {previous.Effort} effort to {model} at {effort} effort", actorUserId);
+        return true;
     }
 
     private const string AuditSubjectType = "LLMsSettings";
