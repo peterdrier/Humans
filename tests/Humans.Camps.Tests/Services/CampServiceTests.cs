@@ -1498,7 +1498,7 @@ public sealed class CampServiceTests : CampsTestHarness
         });
         if (!rejected)
         {
-            args[6].Should().Be($"/Barrios/{camp.Slug}");
+            args[6].Should().Be($"/Barrios/{camp.Slug}/Season/{camp.Seasons.Single().EventSettingsId}");
             args[7].Should().Be(string.Equals(action, "lookup-failure", StringComparison.Ordinal) ? "View camp" : "Ver campamento");
         }
     }
@@ -1530,7 +1530,7 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task ApproveCampMemberAsync_PendingRequest_ActivatesWithNotice()
+    public async Task ApproveCampMemberAsync_InactiveEvent_LinksToSeason()
     {
         await SeedSettingsAsync();
         var camp = await CreateTestCampAsync();
@@ -1539,6 +1539,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await SeedUserAsync(userId, "Alice");
         var request = await RequestMemberAsync(camp.Id, userId, TestContext.Current.CancellationToken);
         var approverId = Guid.NewGuid();
+        _settingsService.GetActiveEventSettings().Returns(Event2027);
 
         await _service.ApproveCampMemberAsync(camp.Id, request.Id, approverId, TestContext.Current.CancellationToken);
 
@@ -1554,7 +1555,7 @@ public sealed class CampServiceTests : CampsTestHarness
             Arg.Any<string>(),
             Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == userId),
             Arg.Any<string?>(),
-            Arg.Any<string?>(),
+            $"/Barrios/{camp.Slug}/Season/{camp.Seasons.Single().EventSettingsId}",
             Arg.Any<string?>(),
             Arg.Any<string?>(),
             Arg.Any<string?>(),
@@ -2402,12 +2403,13 @@ public sealed class CampServiceTests : CampsTestHarness
         ((IReadOnlyList<Guid>)spanish[4]!).Should().BeEquivalentTo(spanishIds);
         spanish[3].Should().Be($"La temporada {season.Year} de {season.Name} ya no está abierta");
         spanish[5].Should().Be("Tu solicitud pendiente para unirte a este campamento no se revisará porque la temporada fue retirada o rechazada.");
-        spanish[6].Should().Be($"/Barrios/{camp.Slug}");
-        spanish[7].Should().Be("Ver campamento");
+        spanish[6].Should().BeNull();
+        spanish[7].Should().BeNull();
         var english = notices.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(englishId));
         ((IReadOnlyList<Guid>)english[4]!).Should().ContainSingle().Which.Should().Be(englishId);
         english[3].Should().Be($"The {season.Year} season for {season.Name} is no longer open");
-        english[7].Should().Be("View camp");
+        english[6].Should().BeNull();
+        english[7].Should().BeNull();
         (await CampsDb.CampMembers.AsNoTracking().Where(member => recipients.Contains(member.UserId))
             .Select(member => member.Status).ToListAsync()).Should().OnlyContain(status => status == CampMemberStatus.Pending);
     }
