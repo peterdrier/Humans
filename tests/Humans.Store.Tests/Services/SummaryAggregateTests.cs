@@ -361,9 +361,7 @@ public class SummaryAggregateTests
     [HumansFact]
     public async Task Summary_SeasonNotInYear_IsExcluded()
     {
-        // Camp service returns ONE season for 2026; the repo gets that season's id.
-        // If the repo somehow returns an order for a different season, we still
-        // exclude it (defence-in-depth — the repo filter is the primary gate).
+        // The service filters by season too; the repo filter is the primary gate.
         var inYear = Guid.NewGuid();
         var outOfYear = Guid.NewGuid();
         _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())

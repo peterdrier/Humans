@@ -152,8 +152,8 @@ public class BalanceCalculatorTests
 
         var r = BalanceCalculator.Compute(order);
 
-        r.PaymentsTotalEur.Should().Be(40m);   // only the Paid row
-        r.BalanceEur.Should().Be(60m);          // 100 due − 40 cleared
+        r.PaymentsTotalEur.Should().Be(40m);
+        r.BalanceEur.Should().Be(60m);
     }
 
     [HumansFact]
@@ -175,7 +175,7 @@ public class BalanceCalculatorTests
         var r = BalanceCalculator.Compute(order);
 
         r.PaymentsTotalEur.Should().Be(0m);
-        r.BalanceEur.Should().Be(50m); // mandate ≠ payment — still fully owed
+        r.BalanceEur.Should().Be(50m);
     }
 
     // Open orders are a running tab: totals track the *current* catalog price.

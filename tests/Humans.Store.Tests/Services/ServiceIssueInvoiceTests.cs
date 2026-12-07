@@ -29,7 +29,7 @@ using Xunit;
 namespace Humans.Store.Tests.Services;
 
 /// <summary>
-/// Issuance: the v2 create+approve pipeline, per-line
+/// Issuance: the create+approve pipeline, per-line
 /// revenue accounts, kept deposits and write-offs, the receipt/factura branch, and
 /// both idempotency guards — the local one, and the pre-issue search that adopts a document an
 /// earlier attempt approved before failing to save.
