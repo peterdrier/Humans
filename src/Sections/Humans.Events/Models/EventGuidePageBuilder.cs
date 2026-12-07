@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
 using Humans.Events.Services;
@@ -7,12 +8,12 @@ using static Humans.Events.Helpers.EventsTimeHelpers;
 
 namespace Humans.Events.Models;
 
-internal sealed class EventGuidePageBuilder(IEventManagement guide, ICampService camps)
+internal sealed class EventGuidePageBuilder(IEventManagement guide, ISettingsService settingsService, ICampService camps)
 {
     public async Task<ScheduleViewModel> BuildScheduleAsync(Guid userId, CancellationToken ct = default)
     {
         var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, ct);
         var tz = eventSettings?.TimeZone;
 
         var gateOpeningDate = eventSettings?.GateOpeningDate;
@@ -81,7 +82,7 @@ internal sealed class EventGuidePageBuilder(IEventManagement guide, ICampService
         bool favouritesOnly, CancellationToken ct = default)
     {
         var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, ct);
         var tz = eventSettings?.TimeZone;
 
         var gateOpeningDate = eventSettings?.GateOpeningDate;

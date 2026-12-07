@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Base.Controllers;
 using Humans.Camps.Contracts;
 using Humans.Events.Services;
@@ -23,6 +24,7 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsApiController(
     IEventManagement guide,
+    ISettingsService settingsService,
     ICampService camps,
     IUserService users,
     ILogger<EventsApiController> logger)
@@ -37,7 +39,7 @@ internal sealed class EventsApiController(
         [FromQuery] string? q)
     {
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 
@@ -72,7 +74,7 @@ internal sealed class EventsApiController(
     public async Task<IActionResult> GetEvent(Guid id)
     {
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var tz = eventSettings?.TimeZone;
 
         var e = await guide.GetApprovedEventByIdAsync(id);
@@ -93,7 +95,7 @@ internal sealed class EventsApiController(
     public async Task<IActionResult> GetBarrios()
     {
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
 
         var events = await guide.GetApprovedEventsAsync(null, null, null, null, []);
@@ -119,7 +121,7 @@ internal sealed class EventsApiController(
     public async Task<IActionResult> GetBarrio(Guid id)
     {
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 
@@ -199,7 +201,7 @@ internal sealed class EventsApiController(
         if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
         var guideSettings = await guide.GetGuideSettingsAsync();
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var tz = eventSettings?.TimeZone;
         var gateOpeningDate = eventSettings?.GateOpeningDate;
 

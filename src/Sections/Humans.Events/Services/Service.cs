@@ -69,7 +69,7 @@ internal sealed class EventService(
     {
         var guideSettings = await GetGuideSettingsAsync(ct);
         var eventSettings = guideSettings != null
-            ? await GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct)
+            ? await settingsService.GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct)
             : null;
 
         var campEvents = await GetCampSubmissionsAsync(campId, ct);
@@ -436,16 +436,6 @@ internal sealed class EventService(
             MaxPrintSlots: settings.MaxPrintSlots,
             TimeZoneId: burn?.TimeZoneId);
     }
-
-    public IReadOnlyList<EventSettingsInfo> GetEventSettingsOptions()
-    {
-        // At most one active burn; a list keeps the admin picker forward-compatible.
-        var active = settingsService.GetActiveEventSettings();
-        return active is null ? [] : [active];
-    }
-
-    public Task<EventSettingsInfo?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default)
-        => settingsService.GetEventSettingsByIdAsync(id, ct);
 
     public async Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,

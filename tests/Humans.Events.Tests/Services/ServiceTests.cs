@@ -244,7 +244,7 @@ public sealed class EventServiceTests
                 Status = EventStatus.Approved
             });
         _repo.Events.Add(new Event { Title = "Pending event", Status = EventStatus.Pending });
-        var controller = new EventsExportController(_service, _camps, _userService)
+        var controller = new EventsExportController(_service, _burnSettings, _camps, _userService)
         {
             ControllerContext = new ControllerContext
             {
@@ -311,7 +311,7 @@ public sealed class EventServiceTests
 
         var csv = HumansCsv.Utf8WithBom.GetString(await _service.GetApprovedEventsForExportAsync(Guid.NewGuid()));
         csv.Should().Contain("Guide Camp").And.NotContain("Other Event Camp");
-        var controller = new EventsExportController(_service, _camps, _userService);
+        var controller = new EventsExportController(_service, _burnSettings, _camps, _userService);
         var print = (await controller.PrintGuide()).Should().BeOfType<ViewResult>().Which;
         var model = print.Model.Should().BeOfType<EventsExportController.PrintGuideViewModel>().Which;
         model.DayGroups.SelectMany(d => d.Entries).Should().ContainSingle()
@@ -403,12 +403,12 @@ public sealed class EventServiceTests
     {
         var guide = Substitute.For<IEventManagement>();
         var edition = Guid.NewGuid();
-        guide.GetEventSettingsByIdAsync(edition).Returns(BurnFixtures.Burn(year: 2026));
-        guide.GetEventSettingsOptions().Returns(Array.Empty<EventSettingsInfo>());
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetEventSettingsByIdAsync(edition).Returns(BurnFixtures.Burn(year: 2026));
         var failure = new InvalidOperationException("Private settings persistence diagnostic");
         guide.SaveGuideSettingsAsync(null, edition, default, default, default, 0)
             .ReturnsForAnyArgs(dependencyFailure ? Task.FromException<bool>(failure) : Task.FromResult(false));
-        var controller = new EventsAdminController(guide, NullLogger<EventsAdminController>.Instance,
+        var controller = new EventsAdminController(guide, settings, NullLogger<EventsAdminController>.Instance,
             Substitute.For<IUserService>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
@@ -591,7 +591,7 @@ public sealed class EventServiceTests
         {
             _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
                 .Returns(UserInfo.Create(new User { Id = userId }, [], [], null));
-            var controller = new EventsApiController(cached, Substitute.For<ICampService>(), _userService,
+            var controller = new EventsApiController(cached, _burnSettings, Substitute.For<ICampService>(), _userService,
                 NullLogger<EventsApiController>.Instance)
             {
                 ControllerContext = new()

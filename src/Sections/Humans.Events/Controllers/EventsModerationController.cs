@@ -21,6 +21,7 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsModerationController(
     IEventManagement guide,
+    ISettingsService settingsService,
     IUserService userService,
     ICampService camps,
     ILogger<EventsModerationController> logger) : HumansControllerBase(userService)
@@ -217,7 +218,7 @@ internal sealed class EventsModerationController(
     private async Task<(EventSettingsInfo? eventSettings, DateTimeZone? tz)> LoadEventSettingsAsync(
 Guid? eventSettingsId = null)
     {
-        var eventSettings = await LoadBurnSettingsAsync(guide, await guide.GetGuideSettingsAsync(), eventSettingsId: eventSettingsId);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, await guide.GetGuideSettingsAsync(), eventSettingsId: eventSettingsId);
         return (eventSettings, eventSettings?.TimeZone);
     }
 

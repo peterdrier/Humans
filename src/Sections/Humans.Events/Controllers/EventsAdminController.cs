@@ -9,13 +9,15 @@ using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 
 using Humans.Users.Contracts;
+using Humans.Settings.Contracts;
 
 namespace Humans.Events.Controllers;
 
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Admin")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
-internal sealed class EventsAdminController(IEventManagement guide, ILogger<EventsAdminController> logger, IUserService userService)
+internal sealed class EventsAdminController(IEventManagement guide, ISettingsService settingsService,
+    ILogger<EventsAdminController> logger, IUserService userService)
     : HumansControllerBase(userService)
 {
     [HttpPost("Settings")]
@@ -25,15 +27,15 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
     {
         if (!ModelState.IsValid)
         {
-            model.AvailableEventSettings = guide.GetEventSettingsOptions();
+            model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
             return View("Settings", model);
         }
 
-        var eventSettings = await guide.GetEventSettingsByIdAsync(model.EventSettingsId);
+        var eventSettings = await settingsService.GetEventSettingsByIdAsync(model.EventSettingsId);
         if (eventSettings == null)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = guide.GetEventSettingsOptions();
+            model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
             return View("Settings", model);
         }
 
@@ -47,7 +49,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
         if (!saved)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = guide.GetEventSettingsOptions();
+            model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
             return View("Settings", model);
         }
 
