@@ -19,11 +19,14 @@ internal sealed class LLMsController(
     [HttpPost("DefaultModel")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DefaultModel(string model)
+    public async Task<IActionResult> DefaultModel(string choice)
     {
         if (GetCurrentUserId() is not { } actorId) return Forbid();
-        await log.SetDefaultModelAsync(model, actorId);
-        SetSuccess("Default model saved.");
+        var parts = choice.Split('|');
+        if (parts.Length == 2 && await log.SetDefaultAsync(parts[0], parts[1], actorId))
+            SetSuccess("Default model saved.");
+        else
+            SetError("That family and effort are not in the catalog.");
         return RedirectToAction(nameof(Index));
     }
 }
