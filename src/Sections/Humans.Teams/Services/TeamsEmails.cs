@@ -19,8 +19,8 @@ internal sealed class TeamsEmails(
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
             localizer["Teams_Email_AddedToTeam_Subject", teamName],
-            localizer["Teams_Email_AddedToTeam_Body", Encode(userName), Encode(teamName),
-                ResourcesSection(resources), Encode($"{_settings.BaseUrl}/Teams/{teamSlug}")],
+            localizer["Teams_Email_AddedToTeam_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(teamName),
+                ResourcesSection(resources), WebUtility.HtmlEncode($"{_settings.BaseUrl}/Teams/{teamSlug}")],
             "added_to_team", MessageCategory.TeamUpdates));
 
     /// <summary>Omitted entirely rather than rendered as an empty list.</summary>
@@ -31,12 +31,10 @@ internal sealed class TeamsEmails(
             ? localizer["Teams_Email_ResourcesSection",
                 string.Join('\n', items.Select(r =>
                     !string.IsNullOrEmpty(r.Url)
-                        ? $"<li><a href=\"{Encode(r.Url)}\">{Encode(r.Name)}</a></li>"
-                        : $"<li>{Encode(r.Name)}</li>"))]
+                        ? $"<li><a href=\"{WebUtility.HtmlEncode(r.Url)}\">{WebUtility.HtmlEncode(r.Name)}</a></li>"
+                        : $"<li>{WebUtility.HtmlEncode(r.Name)}</li>"))]
             : "";
     }
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {
