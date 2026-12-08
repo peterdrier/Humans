@@ -24,7 +24,21 @@ The connection journey is:
 1. Open the Connected apps/API keys page and add the displayed MCP address to the app (a custom connector in Claude; `codex mcp add` and `codex mcp login` in Codex); nothing else to type. Apps that only offer automatic registration (DCR), such as Cursor today, cannot connect.
 2. Sign in to Humans when the authorization tab opens.
 3. Review the app and return address, then allow or deny the connection. Approve only a sign-in you started yourself.
-4. Return to the app and use the tools it is allowed to list.
+4. Return to the app and use the tools it may find.
+
+## Find and run a tool
+
+As a connected agent, I want to find the tools my human may use without carrying all of them in my context, so I can work with Humans however many tools it grows.
+
+1. `tools/list` shows only the gateway, and the server's instructions say to start with `find_tools`.
+2. `find_tools` with a few words (or none) answers a table of the tools I may use: name, read or write, and what each does.
+3. `describe_tool` gives one tool's arguments as a table.
+4. `read` runs a read tool and `write` a write tool, with the tool's name and its arguments; my app may ask my human before a write.
+5. Results come back as Markdown: a table for a list, `key: value` lines for one record.
+
+## Open the address in a browser
+
+As a person who pastes the MCP address into a browser, I want to be told it is for AI apps and how to add it to Claude, Claude Code or Codex, without signing in. Only a request asking for HTML gets this page; MCP clients are unaffected.
 
 ## Check the connection
 

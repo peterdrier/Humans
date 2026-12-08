@@ -26,21 +26,19 @@ internal sealed class RolesController(
 
         var owners = await roles.GetOwnersAsync();
         var byOwner = owners.ToDictionary(o => o.Owner);
-        var slots = (await roles.GetVisibleRolesAsync(userId))
+        var rows = (await roles.GetVisibleRolesAsync(userId))
             .Where(r => byOwner.ContainsKey(r.Owner))
-            .SelectMany(r => Enumerable.Range(0, r.SlotCount)
-                .Where(slot => r.Holders.All(h => h.Slot != slot))
-                .Select(slot =>
-                {
-                    var owner = byOwner[r.Owner];
-                    return new BoardSlot(OwnerLabel(owner, owners), owner.Url, r.Name, RoleUrl(owner, r), r.Period, r.Priorities[slot]);
-                }))
-            .OrderBy(s => RolePriorityOrder.Rank(s.Priority))
-            .ThenBy(s => s.Owner, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(s => s.Role, StringComparer.OrdinalIgnoreCase)
+            .Select(r =>
+            {
+                var owner = byOwner[r.Owner];
+                return new BoardRow(OwnerLabel(owner, owners), owner.Url, new RoleRow(r, RoleUrl(owner, r)));
+            })
+            .OrderBy(b => b.Row.NeedRank)
+            .ThenBy(b => b.Owner, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(b => b.Row.Role.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        return View(new BoardViewModel(slots, slots.Count(s => s.Priority == SlotPriority.Critical)));
+        return View(new BoardViewModel(rows, rows.Sum(b => b.Row.OpenCount), rows.Sum(b => b.Row.CriticalCount)));
     }
 
     [HttpGet("Admin")]
@@ -211,13 +209,20 @@ internal sealed class RolesController(
     {
         var canManage = await roles.CanManageAsync(owner.Owner, userId);
         var isRolesAdmin = IsRolesAdmin();
+        var choices = await roles.GetPermissionChoicesAsync(owner.Owner);
+        var granted = (role.IsCoordinator
+                ? choices
+                : choices.Where(p => role.PermissionKeys.Contains(p.Key, StringComparer.Ordinal)))
+            .OrderBy(p => p.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
         return new RolePageViewModel(
             owner,
             role,
             canManage,
             CanChangeHolders: role.IsCoordinator ? isRolesAdmin : canManage,
             await roles.GetContactsAsync(owner.Owner),
-            canManage ? await roles.GetPermissionChoicesAsync(owner.Owner) : [],
+            granted,
+            canManage ? choices : [],
             isRolesAdmin,
             editForm);
     }

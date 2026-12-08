@@ -1,11 +1,15 @@
 <!-- freshness:triggers
   src/Sections/Humans.Permissions/Authorization/**
+  src/Sections/Humans.Permissions/Controllers/**
   src/Sections/Humans.Permissions/Contracts/PermissionRequirement.cs
+  src/Sections/Humans.Permissions/Contracts/PermissionsPolicies.cs
 -->
 
 # Permissions — Authorization
 
-No controllers.
+| Controller | Scope | Roles / Policy | Notes |
+|---|---|---|---|
+| `PermissionsController` (`/Permissions/Admin`) | Class | `RolesAdmin, Board, Admin` (`PermissionsPolicies.Read`) | Read-only overview of declared permissions and active grants |
 
 | Handler | Requirement | Resource | Rule |
 |---|---|---|---|

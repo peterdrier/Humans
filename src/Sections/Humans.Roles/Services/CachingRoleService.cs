@@ -27,10 +27,10 @@ internal sealed class CachingRoleService(
         return [.. AsReadOnlyDictionary.Values];
     }
 
-    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(Guid userId, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetRolesAsync(ct))
-            .Where(r => r.Holders.Any(h => h.UserId == userId))
-            .Select(r => new Holding(r.Owner, r.IsCoordinator, r.PermissionKeys))
+            .SelectMany(r => r.Holders.Select(h =>
+                new Holding(h.UserId, r.Owner, r.IsCoordinator, r.PermissionKeys, $"Role: {r.Name}")))
             .ToList();
 
     public Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default) =>

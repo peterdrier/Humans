@@ -132,10 +132,11 @@ internal sealed class CachingTeamService(
     /// coordinators hold through Roles, so taking one out there takes the rights at once. Permissions reaches down the
     /// tree and skips system and inactive teams.
     /// </summary>
-    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(Guid userId, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetTeamsByIdAsync(ct)).Values
-            .Where(t => t.ManagementRoleHolderUserIds?.Contains(userId) == true)
-            .Select(t => new Holding(new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, []))
+            .Where(t => t.ManagementRoleHolderUserIds is { Count: > 0 })
+            .SelectMany(t => t.ManagementRoleHolderUserIds!
+                .Select(userId => new Holding(userId, new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, [], "Old team role")))
             .ToList();
 
     /// <summary>System teams take no roles: their membership is computed, so a role could outlive it.</summary>

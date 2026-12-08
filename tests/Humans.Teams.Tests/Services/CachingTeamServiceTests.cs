@@ -185,12 +185,12 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
                 managementRoleHolderUserIds: new HashSet<Guid> { manager }),
         });
 
-        (await _service.GetHoldingsAsync(manager)).Should().ContainSingle()
+        (await _service.GetHoldingsAsync()).Should().ContainSingle()
             .Which.Should().Match<Humans.Permissions.Contracts.Holding>(h =>
-                h.Owner == new Humans.Base.Authorization.Owner(TeamOwner.Kind, teamId) && h.IsCoordinator);
-        // The column alone grants nothing: moved coordinators hold through Roles.
-        (await _service.GetHoldingsAsync(coordinator)).Should().BeEmpty();
-        (await _service.GetHoldingsAsync(member)).Should().BeEmpty();
+                h.UserId == manager
+                && h.Owner == new Humans.Base.Authorization.Owner(TeamOwner.Kind, teamId)
+                && h.IsCoordinator
+                && h.Source == "Old team role");
     }
 
     [HumansFact]

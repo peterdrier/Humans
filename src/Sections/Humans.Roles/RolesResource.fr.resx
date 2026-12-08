@@ -35,18 +35,17 @@
   <data name="Roles_Added" xml:space="preserve"><value>{0} ajouté.</value></data>
   <data name="Roles_Assigned" xml:space="preserve"><value>Personne ajoutée à {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Critiques</value></data>
-  <data name="Roles_Board_Empty" xml:space="preserve"><value>Tous les rôles sont pourvus pour l'instant.</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Places ouvertes</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Tous les rôles qui cherchent encore du monde, les plus urgents d'abord.</value></data>
-  <data name="Roles_Board_Title" xml:space="preserve"><value>Rôles ouverts</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Tous les rôles ouverts</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Tous les rôles et qui les occupe, les plus urgents d'abord.</value></data>
+  <data name="Roles_Board_Title" xml:space="preserve"><value>Rôles</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Tous les rôles</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Gérer les rôles</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Rôles</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Pourvues</value></data>
+  <data name="Roles_Col_HeldBy" xml:space="preserve"><value>Occupé par</value></data>
   <data name="Roles_Col_OpenPriority" xml:space="preserve"><value>La plus urgente</value></data>
   <data name="Roles_Col_Owner" xml:space="preserve"><value>Équipe</value></data>
   <data name="Roles_Col_Period" xml:space="preserve"><value>Période</value></data>
-  <data name="Roles_Col_Priority" xml:space="preserve"><value>Priorité</value></data>
   <data name="Roles_Col_Public" xml:space="preserve"><value>Public</value></data>
   <data name="Roles_Col_Role" xml:space="preserve"><value>Rôle</value></data>
   <data name="Roles_Deleted" xml:space="preserve"><value>{0} supprimé.</value></data>
