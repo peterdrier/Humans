@@ -633,7 +633,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
             .Take(pageSize)
             .Select(o => new OrderRow
             {
-                Id = o.Id,
                 VendorOrderId = o.VendorOrderId,
                 PurchasedAt = o.PurchasedAt,
                 BuyerName = o.BuyerName,
@@ -728,7 +727,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
             .Take(pageSize)
             .Select(a => new AttendeeRow
             {
-                Id = a.Id,
                 AttendeeName = a.AttendeeName,
                 AttendeeEmail = a.AttendeeEmail,
                 TicketTypeName = a.TicketTypeName,
