@@ -14,8 +14,8 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
     private const RegexOptions LiteralSearchOptions =
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking;
 
-    public async Task<TicketSyncState?> GetSyncStateAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketSyncStates
+    public Task<TicketSyncState?> GetSyncStateAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketSyncStates
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == 1, ct), ct);
 
@@ -43,8 +43,8 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketSettings.AsNoTracking()
+    public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketSettings.AsNoTracking()
             .Where(s => s.Id == 1)
             .Select(s => s.IsScheduledSyncEnabled)
             .FirstOrDefaultAsync(ct), ct);
@@ -353,9 +353,9 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
 
         await ctx.SaveChangesAsync(ct);
     }
-    public async Task<int> CountValidAttendeesMatchedToUserAsync(
+    public Task<int> CountValidAttendeesMatchedToUserAsync(
         Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketAttendees
+        RunAsync(ctx => ctx.TicketAttendees
             .AsNoTracking()
             .CountAsync(
                 a => a.MatchedUserId == userId &&
