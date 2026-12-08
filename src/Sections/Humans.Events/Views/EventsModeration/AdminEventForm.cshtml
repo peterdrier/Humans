@@ -113,16 +113,7 @@
                 <div class="col-md-4 mb-3" id="durationField">
                     <label asp-for="DurationMinutes" class="form-label"></label>
                     <select asp-for="DurationMinutes" class="form-select" id="durationSelect">
-                        @for (var mins = 15; mins <= 480; mins += 15)
-                        {
-                            var label = EventDurationFormatter.Format(mins, Localizer);
-                            <option value="@mins" selected="@(mins == (Model.IsAllDay ? 60 : Model.DurationMinutes) ? "selected" : null)">@label</option>
-                        }
-                        @if (!Model.IsAllDay && Model.DurationMinutes is >= 15 and <= 1440
-                            && (Model.DurationMinutes > 480 || Model.DurationMinutes % 15 != 0))
-                        {
-                            <option value="@Model.DurationMinutes" selected>@EventDurationFormatter.Format(Model.DurationMinutes, Localizer)</option>
-                        }
+                        <partial name="_DurationOptions" model="(Model.IsAllDay ? 60 : Model.DurationMinutes, 1440)" />
                     </select>
                     <span asp-validation-for="DurationMinutes" class="text-danger"></span>
                 </div>
