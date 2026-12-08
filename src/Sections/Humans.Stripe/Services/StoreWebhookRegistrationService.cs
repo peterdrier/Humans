@@ -108,7 +108,7 @@ internal sealed class StoreWebhookRegistrationService(
         catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
         {
             logger.LogWarning(
-                "Stripe Store key is missing webhook_endpoint:read/write scope — webhook auto-registration not possible. {Message}",
+                "STRIPE_STORE_WEBHOOK_REGISTRAR_KEY is missing webhook_endpoint:read/write scope — webhook auto-registration not possible. {Message}",
                 ex.Message);
         }
         catch (StripeException ex)
@@ -204,8 +204,8 @@ internal sealed class StoreWebhookRegistrationService(
         {
             var unset = new[]
             {
-                string.IsNullOrEmpty(stripe.WebhookCleanupGitHubOwner) ? "Stripe:WebhookCleanupGitHubOwner" : null,
-                string.IsNullOrEmpty(stripe.WebhookCleanupGitHubRepository) ? "Stripe:WebhookCleanupGitHubRepository" : null,
+                string.IsNullOrEmpty(stripe.WebhookCleanupGitHubOwner) ? "Stripe:WebhookCleanupOwner" : null,
+                string.IsNullOrEmpty(stripe.WebhookCleanupGitHubRepository) ? "Stripe:WebhookCleanupRepository" : null,
                 string.IsNullOrEmpty(github.AccessToken) ? "GitHub:AccessToken" : null,
             }.OfType<string>();
             logger.LogInformation("Cross-PR webhook sweep skipped: {Unset} not set.", string.Join(", ", unset));
