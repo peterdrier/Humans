@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Humans.Base.Extensions;
-using Humans.Base.Helpers;
 using Humans.Stripe.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -458,7 +457,7 @@ internal sealed class StripeService(
         {
             logger.LogWarning(
                 "Rejected Stripe Checkout session {SessionId} with unsupported currency {Currency}; EUR is required",
-                IbanFormatter.MaskAllIn(s.Id), IbanFormatter.MaskAllIn(s.Currency ?? "(missing)"));
+                s.Id, s.Currency ?? "(missing)");
             return null;
         }
 

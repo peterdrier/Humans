@@ -525,8 +525,7 @@ public class StripeServiceContractTests
 
     /// <summary>
     /// Builds a real <c>Stripe-Signature</c> header the way Stripe does, so the parse path runs
-    /// the SDK's genuine verification rather than a bypass. Mirrors
-    /// <see cref="StripeSignatureSanityTest"/>, which is what proves this helper itself is right.
+    /// the SDK's genuine verification rather than a bypass. The tests that parse a signed event prove it right.
     /// </summary>
     private static string Sign(string payload, string secret)
     {

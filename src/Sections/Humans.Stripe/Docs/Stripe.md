@@ -143,8 +143,6 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   the buckets do not sum to the balance transaction's total fee (an unrecognised fee type), the
   read logs a Warning and still returns the known buckets.
 
-- Store-session diagnostics mask valid human-formatted IBANs in provider-controlled fields, including whitespace or hyphens within country codes and check digits.
-
 - **Mirror:** a sweep fetches an account's transactions (sources expanded), payouts, each
   automatic payout's transaction list and the balance before writing anything, then replaces
   that account's rows in one save: rows the sweep did not return are deleted, other accounts
