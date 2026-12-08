@@ -863,7 +863,8 @@ internal sealed class ExpenseReportService(
                 ct: ct));
         }
 
-        var allIdSet = new HashSet<Guid> { userId };
+        // Audit rows keep the old id after a merge, so this audit-only filter still matches every id the member held.
+        var allIdSet = ((await userService.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId]).ToHashSet();
         var reportIds = allReports.Select(r => r.Id).ToHashSet();
         auditEntries = auditEntries
             .Where(e => IsSubjectAuditEntry(e, allIdSet, reportIds))
