@@ -19,8 +19,8 @@ internal sealed class IssuesEmails(
         => Localized(preferredLanguage, () => new EmailMessage(
             to, displayName, userId,
             localizer["Issues_Email_IssueComment_Subject", issueTitle],
-            localizer["Issues_Email_IssueComment_Body", Encode(displayName), Encode(issueTitle),
-                SanitizedMarkdownRenderer.Render(commentContent), Encode(AbsoluteUrl(issueLink))],
+            localizer["Issues_Email_IssueComment_Body", WebUtility.HtmlEncode(displayName), WebUtility.HtmlEncode(issueTitle),
+                SanitizedMarkdownRenderer.Render(commentContent), WebUtility.HtmlEncode(AbsoluteUrl(issueLink))],
             "issue_comment", MessageCategory.System));
 
     /// <summary>
@@ -31,8 +31,6 @@ internal sealed class IssuesEmails(
         issueLink.StartsWith("http", StringComparison.OrdinalIgnoreCase)
             ? issueLink
             : $"{_settings.BaseUrl.TrimEnd('/')}{(issueLink.StartsWith('/') ? "" : "/")}{issueLink}";
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {
