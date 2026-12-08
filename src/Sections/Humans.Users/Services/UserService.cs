@@ -209,12 +209,10 @@ internal sealed class UserService(
         await ApplyExpiredDeletionAnonymizationAsync(userId, ct);
     }
 
-    public async Task<bool> AnonymizeForMergeAsync(
+    public Task<bool> AnonymizeForMergeAsync(
         Guid sourceUserId, Guid targetUserId, Instant now,
-        CancellationToken ct = default)
-    {
-        return await repo.AnonymizeForMergeAsync(sourceUserId, targetUserId, now, ct);
-    }
+        CancellationToken ct = default) =>
+        repo.AnonymizeForMergeAsync(sourceUserId, targetUserId, now, ct);
 
     public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now,
         CancellationToken ct)
