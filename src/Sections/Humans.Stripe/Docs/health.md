@@ -77,14 +77,23 @@ Section.cs                         env-var binding, DI, admin nav, job, settings
   propagates — `StripeServiceContractTests.Calls_OtherStripeFailure_Throw`,
   `StripeServiceContractTests.Reads_KeyLacksScope_ReturnNull`.
 - **The checkout write throws** on a non-positive amount or unset Store key before any call,
-  and rethrows a permission error — `StripeService.CreateCheckoutSessionAsync`.
+  and rethrows a permission error —
+  `StripeServiceContractTests.CreateCheckoutSession_NonPositiveAmount_IsRejected`,
+  `StripeServiceContractTests.CreateCheckoutSession_StoreKeyUnset_IsRejected`,
+  `StripeServiceContractTests.CreateCheckoutSession_PermissionError_Rethrows`.
 - A superseded session that already completed gets no replacement —
   `StripeServiceContractTests.CreateCheckoutSession_SupersededCompleted_OpensNoReplacement`.
 - `ParseStoreCheckoutEvent` never throws: an unset secret, a bad signature, a malformed payload
-  or a non-EUR session is `null` — `StripeService.ParseStoreCheckoutEvent`.
+  or a non-EUR session is `null` —
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_SecretUnset_ReturnsNull`,
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_InvalidSignature_ReturnsNull`,
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_MalformedPayload_ReturnsNull`,
+  `StripeServiceContractTests.ParseStoreCheckoutEvent_NonEuroCurrency_IsRejected`.
 - **Amounts are EUR or nothing** on the live reads: a non-EUR balance transaction, fee entry,
   refund or charge throws; a non-EUR session rejects the whole list —
-  `StripeServiceContractTests.ListStoreCheckoutSessions_NonEuroSession_RejectsList`.
+  `StripeServiceContractTests.ListStoreCheckoutSessions_NonEuroSession_RejectsList`,
+  `StripeServiceContractTests.PaymentDetails_NonEuroFee_IsRejected`,
+  `StripeServiceContractTests.StoreRefunds_NonEuroRefund_IsRejected`.
 - A missing balance transaction is never an explicit zero —
   `StripeServiceContractTests.PaymentDetails_FeesPending_RecordsNoZero`.
 - Fee reads on a named account never throw but on cancellation —
@@ -95,7 +104,10 @@ Section.cs                         env-var binding, DI, admin nav, job, settings
   `StripeMirrorSyncTests.Sweep_OneAccount_LeavesOthers`.
 - **A fetch never publishes a prefix or an SDK default**: a missing `has_more`, a repeated id,
   an incomplete record or wallet bucket, or the page cap throws —
-  `StripeMirrorClient.AllPagesAsync`, `StripeMirrorClientTests.Fetch_IncompleteRecords_AreNotDefaulted`.
+  `StripeMirrorClientTests.Fetch_RepeatedItemIds_IsNotPublished`,
+  `StripeMirrorClientTests.Fetch_IncompleteRecords_AreNotDefaulted`,
+  `StripeMirrorClientTests.Fetch_IncompleteWalletBalance_IsNotPublished`,
+  `StripeMirrorClientTests.Fetch_EndlessPager_Throws`.
 - One sweep at a time across the job and Sync now — `StripeMirrorService.SyncAsync`.
 - The mirror client makes list and retrieve calls only — `StripeMirrorClient.FetchAsync`.
 - A member's export holds only rows whose buyer email is one of their verified addresses —
@@ -149,3 +161,4 @@ Section.cs                         env-var binding, DI, admin nav, job, settings
 |---|---|---|---|
 | 1 | 2026-09-04 | First doctor pass — one real bug (the only read that threw where its siblings return `null`, unreachable today because its one caller guards), the registrar's duplicate endpoint listing collapsed, and the prose trimmed of a shipped-work TODO, a type that does not exist and the G5 migration's provenance | peterdrier/Humans#1588 |
 | 2 | 2026-10-26 | The null-versus-propagate rule pinned on every network call, the two smoke probes folded into one pipeline, the registrar on the SDK's event names, and Stripe.md's false rounding claim corrected | peterdrier/Humans#2160 |
+| 3 | 2026-12-08 | The target rewritten to cover the mirror and the account reads, three dead defences dropped, the Store reads on the shared account reader, and Stripe.md's inbound and outbound lists matched to the code | pending |

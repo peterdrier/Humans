@@ -237,7 +237,7 @@ public sealed class StripeMirrorClientTests
     [HumansTheory]
     [Xunit.InlineData(1)]
     [Xunit.InlineData(2)]
-    public async Task FetchAsync_RateLimitedPage_RetriesOnce(int rateLimited)
+    public async Task Fetch_RateLimitedPage_RetriesOnce(int rateLimited)
     {
         using var limited = new HttpResponseMessage();
         limited.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
