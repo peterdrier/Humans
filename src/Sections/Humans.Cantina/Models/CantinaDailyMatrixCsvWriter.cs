@@ -54,21 +54,19 @@ internal static class CantinaDailyMatrixCsvWriter
 
             if (dto.People.Count > 0)
             {
-                var totals = new List<string>(cols.Count) { "TOTALS" };
+                var totals = new List<object>(cols.Count) { "TOTALS" };
                 foreach (var d in diet)
-                    totals.Add(CountAsString(dto.CountDietaryPreference(d)));
+                    totals.Add(dto.CountDietaryPreference(d));
                 foreach (var a in allergyChips)
-                    totals.Add(CountAsString(dto.CountAllergy(a)));
-                totals.Add(CountAsString(dto.CountAllergy(DietaryOptions.OtherOption)));
+                    totals.Add(dto.CountAllergy(a));
+                totals.Add(dto.CountAllergy(DietaryOptions.OtherOption));
                 totals.Add("—"); // free text can't be summed
                 foreach (var i in intoleranceChips)
-                    totals.Add(CountAsString(dto.CountIntolerance(i)));
-                totals.Add(CountAsString(dto.CountIntolerance(DietaryOptions.OtherOption)));
+                    totals.Add(dto.CountIntolerance(i));
+                totals.Add(dto.CountIntolerance(DietaryOptions.OtherOption));
                 totals.Add("—");
                 csv.WriteRow([.. totals]);
             }
         });
     }
-
-    private static string CountAsString(int n) => n.ToString(CultureInfo.InvariantCulture);
 }
