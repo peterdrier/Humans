@@ -161,4 +161,4 @@ Section.cs                         env-var binding, DI, admin nav, job, settings
 |---|---|---|---|
 | 1 | 2026-09-04 | First doctor pass — one real bug (the only read that threw where its siblings return `null`, unreachable today because its one caller guards), the registrar's duplicate endpoint listing collapsed, and the prose trimmed of a shipped-work TODO, a type that does not exist and the G5 migration's provenance | peterdrier/Humans#1588 |
 | 2 | 2026-10-26 | The null-versus-propagate rule pinned on every network call, the two smoke probes folded into one pipeline, the registrar on the SDK's event names, and Stripe.md's false rounding claim corrected | peterdrier/Humans#2160 |
-| 3 | 2026-12-08 | The target rewritten to cover the mirror and the account reads, three dead defences dropped, the Store reads on the shared account reader, and Stripe.md's inbound and outbound lists matched to the code | pending |
+| 3 | 2026-12-08 | The target rewritten to cover the mirror and the account reads, three dead defences dropped, the Store reads on the shared account reader, and Stripe.md's inbound and outbound lists matched to the code | peterdrier/Humans#2975 |
