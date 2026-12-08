@@ -7,14 +7,13 @@ using Humans.Expenses.Services;
 using Humans.Permissions.Contracts;
 using Humans.Preapprovals.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Expenses.Authorization;
 
 /// <summary>Deny by default: only explicit Succeed paths grant access.</summary>
 internal sealed class ExpenseReportAuthorizationHandler(
-    IBudgetService budgetService, IPermissionService permissions, IUserService userService, IPreapprovalService preapprovals)
+    IBudgetService budgetService, IPermissionService permissions, IPreapprovalService preapprovals)
     : AuthorizationHandler<ExpenseReportOperationRequirement, ExpenseReportDto>
 {
     protected override async Task HandleRequirementAsync(
@@ -55,10 +54,7 @@ internal sealed class ExpenseReportAuthorizationHandler(
             return;
         }
 
-        var viewer = await userService.GetUserInfoAsync(userId);
-        if (viewer is null) return;
-        var isSubmitter = viewer.AllUserIds.Contains(resource.SubmitterUserId);
-        if (isSubmitter)
+        if (userId == resource.SubmitterUserId)
         {
             if (op == ExpenseReportOperation.View)
             {
@@ -96,7 +92,7 @@ internal sealed class ExpenseReportAuthorizationHandler(
                 or ExpenseReportOperation.DeclineLine
                 or ExpenseReportOperation.View)
             && (op == ExpenseReportOperation.View || resource.Status == ExpenseReportStatus.Submitted)
-            && await IsFirstReviewerAsync(viewer, resource))
+            && await IsFirstReviewerAsync(userId, resource))
         {
             context.Succeed(requirement);
         }
@@ -106,10 +102,10 @@ internal sealed class ExpenseReportAuthorizationHandler(
     /// The category's coordinator, or for a pre-approved report (which has no category) a manager of the grant's
     /// program.
     /// </summary>
-    private async Task<bool> IsFirstReviewerAsync(UserInfo viewer, ExpenseReportDto report)
+    private async Task<bool> IsFirstReviewerAsync(Guid userId, ExpenseReportDto report)
     {
         if (report.PreapprovalGrantId is { } grantId)
-            return (await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, viewer.AllUserIds)).Contains(grantId);
+            return (await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, userId)).Contains(grantId);
 
         // No budget category (an account outside the budget) means no coordinator route at all.
         if (report.BudgetCategoryId is not { } categoryId) return false;
@@ -117,6 +113,6 @@ internal sealed class ExpenseReportAuthorizationHandler(
         if (category?.TeamId is null)
             return false;
 
-        return await permissions.HasAsync(viewer.Id, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId.Value));
+        return await permissions.HasAsync(userId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId.Value));
     }
 }

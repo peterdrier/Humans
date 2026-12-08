@@ -269,31 +269,6 @@ public sealed class ExpenseReportServiceTests
         _preapprovalWrites.ReceivedCalls().Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CreateDraft_ArchivedSubmitter_UsesSurvivor(bool onBehalf)
-    {
-        SetupActiveYear();
-        var archivedId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var actorId = onBehalf ? Guid.NewGuid() : archivedId;
-        var person = UserInfo.Create(new User { Id = survivorId }, [], [], null) with { MergedUserIds = [archivedId] };
-        _userService.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(person);
-        _userService.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>()).Returns(person);
-
-        var result = await _sut.CreateDraftAsync(archivedId, actorId, CategoryAccountNumber, "Project X");
-
-        result.Succeeded.Should().BeTrue();
-        var report = (await _sut.GetAsync(result.ReportId!.Value))!;
-        report.SubmitterUserId.Should().Be(survivorId);
-        if (onBehalf)
-            await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseCreatedOnBehalf,
-                ExpensesAuditSubjectTypes.Report, report.Id, Arg.Any<string>(), actorId, survivorId, AuditSubjectTypes.User);
-        else
-            _auditLog.ReceivedCalls().Should().BeEmpty();
-    }
-
     [HumansFact]
     public async Task CreateDraftAsync_New_IsDraftWithZeroTotal()
     {
@@ -454,95 +429,6 @@ public sealed class ExpenseReportServiceTests
         var mine = await _sut.GetForSubmitterAsync(me);
         mine.Should().HaveCount(1);
         mine[0].SubmitterUserId.Should().Be(me);
-    }
-
-    [HumansFact]
-    public async Task MergedSubmitter_List_HasOnlyOwnReports()
-    {
-        var (_, category) = SetupActiveYear();
-        var survivorId = Guid.NewGuid();
-        var sourceId = Guid.NewGuid();
-        var otherId = Guid.NewGuid();
-        var survivor = UserInfo.Create(new User { Id = survivorId }, [], [], null)
-            with
-        { MergedUserIds = [sourceId] };
-        _userService.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>()).Returns(survivor);
-        _userService.GetUserInfoAsync(sourceId, Arg.Any<CancellationToken>()).Returns(survivor);
-        var ownReportId = Guid.NewGuid();
-        var sourceReportId = Guid.NewGuid();
-        await SeedReportWithStatusAsync(ownReportId, survivorId, category.Id, Guid.NewGuid(), ExpenseReportStatus.Submitted);
-        await SeedReportWithStatusAsync(sourceReportId, sourceId, category.Id, Guid.NewGuid(), ExpenseReportStatus.Submitted);
-        await SeedReportWithStatusAsync(Guid.NewGuid(), otherId, category.Id, Guid.NewGuid(), ExpenseReportStatus.Submitted);
-
-        foreach (var id in new[] { survivorId, sourceId })
-        {
-            (await _sut.GetForSubmitterAsync(id)).Select(r => r.Id).Should().BeEquivalentTo([ownReportId, sourceReportId]);
-        }
-    }
-
-    [HumansTheory]
-    [InlineData("edit")]
-    [InlineData("submit")]
-    [InlineData("withdraw")]
-    [InlineData("iban")]
-    [InlineData("iban-snapshot")]
-    public async Task MergedSubmitter_HistoricalReports_AreManageable(string operation)
-    {
-        SetupActiveYear();
-        var sourceId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        SetupUser(sourceId, "Old Name", "ES9121000418450200051332");
-        SetupUser(survivorId, "Current Name", "ES9121000418450200051332");
-        var reportId = (await _sut.CreateDraftAsync(sourceId, sourceId, CategoryAccountNumber, "Supplies")).ReportId!.Value;
-        var lineId = (await _sut.AddLineAsync(reportId, sourceId, "Timber", 10m)).LineId!.Value;
-        using var receipt = new MemoryStream([1, 2, 3]);
-        (await _sut.AttachFileToLineAsync(reportId, sourceId, lineId,
-            "receipt.pdf", "application/pdf", receipt)).Succeeded.Should().BeTrue();
-        if (operation is "withdraw" or "iban-snapshot")
-            (await _sut.SubmitAsync(reportId, sourceId)).Succeeded.Should().BeTrue();
-        var survivor = (await _userService.GetUserInfoAsync(survivorId))! with { MergedUserIds = [sourceId] };
-        _userService.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>()).Returns(survivor);
-        _userService.GetUserInfoAsync(sourceId, Arg.Any<CancellationToken>()).Returns(survivor);
-        _financeWrite.SetIbanAsync(survivorId, Arg.Any<string?>()).Returns(true);
-        _auditLog.ClearReceivedCalls();
-
-        switch (operation)
-        {
-            case "edit":
-                (await _sut.AddLineAsync(reportId, survivorId, "More timber", 5m)).Succeeded.Should().BeTrue();
-                break;
-            case "submit":
-                (await _sut.SubmitAsync(reportId, survivorId)).Succeeded.Should().BeTrue();
-                break;
-            case "withdraw":
-                (await _sut.WithdrawAsync(reportId, survivorId)).Succeeded.Should().BeTrue();
-                break;
-            case "iban":
-                (await _sut.SaveSubmitterIbanAsync(reportId, survivorId, "ES9121000418450200051332")).Succeeded.Should().BeTrue();
-                await _financeWrite.Received(1).SetIbanAsync(survivorId, "ES9121000418450200051332");
-                await _financeWrite.DidNotReceive().SetIbanAsync(sourceId, Arg.Any<string?>());
-                break;
-            case "iban-snapshot":
-                (await _sut.SaveSubmitterIbanAsync(reportId, survivorId, "DE89370400440532013000")).Succeeded.Should().BeTrue();
-                (await _sut.GetAsync(reportId))!.PayeeIban.Should().Be("DE89370400440532013000");
-                break;
-        }
-
-        (await _sut.GetAsync(reportId))!.SubmitterUserId.Should().Be(sourceId);
-
-        // The survivor acting on their own pre-merge report is self, not on-behalf: no on-behalf entries, no raw IBAN.
-        var audits = _auditLog.ReceivedCalls()
-            .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal))
-            .Select(c => c.GetArguments())
-            .ToList();
-        audits.Should().NotContain(a =>
-            Equals(a[0], ExpensesAuditActions.ExpenseEditedOnBehalf) || Equals(a[0], ExpensesAuditActions.ExpenseCreatedOnBehalf));
-        audits.Select(a => (string)a[3]!).Should().AllSatisfy(d =>
-        {
-            d.Should().NotContain("on behalf");
-            d.Should().NotContain("ES9121000418450200051332");
-            d.Should().NotContain("DE89370400440532013000");
-        });
     }
 
     [HumansFact]
@@ -2524,31 +2410,6 @@ public sealed class ExpenseReportServiceTests
         loaded.CoordinatorEndorsedByUserId.Should().Be(coordinator);
     }
 
-    [HumansTheory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    public async Task CoordinatorQueue_MissingAccount_IsDenied(
-        bool accountExists, bool survivorCoordinates)
-    {
-        var (year, category) = SetupActiveYear();
-        var coordinatorId = Guid.NewGuid();
-        var cookieId = survivorCoordinates ? Guid.NewGuid() : coordinatorId;
-        var survivorId = survivorCoordinates ? coordinatorId : Guid.NewGuid();
-        _userService.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(accountExists
-            ? UserInfo.Create(new User { Id = survivorId }, [], [], null) with { MergedUserIds = [cookieId] }
-            : null);
-        _permissions.HasAsync(coordinatorId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId!.Value), Arg.Any<CancellationToken>())
-            .Returns(true);
-        var reportId = Guid.NewGuid();
-        await SeedReportWithStatusAsync(reportId, Guid.NewGuid(), category.Id, year.Id, ExpenseReportStatus.Submitted);
-
-        var reports = await _review.GetCoordinatorQueueAsync(cookieId);
-
-        reports.Select(r => r.Id).Should().BeEquivalentTo(
-            accountExists && survivorCoordinates ? new[] { reportId } : []);
-    }
-
 
     [HumansFact]
     public async Task CoordinatorEndorseAsync_FinanceAdmin_Endorses()
@@ -3152,36 +3013,6 @@ public sealed class ExpenseReportServiceTests
         timeline.RegisteredInHolded.Should().BeTrue();
         timeline.OwedToMember.Should().Be(200m);
         timeline.OtherAmount.Should().Be(200m - report!.Total);
-    }
-
-    [HumansFact]
-    public async Task GetHoldedTimelineAsync_RegisteredTotal_CountsEveryMergedId()
-    {
-        var survivorId = Guid.NewGuid();
-        var sourceId = Guid.NewGuid();
-        SetupActiveYear();
-        SetupUser(sourceId, "Alice Old", "ES9121000418450200051332");
-        SetupUser(survivorId, "Alice Tester", "ES9121000418450200051332");
-        var survivorReportId = await SeedApprovedReportWithAttachmentAsync(survivorId);
-        var sourceReportId = await SeedApprovedReportWithAttachmentAsync(sourceId);
-        foreach (var (reportId, docId) in new[] { (survivorReportId, "doc-1"), (sourceReportId, "doc-2") })
-        {
-            await _expenseRepo.SetHoldedContactLinkAsync(reportId, "c1", 40000007, FakeNow);
-            var lineId = (await _sut.GetAsync(reportId))!.Lines[0].Id;
-            await _expenseRepo.SetLineHoldedDocIdAsync(lineId, docId, FakeNow);
-        }
-        var survivor = await _userService.GetUserInfoAsync(survivorId);
-        _userService.GetUserInfoAsync(survivorId, Arg.Any<CancellationToken>())
-            .Returns(survivor! with { MergedUserIds = [sourceId] });
-        _finance.GetCreditorStatusAsync(40000007, Arg.Any<CancellationToken>())
-            .Returns(new CreditorStatus(Balance: -200m, OwedToMember: 200m,
-                LastPaymentDate: null, TotalPaid: 0m));
-
-        var report = await _sut.GetAsync(survivorReportId);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!);
-
-        timeline!.MemberRegisteredTotal.Should().Be(100m);
-        timeline.OtherAmount.Should().Be(100m);
     }
 
     [HumansTheory]
@@ -3788,49 +3619,6 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansFact]
-    public async Task DrainHoldedOutboxAsync_MergedSubmitter_BindsSurvivor()
-    {
-        // The report was submitted under an id that has since been merged into a survivor.
-        var (_, category) = SetupActiveYear();
-        var tombstoneId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        _userService.GetUserInfoAsync(tombstoneId, Arg.Any<CancellationToken>())
-            .Returns(WrapInUserInfo(tombstoneId, UserFixtures.Profile(), firstName: "Maria", lastName: "Garcia"));
-        _finance.GetIbanAsync(tombstoneId, Arg.Any<CancellationToken>()).Returns("ES9121000418450200051332");
-        var reportId = await SeedApprovedReportWithAttachmentAsync(tombstoneId);
-        _userService.GetUserInfoAsync(tombstoneId, Arg.Any<CancellationToken>())
-            .Returns(WrapInUserInfo(survivorId, UserFixtures.Profile(), firstName: "Maria", lastName: "Garcia"));
-        (await _sut.GetAsync(reportId))!.SubmitterUserId.Should().Be(tombstoneId);
-        var line = (await _sut.GetAsync(reportId))!.Lines[0];
-
-        _financeWrite.EnsureCreditorContactAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns("contact-123");
-        _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
-            .Returns("doc-1");
-        _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "contact-123", SupplierAccountNum = 40000007 }]));
-        _fileStorage.TryReadAsync(
-                ExpenseReportService.AttachmentKey(line.Attachment!.Id, line.Attachment.Extension),
-                Arg.Any<CancellationToken>())
-            .Returns(new byte[] { 1, 2, 3 });
-        _budgetService.GetCategoryByIdAsync(category.Id, Arg.Any<CancellationToken>()).Returns(
-            MakeCategorySnapshot(category.Id, teamId: null, "Test Category"));
-
-        await _backgroundProcessor.DrainHoldedOutboxAsync(100);
-
-        // Both the binding and its account number land on the survivor, never the tombstone.
-        await _financeWrite.Received(1).EnsureCreditorContactAsync(
-            survivorId, Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _financeWrite.Received(1).SetCreditorAccountNumAsync(
-            survivorId, 40000007, Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _financeWrite.DidNotReceive().SetCreditorAccountNumAsync(
-            tombstoneId, Arg.Any<int>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task DrainHoldedOutboxAsync_NewContact_PersistsContactLink()
     {
         // A user with distinct legal name and burner.
@@ -4038,10 +3826,6 @@ public sealed class ExpenseReportServiceTests
         var reportId = Guid.NewGuid();
         await SeedReportWithStatusAsync(reportId, mergedAway, Guid.NewGuid(), Guid.NewGuid(),
             ExpenseReportStatus.Submitted, payeeIban: "ES9121000418450200051332");
-        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns([UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [mergedAway] }]);
-
-        (await _sut.PendingMergeMovesAsync(CancellationToken.None)).Should().Equal((mergedAway, survivor, 1));
 
         await _sut.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
         await _sut.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
@@ -4049,7 +3833,6 @@ public sealed class ExpenseReportServiceTests
         var moved = await _expenseRepo.GetByIdAsync(reportId);
         moved!.SubmitterUserId.Should().Be(survivor);
         moved.PayeeIban.Should().Be("ES9121000418450200051332");
-        (await _sut.PendingMergeMovesAsync(CancellationToken.None)).Should().BeEmpty();
     }
 
     private async Task SeedReportWithStatusAsync(

@@ -191,10 +191,10 @@ internal sealed class IssuesController(
     [HttpGet("{id}")]
     public async Task<IActionResult> Detail(Guid id, bool partial = false)
     {
-        if (await GetCurrentUserInfoAsync() is not { } user) return NotFound();
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var isPartial = partial || Request.Headers.XRequestedWith == "XMLHttpRequest";
-        var viewer = ViewerFor(user.Id);
+        var viewer = ViewerFor(userId);
         var issue = await issues.GetIssueByIdAsync(id, viewer);
 
         // Not found and no access look the same. Partial → inline notice; full nav → redirect to Index.
@@ -206,7 +206,7 @@ internal sealed class IssuesController(
         }
 
         var canHandle = (await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)).Succeeded;
-        var isReporter = user.AllUserIds.Contains(issue.ReporterUserId);
+        var isReporter = userId == issue.ReporterUserId;
 
         var thread = await issues.GetThreadAsync(id, viewer);
         var vm = MapDetailViewModel(issue, thread, isHandler: canHandle, isReporter: isReporter);
