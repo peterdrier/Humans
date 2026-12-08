@@ -1,13 +1,11 @@
 using Humans.Audit.Contracts;
-using Microsoft.Extensions.Hosting;
 
 namespace Humans.Audit.Services;
 
 /// <summary>
-/// Every section's audit actions, collected once at startup. Registered as a hosted service only so the host
-/// constructs it on boot: a duplicate or over-long name fails the start instead of the first audit read.
+/// Every section's audit actions, collected once when the singleton is resolved.
 /// </summary>
-internal sealed class AuditActionRegistry : IHostedService
+internal sealed class AuditActionRegistry
 {
     private readonly Dictionary<string, AuditActionDefinition> _byName;
 
@@ -56,8 +54,4 @@ internal sealed class AuditActionRegistry : IHostedService
 
     /// <summary>In contributor order, then declaration order.</summary>
     public IReadOnlyList<AuditActionDefinition> QuickFilters { get; }
-
-    Task IHostedService.StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    Task IHostedService.StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

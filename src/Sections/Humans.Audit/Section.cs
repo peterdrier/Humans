@@ -10,7 +10,6 @@ using Humans.Base.Interfaces;
 using Humans.Gdpr.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
@@ -48,8 +47,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
 
         services.AddSingleton<IAuditActionContributor, RetiredAuditActions>();
         services.AddSingleton<AuditActionRegistry>();
-        // Constructed at startup so a duplicate or over-long action name fails the boot, not the first audit page.
-        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<AuditActionRegistry>());
 
         services.AddSingleton<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<AuditLogService>();
