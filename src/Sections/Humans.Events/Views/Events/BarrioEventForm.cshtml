@@ -89,15 +89,7 @@
                 <div class="col-md-4 mb-3">
                     <label asp-for="DurationMinutes" class="form-label">@Localizer["Events_Submission_FieldDuration"]</label>
                     <select asp-for="DurationMinutes" class="form-select">
-                        @for (var mins = 15; mins <= 480; mins += 15)
-                        {
-                            var label = EventDurationFormatter.Format(mins, Localizer);
-                            <option value="@mins" selected="@(mins == Model.DurationMinutes ? "selected" : null)">@label</option>
-                        }
-                        @if (Model.DurationMinutes is >= 15 and <= 480 && Model.DurationMinutes % 15 != 0)
-                        {
-                            <option value="@Model.DurationMinutes" selected>@EventDurationFormatter.Format(Model.DurationMinutes, Localizer)</option>
-                        }
+                        <partial name="_DurationOptions" model="(Model.DurationMinutes, 480)" />
                     </select>
                     <span asp-validation-for="DurationMinutes" class="text-danger"></span>
                 </div>

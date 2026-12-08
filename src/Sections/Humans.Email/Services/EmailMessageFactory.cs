@@ -17,19 +17,15 @@ internal sealed class EmailMessageFactory(
             var sanitizedMessage = SanitizedMarkdownRenderer.Render(messageText);
 
             var contactInfoHtml = includeContactInfo && !string.IsNullOrEmpty(senderEmail)
-                ? $"<p><strong>{Encode(senderName)}</strong> &mdash; <a href=\"mailto:{Encode(senderEmail)}\">{Encode(senderEmail)}</a></p>"
-                : $"<p><em>{Encode(L("Email_FacilitatedMessage_NoContactInfo"))}</em></p>";
+                ? $"<p><strong>{WebUtility.HtmlEncode(senderName)}</strong> &mdash; <a href=\"mailto:{WebUtility.HtmlEncode(senderEmail)}\">{WebUtility.HtmlEncode(senderEmail)}</a></p>"
+                : $"<p><em>{WebUtility.HtmlEncode(localizer["Email_FacilitatedMessage_NoContactInfo"].Value)}</em></p>";
 
             return new EmailMessage(
                 recipientEmail, recipientName, recipientUserId,
                 localizer["Email_FacilitatedMessage_Subject", senderName],
-                localizer["Email_FacilitatedMessage_Body", Encode(recipientName), Encode(senderName), sanitizedMessage, contactInfoHtml],
+                localizer["Email_FacilitatedMessage_Body", WebUtility.HtmlEncode(recipientName), WebUtility.HtmlEncode(senderName), sanitizedMessage, contactInfoHtml],
                 "facilitated_message", MessageCategory.FacilitatedMessages,
                 ReplyTo: replyTo ?? (includeContactInfo ? senderEmail : null), Culture: CultureInfo.CurrentUICulture.Name);
         }
     }
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 }

@@ -199,7 +199,7 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
-    public async Task<HoldedUsageDto> GetUsageAsync(CancellationToken ct = default)
+    public async Task<long> GetUsageAsync(CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, "/api/v2/usage");
         using var resp = await _transport.SendWithRetryAsync(req, ct);
@@ -210,12 +210,9 @@ internal sealed class HoldedClient : IHoldedClient
             // exception so /Holded degrades to "unreachable" instead of a raw 500.
             var node = await JsonNode.ParseAsync(stream, cancellationToken: ct)
                 ?? throw new HoldedTransientException("Holded returned empty body");
-            return new HoldedUsageDto
-            {
-                Period = ReadRequiredString(Prop(node, "period"), "period"),
-                Usage = Prop(node, "usage")?.GetValue<long>()
-                    ?? throw new HoldedPermanentException("Holded usage is missing required field 'usage'."),
-            };
+            _ = ReadRequiredString(Prop(node, "period"), "period");
+            return Prop(node, "usage")?.GetValue<long>()
+                ?? throw new HoldedPermanentException("Holded usage is missing required field 'usage'.");
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException)

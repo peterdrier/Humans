@@ -9,6 +9,7 @@ using Humans.Email.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Base.Constants;
+using Humans.Base.Interfaces;
 using Humans.Base.Enums;
 using Humans.Users.Contracts;
 using Humans.Roles.Contracts;
@@ -32,7 +33,7 @@ internal sealed class SystemTeamSyncJob(
     IEmailService emailService,
     TeamsEmails emailMessages,
     ILogger<SystemTeamSyncJob> logger,
-    IClock clock) : ISystemTeamSync
+    IClock clock) : ISystemTeamSync, IRecurringJob
 {
     // Lazy via IServiceProvider to break DI cycles: these services depend on ISystemTeamSync.
 
@@ -44,6 +45,8 @@ internal sealed class SystemTeamSyncJob(
 
     private IRoleService RoleService =>
         serviceProvider.GetRequiredService<IRoleService>();
+
+    Task IRecurringJob.ExecuteAsync(CancellationToken cancellationToken) => ExecuteAsync(cancellationToken);
 
     public async Task<SyncReport> ExecuteAsync(CancellationToken cancellationToken = default)
     {

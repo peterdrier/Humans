@@ -20,13 +20,13 @@ internal sealed class WorkgroupsEmails(
         using (new CultureScope(request.Culture, logger))
         {
             var greeting = string.IsNullOrEmpty(request.RecipientName)
-                ? L("Workgroups_Email_WorkgroupNotice_Greeting_Generic")
-                : localizer["Workgroups_Email_WorkgroupNotice_Greeting_Named", Encode(request.RecipientName)];
+                ? localizer["Workgroups_Email_WorkgroupNotice_Greeting_Generic"].Value
+                : localizer["Workgroups_Email_WorkgroupNotice_Greeting_Named", WebUtility.HtmlEncode(request.RecipientName)];
             // Subjects are plain text, bodies HTML: encoding once for both would put "Health &amp; Safety" in the subject.
             var name = request.WorkgroupName;
-            var nameHtml = Encode(request.WorkgroupName);
+            var nameHtml = WebUtility.HtmlEncode(request.WorkgroupName);
             var url = $"{_settings.BaseUrl}/Workgroups/{request.WorkgroupSlug}";
-            var detail = Encode(request.Detail ?? "");
+            var detail = WebUtility.HtmlEncode(request.Detail ?? "");
 
             string ReasonLine() => string.IsNullOrEmpty(request.Detail)
                 ? ""
@@ -63,8 +63,4 @@ internal sealed class WorkgroupsEmails(
                 templateName, MessageCategory.Governance, Culture: CultureInfo.CurrentUICulture.Name);
         }
     }
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 }

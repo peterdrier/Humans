@@ -525,8 +525,7 @@ public class StripeServiceContractTests
 
     /// <summary>
     /// Builds a real <c>Stripe-Signature</c> header the way Stripe does, so the parse path runs
-    /// the SDK's genuine verification rather than a bypass. Mirrors
-    /// <see cref="StripeSignatureSanityTest"/>, which is what proves this helper itself is right.
+    /// the SDK's genuine verification rather than a bypass. The tests that parse a signed event prove it right.
     /// </summary>
     private static string Sign(string payload, string secret)
     {
@@ -558,5 +557,22 @@ public class StripeServiceContractTests
         requests.Should().ContainSingle().Which.StripeHeaders["Stripe-Context"].Should().Be("acct_store");
         svc.StorePaymentDashboardUrl("pi_x").Should().Be("https://dashboard.stripe.com/acct_store/payments/pi_x");
         (await Build().Service.ListStoreRefundsAsync("pi_x")).Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task StoreRefunds_NonEuroRefund_IsRejected()
+    {
+        var http = Substitute.For<IHttpClient>();
+        using var headers = new HttpResponseMessage();
+        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, """
+                {"object":"list","has_more":false,"data":[
+                  {"id":"re_1","object":"refund","amount":12050,"currency":"usd","status":"succeeded","payment_intent":"pi_x","created":1756720800}]}
+                """));
+        var store = new StripeMirrorAccount { Name = "Store", Id = "acct_store", ApiKey = "rk_org" };
+        var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
+            Options.Create(new StripeMirrorOptions { Accounts = [store] }));
+
+        await svc.Invoking(s => s.ListStoreRefundsAsync("pi_x")).Should().ThrowAsync<InvalidOperationException>();
     }
 }

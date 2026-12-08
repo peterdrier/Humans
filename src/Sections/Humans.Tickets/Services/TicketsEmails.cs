@@ -22,7 +22,7 @@ internal sealed class TicketsEmails(
     public EmailMessage ReconciliationAlert(IReadOnlyList<string> findings, string reconUrl)
     {
         var fullUrl = $"{_settings.BaseUrl.TrimEnd('/')}{(reconUrl.StartsWith('/') ? "" : "/")}{reconUrl}";
-        var items = string.Concat(findings.Select(f => $"<li>{Encode(f)}</li>"));
+        var items = string.Concat(findings.Select(f => $"<li>{WebUtility.HtmlEncode(f)}</li>"));
         return new EmailMessage(
             TicketConstants.TicketsTeamEmail, "Ticket team", UserId: null,
             "Ticket reconciliation needs a look",
@@ -30,7 +30,7 @@ internal sealed class TicketsEmails(
                 <p>Last night's ticket reconciliation found money that does not add up:</p>
                 <ul>{items}</ul>
                 <p>Research each difference on the reconciliation page:
-                <a href="{Encode(fullUrl)}">Open reconciliation</a></p>
+                <a href="{WebUtility.HtmlEncode(fullUrl)}">Open reconciliation</a></p>
                 <p>This mail repeats every night until the reconciliation balances.</p>
                 """,
             "ticket_reconciliation_alert", MessageCategory.System);
@@ -45,7 +45,7 @@ internal sealed class TicketsEmails(
             return new EmailMessage(
                 toEmail, null, null,
                 localizer["Tickets_Resale_Email_Invite_Subject", eventName],
-                localizer["Tickets_Resale_Email_Invite_Body", Encode(holderName), Encode(eventName), Encode(claimUrl)],
+                localizer["Tickets_Resale_Email_Invite_Body", WebUtility.HtmlEncode(holderName), WebUtility.HtmlEncode(eventName), WebUtility.HtmlEncode(claimUrl)],
                 "ticket_resale_invitation", MessageCategory.Ticketing);
         }
     }
@@ -58,19 +58,19 @@ internal sealed class TicketsEmails(
     {
         using (new CultureScope(culture, logger))
         {
-            var eventName = Encode(ticket.EventName);
+            var eventName = WebUtility.HtmlEncode(ticket.EventName);
             var boughtBy = ticket.BuyerName is { } buyer
-                ? $"<p>{localizer["Tickets_Delivery_Ticket_BoughtBy", Encode(buyer)]}</p>"
+                ? $"<p>{localizer["Tickets_Delivery_Ticket_BoughtBy", WebUtility.HtmlEncode(buyer)]}</p>"
                 : string.Empty;
             var orderedCards = ticket.Tickets.Take(1).Concat(ticket.Tickets.Skip(1)
                 .OrderBy(card => card.Kind).ThenBy(card => card.IssuedAt));
             var cards = string.Concat(orderedCards.Select(card => $"""
                 <div style="border: 2px dashed #c9a96e; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: center; background: #ffffff;">
                     <div style="font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; color: #8b7355;">{eventName}</div>
-                    <div style="font-family: Georgia, serif; font-size: 24px; color: #3d2b1f; margin: 6px 0 2px 0;">{Encode(card.HolderName)}</div>
-                    <div style="font-size: 14px; color: #6b5a4e;">{Encode(localizer[$"Tickets_Delivery_Kind_{card.Kind}"].Value)}</div>
-                    <img src="{Encode(card.CodeImageUrl.ToString())}" width="240" height="240" alt="{Encode(card.Barcode)}" style="display: block; margin: 16px auto; width: 240px; height: 240px;">
-                    <div style="font-family: monospace; font-size: 16px; letter-spacing: 0.1em;">{Encode(card.Barcode)}</div>
+                    <div style="font-family: Georgia, serif; font-size: 24px; color: #3d2b1f; margin: 6px 0 2px 0;">{WebUtility.HtmlEncode(card.HolderName)}</div>
+                    <div style="font-size: 14px; color: #6b5a4e;">{WebUtility.HtmlEncode(localizer[$"Tickets_Delivery_Kind_{card.Kind}"].Value)}</div>
+                    <img src="{WebUtility.HtmlEncode(card.CodeImageUrl.ToString())}" width="240" height="240" alt="{WebUtility.HtmlEncode(card.Barcode)}" style="display: block; margin: 16px auto; width: 240px; height: 240px;">
+                    <div style="font-family: monospace; font-size: 16px; letter-spacing: 0.1em;">{WebUtility.HtmlEncode(card.Barcode)}</div>
                 </div>
                 """));
             var riders = ticket.Tickets.Count > 1
@@ -78,12 +78,12 @@ internal sealed class TicketsEmails(
                 : string.Empty;
             var body = $"""
                 <h2>{localizer["Tickets_Delivery_Ticket_Heading", eventName]}</h2>
-                <p>{localizer["Tickets_Delivery_Ticket_Intro", Encode(ticket.HolderName)]}</p>
+                <p>{localizer["Tickets_Delivery_Ticket_Intro", WebUtility.HtmlEncode(ticket.HolderName)]}</p>
                 {boughtBy}
                 {riders}
                 {cards}
                 <p>{localizer["Tickets_Delivery_Ticket_AtTheGate"].Value}</p>
-                <p><a href="{Encode(ticket.MyTicketsUrl.ToString())}">{localizer["Tickets_Delivery_Ticket_Open"].Value}</a></p>
+                <p><a href="{WebUtility.HtmlEncode(ticket.MyTicketsUrl.ToString())}">{localizer["Tickets_Delivery_Ticket_Open"].Value}</a></p>
                 <h3>{localizer["Tickets_Delivery_Rules_Heading"].Value}</h3>
                 <ul>
                     <li>{localizer["Tickets_Delivery_Rules_Named"].Value}</li>
@@ -107,8 +107,8 @@ internal sealed class TicketsEmails(
             var rows = string.Concat(receipt.Lines.Select(line =>
             {
                 var label = line.Kind == OrderLineKind.Ticket
-                    ? localizer["Tickets_Delivery_Receipt_TicketLine", Encode(line.HolderName ?? string.Empty), (line.VatRate * 100m).ToString("0.##", CultureInfo.CurrentCulture)]
-                    : localizer["Tickets_Delivery_Receipt_DonationLine", Encode(line.DonationPurpose ?? localizer["Tickets_Buy_Purpose_General"].Value)];
+                    ? localizer["Tickets_Delivery_Receipt_TicketLine", WebUtility.HtmlEncode(line.HolderName ?? string.Empty), (line.VatRate * 100m).ToString("0.##", CultureInfo.CurrentCulture)]
+                    : localizer["Tickets_Delivery_Receipt_DonationLine", WebUtility.HtmlEncode(line.DonationPurpose ?? localizer["Tickets_Buy_Purpose_General"].Value)];
                 return $"<tr><td>{label}</td><td style=\"text-align: right;\">{Money(line.AmountMinor)}</td></tr>";
             }));
             var refunded = receipt.RefundedMinor > 0
@@ -116,15 +116,15 @@ internal sealed class TicketsEmails(
                 : string.Empty;
             var method = string.IsNullOrWhiteSpace(receipt.PaymentMethod)
                 ? string.Empty
-                : $"<br>{localizer["Tickets_Delivery_Receipt_Method", Encode(receipt.PaymentMethod)]}";
+                : $"<br>{localizer["Tickets_Delivery_Receipt_Method", WebUtility.HtmlEncode(receipt.PaymentMethod)]}";
             var donationNote = receipt.Lines.Any(l => l.Kind == OrderLineKind.Donation)
                 ? $"<p>{localizer["Tickets_Delivery_Receipt_DonationNote"].Value}</p>"
                 : string.Empty;
             var body = $"""
-                <h2>{localizer["Tickets_Delivery_Receipt_Heading", Encode(receipt.EventName)]}</h2>
-                <p>{localizer["Tickets_Delivery_Receipt_Intro", Encode(receipt.BuyerName)]}</p>
-                <p>{localizer["Tickets_Delivery_Receipt_Reference", Encode(receipt.Reference)]}<br>
-                {localizer["Tickets_Delivery_Receipt_PaidOn", Encode(receipt.PaidOn.ToString("d", CultureInfo.CurrentCulture))]}{method}</p>
+                <h2>{localizer["Tickets_Delivery_Receipt_Heading", WebUtility.HtmlEncode(receipt.EventName)]}</h2>
+                <p>{localizer["Tickets_Delivery_Receipt_Intro", WebUtility.HtmlEncode(receipt.BuyerName)]}</p>
+                <p>{localizer["Tickets_Delivery_Receipt_Reference", WebUtility.HtmlEncode(receipt.Reference)]}<br>
+                {localizer["Tickets_Delivery_Receipt_PaidOn", WebUtility.HtmlEncode(receipt.PaidOn.ToString("d", CultureInfo.CurrentCulture))]}{method}</p>
                 <table style="width: 100%; border-collapse: collapse;">
                     <tbody>{rows}</tbody>
                     <tfoot>
@@ -134,7 +134,7 @@ internal sealed class TicketsEmails(
                 </table>
                 {donationNote}
                 <p>{localizer["Tickets_Delivery_Receipt_NotInvoice"].Value}</p>
-                <p><a href="{Encode(receipt.OrderUrl.ToString())}">{localizer["Tickets_Delivery_Receipt_Open"].Value}</a></p>
+                <p><a href="{WebUtility.HtmlEncode(receipt.OrderUrl.ToString())}">{localizer["Tickets_Delivery_Receipt_Open"].Value}</a></p>
                 """;
             return new EmailMessage(
                 receipt.BuyerEmail, receipt.BuyerName, receipt.BuyerUserId,
@@ -151,12 +151,12 @@ internal sealed class TicketsEmails(
         using (new CultureScope(culture, logger))
         {
             var body = $"""
-                <h2>{localizer["Tickets_Delivery_Join_Heading", Encode(eventName)]}</h2>
-                <p>{localizer["Tickets_Delivery_Join_Intro", Encode(holderName), Encode(eventName)]}</p>
+                <h2>{localizer["Tickets_Delivery_Join_Heading", WebUtility.HtmlEncode(eventName)]}</h2>
+                <p>{localizer["Tickets_Delivery_Join_Intro", WebUtility.HtmlEncode(holderName), WebUtility.HtmlEncode(eventName)]}</p>
                 <p>{localizer["Tickets_Delivery_Join_Why"].Value}</p>
                 <ol>
-                    <li>{localizer["Tickets_Delivery_Join_StepProfile", Encode(profileUrl.ToString())]}</li>
-                    <li>{localizer["Tickets_Delivery_Join_StepShifts", Encode(shiftsUrl.ToString())]}</li>
+                    <li>{localizer["Tickets_Delivery_Join_StepProfile", WebUtility.HtmlEncode(profileUrl.ToString())]}</li>
+                    <li>{localizer["Tickets_Delivery_Join_StepShifts", WebUtility.HtmlEncode(shiftsUrl.ToString())]}</li>
                 </ol>
                 <p>{localizer["Tickets_Delivery_Join_Closing"].Value}</p>
                 """;
@@ -182,7 +182,7 @@ internal sealed class TicketsEmails(
                 : string.Empty;
             var donation = hadDonation ? $"<p>{localizer["Tickets_Cancel_Email_Donation"].Value}</p>" : string.Empty;
             var body = $"""
-                {localizer["Tickets_Cancel_Email_Body", Encode(buyerName), Encode(eventName)]}
+                {localizer["Tickets_Cancel_Email_Body", WebUtility.HtmlEncode(buyerName), WebUtility.HtmlEncode(eventName)]}
                 {refund}
                 {donation}
                 """;
@@ -205,9 +205,9 @@ internal sealed class TicketsEmails(
         {
             var kind = failed ? "Failed" : "Lapsed";
             var body = $"""
-                <p>{localizer[$"Tickets_Email_Payment{kind}_Intro", Encode(buyerName), Encode(reference), Encode(eventName)]}</p>
+                <p>{localizer[$"Tickets_Email_Payment{kind}_Intro", WebUtility.HtmlEncode(buyerName), WebUtility.HtmlEncode(reference), WebUtility.HtmlEncode(eventName)]}</p>
                 <p>{localizer["Tickets_Email_PaymentEnded_Late"].Value}</p>
-                <p><a href="{Encode(buyUrl.ToString())}">{localizer["Tickets_Email_PaymentEnded_Retry"].Value}</a></p>
+                <p><a href="{WebUtility.HtmlEncode(buyUrl.ToString())}">{localizer["Tickets_Email_PaymentEnded_Retry"].Value}</a></p>
                 """;
             return new EmailMessage(
                 buyerEmail, buyerName, buyerUserId,
@@ -224,9 +224,9 @@ internal sealed class TicketsEmails(
         using (new CultureScope(culture, logger))
         {
             var body = $"""
-                <p>{localizer["Tickets_Email_ResaleSold_Intro", Encode(holderName), Encode(eventName)]}</p>
+                <p>{localizer["Tickets_Email_ResaleSold_Intro", WebUtility.HtmlEncode(holderName), WebUtility.HtmlEncode(eventName)]}</p>
                 <p>{localizer["Tickets_Email_ResaleSold_Refund", Money(refundMinor)]}</p>
-                <p><a href="{Encode(ticketsUrl.ToString())}">{localizer["Tickets_Email_Resale_Open"].Value}</a></p>
+                <p><a href="{WebUtility.HtmlEncode(ticketsUrl.ToString())}">{localizer["Tickets_Email_Resale_Open"].Value}</a></p>
                 """;
             return new EmailMessage(
                 holderEmail, holderName, holderUserId,
@@ -243,9 +243,9 @@ internal sealed class TicketsEmails(
         using (new CultureScope(culture, logger))
         {
             var body = $"""
-                <p>{localizer["Tickets_Email_ResaleUnsold_Intro", Encode(holderName), Encode(eventName)]}</p>
+                <p>{localizer["Tickets_Email_ResaleUnsold_Intro", WebUtility.HtmlEncode(holderName), WebUtility.HtmlEncode(eventName)]}</p>
                 <p>{localizer["Tickets_Email_ResaleUnsold_NoRefund"].Value}</p>
-                <p><a href="{Encode(ticketsUrl.ToString())}">{localizer["Tickets_Email_Resale_Open"].Value}</a></p>
+                <p><a href="{WebUtility.HtmlEncode(ticketsUrl.ToString())}">{localizer["Tickets_Email_Resale_Open"].Value}</a></p>
                 """;
             return new EmailMessage(
                 holderEmail, holderName, holderUserId,
@@ -256,8 +256,6 @@ internal sealed class TicketsEmails(
 
     private static string Money(long minor) =>
         WebUtility.HtmlEncode((minor / 100m).ToString("N2", CultureInfo.CurrentCulture) + " €");
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 }
 
 /// <summary><paramref name="Tickets"/> starts with the holder's own ticket.</summary>

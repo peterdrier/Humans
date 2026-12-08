@@ -58,14 +58,14 @@ internal sealed class EventsModerationController(
     [HttpPost("Approve")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(ModerationActionFormModel model)
-        => await ProcessActionAsync(model.EventId, EventModerationActionType.Approved, null);
+    public Task<IActionResult> Approve(ModerationActionFormModel model)
+        => ProcessActionAsync(model.EventId, EventModerationActionType.Approved, null);
 
     [HttpPost("Reject")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(ModerationActionFormModel model)
-        => await ProcessActionAsync(model.EventId, EventModerationActionType.Rejected, model.Reason);
+    public Task<IActionResult> Reject(ModerationActionFormModel model)
+        => ProcessActionAsync(model.EventId, EventModerationActionType.Rejected, model.Reason);
 
     [HttpPost("Withdraw")]
     [Authorize(Policy = EventsPolicies.Manage)]
@@ -98,8 +98,8 @@ internal sealed class EventsModerationController(
     [HttpPost("RequestEdit")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RequestEdit(ModerationActionFormModel model)
-        => await ProcessActionAsync(model.EventId, EventModerationActionType.ResubmitRequested, model.Reason);
+    public Task<IActionResult> RequestEdit(ModerationActionFormModel model)
+        => ProcessActionAsync(model.EventId, EventModerationActionType.ResubmitRequested, model.Reason);
 
     [HttpGet("{eventId:guid}/Edit")]
     [Authorize(Policy = EventsPolicies.Manage)]

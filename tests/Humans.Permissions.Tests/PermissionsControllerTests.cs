@@ -68,24 +68,24 @@ public sealed class PermissionsControllerTests
         var overview = new PermissionOverview(
             Catalog:
             [
-                new("Budget.Edit", "Edit budget", "", ["Team"], true, ["Admin"], 1, 1, 1),
-                new("Shifts.Manage", "Manage shifts", "", ["Team"], false, ["Admin"], 1, 2, 2),
+                new("Budget.Edit", "Edit budget", "", ["Team"], true, ["Admin"], 1, 1),
+                new("Shifts.Manage", "Manage shifts", "", ["Team"], false, ["Admin"], 1, 2),
             ],
             Grants:
             [
                 new(AdminUser, IsGlobal: true, Owner: null, OwnerName: null, [], IsCoordinator: false,
                     ["Budget.Edit", "Shifts.Manage"], "System role: Admin"),
                 new(ProdCoordinator, IsGlobal: false, new Owner("Team", Production), "Production",
-                    [new OwnerSummary(Cantina, "Team", "Production › Cantina")], IsCoordinator: true,
+                    [new OwnerSummary(Cantina, "Production › Cantina")], IsCoordinator: true,
                     ["Budget.Edit", "Shifts.Manage"], "Role: Coordinator"),
                 new(ArtPlanner, IsGlobal: false, new Owner("Team", Art), "Art",
                     [], IsCoordinator: false, ["Shifts.Manage"], "Role: Shift planner"),
             ],
             Owners:
             [
-                new(Production, "Team", "Production"),
-                new(Cantina, "Team", "Production › Cantina"),
-                new(Art, "Team", "Art"),
+                new(Production, "Production"),
+                new(Cantina, "Production › Cantina"),
+                new(Art, "Art"),
             ]);
 
         return new PermissionsController(new StubOverview(overview), Substitute.For<IUserService>());

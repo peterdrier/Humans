@@ -20,17 +20,17 @@ internal sealed class PreapprovalsEmails(
         using (new CultureScope(request.Culture, logger))
         {
             var greeting = string.IsNullOrEmpty(request.RecipientName)
-                ? L("Preapprovals_Email_Greeting_Generic")
-                : localizer["Preapprovals_Email_Greeting_Named", Encode(request.RecipientName)];
+                ? localizer["Preapprovals_Email_Greeting_Generic"].Value
+                : localizer["Preapprovals_Email_Greeting_Named", WebUtility.HtmlEncode(request.RecipientName)];
             // Subjects are plain text, bodies are HTML: two forms of the same name.
             var program = request.ProgramName;
-            var programHtml = Encode(request.ProgramName);
-            var label = string.IsNullOrEmpty(request.Label) ? "" : localizer["Preapprovals_Email_LabelLine", Encode(request.Label)];
+            var programHtml = WebUtility.HtmlEncode(request.ProgramName);
+            var label = string.IsNullOrEmpty(request.Label) ? "" : localizer["Preapprovals_Email_LabelLine", WebUtility.HtmlEncode(request.Label)];
             var amount = request.Amount.ToEuro();
             var previousAmount = request.PreviousAmount.ToEuro();
             var date = request.ClaimBy.ToDate();
             var url = $"{_settings.BaseUrl.TrimEnd('/')}/{request.Url.TrimStart('/')}";
-            var detail = string.IsNullOrEmpty(request.Detail) ? "" : localizer["Preapprovals_Email_DetailLine", Encode(request.Detail)];
+            var detail = string.IsNullOrEmpty(request.Detail) ? "" : localizer["Preapprovals_Email_DetailLine", WebUtility.HtmlEncode(request.Detail)];
 
             var (subject, body, templateName) = request.Kind switch
             {
@@ -69,8 +69,4 @@ internal sealed class PreapprovalsEmails(
                 templateName, MessageCategory.System, Culture: CultureInfo.CurrentUICulture.Name);
         }
     }
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 }

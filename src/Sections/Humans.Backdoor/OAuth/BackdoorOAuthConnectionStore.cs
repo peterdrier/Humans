@@ -65,7 +65,7 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
 
     public ValueTask<DateTimeOffset?> GetCreationDateAsync(
         BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
-        new(ToDateTimeOffset(authorization.CreatedAt));
+        new(authorization.CreatedAt.ToDateTimeOffset());
 
     public ValueTask<string?> GetIdAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
         new(FormatId(authorization.Id));

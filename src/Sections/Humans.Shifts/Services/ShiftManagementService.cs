@@ -1396,11 +1396,9 @@ internal sealed class ShiftManagementService(
             ShiftDayUserStatusScope.ConfirmedOnly,
             ct);
 
-    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct)
-    {
-        await repo.ReassignProfilesToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
-    }
+    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
+        CancellationToken ct) =>
+        repo.ReassignProfilesToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
 
     public async Task<PostEventStats?> GetPostEventStatsAsync(
         Guid eventSettingsId,
