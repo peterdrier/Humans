@@ -152,17 +152,15 @@ internal sealed class CachingWorkgroupService(
         CancellationToken ct = default) =>
         MutateAsync(inner => inner.RespondToCommentAsync(commentId, actorUserId, disposition, response, ct));
 
-    public async Task<WorkgroupMutationResult> RespondToCategoryAsync(
+    public Task<WorkgroupMutationResult> RespondToCategoryAsync(
         Guid documentId,
         Guid actorUserId,
         string category,
         WorkgroupCommentDisposition disposition,
         string? response,
-        CancellationToken ct = default)
-    {
-        return await MutateAsync(inner =>
+        CancellationToken ct = default) =>
+        MutateAsync(inner =>
             inner.RespondToCategoryAsync(documentId, actorUserId, category, disposition, response, ct));
-    }
 
     public Task<WorkgroupMutationResult> HideCommentAsync(
         Guid commentId, Guid actorUserId, string reason, CancellationToken ct = default) =>

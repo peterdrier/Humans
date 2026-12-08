@@ -30,9 +30,9 @@ internal sealed class ShiftsEmails(
             return new EmailMessage(request.RecipientEmail, request.RecipientName, request.RecipientUserId,
                 localizer["Shifts_Email_CoordinatorRotaMessage_Subject", request.RotaName],
                 localizer["Shifts_Email_CoordinatorRotaMessage_Body",
-                    Encode(request.RecipientName),
-                    Encode(request.SenderName),
-                    Encode(request.RotaName),
+                    WebUtility.HtmlEncode(request.RecipientName),
+                    WebUtility.HtmlEncode(request.SenderName),
+                    WebUtility.HtmlEncode(request.RotaName),
                     sanitizedMessage,
                     shiftSectionHtml,
                     SenderLine(request.SenderName, request.SenderEmail)],
@@ -63,7 +63,7 @@ internal sealed class ShiftsEmails(
                     var lines = g.Shifts.Count == 0
                         ? string.Empty
                         : ShiftListHtml(g.Shifts);
-                    return $"<p><strong>{Encode(g.RotaName)}</strong></p>{lines}";
+                    return $"<p><strong>{WebUtility.HtmlEncode(g.RotaName)}</strong></p>{lines}";
                 }));
             }
 
@@ -73,9 +73,9 @@ internal sealed class ShiftsEmails(
             return new EmailMessage(request.RecipientEmail, request.RecipientName, request.RecipientUserId,
                 localizer["Shifts_Email_CoordinatorTeamRotasMessage_Subject", request.TeamName],
                 localizer["Shifts_Email_CoordinatorTeamRotasMessage_Body",
-                    Encode(request.RecipientName),
-                    Encode(request.SenderName),
-                    Encode(request.TeamName),
+                    WebUtility.HtmlEncode(request.RecipientName),
+                    WebUtility.HtmlEncode(request.SenderName),
+                    WebUtility.HtmlEncode(request.TeamName),
                     sanitizedMessage,
                     shiftGroupsHtml,
                     SenderLine(request.SenderName, request.SenderEmail)],
@@ -86,7 +86,7 @@ internal sealed class ShiftsEmails(
 
     /// <summary>Nothing when the shift list is opted out: a bare lead-in over no list reads worse than no section.</summary>
     private string ShiftSection(bool include, string introKey, string listHtml) =>
-        include ? $"<p>{Encode(L(introKey))}</p>{listHtml}" : string.Empty;
+        include ? $"<p>{WebUtility.HtmlEncode(localizer[introKey].Value)}</p>{listHtml}" : string.Empty;
 
     private static string ShiftListHtml(IReadOnlyList<(ZonedDateTime Start, bool IsAllDay)> shifts) =>
         "<ul>" + string.Concat(shifts.OrderBy(shift => shift.Start.ToInstant()).Select(shift =>
@@ -97,21 +97,17 @@ internal sealed class ShiftsEmails(
             var line = shift.IsAllDay
                 ? date
                 : $"{date} @ {DateFormattingExtensions.TimeOfDayPattern.Format(local.TimeOfDay)}";
-            return $"<li>{Encode(line)}</li>";
+            return $"<li>{WebUtility.HtmlEncode(line)}</li>";
         })) + "</ul>";
 
     private string NoShifts() =>
-        $"<p><em>{Encode(L("Shifts_Email_CoordinatorRotaMessage_NoShifts"))}</em></p>";
+        $"<p><em>{WebUtility.HtmlEncode(localizer["Shifts_Email_CoordinatorRotaMessage_NoShifts"].Value)}</em></p>";
 
     /// <summary>A mailto link when the coordinator shared an address.</summary>
     private static string SenderLine(string senderName, string? senderEmail) =>
         !string.IsNullOrEmpty(senderEmail)
-            ? $"<p><strong>{Encode(senderName)}</strong> &mdash; <a href=\"mailto:{Encode(senderEmail)}\">{Encode(senderEmail)}</a></p>"
-            : $"<p><strong>{Encode(senderName)}</strong></p>";
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
+            ? $"<p><strong>{WebUtility.HtmlEncode(senderName)}</strong> &mdash; <a href=\"mailto:{WebUtility.HtmlEncode(senderEmail)}\">{WebUtility.HtmlEncode(senderEmail)}</a></p>"
+            : $"<p><strong>{WebUtility.HtmlEncode(senderName)}</strong></p>";
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {

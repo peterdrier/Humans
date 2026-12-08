@@ -900,15 +900,15 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         }
         await SaveAllAsync();
 
-        var paged = new List<Guid>();
+        var paged = new List<string>();
         for (var page = 1; page <= ids.Length; page++)
         {
             var result = await _service.GetOrdersPageAsync(
                 null, "amount", false, page, 1, null, null, null);
-            paged.Add(result.Rows.Single().Id);
+            paged.Add(result.Rows.Single().VendorOrderId);
         }
 
-        paged.Should().Equal(ids.Order());
+        paged.Should().Equal(ids.Order().Select(id => $"ord_{id}"));
     }
 
     [HumansFact]
@@ -921,15 +921,15 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         TicketsDb.TicketOrders.Add(order);
         await SaveAllAsync();
 
-        var paged = new List<Guid>();
+        var paged = new List<string>();
         for (var page = 1; page <= 3; page++)
         {
             var result = await _service.GetAttendeesPageAsync(
                 null, "price", false, page, 1, null, null, null, null);
-            paged.Add(result.Rows.Single().Id);
+            paged.Add(result.Rows.Single().AttendeeName);
         }
 
-        paged.Should().Equal(order.Attendees.Select(a => a.Id).Order());
+        paged.Should().Equal(order.Attendees.OrderBy(a => a.Id).Select(a => a.AttendeeName));
     }
 
     [HumansFact]

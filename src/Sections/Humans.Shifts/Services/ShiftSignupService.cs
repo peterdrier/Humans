@@ -667,11 +667,9 @@ internal sealed class ShiftSignupService(
     public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
 
-    public async Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
-        Guid userId, string reason, CancellationToken ct = default)
-    {
-        return await repo.CancelActiveSignupsForUserAsync(userId, reason, ct);
-    }
+    public Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
+        Guid userId, string reason, CancellationToken ct = default) =>
+        repo.CancelActiveSignupsForUserAsync(userId, reason, ct);
 
     public async Task<ToggleDaySignupOutcome> ToggleDayAsync(
         Guid userId,

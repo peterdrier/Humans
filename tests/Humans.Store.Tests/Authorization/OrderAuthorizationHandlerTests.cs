@@ -2,6 +2,7 @@ using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Store.Contracts;
+using Humans.Store.Domain;
 using System.Security.Claims;
 using Humans.Camps.Contracts;
 using Humans.Settings.Contracts;
@@ -199,6 +200,8 @@ public class OrderAuthorizationHandlerTests
         await AssertOutcomeAsync(role, MakeOrder(team: true), OrderOperationRequirement.EditCounterparty, expectAllowed: false);
         await AssertOutcomeAsync(role, MakeOrder(team: true), OrderOperationRequirement.IssueInvoice, expectAllowed: false);
         await AssertOutcomeAsync(role, MakeOrder(team: true), OrderOperationRequirement.RecordPayment, expectAllowed: false);
+        await AssertOutcomeAsync(role, new OrderPaymentContext(MakeOrder(team: true), PaymentMethod.DepositReturn),
+            OrderOperationRequirement.RecordPayment, expectAllowed: false);
     }
 
     [HumansTheory]
@@ -207,6 +210,26 @@ public class OrderAuthorizationHandlerTests
     [InlineData(FinanceRoles.FinanceAdmin)]
     public Task RecordPayment_StoreAdmin_IsAllowed(string role) =>
         AssertOutcomeAsync(role, MakeOrder(team: false), OrderOperationRequirement.RecordPayment, expectAllowed: true);
+
+    [HumansFact]
+    public async Task RecordPayment_Method_RequiresGrant()
+    {
+        var cases = new (string Role, PaymentMethod Method, bool Allowed)[]
+        {
+            (StoreRoles.StoreAdmin, PaymentMethod.DepositReturn, true),
+            (StoreRoles.StoreAdmin, PaymentMethod.BankTransfer, false),
+            (StoreRoles.StoreAdmin, PaymentMethod.Refund, false),
+            (StoreRoles.StoreAdmin, PaymentMethod.WriteOff, false),
+            (FinanceRoles.FinanceAdmin, PaymentMethod.BankTransfer, true),
+            (FinanceRoles.FinanceAdmin, PaymentMethod.Refund, true),
+            (FinanceRoles.FinanceAdmin, PaymentMethod.WriteOff, true),
+            (RoleNames.Admin, PaymentMethod.WriteOff, true),
+            (TeamsRoles.TeamsAdmin, PaymentMethod.DepositReturn, false)
+        };
+        foreach (var (role, method, allowed) in cases)
+            await AssertOutcomeAsync(role, new OrderPaymentContext(MakeOrder(team: false), method),
+                OrderOperationRequirement.RecordPayment, expectAllowed: allowed);
+    }
 
     [HumansTheory]
     [InlineData(RoleNames.Admin)]

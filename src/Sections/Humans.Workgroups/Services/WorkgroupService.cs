@@ -1731,11 +1731,9 @@ internal sealed class WorkgroupService(
     /// </summary>
     private static bool JustCrossed(Duration elapsed, Duration threshold) =>
         elapsed >= threshold && elapsed - threshold < Duration.FromDays(1);
-    private async Task AuditJobAsync(AuditActionDefinition action, Workgroup w, string description)
-    {
-        await auditLog.LogAsync(action, WorkgroupsAuditSubjectTypes.Workgroup, w.Id, description,
+    private Task AuditJobAsync(AuditActionDefinition action, Workgroup w, string description) =>
+        auditLog.LogAsync(action, WorkgroupsAuditSubjectTypes.Workgroup, w.Id, description,
             WorkgroupRhythmJobName);
-    }
 
     internal const string WorkgroupRhythmJobName = "WorkgroupRhythmJob";
 

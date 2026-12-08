@@ -16,8 +16,6 @@ internal static class OAuthStoreValues
     public static string? WriteProperties(ImmutableDictionary<string, JsonElement> properties) =>
         properties.IsEmpty ? null : JsonSerializer.Serialize(properties);
 
-    public static DateTimeOffset? ToDateTimeOffset(Instant? instant) => instant?.ToDateTimeOffset();
-
     public static Instant? ToInstant(DateTimeOffset? value) => value is { } v ? Instant.FromDateTimeOffset(v) : null;
 
     public static Guid? ParseId(string? identifier) =>

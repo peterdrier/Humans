@@ -216,11 +216,9 @@ internal sealed class VolunteerTrackingService(
         return new ClearDayOffResult(removed);
     }
 
-    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct)
-    {
-        await trackingRepo.ReassignAvailabilityToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
-    }
+    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
+        CancellationToken ct) =>
+        trackingRepo.ReassignAvailabilityToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
 
     private async Task<BurnSettingsInfo> RequireActiveEventAsync(CancellationToken ct) =>
         await calendarResolver.GetActiveAsync(ct).ConfigureAwait(false)

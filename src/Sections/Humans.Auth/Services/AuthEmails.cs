@@ -20,21 +20,17 @@ internal sealed class AuthEmails(
     public EmailMessage SignInLink(Guid userId, string toEmail, string displayName, string signInLinkUrl, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             toEmail, displayName, userId,
-            L("Auth_Email_SignInLink_Subject"),
-            localizer["Auth_Email_SignInLink_Body", Encode(displayName), signInLinkUrl],
+            localizer["Auth_Email_SignInLink_Subject"].Value,
+            localizer["Auth_Email_SignInLink_Body", WebUtility.HtmlEncode(displayName), signInLinkUrl],
             SignInLinkTemplate, Urgent: true));
 
     /// <summary>No account stands behind the address yet, so the message carries no user.</summary>
     public EmailMessage SignInLinkSignup(string toEmail, string signInLinkUrl, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             toEmail, toEmail, UserId: null,
-            L("Auth_Email_SignInLinkSignup_Subject"),
+            localizer["Auth_Email_SignInLinkSignup_Subject"].Value,
             localizer["Auth_Email_SignInLinkSignup_Body", signInLinkUrl],
             SignInLinkSignupTemplate, Urgent: true));
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {

@@ -37,14 +37,14 @@ internal sealed class SurveysEmails(
                 ? localizer["Surveys_Email_SurveyInvitation_Subject", surveyTitle]
                 : customSubject.Trim();
             var messageHtml = string.IsNullOrWhiteSpace(customMessage)
-                ? $"<p>{localizer["Surveys_Email_SurveyInvitation_DefaultMessage", Encode(surveyTitle)]}</p>"
+                ? $"<p>{localizer["Surveys_Email_SurveyInvitation_DefaultMessage", WebUtility.HtmlEncode(surveyTitle)]}</p>"
                 : SanitizedMarkdownRenderer.Render(customMessage.Trim());
 
             return new EmailMessage(userEmail, userName, userId,
                 subject,
                 localizer["Surveys_Email_SurveyInvitation_Body",
-                    Encode(userName),
-                    Encode(surveyTitle),
+                    WebUtility.HtmlEncode(userName),
+                    WebUtility.HtmlEncode(surveyTitle),
                     AnswerUrl(answerToken),
                     messageHtml,
                     PersonalLinkNotice(publicSlug)],
@@ -55,7 +55,7 @@ internal sealed class SurveysEmails(
     public EmailMessage SurveyReminder(Guid userId, string userEmail, string userName, string surveyTitle, string answerToken, string? culture = null, string? publicSlug = null)
         => Localized(culture, () => new EmailMessage(userEmail, userName, userId,
             localizer["Surveys_Email_SurveyReminder_Subject", surveyTitle],
-            localizer["Surveys_Email_SurveyReminder_Body", Encode(userName), Encode(surveyTitle), AnswerUrl(answerToken),
+            localizer["Surveys_Email_SurveyReminder_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(surveyTitle), AnswerUrl(answerToken),
                 PersonalLinkNotice(publicSlug)],
             "survey_reminder", MessageCategory.System));
 
@@ -80,8 +80,6 @@ internal sealed class SurveysEmails(
         }
         return $"<p><small>{notice}</small></p>";
     }
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {

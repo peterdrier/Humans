@@ -38,12 +38,6 @@ internal sealed record HoldedAccountDto
     public bool Archived { get; init; }
 }
 
-internal sealed record HoldedUsageDto
-{
-    public required string Period { get; init; }         // "2026-08"
-    public required long Usage { get; init; }
-}
-
 internal sealed record HoldedPurchaseLineDto
 {
     public string? AccountId { get; init; }            // line `account` (Holded account id)

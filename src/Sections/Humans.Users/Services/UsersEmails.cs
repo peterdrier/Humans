@@ -26,9 +26,9 @@ internal sealed class UsersEmails(
     public EmailMessage EmailVerification(Guid userId, string toEmail, string userName, string verificationUrl, bool isConflict = false, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             toEmail, userName, userId,
-            L("Users_Email_VerifyEmail_Subject"),
+            localizer["Users_Email_VerifyEmail_Subject"].Value,
             localizer[isConflict ? "Users_Email_EmailVerification_Merge_Body" : "Users_Email_EmailVerification_Body",
-                Encode(userName), Encode(toEmail), verificationUrl],
+                WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(toEmail), verificationUrl],
             EmailVerificationTemplate, Urgent: true));
 
     /// <summary>
@@ -38,15 +38,15 @@ internal sealed class UsersEmails(
     public EmailMessage AccountsMerged(Guid userId, string toEmail, string userName, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             toEmail, userName, userId,
-            L("Users_Email_AccountsMerged_Subject"),
-            localizer["Users_Email_AccountsMerged_Body", Encode(userName), Encode(_settings.AdminAddress)],
+            localizer["Users_Email_AccountsMerged_Subject"].Value,
+            localizer["Users_Email_AccountsMerged_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(_settings.AdminAddress)],
             "accounts_merged", Urgent: true));
 
     public EmailMessage AccountDeletionRequested(Guid userId, string userEmail, string userName, Instant deletionDate, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
-            L("Users_Email_DeletionRequested_Subject"),
-            localizer["Users_Email_AccountDeletionRequested_Body", Encode(userName), deletionDate.InUtc().Date.ToDate(), _settings.BaseUrl],
+            localizer["Users_Email_DeletionRequested_Subject"].Value,
+            localizer["Users_Email_AccountDeletionRequested_Body", WebUtility.HtmlEncode(userName), deletionDate.InUtc().Date.ToDate(), _settings.BaseUrl],
             "deletion_requested"));
 
     /// <summary>
@@ -56,20 +56,16 @@ internal sealed class UsersEmails(
     public EmailMessage AccountDeleted(Guid userId, string userEmail, string userName, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
-            L("Users_Email_AccountDeleted_Subject"),
-            localizer["Users_Email_AccountDeleted_Body", Encode(userName)],
+            localizer["Users_Email_AccountDeleted_Subject"].Value,
+            localizer["Users_Email_AccountDeleted_Body", WebUtility.HtmlEncode(userName)],
             "account_deleted", DoNotPersist: true));
 
     public EmailMessage AccessSuspended(Guid userId, string userEmail, string userName, string reason, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
-            L("Users_Email_AccessSuspended_Subject"),
-            localizer["Users_Email_AccessSuspended_Body", Encode(userName), Encode(reason), _settings.BaseUrl, _settings.AdminAddress],
+            localizer["Users_Email_AccessSuspended_Subject"].Value,
+            localizer["Users_Email_AccessSuspended_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(reason), _settings.BaseUrl, _settings.AdminAddress],
             "access_suspended"));
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {

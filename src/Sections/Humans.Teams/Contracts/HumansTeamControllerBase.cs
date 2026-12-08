@@ -19,9 +19,8 @@ public abstract class HumansTeamControllerBase(
 {
     protected IAuthorizationService AuthorizationService => authorizationService;
 
-    protected async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveTeamManagementAsync(string slug)
-    {
-        return await ResolveTeamAccessAsync(
+    protected Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveTeamManagementAsync(string slug) =>
+        ResolveTeamAccessAsync(
             slug,
             static _ => true,
             async (team, _) =>
@@ -30,7 +29,6 @@ public abstract class HumansTeamControllerBase(
                     User, TeamOwner.Of(team.Id), TeamPermissionRequirements.Manage);
                 return result.Succeeded;
             });
-    }
 
     /// <summary>The team's managers, or a Teams reader (Board) who sees the page with <c>CanManage</c> false.</summary>
     protected async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team, bool CanManage)> ResolveTeamViewAsync(
@@ -49,9 +47,8 @@ public abstract class HumansTeamControllerBase(
         return (error, userId, team, canManage);
     }
 
-    protected async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveEarlyEntryManagementAsync(string slug)
-    {
-        return await ResolveTeamAccessAsync(
+    protected Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveEarlyEntryManagementAsync(string slug) =>
+        ResolveTeamAccessAsync(
             slug,
             static _ => true,
             async (team, _) =>
@@ -60,7 +57,6 @@ public abstract class HumansTeamControllerBase(
                     User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry);
                 return result.Succeeded;
             });
-    }
 
     protected Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentAccessAsync(
         string slug,

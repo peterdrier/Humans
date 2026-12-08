@@ -97,9 +97,9 @@ internal sealed class CachingTeamService(
         return TeamSlugResolver.Find(teamsById, slug);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsAsync(
+    public Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsAsync(
         CancellationToken cancellationToken = default) =>
-        await GetTeamsByIdAsync(cancellationToken);
+        GetTeamsByIdAsync(cancellationToken);
 
     /// <summary>Ids Teams doesn't own are absent.</summary>
     public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(

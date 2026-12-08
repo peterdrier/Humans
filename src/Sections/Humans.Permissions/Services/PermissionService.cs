@@ -88,7 +88,7 @@ internal sealed class PermissionService(
         var owners = trees
             .SelectMany(kv => kv.Value.Values
                 .Where(n => n.IsActive && !n.IsSystem)
-                .Select(n => new OwnerSummary(n.Id, kv.Key, FormatOwnerName(n, kv.Value, names))))
+                .Select(n => new OwnerSummary(n.Id, FormatOwnerName(n, kv.Value, names))))
             .ToList();
 
         return new PermissionOverview(catalog, grants, owners);
@@ -253,7 +253,7 @@ internal sealed class PermissionService(
 
             if (!descendantsByOwner.TryGetValue(holding.Owner, out var inherited))
             {
-                inherited = ActiveDescendants(holding.Owner.Kind, node.Id, tree, names);
+                inherited = ActiveDescendants(node.Id, tree, names);
                 descendantsByOwner[holding.Owner] = inherited;
             }
 
@@ -288,8 +288,7 @@ internal sealed class PermissionService(
             .Count();
 
         var scopedMatching = grants
-            .Where(g => !g.IsGlobal && g.PermissionKeys.Contains(permission.Key, StringComparer.Ordinal))
-            .ToList();
+            .Where(g => !g.IsGlobal && g.PermissionKeys.Contains(permission.Key, StringComparer.Ordinal));
 
         var localizer = localizers.Create(permission.Resource);
         return new PermissionCatalogEntry(
@@ -300,17 +299,16 @@ internal sealed class PermissionService(
             permission.TopLevelOnly,
             adminRoles,
             globalHolders,
-            scopedMatching.Select(g => g.UserId).Distinct().Count(),
-            scopedMatching.Count);
+            scopedMatching.Select(g => g.UserId).Distinct().Count());
     }
 
     private static IReadOnlyList<OwnerSummary> ActiveDescendants(
-        string kind, Guid rootId, Dictionary<Guid, OwnerNode> tree, Dictionary<Guid, string> names)
+        Guid rootId, Dictionary<Guid, OwnerNode> tree, Dictionary<Guid, string> names)
     {
         var rootSet = new HashSet<Guid> { rootId };
         return tree.Values
             .Where(n => n.IsActive && n.Id != rootId && SelfOrAncestorIn(n, tree, rootSet))
-            .Select(n => new OwnerSummary(n.Id, kind, FormatOwnerName(n, tree, names)))
+            .Select(n => new OwnerSummary(n.Id, FormatOwnerName(n, tree, names)))
             .ToList();
     }
 

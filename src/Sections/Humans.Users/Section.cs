@@ -232,8 +232,8 @@ public sealed class Section :
         return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with profile");
     }
 
-    private static async Task<IReadOnlyCollection<UserInfo>> SnapshotAsync(IServiceProvider sp, CancellationToken ct) =>
-        await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct);
+    private static Task<IReadOnlyCollection<UserInfo>> SnapshotAsync(IServiceProvider sp, CancellationToken ct) =>
+        sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct);
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [

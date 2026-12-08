@@ -6,7 +6,6 @@ using Humans.Audit.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Agent.Services.Preload;
-using NodaTime;
 using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Services;
@@ -207,11 +206,11 @@ internal sealed class AgentToolDispatcher(
         if (dayCount > 1)
         {
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                $"{label} — {FormatDate(startDate)} to {FormatDate(endDate)}"));
+                $"{label} — {startDate.ToInvariantDate()} to {endDate.ToInvariantDate()}"));
         }
         else
         {
-            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{label} — {FormatDate(startDate)}"));
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{label} — {startDate.ToInvariantDate()}"));
         }
 
         sb.AppendLine(dayCount > 1
@@ -241,9 +240,6 @@ internal sealed class AgentToolDispatcher(
 
         return sb.ToString().TrimEnd();
     }
-
-    private static string FormatDate(LocalDate date) =>
-        date.ToInvariantDate();
 
     private static int ParseAuditHistoryLimit(JsonElement args)
     {

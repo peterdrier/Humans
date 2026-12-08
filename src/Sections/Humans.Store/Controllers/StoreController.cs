@@ -280,11 +280,9 @@ internal sealed class StoreController(
         var (errorResult, userId, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
-        var auth = await authService.AuthorizeAsync(User, order, OrderOperationRequirement.RecordPayment);
+        var auth = await authService.AuthorizeAsync(
+            User, new OrderPaymentContext(order!, method), OrderOperationRequirement.RecordPayment);
         if (!auth.Succeeded) return Forbid();
-        if (method is PaymentMethod.Refund or PaymentMethod.BankTransfer or PaymentMethod.WriteOff
-            && !(await authService.AuthorizeAsync(User, order, OrderOperationRequirement.RecordFinancePayment)).Succeeded)
-            return Forbid();
         if (!TryPaymentAmount(amountEur, out var amount))
             ModelState.AddModelError(nameof(amountEur), localizer["Store_PaymentPositive"].Value);
         if (!ModelState.IsValid)
