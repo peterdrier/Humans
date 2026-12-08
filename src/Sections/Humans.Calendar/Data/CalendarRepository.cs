@@ -7,8 +7,8 @@ namespace Humans.Calendar.Data;
 
 internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> factory) : SectionRepository<CalendarDbContext>(factory), ICalendarRepository
 {
-    public async Task<CalendarEvent?> GetEventByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CalendarEvents
+    public Task<CalendarEvent?> GetEventByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.CalendarEvents
             .AsNoTracking()
             .Include(e => e.Exceptions)
             .FirstOrDefaultAsync(e => e.Id == id, ct), ct);
@@ -28,8 +28,8 @@ internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> fa
             .Where(e => userIds.Contains(e.CreatedByUserId) || e.Exceptions.Any(x => userIds.Contains(x.CreatedByUserId)))
             .ToListAsync(ct), ct);
 
-    public async Task AddAsync(CalendarEvent ev, CancellationToken ct = default) =>
-        await InsertAsync(ev, ct);
+    public Task AddAsync(CalendarEvent ev, CancellationToken ct = default) =>
+        InsertAsync(ev, ct);
 
     public async Task<bool> UpdateAsync(
         Guid id,

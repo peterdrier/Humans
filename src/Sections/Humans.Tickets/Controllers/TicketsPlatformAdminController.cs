@@ -24,8 +24,8 @@ internal sealed class TicketsPlatformAdminController(
     IUserService userService) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(string key) =>
-        await StatusAsync(key, null);
+    public Task<IActionResult> Index(string key) =>
+        StatusAsync(key, null);
 
     /// <summary>Changes nothing; Manage only because it calls the ticketing platform with Humans' credentials.</summary>
     [HttpPost("Check")]

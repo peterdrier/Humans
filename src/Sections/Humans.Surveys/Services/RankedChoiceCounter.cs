@@ -19,13 +19,8 @@ internal sealed record PairwiseContest(
 
 internal sealed record RankedPairwiseMatrix(IReadOnlyList<PairwiseContest> Contests);
 
-internal sealed record RankedPairsLock(
-    string Winner,
-    string Loser);
-
 internal sealed record RankedPairsResult(
     string? Winner,
-    IReadOnlyList<RankedPairsLock> Locks,
     bool TieBreakUsed);
 
 internal sealed record CondorcetResult(
@@ -132,7 +127,7 @@ internal static class RankedChoiceCounter
         var candidates = GetCandidates(authoredCandidates, activeCandidates);
         if (candidates.Count == 0)
         {
-            return new RankedPairsResult(null, [], false);
+            return new RankedPairsResult(null, false);
         }
 
         var order = candidates
@@ -165,26 +160,20 @@ internal static class RankedChoiceCounter
             candidate => candidate,
             _ => new HashSet<string>(StringComparer.Ordinal),
             StringComparer.Ordinal);
-        var locks = new List<RankedPairsLock>();
 
         foreach (var victory in victories)
         {
-            var locked = !HasPath(edges, victory.Loser, victory.Winner);
-            if (locked)
+            if (!HasPath(edges, victory.Loser, victory.Winner))
             {
                 edges[victory.Winner].Add(victory.Loser);
             }
-
-            locks.Add(new RankedPairsLock(
-                victory.Winner,
-                victory.Loser));
         }
 
         var destinations = edges.Values.SelectMany(values => values).ToHashSet(StringComparer.Ordinal);
         var sources = candidates.Where(candidate => !destinations.Contains(candidate)).ToList();
         tieBreakUsed |= sources.Count > 1;
 
-        return new RankedPairsResult(sources[0], locks, tieBreakUsed);
+        return new RankedPairsResult(sources[0], tieBreakUsed);
     }
 
     public static CondorcetResult CheckCondorcet(

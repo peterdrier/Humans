@@ -17,8 +17,8 @@ internal sealed class FinanceEmails(
         Guid userId, string userEmail, string userName, decimal amount, string ibanMasked, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
-            L("Finance_Email_SepaPayoutGenerated_Subject"),
-            localizer["Finance_Email_SepaPayoutGenerated_Body", Encode(userName), amount.ToEuro(), Encode(ibanMasked)],
+            localizer["Finance_Email_SepaPayoutGenerated_Subject"].Value,
+            localizer["Finance_Email_SepaPayoutGenerated_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(), WebUtility.HtmlEncode(ibanMasked)],
             "sepa_payout_generated", MessageCategory.System));
 
     /// <summary><paramref name="announcedOn"/> is the file's generation day in the organisation's zone.</summary>
@@ -27,14 +27,10 @@ internal sealed class FinanceEmails(
         string? culture = null)
         => Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
-            L("Finance_Email_SepaPayoutWithdrawn_Subject"),
-            localizer["Finance_Email_SepaPayoutWithdrawn_Body", Encode(userName), amount.ToEuro(), Encode(ibanMasked),
+            localizer["Finance_Email_SepaPayoutWithdrawn_Subject"].Value,
+            localizer["Finance_Email_SepaPayoutWithdrawn_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(), WebUtility.HtmlEncode(ibanMasked),
                 announcedOn.ToString("d", CultureInfo.CurrentCulture)],
             "sepa_payout_withdrawn", MessageCategory.System));
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {

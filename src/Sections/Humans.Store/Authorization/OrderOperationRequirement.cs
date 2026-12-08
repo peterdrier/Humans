@@ -1,10 +1,11 @@
+using Humans.Store.Domain;
 using Humans.Store.Services.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using NodaTime;
 
 namespace Humans.Store.Authorization;
 
-/// <summary>The resource is an <c>OrderDto</c>, <c>OrderCreateContext</c> or <c>OrderLineContext</c>.</summary>
+/// <summary>The resource is an <c>OrderDto</c>, <c>OrderCreateContext</c>, <c>OrderLineContext</c> or <c>OrderPaymentContext</c>.</summary>
 internal sealed class OrderOperationRequirement : IAuthorizationRequirement
 {
     public static readonly OrderOperationRequirement View = new();
@@ -32,3 +33,5 @@ internal sealed record OrderCreateContext(Guid? CampSeasonId, Guid? TeamId = nul
 
 /// <summary>Carries the product's deadline so the handler can deny non-admin line edits past it.</summary>
 internal sealed record OrderLineContext(OrderDto Order, LocalDate ProductOrderableUntil);
+
+internal sealed record OrderPaymentContext(OrderDto Order, PaymentMethod Method);

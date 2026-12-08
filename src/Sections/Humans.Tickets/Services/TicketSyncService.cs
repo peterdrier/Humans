@@ -208,10 +208,8 @@ internal sealed class TicketSyncService(
         return new TicketSyncResult(0, 0, 0, 0, 0);
     }
 
-    public async Task ResetSyncStateForFullResyncAsync()
-    {
-        await ticketRepository.ResetSyncStateLastSyncAsync();
-    }
+    public Task ResetSyncStateForFullResyncAsync() =>
+        ticketRepository.ResetSyncStateLastSyncAsync();
 
     public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
         ticketRepository.IsScheduledSyncEnabledAsync(ct);

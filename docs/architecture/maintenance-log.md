@@ -16,7 +16,7 @@ skips its bump, so Last Run means the last run that left something behind.
 | Drift radar | — | 2026-12-12 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
 | Issue drain | 2026-12-08 | 2026-12-09 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). Last: drop PR peterdrier/Humans#2974 for #2957, #2381 closed. |
-| Debt review | — | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). |
+| Debt review | 2026-12-08 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#2973 (43 kept, 1 reverted). |
 | Questions for Peter | — | — | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). |
 | Debt sweep (Codex nightly) | 2026-11-13 | 2026-11-14 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | Own scheduled task (needs the prod API key). Logs + agent + in-app issues. Last findings → #926–#931. |

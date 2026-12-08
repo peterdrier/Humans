@@ -904,7 +904,7 @@ internal sealed class Service(
             state.SyncStatus = HoldedSyncStatus.Idle;
             state.LastSyncAt = now;
             state.StatusChangedAt = now;
-            state.LastCount = (int)Math.Min(usage.Usage, int.MaxValue);
+            state.LastCount = (int)Math.Min(usage, int.MaxValue);
             state.LastError = null;
             await repo.SaveSyncStateAsync(state, ct);
             return true;
