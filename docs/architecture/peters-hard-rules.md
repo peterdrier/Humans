@@ -2,7 +2,7 @@
 
 These supersede all other docs and are the final word on how to write code in this codebase. They are not to ever be edited by an LLM, and any changes to them must be made by Peter himself.
 
-**The one idea:** Humans is ~40 small apps sharing a roof, not one big app. Each section should be understandable, testable, and replaceable on its own. Every rule below exists to protect that — and when you hit a case the rules don't cover, protect that.
+**The one idea:** Humans is ~50 small apps sharing a roof, not one big app. Each section should be understandable, testable, and replaceable on its own. Every rule below exists to protect that — and when you hit a case the rules don't cover, protect that.
 
 **Data ownership is the load-bearing wall.** A section that owns its tables can guarantee its invariants; the moment anything else reads or writes them, nobody can. That's why a table lives in exactly one repository, only the repository touches the DbContext, and everything crossing a section boundary is a DTO through a public interface. EF entities stay internal because an entity that escapes couples one section's schema to another section's code — the exact coupling the whole architecture exists to prevent. Crosscuts (Audit, Email, Auth) are tools every section may call: they own their own data and reach into nobody else's.
 
@@ -17,5 +17,5 @@ These supersede all other docs and are the final word on how to write code in th
 ## The absolutes
 
 - No surgical fixes. Fix it right, or record an issue to track fixing it later.
-- Never touch another section's tables.
+- Never touch another section's tables.  Startup migrations are the only exception, so other events using Humans can keep their DBs up to date when upgrading. There's a strict process for adding these exceptions!
 - Fix at the source, never hand-edit runtime state or reach for bypass flags (see the working rules).
