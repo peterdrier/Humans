@@ -2,18 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 12
-inbox:
-  - added: 2026-12-07
-    id: STORE-9
-    what: "StoreSettings.DepositLiabilityAccountNum (Domain/StoreSettings.cs) is never read or written; its column waits on an approved drop via an EF-generated migration. Found by section-doctor 2026-12-07."
-    review: light
-    status: needs-detail
-    blocked_on: "Peter's go-ahead to drop the store_settings deposit-liability column."
-  - added: 2026-12-07
-    id: STORE-10
-    what: "StoreController.RecordPayment decides which payment methods need the finance grant (refund, bank transfer, write-off) instead of OrderAuthorizationHandler; Service.RecordAdminPaymentAsync keeps its own method set. Authorization facts belong in the handler. Found by section-doctor 2026-12-07."
-    review: panel
-  - added: 2026-12-07
-    id: STORE-11
-    what: "Unpinned refusals: the write-off still-owes guard in Service.RecordAdminPaymentAsync, the team-order refusal in Service.RecordStripeRefundsAsync, and StoreTransferBooking's refusal when the ledger re-pull fails. Found by section-doctor 2026-12-07."
-    review: light
+inbox: []
