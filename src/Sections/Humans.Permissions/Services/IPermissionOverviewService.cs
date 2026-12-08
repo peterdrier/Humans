@@ -25,8 +25,7 @@ internal sealed record PermissionCatalogEntry(
     bool TopLevelOnly,
     IReadOnlyList<string> AdminRoles,
     int GlobalHolderCount,
-    int ScopedHolderCount,
-    int ScopedGrantCount);
+    int ScopedHolderCount);
 
 internal sealed record PermissionGrant(
     Guid UserId,
@@ -38,4 +37,4 @@ internal sealed record PermissionGrant(
     IReadOnlyList<string> PermissionKeys,
     string Source);
 
-internal sealed record OwnerSummary(Guid Id, string Kind, string OwnerName);
+internal sealed record OwnerSummary(Guid Id, string OwnerName);
