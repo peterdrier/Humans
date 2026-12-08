@@ -58,37 +58,12 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task MergedSubmitter_ListRestoresMaskedPayeeWithoutLoadingPushState()
-    {
-        var survivor = Guid.NewGuid();
-        var archived = Guid.NewGuid();
-        SetPrincipal(survivor);
-        SetFinanceAdmin(false);
-        var viewer = UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [archived] };
-        _users.GetUserInfoAsync(survivor, Arg.Any<CancellationToken>()).Returns(viewer);
-        var report = Report(submitterUserId: archived);
-        SetCanView(true, report);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-
-        var json = Emitted(await _sut.ExpenseReports(null, null));
-
-        json.Should().Contain(@"""payeeName"":""Ana Torres""").And.Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""syncState"":null").And.Contain(@"""holdedContactId"":null");
-        json.Should().NotContain("ES7921000813610123456789");
-        await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
-        await _users.Received(1).GetUserInfoAsync(survivor, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task ExpenseReports_Candidates_AreAuthorizedFirst()
     {
         var userId = Guid.NewGuid();
-        var archived = Guid.NewGuid();
         SetPrincipal(userId);
         SetFinanceAdmin(false);
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = userId }, [], [], null) with { MergedUserIds = [archived] });
-        var allowed = Report(submitterUserId: archived);
+        var allowed = Report(submitterUserId: userId);
         var current = Report();
         var historical = Report();
         var managed = Report() with { BudgetCategoryId = null, BudgetYearId = null, PreapprovalGrantId = Guid.NewGuid() };
@@ -106,20 +81,6 @@ public class BackdoorFinanceControllerTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.Intersect(new[] { denied.SubmitterUserId, historical.SubmitterUserId }).Any()),
             Arg.Any<CancellationToken>());
         await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
-    }
-
-    [HumansFact]
-    public async Task ExpenseReports_MissingViewerReceivesNoCandidates()
-    {
-        var userId = Guid.NewGuid();
-        SetPrincipal(userId);
-        SetFinanceAdmin(false);
-        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
-        var report = Report(submitterUserId: userId);
-        SetCanView(true, report);
-        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-
-        Emitted(await _sut.ExpenseReports(null, null)).Should().Be("[]");
     }
     private void SetPrincipal(Guid? userId)
     {

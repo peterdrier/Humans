@@ -47,8 +47,7 @@ internal sealed class BackdoorFinanceController(
         var userId = GetCurrentUserId()!.Value;
 
         var isFinanceAdmin = await IsFinanceAdminAsync();
-        var viewer = await FindUserInfoByIdAsync(userId);
-        var reports = await ReadVisibleReviewQueueAsync(viewer, isFinanceAdmin);
+        var reports = await ReadVisibleReviewQueueAsync(userId, isFinanceAdmin);
         var years = await ResolveBudgetYearsAsync(reports);
         var names = await ResolveNamesAsync(reports.Select(r => r.SubmitterUserId).ToList());
 
@@ -391,18 +390,17 @@ internal sealed class BackdoorFinanceController(
     }
 
     private async Task<IReadOnlyList<ExpenseReportDto>> ReadVisibleReviewQueueAsync(
-        UserInfo? viewer, bool isFinanceAdmin)
+        Guid userId, bool isFinanceAdmin)
     {
         var reports = await expenses.GetReviewQueueAsync();
         if (isFinanceAdmin) return reports;
-        if (viewer is null) return [];
 
         var activeYear = await budget.GetActiveYearAsync();
         var categoryIds = activeYear?.Groups.SelectMany(g => g.Categories).Select(c => c.Id).ToHashSet() ?? [];
         var visible = new List<ExpenseReportDto>();
         foreach (var report in reports)
         {
-            if (!viewer.AllUserIds.Contains(report.SubmitterUserId)
+            if (report.SubmitterUserId != userId
                 && report.PreapprovalGrantId is null
                 && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))
                 continue;

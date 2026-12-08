@@ -79,6 +79,6 @@ dependency so Finance can inject it without a DI cycle.
 | ExpenseAttachments | R (included with the lines) |
 | HoldedExpenseOutboxEvents | R (latest create event per report) |
 
-Cross-section calls via `IUserService` (resolves the submitter to the survivor after a merge,
-the creditor as `ExpenseReportBackgroundProcessor` binds it) and `IHoldedService.IsConfigured` (the
+Cross-section calls via `IUserService` (the submitter's name for the creditor
+`ExpenseReportBackgroundProcessor` binds) and `IHoldedService.IsConfigured` (the
 `NotConfigured` sync state). No `IMemoryCache`.
