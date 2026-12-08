@@ -379,7 +379,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         }
 
         // Security: extension whitelist prevents image/jpeg + .html (static middleware would serve as HTML).
-        fileName = DisplayFileName(fileName);
+        fileName = fileName.Split('/', '\\').Last();
         if (fileName.Length > MaxImageFileNameLength)
             return CampUpdateResult.Failure("Camps_Validation_ImageFilenameLength");
 
@@ -432,8 +432,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
         return CampUpdateResult.Success();
     }
-
-    private static string DisplayFileName(string fileName) => fileName.Split('/', '\\').Last();
 
     public async Task<CampUpdateResult> DeleteImageAsync(
         Guid scopedCampId, Guid imageId, Guid actorUserId, CancellationToken cancellationToken = default)
