@@ -111,8 +111,7 @@ public sealed class PermissionServiceTests
     public void Permissions_RefusesAKeyDeclaredTwice()
     {
         var service = new PermissionService(
-            [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>(),
-            [], PassThroughLocalizerFactory());
+            [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>());
 
         var act = () => service.Permissions;
 
@@ -145,8 +144,10 @@ public sealed class PermissionServiceTests
             new(Guid.NewGuid(), new Owner(Team, SystemTeam), IsCoordinator: true, [], "Role: Coordinator"),
         };
 
-        var service = new PermissionService(
-            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
+        var engine = new PermissionService(
+            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)], [new Teams()], [new Source(holdings)], roles);
+        var service = new PermissionOverviewService(
+            engine,
             [new Teams()],
             [new Source(holdings)],
             roles,
@@ -209,9 +210,7 @@ public sealed class PermissionServiceTests
             [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
             [new Teams()],
             [new Source(holdings)],
-            roles,
-            [new StaticNames()],
-            PassThroughLocalizerFactory());
+            roles);
     }
 
     private static IStringLocalizerFactory PassThroughLocalizerFactory()

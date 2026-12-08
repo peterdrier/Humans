@@ -7,7 +7,6 @@ using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
-using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Google.Services.Workspace;
 
@@ -17,21 +16,13 @@ internal sealed partial class TeamResourceService(
     IGoogleResourceRepository repository,
     ITeamResourceGoogleClient googleClient,
     IGoogleDrivePermissionsClient drivePermissions,
-    IServiceProvider serviceProvider,
+    ISystemRoleService systemRoleService,
+    IPermissionService permissions,
     IAuditLogService auditLogService,
     TeamResourceManagementOptions resourceOptions,
     IClock clock,
     ILogger<TeamResourceService> logger) : ITeamResourceManagement
 {
-    // Lazy resolution: eagerly injecting ISystemRoleService (or IPermissionService, which takes it) creates a
-    // ctor cycle TeamResourceService → ISystemRoleService → ISystemTeamSync
-    // → IGoogleGroupSync → ITeamResourceManagement. Only one method uses them.
-    private ISystemRoleService SystemRoleService
-        => serviceProvider.GetRequiredService<ISystemRoleService>();
-
-    private IPermissionService Permissions
-        => serviceProvider.GetRequiredService<IPermissionService>();
-
     public Task MarkResourceSyncedAsync(Guid resourceId, Instant now, CancellationToken ct = default)
         => repository.MarkSyncedAsync(resourceId, now, ct);
 
@@ -405,14 +396,14 @@ internal sealed partial class TeamResourceService(
 
     public async Task<bool> CanManageTeamResourcesAsync(Guid teamId, Guid userId, CancellationToken ct = default)
     {
-        if (await SystemRoleService.IsUserTeamsAdminAsync(userId, ct))
+        if (await systemRoleService.IsUserTeamsAdminAsync(userId, ct))
         {
             return true;
         }
 
         if (resourceOptions.AllowCoordinatorsToManageResources)
         {
-            return await Permissions.HasAsync(userId, GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, teamId), ct);
+            return await permissions.HasAsync(userId, GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, teamId), ct);
         }
 
         return false;
