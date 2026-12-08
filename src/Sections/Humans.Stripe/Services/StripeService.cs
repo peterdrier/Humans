@@ -54,9 +54,6 @@ internal sealed class StripeService(
 
     private readonly StripeSettings _settings = settings.Value;
 
-    private StripeMirrorAccount? StoreAccount => mirrorOptions?.Value.Accounts
-        .FirstOrDefault(a => string.Equals(a.Name, StoreAccountName, StringComparison.Ordinal));
-
     public bool IsConfigured => _settings.IsConfigured;
 
     public bool IsStoreCheckoutConfigured => _settings.IsStoreCheckoutConfigured;
@@ -374,15 +371,13 @@ internal sealed class StripeService(
         string paymentIntentId, CancellationToken ct = default)
     {
         using var _ = logger.TimeOperation();
-        if (StoreAccount is not { IsConfigured: true } account)
+        if (Reader(StoreAccountName) is not var (client, request))
         {
             logger.LogWarning("Store refunds for {PaymentIntentId} requested without a configured Store mirror account; Stripe not queried.",
                 paymentIntentId);
             return null;
         }
 
-        var client = new StripeClient(account.ApiKey, httpClient: httpClient);
-        var request = account.UsesOrgKey ? new RequestOptions { StripeContext = account.Id } : new RequestOptions();
         var results = new List<StoreRefundData>();
         try
         {
@@ -396,7 +391,7 @@ internal sealed class StripeService(
                     paymentIntentId,
                     FromStripeMinorUnits(r.Amount),
                     r.Status ?? "",
-                    Instant.FromDateTimeUtc(DateTime.SpecifyKind(r.Created, DateTimeKind.Utc))));
+                    InstantOf(r.Created)));
             }
         }
         catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
@@ -413,15 +408,13 @@ internal sealed class StripeService(
     public async Task<StoreChargeData?> GetStoreChargeAsync(string paymentIntentId, CancellationToken ct = default)
     {
         using var _ = logger.TimeOperation();
-        if (StoreAccount is not { IsConfigured: true } account)
+        if (Reader(StoreAccountName) is not var (client, request))
         {
             logger.LogWarning("Store charge for {PaymentIntentId} requested without a configured Store mirror account; Stripe not queried.",
                 paymentIntentId);
             return null;
         }
 
-        var client = new StripeClient(account.ApiKey, httpClient: httpClient);
-        var request = account.UsesOrgKey ? new RequestOptions { StripeContext = account.Id } : new RequestOptions();
         try
         {
             var pi = await new PaymentIntentService(client).GetAsync(
@@ -431,7 +424,7 @@ internal sealed class StripeService(
                 throw new InvalidOperationException($"Stripe charge {charge.Id} does not declare EUR currency.");
             return new StoreChargeData(
                 FromStripeMinorUnits(charge.Amount),
-                Instant.FromDateTimeUtc(DateTime.SpecifyKind(charge.Created, DateTimeKind.Utc)));
+                InstantOf(charge.Created));
         }
         catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
         {
@@ -445,7 +438,7 @@ internal sealed class StripeService(
     public string StorePaymentDashboardUrl(string paymentIntentId)
     {
         var id = Uri.EscapeDataString(paymentIntentId);
-        return StoreAccount is { Id: { Length: > 0 } accountId }
+        return Account(StoreAccountName) is { Id: { Length: > 0 } accountId }
             ? $"https://dashboard.stripe.com/{Uri.EscapeDataString(accountId)}/payments/{id}"
             : $"https://dashboard.stripe.com/payments/{id}";
     }
@@ -475,7 +468,7 @@ internal sealed class StripeService(
             PaymentIntentId: string.IsNullOrEmpty(s.PaymentIntentId) ? null : s.PaymentIntentId,
             AmountEur: s.AmountTotal.HasValue ? FromStripeMinorUnits(s.AmountTotal.Value) : null,
             PaymentStatus: s.PaymentStatus,
-            CreatedAt: Instant.FromDateTimeUtc(DateTime.SpecifyKind(s.Created, DateTimeKind.Utc)),
+            CreatedAt: InstantOf(s.Created),
             Status: s.Status,
             Url: string.IsNullOrEmpty(s.Url) ? null : s.Url);
     }
@@ -639,10 +632,8 @@ internal sealed class StripeService(
         var findings = new List<StripeAccountCheck>();
         if (includeCheckout)
         {
-            var checkoutMode = _settings.TicketsKey.StartsWith("sk_test_", StringComparison.Ordinal)
-                || _settings.TicketsKey.StartsWith("rk_test_", StringComparison.Ordinal) ? "test mode" : "live mode";
             findings.Add(_settings.IsConfigured
-                ? await ProbeAsync("STRIPE_TICKETS_KEY", $"Checkout Sessions ({checkoutMode})",
+                ? await ProbeAsync("STRIPE_TICKETS_KEY", $"Checkout Sessions ({ModeOf(_settings.TicketsKey)})",
                     () => new SessionService(new StripeClient(_settings.TicketsKey, httpClient: httpClient))
                         .ListAsync(new SessionListOptions { Limit = 1 }, cancellationToken: ct), ct)
                 : new(false, "STRIPE_TICKETS_KEY is unset: checkout cannot be read."));
@@ -660,15 +651,12 @@ internal sealed class StripeService(
             return findings;
         }
 
-        var mode = account.ApiKey.StartsWith("sk_test_", StringComparison.Ordinal) || account.ApiKey.StartsWith("rk_test_", StringComparison.Ordinal)
-            ? "test mode"
-            : "live mode";
         // memory/code/stripe-restricted-keys.md: a probe can only confirm scopes are present, not that nothing else is.
         if (account.ApiKey.StartsWith("sk_live_", StringComparison.Ordinal))
             findings.Add(new(false, $"{keyName} is a full secret key that can move money: use a read-only restricted key (rk_live_)."));
         findings.AddRange(
         [
-            await ProbeAsync(keyName, $"Balance transactions ({mode})",
+            await ProbeAsync(keyName, $"Balance transactions ({ModeOf(account.ApiKey)})",
                 () => new BalanceTransactionService(client).ListAsync(new BalanceTransactionListOptions { Limit = 1 }, request, ct), ct),
             await ProbeAsync(keyName, "Payouts",
                 () => new PayoutService(client).ListAsync(new PayoutListOptions { Limit = 1 }, request, ct), ct),
@@ -701,6 +689,9 @@ internal sealed class StripeService(
             return new(false, $"Stripe could not be reached: {ex.Message}");
         }
     }
+
+    private static string ModeOf(string key) =>
+        key.StartsWith("sk_test_", StringComparison.Ordinal) || key.StartsWith("rk_test_", StringComparison.Ordinal) ? "test mode" : "live mode";
 
     private static string Quoted(string value) => value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal);
 
