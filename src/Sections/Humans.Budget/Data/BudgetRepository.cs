@@ -837,7 +837,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
-        var ticketingGroup = await LoadTicketingGroupForMutationAsync(ctx, budgetYearId, ct);
+        var ticketingGroup = await ctx.BudgetGroups
+            .Include(g => g.Categories)
+                .ThenInclude(c => c.LineItems)
+            .Include(g => g.TicketingProjection)
+            .FirstOrDefaultAsync(g => g.BudgetYearId == budgetYearId && g.IsTicketingGroup, ct);
         if (ticketingGroup is null)
             return 0;
 
@@ -990,16 +994,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             c => string.Equals(c.Name, TicketRevenueCategoryName, StringComparison.Ordinal)),
          ticketingGroup.Categories.FirstOrDefault(
             c => string.Equals(c.Name, ProcessingFeesCategoryName, StringComparison.Ordinal)));
-
-    private static async Task<BudgetGroup?> LoadTicketingGroupForMutationAsync(
-        BudgetDbContext ctx, Guid budgetYearId, CancellationToken ct)
-    {
-        return await ctx.BudgetGroups
-            .Include(g => g.Categories)
-                .ThenInclude(c => c.LineItems)
-            .Include(g => g.TicketingProjection)
-            .FirstOrDefaultAsync(g => g.BudgetYearId == budgetYearId && g.IsTicketingGroup, ct);
-    }
 
     private static void UpdateProjectionFromActuals(
         TicketingProjection projection,
