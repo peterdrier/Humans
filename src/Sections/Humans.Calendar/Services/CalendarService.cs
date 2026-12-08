@@ -339,18 +339,15 @@ internal sealed class CalendarService(
             .ToDictionary(id => id, id => teamsById[id].Name);
     }
 
-    public async Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null)
-    {
-        return await UpsertExceptionAsync(eventId, originalOccurrenceStartUtc, userId,
+    public Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null) =>
+        UpsertExceptionAsync(eventId, originalOccurrenceStartUtc, userId,
             apply: x => x.IsCancelled = true,
             auditAction: CalendarAuditActions.CalendarOccurrenceCancelled,
             auditDescription: $"Cancelled occurrence {(originalDate is { } date ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : originalOccurrenceStartUtc.ToIso8601())}",
             ct, originalDate);
-    }
 
-    public async Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null)
-    {
-        return await UpsertExceptionAsync(eventId, originalOccurrenceStartUtc, userId,
+    public Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null) =>
+        UpsertExceptionAsync(eventId, originalOccurrenceStartUtc, userId,
             apply: x =>
             {
                 x.IsCancelled = false;
@@ -366,7 +363,6 @@ internal sealed class CalendarService(
             auditAction: CalendarAuditActions.CalendarOccurrenceOverridden,
             auditDescription: $"Overrode occurrence {(originalDate is { } date ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : originalOccurrenceStartUtc.ToIso8601())}",
             ct, originalDate, dto);
-    }
 
     private async Task<bool> UpsertExceptionAsync(
         Guid eventId, Instant? originalUtc, Guid userId,
