@@ -29,46 +29,41 @@
     </div>
 </form>
 
-<div class="table-responsive">
-    <table class="table table-sm table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Created</th><th>Arrival</th><th>Account</th><th>Id</th><th class="text-end">Amount</th><th>Status</th>
-                <th>Kind</th><th class="text-end">Linked rows</th><th class="text-end">Linked net</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var p in Model.Rows)
+@{
+    Func<StripePayoutRow, IHtmlContent> idCell =
+        @<text><a asp-action="Transactions" asp-route-q="@item.Id"><code class="small">@item.Id</code></a></text>;
+    Func<StripePayoutRow, IHtmlContent> statusCell =
+        @<text><span class="@(item.Status == "paid" ? "" : "text-danger")">@item.Status
+            @if (item.FailureMessage is not null)
             {
-                <tr>
-                    <td class="text-nowrap">@p.Created.ToDateTime(orgZone)</td>
-                    <td class="text-nowrap">@p.ArrivalDate.ToDate()</td>
-                    <td class="small">@p.AccountName</td>
-                    <td><a asp-action="Transactions" asp-route-q="@p.Id"><code class="small">@p.Id</code></a></td>
-                    <td class="text-end text-nowrap">@StripeMoneyFormat.Show(p.Amount, p.Currency)</td>
-                    <td class="small @(p.Status == "paid" ? "" : "text-danger")">@p.Status
-                        @if (p.FailureMessage is not null)
-                        {
-                            <div>@p.FailureMessage</div>
-                        }
-                    </td>
-                    <td class="small">@(p.Automatic ? "automatic" : "manual")</td>
-                    <td class="text-end">
-                        @if (p.Automatic)
-                        {
-                            <a asp-action="Transactions" asp-route-payout="@p.Id">@p.LinkedCount</a>
-                        }
-                        else
-                        {
-                            <span class="text-muted">—</span>
-                        }
-                    </td>
-                    <td class="text-end text-nowrap @(p.LinkedMismatch ? "text-danger" : "")">@(p.Automatic ? StripeMoneyFormat.Show(p.LinkedNet, p.Currency) : "")</td>
-                </tr>
+                <div>@item.FailureMessage</div>
             }
-        </tbody>
-    </table>
-</div>
+        </span></text>;
+    Func<StripePayoutRow, IHtmlContent> linkedRowsCell =
+        @<text>@if (item.Automatic)
+        {
+            <a asp-action="Transactions" asp-route-payout="@item.Id">@item.LinkedCount</a>
+        }
+        else
+        {
+            <span class="text-muted">—</span>
+        }</text>;
+    Func<StripePayoutRow, IHtmlContent> linkedNetCell =
+        @<text><span class="@(item.LinkedMismatch ? "text-danger" : "")">@(item.Automatic ? StripeMoneyFormat.Show(item.LinkedNet, item.Currency) : "")</span></text>;
+    var payoutsTable = TableModel.For(Model.Rows)
+        .Template("Created", p => new HtmlContentBuilder().Append(p.Created.ToDateTime(orgZone)), o => o.Css("text-nowrap"), sortBy: p => p.Created)
+        .Template("Arrival", p => new HtmlContentBuilder().Append(p.ArrivalDate.ToDate()), o => o.Css("text-nowrap"), sortBy: p => p.ArrivalDate)
+        .Column("Account", p => p.AccountName, o => o.Css("small"))
+        .Template("Id", idCell, sortBy: p => p.Id)
+        .Template("Amount", p => new HtmlContentBuilder().Append(StripeMoneyFormat.Show(p.Amount, p.Currency)), o => o.Css("text-nowrap").End(), sortBy: p => p.Amount)
+        .Template("Status", statusCell, o => o.Css("small"), sortBy: p => p.Status)
+        .Column("Kind", p => p.Automatic ? "automatic" : "manual", o => o.Css("small"))
+        .Template("Linked rows", linkedRowsCell, o => o.End(), sortBy: p => p.Automatic ? p.LinkedCount : (int?)null)
+        .Template("Linked net", linkedNetCell, o => o.Css("text-nowrap").End(), sortBy: p => p.Automatic ? p.LinkedNet : (decimal?)null)
+        .Css("align-middle")
+        .Build();
+}
+<partial name="_Table" model="payoutsTable" />
 <p class="small text-muted">
     Stripe links the transactions a payout paid out only for automatic payouts; a manual payout draws on the available
     balance and has none. A paid automatic payout whose linked net differs from its amount is red.

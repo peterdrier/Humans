@@ -69,25 +69,16 @@
         </div>
         @if (acct.Lines.Count > 0)
         {
-            <table class="table table-sm table-hover mb-0 align-middle">
-                <thead><tr>
-                    <th>@SharedLocalizer["Common_Date"]</th>
-                    <th>@Localizer["Expenses_LedgerColItem"]</th>
-                    <th class="text-end">@SharedLocalizer["Common_Amount"]</th>
-                </tr></thead>
-                <tbody>
-                @foreach (var l in acct.Lines)
-                {
-                    // Credit = owed to the member (in, +); debit = paid/settled (out, −).
-                    var net = l.Credit - l.Debit;
-                    <tr>
-                        <td class="text-nowrap">@l.Date.ToDateTimeUtc().ToInvariantDate()</td>
-                        <td>@l.Description</td>
-                        <td class="text-end @(net < 0 ? "text-success" : "")">@net.ToEuro()</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            // Credit = owed to the member (in, +); debit = paid/settled (out, −).
+            Func<CreditorLedgerLine, IHtmlContent> amountCell =
+                @<text><span class="@(item.Credit - item.Debit < 0 ? "text-success" : "")">@((item.Credit - item.Debit).ToEuro())</span></text>;
+            var ledgerTable = TableModel.For(acct.Lines)
+                .Template(SharedLocalizer["Common_Date"].Value, l => new HtmlContentBuilder().Append(l.Date.ToDateTimeUtc().ToInvariantDate()), c => c.Css("text-nowrap"), sortBy: l => l.Date)
+                .Column(Localizer["Expenses_LedgerColItem"].Value, l => l.Description ?? "")
+                .Template(SharedLocalizer["Common_Amount"].Value, amountCell, c => c.End(), sortBy: l => l.Credit - l.Debit)
+                .Css("align-middle")
+                .Build();
+            <partial name="_Table" model="ledgerTable" />
         }
     </div>
 }
