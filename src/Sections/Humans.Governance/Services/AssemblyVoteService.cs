@@ -360,8 +360,8 @@ internal sealed class AssemblyVoteService(
         var now = clock.GetCurrentInstant();
         if (vote.ClosesAt <= now) return (AssemblyVoteActionResult.Invalid, null);
 
-        // A ranked draft may be saved empty while its candidates are unknown; a ballot needs two.
-        if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count < 2)
+        // A ranked draft may be saved empty while its candidates are unknown; a ballot needs one.
+        if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count == 0)
             return (AssemblyVoteActionResult.Invalid, null);
 
         var all = await repository.GetAllAsync(ct);
@@ -885,7 +885,6 @@ internal sealed class AssemblyVoteService(
         if (draft.Seats is < 1) return "Seats must be 1 or more.";
         if (draft.Options.Count == 0) return null;
 
-        if (draft.Options.Count < 2) return "An election needs at least two candidates, or none yet.";
         if (draft.Options.Any(o => !HasName(o, draft.OfficialCulture)))
             return $"A candidate has no name in the official language ({draft.OfficialCulture}).";
         if (draft.Options.Any(o => string.IsNullOrWhiteSpace(o.Key))) return "A candidate has no key.";
@@ -1595,7 +1594,7 @@ internal sealed class AssemblyVoteService(
         var roster = await EffectiveRosterAsync(voteId, userId, ct);
         if (roster is null) return BallotSubmissionOutcome.NotOnRoster;
 
-        if (!TryNormalizeBallot(vote, choice, ranking, out var normalizedRanking))
+        if (!TryNormalizeBallot(vote, ref choice, ranking, out var normalizedRanking))
         {
             return BallotSubmissionOutcome.InvalidBallot;
         }
@@ -1639,7 +1638,7 @@ internal sealed class AssemblyVoteService(
     /// </remarks>
     private static bool TryNormalizeBallot(
         AssemblyVote vote,
-        AssemblyBallotChoice choice,
+        ref AssemblyBallotChoice choice,
         IReadOnlyList<string>? ranking,
         out IReadOnlyList<string>? normalized)
     {
@@ -1653,6 +1652,15 @@ internal sealed class AssemblyVoteService(
         }
 
         if (choice == AssemblyBallotChoice.Abstain) return true;
+
+        // A lone candidate is voted for or against, not ranked: Yes ranks them, No leaves them off.
+        if (vote.Options.Count == 1 && choice is AssemblyBallotChoice.Yes or AssemblyBallotChoice.No)
+        {
+            normalized = choice == AssemblyBallotChoice.Yes ? [vote.Options.First().Key] : [];
+            choice = AssemblyBallotChoice.Ranked;
+            return true;
+        }
+
         if (choice != AssemblyBallotChoice.Ranked) return false;
         if (ranking is null || ranking.Count == 0) return false;
 

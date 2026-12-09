@@ -1,0 +1,236 @@
+# Plan: services read the caller, nobody passes user ids
+
+Status: revision 4, 2026-12-08. Reviewed twice by Gemini 4 Neon (revision 2: "sound with changes"); this
+revision folds that in and is simplified by Peter's decisions in section 5. Nothing is built.
+
+Facts in section 2 were read in the code by the author unless marked *(reviewer)*: the reviewer cited file
+and line and the author did not re-read it.
+
+## 1. Goal
+
+Stop passing user ids around. A service works out who is calling from the authenticated request, checks
+permission itself, and returns the caller's version of the data. No service interface takes "who is acting"
+as a parameter, so no caller — a controller, the Backdoor REST API, an MCP tool — can claim to be someone
+else.
+
+What it unlocks: search that returns what the caller may see (admins find people, members see less) instead
+of only the public surface.
+
+## 2. What the code does today (read, not run)
+
+**Actor ids are parameters almost everywhere.**
+- Regex for actor-named `Guid` parameters: about 1,040 occurrences in 215 files under `src/`. It counts
+  interface, implementation and caching decorator separately and misses plain `Guid userId` used as the
+  actor. An order of magnitude, not a count.
+- Some service interfaces take a `ClaimsPrincipal` actor (`BackdoorApiKeyService`,
+  `BackdoorConnectionService`).
+- Heaviest interfaces: `IWorkgroupService` (38), `IAssemblyVoteService` (19), `IBudgetManagement` (17),
+  `ITeamManagementService` (15), `IExpenseReportManagement` (14), `ITaskService` (13).
+- Demo stories and seeders act as other people by passing their ids, for example
+  `TasksDemoStory.cs:104` *(reviewer)*.
+
+**An ambient seam already exists, barely used.**
+- `Humans.Auth/Contracts/ICurrentUserContext.cs`: `Guid? UserId { get; }`, implemented by
+  `Humans.Web/Authorization/HttpCurrentUserContext.cs` from the raw id claim, registered scoped.
+- Two consumers: `AdminAuthorizationService` and the Teams search contribution.
+
+**All three ways in produce the same principal.**
+- Browser cookie: ASP.NET authentication middleware.
+- Backdoor REST with an API key: `BackdoorApiKeyAuthFilter` sets `HttpContext.User` (line 36) *after* it has
+  called `AdmitsAsync` (line 30). Its controllers are `[AllowAnonymous]` on purpose: that keeps the Shell's
+  HTML-redirecting onboarding filters away from a JSON caller.
+- MCP (key or "Sign in with Humans" token): endpoint policy in `Humans.Backdoor/Section.cs:188`; stateless,
+  one HTTP request per tool call.
+- `BackdoorScope` is an admission rule per endpoint or tool, evaluated against the owner's own roles and
+  permissions.
+
+**Permissions.**
+- `IPermissionService.HasAsync(Guid userId, string key, Owner owner)` and `GetOwnersAsync(Guid userId, key)`.
+  Nothing stored, no caching decorator. 26 call sites in 9 sections *(reviewer)*.
+- `PermissionService` is scoped. It also implements `IPermissionOverviewService` and so injects
+  `IEnumerable<IEntityNameContributor>` beside owner kinds, sources and `ISystemRoleService`.
+- `TeamService.cs:2244`, `ShiftManagementService.cs:35` and Google's `TeamResourceService` resolve
+  `IPermissionService` lazily through `IServiceProvider`, with comments saying an eager one would close a DI
+  cycle. The second review traced the constructors and found no cycle left: the four singletons the engine
+  injects take only `IServiceScopeFactory` (confirmed for `CachingTeamService.cs:26-29`). The comments look
+  stale. Step 4 settles it by experiment.
+- `BackdoorApiKeyService` and `BackdoorConnectionService` inject `IAuthorizationService` today.
+
+**Caches.**
+- `TrackedCache.EnsureWarmedAsync` (`Humans.Base/Caching/TrackedCache.cs:266-315`) reloads the whole dataset
+  on whichever request arrives after a write clears it, under one lock.
+- Caching decorators are singletons taking only `IServiceScopeFactory`; design-rules says a decorator "talks
+  only to its inner" and holds no business logic.
+- Search logic nonetheless lives in decorators: the inner `TeamService.SearchAsync` throws
+  `NotSupportedException` (`TeamService.cs:55-62`).
+- `ITeamService.GetTeamsAsync` has 73 call sites: 46 in services and jobs (39 in other sections), 27 in edge
+  code *(reviewer)*.
+
+**Work with no signed-in person.**
+- Cron: `CronRunner`. "Run now" starts the job with `Task.Run` from the admin's request (`CronRunner.cs:42`).
+- Hangfire: recurring jobs not yet moved to Cron, plus ad-hoc jobs from about seven places. No server filter.
+- `Task.Run` runners: `PleoBookingState.cs:34`. The two Stripe start-up services call only vendor SDKs
+  *(reviewer)*.
+- Hosted services: cache warmups, gauges. One health check calls services *(reviewer)*.
+- Four `[AllowAnonymous]` webhook controllers that change state: Store Stripe, BoxOffice Stripe, HiEvents,
+  Pretix.
+- Token routes that act for a person with no principal: iCal feed, guest account links, unsubscribe
+  *(reviewer)*.
+- One SignalR hub (CityPlanning), over a long-lived connection *(reviewer)*.
+
+**Sections call each other's public contracts mid-request.**
+- `TeamService.cs:2237` calls `ISystemTeamSync.SyncMembershipForUserAsync` during a member's or coordinator's
+  request; it in turn calls `IGoogleSyncWrite` and audits under a job name *(reviewer for the last two)*.
+- `ConsentService.cs:431` reads every team to work out which legal documents a person must sign. Also
+  `ContactFieldService.cs:174`, `BudgetService.cs:647`, `UserEmailService.cs:437`,
+  `TicketQueryService.cs:254,286` *(reviewer)*.
+
+**Audit.** `IAuditLogService` has an `actorUserId` overload and a `jobName` overload; about 409 calls.
+
+**Search.** `SearchCategory.SearchAsync` is documented as "only the section's public surface". Five
+contributors: Camps, Events, Shifts, Teams, Users.
+
+## 3. The rules this changes
+
+`docs/architecture/design-rules.md`, "Authorization" (lines 230-247): services are auth-free; "do not push
+authorization into services"; two earlier attempts crashed DI validation on
+`Service → SystemRoleService → IAuthorizationService → Handler → Service`; "do not reopen this without
+changing this section first". Its premise, "one UI, no public API", is no longer true.
+
+The caching rules stay as they are: this design puts nothing caller-aware in a decorator.
+
+## 4. Design
+
+**One principle: an interface is either edge-facing or internal.**
+- *Edge-facing* interfaces are what controllers, view components, the Backdoor API and MCP tools call. They
+  never take an actor, read the caller from the context, check permission, and return the caller's view.
+- *Internal* contracts are what sections call on each other, what feeds caches and the permission engine, and
+  what seeders use. They trust the calling section, which has already checked, and never look at the caller.
+  Edge code cannot call them (analyzer).
+
+This one rule covers whole-dataset reads, system cascades such as system-team sync, `IOwnerKind` and
+`IPermissionSource`, GDPR contributors and demo seeding.
+
+**Caller context, in Base.** A singleton that reads `IHttpContextAccessor` and an `AsyncLocal` and injects no
+service.
+
+```csharp
+namespace Humans.Base.Authorization;
+
+public interface ICurrentUserContext
+{
+    /// The signed-in person, else null.
+    Guid? UserId { get; }
+
+    /// The job, start-up task or verified webhook when running as a system caller, else null.
+    string? SystemName { get; }
+
+    /// The signed-in person, or AccessDeniedException when there is none.
+    Guid RequireUserId();
+}
+
+/// Entered only by the listed off-request runners. A person's identity can never be installed from code.
+public interface ISystemCallerScope
+{
+    IDisposable Enter(string name);
+}
+```
+
+- A person's identity comes only from ASP.NET authentication. There is no `RunAs(userId)`.
+- No caller means deny.
+- The analyzer allow-list is the guard on `ISystemCallerScope`. It does not throw when a cookie is present: a
+  verified webhook that happens to carry a browser cookie must still run.
+- A runner suppresses execution-context flow at the point it spawns the task, so a job never inherits the
+  request that started it. Cron's "Run now" runs exactly as a scheduled run does, as the system; the admin
+  who pressed it is recorded in an audit entry, as data.
+- A token route passes the token itself to the owning service, which validates it and acts for that subject.
+  No subject id crosses the interface.
+- `AccessDeniedException` in Base, mapped three ways: the 403 page for MVC, a JSON 403 for the API, a
+  protocol error for MCP.
+
+**Caller-shaped reads live in a thin scoped service over the decorator.** The cache knows nothing about
+callers, so the check sits in front of it and runs on every read, hit or miss. It cannot sit inside the
+decorator: the decorator is a singleton shared by every request while `IPermissionService` is per-request,
+and the engine reads its owner tree from that same decorator. `TeamPageService` is this shape today. Raw
+search over the snapshot stays in the decorator; the thin service filters the hits.
+
+**Whole-dataset reads keep their names.** `ITeamService.GetTeamsAsync()` keeps returning every team. A new
+method returns the caller's view; an analyzer moves edge callers onto it. Service and job callers are
+untouched.
+
+**Permissions.**
+
+```csharp
+public interface IPermissionService : IOrchestrator
+{
+    IReadOnlyList<Permission> Permissions { get; }
+    Task<bool> HasAsync(string key, Owner owner, CancellationToken ct = default);
+    Task<IReadOnlyList<Owner>> GetOwnersAsync(string key, CancellationToken ct = default);
+    Task RequireAsync(string key, Owner owner, CancellationToken ct = default); // throws AccessDeniedException
+}
+
+/// About another person: a read, not an authorization decision. Internal contract.
+public interface IPermissionLookup : IOrchestrator
+{
+    Task<bool> HoldsAsync(Guid userId, string key, Owner owner, CancellationToken ct = default);
+    Task<IReadOnlyList<Owner>> GetOwnersOfAsync(Guid userId, string key, CancellationToken ct = default);
+}
+```
+
+- By-id consumers: the `/Permissions/Admin` overview and `BackdoorApiKeyService`.
+- The overview moves to its own class so the engine stops injecting `IEntityNameContributor`.
+- A cache load never calls `IPermissionService`: it would re-enter the cache while it holds its lock.
+- Services never inject `IAuthorizationService`; handlers may call services.
+
+**Audit.** One overload with no actor parameter: the caller's `UserId`, else `SystemName`. A cascade keeps
+its job-name attribution. Anonymous audited actions need a defined actor before this step starts.
+
+**Analyzers, with a baseline file that only shrinks:**
+- An actor-named `Guid` or a `ClaimsPrincipal` parameter on an edge-facing interface.
+- Edge code calling an internal contract.
+- `IAuthorizationService` injected into a service.
+- `ISystemCallerScope` or `IPermissionLookup` injected outside its allow-list.
+
+## 5. Decisions (Peter, 2026-12-08)
+
+1. **Lists.** Existing whole-dataset reads keep returning everything; the caller's view is a new method.
+2. **Controller checks.** The rule lives once, in the service, as a throwing `Require…` and a non-throwing
+   `Can…` for views. Route-level `[Authorize(Policy = …)]` stays as a cheap gate; resource handlers shrink to
+   adapters that call `Can…`.
+3. **Jobs.** The system is the user: a system caller may do everything and is named in the audit trail.
+4. **Account state is out of scope.** The context reports who is signed in and nothing about their account
+   state. What a not-yet-active account can reach stays governed by the screens and filters that govern it
+   today; services restrict it no more than any other signed-in person.
+
+## 6. Steps, one PR each
+
+| # | Step | Done when |
+|---|---|---|
+| 0 | Rewrite design-rules "Authorization" around the edge-facing / internal principle. Peter approves the wording. | Merged, docs only |
+| 1 | Caller context in Base; `ISystemCallerScope`; `AccessDeniedException` and its three mappings; a fake in `tests/Humans.Testing`. No call site changes. | Tests for cookie, API key, MCP token, anonymous, system |
+| 2 | Off-request entry points enter a system scope and suppress context flow where they spawn: Cron, a Hangfire server filter, `PleoBookingState`, hosted services, webhooks, the health check. | A test per entry point; "Run now" does not carry the admin |
+| 3 | `BackdoorApiKeyAuthFilter` installs the principal before it calls `AdmitsAsync`. Controllers stay `[AllowAnonymous]`. | Scope gate reads the installed principal |
+| 4 | Remove the three lazy `IPermissionService` resolutions; move the overview to its own class. | App boots with DI validation and eager injection; if it does not, the error names the real cycle |
+| 5 | The analyzers and the baseline file. | Baseline lists today's debt; a new violation fails the build |
+| 6 | Permissions: new signatures, `IPermissionLookup`, move the 26 call sites. | `PermissionServiceTests` passes, plus anonymous and system cases |
+| 7 | Audit: the no-actor overload; sites move with their section. | Job entries still name the job |
+| 8 | Pilot on Tasks: no caching decorator, feeds nothing in Permissions, one cross-section contract, reached from MVC, Backdoor REST and MCP. Demo seeding moves to an internal seeding contract. | Deny-path test per method: anonymous, member, manager of another team, admin, system |
+| 9 | Teams: the hard case. Caller-shaped reads in the thin service; token and cascade paths as designed. | Same tests; cache content is identical whoever triggers the reload |
+| 10 | Search returns the caller's view; five contributors. | Tests as member, coordinator, admin, anonymous |
+| 11 | Remaining sections, one PR each, biggest first: Workgroups, Camps, Governance, Budget, Expenses, Tickets, Finance, Rideshare, then the rest. | Baseline shrinks in each PR |
+| 12 | Cleanup: remove the `IAdminAuthorizationService` exception, the old audit overloads, the baseline file. | Baseline file gone |
+
+Steps 0, 1, 3 and 4 are independent and start together. 2, 5, 6 and 7 need step 1. Step 8 proves the
+pattern, step 9 proves it on the worst section, and 10 and 11 can then run in parallel.
+
+## 7. Known risks and gaps
+
+- **`Guid userId` is ambiguous.** The analyzer catches actor-named parameters only; a plain `userId` that is
+  really the actor needs a human read per section.
+- **Tests.** Most service tests pass a `Guid` today and all need the fake caller.
+- **Which interfaces are edge-facing** has to be decided per section; some, like `ISystemTeamSync`, are
+  called from both a controller (`GoogleController.cs:85`, reviewer) and other sections.
+- **Work queued from a request** runs later as a system caller. Attribution that matters travels as job data.
+- **A structured refusal.** `BackdoorTasksController` answers with the list of teams it refused; a thrown
+  `AccessDeniedException` loses that, so it keeps a `Can…` pre-check.
+- **Not run.** Everything here comes from reading code. This revision has not been reviewed.

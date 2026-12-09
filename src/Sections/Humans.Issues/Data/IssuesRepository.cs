@@ -21,9 +21,9 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
     public async Task<IReadOnlyList<Issue>> GetListAsync(
         IssueListFilter f,
         IReadOnlySet<string>? sectionFilter,
-        IReadOnlyCollection<Guid>? reporterFallback,
-        IReadOnlyCollection<Guid>? reporterFilter,
-        IReadOnlyCollection<Guid>? assigneeFilter,
+        Guid? reporterFallback,
+        Guid? reporterFilter,
+        Guid? assigneeFilter,
         CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
@@ -32,8 +32,8 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
         if (f.Statuses is { Length: > 0 }) q = q.Where(i => f.Statuses.Contains(i.Status));
         if (f.Categories is { Length: > 0 }) q = q.Where(i => f.Categories.Contains(i.Category));
         if (f.Sections is { Length: > 0 }) q = q.Where(i => f.Sections.Contains(i.Section));
-        if (reporterFilter is not null) q = q.Where(i => reporterFilter.Contains(i.ReporterUserId));
-        if (assigneeFilter is not null) q = q.Where(i => i.AssigneeUserId.HasValue && assigneeFilter.Contains(i.AssigneeUserId.Value));
+        if (reporterFilter is { } reporter) q = q.Where(i => i.ReporterUserId == reporter);
+        if (assigneeFilter is { } assignee) q = q.Where(i => i.AssigneeUserId == assignee);
         if (!string.IsNullOrWhiteSpace(f.SearchText))
         {
             // ILike, not Contains: Contains is case-sensitive on Postgres. Escape first so % and _ match literally.
@@ -45,10 +45,9 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
         if (sectionFilter is not null)
         {
             var sectionList = sectionFilter.ToList();
-            var fallback = reporterFallback ?? [];
             q = q.Where(i =>
                 (i.Section != null && sectionList.Contains(i.Section)) ||
-                fallback.Contains(i.ReporterUserId));
+                i.ReporterUserId == reporterFallback);
         }
 
         return await q
@@ -83,7 +82,7 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
 
     public async Task<int> CountActionableAsync(
         IReadOnlySet<string>? sectionFilter,
-        IReadOnlyCollection<Guid>? viewerFallback,
+        Guid? viewerFallback,
         CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
@@ -93,10 +92,9 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
         if (sectionFilter is not null)
         {
             var sectionList = sectionFilter.ToList();
-            var fallback = viewerFallback ?? [];
             q = q.Where(i =>
                 (i.Section != null && sectionList.Contains(i.Section)) ||
-                fallback.Contains(i.ReporterUserId));
+                i.ReporterUserId == viewerFallback);
         }
 
         return await q.CountAsync(ct);
@@ -138,27 +136,6 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
             db.Entry(comment).Property(nameof(IssueComment.SenderUserId)).CurrentValue = targetUserId;
 
         return await db.SaveChangesAsync(ct);
-    }
-
-    public async Task<IReadOnlyDictionary<Guid, int>> CountRowsForUsersAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        var issueIds = await db.Issues.AsNoTracking()
-            .Where(i => userIds.Contains(i.ReporterUserId)
-                        || (i.AssigneeUserId != null && userIds.Contains(i.AssigneeUserId.Value)))
-            .Select(i => new { i.ReporterUserId, i.AssigneeUserId })
-            .ToListAsync(ct);
-        var senderIds = await db.IssueComments.AsNoTracking()
-            .Where(c => c.SenderUserId != null && userIds.Contains(c.SenderUserId.Value))
-            .Select(c => c.SenderUserId!.Value)
-            .ToListAsync(ct);
-        return issueIds
-            .SelectMany(i => new[] { i.ReporterUserId, i.AssigneeUserId ?? Guid.Empty })
-            .Concat(senderIds)
-            .Where(userIds.Contains)
-            .GroupBy(id => id)
-            .ToDictionary(g => g.Key, g => g.Count());
     }
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct = default)

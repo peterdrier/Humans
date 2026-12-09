@@ -43,17 +43,6 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
         return reports.Count;
     }
 
-    public async Task<IReadOnlyDictionary<Guid, int>> CountBySubmitterAsync(
-        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var submitters = await ctx.ExpenseReports.AsNoTracking()
-            .Where(r => userIds.Contains(r.SubmitterUserId))
-            .Select(r => r.SubmitterUserId)
-            .ToListAsync(ct);
-        return submitters.GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
-    }
-
     public async Task<IReadOnlyList<ExpenseReportDto>> GetByCategoriesAsync(
         IReadOnlyCollection<Guid> categoryIds,
         ExpenseReportStatus status,

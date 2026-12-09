@@ -58,15 +58,9 @@ internal sealed class ExpenseReportService(
     public Task<IReadOnlyList<ExpenseReportDto>> GetAllAsync(CancellationToken ct = default)
         => repo.GetAllAsync(ct);
 
-    public async Task<IReadOnlyList<ExpenseReportDto>> GetForSubmitterAsync(
-        Guid submitterUserId, CancellationToken ct = default)
-    {
-        var submitter = await userService.GetUserInfoAsync(submitterUserId, ct);
-        var reports = new List<ExpenseReportDto>();
-        foreach (var id in submitter?.AllUserIds ?? [submitterUserId])
-            reports.AddRange(await repo.GetForSubmitterAsync(id, ct));
-        return reports;
-    }
+    public Task<IReadOnlyList<ExpenseReportDto>> GetForSubmitterAsync(
+        Guid submitterUserId, CancellationToken ct = default) =>
+        repo.GetForSubmitterAsync(submitterUserId, ct);
 
     public Task<IReadOnlyList<ExpenseReportDto>> GetReviewQueueAsync(CancellationToken ct = default) =>
         repo.GetForReviewQueueAsync(ct);
@@ -80,10 +74,8 @@ internal sealed class ExpenseReportService(
         Guid? attemptedId = null;
         var result = await RunMutationAsync(logger, ct, async () =>
         {
-            var submitter = await userService.GetUserInfoAsync(submitterUserId, ct);
-            if (submitter is null)
+            if (await userService.GetUserInfoAsync(submitterUserId, ct) is null)
                 return ExpenseMutationResult.Failure("Expenses_Validation_SubmitterUnavailable");
-            submitterUserId = submitter.Id;
 
             var (resolved, refusal) = preapprovalGrantId is { } grantId
                 ? await ResolveGrantBookingAsync(grantId, submitterUserId, heldGrantId: null, ct)
@@ -115,7 +107,7 @@ internal sealed class ExpenseReportService(
 
             // Self-created drafts stay unaudited — the report itself is the record. A report filed for
             // somebody else is an action taken on their behalf, so it leaves a trail naming both.
-            if (!await IsSameUserAsync(submitterUserId, actorUserId, CancellationToken.None))
+            if (submitterUserId != actorUserId)
             {
                 await auditLogService.LogAsync(
                     ExpensesAuditActions.ExpenseCreatedOnBehalf,
@@ -275,19 +267,6 @@ internal sealed class ExpenseReportService(
         var moved = await repo.ReassignSubmitterAsync(mergedFromUserId, mergedToUserId, now, ct);
         if (moved > 0)
             logger.LogInformation("Account merge moved {Count} expense report(s) to the surviving account.", moved);
-    }
-
-    /// <summary>
-    /// Merges done before <see cref="ReassignAsync"/> existed left reports on the merged-away id: one entry per such
-    /// account, with the survivor it moves to and how many reports it still holds.
-    /// </summary>
-    internal async Task<IReadOnlyList<(Guid From, Guid To, int Reports)>> PendingMergeMovesAsync(CancellationToken ct)
-    {
-        var survivorByMergedId = (await userService.GetAllUserInfosAsync(ct))
-            .SelectMany(u => u.MergedUserIds.Select(m => (Merged: m, Survivor: u.Id)))
-            .ToDictionary(p => p.Merged, p => p.Survivor);
-        var counts = await repo.CountBySubmitterAsync(survivorByMergedId.Keys, ct);
-        return [.. counts.Select(c => (c.Key, survivorByMergedId[c.Key], c.Value))];
     }
 
     internal static string AttachmentKey(Guid id, string extension) =>
@@ -536,14 +515,9 @@ internal sealed class ExpenseReportService(
             var status = await finance.GetCreditorStatusAsync(
                 report.HoldedSupplierAccountNum, ct);
 
-            // The creditor contact covers every id the human has held, so the total does too.
-            var submitter = await userService.GetUserInfoAsync(report.SubmitterUserId, ct);
-            foreach (var id in submitter?.AllUserIds ?? [report.SubmitterUserId])
-            {
-                // Count the documents whatever the report status: reports withdrawn after approval (before that
-                // was refused) still have their booking. RegisteredAmount excludes lines not pushed yet.
-                memberRegisteredTotal += (await repo.GetForSubmitterAsync(id, ct)).Sum(RegisteredAmount);
-            }
+            // Count the documents whatever the report status: reports withdrawn after approval (before that
+            // was refused) still have their booking. RegisteredAmount excludes lines not pushed yet.
+            memberRegisteredTotal = (await repo.GetForSubmitterAsync(report.SubmitterUserId, ct)).Sum(RegisteredAmount);
 
             owed = status?.OwedToMember ?? 0m;
             totalPaid = status?.TotalPaid ?? 0m;
@@ -623,7 +597,6 @@ internal sealed class ExpenseReportService(
 
         try
         {
-            submitterUserId = (await userService.GetUserInfoAsync(submitterUserId, ct))?.Id ?? submitterUserId;
             var saved = await financeWrite.SetIbanAsync(submitterUserId, normalized, ct);
             if (!saved)
                 return IbanFailure("Expenses_Iban_SaveFailed", isValidationError: false);
@@ -674,7 +647,7 @@ internal sealed class ExpenseReportService(
 
         // On the report so it lands in the history the correcting admin is looking at. Unmasked when set for another
         // member, as above.
-        var description = await IsSameUserAsync(report.SubmitterUserId, actorUserId, ct)
+        var description = report.SubmitterUserId == actorUserId
             ? "Payee IBAN updated"
             : $"Payee IBAN updated for {await DescribeMemberAsync(report.SubmitterUserId, ct)} to {normalizedIban}";
 
@@ -695,7 +668,7 @@ internal sealed class ExpenseReportService(
     private async Task<string> DescribeIbanChangeAsync(
         Guid submitterUserId, Guid actorUserId, string? normalizedIban, CancellationToken ct)
     {
-        if (await IsSameUserAsync(submitterUserId, actorUserId, ct))
+        if (submitterUserId == actorUserId)
             return normalizedIban is null ? "IBAN removed" : "IBAN set";
 
         var member = await DescribeMemberAsync(submitterUserId, ct);
@@ -716,10 +689,6 @@ internal sealed class ExpenseReportService(
             : (null, ExpenseMutationResult.Failure("Expenses_Validation_ReportCannotBeEditedInStatus", report.Status));
     }
 
-    private async Task<bool> IsSameUserAsync(Guid targetUserId, Guid actorUserId, CancellationToken ct) =>
-        targetUserId == actorUserId
-        || (await userService.GetUserInfoAsync(actorUserId, ct))?.AllUserIds.Contains(targetUserId) == true;
-
     /// <summary>Submitted, not yet approved: has a payee snapshot and a booked year, but is not final.</summary>
     internal static bool IsPendingApproval(ExpenseReportStatus status) =>
         status is ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed;
@@ -734,7 +703,7 @@ internal sealed class ExpenseReportService(
     {
         var grant = await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId, ct);
         if (grantId != heldGrantId && grant is not null
-            && !((await userService.GetUserInfoAsync(submitterUserId, ct))?.AllUserIds ?? [submitterUserId]).Contains(grant.HolderUserId))
+            && grant.HolderUserId != submitterUserId)
             return (null, ExpenseMutationResult.Failure("Expenses_Validation_PreapprovalNotTheirs"));
         if (grant is null || (grantId != heldGrantId && !grant.ClaimableToday))
             return (null, GrantUnavailable(grant));
@@ -820,7 +789,7 @@ internal sealed class ExpenseReportService(
     internal async Task AuditOnBehalfEditAsync(
         ExpenseReportDto report, Guid actorUserId, string whatChanged, CancellationToken ct)
     {
-        if (await IsSameUserAsync(report.SubmitterUserId, actorUserId, ct)) return;
+        if (report.SubmitterUserId == actorUserId) return;
 
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
@@ -848,16 +817,7 @@ internal sealed class ExpenseReportService(
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(
         Guid userId, CancellationToken ct)
     {
-        // Asked with an archived id, the survivor's own reports count too.
-        var user = await userService.GetUserInfoAsync(userId, ct);
-        var allIds = user?.AllUserIds ?? [userId];
-
-        var allReports = new List<ExpenseReportDto>();
-        foreach (var id in allIds)
-        {
-            var reports = await repo.GetForSubmitterAsync(id, ct);
-            allReports.AddRange(reports);
-        }
+        var allReports = await repo.GetForSubmitterAsync(userId, ct);
 
         var expenseActions = new List<AuditActionDefinition>
         {
@@ -883,12 +843,10 @@ internal sealed class ExpenseReportService(
             FinanceAuditActions.IbanReveal,
         }.Select(a => a.Name).ToList();
 
-        var auditEntries = (await auditViewer.GetFilteredAsync(
-            subjectType: null,
-            subjectId: null,
+        var auditEntries = (await auditViewer.GetForUserAsync(
             userId: userId,
+            count: 10_000,
             actions: expenseActions,
-            limit: 10_000,
             ct: ct)).ToList();
 
         // Decisions others took on the member's claims name the claim, not the member.
@@ -903,10 +861,7 @@ internal sealed class ExpenseReportService(
                 ct: ct));
         }
 
-        var allIdSet = allIds.ToHashSet();
-        var reportIds = allReports.Select(r => r.Id).ToHashSet();
         auditEntries = auditEntries
-            .Where(e => IsSubjectAuditEntry(e, allIdSet, reportIds))
             .DistinctBy(e => e.Id)
             .OrderByDescending(e => e.OccurredAt)
             .ToList();
@@ -970,19 +925,6 @@ internal sealed class ExpenseReportService(
                     : (object?)null),
         ];
     }
-
-    private static bool IsSubjectAuditEntry(
-        AuditEntry entry, HashSet<Guid> userIds, HashSet<Guid> reportIds) =>
-        (entry.TargetId is { } targetId
-            && (entry.TargetType is null
-                || string.Equals(entry.TargetType, AuditSubjectTypes.User, StringComparison.Ordinal))
-            && userIds.Contains(targetId))
-        || (string.Equals(entry.SubjectType, AuditSubjectTypes.User, StringComparison.Ordinal)
-            && userIds.Contains(entry.SubjectId))
-        || (string.Equals(entry.SubjectType, ExpensesAuditSubjectTypes.Profile, StringComparison.Ordinal)
-            && userIds.Contains(entry.SubjectId))
-        || (string.Equals(entry.SubjectType, ExpensesAuditSubjectTypes.Report, StringComparison.Ordinal)
-            && reportIds.Contains(entry.SubjectId));
 
     private async Task<(ExpenseAddLineResult Result, ExpenseReportDto? Report)> AddLineWithoutAuditAsync(
         Guid reportId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,
@@ -1407,7 +1349,7 @@ internal sealed class ExpenseReportService(
         await auditLogService.LogAsync(
             ExpensesAuditActions.ExpenseSubmit,
             ExpensesAuditSubjectTypes.Report, reportId,
-            (await IsSameUserAsync(report.SubmitterUserId, actorUserId, ct)
+            (report.SubmitterUserId == actorUserId
                 ? "Submitted expense report."
                 : $"Submitted expense report on behalf of {await DescribeMemberAsync(report.SubmitterUserId, ct)}.")
             + ExpenseReportService.DescribeGrant(report.PreapprovalGrantId),
@@ -1424,7 +1366,7 @@ internal sealed class ExpenseReportService(
         using var transition = await TransitionLock.AcquireAsync(logger, ct);
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null) return ExpenseMutationResult.Failure("Expenses_Flash_WithdrawFailed");
-        if (!await IsSameUserAsync(report.SubmitterUserId, submitterUserId, ct))
+        if (report.SubmitterUserId != submitterUserId)
             return ExpenseMutationResult.Failure("Expenses_Validation_OnlySubmitterCanWithdraw");
 
         // Approval queues the Holded push, so only a report still pending approval can be

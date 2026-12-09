@@ -31,7 +31,7 @@
         {
             var tone = action.Alert ? "warning" : "primary";
             <a asp-action="Index" asp-route-filter="@action.Name"
-               class="btn btn-sm @Model.ActionFilter.ToAuditFilterButtonClass(action.Name, $"btn-{tone}", $"btn-outline-{tone}")">
+               class="btn btn-sm @(string.Equals(Model.ActionFilter, action.Name, StringComparison.Ordinal) ? $"btn-{tone}" : $"btn-outline-{tone}")">
                 @action.QuickFilter
                 @if (action.Alert && Model.AlertCount(action) > 0)
                 {
