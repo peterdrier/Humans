@@ -1,7 +1,6 @@
 using Humans.Email.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Governance.Services.Dtos;
-using NodaTime;
 
 namespace Humans.Governance.Services;
 
@@ -73,7 +72,7 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Replaces a draft's authored content. Draft-only: content is immutable once the vote
-    /// is Open, where the sole permitted change is extending <c>ClosesAt</c>. Moving it onto an
+    /// is Open. Moving it onto an
     /// assembly whose voting has opened is <see cref="AssemblyVoteActionResult.WrongState"/>.
     /// </summary>
     Task<AssemblyVoteActionResult> UpdateDraftAsync(
@@ -105,13 +104,6 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>Closes an open vote now, computing and storing the result. Terminal.</summary>
     Task<AssemblyVoteActionResult> StopAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
-
-    /// <summary>
-    /// Moves <c>ClosesAt</c> later on an open vote. Shortening is not offered — that is
-    /// what Stop is for — so an earlier time is rejected.
-    /// </summary>
-    Task<AssemblyVoteActionResult> ExtendAsync(
-        Guid voteId, Instant newClosesAt, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>
     /// TEMPORARY (December 2026 test GA): changes how many seats an open election fills.

@@ -304,16 +304,6 @@ internal sealed class AssemblyVoteBallotsViewModel
         Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
 }
 
-/// <summary>Posted Extend action: the new closing time, org-zone local.</summary>
-internal sealed class AssemblyVoteExtendFormModel
-{
-    public Guid VoteId { get; set; }
-    public DateTime NewClosesAt { get; set; }
-
-    public Instant ToInstant(DateTimeZone orgZone) =>
-        LocalDateTime.FromDateTime(NewClosesAt).InZoneLeniently(orgZone).ToInstant();
-}
-
 /// <summary>Posted Cancel action: a required reason (statutes Art. 8.2 exit).</summary>
 internal sealed class AssemblyVoteCancelFormModel
 {

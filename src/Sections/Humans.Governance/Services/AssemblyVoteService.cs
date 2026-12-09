@@ -224,9 +224,8 @@ internal sealed class AssemblyVoteService(
             foreach (var vote in lapsed)
             {
                 ct.ThrowIfCancellationRequested();
-                // Counted only when the close landed. A vote an Extend rescued between the query
-                // and the write is still open, and a job that reports it as closed is wrong in
-                // the one place anybody looks to see what the automation did.
+                // Counted only when the close landed: an admin's Stop or Cancel between the query
+                // and the write owns the close, and the job must not report it as its own.
                 if (await CloseAsync(vote, closedByUserId: null, GovernanceAuditActions.AssemblyVoteClosed,
                         $"Assembly vote {vote.Id} closed automatically at its announced time.", ct))
                 {
@@ -424,48 +423,6 @@ internal sealed class AssemblyVoteService(
         {
             return AssemblyVoteActionResult.WrongState;
         }
-
-        return AssemblyVoteActionResult.Ok;
-    }
-
-    public async Task<AssemblyVoteActionResult> ExtendAsync(
-        Guid voteId, Instant newClosesAt, Guid adminUserId, CancellationToken ct = default)
-    {
-        var vote = await SettleAsync(voteId, ct);
-        if (vote is null) return AssemblyVoteActionResult.NotFound;
-        if (vote.Status != AssemblyVoteStatus.Open) return AssemblyVoteActionResult.WrongState;
-
-        // Only later. Shortening a vote the electorate has already been given a deadline for
-        // is what Stop is for, and Stop is explicit about being a stop.
-        if (newClosesAt <= vote.ClosesAt) return AssemblyVoteActionResult.Invalid;
-
-        var previous = vote.ClosesAt;
-        // The revision this extension was built from: two concurrent Extends must not let the
-        // shorter commit second and move the electorate's deadline backwards.
-        var readAt = vote.UpdatedAt;
-        var extendedAt = clock.GetCurrentInstant();
-        vote.ClosesAt = newClosesAt;
-        vote.UpdatedAt = extendedAt;
-
-        // The vote closed, or was extended by somebody else, between the read above and this
-        // write. Nothing was extended, and "only an open vote can be extended" is the honest
-        // answer: the admin re-reads the new deadline and extends from that.
-        if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Open, readAt, ct))
-            return AssemblyVoteActionResult.WrongState;
-
-        await AfterTransitionAsync(
-            "auditing the extension", vote.Id,
-            _ => audit.LogAsync(
-                GovernanceAuditActions.AssemblyVoteExtended, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                string.Create(CultureInfo.InvariantCulture, $"Extended assembly vote {vote.Id} from {previous} to {newClosesAt}."),
-                adminUserId));
-
-        // Re-arm the T-24h reminder: stamps up to now mean "told about the old deadline"; later
-        // stamps come from a sweep already announcing the new one. Post-transition, not on the
-        // request token: there is no replay for an extension.
-        await AfterTransitionAsync(
-            "re-arming the reminder after the extension", vote.Id,
-            token => repository.ClearReminderStampsAsync(vote.Id, extendedAt, token));
 
         return AssemblyVoteActionResult.Ok;
     }
@@ -1183,7 +1140,7 @@ internal sealed class AssemblyVoteService(
                 ct.ThrowIfCancellationRequested();
                 try
                 {
-                    // Re-read per recipient, with the clock: a stop, cancel, extend or lapse mid-batch
+                    // Re-read per recipient, with the clock: a stop, cancel or lapse mid-batch
                     // ends it rather than mailing the rest a deadline — or a vote — that no longer stands.
                     var sentAt = clock.GetCurrentInstant();
                     var current = await repository.GetByIdAsync(vote.Id, ct);
@@ -1208,7 +1165,7 @@ internal sealed class AssemblyVoteService(
                         // Stamped per row immediately, so a batch dying halfway does not earn the whole
                         // roster a duplicate; conditional on the deadline this email named.
                         await repository.StampNotifiedAsync(
-                            rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), current.ClosesAt, CancellationToken.None);
+                            rows.Select(r => r.Id).ToList(), clock.GetCurrentInstant(), CancellationToken.None);
                         notified++;
                     }
                     catch (OperationCanceledException ex)
@@ -1236,7 +1193,7 @@ internal sealed class AssemblyVoteService(
         }
     }
 
-    // Row order cannot change retry identity; extending the announced deadline must produce a new delivery.
+    // Row order cannot change retry identity.
     private static EmailMessage WithRosterDeliveryId(
         EmailMessage message, IReadOnlyList<AssemblyVoteRoster> rows, Instant closesAt)
     {
@@ -1395,17 +1352,16 @@ internal sealed class AssemblyVoteService(
                 {
                     // Eligibility is re-read per recipient, not trusted from the list: sending
                     // the whole roster takes long enough for somebody to vote, or for an Admin to
-                    // stop, cancel or extend the vote, and "you have not voted and the vote closes
+                    // stop or cancel the vote, and "you have not voted and the vote closes
                     // soon" is wrong in each case — all but the first for everybody left.
                     var current = await repository.GetByIdAsync(vote.Id, ct);
                     if (current is null || current.Status != AssemblyVoteStatus.Open) break;
 
                     // The clock per recipient, read after the vote: a lapse mid-batch stops the
-                    // mailing, and an Extend committed before this read cannot clear this stamp.
+                    // mailing.
                     var sentAt = clock.GetCurrentInstant();
 
-                    // The deadline from that same read: an Extend mid-batch moves it, and the rest of
-                    // the roster is reminded when the new deadline comes into range.
+                    // The deadline from that same read: a lapse mid-batch ends the mailing.
                     if (current.ClosesAt <= sentAt || current.ClosesAt > sentAt + ReminderLeadTime) break;
                     var closesAt = AssemblyVotePresentation.ClosingLocal(current.ClosesAt, orgTimeZone.Zone);
 
@@ -1433,7 +1389,7 @@ internal sealed class AssemblyVoteService(
 
                         // Stamped per row immediately, conditional on the deadline this email named.
                         await repository.StampReminderSentAsync(
-                            rows.Select(r => r.Id).ToList(), sentAt, current.ClosesAt, CancellationToken.None);
+                            rows.Select(r => r.Id).ToList(), sentAt, CancellationToken.None);
                         // One entry per human, not per row: every row of a merge chain is stamped,
                         // but the member behind them got one email and the audit count says members.
                         reminded.Add(rosterRow.Id);
@@ -1978,7 +1934,7 @@ internal sealed class AssemblyVoteService(
             return vote;
         }
 
-        // Refused: an Extend moved the deadline or another close landed first. CloseAsync already
+        // Refused: another close landed first. CloseAsync already
         // stamped this object Closed, so the row, not this object, is the truth.
         return await repository.GetByIdAsync(vote.Id, ct) ?? vote;
     }
@@ -2050,7 +2006,7 @@ internal sealed class AssemblyVoteService(
 
         // The status is persisted *before* the ballots are read: from that commit on,
         // UpsertBallotAsync refuses, so every accepted ballot is in the table when counting looks.
-        // Refused means another actor closed or extended first and owns the whole tail.
+        // Refused means another actor closed first and owns the whole tail.
         if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Open, ct: ct)) return false;
 
         await FinishCloseAsync(vote, closedByUserId, action, description, ct);
