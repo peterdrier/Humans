@@ -793,12 +793,12 @@ catch (Exception ex)
     }
 
     // The database is part-way updated. Nothing of the app may run on it, so the app is torn down and a bare one
-    // serves the "what's wrong" page until a fixed version is deployed.
+    // serves the halt page until a fixed version is deployed.
     app.Logger.LogCritical(halt, "Start-up halted: {Reason}", halt.Message);
     await app.DisposeAsync();
 
     var haltApp = WebApplication.CreateBuilder(args).Build();
-    Humans.Web.Hosting.StartupHaltPage.Map(haltApp, halt.Message);
+    Humans.Web.Hosting.StartupHaltPage.Map(haltApp);
     await haltApp.RunAsync();
 }
 
