@@ -3,6 +3,7 @@ using Humans.Users.Contracts;
 using Humans.Surveys.Data;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Domain;
+using NodaTime;
 
 namespace Humans.Surveys.Services;
 
@@ -11,8 +12,12 @@ internal sealed class SurveyResultsService(
     ISurveyRepository repo,
     ISurveyService authoring,
     IAuditLogService auditLog,
-    IUserService userService) : ISurveyResults
+    IUserService userService,
+    IClock clock) : ISurveyResults
 {
+    private SurveyStatus StatusOf(Survey survey)
+        => SurveyWizardFlow.EffectiveStatus(survey.Status, survey.ClosesAt, clock.GetCurrentInstant());
+
     public async Task<IReadOnlyList<SurveySummary>> GetSummariesAsync(CancellationToken ct = default)
     {
         var surveys = await repo.GetAllSummariesAsync(ct);
@@ -22,7 +27,7 @@ internal sealed class SurveyResultsService(
         return surveys.Select(s => new SurveySummary(
             s.Id,
             s.Title.Resolve(s.DefaultCulture, s.DefaultCulture),
-            s.Status,
+            StatusOf(s),
             invited.GetValueOrDefault(s.Id),
             responses.GetValueOrDefault(s.Id),
             s.CreatedByUserId)).ToList();
@@ -104,7 +109,8 @@ internal sealed class SurveyResultsService(
 
         var culture = survey.DefaultCulture;
         var responses = await repo.GetResponsesForResultsAsync(surveyId, ct);
-        var embargoed = survey.IsAsociadoVote == true && survey.Status != SurveyStatus.Closed;
+        var status = StatusOf(survey);
+        var embargoed = survey.IsAsociadoVote == true && status != SurveyStatus.Closed;
         var selectedResponses = responses
             .Where(response => MatchesScope(response.Anonymity, scope))
             .ToList();
@@ -153,7 +159,7 @@ internal sealed class SurveyResultsService(
             new SurveyResultsView(
                 surveyId,
                 survey.Title.Resolve(culture, culture),
-                survey.Status,
+                status,
                 invitedCount,
                 responseCount,
                 responseRate,
@@ -168,6 +174,27 @@ internal sealed class SurveyResultsService(
             unattributedBallots);
     }
 
+    public async Task<SurveyScopedResults?> GetSharedResultsAsync(Guid surveyId, CancellationToken ct = default)
+    {
+        var survey = await repo.GetByIdAsync(surveyId, ct);
+        if (survey is null || !survey.ShareResults || StatusOf(survey) != SurveyStatus.Closed) return null;
+
+        var full = await GetScopedResultsAsync(surveyId, SurveyResultsScope.Combined, ct);
+        if (full is null) return null;
+
+        // Counts only: written answers can name or identify people, so they stay with whoever runs the survey.
+        var questions = full.Results.Questions
+            .Where(question => question.Type is not (SurveyQuestionType.ShortText or SurveyQuestionType.LongText))
+            .Select(question => question with { FreeTextAnswers = [], FreeTextByParentChoice = [] })
+            .ToList();
+        return full with
+        {
+            Results = full.Results with { Questions = questions, IdentifiedRespondents = [] },
+            UnattributedBallots = [],
+            IsShared = true,
+        };
+    }
+
     private static bool MatchesScope(ResponseAnonymity anonymity, SurveyResultsScope scope) => scope switch
     {
         SurveyResultsScope.Unique => anonymity is ResponseAnonymity.Identified or ResponseAnonymity.CompletionTracked,
@@ -179,7 +206,7 @@ internal sealed class SurveyResultsService(
     {
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null) return null;
-        if (survey.IsAsociadoVote == true && survey.Status != SurveyStatus.Closed) return null;
+        if (survey.IsAsociadoVote == true && StatusOf(survey) != SurveyStatus.Closed) return null;
 
         var culture = survey.DefaultCulture;
         var responses = await repo.GetResponsesForResultsAsync(surveyId, ct);

@@ -80,6 +80,13 @@ namespace Humans.Surveys.Data.Migrations
                     b.Property<Instant?>("OpensAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OwnerKind")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("PublicSlug")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
@@ -90,6 +97,9 @@ namespace Humans.Surveys.Data.Migrations
                     b.Property<string>("RejectionNote")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
+
+                    b.Property<bool>("ShareResults")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Status")
                         .IsRequired()

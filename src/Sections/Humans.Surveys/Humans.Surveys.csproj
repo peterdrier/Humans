@@ -30,6 +30,8 @@
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
     <ProjectReference Include="..\Humans.Governance\Humans.Governance.csproj" />
+    <!-- Surveys made for a work group: who runs them and who reads their results. -->
+    <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -23,6 +23,9 @@ internal sealed class Survey
     public string? PublicSlug { get; set; }                   // shareable answering link; identified surveys require sign-in; null = invite-only
     public int PublicStartedCount { get; set; }               // all slug-path starts; tracked users also have a per-person ledger row
     public Guid CreatedByUserId { get; init; }
+    public string? OwnerKind { get; set; }                    // "Workgroup" when made for a work group; null = the maker's own
+    public Guid? OwnerId { get; set; }                        // bare Guid of that owner; set and cleared together with OwnerKind
+    public bool ShareResults { get; set; }                    // aggregates shown to the app once closed; set only while Draft
     public Instant? SubmittedAt { get; set; }                  // stamped entering PendingApproval; cleared on approve/reject
     public string? RejectionNote { get; set; }                 // reviewer's note when a submission is rejected back to Draft; cleared on resubmit/approve
     public Instant CreatedAt { get; init; }

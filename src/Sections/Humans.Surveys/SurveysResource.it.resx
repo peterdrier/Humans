@@ -332,7 +332,7 @@
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>L’email di anteprima del sondaggio è stata messa in coda per {0}.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>Sondaggio non trovato.</value></data>
   <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Non è stato possibile caricare l’anteprima dell’email. Riprova.</value></data>
-  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Solo chi ha creato il sondaggio può inviarlo per l’approvazione.</value></data>
+  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Solo chi gestisce il sondaggio può inviarlo per l’approvazione.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Solo una bozza del sondaggio può essere inviata per l’approvazione.</value></data>
   <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Non è stato possibile inviare il sondaggio per l’approvazione. Riprova.</value></data>
   <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Il tuo account non ha un indirizzo email per le notifiche.</value></data>
@@ -385,7 +385,7 @@
   <data name="Surveys_Validation_ImageFileNameLength" xml:space="preserve"><value>I nomi dei file immagine possono contenere al massimo {0} caratteri.</value></data>
   <data name="Surveys_Validation_SlugLength" xml:space="preserve"><value>Lo slug del link pubblico non può superare {0} caratteri.</value></data>
   <data name="Surveys_Validation_SlugReserved" xml:space="preserve"><value>Lo slug del link pubblico “{0}” è riservato.</value></data>
-  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Solo l’autore del sondaggio può modificarlo.</value></data>
+  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Solo chi gestisce il sondaggio può modificarlo.</value></data>
   <data name="Surveys_Validation_VoteReadOnly" xml:space="preserve"><value>Un voto degli Asociados non può essere modificato dopo l’apertura.</value></data>
   <data name="Surveys_Validation_VoteModeFrozen" xml:space="preserve"><value>La modalità di voto degli Asociados non può cambiare dopo l’apertura del sondaggio.</value></data>
   <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>Impossibile salvare il sondaggio. Riprova.</value></data>
@@ -471,4 +471,17 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Opzione</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Ancora niente da tradurre. Scrivi prima il sondaggio.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Scrivi il sondaggio in {0} e verificalo prima di tradurlo. Se cambi un testo in {0}, le sue traduzioni vengono cancellate, così non descrivono mai parole che non ci sono più. Una lingua lasciata vuota mostra il testo in {0}.</value></data>
+  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Gestire i sondaggi del gruppo di lavoro</value></data>
+  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Creare, modificare e inviare i sondaggi fatti per questo gruppo di lavoro.</value></data>
+  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Vedere i risultati dei sondaggi del gruppo di lavoro</value></data>
+  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>Leggere ed esportare i risultati dei sondaggi di questo gruppo di lavoro quando si chiudono.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Solo un membro del gruppo di lavoro può creare un sondaggio per esso.</value></data>
+  <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Solo un amministratore dei sondaggi può togliere un sondaggio dal suo gruppo di lavoro.</value></data>
+  <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Fatto per</value></data>
+  <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Nessun gruppo di lavoro</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>Il sondaggio appartiene al gruppo di lavoro: i suoi membri possono modificarlo e i suoi coordinatori vedono i risultati.</value></data>
+  <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Condividi pubblicamente i risultati alla fine</value></data>
+  <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Dopo la chiusura del sondaggio chiunque può vedere i totali. Le risposte scritte e i nomi restano nascosti.</value></data>
+  <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Fatto per</value></data>
+  <data name="Surveys_Admin_Results_SharedNote" xml:space="preserve"><value>Risultati condivisi: solo totali. Le risposte scritte e i nomi sono nascosti.</value></data>
 </root>
