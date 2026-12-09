@@ -37,9 +37,10 @@
             <span class="text-danger">✗ no @PleoBooking.SabadellTreasury → @PleoBooking.PleoTreasury transfer of @item.Amount.ToEuro() in Holded</span>
         }
     </text>;
+    Func<PleoTopUpRow, IHtmlContent> topUpAmountCell = @<text>@item.Amount.ToEuro()</text>;
     var topUpsTable = TableModel.For(Model.View.TopUps)
         .Template("Pleo date", topUpDateCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: t => t.Date)
-        .Column("Amount", t => t.Amount.ToEuro(), o => o.End())
+        .Template("Amount", topUpAmountCell, o => o.End(), sortBy: t => t.Amount)
         .Template("Holded", topUpHoldedCell, o => o.Css("pe-3").HeaderCss("pe-3"), sortBy: t => t.HoldedEntry)
         .RowCss(t => t.HoldedEntry is null ? "table-danger" : "")
         .Empty("No top-ups.")
@@ -47,11 +48,12 @@
 
     Func<Humans.Holded.Contracts.HoldedLedgerLineInfo, IHtmlContent> unattributedEntryCell =
         @<a href="/Holded/Entries/@item.EntryNumber">entry @item.EntryNumber</a>;
+    Func<Humans.Holded.Contracts.HoldedLedgerLineInfo, IHtmlContent> unattributedNetCell = @<text>@((item.Debit - item.Credit).ToEuro())</text>;
     var unattributedTable = TableModel.For(Model.View.Unattributed.OrderBy(line => line.Date).ThenBy(line => line.EntryNumber).ToList())
-        .Column("Date", l => Day(l.Date), o => o.Css("ps-3").HeaderCss("ps-3"))
+        .Column("Date", l => l.Date.InZone(OrgTimeZone.Zone).Date, o => o.Date().Css("ps-3").HeaderCss("ps-3"))
         .Template("Entry", unattributedEntryCell, sortBy: l => l.EntryNumber)
         .Column("Description", l => l.Description ?? "")
-        .Column("Debit − credit", l => (l.Debit - l.Credit).ToEuro(), o => o.End().Css("pe-3").HeaderCss("pe-3"))
+        .Template("Debit − credit", unattributedNetCell, o => o.End().Css("pe-3").HeaderCss("pe-3"), sortBy: l => l.Debit - l.Credit)
         .Build();
 
     Func<PleoBookingLine, IHtmlContent> runHoldedCell = @<text>
@@ -73,11 +75,12 @@
         }
     </text>;
     Func<PleoBookingLine, IHtmlContent> runPleoCell = @<a href="/Pleo/Entries/@item.PleoId">Pleo</a>;
+    Func<PleoBookingLine, IHtmlContent> runAmountCell = @<text>@Signed(item.Amount)</text>;
     var runTable = run is null ? null : TableModel.For(run.Lines)
-        .Column("Date", l => l.Date.ToDate())
+        .Column("Date", l => l.Date, o => o.Date())
         .Column("Merchant", l => l.Merchant ?? "")
         .Column("Account", l => l.Account)
-        .Column("Amount", l => Signed(l.Amount), o => o.End())
+        .Template("Amount", runAmountCell, o => o.End(), sortBy: l => l.Amount)
         .Template("Holded", runHoldedCell, sortBy: l => l.PleoId)
         .Column("Receipts", l => l.Receipts, o => o.End())
         .Template("Pleo", runPleoCell, o => o.NoSort())
@@ -87,10 +90,11 @@
     Func<PleoReceiptsWaiting, IHtmlContent> waitingDateCell = @<a href="/Pleo/Entries/@item.Row.Entry.Id">@item.Row.Date.ToDate()</a>;
     Func<PleoReceiptsWaiting, IHtmlContent> waitingPurchaseCell =
         @<a href="@item.Row.Purchase!.HoldedUrl" target="_blank" rel="noopener">@item.Row.Purchase.Number</a>;
+    Func<PleoReceiptsWaiting, IHtmlContent> waitingAmountCell = @<text>@Signed(item.Row.Amount)</text>;
     var waitingTable = TableModel.For(Model.View.ReceiptsWaiting)
         .Template("Date", waitingDateCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: w => w.Row.Date)
         .Column("Merchant", w => w.Row.Entry.MerchantName ?? "")
-        .Column("Amount", w => Signed(w.Row.Amount), o => o.End())
+        .Template("Amount", waitingAmountCell, o => o.End(), sortBy: w => w.Row.Amount)
         .Template("Purchase", waitingPurchaseCell, sortBy: w => w.Row.Purchase!.Number)
         .Column("Receipts to attach", w => w.ReceiptIds.Count, o => o.End().Css("pe-3").HeaderCss("pe-3"))
         .Build();
@@ -108,7 +112,7 @@
         }
     </text>;
     var changesTable = TableModel.For(Model.View.Changes.OrderBy(c => c.PleoId, StringComparer.Ordinal).ToList())
-        .Template("Pleo", changePleoCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: c => c.PleoId)
+        .Template("Pleo", changePleoCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: c => c.Entry is { } e ? e.SettledAt : null)
         .Column("Merchant", c => c.Entry?.MerchantName ?? "")
         .Column("Holded now", c => string.Join(", ", c.Holded.OrderBy(h => h.Key).Select(h => $"{h.Key} {h.Value.ToEuro()}")))
         .Column("What changed", c => c.What)
@@ -131,10 +135,11 @@
             <span class="text-muted">none found</span>
         }
     </text>;
+    Func<PleoSpendRow, IHtmlContent> refundAmountCell = @<text>@Signed(item.Amount)</text>;
     var refundsTable = TableModel.For(refunds)
         .Template("Date", refundDateCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: r => r.Date)
         .Column("Merchant", r => r.Entry.MerchantName ?? "")
-        .Column("Amount", r => Signed(r.Amount), o => o.End())
+        .Template("Amount", refundAmountCell, o => o.End(), sortBy: r => r.Amount)
         .Column("Account", r => r.Account?.ToString() ?? "—")
         .Template("Likely original charge", refundOriginCell, o => o.Css("pe-3").HeaderCss("pe-3").NoSort())
         .RowCss(r => origins.GetValueOrDefault(r.Entry.Id)?.CategoryDiffers == true ? "table-warning" : "")
