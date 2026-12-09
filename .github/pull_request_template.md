@@ -1,5 +1,5 @@
-<!-- Made by an AI session? Keep the next line, linking the Claude project thread, or the session URL (`https://claude.ai/code/session_…`) when there is none. Otherwise delete it. -->
-_Requested by **<name>** · [project thread](<link>)_
+<!-- AI session: the next line MUST link the T3 thread that made this PR, as https://app.t3.codes/threads/<env>/<thread>. Get <env>/<thread> from t3_thread_read on $T3CODE_THREAD_ID (its t3-thread://v2/<env>/<thread> link). Never paste the t3-thread:// link, a claude.ai link, or leave the placeholder. Not an AI session? Delete the line. -->
+_Requested by **Peter** · [T3 thread](https://app.t3.codes/threads/<env>/<thread>)_
 
 <!--
 Thanks for the PR! The checklist below mirrors the durable rules in `memory/INDEX.md`.
