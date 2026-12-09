@@ -1868,79 +1868,6 @@ public sealed class IssuesServiceTests
             .Should().Be(4, "Admin counts every Triage/Open issue, unrouted included");
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ContributeForUserAsync_MergedAccounts_AreIncluded(bool archivedId)
-    {
-        var survivorId = Guid.NewGuid();
-        var sourceId = Guid.NewGuid();
-        var strangerId = Guid.NewGuid();
-        SeedUser(survivorId, "Survivor");
-        SeedUser(sourceId, "Source");
-        SeedUser(strangerId, "Stranger");
-        var requestedId = archivedId ? sourceId : survivorId;
-        _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>())
-            .Returns(Info(survivorId)! with { MergedUserIds = [sourceId] });
-        var sourceIssueId = await SeedIssueRowAsync(sourceId, IssueStatus.Open, "Source issue");
-        await SeedIssueRowAsync(survivorId, IssueStatus.Open, "Survivor issue");
-        var strangerIssueId = await SeedIssueRowAsync(strangerId, IssueStatus.Open, "Stranger issue");
-        foreach (var (sender, content) in new[]
-        {
-            (sourceId, "Before merge"), (survivorId, "After merge"), (strangerId, "Another person")
-        })
-            _issuesDb.IssueComments.Add(new IssueComment
-            {
-                Id = Guid.NewGuid(),
-                IssueId = sourceIssueId,
-                SenderUserId = sender,
-                Content = content,
-                CreatedAt = _clock.GetCurrentInstant()
-            });
-        foreach (var (sender, content) in new[]
-        {
-            (sourceId, "My archived comment elsewhere"),
-            (survivorId, "My current comment elsewhere"),
-            (strangerId, "Private stranger comment")
-        })
-            _issuesDb.IssueComments.Add(new IssueComment
-            {
-                Id = Guid.NewGuid(),
-                IssueId = strangerIssueId,
-                SenderUserId = sender,
-                Content = content,
-                CreatedAt = _clock.GetCurrentInstant()
-            });
-        await _issuesDb.SaveChangesAsync();
-
-        var slices = await _service.ContributeForUserAsync(requestedId, CancellationToken.None);
-
-        var exported = System.Text.Json.JsonSerializer.SerializeToElement(
-            slices.Single(slice => string.Equals(slice.SectionName, "Issues", StringComparison.Ordinal)).Data);
-        exported.EnumerateArray().Select(issue => issue.GetProperty("Title").GetString())
-            .Should().BeEquivalentTo(["Source issue", "Survivor issue"]);
-        var comments = exported.EnumerateArray()
-            .Single(issue => string.Equals(issue.GetProperty("Title").GetString(), "Source issue", StringComparison.Ordinal))
-            .GetProperty("Comments").EnumerateArray()
-            .ToDictionary(comment => comment.GetProperty("Content").GetString()!, comment => comment.GetProperty("IsFromUser").GetBoolean(), StringComparer.Ordinal);
-        comments["Before merge"].Should().BeTrue();
-        comments["After merge"].Should().BeTrue();
-        comments["Another person"].Should().BeFalse();
-
-        var ownComments = System.Text.Json.JsonSerializer.SerializeToElement(
-            slices.Single(slice => string.Equals(slice.SectionName, "IssueComments", StringComparison.Ordinal)).Data);
-        ownComments.EnumerateArray().Select(comment => comment.GetProperty("Content").GetString())
-            .Should().BeEquivalentTo(["My archived comment elsewhere", "My current comment elsewhere"]);
-        foreach (var comment in ownComments.EnumerateArray())
-        {
-            comment.GetProperty("IssueId").GetGuid().Should().Be(strangerIssueId);
-            comment.GetProperty("CreatedAt").GetString().Should().NotBeNullOrEmpty();
-            comment.EnumerateObject().Select(property => property.Name).Should().BeEquivalentTo(
-                "IssueId", "Content", "CreatedAt");
-        }
-        _service.ErasureDeclaration.Should().ContainKey("IssueComments");
-    }
-
     [HumansFact]
     public async Task ContributeForUserAsync_OtherUsersIssues_AreExcluded()
     {
@@ -2050,10 +1977,6 @@ public sealed class IssuesServiceTests
             CreatedAt = _clock.GetCurrentInstant()
         });
         await _issuesDb.SaveChangesAsync();
-        _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
-            .Returns([UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [mergedAway] }]);
-
-        (await _service.PendingMergeMovesAsync(CancellationToken.None)).Should().Equal((mergedAway, survivor, 3));
 
         await _service.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
         await _service.ReassignAsync(mergedAway, survivor, Guid.NewGuid(), _clock.GetCurrentInstant(), CancellationToken.None);
@@ -2062,7 +1985,6 @@ public sealed class IssuesServiceTests
         (await _issuesDb.Issues.SingleAsync(i => i.Id == own)).ReporterUserId.Should().Be(survivor);
         (await _issuesDb.Issues.SingleAsync(i => i.Id == other)).AssigneeUserId.Should().Be(survivor);
         (await _issuesDb.IssueComments.SingleAsync()).SenderUserId.Should().Be(survivor);
-        (await _service.PendingMergeMovesAsync(CancellationToken.None)).Should().BeEmpty();
     }
 
     /// <summary>Holds a role that owns the Tickets section, so Tickets issues are theirs.</summary>
@@ -2636,113 +2558,6 @@ public sealed class IssuesServiceTests
 
         deleted.Should().Be(1);
         (await _issuesDb.Issues.AnyAsync(i => i.Id == issueId)).Should().BeFalse();
-    }
-
-    [HumansTheory]
-    [InlineData("detail")]
-    [InlineData("screenshot")]
-    [InlineData("list")]
-    [InlineData("mine")]
-    [InlineData("count")]
-    [InlineData("thread")]
-    public async Task GetIssue_MergedReporter_KeepsOwnReads(string route)
-    {
-        var archived = SeedUser();
-        var survivor = SeedUser();
-        var stranger = SeedUser();
-        var identity = Info(survivor.Id)! with { MergedUserIds = [archived.Id] };
-        foreach (var id in identity.AllUserIds)
-            _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(identity));
-        var own = await SeedIssueWithScreenshotAsync(archived.Id, "Tickets", "image/png", [1, 2]);
-        var other = await SeedIssueWithScreenshotAsync(stranger.Id, "Tickets", "image/png", [3]);
-        _issuesDb.IssueComments.Add(new IssueComment
-        {
-            Id = Guid.NewGuid(),
-            IssueId = own,
-            SenderUserId = survivor.Id,
-            Content = "My follow-up",
-            CreatedAt = _clock.GetCurrentInstant()
-        });
-        await _issuesDb.SaveChangesAsync();
-        var viewer = new IssueViewer(survivor.Id, []);
-        switch (route)
-        {
-            case "detail":
-                (await _service.GetIssueByIdAsync(own, viewer)).Should().NotBeNull();
-                (await _service.GetIssueByIdAsync(other, viewer)).Should().BeNull();
-                break;
-            case "screenshot":
-                (await _service.GetScreenshotAsync(own, viewer))!.Content.Should().Equal(1, 2);
-                (await _service.GetScreenshotAsync(other, viewer)).Should().BeNull();
-                break;
-            case "list":
-            case "mine":
-                var filter = new IssueListFilter(ReporterUserId: string.Equals(route, "mine", StringComparison.Ordinal) ? survivor.Id : null);
-                (await _service.GetIssueListAsync(filter, viewer)).Should().ContainSingle().Which.Id.Should().Be(own);
-                break;
-            case "count":
-                (await _service.GetActionableCountForViewerAsync(viewer)).Should().Be(1);
-                break;
-            default:
-                (await _service.GetThreadAsync(own, viewer)).OfType<IssueCommentEvent>()
-                    .Should().ContainSingle().Which.ActorIsReporter.Should().BeTrue();
-                break;
-        }
-    }
-
-    [HumansFact]
-    public async Task PostComment_MergedReporter_ReopensIssue()
-    {
-        var (archived, own) = await SeedIssueAsync(IssueStatus.Resolved, withResolvedFields: true, section: "Tickets");
-        var survivor = SeedUser();
-        var identity = Info(survivor.Id)! with { MergedUserIds = [archived] };
-        foreach (var id in identity.AllUserIds)
-            _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(identity));
-        var viewer = new IssueViewer(survivor.Id, []);
-        var other = await SeedIssueRowAsync(Guid.NewGuid(), IssueStatus.Resolved, "Other", "Tickets", withResolvedFields: true);
-
-        var result = await _service.PostCommentAsync(own, viewer, survivor.Id, "Still broken", resolveOnPost: true);
-
-        result.Comment.Should().NotBeNull();
-        var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == own);
-        stored.ReporterUserId.Should().Be(archived);
-        stored.Status.Should().Be(IssueStatus.Open);
-        stored.ResolvedAt.Should().BeNull();
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        (await _service.PostCommentAsync(other, viewer, survivor.Id, "Not mine")).NotFound.Should().BeTrue();
-        (await _service.GetThreadAsync(own, viewer)).OfType<IssueCommentEvent>()
-            .Should().ContainSingle().Which.ActorIsReporter.Should().BeTrue();
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AssigneeFilter_MergedAccount_FindsBothAccounts(bool filterByArchived)
-    {
-        var archived = SeedUser();
-        var survivor = SeedUser();
-        var stranger = SeedUser();
-        var identity = Info(survivor.Id)! with { MergedUserIds = [archived.Id] };
-        foreach (var id in identity.AllUserIds)
-            _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
-                .Returns(new ValueTask<UserInfo?>(identity));
-        var expected = new List<Guid>();
-        foreach (var assignee in new[] { archived.Id, survivor.Id, stranger.Id })
-        {
-            var id = await SeedIssueRowAsync(Guid.NewGuid(), IssueStatus.Open, "Assigned", "Tickets");
-            var row = await _issuesDb.Issues.SingleAsync(i => i.Id == id);
-            row.AssigneeUserId = assignee;
-            if (assignee != stranger.Id) expected.Add(id);
-        }
-        await _issuesDb.SaveChangesAsync();
-        var filter = new IssueListFilter(AssigneeUserId: filterByArchived ? archived.Id : survivor.Id);
-
-        (await _service.GetIssueListAsync(filter, Admin)).Select(i => i.Id).Should().BeEquivalentTo(expected);
-        (await _service.GetIssueListAsync(filter, new IssueViewer(survivor.Id, []))).Should().BeEmpty();
-        (await _service.GetIssueListAsync(new IssueListFilter(AssigneeUserId: stranger.Id), Admin))
-            .Should().ContainSingle().Which.AssigneeUserId.Should().Be(stranger.Id);
     }
 
     // Merged-away ids: in-app notifications reach the survivor, and the assignee is stored as the live id.

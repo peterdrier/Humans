@@ -60,7 +60,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             .With(userService)
             .With(userService)
             .With(systemRoleService)
-            .With(_permissions)
             .With(_settingsService)
             .Build();
 
@@ -69,6 +68,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             repo,
             AuditLog,
+            _permissions,
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -363,6 +363,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var locator = Substitute.For<IServiceProvider>();
         var service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock), AuditLog,
+            _permissions,
             locator, new EventCalendarResolver(Substitute.For<Humans.Settings.Contracts.ISettingsService>(), Substitute.For<IShiftManagementRepository>()), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
         locator.GetService(typeof(IShiftRotaRows)).Returns(service);
@@ -756,6 +757,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         repo.SearchVolunteerVisibleRotasAsync("Kitchen", settings.Id, Arg.Any<CancellationToken>())
             .Returns(candidates);
         var service = new ShiftManagementService(repo, AuditLog,
+            _permissions,
             new ServiceLocatorBuilder().Build(), NewCalendarResolver(),
             Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
 

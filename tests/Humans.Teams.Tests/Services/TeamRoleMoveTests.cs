@@ -46,7 +46,6 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamManagement>()
             .With<ISystemRoleService>(systemRoleService)
-            .With(TestTeamPermissions.Create(systemRoleService, () => _service!))
             .With<ISystemTeamSync>()
             .With(_roleWrite)
             .With(_roles)
@@ -55,7 +54,8 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
             .With(userService)
             .Build();
         _service = new TeamService(
-            new TeamRepository(TeamsDbFactory), AuditLog, Notifier, AdminAuthorization, serviceProvider, Clock,
+            new TeamRepository(TeamsDbFactory), AuditLog, Notifier, AdminAuthorization,
+            TestTeamPermissions.Create(systemRoleService, () => _service!), serviceProvider, Clock,
             NullLogger<TeamService>.Instance);
         _roleWrite.ImportAsync(default!, default!, default, default).ReturnsForAnyArgs((string?)null);
     }

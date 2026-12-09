@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Shifts.Domain;
 using Humans.Teams.Domain;
 using AwesomeAssertions;
@@ -122,6 +123,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             repo,
             AuditLog,
+            Substitute.For<IPermissionService>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

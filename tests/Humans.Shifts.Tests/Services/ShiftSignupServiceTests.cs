@@ -84,7 +84,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             .With(_teamService)
             .With(_teamService)
             .With(_systemRoleService)
-            .With(_permissions)
             .With<ITicketService>()
             .With(_users)
             .With<ICampService>()
@@ -95,6 +94,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         _shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
+            _permissions,
             serviceProvider,
             NewCalendarResolver(),
             Clock,

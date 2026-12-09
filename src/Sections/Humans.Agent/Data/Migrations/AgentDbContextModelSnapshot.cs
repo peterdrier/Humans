@@ -134,11 +134,6 @@ namespace Humans.Agent.Data.Migrations
                     b.Property<int>("HourlyMessageCap")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Model")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
                     b.Property<int>("RetentionDays")
                         .HasColumnType("integer");
 
@@ -160,7 +155,6 @@ namespace Humans.Agent.Data.Migrations
                             DailyTokenCap = 50000,
                             Enabled = false,
                             HourlyMessageCap = 10,
-                            Model = "claude-sonnet-4-6",
                             RetentionDays = 90,
                             UpdatedAt = NodaTime.Instant.FromUnixTimeTicks(17767296000000000L)
                         });

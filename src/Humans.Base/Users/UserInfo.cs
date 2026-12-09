@@ -106,14 +106,15 @@ public sealed record UserInfo(
 
     /// <summary>
     /// Every id whose merge chain passes through this row, transitively, sorted: in A→B→C, C carries <c>[A, B]</c>.
-    /// Callers union by these ids; nobody walks a chain. Stamped by the caching decorator, the only thing that sees
+    /// Only a section that keeps rows on old ids (audit, signed consent, assembly votes) reads these, inside itself;
+    /// a caller passes the current id. Nobody walks a chain. Stamped by the caching decorator, the only thing that sees
     /// the whole graph, so a record built by <see cref="Create"/> always has <c>[]</c>.
     /// </summary>
     public IReadOnlyList<Guid> MergedUserIds { get; init; } = [];
 
     /// <summary>
-    /// <see cref="Id"/> first, then <see cref="MergedUserIds"/>: what a per-user read of an append-only table queries
-    /// by. Seeded from this record's id, never the id asked with, which may be an archived one.
+    /// <see cref="Id"/> first, then <see cref="MergedUserIds"/>: what a section that keeps rows on old ids queries by.
+    /// Seeded from this record's id, never the id asked with, which may be an archived one.
     /// </summary>
     public IReadOnlyList<Guid> AllUserIds => MergedUserIds.Count == 0 ? [Id] : [Id, .. MergedUserIds];
 

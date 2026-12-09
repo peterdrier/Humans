@@ -275,18 +275,13 @@
                         <div class="progress-bar @(b.SpentPercent > 100 ? "bg-danger" : "bg-success")" style="width: @Math.Min(b.SpentPercent, 100)%"></div>
                     </div>
                 </div>
-                <table class="table table-sm mb-0">
-                    <tbody>
-                        @foreach (var o in b.OverBudget)
-                        {
-                            <tr><td class="ps-3">Over budget: @o.Name</td><td class="text-end pe-3 text-danger">+@o.Over.ToEuro(0)</td></tr>
-                        }
-                        @if (b.OverBudget.Count == 0)
-                        {
-                            <tr><td class="ps-3 text-muted" colspan="2">No category over budget.</td></tr>
-                        }
-                    </tbody>
-                </table>
+                var overBudgetTable = TableModel.For(b.OverBudget)
+                    .Column("Category", o => "Over budget: " + o.Name, c => c.Css("ps-3"))
+                    .Column("Over", o => "+" + o.Over.ToEuro(0), c => c.End().Css("pe-3 text-danger"))
+                    .NoHeader()
+                    .Empty("No category over budget.")
+                    .Build();
+                <partial name="_Table" model="overBudgetTable" />
                 <div class="card-footer small"><a asp-controller="BudgetAdmin" asp-action="YearDetail" asp-route-id="@b.YearId">Budget detail</a></div>
             }
         </div>
@@ -322,20 +317,17 @@
             }
             else
             {
-                <table class="table table-sm mb-0">
-                    <tbody>
-                        @foreach (var t in ledger.TaxFilings)
-                        {
-                            <tr>
-                                <td class="ps-3">
-                                    @t.Name, Q@(t.Quarter) @t.Year (Modelo @t.Model)
-                                    <div class="small text-muted">due @t.DueDate.ToDate()@(t.IsComplete ? "" : " · quarter so far")</div>
-                                </td>
-                                <td class="text-end pe-3">@t.Amount.ToEuro()</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                Func<FinanceTaxFilingVm, IHtmlContent> taxFilingCell = @<text>
+                    @item.Name, Q@(item.Quarter) @item.Year (Modelo @item.Model)
+                    <div class="small text-muted">due @item.DueDate.ToDate()@(item.IsComplete ? "" : " · quarter so far")</div>
+                </text>;
+                var taxTable = TableModel.For(ledger.TaxFilings)
+                    .Template("Filing", taxFilingCell, c => c.Css("ps-3"))
+                    .Column("Amount", t => t.Amount.ToEuro(), c => c.End().Css("pe-3"))
+                    .NoHeader()
+                    .Empty("No tax filings.")
+                    .Build();
+                <partial name="_Table" model="taxTable" />
             }
         </div>
     </div>

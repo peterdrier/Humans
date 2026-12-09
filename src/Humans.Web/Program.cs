@@ -393,6 +393,7 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
         options.Filters.Add<NameRequiredFilter>();
         options.Filters.Add<MembershipRequiredFilter>();
         options.Filters.Add<Humans.Web.Filters.AuthorizationPillFilter>();
+        options.Filters.Add<Humans.Web.Filters.AccessDeniedExceptionFilter>();
 
         // datetime-local inputs post without seconds; NodaTime's LocalDateTime TypeConverter requires them.
         options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());

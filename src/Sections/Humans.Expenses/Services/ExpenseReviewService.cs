@@ -92,10 +92,8 @@ internal sealed class ExpenseReviewService(
     public async Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(
         Guid coordinatorUserId, CancellationToken ct = default)
     {
-        var coordinator = await userService.GetUserInfoAsync(coordinatorUserId, ct);
-        if (coordinator is null) return [];
-        var categoryIds = await GetCoordinatorCategoryIdsAsync(coordinator.Id, ct);
-        var managedGrantIds = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, coordinator.AllUserIds, ct);
+        var categoryIds = await GetCoordinatorCategoryIdsAsync(coordinatorUserId, ct);
+        var managedGrantIds = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, coordinatorUserId, ct);
 
         var queue = categoryIds.Count == 0
             ? []

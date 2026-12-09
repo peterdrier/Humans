@@ -64,7 +64,6 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamManagement>()
             .With<ISystemRoleService>(systemRoleService)
-            .With(TestTeamPermissions.Create(systemRoleService, () => _service!))
             .With<IEmailService>()
             .With(_systemTeamSync)
             .With(_roleWrite)
@@ -79,6 +78,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             AuditLog,
             Notifier,
             AdminAuthorization,
+            TestTeamPermissions.Create(systemRoleService, () => _service!),
             serviceProvider,
             Clock,
             NullLogger<TeamService>.Instance);

@@ -895,57 +895,29 @@ internal sealed class TicketQueryService(
         return attendeeEmails.Count(email => lookup.TryGetValue(email, out var owner) && owner == userId);
     }
 
-    private async Task<UserTicketExportData> GetUserTicketExportDataAsync(
-        Guid userId, CancellationToken ct = default)
-    {
-        var orders = await ticketRepository.GetOrdersMatchedToUserAsync(userId, ct);
-        var orderRows = orders
-            .Select(o => new UserTicketOrderExportRow(
-                o.BuyerName,
-                o.BuyerEmail,
-                o.TotalAmount,
-                o.Currency,
-                o.PaymentStatus.ToString(),
-                o.DiscountCode,
-                o.PurchasedAt))
-            .ToList();
-
-        var attendees = await ticketRepository.GetAttendeesMatchedToUserAsync(userId, ct);
-        var attendeeRows = attendees
-            .Select(a => new UserTicketAttendeeExportRow(
-                a.AttendeeName,
-                a.AttendeeEmail,
-                a.TicketTypeName,
-                a.Price,
-                a.Status.ToString()))
-            .ToList();
-
-        return new UserTicketExportData(orderRows, attendeeRows);
-    }
-
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(
         Guid userId, CancellationToken ct)
     {
-        var export = await GetUserTicketExportDataAsync(userId, ct);
-
-        var ordersSlice = new UserDataSlice(TicketOrders, export.Orders.Select(o => new
+        var orders = await ticketRepository.GetOrdersMatchedToUserAsync(userId, ct);
+        var ordersSlice = new UserDataSlice(TicketOrders, orders.Select(o => new
         {
             o.BuyerName,
             o.BuyerEmail,
             o.TotalAmount,
             o.Currency,
-            o.PaymentStatus,
+            PaymentStatus = o.PaymentStatus.ToString(),
             o.DiscountCode,
             PurchasedAt = o.PurchasedAt.ToIso8601(),
         }).ToList());
 
-        var attendeesSlice = new UserDataSlice(TicketAttendeeMatches, export.Attendees.Select(a => new
+        var attendees = await ticketRepository.GetAttendeesMatchedToUserAsync(userId, ct);
+        var attendeesSlice = new UserDataSlice(TicketAttendeeMatches, attendees.Select(a => new
         {
             a.AttendeeName,
             a.AttendeeEmail,
             a.TicketTypeName,
             a.Price,
-            a.Status,
+            Status = a.Status.ToString(),
         }).ToList());
 
         return [ordersSlice, attendeesSlice];

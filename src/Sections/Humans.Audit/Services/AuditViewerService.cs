@@ -8,9 +8,13 @@ internal sealed class AuditViewerService(
     AuditActionRegistry registry,
     IEnumerable<IEntityNameContributor> nameContributors) : IAuditViewerService
 {
-    public async Task<IReadOnlyList<AuditEntry>> GetForUserAsync(Guid userId, int count, CancellationToken ct = default)
+    public async Task<IReadOnlyList<AuditEntry>> GetForUserAsync(
+        Guid userId, int count, IReadOnlyList<string>? actions = null, CancellationToken ct = default)
     {
-        var entries = await auditLog.GetByUserAsync(userId, count, ct);
+        // Filter before limiting so unrelated actions cannot crowd out the requested history.
+        var entries = await auditLog.GetByUserAsync(userId, actions is { Count: > 0 } ? int.MaxValue : count, ct);
+        if (actions is { Count: > 0 })
+            entries = entries.Where(e => actions.Contains(e.Action, StringComparer.Ordinal)).Take(count).ToList();
         return await ResolveAsync(entries, ct);
     }
 
