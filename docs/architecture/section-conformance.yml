@@ -150,6 +150,33 @@ rules:
       peterdrier/Humans#1682): the Issues section keeps its `Issue_` prefix; both
       detectors skip it.
 
+  - id: audit-description-subject-pii
+    title: >-
+      An audit description carries personal data only of the entry's own subject;
+      anyone else the entry is about goes in targetId, never in the text.
+    home: memory/code/audit-pii-subject-allowed.md
+    added: 2026-12-09 (Peter's 2026-08-19 ruling on peterdrier/Humans#2868, no analyzer and section-doctor checks instead)
+    scope: all
+    detect:
+      # Audit writes whose text interpolates something that looks like a person's data.
+      # Every hit needs a reader: the subject's own address or name is allowed, a masked
+      # IBAN on a transfer is the transfer's, a survey's emailsQueued is a count. The
+      # finding is a person other than the subject named in the text.
+      - kind: shell
+        what: audit descriptions interpolating names, emails, phones or IBANs
+        run: |
+          git ls-files 'src/Sections/*.cs' | grep -v '/Humans.Audit/' \
+            | xargs perl -0ne 'while (/\w*[Aa]udit\w*\.LogAsync\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g) {
+                $c = $&; $p = $-[0];
+                if ($c =~ /\{[^{}"]*(?i:email|burnername|displayname|contactname|legalname|username|phone|iban)[^{}"]*\}/) {
+                  print "$ARGV:", 1 + (substr($_, 0, $p) =~ tr/\n//), "\n" } }'
+    notes: >-
+      Sweep at seeding (2026-12-09, peterdrier/Humans#2868): 29 hits, all reviewed. Two
+      named a person other than the subject and were fixed (SystemTeamSyncJob membership
+      rows, Finance's duplicate Holded document row); three Workspace-account rows now
+      take the linked human as subject. The rest name the subject's own data, a masked
+      IBAN on a transfer, or no person at all.
+
 # Rules deliberately NOT tracked here, so runs stop re-proposing them.
 declined:
   - id: section-table-prefix

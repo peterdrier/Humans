@@ -167,6 +167,24 @@ public class SystemTeamSyncJobBarrioLeadsTests
                 Arg.Any<string>(), nameof(SystemTeamSyncJob), id, nameof(User));
     }
 
+    [HumansFact]
+    public async Task SyncBarrioLeadsTeam_MemberAdded_AuditTextOmitsName()
+    {
+        var userId = Guid.NewGuid();
+        var lead = UserInfo.Create(new User { Id = userId, BurnerName = "Sparkle Pony" },
+            [new UserEmail { UserId = userId, Email = "sparkle@example.org", IsVerified = true, IsPrimary = true }], [], null);
+        var team = StubBarrioLeadsTeam();
+        _campRepository.GetActiveLeadUserIdsAsync(Arg.Any<CancellationToken>()).Returns(new[] { userId });
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo> { [userId] = lead });
+
+        await CreateJob().SyncBarrioLeadsTeamAsync();
+
+        await _auditLogService.Received(1).LogAsync(TeamsAuditActions.TeamMemberAdded, "Team", team.Id,
+            Arg.Is<string>(s => !s.Contains("Sparkle Pony", StringComparison.Ordinal)),
+            nameof(SystemTeamSyncJob), userId, nameof(User));
+    }
+
     private SystemTeamMembershipSnapshot StubBarrioLeadsTeam(IEnumerable<TeamMember>? activeMembers = null)
     {
         var teamId = Guid.NewGuid();

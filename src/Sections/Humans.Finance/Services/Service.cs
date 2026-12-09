@@ -1524,7 +1524,7 @@ internal sealed class Service(
                         await audit.LogAsync(
                             FinanceAuditActions.HoldedDuplicateRemoved, ExpenseLineSubjectType, line.LineId,
                             $"DELETED duplicate Holded purchase document {docId} ({Euros(line.Amount)}, "
-                            + $"'{line.Description}') of {member.ContactName} on creditor account {account}; "
+                            + $"'{line.Description}') on creditor account {account}; "
                             + $"kept {line.KeptDocId}.",
                             actorUserId, member.UserId, AuditSubjectTypes.User);
                     }
