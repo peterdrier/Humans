@@ -250,16 +250,20 @@ test('a fallback while actions are queued drops them unsent', async () => {
 test('a form acted from a detail row keeps that detail row open after the swap', async () => {
     const ui = page();
     const detail = { id: 'table-detail-x-0', classList: new Set() };
-    const toggle = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+    const toggle = {
+        attributes: {}, setAttribute(name, value) { this.attributes[name] = value; },
+        getAttribute: name => name === 'data-bs-target' ? '#table-detail-x-0' : null,
+    };
     const button = { focus() { ui.calls.focused = 'button'; } };
     // The swapped-in rows still hold the acted form, inside its (collapsed) detail row.
     const sameForm = {
         action: ui.form.action,
         querySelectorAll: selector => selector.includes('hidden') ? [{ name: 'name', value: 'Nova' }] : [],
         querySelector: () => button,
-        closest: selector => selector === 'tr[data-table-detail]' ? detail : null,
+        closest: selector => selector.includes('tr[data-table-detail]') ? detail : null,
     };
-    ui.tbody.querySelectorAll = selector => selector === 'form' ? [sameForm] : [];
+    ui.tbody.querySelectorAll = selector =>
+        selector === 'form' ? [sameForm] : selector === '#table-detail-x-0' ? [detail] : [];
     ui.tbody.querySelector = selector => selector === '[aria-controls="table-detail-x-0"]' ? toggle : null;
 
     await ui.submit();
@@ -267,4 +271,30 @@ test('a form acted from a detail row keeps that detail row open after the swap',
     assert.ok(detail.classList.has('show'));
     assert.equal(toggle.attributes['aria-expanded'], 'true');
     assert.equal(ui.calls.focused, 'button');
+});
+
+test('a form acted from a phone card detail cell reopens the whole card detail after the swap', async () => {
+    const ui = page();
+    const cell = { classList: new Set() };
+    const detailRow = { classList: new Set() };
+    const toggle = {
+        attributes: {}, setAttribute(name, value) { this.attributes[name] = value; },
+        getAttribute: name => name === 'data-bs-target' ? '.table-detail-x-0' : null,
+    };
+    const row = { querySelector: selector => selector.includes('.table-detail-toggle') ? toggle : null };
+    cell.closest = selector => selector === 'tr' ? row : null;
+    // The acted form sits in a collapsed detail cell; the toggle opens that cell and the detail row.
+    const sameForm = {
+        action: ui.form.action,
+        querySelectorAll: selector => selector.includes('hidden') ? [{ name: 'name', value: 'Nova' }] : [],
+        querySelector: () => ({ focus() {} }),
+        closest: selector => selector.includes('td.collapse') ? cell : null,
+    };
+    ui.tbody.querySelectorAll = selector =>
+        selector === 'form' ? [sameForm] : selector === '.table-detail-x-0' ? [cell, detailRow] : [];
+
+    await ui.submit();
+    assert.ok(cell.classList.has('show'));
+    assert.ok(detailRow.classList.has('show'));
+    assert.equal(toggle.attributes['aria-expanded'], 'true');
 });

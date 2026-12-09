@@ -958,14 +958,18 @@ document.addEventListener('click', function (e) {
         if (filter) filter.dispatchEvent(new Event(filter.tagName === 'SELECT' ? 'change' : 'input'));
         else if (search && search.value) search.dispatchEvent(new Event('input'));
 
-        // A form acted from inside a detail row keeps that detail open, so its result shows.
+        // A form acted from a row's collapsed part (its detail row, or a phone card's detail cell)
+        // reopens everything that row's toggle opens, so its result shows.
         var same = Array.prototype.find.call(tbody.querySelectorAll('form'), function (candidate) {
             return formKey(candidate) === job.key;
         });
-        var detail = same && same.closest('tr[data-table-detail]');
-        if (detail) {
-            detail.classList.add('show');
-            var toggle = tbody.querySelector('[aria-controls="' + detail.id + '"]');
+        var collapsed = same && same.closest('tr[data-table-detail], td.collapse');
+        if (collapsed) {
+            var toggle = collapsed.id
+                ? tbody.querySelector('[aria-controls="' + collapsed.id + '"]')
+                : collapsed.closest('tr').querySelector('.table-detail-toggle [data-bs-toggle="collapse"]');
+            var opened = toggle ? tbody.querySelectorAll(toggle.getAttribute('data-bs-target')) : [collapsed];
+            Array.prototype.forEach.call(opened, function (part) { part.classList.add('show'); });
             if (toggle) toggle.setAttribute('aria-expanded', 'true');
         }
 

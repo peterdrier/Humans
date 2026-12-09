@@ -95,6 +95,9 @@ public interface ITableColumn
     string? CellCssClass { get; }
     string? HeaderCssClass { get; }
 
+    /// <summary>Where the cell goes when the table renders as phone cards; null = undeclared.</summary>
+    PhonePriority? Phone { get; }
+
     /// <summary>Fully formatted cell content for one row.</summary>
     IHtmlContent Cell(object row);
 
