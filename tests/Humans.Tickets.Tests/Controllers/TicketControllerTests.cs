@@ -50,7 +50,7 @@ public class TicketControllerTests
         var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
             Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, users, NullLogger<TicketController>.Instance)
+            Substitute.For<IUserParticipationBackfillService>(), dashboard, users, null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -126,7 +126,7 @@ public class TicketControllerTests
             Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
             Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
-            NullLogger<TicketController>.Instance)
+            null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -164,7 +164,7 @@ public class TicketControllerTests
             Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
             Substitute.For<IUserParticipationBackfillService>(), dashboard, Substitute.For<IUserService>(),
-            NullLogger<TicketController>.Instance)
+            null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -199,7 +199,7 @@ public class TicketControllerTests
                 ? [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())] : [], "Test"))
         };
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
-            backfill, dashboard, users, NullLogger<TicketController>.Instance)
+            backfill, dashboard, users, null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
@@ -248,7 +248,7 @@ public class TicketControllerTests
             Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
             Substitute.For<IUserParticipationBackfillService>(), dashboard, users,
-            NullLogger<TicketController>.Instance)
+            null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -306,7 +306,7 @@ public class TicketControllerTests
             Options.Create(new TicketVendorSettings()), queries, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(queries, Substitute.For<ITicketSyncService>(),
             Substitute.For<IUserParticipationBackfillService>(), dashboard, users,
-            NullLogger<TicketController>.Instance)
+            null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

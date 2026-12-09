@@ -22,6 +22,6 @@ public static class CronJobIds
             "governance-membership-tier-expiry", "governance-term-renewal-reminder", "governance-assembly-vote-lapse",
             "teams-system-sync", "google-resource-reconciliation", "google-sync-outbox-process", "monitor-drive-activity",
             "surveys-reminder", "preapprovals-reminders", "workgroups-rhythm",
-            "mailerlite-audience-sync",
+            "mailerlite-audience-sync", "email-outbox-process", "tickets-vendor-sync",
         ], StringComparer.Ordinal);
 }

@@ -36,6 +36,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddSingleton(new CronSettings(schedulerEnabled));
         services.AddSingleton<CronJobs>();
         services.AddSingleton<CronRunner>();
+        services.AddSingleton<ICronRunNow, CronRunNow>();
         if (schedulerEnabled)
         {
             services.AddSingleton<CronScheduler>();
