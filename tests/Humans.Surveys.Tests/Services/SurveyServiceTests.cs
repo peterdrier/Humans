@@ -1474,8 +1474,8 @@ public class SurveyServiceTests
 
         await CreateService().UpdateAsync(id, Input() with { ShareResults = true }, SurveysAdmin(Guid.NewGuid()));
 
-        saved?.ShareResults.Should().BeFalse();
-        existing.ShareResults.Should().BeFalse();
+        saved?.ShareResults.Should().NotBe(true);
+        existing.ShareResults.Should().NotBe(true);
     }
 
     [HumansFact]

@@ -25,7 +25,7 @@ internal sealed class Survey
     public Guid CreatedByUserId { get; init; }
     public string? OwnerKind { get; set; }                    // "Workgroup" when made for a work group; null = the maker's own
     public Guid? OwnerId { get; set; }                        // bare Guid of that owner; set and cleared together with OwnerKind
-    public bool ShareResults { get; set; }                    // aggregates shown to the app once closed; set only while Draft
+    public bool? ShareResults { get; set; }                   // true: totals shown to everyone once closed; null/false: not shared. Set only while Draft
     public Instant? SubmittedAt { get; set; }                  // stamped entering PendingApproval; cleared on approve/reject
     public string? RejectionNote { get; set; }                 // reviewer's note when a submission is rejected back to Draft; cleared on resubmit/approve
     public Instant CreatedAt { get; init; }

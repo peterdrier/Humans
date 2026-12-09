@@ -177,7 +177,7 @@ internal sealed class SurveyResultsService(
     public async Task<SurveyScopedResults?> GetSharedResultsAsync(Guid surveyId, CancellationToken ct = default)
     {
         var survey = await repo.GetByIdAsync(surveyId, ct);
-        if (survey is null || !survey.ShareResults || StatusOf(survey) != SurveyStatus.Closed) return null;
+        if (survey is null || survey.ShareResults != true || StatusOf(survey) != SurveyStatus.Closed) return null;
 
         var full = await GetScopedResultsAsync(surveyId, SurveyResultsScope.Combined, ct);
         if (full is null) return null;

@@ -275,7 +275,7 @@ internal sealed class SurveyService(
             .Where(row => viewer.SeesEverySurvey
                 || row.Runs
                 || row.Reads
-                || (row.Survey.ShareResults && row.Status == SurveyStatus.Closed))
+                || (row.Survey.ShareResults == true && row.Status == SurveyStatus.Closed))
             .ToList();
         if (rows.Count == 0) return [];
 
@@ -297,7 +297,7 @@ internal sealed class SurveyService(
             row.Survey.OwnerId is { } groupId ? groupNames.GetValueOrDefault(groupId) ?? groupId.ToString() : null,
             row.Runs,
             row.Reads,
-            row.Survey.ShareResults)).ToList();
+            row.Survey.ShareResults == true)).ToList();
     }
 
     public async Task<IReadOnlyList<SurveyMadeForChoice>> GetMadeForChoicesAsync(
@@ -390,7 +390,7 @@ internal sealed class SurveyService(
         SurveyQuestionMapping.ToQuestionInputs(s),
         s.IsAsociadoVote == true,
         s.OwnerId,
-        s.ShareResults);
+        s.ShareResults == true);
 
     internal const string SurveyResponses = "SurveyResponses";
     internal const string AuthoredSurveys = "AuthoredSurveys";
@@ -602,7 +602,7 @@ internal sealed class SurveyService(
         }
         // People answered under the sharing they were shown, so it is fixed once the survey leaves Draft.
         if (existing.Status != SurveyStatus.Draft)
-            input = input with { ShareResults = existing.ShareResults };
+            input = input with { ShareResults = existing.ShareResults == true };
         input = SurveyTexts.DropStaleTranslations(ToEditInput(existing), input);
         invitationEmailSubject = NormalizeLocalizedText(input.InvitationEmailSubject);
         invitationEmailMessage = NormalizeLocalizedText(input.InvitationEmailMessage);

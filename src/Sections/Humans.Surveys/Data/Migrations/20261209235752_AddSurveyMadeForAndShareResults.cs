@@ -28,8 +28,7 @@ namespace Humans.Surveys.Data.Migrations
                 name: "ShareResults",
                 table: "surveys",
                 type: "boolean",
-                nullable: false,
-                defaultValue: false);
+                nullable: true);
         }
 
         /// <inheritdoc />

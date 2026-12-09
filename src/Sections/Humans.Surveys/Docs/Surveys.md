@@ -44,7 +44,7 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 | PublicStartedCount | int | slug-path "started" funnel counter (no per-person anchor) |
 | CreatedByUserId | Guid | bare FK → User — **FK only**, no nav, resolved via `IUserService` |
 | OwnerKind / OwnerId | string? (max 40) / Guid? | the work group the survey was made for (`"Workgroup"`, bare id); null = made for no group |
-| ShareResults | bool | default false; once Closed, anyone signed in sees the totals (no written answers, no names) |
+| ShareResults | bool? | true: once Closed, anyone signed in sees the totals (no written answers, no names); null/false: not shared |
 | SubmittedAt | Instant? | stamped entering PendingApproval; cleared on approve/reject |
 | RejectionNote | string? | max 4000; validated before rejection persists; invalid notes remain in the queue form for correction; the reviewer's note when a submission is rejected back to Draft; cleared on resubmit/approve |
 | CreatedAt / UpdatedAt | Instant | |

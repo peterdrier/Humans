@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Humans.Surveys.Data.Migrations
 {
     [DbContext(typeof(SurveysDbContext))]
-    [Migration("20261209234015_AddSurveyMadeForAndShareResults")]
+    [Migration("20261209235752_AddSurveyMadeForAndShareResults")]
     partial class AddSurveyMadeForAndShareResults
     {
         /// <inheritdoc />
@@ -101,7 +101,7 @@ namespace Humans.Surveys.Data.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
-                    b.Property<bool>("ShareResults")
+                    b.Property<bool?>("ShareResults")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Status")
