@@ -34,12 +34,11 @@ public class EmailArchitectureTests
         paramTypes.Should().Contain(typeof(IEmailBodyComposer),
             because: "branded email wrapping captures IHostEnvironment + EmailSettings; the service takes the abstraction so it stays config-free");
         paramTypes.Should().Contain(typeof(IImmediateOutboxProcessor),
-            because: "triggering an immediate outbox run uses Hangfire's IBackgroundJobClient — the service takes the abstraction rather than the Hangfire type");
+            because: "triggering an immediate outbox run goes through Cron; the service takes the abstraction");
     }
 
     /// <summary>
-    /// The section carries Hangfire.Core (HangfireImmediateOutboxProcessor and the two jobs
-    /// name it), so a Hangfire parameter on the service compiles. Scheduling stays behind
+    /// The section carries Hangfire.Core (its jobs name it), so a Hangfire parameter on the service compiles. Scheduling stays behind
     /// IImmediateOutboxProcessor — containment of a dependency the section really has.
     /// </summary>
     [HumansFact]
@@ -62,7 +61,7 @@ public class EmailArchitectureTests
         new Section().Register(services, new ConfigurationBuilder().Build());
 
         services.Should().ContainSingle(d => d.ServiceType == typeof(IImmediateOutboxProcessor))
-            .Which.ImplementationType.Should().Be(typeof(HangfireImmediateOutboxProcessor));
+            .Which.ImplementationType.Should().Be(typeof(CronImmediateOutboxProcessor));
     }
 
     [HumansFact]
@@ -72,7 +71,7 @@ public class EmailArchitectureTests
         typeof(IImmediateOutboxProcessor).Namespace
             .Should().Be("Humans.Email.Services");
         typeof(IImmediateOutboxProcessor).IsPublic.Should().BeFalse();
-        typeof(HangfireImmediateOutboxProcessor).IsPublic.Should().BeFalse();
+        typeof(CronImmediateOutboxProcessor).IsPublic.Should().BeFalse();
 
         typeof(IEmailBodyComposer).Namespace
             .Should().Be("Humans.Email.Services");

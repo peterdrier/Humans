@@ -25,9 +25,9 @@ internal sealed class CronRunner(
 
     /// <summary>
     /// Starts a run and returns its id, or null when the job's last run is still going. A scheduled tick that finds it
-    /// busy is recorded as skipped.
+    /// busy is recorded as skipped. <paramref name="work"/> replaces the job's <see cref="IRecurringJob.ExecuteAsync"/>.
     /// </summary>
-    public Guid? TryStart(CronJob job, CronRunTrigger trigger)
+    public Guid? TryStart(CronJob job, CronRunTrigger trigger, Func<IServiceProvider, CancellationToken, Task>? work = null)
     {
         var gate = _gates.GetOrAdd(job.Id, _ => new SemaphoreSlim(1, 1));
         if (!gate.Wait(0))
@@ -39,7 +39,7 @@ internal sealed class CronRunner(
         }
 
         var runId = Guid.NewGuid();
-        Track(Task.Run(() => RunAsync(runId, job, trigger, gate)));
+        Track(Task.Run(() => RunAsync(runId, job, trigger, work, gate)));
         return runId;
     }
 
@@ -56,7 +56,8 @@ internal sealed class CronRunner(
         }
     }
 
-    private async Task RunAsync(Guid runId, CronJob job, CronRunTrigger trigger, SemaphoreSlim gate)
+    private async Task RunAsync(
+        Guid runId, CronJob job, CronRunTrigger trigger, Func<IServiceProvider, CancellationToken, Task>? work, SemaphoreSlim gate)
     {
         // The app's shutdown signal, the same token Hangfire handed its jobs: a job checks it between units of work.
         var stopping = lifetime.ApplicationStopping;
@@ -66,7 +67,7 @@ internal sealed class CronRunner(
             var cron = scope.ServiceProvider.GetRequiredService<ICronService>();
             await cron.StartRunAsync(runId, job.Id, trigger, CancellationToken.None);
 
-            var (result, errorType) = await ExecuteAsync(scope.ServiceProvider, job, stopping);
+            var (result, errorType) = await ExecuteAsync(scope.ServiceProvider, job, work, stopping);
 
             await cron.FinishRunAsync(runId, result, errorType, CancellationToken.None);
         }
@@ -81,12 +82,14 @@ internal sealed class CronRunner(
     }
 
     private async Task<(CronRunResult Result, string? ErrorType)> ExecuteAsync(
-        IServiceProvider services, CronJob job, CancellationToken stopping)
+        IServiceProvider services, CronJob job, Func<IServiceProvider, CancellationToken, Task>? work, CancellationToken stopping)
     {
         try
         {
-            var target = (IRecurringJob)services.GetRequiredService(job.JobType);
-            await target.ExecuteAsync(stopping);
+            if (work is not null)
+                await work(services, stopping);
+            else
+                await ((IRecurringJob)services.GetRequiredService(job.JobType)).ExecuteAsync(stopping);
             return (CronRunResult.Succeeded, null);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)

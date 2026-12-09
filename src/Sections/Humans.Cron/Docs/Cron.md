@@ -69,8 +69,10 @@ Admin page: English only, no localization keys. Linked from the admin nav as "Cr
 - On shutdown, runs in flight are waited for; a job that stops on the shutdown signal is recorded as Interrupted.
 - A failed run is recorded as Failed with its exception type and shows red on `/Cron`. It is not retried before its
   next scheduled time.
-- Every Run now writes a `CronJobRunByHand` audit entry naming the admin and the run (a job can delete members'
-  data).
+- Every Run now on `/Cron` writes a `CronJobRunByHand` audit entry naming the admin and the run (a job can delete
+  members' data).
+- Other sections start one of their own jobs now through `ICronRunNow` (Email's urgent mail, the Tickets sync buttons):
+  the same lock, recorded as a RunNow run, and nothing happens while the job is already running.
 - `cron-runs-prune` (daily 03:50 UTC) deletes runs that started more than 90 days ago.
 - `Cron:SchedulerEnabled` (default true) turns the schedule off; test hosts turn it off. Run now still works.
 - A bad cron or an unresolvable job type is shown Broken on the page; it never stops the app.

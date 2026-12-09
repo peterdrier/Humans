@@ -111,7 +111,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var dashboard = new TicketDashboardPageBuilder(vendor,
             Options.Create(new TicketVendorSettings { EventId = "event", ApiKey = "key" }), decorator, logger);
         var controller = new TicketController(decorator, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, NullLogger<TicketController>.Instance)
+            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -195,7 +195,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
             Options.Create(new TicketVendorSettings()), _service, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(_service, Substitute.For<ITicketSyncService>(),
-            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, NullLogger<TicketController>.Instance)
+            Substitute.For<IUserParticipationBackfillService>(), dashboard, _userService, null!, NullLogger<TicketController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

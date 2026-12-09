@@ -139,7 +139,7 @@ public class TicketsSupportAdminControllerTests
         var sync = Substitute.For<ITicketSyncService>();
         var scheduledSync = string.Equals(action, "ScheduledSync", StringComparison.Ordinal);
         Controller controller = scheduledSync
-            ? new TicketController(null!, sync, null!, null!, users, NullLogger<TicketController>.Instance)
+            ? new TicketController(null!, sync, null!, null!, users, null!, NullLogger<TicketController>.Instance)
             : new TicketsSupportAdminController(_checkout, Substitute.For<ISettingsService>(), SystemClock.Instance,
                 users, NullLogger<TicketsSupportAdminController>.Instance);
         var registrations = new ServiceCollection().AddLogging();
