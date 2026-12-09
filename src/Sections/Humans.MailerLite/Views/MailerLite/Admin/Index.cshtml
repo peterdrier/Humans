@@ -117,51 +117,34 @@
             <div class="card-body p-0">
                 @if (Model.Drift is { } drift)
                 {
-                    <table class="table table-sm mb-0">
-                        <thead>
-                            <tr>
-                                <th>Check</th>
-                                <th>Count</th>
-                                <th>Severity</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @{
-                                var optedOutActiveClass = drift.HumansOptedOutMlActive > 0 ? "table-danger" : "";
-                            }
-                            <tr class="@optedOutActiveClass">
-                                <td>Opted-out in Humans but active in ML</td>
-                                <td>@drift.HumansOptedOutMlActive.ToString("N0")</td>
-                                <td>
-                                    @if (drift.HumansOptedOutMlActive > 0)
-                                    {
-                                        <span class="badge bg-danger">Legal risk</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">—</span>
-                                    }
-                                </td>
-                            </tr>
-                            @{
-                                var optedInAbsentClass = drift.HumansOptedInMlAbsent > 0 ? "table-warning" : "";
-                            }
-                            <tr class="@optedInAbsentClass">
-                                <td>Opted-in in Humans but absent from ML</td>
-                                <td>@(drift.HumansOptedInMlAbsent?.ToString("N0") ?? "—")</td>
-                                <td>
-                                    @if (drift.HumansOptedInMlAbsent > 0)
-                                    {
-                                        <span class="badge bg-warning text-dark">Service quality</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">—</span>
-                                    }
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    var driftRows = new[]
+                    {
+                        new
+                        {
+                            Check = "Opted-out in Humans but active in ML",
+                            Count = drift.HumansOptedOutMlActive.ToString("N0"),
+                            Css = drift.HumansOptedOutMlActive > 0 ? "table-danger" : "",
+                            Badge = drift.HumansOptedOutMlActive > 0 ? "bg-danger" : null,
+                            Severity = "Legal risk",
+                        },
+                        new
+                        {
+                            Check = "Opted-in in Humans but absent from ML",
+                            Count = drift.HumansOptedInMlAbsent?.ToString("N0") ?? "—",
+                            Css = drift.HumansOptedInMlAbsent > 0 ? "table-warning" : "",
+                            Badge = drift.HumansOptedInMlAbsent > 0 ? "bg-warning text-dark" : null,
+                            Severity = "Service quality",
+                        },
+                    };
+                    var driftTable = TableModel.For(driftRows)
+                        .Column("Check", r => r.Check, c => c.NoSort())
+                        .Column("Count", r => r.Count, c => c.NoSort())
+                        .Template("Severity", r => r.Badge is null
+                            ? new HtmlString("<span class=\"text-muted\">—</span>")
+                            : new HtmlString($"<span class=\"badge {r.Badge}\">{r.Severity}</span>"), c => c.NoSort())
+                        .RowCss(r => r.Css)
+                        .Build();
+                    <partial name="_Table" model="driftTable" />
                 }
                 else
                 {
