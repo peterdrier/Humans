@@ -5,7 +5,7 @@
     ViewData["Title"] = job.Id;
     var zone = OrgTimeZone.Zone;
     var failures = Model.Runs.Count(r => r.Result is CronRunResult.Failed or CronRunResult.Interrupted);
-    var runnable = job.State is CronJobState.Scheduled or CronJobState.Off;
+    var runnable = job.CanRunNow;
 
     Func<CronRunRow, IHtmlContent> resultCell = @<text><status-badge value="@item.Result" text="@item.Result.ToString()" /></text>;
 }

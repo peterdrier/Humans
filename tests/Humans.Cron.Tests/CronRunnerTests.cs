@@ -71,20 +71,20 @@ public sealed class CronRunnerTests
     }
 
     [HumansFact]
-    public async Task TryStart_GivenWork_RunsItBehindTheJobLock()
+    public async Task Queue_JobBusy_RunsAfterIt()
     {
         var ct = Xunit.TestContext.Current.CancellationToken;
-        var (runner, job) = Create<FailingJob>();
+        var (runner, job) = Create<WaitingJob>();
         var ran = false;
 
-        runner.TryStart(job, CronRunTrigger.RunNow, async (_, token) => { ran = true; await _release.Task.WaitAsync(token); })
-            .Should().NotBeNull();
-        runner.TryStart(job, CronRunTrigger.RunNow).Should().BeNull();
+        runner.TryStart(job, CronRunTrigger.Schedule).Should().NotBeNull();
+        runner.Queue(job, TimeSpan.Zero, (_, _) => { ran = true; return Task.CompletedTask; });
+        ran.Should().BeFalse();
         _release.SetResult();
         await runner.WaitForRunsAsync(ct);
 
         ran.Should().BeTrue();
-        await _cron.Received(1).FinishRunAsync(
+        await _cron.Received(2).FinishRunAsync(
             Arg.Any<Guid>(), CronRunResult.Succeeded, null, Arg.Any<CancellationToken>());
     }
 }

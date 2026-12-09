@@ -1,7 +1,6 @@
 using Humans.Consent.Contracts;
 using Humans.Base.Extensions;
 using Humans.Google.Contracts;
-using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Audit.Contracts;
@@ -20,7 +19,6 @@ namespace Humans.Teams.Services;
 /// Every write lands in Teams' own tables through the service's bulk-apply members, never the repository; other
 /// sections are eligibility inputs and downstream effects only.
 /// </summary>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class SystemTeamSyncJob(
     ITeamManagementService teamService,
     IUserService userService,

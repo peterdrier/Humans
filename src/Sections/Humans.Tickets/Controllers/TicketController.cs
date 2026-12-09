@@ -173,8 +173,8 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public IActionResult Sync()
     {
-        if (StartSync())
-            SetSuccess("Ticket sync triggered. Data will update shortly.");
+        StartSync();
+        SetSuccess("Ticket sync triggered. Data will update shortly.");
         return RedirectToAction(nameof(Index));
     }
 
@@ -185,18 +185,13 @@ internal sealed class TicketController(
     {
         await ticketSyncService.ResetSyncStateForFullResyncAsync();
 
-        if (StartSync())
-            SetSuccess("Full re-sync triggered. All orders will be re-fetched.");
+        StartSync();
+        SetSuccess("Full re-sync triggered. All orders will be re-fetched.");
         return RedirectToAction(nameof(Index));
     }
 
-    private bool StartSync()
-    {
-        if (cron.Start<TicketSyncJob>("tickets-vendor-sync", (job, ct) => job.RunNowAsync(ct)))
-            return true;
-        SetError("A ticket sync is already running.");
-        return false;
-    }
+    private void StartSync() =>
+        cron.Run<TicketSyncJob>("tickets-vendor-sync", (job, ct) => job.RunNowAsync(ct));
 
     [HttpPost("ScheduledSync")]
     [ValidateAntiForgeryToken]

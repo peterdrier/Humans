@@ -1,10 +1,8 @@
-using Hangfire;
 using Humans.Base.Interfaces;
 using Humans.MailerLite.Services;
 
 namespace Humans.MailerLite.Jobs;
 
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class MailerLiteAudienceSyncJob(
     IMailerLiteAudienceSyncService sync,
     IEnumerable<IMailerLiteAudience> audiences,

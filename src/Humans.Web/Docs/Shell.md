@@ -43,7 +43,7 @@ A section contributes to the Shell by implementing a seam on its `Section` class
 | `ISectionMemberDashboard` | Member-dashboard view components | `ChromeSlotViewComponent`, same slots |
 | `ISectionThingsToDo` | Member things-to-do entries | `ThingsToDoViewComponent` (base); returning nothing is the normal case |
 | `IUserPart` | View components on another section's user-facing page, into slots named in `UserPartSlots` | `UserPartsViewComponent` (base) |
-| `ISectionJobs` | Hangfire recurring-job descriptors (id, type, cron) | `RecurringJobExtensions.UseHumansRecurringJobs` — merges into the roll-call and drives the stale-job sweep; unexpected registration or sweep failures log Error, Hangfire distributed-lock timeouts log Warning without stacks |
+| `ISectionJobs` | Job descriptors (id, type, cron, description) | The Cron section runs them; Shell only discovers the contributions |
 | `ISectionHealthChecks` | Health checks | builder-time, against `IHealthChecksBuilder` in `Program.cs` |
 | `ISectionConfiguration` | The appsettings keys and environment variables the section's code reads | builder-time, into `ConfigurationRegistry` via `AddConfigurationMetadata` — the inventory behind the admin Configuration page |
 | `ISectionEndpoints` | Endpoint mapping (SignalR hubs, hubs routing cannot discover) | endpoint-mapping time, against `IEndpointRouteBuilder` in `Program.cs` — necessarily later than `ISection.Register` |

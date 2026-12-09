@@ -1,5 +1,4 @@
 using Humans.Base.Extensions;
-using Hangfire;
 using NodaTime;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
@@ -13,7 +12,6 @@ namespace Humans.Users.Jobs;
 /// <see cref="AccountDeletionService.AnonymizeExpiredAccountAsync"/> owns the cross-section
 /// write order; the job keeps the loop, audit and confirmation email so one failure doesn't stop the run.
 /// </remarks>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class ProcessAccountDeletionsJob(
     IUserManagement userService,
     AccountDeletionService accountDeletionService,

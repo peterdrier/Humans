@@ -3,11 +3,9 @@
 @{
     ViewData["Title"] = "Cron";
     var zone = OrgTimeZone.Zone;
-    var inCron = Model.Jobs.Where(j => j.State is CronJobState.Scheduled or CronJobState.Off or CronJobState.Broken).ToList();
-    var inHangfire = Model.Jobs.Where(j => j.State == CronJobState.Hangfire).ToList();
-    var failed = inCron.Count(j => j.LastRun?.Result is CronRunResult.Failed or CronRunResult.Interrupted);
-    var broken = inCron.Count(j => j.State == CronJobState.Broken);
-    var running = inCron.Count(j => j.IsRunning);
+    var failed = Model.Jobs.Count(j => j.LastRun?.Result is CronRunResult.Failed or CronRunResult.Interrupted);
+    var broken = Model.Jobs.Count(j => j.State == CronJobState.Broken);
+    var running = Model.Jobs.Count(j => j.IsRunning);
 
     var daily = Model.Jobs.Where(j => j.Timing.Cadence == CronCadence.Daily)
         .Select(j => new CronAgendaRow(j.Timing.Times[0], j))
@@ -52,7 +50,7 @@
             <span class="ms-1">@run.StartedAt.ToMonthDayTime(zone)</span>
             <span class="text-muted small ms-1">@CronFormat.Took(run.Took)</span>
         }
-        else if (item.State != CronJobState.Hangfire)
+        else
         {
             <span class="text-muted">Not yet</span>
         }
@@ -68,12 +66,15 @@
         }
     </text>;
     Func<CronJobRow, IHtmlContent> actionCell = @<text>
-        <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@item.Id" method="post" class="d-inline">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                <i class="fa-solid fa-play me-1"></i>Run now
-            </button>
-        </form>
+        @if (item.CanRunNow)
+        {
+            <form authorize-policy="@PolicyNames.AdminOnly" asp-action="RunNow" asp-route-id="@item.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    <i class="fa-solid fa-play me-1"></i>Run now
+                </button>
+            </form>
+        }
     </text>;
     Func<CronAgendaRow, IHtmlContent> agendaJobCell = @<text>@jobCell(item.Job)</text>;
     Func<CronAgendaRow, IHtmlContent> agendaStateCell = @<text>@stateCell(item.Job)</text>;
@@ -82,7 +83,7 @@
 
 <page-header title="Cron">
     <page-header-subtitle>
-        The jobs that run on a schedule. Times are @zone.Id.
+        Every job: on a schedule, or run when its section starts it. Times are @zone.Id.
         @if (!Model.SchedulerEnabled)
         {
             <span class="badge bg-warning text-dark ms-1">Schedule off on this host</span>
@@ -91,7 +92,7 @@
 </page-header>
 
 <div class="stats" style="--stats-cols: 4">
-    <partial name="_StatTile" model='new StatTileViewModel("Run by Cron", inCron.Count.ToString(), Subline: $"{inHangfire.Count} still in Hangfire")' />
+    <partial name="_StatTile" model='new StatTileViewModel("Jobs", Model.Jobs.Count.ToString())' />
     <partial name="_StatTile" model='new StatTileViewModel("Running now", running.ToString())' />
     <partial name="_StatTile" model='new StatTileViewModel("Last run failed", failed.ToString(), Severity: failed > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Broken", broken.ToString(), Subline: "Cannot be scheduled", Severity: broken > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
@@ -162,9 +163,9 @@
         break;
     default:
         <div class="card mb-4">
-            <div class="card-header"><i class="fa-solid fa-clock me-1"></i>Run by Cron</div>
+            <div class="card-header"><i class="fa-solid fa-clock me-1"></i>All jobs</div>
             @{
-                var cronTable = TableModel.For(inCron)
+                var cronTable = TableModel.For(Model.Jobs)
                     .Template("Job", jobCell, sortBy: r => r.Id)
                     .Column("Section", r => r.Section)
                     .Template("Status", stateCell, sortBy: r => r.State.ToString())
@@ -172,25 +173,11 @@
                     .Template("Next run", nextRunCell, c => c.Css("text-nowrap"), sortBy: r => r.NextRunAt?.ToUnixTimeTicks())
                     .Template("Last run", lastRunCell, c => c.Css("text-nowrap"), sortBy: r => r.LastRun?.StartedAt.ToUnixTimeTicks())
                     .Template("", actionCell, c => c.NoSort().End())
-                    .Empty("No job runs in Cron yet.")
+                    .Empty("No section contributes a job.")
                     .Build();
             }
             <partial name="_Table" model="cronTable" />
         </div>
 
-        @if (inHangfire.Count > 0)
-        {
-            <details class="card">
-                <summary class="card-header">@inHangfire.Count jobs still run in Hangfire</summary>
-                @{
-                    var hangfireTable = TableModel.For(inHangfire)
-                        .Template("Job", jobCell, sortBy: r => r.Id)
-                        .Column("Section", r => r.Section)
-                        .Column("Schedule (UTC)", r => string.IsNullOrWhiteSpace(r.Cron) ? "off" : r.Cron, o => o.Code().Css("text-nowrap"))
-                        .Build();
-                }
-                <partial name="_Table" model="hangfireTable" />
-            </details>
-        }
         break;
 }

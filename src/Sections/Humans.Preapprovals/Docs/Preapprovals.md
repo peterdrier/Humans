@@ -210,7 +210,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
 - Nightly `preapprovals-reminders` (05:05): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
   once per `(grant, kind, deadline)`, audited under job name `PreapprovalRemindersJob`. A failed
   notification or email leaves no sent marker; the pass finishes the other grants, then fails
-  so Hangfire retries. A shutdown checkpoint precedes each grant: cancellation rolls back the
+  so the next run tries again. A shutdown checkpoint precedes each grant: cancellation rolls back the
   active reminder transaction and stops later grants, keeping earlier failures in an aggregate
   with the cancellation; with no earlier failure it propagates with a stack-free Warning.
   Delivery and marker writes keep the job token inside their transaction; the post-commit audit

@@ -1,10 +1,8 @@
 using Humans.Google.Services;
-using Hangfire;
 using Humans.Base.Interfaces;
 
 namespace Humans.Google.Jobs;
 
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class ProcessGoogleSyncOutboxJob(
     IGoogleSyncOutboxProcessor outbox,
     ILogger<ProcessGoogleSyncOutboxJob> logger) : IRecurringJob

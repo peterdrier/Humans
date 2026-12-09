@@ -1311,7 +1311,6 @@
   <data name="About_DotNetDesc" xml:space="preserve"><value>ASP.NET Core MVC amb vistes Razor, Identity i tota la pila de Microsoft. El bastiment que ho manté tot unit.</value></data>
   <data name="About_FrontendHeading" xml:space="preserve"><value>Dependències de frontend / CDN</value></data>
   <data name="About_GoogleDesc" xml:space="preserve"><value>Admin Directory, Drive i Groups — aprovisionament d'unitats compartides, carpetes i llistes de correu perquè ningú no ho hagi de fer a mà.</value></data>
-  <data name="About_HangfireDesc" xml:space="preserve"><value>Tasques en segon pla per a la sincronització, la conciliació i tot allò que no hauria de bloquejar una sol·licitud HTTP. Amb PostgreSQL al darrere i tauler de control inclòs.</value></data>
   <data name="About_IngredientsHeading" xml:space="preserve"><value>Els ingredients</value></data>
   <data name="About_IngredientsIntro" xml:space="preserve"><value>Tot taller necessita els seus materials. Això és el que conforma Humans:</value></data>
   <data name="About_Intro" xml:space="preserve"><value>Humans és el sistema de membres que manté Nobodies Collective en funcionament — incorporació d'humans, aprovisionament d'equips, seguiment de la governança i tota la lampisteria que permet a una associació sense ànim de lucre espanyola operar amb la memòria organitzativa d'una entitat deu vegades més gran. Construït amb cura, mantingut amb tossuderia i desplegat amb els dits creuats.</value></data>
@@ -1321,11 +1320,9 @@
   <data name="About_License_ISC" xml:space="preserve"><value>permissiva, funcionalment equivalent a BSD-2-Clause; cal avís de drets d'autor.</value></data>
   <data name="About_License_AGPL30" xml:space="preserve"><value>la mateixa llicència que el mateix Humans; el codi font complet de Humans és públic, cosa que la compleix.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>cal atribució; aquesta pàgina compleix aquesta obligació.</value></data>
-  <data name="About_License_LGPL30" xml:space="preserve"><value>la biblioteca ha de poder ser substituïble per l'usuari final. S'utilitza com a paquets NuGet sense modificar (enllaçats dinàmicament), complint les obligacions de la LGPL.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>requereix avís de drets d'autor; aquesta pàgina compleix aquesta obligació.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissiva, semblant a MIT; cal avís de drets d'autor.</value></data>
   <data name="About_License_SILOFL" xml:space="preserve"><value>lliure d'utilitzar i redistribuir; les tipografies no es poden vendre per separat.</value></data>
-  <data name="About_License_SourceAvailableAt" xml:space="preserve"><value>Codi font disponible a</value></data>
   <data name="About_LicenseBody" xml:space="preserve"><value>Humans és programari lliure, publicat sota la</value></data>
   <data name="About_LicenseComplianceHeading" xml:space="preserve"><value>Resum de compliment de llicències</value></data>
   <data name="About_LicenseComplianceSummary" xml:space="preserve"><value>Totes les dependències de producció utilitzen llicències permissives, de copyleft feble o compatibles amb AGPL. No s'ha trobat cap infracció.</value></data>

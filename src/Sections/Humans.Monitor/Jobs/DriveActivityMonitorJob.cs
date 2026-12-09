@@ -1,11 +1,9 @@
 using Humans.Monitor.Services;
-using Hangfire;
 using NodaTime;
 using Humans.Base.Interfaces;
 
 namespace Humans.Monitor.Jobs;
 
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class DriveActivityMonitorJob(
     IDriveActivityMonitorService monitorService,
     ILogger<DriveActivityMonitorJob> logger,
