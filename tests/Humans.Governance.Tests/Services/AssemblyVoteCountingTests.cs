@@ -155,6 +155,20 @@ public sealed class AssemblyVoteCountingTests
         count.VacantSeats.Should().Be(1);
     }
 
+    [HumansTheory]
+    [InlineData(2, 1, true)]
+    [InlineData(1, 1, false)]
+    public void Elect_OneCandidate_NeedsMoreForThanAgainst(int votesFor, int against, bool elected)
+    {
+        // A lone candidate's No ballot is a ranked ballot that leaves them off.
+        var ballots = Ballots([.. Enumerable.Repeat(Ranked("a"), votesFor), .. Enumerable.Repeat(Ranked(), against)]);
+
+        var count = Elect(ballots, ["a"], 1);
+
+        count.Elected.Should().HaveCount(elected ? 1 : 0);
+        count.VacantSeats.Should().Be(elected ? 0 : 1);
+    }
+
     [HumansFact]
     public void Elect_CondorcetWinner_TakesTheSeat()
     {

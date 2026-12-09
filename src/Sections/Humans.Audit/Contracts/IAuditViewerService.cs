@@ -10,9 +10,10 @@ public interface IAuditViewerService : IApplicationService
 {
     /// <summary>
     /// Where <paramref name="userId"/> is the subject or the target, not merely the actor. Follows merge
-    /// tombstones.
+    /// tombstones. A non-empty <paramref name="actions"/> filters stored names before applying <paramref name="count"/>.
     /// </summary>
-    Task<IReadOnlyList<AuditEntry>> GetForUserAsync(Guid userId, int count, CancellationToken ct = default);
+    Task<IReadOnlyList<AuditEntry>> GetForUserAsync(
+        Guid userId, int count, IReadOnlyList<string>? actions = null, CancellationToken ct = default);
 
     /// <summary>
     /// <paramref name="actions"/> are stored names, matched exactly; null or empty means every action.
