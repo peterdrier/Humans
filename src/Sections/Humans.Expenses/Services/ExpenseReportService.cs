@@ -843,12 +843,10 @@ internal sealed class ExpenseReportService(
             FinanceAuditActions.IbanReveal,
         }.Select(a => a.Name).ToList();
 
-        var auditEntries = (await auditViewer.GetFilteredAsync(
-            subjectType: null,
-            subjectId: null,
+        var auditEntries = (await auditViewer.GetForUserAsync(
             userId: userId,
+            count: 10_000,
             actions: expenseActions,
-            limit: 10_000,
             ct: ct)).ToList();
 
         // Decisions others took on the member's claims name the claim, not the member.
@@ -863,11 +861,7 @@ internal sealed class ExpenseReportService(
                 ct: ct));
         }
 
-        // Audit rows keep the old id after a merge, so this audit-only filter still matches every id the member held.
-        var allIdSet = ((await userService.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId]).ToHashSet();
-        var reportIds = allReports.Select(r => r.Id).ToHashSet();
         auditEntries = auditEntries
-            .Where(e => IsSubjectAuditEntry(e, allIdSet, reportIds))
             .DistinctBy(e => e.Id)
             .OrderByDescending(e => e.OccurredAt)
             .ToList();
@@ -931,19 +925,6 @@ internal sealed class ExpenseReportService(
                     : (object?)null),
         ];
     }
-
-    private static bool IsSubjectAuditEntry(
-        AuditEntry entry, HashSet<Guid> userIds, HashSet<Guid> reportIds) =>
-        (entry.TargetId is { } targetId
-            && (entry.TargetType is null
-                || string.Equals(entry.TargetType, AuditSubjectTypes.User, StringComparison.Ordinal))
-            && userIds.Contains(targetId))
-        || (string.Equals(entry.SubjectType, AuditSubjectTypes.User, StringComparison.Ordinal)
-            && userIds.Contains(entry.SubjectId))
-        || (string.Equals(entry.SubjectType, ExpensesAuditSubjectTypes.Profile, StringComparison.Ordinal)
-            && userIds.Contains(entry.SubjectId))
-        || (string.Equals(entry.SubjectType, ExpensesAuditSubjectTypes.Report, StringComparison.Ordinal)
-            && reportIds.Contains(entry.SubjectId));
 
     private async Task<(ExpenseAddLineResult Result, ExpenseReportDto? Report)> AddLineWithoutAuditAsync(
         Guid reportId, IReadOnlyCollection<ExpenseReportStatus> allowedStatuses,

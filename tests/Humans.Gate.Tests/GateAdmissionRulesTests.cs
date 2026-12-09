@@ -17,7 +17,6 @@ public class GateAdmissionRulesTests
     /// <summary>A valid ticket scanned after the cutoff, matched, no Early Entry —
     /// the baseline "should reach the ID check" case. Tests mutate one field.</summary>
     private static GateScanContext Valid(
-        bool found = true,
         bool isVoid = false,
         bool admittedLocally = false,
         bool checkedInAtVendor = false,
@@ -25,7 +24,6 @@ public class GateAdmissionRulesTests
         bool matched = true,
         LocalDate? earliest = null,
         bool cutoffSet = true) => new(
-            Found: found,
             IsVoid: isVoid,
             AlreadyAdmittedLocally: admittedLocally,
             CheckedInAtVendor: checkedInAtVendor,
@@ -34,10 +32,6 @@ public class GateAdmissionRulesTests
             MatchedToHuman: matched,
             EarliestEntryDate: earliest,
             Today: Today);
-
-    [HumansFact]
-    public void NotFound_IsInvalid() =>
-        GateAdmissionRules.Evaluate(Valid(found: false)).Should().Be(GatePreCheckOutcome.Invalid);
 
     [HumansFact]
     public void Void_IsInvalid() =>
