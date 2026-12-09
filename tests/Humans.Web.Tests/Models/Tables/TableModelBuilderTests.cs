@@ -127,4 +127,27 @@ public class TableModelBuilderTests
         table.FooterRows[0][1].CssClass.Should().Be("text-end");
         table.FooterRows[1][0].Text.Should().Be("Balance");
     }
+
+    [HumansFact]
+    public void ActInPlace_WithId_MarksTable()
+    {
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).Id("t").ActInPlace().Build();
+
+        table.ActInPlace.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void ActInPlace_NotCalled_StaysOff()
+    {
+        TableModel.For(Rows).Column("Name", r => r.Name).Build().ActInPlace.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public void ActInPlace_WithoutId_Builds()
+    {
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).ActInPlace().Build();
+
+        table.ActInPlace.Should().BeTrue();
+        table.Id.Should().BeNull();
+    }
 }

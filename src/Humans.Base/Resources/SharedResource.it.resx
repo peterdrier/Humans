@@ -194,6 +194,9 @@
   <data name="Common_Error" xml:space="preserve">
     <value>Qualcosa è andato storto. Riprova più tardi.</value>
   </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>Non siamo riusciti a confermare se ha funzionato, quindi la pagina è stata ricaricata. Controlla lo stato attuale.</value>
+  </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Sconosciuto</value>
   </data>
