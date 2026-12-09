@@ -98,7 +98,7 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 
 - [`admin-role-superset`](code/admin-role-superset.md) — When writing role checks/lists, include Admin (system-wide) and the domain's *Admin role (TeamsAdmin/CampsAdmin/TicketsAdmin) — never one without the other.
 - [`always-log-problems`](code/always-log-problems.md) — When logging an expected/user-driven failure, use LogWarning and drop the exception object — LogInformation is invisible in prod.
-- [`audit-pii-subject-allowed`](code/audit-pii-subject-allowed.md) — An audit entry may show PII unmasked only when the PII belongs to that entry's own subject.
+- [`audit-pii-subject-allowed`](code/audit-pii-subject-allowed.md) — An audit description may carry personal data only of the entry's own subject; name anyone else through the target id.
 - [`auth-in-views-self-resolving`](code/auth-in-views-self-resolving.md) — In reusable views/components, resolve auth via injected `IAuthorizationService` in the template — don't pass `Can…` auth booleans on the view model.
 - [`authorization-conventions`](code/authorization-conventions.md) — Controllers use `[Authorize(Policy = ...)]`: `<Section>Policies.Read` on the class, `.Manage` on writes; views use `authorize-policy`. Never `Roles=` or `IsInRole`.
 - [`breadcrumbs-via-crumbs-section`](code/breadcrumbs-via-crumbs-section.md) — A member-layout page gives its breadcrumb as `@section Crumbs { ... }`, never hand-rolled `<ol class="breadcrumb">` markup; admin-shell pages have none.

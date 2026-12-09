@@ -352,33 +352,27 @@ internal sealed class SystemTeamSyncJob(
 
         var now = clock.GetCurrentInstant();
 
-        var affectedUserIds = toAdd.Concat(toRemove);
-        var usersById = await userService.GetUserInfosAsync(affectedUserIds, cancellationToken);
-        var userNames = usersById.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.BurnerName);
-
         await teamService.ApplySystemTeamMembershipDeltaAsync(
             team.Id, toAdd, toRemove, now, cancellationToken);
 
         // Provisioning failures must not hide already-committed membership changes from the audit trail.
         foreach (var userId in toAdd)
         {
-            var userName = userNames.GetValueOrDefault(userId, userId.ToString());
             step?.Added(userId);
             await auditLogService.LogAsync(
                 // A persisted audit discriminator: stays a literal.
                 TeamsAuditActions.TeamMemberAdded, "Team", team.Id,
-                $"{userName} added to {team.Name} by system sync",
+                $"Added to {team.Name} by system sync",
                 nameof(SystemTeamSyncJob),
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
         foreach (var userId in toRemove)
         {
-            var userName = userNames.GetValueOrDefault(userId, userId.ToString());
             step?.Removed(userId);
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRemoved, "Team", team.Id,
-                $"{userName} removed from {team.Name} by system sync",
+                $"Removed from {team.Name} by system sync",
                 nameof(SystemTeamSyncJob),
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }

@@ -5,6 +5,8 @@ namespace Humans.Audit.Contracts;
 /// <summary>
 /// Call after the business transaction commits. Each <c>LogAsync</c> saves at once and is best-effort: a failure is logged,
 /// never thrown, so audit never breaks the operation. Reads are on the AuditLog section's <c>IAuditViewerService</c>.
+/// A description may carry personal data only of the subject; name anyone else through <c>targetId</c>
+/// (<c>memory/code/audit-pii-subject-allowed.md</c>).
 /// </summary>
 public interface IAuditLogService : IApplicationService
 {
