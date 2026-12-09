@@ -57,7 +57,7 @@ internal sealed class AssemblyVote
     public int? Seats { get; set; }
 
     /// <summary>
-    /// The announced closing time. Extendable while Open; a vote whose
+    /// The announced closing time, fixed once Open; a vote whose
     /// <c>ClosesAt</c> has passed is Closed for every purpose, whether or not the
     /// lapse job has stamped <see cref="ClosedAt"/> yet.
     /// </summary>

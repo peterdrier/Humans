@@ -121,7 +121,7 @@ Every other top-nav link is contributed by its section through `ISectionNav` and
 | View | Line | Check | Controls |
 |---|---|---|---|
 | `Governance/BoardVoting/Detail.cshtml` (`src/Sections/Humans.Governance`) | 93 | `authorize-policy="BoardOnly"` | Vote casting card |
-| `Governance/Votes/Admin/Index.cshtml` | 61, 69, 90, 105 | `authorize-policy="AdminOnly"` | Open / extend / cancel controls on assembly votes |
+| `Governance/Votes/Admin/Index.cshtml` | 61, 69, 90, 105 | `authorize-policy="AdminOnly"` | Open / stop / cancel controls on assembly votes |
 
 ### Team Views
 

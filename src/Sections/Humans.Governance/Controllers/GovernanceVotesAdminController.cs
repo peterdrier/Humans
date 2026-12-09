@@ -191,23 +191,6 @@ internal sealed class GovernanceVotesAdminController(
         };
     }
 
-    [HttpPost("{voteId:guid}/Extend")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> Extend(Guid voteId, AssemblyVoteExtendFormModel model)
-    {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
-        var result = await voteService.ExtendAsync(voteId, model.ToInstant(orgTimeZone.Zone), actorId);
-        return result switch
-        {
-            AssemblyVoteActionResult.Ok => Success("Closing time extended.", nameof(Index)),
-            AssemblyVoteActionResult.NotFound => NotFound(),
-            AssemblyVoteActionResult.WrongState => Error("Only an open vote can be extended.", nameof(Index)),
-            _ => Error("The new closing time must be later than the current one.", nameof(Index))
-        };
-    }
-
     [HttpPost("{voteId:guid}/Cancel")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.AdminOnly)]

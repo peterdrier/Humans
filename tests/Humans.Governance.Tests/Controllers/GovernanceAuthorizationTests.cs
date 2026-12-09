@@ -36,7 +36,6 @@ public sealed class GovernanceAuthorizationTests
                  {
                      nameof(GovernanceVotesAdminController.Open),
                      nameof(GovernanceVotesAdminController.Stop),
-                     nameof(GovernanceVotesAdminController.Extend),
                      nameof(GovernanceVotesAdminController.Cancel),
                      nameof(GovernanceVotesAdminController.Peek)
                  })
