@@ -69,7 +69,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var notices = new TeamService(Substitute.For<ITeamRepository>(), Substitute.For<IAuditLogService>(), Notifier,
-            AdminAuthorization, provider, Clock, NullLogger<TeamService>.Instance);
+            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock, NullLogger<TeamService>.Instance);
         switch (notice)
         {
             case CanonicalNotice.JoinRequest: await notices.SendTeamJoinRequestSubmittedNotificationAsync(team, source, CancellationToken.None); break;
@@ -100,7 +100,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var service = new TeamService(Substitute.For<ITeamRepository>(), AuditLog, Notifier,
-            AdminAuthorization, provider, Clock, NullLogger<TeamService>.Instance);
+            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock, NullLogger<TeamService>.Instance);
         var team = new Team { Id = Guid.NewGuid(), Name = "Team", Slug = "team" };
 
         await service.SendAddedToTeamEmailAsync(id, team, CancellationToken.None);
@@ -151,7 +151,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
             new GoogleSyncOutboxRepository(GoogleDbFactory));
         var permissions = TestTeamPermissions.Create(systemRoleService, () => _service!);
         var serviceProvider = new ServiceLocatorBuilder()
-            .With(permissions)
             .With<ITeamManagement>()
             .With(_teamCache)
             .With<ISystemRoleService>(systemRoleService)
@@ -172,6 +171,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             AuditLog,
             Notifier,
             AdminAuthorization,
+            permissions,
             serviceProvider,
             Clock,
             NullLogger<TeamService>.Instance);
@@ -701,7 +701,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var service = new TeamService(
             repo, Substitute.For<IAuditLogService>(), Notifier,
-            AdminAuthorization,
+            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
             new ServiceLocatorBuilder().Build(), Clock, NullLogger<TeamService>.Instance);
 
         var result = await service.UpdateTeamPageContentAsync(
@@ -1351,7 +1351,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var provider = new ServiceLocatorBuilder().Build();
         TeamService NewService() => new(repository, AuditLog, Notifier,
-            AdminAuthorization, provider, Clock,
+            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock,
             NullLogger<TeamService>.Instance);
         var userId = Guid.NewGuid();
         var first = NewService().JoinTeamAsync(team.Id, userId, "Pick me", CancellationToken.None);

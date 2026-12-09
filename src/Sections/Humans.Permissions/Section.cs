@@ -16,9 +16,8 @@ public sealed class Section : SectionBase, ISectionAdminNav
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<PermissionService>();
-        services.AddScoped<IPermissionService>(sp => sp.GetRequiredService<PermissionService>());
-        services.AddScoped<IPermissionOverviewService>(sp => sp.GetRequiredService<PermissionService>());
+        services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IPermissionOverviewService, PermissionOverviewService>();
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
     }
 }

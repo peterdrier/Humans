@@ -32,6 +32,7 @@ internal sealed class TeamService(
     IAuditLogService auditLogService,
     INotificationEmitter notificationService,
     IAdminAuthorizationService adminAuthorization,
+    IPermissionService permissions,
     IServiceProvider serviceProvider,
     IClock clock,
     ILogger<TeamService> logger) : ITeamManagementService, ITeamSeeding, IGoogleGroupMembershipSource, IUserMerge, IEarlyEntryProvider
@@ -2240,8 +2241,6 @@ internal sealed class TeamService(
 
     private IRoleWrite RoleWrite => serviceProvider.GetRequiredService<IRoleWrite>();
 
-    // Lazy: the permission service reads this section's cached holdings, so an eager one would close a DI cycle.
-    private IPermissionService Permissions => serviceProvider.GetRequiredService<IPermissionService>();
 
     // Lazy: Users depends on Teams during service resolution.
 
@@ -2405,7 +2404,7 @@ internal sealed class TeamService(
         Guid teamId,
         Guid userId,
         CancellationToken cancellationToken = default) =>
-        Permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(teamId), cancellationToken);
+        permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(teamId), cancellationToken);
 
     public async Task<bool> IsUserCoordinatorOfTeamAsync(
         Guid teamId,
