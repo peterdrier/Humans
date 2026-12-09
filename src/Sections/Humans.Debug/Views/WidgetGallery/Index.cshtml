@@ -1117,6 +1117,58 @@ Line two (pre-wrap keeps this break)</p>
                         <div class="mt-3"><partial name="_Table" model="noHeaderTable" /></div>
                     </div>
                 </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table: phone cards (.Phone)</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableColumn.cs · site.css .table-cards</span>
+                    </div>
+                    <div class="wg-card-note">
+                        <code>c =&gt; c.Phone(PhonePriority.Primary | Key | Detail | Action)</code> on any column makes the
+                        table one card per row under 768px: Primary is the title, Key (and any undeclared column) shows
+                        with its header as a label, Detail collapses behind the card's Details toggle together with the
+                        <code>.Detail()</code> row, Action cells become full-width buttons. Sortable headers turn into
+                        sort buttons above the cards, filters stack, a <code>.GroupBy()</code> heading sits between
+                        cards and a <code>RowHref</code> card navigates. A table with no priorities stays a table:
+                        admin pages are desktop only. Narrow the window to see the cards.
+                    </div>
+                    <div class="wg-card-example">
+                        @{
+                            Func<TableDemoRow, IHtmlContent> cardAction =
+                                @<text><button type="button" class="btn btn-sm btn-outline-secondary">Open @item.Name</button></text>;
+                            var cardTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary).TextFilter())
+                                .Column("Status", r => r.Status, c => c.EnumBadge().SelectFilter().Phone(PhonePriority.Key))
+                                .Column("Amount", r => r.Amount, c => c.Currency().End().Phone(PhonePriority.Key))
+                                .Column("Joined", r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
+                                .Column("VIP", r => r.IsVip, c => c.BoolIcon().Phone(PhonePriority.Detail))
+                                .Template(string.Empty, cardAction, c => c.NoSort().End().Phone(PhonePriority.Action))
+                                .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
+                                .SearchBox(placeholder: "Search card rows...")
+                                .Footer(new TableFooterCell("Total"), new TableFooterCell(""),
+                                        new TableFooterCell(Model.SampleTableRows.Sum(r => r.Amount).ToString("N2", System.Globalization.CultureInfo.CurrentCulture), "text-end"),
+                                        new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""))
+                                .Build();
+                            var groupedCardTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
+                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary))
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Column("Joined", r => r.JoinedAt, c => c.Date().Phone(PhonePriority.Detail))
+                                .GroupBy(r => r.Status.ToString())
+                                .RowHref(_ => "#wg-tables")
+                                .Build();
+                            var emptyCardTable = TableModel.For(new List<TableDemoRow>())
+                                .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary))
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Empty("No rows yet.")
+                                .Build();
+                        }
+                        <partial name="_Table" model="cardTable" />
+                        <div class="mt-3"><partial name="_Table" model="groupedCardTable" /></div>
+                        <div class="mt-3"><partial name="_Table" model="emptyCardTable" /></div>
+                    </div>
+                </div>
             </section>
 
         </div>

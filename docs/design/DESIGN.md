@@ -52,7 +52,7 @@ Then detail, most used first. Reference text, explanations and rarely used actio
 | Page title and actions | `<page-header>` | a bare `<h1>`/`<h2>` and a button row |
 | A state (order, sale, sync) | `<status-badge value="@enum" />` with an `EnumBadgeMap` row from the section | `<span class="badge bg-success">`, raw `@Model.Status` |
 | A key number | `<partial name="_StatTile" />` in `<div class="stats">` | a hand-built card, a dot-joined sentence |
-| A list of rows | `_Table` via `TableModel.For(...)`, `_Pager`; `.GroupBy(...)` for heading rows, `.Detail(...)` for an expandable row, `.NoHeader()` for a headerless list | a hand-written `<table>` |
+| A list of rows | `_Table` via `TableModel.For(...)`, `_Pager`; `.GroupBy(...)` for heading rows, `.Detail(...)` for an expandable row, `.NoHeader()` for a headerless list; `.Phone(...)` on the columns of a member page's table so it reads as cards on a phone | a hand-written `<table>` |
 | Nothing to show | `<empty-state>` for a block; `.Empty("...")` for a `_Table` (never `<empty-state>` inside a table) | "None." in a paragraph |
 | A person | `<vc:human>` | a name string |
 | Money | `amount.ToEuro()` | a local `Eur()` helper, `ToString("C")` |

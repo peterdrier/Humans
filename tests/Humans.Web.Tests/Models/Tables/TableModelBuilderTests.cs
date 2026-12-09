@@ -197,6 +197,26 @@ public class TableModelBuilderTests
         Render(table.GroupHeading(Rows[0])).Should().Be("<strong>a</strong>");
     }
 
+    [HumansFact]
+    public void Phone_Undeclared_IsNull()
+    {
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).Build();
+
+        table.Columns[0].Phone.Should().BeNull();
+    }
+
+    [HumansFact]
+    public void Phone_Declared_SetsPriority()
+    {
+        var table = TableModel.For(Rows)
+            .Column("Name", r => r.Name, c => c.Phone(PhonePriority.Primary))
+            .Column("Amount", r => r.Amount, c => c.Currency().Phone(PhonePriority.Detail))
+            .Template("", _ => new HtmlString("<a>x</a>"), c => c.NoSort().Phone(PhonePriority.Action))
+            .Build();
+
+        table.Columns.Select(c => c.Phone).Should().Equal(PhonePriority.Primary, PhonePriority.Detail, PhonePriority.Action);
+    }
+
     private static string Render(IHtmlContent content)
     {
         using var writer = new StringWriter();
