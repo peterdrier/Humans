@@ -34,13 +34,13 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     {
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)
-            .With<IPermissionService>()
             .Build();
 
         var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         var shiftMgmt = new ShiftManagementService(
             repo,
             AuditLog,
+            Substitute.For<IPermissionService>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

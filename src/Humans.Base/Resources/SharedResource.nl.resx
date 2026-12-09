@@ -195,6 +195,9 @@
   <data name="Common_Error" xml:space="preserve">
     <value>Er is iets misgegaan. Probeer het later opnieuw.</value>
   </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>We konden niet bevestigen of dat gelukt is, dus de pagina is opnieuw geladen. Controleer de huidige stand.</value>
+  </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Onbekend</value>
   </data>

@@ -44,7 +44,7 @@ async function init() {
 
     // State + containers are independent — fetch in parallel.
     const [stateData, loadedContainers] = await Promise.all([
-        fetch('/api/city-planning/state').then(r => r.json()),
+        fetch(`/api/city-planning/state?eventId=${encodeURIComponent(CONFIG.EVENT_ID)}`).then(r => r.json()),
         loadContainers(CONFIG.EVENT_ID),
     ]);
     addBackgroundLayers(map, stateData);

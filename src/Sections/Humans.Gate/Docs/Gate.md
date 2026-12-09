@@ -167,6 +167,7 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
 - Verdict-card requests reject redirects and display the request-failure card; login or access-denied pages cannot become admission verdicts.
 - Resetting the shared PIN keypad cancels its pending delayed completion. Closing the supervisor override with Cancel cannot submit the PIN afterward; a reopened panel submits only its new entry.
 
+- `GateService` rejects a missing ticket as Invalid before building `GateScanContext`; the rule evaluator receives only found tickets. Void tickets still stop before duplicate or cutoff checks.
 - The cutoff is evaluated against the server clock; `ClientScanAt` never influences it.
 - Decision requests require an explicit ID confirmation (`true` or `false`); malformed input or a missing confirmation returns 400 before PIN checks or scan writes. The service also rejects a normalized barcode over 128 Unicode characters, a lane id over 64, or a note over 1000 before PIN checks or side effects; the controller maps that refusal to 400. Boundary values are retained without truncation.
 - A barcode can be admitted at most once (atomic unique index + pre-check); re-entry is governed

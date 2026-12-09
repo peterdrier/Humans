@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Auth.Data;
 using Humans.Auth.Services;
 using Humans.Base.Constants;

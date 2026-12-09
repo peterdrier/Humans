@@ -195,6 +195,9 @@
   <data name="Common_Error" xml:space="preserve">
     <value>Une erreur est survenue. Veuillez réessayer plus tard.</value>
   </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>Impossible de confirmer si cela a fonctionné, la page a donc été rechargée. Vérifiez l'état actuel.</value>
+  </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Inconnu</value>
   </data>

@@ -16,12 +16,15 @@ internal sealed class TeamsEmails(
     private readonly EmailSettings _settings = settings.Value;
 
     public EmailMessage AddedToTeam(Guid userId, string userEmail, string userName, string teamName, string teamSlug, IEnumerable<(string Name, string? Url)> resources, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+    {
+        using var cultureScope = new CultureScope(culture, logger);
+        return new EmailMessage(
             userEmail, userName, userId,
             localizer["Teams_Email_AddedToTeam_Subject", teamName],
             localizer["Teams_Email_AddedToTeam_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(teamName),
                 ResourcesSection(resources), WebUtility.HtmlEncode($"{_settings.BaseUrl}/Teams/{teamSlug}")],
-            "added_to_team", MessageCategory.TeamUpdates));
+            "added_to_team", MessageCategory.TeamUpdates, Culture: CultureInfo.CurrentUICulture.Name);
+    }
 
     /// <summary>Omitted entirely rather than rendered as an empty list.</summary>
     private string ResourcesSection(IEnumerable<(string Name, string? Url)> resources)
@@ -34,13 +37,5 @@ internal sealed class TeamsEmails(
                         ? $"<li><a href=\"{WebUtility.HtmlEncode(r.Url)}\">{WebUtility.HtmlEncode(r.Name)}</a></li>"
                         : $"<li>{WebUtility.HtmlEncode(r.Name)}</li>"))]
             : "";
-    }
-
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
-    {
-        using (new CultureScope(culture, logger))
-        {
-            return build() with { Culture = CultureInfo.CurrentUICulture.Name };
-        }
     }
 }
