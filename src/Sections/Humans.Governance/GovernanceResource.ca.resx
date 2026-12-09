@@ -1082,4 +1082,8 @@
   <data name="Governance_Flow_Change" xml:space="preserve"><value>Canvia</value></data>
   <data name="Governance_Flow_DidNotVote" xml:space="preserve"><value>No vas votar</value></data>
   <data name="Governance_Flow_ChangeVote" xml:space="preserve"><value>Canvia el teu vot</value></data>
+  <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Punt</value></data>
+  <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>El teu vot</value></data>
+  <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Participació</value></data>
+  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Altres votacions</value></data>
 </root>

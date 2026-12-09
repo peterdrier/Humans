@@ -32,15 +32,13 @@ internal sealed class GovernanceAssemblyAdminController(
     private const string IndexView = "~/Views/Governance/Assembly/Admin/Index.cshtml";
     private const string EditView = "~/Views/Governance/Assembly/Admin/Edit.cshtml";
     private const string TranslateAction = "save-translate";
+    private const string VotingOpenedLock = "Voting has opened, so the start time can no longer change.";
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
         var assemblies = await voteService.GetAssembliesAsync();
-        var now = clock.GetCurrentInstant();
-        var upcoming = assemblies.Where(a => a.StartsAt >= now).OrderBy(a => a.StartsAt);
-        var past = assemblies.Where(a => a.StartsAt < now).OrderByDescending(a => a.StartsAt);
-        return View(IndexView, upcoming.Concat(past).ToList());
+        return View(IndexView, assemblies.OrderBy(a => a.StartsAt).ToList());
     }
 
     [HttpGet("Create")]
@@ -105,6 +103,9 @@ internal sealed class GovernanceAssemblyAdminController(
                 return RedirectToAction(nameof(Edit), new { assemblyId });
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                SetError(VotingOpenedLock);
+                return await EditFormAsync(model);
             default:
                 SetError("That assembly was rejected — it needs a start time and a place.");
                 return await EditFormAsync(model);
@@ -145,6 +146,9 @@ internal sealed class GovernanceAssemblyAdminController(
                 break;
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                SetError("Voting has opened, so the agenda is not announced again.");
+                break;
             default:
                 SetError("Pick who to email.");
                 break;
