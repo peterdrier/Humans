@@ -79,7 +79,7 @@ The goal is to identify cross-section table overlap, duplicated caching, and cac
 > their inner service in each section's own `Services/` (or `Data/`) folder —
 > e.g. `CachingUserService` is `src/Sections/Humans.Users/Data/CachingUserService.cs`
 > — and are resolved from their DI wiring in
-> each section's own `Section.cs` (`ISection.Register`). `src/Humans.Web/Extensions/Sections/` retains only `AdminSectionExtensions` and `AuthSectionExtensions`, neither of which registers a decorator.
+> each section's own `Section.cs` (`ISection.Register`). `src/Humans.Web/Extensions/Sections/` retains only `AdminSectionExtensions`, which registers no decorator.
 >
 > At our small single-server scale this map is diagnostic, not gating —
 > **cross-section table reads are flagged as design-rule violations per
