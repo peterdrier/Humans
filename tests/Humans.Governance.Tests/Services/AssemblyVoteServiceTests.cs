@@ -664,6 +664,25 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         outcome.Should().Be(BallotSubmissionOutcome.InvalidBallot);
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CastBallotAsync_OneCandidate_StoresYesNoAsRanking(bool yes)
+    {
+        var choice = yes ? AssemblyBallotChoice.Yes : AssemblyBallotChoice.No;
+        string[] ranking = yes ? ["a"] : [];
+        var vote = await _fx.AddVoteAsync(kind: AssemblyVoteKind.RankedChoice, options: [("a", 0)]);
+        var userId = Guid.NewGuid();
+        await _fx.AddRosterRowAsync(vote.Id, userId, isOfficial: true);
+
+        var outcome = await _fx.Service.CastBallotAsync(vote.Id, userId, choice, null);
+
+        outcome.Should().Be(BallotSubmissionOutcome.Recorded);
+        var ballot = await _fx.Db.AssemblyBallots.AsNoTracking().SingleAsync();
+        ballot.Choice.Should().Be(AssemblyBallotChoice.Ranked);
+        ballot.Ranking.Should().Equal(ranking);
+    }
+
     [HumansFact]
     public async Task CastBallotAsync_RankedVote_PartialRanking_IsAccepted()
     {

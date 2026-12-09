@@ -146,10 +146,10 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenAsync_RankedChoiceUnderTwoOptions_ReturnsInvalid()
+    public async Task OpenAsync_RankedChoiceNoOptions_ReturnsInvalid()
     {
         var vote = await _fx.AddVoteAsync(
-            status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice, options: [("only", 0)]);
+            status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice, options: []);
 
         (await _fx.Service.OpenAsync(vote.Id, _actorId)).Result.Should().Be(AssemblyVoteActionResult.Invalid);
     }
@@ -641,6 +641,15 @@ public sealed class GeneralAssemblyTests : IDisposable
         {
             OfficialText = new Dictionary<string, string>(StringComparer.Ordinal)
         };
+
+        (await _fx.Service.FindDraftProblemAsync(draft)).Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task FindDraftProblemAsync_ElectionOneCandidate_Accepts()
+    {
+        var label = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Ana" };
+        var draft = RankedDraft(await CreateAssemblyAsync(), 1) with { Options = [new("ana", 0, label)] };
 
         (await _fx.Service.FindDraftProblemAsync(draft)).Should().BeNull();
     }
