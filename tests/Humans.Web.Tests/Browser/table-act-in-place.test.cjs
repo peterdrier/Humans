@@ -10,9 +10,9 @@ const script = site.slice(site.indexOf('// Act-in-place tables'), site.indexOf('
 const pageUrl = 'https://humans.test/Debug/WidgetGallery';
 
 function page({ response, file = false, method = 'post', prevented = false, freshTable = true, carried = null,
-    id = 'demo', position = 0, mine = 1, theirs = 1 } = {}) {
+    id = 'demo', position = 0, mine = 1, theirs = 1, hash = '' } = {}) {
     let submit;
-    const calls = { posts: 0, navigations: [], toasts: [], written: null, focused: null };
+    const calls = { posts: 0, navigations: [], reloads: 0, toasts: [], written: null, focused: null };
     const storage = new Map(carried ? [['humans:act-in-place-flash', carried]] : []);
     const tbody = { rows: [], innerHTML: '<tr><td>old</td></tr>', querySelectorAll: () => [] };
     const table = {
@@ -55,8 +55,10 @@ function page({ response, file = false, method = 'post', prevented = false, fres
             setItem: (key, value) => storage.set(key, value),
             removeItem: key => storage.delete(key),
         },
-        window: { location: { pathname: '/Debug/WidgetGallery', search: '', href: pageUrl,
-            assign: url => calls.navigations.push(url) } },
+        // A reload is recorded as a navigation to the page itself, plus a reload count.
+        window: { location: { pathname: '/Debug/WidgetGallery', search: '', hash, href: pageUrl + hash,
+            assign: url => calls.navigations.push(url),
+            reload() { calls.reloads++; calls.navigations.push(pageUrl); } } },
         document: {
             addEventListener: (_, handler) => { submit = handler; },
             createElement: () => ({}),
@@ -179,4 +181,16 @@ test('a table without an id navigates when the response has a different number o
     await ui.submit();
     assert.equal(ui.tbody.innerHTML, '<tr><td>old</td></tr>');
     assert.deepEqual(ui.calls.navigations, [pageUrl]);
+});
+
+test('recovery on a URL with a fragment truly reloads instead of jumping to the fragment', async () => {
+    for (const response of ['network', { freshTable: false }]) {
+        const ui = response === 'network'
+            ? page({ response, hash: '#wg-tables' })
+            : page({ ...response, hash: '#wg-tables' });
+        await ui.submit();
+        assert.equal(ui.calls.reloads, 1);
+        assert.deepEqual(ui.calls.navigations, [pageUrl]);
+        assert.equal(ui.calls.posts, 1);
+    }
 });

@@ -826,7 +826,9 @@ document.addEventListener('click', function (e) {
         try {
             if (alerts.length) sessionStorage.setItem(flashKey, JSON.stringify(alerts));
         } catch (_) { /* storage blocked: the page still shows the action's result */ }
-        window.location.assign(url);
+        // Assigning this page's own URL with a #fragment is only a fragment jump, not a reload.
+        if (url.split('#')[0] === window.location.href.split('#')[0]) window.location.reload();
+        else window.location.assign(url);
     }
 
     function reloadUnknown(table) {
