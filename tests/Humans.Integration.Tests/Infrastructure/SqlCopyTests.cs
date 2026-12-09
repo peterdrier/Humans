@@ -255,7 +255,7 @@ public sealed class SqlCopyTests(HumansTestDatabase database)
         var options = new DbContextOptionsBuilder<TContext>()
             .UseNpgsql(connectionString, npgsql =>
             {
-                npgsql.MigrationsAssembly(typeof(TContext).Assembly.GetName().Name!);
+                npgsql.MigrationsAssembly(typeof(TContext).Assembly.GetName().Name);
                 npgsql.MigrationsHistoryTable(SectionMigrationsHistory.TableFor<TContext>());
             })
             .Options;

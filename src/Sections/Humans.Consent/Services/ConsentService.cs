@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Consent.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Auth.Contracts;
@@ -236,7 +235,6 @@ internal sealed class ConsentService(
             DocumentName: version.LegalDocumentName,
             VersionNumber: version.VersionNumber,
             Content: new Dictionary<string, string>(version.Content, StringComparer.Ordinal),
-            EffectiveFrom: version.EffectiveFrom,
             ChangesSummary: version.ChangesSummary,
             HasAlreadyConsented: consentRecord is not null,
             ConsentedAt: consentRecord?.ConsentedAt,

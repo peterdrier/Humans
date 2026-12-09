@@ -6,7 +6,6 @@ using Humans.Users.Contracts;
 using MemberApplication = Humans.Governance.Domain.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Governance.Jobs;
 using Humans.Governance.Services;

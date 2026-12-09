@@ -20,11 +20,11 @@ public sealed class TaskGdprTests
         var mine = await _kit.CreateAsync(Input(title: "Mine"));
         var asked = await _kit.CreateAsync(Input(title: "Asked"));
         var other = await _kit.CreateAsync(Input(title: "Other"));
-        await _kit.Service.AssignAsync(mine.Id, _person, _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(mine.Id, _person, _kit.Actor);
         _kit.Repository.Seed(new TaskAssignment { Id = Guid.NewGuid(), TaskItemId = asked.Id, UserId = _person, State = TaskAssignmentState.Requested });
-        await _kit.Service.AssignAsync(other.Id, Guid.NewGuid(), _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(other.Id, Guid.NewGuid(), _kit.Actor);
 
-        var slices = await _kit.Service.ContributeForUserAsync(_person, Ct);
+        var slices = await _kit.Service.ContributeForUserAsync(_person, CancellationToken.None);
 
         var slice = slices.Should().ContainSingle().Which;
         slice.SectionName.Should().Be("Tasks");
@@ -40,15 +40,15 @@ public sealed class TaskGdprTests
         var gated = await _kit.CreateAsync(Input(title: "Gated", slots: 2, needsApproval: true));
         var declined = await _kit.CreateAsync(Input(title: "Declined", slots: 2, needsApproval: true));
         foreach (var id in new[] { plain.Id, gated.Id, declined.Id })
-            await _kit.Service.ClaimAsync(id, _person, Ct);
-        await _kit.Service.DeclineRequestAsync(declined.Id, _person, "secret decline reason", _kit.Actor, Ct);
+            await _kit.Service.ClaimAsync(id, _person);
+        await _kit.Service.DeclineRequestAsync(declined.Id, _person, "secret decline reason", _kit.Actor);
 
-        var data = (await _kit.Service.ContributeForUserAsync(_person, Ct)).Single().Data;
+        var data = (await _kit.Service.ContributeForUserAsync(_person, CancellationToken.None)).Single().Data;
 
         var text = System.Text.Json.JsonSerializer.Serialize(data);
         text.Should().Contain("Plain").And.Contain("Confirmed").And.Contain("Gated").And.Contain("Requested");
         text.Should().NotContain("Declined").And.NotContain("secret decline reason");
-        (await _kit.Service.GetTaskAsync(declined.Id, Ct))!.ApprovalReason.Should().BeNull("no field holds a decline reason");
+        (await _kit.Service.GetTaskAsync(declined.Id))!.ApprovalReason.Should().BeNull("no field holds a decline reason");
     }
 
     [HumansFact]
@@ -56,14 +56,14 @@ public sealed class TaskGdprTests
     {
         var plain = await _kit.CreateAsync(Input(slots: 2));
         var gated = await _kit.CreateAsync(Input(slots: 2, needsApproval: true));
-        await _kit.Service.ClaimAsync(plain.Id, _person, Ct);
-        await _kit.Service.ClaimAsync(gated.Id, _person, Ct);
+        await _kit.Service.ClaimAsync(plain.Id, _person);
+        await _kit.Service.ClaimAsync(gated.Id, _person);
 
-        await _kit.Service.EraseForUserAsync(_person, Ct);
+        await _kit.Service.EraseForUserAsync(_person, CancellationToken.None);
 
-        (await _kit.Service.GetTaskAsync(plain.Id, Ct))!.Assignments.Should().BeEmpty();
-        (await _kit.Service.GetTaskAsync(gated.Id, Ct))!.Assignments.Should().BeEmpty();
-        (await _kit.Service.ContributeForUserAsync(_person, Ct)).Single().Data.Should().BeAssignableTo<System.Collections.IEnumerable>()
+        (await _kit.Service.GetTaskAsync(plain.Id))!.Assignments.Should().BeEmpty();
+        (await _kit.Service.GetTaskAsync(gated.Id))!.Assignments.Should().BeEmpty();
+        (await _kit.Service.ContributeForUserAsync(_person, CancellationToken.None)).Single().Data.Should().BeAssignableTo<System.Collections.IEnumerable>()
             .Which.Cast<object>().Should().BeEmpty();
     }
 
@@ -74,48 +74,48 @@ public sealed class TaskGdprTests
         var task = Guid.NewGuid();
         var asked = Guid.NewGuid();
         var confirmed = Guid.NewGuid();
-        await using (var db = await factory.CreateDbContextAsync(Ct))
+        await using (var db = await factory.CreateDbContextAsync())
         {
             db.TaskItems.Add(new TaskItem { Id = task, OwnerKind = "Team", OwnerId = Production, Title = "T" });
             db.TaskAssignments.AddRange(
                 Row(task, asked, TaskAssignmentState.Requested),
                 Row(task, confirmed, TaskAssignmentState.Confirmed));
-            await db.SaveChangesAsync(Ct);
+            await db.SaveChangesAsync();
         }
 
-        (await repository.ConfirmRequestAsync(task, confirmed, Ct)).Should().BeFalse("a confirmed place is not a request");
-        (await repository.RemoveRequestAsync(task, confirmed, Ct)).Should().BeFalse();
-        (await repository.RemoveRequestAsync(task, Guid.NewGuid(), Ct)).Should().BeFalse();
-        (await repository.ConfirmRequestAsync(task, asked, Ct)).Should().BeTrue();
-        (await repository.ConfirmRequestAsync(task, asked, Ct)).Should().BeFalse("it is confirmed now");
-        (await repository.RemoveRequestAsync(task, asked, Ct)).Should().BeFalse("it is confirmed now");
+        (await repository.ConfirmRequestAsync(task, confirmed)).Should().BeFalse("a confirmed place is not a request");
+        (await repository.RemoveRequestAsync(task, confirmed)).Should().BeFalse();
+        (await repository.RemoveRequestAsync(task, Guid.NewGuid())).Should().BeFalse();
+        (await repository.ConfirmRequestAsync(task, asked)).Should().BeTrue();
+        (await repository.ConfirmRequestAsync(task, asked)).Should().BeFalse("it is confirmed now");
+        (await repository.RemoveRequestAsync(task, asked)).Should().BeFalse("it is confirmed now");
 
-        await using var check = await factory.CreateDbContextAsync(Ct);
-        (await check.TaskAssignments.ToListAsync(Ct)).Should().OnlyContain(r => r.State == TaskAssignmentState.Confirmed).And.HaveCount(2);
+        await using var check = await factory.CreateDbContextAsync();
+        (await check.TaskAssignments.ToListAsync()).Should().OnlyContain(r => r.State == TaskAssignmentState.Confirmed).And.HaveCount(2);
 
         var other = Guid.NewGuid();
-        await using (var db = await factory.CreateDbContextAsync(Ct))
+        await using (var db = await factory.CreateDbContextAsync())
         {
             db.TaskAssignments.Add(Row(task, other, TaskAssignmentState.Requested));
-            await db.SaveChangesAsync(Ct);
+            await db.SaveChangesAsync();
         }
 
-        (await repository.RemoveRequestAsync(task, other, Ct)).Should().BeTrue();
-        await using var after = await factory.CreateDbContextAsync(Ct);
-        (await after.TaskAssignments.ToListAsync(Ct)).Should().HaveCount(2);
+        (await repository.RemoveRequestAsync(task, other)).Should().BeTrue();
+        await using var after = await factory.CreateDbContextAsync();
+        (await after.TaskAssignments.ToListAsync()).Should().HaveCount(2);
     }
 
     [HumansFact]
     public async Task Erasure_RemovesTheirPlacesAndLeavesTheFreeTextOnTheTask()
     {
         var task = await _kit.CreateAsync(Input(title: "Chainsaw work", description: "Needs a licence", needsApproval: true, reason: "chainsaw licence"));
-        await _kit.Service.AssignAsync(task.Id, _person, _kit.Actor, Ct);
+        await _kit.Service.AssignAsync(task.Id, _person, _kit.Actor);
         await _kit.SetStatusAsync(task.Id, TaskItemStatus.Blocked, "waiting for the permit");
 
-        await _kit.Service.EraseForUserAsync(_person, Ct);
-        await _kit.Service.EraseForUserAsync(_person, Ct);
+        await _kit.Service.EraseForUserAsync(_person, CancellationToken.None);
+        await _kit.Service.EraseForUserAsync(_person, CancellationToken.None);
 
-        var after = (await _kit.Service.GetTaskAsync(task.Id, Ct))!;
+        var after = (await _kit.Service.GetTaskAsync(task.Id))!;
         after.Assignments.Should().BeEmpty();
         after.Description.Should().Be("Needs a licence");
         after.BlockedNote.Should().Be("waiting for the permit");
@@ -132,7 +132,7 @@ public sealed class TaskGdprTests
         var bothFromConfirmed = Guid.NewGuid();
         var bothToConfirmed = Guid.NewGuid();
         var bothRequested = Guid.NewGuid();
-        await using (var db = await factory.CreateDbContextAsync(Ct))
+        await using (var db = await factory.CreateDbContextAsync())
         {
             foreach (var id in new[] { onlyFrom, bothFromConfirmed, bothToConfirmed, bothRequested })
                 db.TaskItems.Add(new TaskItem { Id = id, OwnerKind = "Team", OwnerId = Production, Title = id.ToString() });
@@ -144,16 +144,16 @@ public sealed class TaskGdprTests
                 Row(bothToConfirmed, to, TaskAssignmentState.Confirmed),
                 Row(bothRequested, from, TaskAssignmentState.Requested),
                 Row(bothRequested, to, TaskAssignmentState.Requested));
-            await db.SaveChangesAsync(Ct);
+            await db.SaveChangesAsync();
         }
 
-        var moved = await repository.ReassignUserAsync(from, to, Ct);
-        var again = await repository.ReassignUserAsync(from, to, Ct);
+        var moved = await repository.ReassignUserAsync(from, to);
+        var again = await repository.ReassignUserAsync(from, to);
 
         moved.Should().Be(4);
         again.Should().Be(0);
-        await using var check = await factory.CreateDbContextAsync(Ct);
-        var rows = await check.TaskAssignments.ToListAsync(Ct);
+        await using var check = await factory.CreateDbContextAsync();
+        var rows = await check.TaskAssignments.ToListAsync();
         rows.Should().OnlyContain(r => r.UserId == to);
         rows.Should().HaveCount(4, because: "one row is kept per task");
         State(rows, onlyFrom).Should().Be(TaskAssignmentState.Requested);
@@ -173,7 +173,7 @@ public sealed class TaskGdprTests
             Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer<TasksResource>>(), NullLogger<Humans.Tasks.Services.TaskService>.Instance);
         var to = Guid.NewGuid();
 
-        await service.ReassignAsync(Guid.NewGuid(), to, kit.Actor, Instant.FromUtc(2027, 1, 1, 0, 0), Ct);
+        await service.ReassignAsync(Guid.NewGuid(), to, kit.Actor, Instant.FromUtc(2027, 1, 1, 0, 0), CancellationToken.None);
 
         await kit.Audit.Received(1).LogAsync(
             TasksAuditActions.TaskAssigned, Arg.Any<string>(), to, Arg.Any<string>(), kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());

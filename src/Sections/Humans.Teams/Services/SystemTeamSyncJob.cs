@@ -4,14 +4,15 @@ using Humans.Google.Contracts;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Base.Constants;
+using Humans.Base.Interfaces;
 using Humans.Base.Enums;
 using Humans.Users.Contracts;
+using Humans.Roles.Contracts;
 
 namespace Humans.Teams.Services;
 
@@ -32,7 +33,7 @@ internal sealed class SystemTeamSyncJob(
     IEmailService emailService,
     TeamsEmails emailMessages,
     ILogger<SystemTeamSyncJob> logger,
-    IClock clock) : ISystemTeamSync
+    IClock clock) : ISystemTeamSync, IRecurringJob
 {
     // Lazy via IServiceProvider to break DI cycles: these services depend on ISystemTeamSync.
 
@@ -41,6 +42,11 @@ internal sealed class SystemTeamSyncJob(
 
     private IConsentService ConsentService =>
         serviceProvider.GetRequiredService<IConsentService>();
+
+    private IRoleService RoleService =>
+        serviceProvider.GetRequiredService<IRoleService>();
+
+    Task IRecurringJob.ExecuteAsync(CancellationToken cancellationToken) => ExecuteAsync(cancellationToken);
 
     public async Task<SyncReport> ExecuteAsync(CancellationToken cancellationToken = default)
     {
@@ -77,7 +83,10 @@ internal sealed class SystemTeamSyncJob(
         return report;
     }
 
-    /// <summary>TeamMember.Role is Coordinator exactly when the member holds an IsManagement role assignment.</summary>
+    /// <summary>
+    /// TeamMember.Role is Coordinator exactly when the member holds an IsManagement role assignment or sits in the
+    /// team's coordinator role in Roles.
+    /// </summary>
     public async Task ReconcileCoordinatorRolesAsync(SyncReport? report = null, CancellationToken cancellationToken = default)
     {
         logger.LogDebug("Reconciling coordinator roles with IsManagement assignments");
@@ -85,18 +94,24 @@ internal sealed class SystemTeamSyncJob(
 
         var memberships = await teamService
             .GetActiveMembershipsForRoleReconciliationAsync(cancellationToken);
+        var rolesCoordinators = (await RoleService.GetRolesAsync(cancellationToken))
+            .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
+            .SelectMany(r => r.Holders.Select(h => (TeamId: r.Owner.Id, h.UserId)))
+            .ToHashSet();
+        bool Coordinates(TeamRoleReconciliationMembership tm) =>
+            tm.HasManagementRoleAssignment || rolesCoordinators.Contains((tm.TeamId, tm.UserId));
 
         var shouldBeCoordinator = memberships
             .Where(tm =>
                 tm.Role == TeamMemberRole.Member &&
-                tm.HasManagementRoleAssignment)
+                Coordinates(tm))
             .ToList();
 
         var shouldBeMember = memberships
             .Where(tm =>
                 tm.Role == TeamMemberRole.Coordinator &&
                 tm.SystemTeamType == SystemTeamType.None &&
-                !tm.HasManagementRoleAssignment)
+                !Coordinates(tm))
             .ToList();
 
         if (shouldBeCoordinator.Count == 0 && shouldBeMember.Count == 0)
@@ -124,14 +139,14 @@ internal sealed class SystemTeamSyncJob(
                 ? user.BurnerName : member.UserId.ToString();
             if (change.Role == TeamMemberRole.Coordinator)
             {
-                step.Fixed(member.UserId, userName, $"Promoted to Coordinator on {member.TeamName}");
+                step.Fixed(member.UserId, $"Promoted to Coordinator on {member.TeamName}");
                 logger.LogInformation(
                     "Reconciled {UserName} to Coordinator on team {TeamId} (had IsManagement role assignment)",
                     userName, member.TeamId);
             }
             else
             {
-                step.Fixed(member.UserId, userName, $"Demoted to Member on {member.TeamName} (no IsManagement role)");
+                step.Fixed(member.UserId, $"Demoted to Member on {member.TeamName} (no IsManagement role)");
                 logger.LogInformation(
                     "Reconciled {UserName} to Member on team {TeamId} (no IsManagement role assignment)",
                     userName, member.TeamId);
@@ -337,33 +352,27 @@ internal sealed class SystemTeamSyncJob(
 
         var now = clock.GetCurrentInstant();
 
-        var affectedUserIds = toAdd.Concat(toRemove);
-        var usersById = await userService.GetUserInfosAsync(affectedUserIds, cancellationToken);
-        var userNames = usersById.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.BurnerName);
-
         await teamService.ApplySystemTeamMembershipDeltaAsync(
             team.Id, toAdd, toRemove, now, cancellationToken);
 
         // Provisioning failures must not hide already-committed membership changes from the audit trail.
         foreach (var userId in toAdd)
         {
-            var userName = userNames.GetValueOrDefault(userId, userId.ToString());
-            step?.Added(userId, userName);
+            step?.Added(userId);
             await auditLogService.LogAsync(
                 // A persisted audit discriminator: stays a literal.
                 TeamsAuditActions.TeamMemberAdded, "Team", team.Id,
-                $"{userName} added to {team.Name} by system sync",
+                $"Added to {team.Name} by system sync",
                 nameof(SystemTeamSyncJob),
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
         foreach (var userId in toRemove)
         {
-            var userName = userNames.GetValueOrDefault(userId, userId.ToString());
-            step?.Removed(userId, userName);
+            step?.Removed(userId);
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRemoved, "Team", team.Id,
-                $"{userName} removed from {team.Name} by system sync",
+                $"Removed from {team.Name} by system sync",
                 nameof(SystemTeamSyncJob),
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }

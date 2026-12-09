@@ -1,7 +1,6 @@
 using System.Diagnostics.Metrics;
 using System.Text.Json;
 using System.Net;
-using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Email.Data;
 using Humans.Email.Domain;
@@ -25,8 +24,6 @@ internal sealed class OutboxEmailService(
 
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(message);
-
         var userId = message.UserId;
 
         var category = message.Category;

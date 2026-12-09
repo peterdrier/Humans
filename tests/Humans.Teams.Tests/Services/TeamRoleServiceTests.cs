@@ -22,6 +22,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 using SystemRoleService = Humans.Auth.Services.SystemRoleService;
 using TeamService = Humans.Teams.Services.TeamService;
 
@@ -32,6 +34,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     private readonly TeamService _service;
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
+    private readonly IRoleService _roles = Infrastructure.TestRoles.With();
 
     public TeamRoleServiceTests() : base(Instant.FromUtc(2026, 3, 11, 12, 0))
     {
@@ -61,10 +64,10 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var serviceProvider = new ServiceLocatorBuilder()
             .With<ITeamManagement>()
             .With<ISystemRoleService>(systemRoleService)
-            .With(TestTeamPermissions.Create(systemRoleService, () => _service!))
             .With<IEmailService>()
             .With(_systemTeamSync)
             .With(_roleWrite)
+            .With(_roles)
             .With<IGoogleSyncOutboxService>(googleOutboxService)
             .With(teamResourceService)
             .With(userService)
@@ -75,6 +78,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             AuditLog,
             Notifier,
             AdminAuthorization,
+            TestTeamPermissions.Create(systemRoleService, () => _service!),
             serviceProvider,
             Clock,
             NullLogger<TeamService>.Instance);
@@ -86,11 +90,11 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.CreateRoleDefinitionAsync(
             team.Id, "Designer", "Designs things", 2,
-            [SlotPriority.Critical, SlotPriority.Important], 1, RolePeriod.YearRound, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical, SlotPriority.Important], 1, RolePeriod.YearRound, admin.Id);
 
         result.Definition!.Should().NotBeNull();
         result.Definition!.Name.Should().Be("Designer");
@@ -101,7 +105,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         result.Definition!.Priorities.Should().HaveCount(2);
 
         var inDb = await TeamsDb.Set<TeamRoleDefinition>()
-            .FirstOrDefaultAsync(d => d.Id == result.Definition!.Id, Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(d => d.Id == result.Definition!.Id);
         inDb.Should().NotBeNull();
     }
 
@@ -112,16 +116,15 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     [Xunit.InlineData(true, 51, false)]
     public async Task RoleDefinition_EnforcesSerializedPriorityLimit(bool update, int slots, bool succeeds)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
         Guid? definitionId = null;
         if (update)
         {
             var created = await _service.CreateRoleDefinitionAsync(team.Id, "Existing", null, 1,
-                [SlotPriority.Important], 0, RolePeriod.YearRound, admin.Id, cancellationToken: ct);
+                [SlotPriority.Important], 0, RolePeriod.YearRound, admin.Id);
             definitionId = created.Definition!.Id;
         }
         AuditLog.ClearReceivedCalls();
@@ -129,12 +132,12 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         var result = update
             ? await _service.UpdateRoleDefinitionAsync(definitionId!.Value, "Changed", null, slots,
-                priorities, 0, false, RolePeriod.YearRound, admin.Id, cancellationToken: ct)
+                priorities, 0, false, RolePeriod.YearRound, admin.Id)
             : await _service.CreateRoleDefinitionAsync(team.Id, "Changed", null, slots,
-                priorities, 0, RolePeriod.YearRound, admin.Id, cancellationToken: ct);
+                priorities, 0, RolePeriod.YearRound, admin.Id);
 
         result.Succeeded.Should().Be(succeeds);
-        var stored = await TeamsDb.Set<TeamRoleDefinition>().AsNoTracking().ToListAsync(ct);
+        var stored = await TeamsDb.Set<TeamRoleDefinition>().AsNoTracking().ToListAsync();
         if (succeeds)
             stored.Should().ContainSingle().Which.Priorities.Should().Equal(priorities);
         else
@@ -151,15 +154,14 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     [HumansFact]
     public async Task CreateRoleDefinitionAsync_AcceptsAUnicodeNameWithinTheStoredLimit()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(ct);
+        await SaveAllAsync();
         var name = "a" + string.Concat(Enumerable.Repeat("😀", 99));
 
         var result = await _service.CreateRoleDefinitionAsync(team.Id, name, null, 1,
-            [SlotPriority.Important], 0, RolePeriod.YearRound, admin.Id, cancellationToken: ct);
+            [SlotPriority.Important], 0, RolePeriod.YearRound, admin.Id);
 
         result.Definition.Should().NotBeNull();
         result.Definition!.Name.Should().Be(name);
@@ -173,13 +175,13 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         Guid? definitionId = null;
         if (update)
         {
             var created = await _service.CreateRoleDefinitionAsync(
                 team.Id, "Coordinator", null, 1, [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id,
-                estimatedHours: 120, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+                estimatedHours: 120);
             definitionId = created.Definition!.Id;
         }
         AuditLog.ClearReceivedCalls();
@@ -187,15 +189,15 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var result = update
             ? await _service.UpdateRoleDefinitionAsync(definitionId!.Value, "Changed", null, 1,
                 [SlotPriority.Critical], 0, false, RolePeriod.YearRound, admin.Id,
-                estimatedHours: -1, cancellationToken: Xunit.TestContext.Current.CancellationToken)
+                estimatedHours: -1)
             : await _service.CreateRoleDefinitionAsync(team.Id, "Coordinator", null, 1,
                 [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id,
-                estimatedHours: -1, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+                estimatedHours: -1);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("Estimated hours cannot be negative");
         var definitions = await TeamsDb.Set<TeamRoleDefinition>().AsNoTracking()
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         if (update)
         {
             definitions.Should().ContainSingle().Which.EstimatedHours.Should().Be(120);
@@ -214,16 +216,16 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.CreateRoleDefinitionAsync(
             team.Id, "Coordinator", null, 1,
             [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id,
-            estimatedHours: hours, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            estimatedHours: hours);
 
         result.Definition!.EstimatedHours.Should().Be(hours);
 
-        var inDb = await TeamsDb.Set<TeamRoleDefinition>().FirstAsync(d => d.Id == result.Definition!.Id, Xunit.TestContext.Current.CancellationToken);
+        var inDb = await TeamsDb.Set<TeamRoleDefinition>().FirstAsync(d => d.Id == result.Definition!.Id);
         inDb.EstimatedHours.Should().Be(hours);
     }
 
@@ -233,11 +235,11 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.CreateRoleDefinitionAsync(
             team.Id, "Coordinator", null, 1,
-            [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id);
 
         result.Definition!.EstimatedHours.Should().BeNull();
     }
@@ -248,22 +250,22 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var created = await _service.CreateRoleDefinitionAsync(
             team.Id, "Coordinator", null, 1,
-            [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id);
 
         var set = await _service.UpdateRoleDefinitionAsync(
             created.Definition!.Id, "Coordinator", null, 1,
             [SlotPriority.Critical], 0, false, RolePeriod.YearRound, admin.Id,
-            estimatedHours: 80, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            estimatedHours: 80);
         set.Definition!.EstimatedHours.Should().Be(80);
 
         var cleared = await _service.UpdateRoleDefinitionAsync(
             created.Definition!.Id, "Coordinator", null, 1,
             [SlotPriority.Critical], 0, false, RolePeriod.YearRound, admin.Id,
-            estimatedHours: null, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            estimatedHours: null);
         cleared.Definition!.EstimatedHours.Should().BeNull();
     }
 
@@ -273,14 +275,14 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var admin = SeedUser("Admin");
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         await _service.CreateRoleDefinitionAsync(
             team.Id, "Coordinator", null, 1,
             [SlotPriority.Critical], 0, RolePeriod.YearRound, admin.Id,
-            estimatedHours: 200, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            estimatedHours: 200);
 
-        var snapshots = await _service.GetRoleDefinitionsAsync(team.Id, Xunit.TestContext.Current.CancellationToken);
+        var snapshots = await _service.GetRoleDefinitionsAsync(team.Id);
 
         snapshots.Should().ContainSingle(s => s.Name == "Coordinator")
             .Which.EstimatedHours.Should().Be(200);
@@ -296,13 +298,28 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var mgmtRole = SeedRoleDefinition(team, "Coordinator", slotCount: 1, sortOrder: 0, isManagement: true);
         var member = SeedMember(team, user);
         SeedSystemRole(mgmtRole, member, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var act = () => _service.DeleteRoleDefinitionAsync(mgmtRole.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.DeleteRoleDefinitionAsync(mgmtRole.Id, admin.Id);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
         refused.Refusal.Should().Match("*management role*");
+    }
+
+    [HumansFact]
+    public async Task DeleteRoleDefinitionAsync_EmptyManagementRole_Deletes()
+    {
+        var admin = SeedUser("Admin");
+        SeedAdminRole(admin);
+        var team = SeedTeam("Test Team");
+        var mgmtRole = SeedRoleDefinition(team, "Lead", slotCount: 1, sortOrder: 0, isManagement: true);
+        await SaveAllAsync();
+
+        var result = await _service.DeleteRoleDefinitionAsync(mgmtRole.Id, admin.Id);
+
+        result.Succeeded.Should().BeTrue();
+        (await _service.GetRoleDefinitionsAsync(team.Id)).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -318,11 +335,11 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var member2 = SeedMember(team, user2);
         SeedSystemRole(role, member1, slotIndex: 0);
         SeedSystemRole(role, member2, slotIndex: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var act = () => _service.UpdateRoleDefinitionAsync(
             role.Id, "Designer", null, 1,
-            [SlotPriority.Critical], 1, false, RolePeriod.YearRound, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical], 1, false, RolePeriod.YearRound, admin.Id);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -343,20 +360,20 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var role = SeedRoleDefinition(team, slotCount: 4);
         var member = SeedMember(team, holder);
         SeedSystemRole(role, member, occupiedSlotIndex);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.UpdateRoleDefinitionAsync(
             role.Id, role.Name, role.Description, newSlotCount,
             Enumerable.Repeat(SlotPriority.None, newSlotCount).ToList(), role.SortOrder,
-            role.IsManagement, role.Period, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            role.IsManagement, role.Period, admin.Id);
 
         result.Succeeded.Should().Be(succeeds);
         ClearAllTrackers();
         var storedRole = await TeamsDb.TeamRoleDefinitions.AsNoTracking()
-            .SingleAsync(d => d.Id == role.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(d => d.Id == role.Id);
         storedRole.SlotCount.Should().Be(succeeds ? newSlotCount : 4);
         var storedAssignment = await TeamsDb.TeamRoleAssignments.AsNoTracking()
-            .SingleAsync(a => a.TeamRoleDefinitionId == role.Id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(a => a.TeamRoleDefinitionId == role.Id);
         storedAssignment.SlotIndex.Should().Be(occupiedSlotIndex);
         if (!succeeds)
         {
@@ -373,11 +390,11 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var team = SeedTeam("Test Team");
         SeedRoleDefinition(team, "Coordinator", slotCount: 1, sortOrder: 0, isManagement: true);
         var otherRole = SeedRoleDefinition(team, slotCount: 2, sortOrder: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var act = () => _service.UpdateRoleDefinitionAsync(
             otherRole.Id, "Designer", null, 2,
-            [SlotPriority.Critical, SlotPriority.Important], 1, true, RolePeriod.YearRound, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical, SlotPriority.Important], 1, true, RolePeriod.YearRound, admin.Id);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -391,11 +408,11 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
         var role = SeedRoleDefinition(team, "Lead", slotCount: 1, sortOrder: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.UpdateRoleDefinitionAsync(
             role.Id, "Lead", null, 1,
-            [SlotPriority.Critical], 0, true, RolePeriod.YearRound, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical], 0, true, RolePeriod.YearRound, admin.Id);
 
         result.Definition!.IsManagement.Should().BeTrue();
     }
@@ -407,12 +424,11 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         SeedAdminRole(admin);
         var team = SeedTeam("Test Team");
         var role = SeedRoleDefinition(team, "Lead", slotCount: 1, sortOrder: 0, isManagement: true);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.UpdateRoleDefinitionAsync(
             role.Id, "Lead", null, 1,
-            [SlotPriority.Critical], 0, null, RolePeriod.YearRound, admin.Id,
-            cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            [SlotPriority.Critical], 0, null, RolePeriod.YearRound, admin.Id);
 
         result.Definition!.IsManagement.Should().BeTrue();
     }
@@ -430,21 +446,21 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var member2 = SeedMember(team, user2);
         SeedSystemRole(role, member1, slotIndex: 0);
         SeedSystemRole(role, member2, slotIndex: 1);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         await _service.UpdateRoleDefinitionAsync(
             role.Id, "Lead", null, 2,
             [SlotPriority.Critical, SlotPriority.Critical], 0,
-            isManagement: true, RolePeriod.YearRound, admin.Id, cancellationToken: Xunit.TestContext.Current.CancellationToken);
+            isManagement: true, RolePeriod.YearRound, admin.Id);
 
-        (await _service.GetUserCoordinatedTeamIdsAsync(user1.Id, Xunit.TestContext.Current.CancellationToken))
+        (await _service.GetUserCoordinatedTeamIdsAsync(user1.Id))
             .Should().Contain(team.Id);
-        (await _service.GetUserCoordinatedTeamIdsAsync(user2.Id, Xunit.TestContext.Current.CancellationToken))
+        (await _service.GetUserCoordinatedTeamIdsAsync(user2.Id))
             .Should().Contain(team.Id);
 
         ClearAllTrackers();
         var members = await TeamsDb.TeamMembers.AsNoTracking()
-            .Where(m => m.TeamId == team.Id).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .Where(m => m.TeamId == team.Id).ToListAsync();
         members.Should().HaveCount(2).And.OnlyContain(m => m.Role == TeamMemberRole.Coordinator);
         await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
             user1.Id, SystemTeamType.Coordinators, Arg.Any<CancellationToken>());
@@ -464,23 +480,22 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var mgmtRole = SeedRoleDefinition(team, "Coordinator", slotCount: 2, sortOrder: 0, isManagement: true);
         var member = SeedMember(team, user, TeamMemberRole.Coordinator);
         SeedSystemRole(mgmtRole, member, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = editRole
             ? await _service.UpdateRoleDefinitionAsync(
                 mgmtRole.Id, mgmtRole.Name, null, 2, [SlotPriority.None, SlotPriority.None], 0,
-                isManagement: false, mgmtRole.Period, admin.Id,
-                cancellationToken: Xunit.TestContext.Current.CancellationToken)
-            : await _service.ToggleRoleIsManagementAsync(mgmtRole.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+                isManagement: false, mgmtRole.Period, admin.Id)
+            : await _service.ToggleRoleIsManagementAsync(mgmtRole.Id, admin.Id);
 
         result.Definition!.IsManagement.Should().BeFalse();
 
         ClearAllTrackers();
 
-        var roleInDb = await TeamsDb.Set<TeamRoleDefinition>().AsNoTracking().FirstOrDefaultAsync(r => r.Id == mgmtRole.Id, Xunit.TestContext.Current.CancellationToken);
+        var roleInDb = await TeamsDb.Set<TeamRoleDefinition>().AsNoTracking().FirstOrDefaultAsync(r => r.Id == mgmtRole.Id);
         roleInDb!.IsManagement.Should().BeFalse();
 
-        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id);
         memberInDb!.Role.Should().Be(TeamMemberRole.Member);
         await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
             user.Id, SystemTeamType.Coordinators, Arg.Any<CancellationToken>());
@@ -496,9 +511,9 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var role = SeedRoleDefinition(team, slotCount: 2, sortOrder: 1);
         var member = SeedMember(team, user);
         SeedSystemRole(role, member, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var act = () => _service.ToggleRoleIsManagementAsync(role.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        var act = () => _service.ToggleRoleIsManagementAsync(role.Id, admin.Id);
 
         var refused = await act();
         refused.Succeeded.Should().BeFalse();
@@ -517,18 +532,18 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var holder = SeedUser("Holder");
         var member = SeedMember(team, holder);
         var role = SeedRoleDefinition(team);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         var roleId = missingRole ? Guid.NewGuid() : role.Id;
 
         var result = unassign
-            ? await _service.UnassignFromRoleAsync(roleId, member.Id, actor.Id, Xunit.TestContext.Current.CancellationToken)
-            : await _service.AssignToRoleAsync(roleId, holder.Id, actor.Id, Xunit.TestContext.Current.CancellationToken);
+            ? await _service.UnassignFromRoleAsync(roleId, member.Id, actor.Id)
+            : await _service.AssignToRoleAsync(roleId, holder.Id, actor.Id);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain(missingRole ? "not found" : "permission");
-        (await TeamsDb.TeamRoleAssignments.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
-        (await TeamsDb.TeamMembers.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
-        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await TeamsDb.TeamRoleAssignments.CountAsync()).Should().Be(0);
+        (await TeamsDb.TeamMembers.CountAsync()).Should().Be(1);
+        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         _systemTeamSync.ReceivedCalls().Should().BeEmpty();
     }
@@ -545,15 +560,15 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var member = SeedMember(team, holder);
         var role = SeedRoleDefinition(team);
         if (!unassign) SeedSystemRole(role, member, 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = unassign
-            ? await _service.UnassignFromRoleAsync(role.Id, member.Id, admin.Id, Xunit.TestContext.Current.CancellationToken)
-            : await _service.AssignToRoleAsync(role.Id, holder.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+            ? await _service.UnassignFromRoleAsync(role.Id, member.Id, admin.Id)
+            : await _service.AssignToRoleAsync(role.Id, holder.Id, admin.Id);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain(unassign ? "Assignment not found" : "already assigned");
-        (await TeamsDb.TeamRoleAssignments.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(unassign ? 0 : 1);
+        (await TeamsDb.TeamRoleAssignments.CountAsync()).Should().Be(unassign ? 0 : 1);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         _systemTeamSync.ReceivedCalls().Should().BeEmpty();
     }
@@ -567,9 +582,9 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var user = SeedUser("User");
         var role = SeedRoleDefinition(team, slotCount: 2, sortOrder: 1);
         SeedMember(team, user);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id);
 
         result.Succeeded.Should().BeTrue();
         result.Assignment.Should().NotBeNull();
@@ -577,7 +592,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         result.Assignment!.SlotIndex.Should().Be(0);
 
         var inDb = await TeamsDb.Set<TeamRoleAssignment>()
-            .FirstOrDefaultAsync(a => a.Id == result.Assignment!.Id, Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(a => a.Id == result.Assignment!.Id);
         inDb.Should().NotBeNull();
     }
 
@@ -590,16 +605,16 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var user = SeedUser("User");
         var role = SeedRoleDefinition(team, slotCount: 2, sortOrder: 1);
         // Deliberately not adding user as team member
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id);
 
         result.Succeeded.Should().BeTrue();
         result.Assignment.Should().NotBeNull();
         result.Assignment!.TeamRoleDefinitionId.Should().Be(role.Id);
 
         var memberInDb = await TeamsDb.TeamMembers
-            .FirstOrDefaultAsync(tm => tm.TeamId == team.Id && tm.UserId == user.Id && tm.LeftAt == null, Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(tm => tm.TeamId == team.Id && tm.UserId == user.Id && tm.LeftAt == null);
         memberInDb.Should().NotBeNull();
     }
 
@@ -614,15 +629,15 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var user = SeedUser("Outsider");
         var role = SeedRoleDefinition(team, "President", slotCount: 1, sortOrder: 1);
         // Deliberately not adding user as team member
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("system team");
 
         var memberInDb = await TeamsDb.TeamMembers
-            .FirstOrDefaultAsync(tm => tm.TeamId == team.Id && tm.UserId == user.Id && tm.LeftAt == null, Xunit.TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(tm => tm.TeamId == team.Id && tm.UserId == user.Id && tm.LeftAt == null);
         memberInDb.Should().BeNull();
     }
 
@@ -637,9 +652,9 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var user = SeedUser("BoardMember");
         var role = SeedRoleDefinition(team, "President", slotCount: 1, sortOrder: 1);
         SeedMember(team, user);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.AssignToRoleAsync(role.Id, user.Id, admin.Id);
 
         result.Succeeded.Should().BeTrue();
         result.Assignment.Should().NotBeNull();
@@ -669,19 +684,19 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
                 RequestedAt = Clock.GetCurrentInstant()
             });
         SeedSystemRole(role, member1, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var result = await _service.AssignToRoleAsync(role.Id, user2.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.AssignToRoleAsync(role.Id, user2.Id, admin.Id);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*slots*filled*");
         ClearAllTrackers();
-        (await TeamsDb.TeamMembers.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(alreadyMember ? 2 : 1);
-        (await TeamsDb.TeamRoleAssignments.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(1);
+        (await TeamsDb.TeamMembers.CountAsync()).Should().Be(alreadyMember ? 2 : 1);
+        (await TeamsDb.TeamRoleAssignments.CountAsync()).Should().Be(1);
         if (!alreadyMember)
-            (await TeamsDb.TeamJoinRequests.SingleAsync(Xunit.TestContext.Current.CancellationToken))
+            (await TeamsDb.TeamJoinRequests.SingleAsync())
                 .Status.Should().Be(TeamJoinRequestStatus.Pending);
-        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync(Xunit.TestContext.Current.CancellationToken)).Should().Be(0);
+        (await GoogleDb.GoogleSyncOutboxEvents.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
         _systemTeamSync.ReceivedCalls().Should().BeEmpty();
     }
@@ -695,13 +710,13 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var user = SeedUser("User");
         var mgmtRole = SeedRoleDefinition(team, "Coordinator", slotCount: 2, sortOrder: 0, isManagement: true);
         var member = SeedMember(team, user);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.AssignToRoleAsync(mgmtRole.Id, user.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.AssignToRoleAsync(mgmtRole.Id, user.Id, admin.Id);
 
         ClearAllTrackers();
 
-        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id);
         memberInDb!.Role.Should().Be(TeamMemberRole.Coordinator);
     }
 
@@ -715,13 +730,13 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var role = SeedRoleDefinition(team, slotCount: 2, sortOrder: 1);
         var member = SeedMember(team, user);
         SeedSystemRole(role, member, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.UnassignFromRoleAsync(role.Id, member.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.UnassignFromRoleAsync(role.Id, member.Id, admin.Id);
 
         var assignments = await TeamsDb.Set<TeamRoleAssignment>()
             .Where(a => a.TeamMemberId == member.Id)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         assignments.Should().BeEmpty();
     }
 
@@ -735,13 +750,13 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var mgmtRole = SeedRoleDefinition(team, "Coordinator", slotCount: 2, sortOrder: 0, isManagement: true);
         var member = SeedMember(team, user, TeamMemberRole.Coordinator);
         SeedSystemRole(mgmtRole, member, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.UnassignFromRoleAsync(mgmtRole.Id, member.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.UnassignFromRoleAsync(mgmtRole.Id, member.Id, admin.Id);
 
         ClearAllTrackers();
 
-        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id);
         memberInDb!.Role.Should().Be(TeamMemberRole.Member);
     }
 
@@ -759,19 +774,19 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var member2 = SeedMember(team2, user, TeamMemberRole.Coordinator);
         SeedSystemRole(mgmtRole1, member1, slotIndex: 0);
         SeedSystemRole(mgmtRole2, member2, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.UnassignFromRoleAsync(mgmtRole1.Id, member1.Id, admin.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.UnassignFromRoleAsync(mgmtRole1.Id, member1.Id, admin.Id);
 
         ClearAllTrackers();
 
         // member1's Role demotes because the demotion check uses TeamMemberId,
         // and member1 and member2 are different TeamMember entities.
         // member1 has no other management assignments → demotes.
-        var member1InDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member1.Id, Xunit.TestContext.Current.CancellationToken);
+        var member1InDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member1.Id);
         member1InDb!.Role.Should().Be(TeamMemberRole.Member);
 
-        var member2InDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member2.Id, Xunit.TestContext.Current.CancellationToken);
+        var member2InDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member2.Id);
         member2InDb!.Role.Should().Be(TeamMemberRole.Coordinator);
     }
 
@@ -785,9 +800,9 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var role = SeedRoleDefinition(team, slotCount: 2, sortOrder: 1);
         var member = SeedMember(team, user);
         SeedSystemRole(role, member, slotIndex: 0);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.LeaveTeamAsync(team.Id, user.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.LeaveTeamAsync(team.Id, user.Id);
 
         // The service persists through its own context; clear the tracker to re-read from the store.
         ClearAllTrackers();
@@ -795,10 +810,10 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var assignments = await TeamsDb.Set<TeamRoleAssignment>()
             .AsNoTracking()
             .Where(a => a.TeamMemberId == member.Id)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         assignments.Should().BeEmpty();
 
-        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id, Xunit.TestContext.Current.CancellationToken);
+        var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id);
         memberInDb!.LeftAt.Should().NotBeNull();
         await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(team.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
     }
@@ -811,9 +826,9 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
         var second = SeedTeam("Second");
         SeedMember(first, user);
         SeedMember(second, user);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        await _service.RevokeAllMembershipsAsync(user.Id, Xunit.TestContext.Current.CancellationToken);
+        await _service.RevokeAllMembershipsAsync(user.Id);
 
         await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(first.Id), user.Id, user.Id, Arg.Any<CancellationToken>());
         await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(second.Id), user.Id, user.Id, Arg.Any<CancellationToken>());

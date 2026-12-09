@@ -18,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Issues.Controllers;
 using Humans.Issues.Mcp;
+using Humans.Users.Contracts;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -55,6 +56,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddMcpServer().WithTools<IssuesTool>();
         services.AddScoped<IIssueTriage>(sp => sp.GetRequiredService<IssuesService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<IssuesService>());
+        services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<IssuesService>());
 
         services.AddSingleton<IAuthorizationHandler, IssuesAuthorizationHandler>();
 

@@ -151,7 +151,7 @@ internal sealed class ShiftBrowsePageBuilder(
     /// <see cref="BuildAsync"/> so its counts stay consistent.
     /// </summary>
     public async Task<(ShiftDisplayItem Item, bool IsSignedUp, SignupStatus? Status)?> BuildRowAsync(
-        Guid shiftId, IEnumerable<(Guid ShiftId, SignupStatus Status)> userSignups, bool isPrivileged, CancellationToken ct)
+        Guid shiftId, IEnumerable<(Guid ShiftId, SignupStatus Status)> userSignups, bool isPrivileged, CancellationToken ct = default)
     {
         var es = await burnSettings.GetActiveAsync(ct)
             ?? throw new InvalidOperationException("BuildRowAsync requires an active event.");

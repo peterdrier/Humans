@@ -20,15 +20,13 @@ public sealed class GeneralAssemblyTests : IDisposable
 
     public void Dispose() => _fx.Dispose();
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     [HumansFact]
     public async Task GetAgendaAsync_UnannouncedForMember_ReturnsNull()
     {
         var assemblyId = await CreateAssemblyAsync();
         await AddItemAsync(assemblyId, "Budget", 1);
 
-        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false, Ct)).Should().BeNull();
+        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false)).Should().BeNull();
     }
 
     [HumansFact]
@@ -36,9 +34,9 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         await CreateAssemblyAsync();
         var announced = await CreateAssemblyAsync();
-        await _fx.Service.AnnounceAsync(announced, IndicativeAudience.None, _actorId, Ct);
+        await _fx.Service.AnnounceAsync(announced, IndicativeAudience.None, _actorId);
 
-        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: false, Ct))
+        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: false))
             .Select(a => a.Id).Should().Equal(announced);
     }
 
@@ -48,8 +46,24 @@ public sealed class GeneralAssemblyTests : IDisposable
         var later = await CreateAssemblyAsync(AssemblyStart + Duration.FromDays(3));
         var sooner = await CreateAssemblyAsync();
 
-        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: true, Ct))
+        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: true))
             .Select(a => a.Id).Should().Equal(sooner, later);
+    }
+
+    [HumansFact]
+    public async Task GetUpcomingAgendasAsync_StartedWithOpenItem_StaysListed()
+    {
+        var assemblyId = await CreateAssemblyAsync();
+        var itemId = await AddItemAsync(assemblyId, "Budget", 1);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == itemId);
+        stored.Status = AssemblyVoteStatus.Open;
+        await _fx.Db.SaveChangesAsync();
+        _fx.Db.ChangeTracker.Clear();
+        _fx.Clock.Advance(Duration.FromDays(15) + Duration.FromHours(1));
+
+        (await _fx.Service.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: false))
+            .Select(a => a.Id).Should().Equal(assemblyId);
     }
 
     [HumansFact]
@@ -58,9 +72,9 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         await AddItemAsync(assemblyId, "Statutes", 2);
         await AddItemAsync(assemblyId, "Election", 1);
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
 
-        var agenda = await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false, Ct);
+        var agenda = await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false);
 
         agenda!.Items.Select(i => (i.Title, i.Status)).Should().Equal(
             ("Election", AssemblyVoteStatus.Draft), ("Statutes", AssemblyVoteStatus.Draft));
@@ -72,7 +86,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var (asociado, _) = StubTwoTiers();
         var assemblyId = await CreateAssemblyAsync();
 
-        var (result, recipients) = await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+        var (result, recipients) = await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
         recipients.Should().Be(1);
@@ -89,11 +103,26 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         await AddItemAsync(assemblyId, "Budget", 1);
 
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
 
         // The outbox keeps one row per delivery id, so the second press mails nobody again.
         SentMessages().Select(m => m.DeliveryId).Should().HaveCount(2).And.OnlyContain(id => id == SentMessages()[0].DeliveryId);
+    }
+
+    [HumansFact]
+    public async Task MailVotingOpenedToAsync_DraftItems_OpensNothing()
+    {
+        var (asociado, _) = StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        await AddItemAsync(assemblyId, "Budget", 1);
+
+        var address = await _fx.Service.MailVotingOpenedToAsync(assemblyId, asociado);
+
+        address.Should().NotBeNull();
+        SentMessages().Should().ContainSingle().Which.HtmlBody.Should().Contain("Budget");
+        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: true))!.Items
+            .Should().OnlyContain(i => i.Status == AssemblyVoteStatus.Draft);
     }
 
     [HumansFact]
@@ -103,13 +132,13 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         await AddItemAsync(assemblyId, "Budget", 1);
 
-        var address = await _fx.Service.MailAnnouncementToAsync(assemblyId, asociado, Ct);
+        var address = await _fx.Service.MailAnnouncementToAsync(assemblyId, asociado);
 
         address.Should().NotBeNull();
-        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false, Ct)).Should().BeNull();
+        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false)).Should().BeNull();
 
         // The trial copy carries no delivery id of the real send, so Announce still mails this member.
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
         SentMessages().Should().HaveCount(2);
         SentMessages()[0].DeliveryId.Should().BeNull();
         SentMessages()[1].DeliveryId.Should().NotBeNull();
@@ -117,12 +146,12 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenAsync_RankedChoiceUnderTwoOptions_ReturnsInvalid()
+    public async Task OpenAsync_RankedChoiceNoOptions_ReturnsInvalid()
     {
         var vote = await _fx.AddVoteAsync(
-            status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice, options: [("only", 0)]);
+            status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice, options: []);
 
-        (await _fx.Service.OpenAsync(vote.Id, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Invalid);
+        (await _fx.Service.OpenAsync(vote.Id, _actorId)).Result.Should().Be(AssemblyVoteActionResult.Invalid);
     }
 
     [HumansFact]
@@ -131,9 +160,9 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
-        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+        await _fx.Service.StopAsync(vocales, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false);
 
         results!.Elections!.Official.WaitingFor!.Shown.Should().Be("Secretary");
         results.Elections.Official.Branches.Should().BeEmpty();
@@ -145,10 +174,10 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
-        await _fx.Service.StopAsync(secretary, _actorId, Ct);
-        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+        await _fx.Service.StopAsync(secretary, _actorId);
+        await _fx.Service.StopAsync(vocales, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false);
 
         results!.Result.Method.Should().Be(AssemblyVoteMethod.RankedPairs);
         results.Result.Official.Pairs.Should().Contain(new PairCount("ana", "ben", 2, 1));
@@ -166,10 +195,10 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
-        await _fx.Service.CancelAsync(secretary, "Postponed", _actorId, Ct);
-        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+        await _fx.Service.CancelAsync(secretary, "Postponed", _actorId);
+        await _fx.Service.StopAsync(vocales, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false);
 
         var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
         branch.Excluded.Should().BeEmpty();
@@ -181,16 +210,16 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var vote = await _fx.AddVoteAsync(
             AssemblyVoteStatus.Closed, AssemblyVoteKind.RankedChoice, options: [("a", 0), ("b", 1)]);
-        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id, Ct);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id);
         stored.ResultJson = """
             {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
             "Rounds":[{"Number":1,"Counts":{"a":2,"b":1},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"a"}],
             "WinnerKey":"a","Verdict":"Passed","Notes":[]},
             "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
             """;
-        await _fx.Db.SaveChangesAsync(Ct);
+        await _fx.Db.SaveChangesAsync();
 
-        var results = await _fx.Service.GetResultsAsync(vote.Id, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vote.Id, _actorId, viewerIsBoardOrAdmin: false);
 
         results!.Result.Official.WinnerKey.Should().Be("a");
         results.Result.Official.Pairs.Should().BeNull();
@@ -204,10 +233,10 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
-        await _fx.Service.StopAsync(secretary, _actorId, Ct);
-        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+        await _fx.Service.StopAsync(secretary, _actorId);
+        await _fx.Service.StopAsync(vocales, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(secretary, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(secretary, _actorId, viewerIsBoardOrAdmin: false);
 
         var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
         branch.Excluded.Should().BeEmpty();
@@ -219,10 +248,10 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var secretary = await AddElectionAsync(await CreateAssemblyAsync(), "Secretary", 1, 1, AssemblyVoteStatus.Open);
         var vocales = await AddElectionAsync(await CreateAssemblyAsync(), "Vocales", 2, 2, AssemblyVoteStatus.Open);
-        await _fx.Service.StopAsync(secretary, _actorId, Ct);
-        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+        await _fx.Service.StopAsync(secretary, _actorId);
+        await _fx.Service.StopAsync(vocales, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false);
 
         var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
         branch.Excluded.Should().BeEmpty();
@@ -235,9 +264,9 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
-        await _fx.Service.StopAsync(vocales, _actorId, Ct);
+        await _fx.Service.StopAsync(vocales, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vocales, _actorId, viewerIsBoardOrAdmin: false);
 
         results!.Elections!.Official.WaitingFor!.Shown.Should().Be("Secretary");
         results.Elections.Official.Branches.Should().BeEmpty();
@@ -250,10 +279,10 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open, indicative: CarlaFirst);
         var vocal = await AddElectionAsync(assemblyId, "Vocal", 2, 1, AssemblyVoteStatus.Open, indicative: CarlaFirst);
-        await _fx.Service.StopAsync(secretary, _actorId, Ct);
-        await _fx.Service.StopAsync(vocal, _actorId, Ct);
+        await _fx.Service.StopAsync(secretary, _actorId);
+        await _fx.Service.StopAsync(vocal, _actorId);
 
-        var elections = (await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false, Ct))!.Elections!;
+        var elections = (await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false))!.Elections!;
 
         elections.Official.Branches.Single().Excluded.Single().Keys.Should().Equal("ana");
         elections.Indicative!.Branches.Single().Excluded.Single().Keys.Should().Equal("carla");
@@ -265,10 +294,10 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Open);
         var vocal = await AddElectionAsync(assemblyId, "Vocal", 2, 1, AssemblyVoteStatus.Open, indicative: CarlaFirst);
-        await _fx.Service.StopAsync(secretary, _actorId, Ct);
-        await _fx.Service.StopAsync(vocal, _actorId, Ct);
+        await _fx.Service.StopAsync(secretary, _actorId);
+        await _fx.Service.StopAsync(vocal, _actorId);
 
-        var elections = (await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false, Ct))!.Elections!;
+        var elections = (await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false))!.Elections!;
 
         elections.Indicative!.Branches.Single().Excluded.Single().Keys.Should().Equal("ana");
     }
@@ -278,19 +307,19 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var assemblyId = await CreateAssemblyAsync();
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Closed);
-        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == secretary, Ct);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == secretary);
         stored.ResultJson = """
             {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
             "Rounds":[{"Number":1,"Counts":{"ana":1,"ben":2,"carla":0},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"ben"}],
             "WinnerKey":"ben","Verdict":"Passed","Notes":[]},
             "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
             """;
-        await _fx.Db.SaveChangesAsync(Ct);
+        await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
         var vocal = await AddElectionAsync(assemblyId, "Vocal", 2, 1, AssemblyVoteStatus.Open);
-        await _fx.Service.StopAsync(vocal, _actorId, Ct);
+        await _fx.Service.StopAsync(vocal, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vocal, _actorId, viewerIsBoardOrAdmin: false);
 
         var branch = results!.Elections!.Official.Branches.Should().ContainSingle().Subject;
         branch.Excluded.Single().Keys.Should().Equal("ben");
@@ -305,7 +334,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
 
-        var (id, result) = await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, agendaOrder), _actorId, Ct);
+        var (id, result) = await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, agendaOrder), _actorId);
 
         id.HasValue.Should().Be(created);
         result.Should().Be(created ? AssemblyVoteActionResult.Ok : AssemblyVoteActionResult.ChainLocked);
@@ -316,13 +345,13 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var assemblyId = await CreateAssemblyAsync();
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
-        await _fx.Service.StopAsync(vocales, _actorId, Ct);
-        var (id, _) = await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 3), _actorId, Ct);
+        await _fx.Service.StopAsync(vocales, _actorId);
+        var (id, _) = await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 3), _actorId);
 
-        var result = await _fx.Service.UpdateDraftAsync(id!.Value, RankedDraft(assemblyId, 1), _actorId, Ct);
+        var result = await _fx.Service.UpdateDraftAsync(id!.Value, RankedDraft(assemblyId, 1), _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.ChainLocked);
-        (await _fx.Service.GetDraftAsync(id.Value, Ct))!.AgendaOrder.Should().Be(3);
+        (await _fx.Service.GetDraftAsync(id.Value))!.AgendaOrder.Should().Be(3);
     }
 
     [HumansFact]
@@ -332,7 +361,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
         await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainLocked);
+        (await _fx.Service.OpenAsync(secretary, _actorId)).Result.Should().Be(AssemblyVoteActionResult.ChainLocked);
     }
 
     [HumansTheory]
@@ -344,7 +373,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         await AddElectionAsync(assemblyId, "Secretary", 1, 1, cancelled ? AssemblyVoteStatus.Cancelled : AssemblyVoteStatus.Draft);
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
 
-        var (result, earlier) = await _fx.Service.OpenAsync(vocales, _actorId, Ct);
+        var (result, earlier) = await _fx.Service.OpenAsync(vocales, _actorId);
 
         (result == AssemblyVoteActionResult.ChainWaiting).Should().Be(!cancelled);
         earlier.Should().Be(cancelled ? null : "Secretary");
@@ -355,7 +384,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var secretary = await AddElectionAsync(await CreateAssemblyAsync(), "Secretary", null, 1, AssemblyVoteStatus.Draft);
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
+        (await _fx.Service.OpenAsync(secretary, _actorId)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
     }
 
     [HumansFact]
@@ -365,7 +394,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Draft);
         await AddElectionAsync(assemblyId, "Vocales", 1, 2, AssemblyVoteStatus.Draft);
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
+        (await _fx.Service.OpenAsync(secretary, _actorId)).Result.Should().Be(AssemblyVoteActionResult.ChainOrderUnclear);
     }
 
     [HumansFact]
@@ -378,7 +407,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         await LinkAsync(secretary, "ana", member);
         await LinkAsync(vocales, "ben", member);
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.CandidateUnderTwoKeys);
+        (await _fx.Service.OpenAsync(secretary, _actorId)).Result.Should().Be(AssemblyVoteActionResult.CandidateUnderTwoKeys);
     }
 
     [HumansFact]
@@ -390,7 +419,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         await LinkAsync(secretary, "ana", Guid.NewGuid());
         await LinkAsync(vocales, "ana", Guid.NewGuid());
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.KeyForTwoCandidates);
+        (await _fx.Service.OpenAsync(secretary, _actorId)).Result.Should().Be(AssemblyVoteActionResult.KeyForTwoCandidates);
     }
 
     [HumansFact]
@@ -402,7 +431,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Draft);
         await LinkAsync(secretary, "ana", Guid.NewGuid());
 
-        (await _fx.Service.OpenAsync(secretary, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Ok);
+        (await _fx.Service.OpenAsync(secretary, _actorId)).Result.Should().Be(AssemblyVoteActionResult.Ok);
     }
 
     [HumansTheory]
@@ -413,9 +442,9 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var vote = await AddElectionAsync(await CreateAssemblyAsync(), "Secretary", 1, 1, AssemblyVoteStatus.Open,
             official: [.. ballots.Split('|').Select(b => b.Split(' '))]);
-        await _fx.Service.StopAsync(vote, _actorId, Ct);
+        await _fx.Service.StopAsync(vote, _actorId);
 
-        var results = await _fx.Service.GetResultsAsync(vote, _actorId, viewerIsBoardOrAdmin: false, Ct);
+        var results = await _fx.Service.GetResultsAsync(vote, _actorId, viewerIsBoardOrAdmin: false);
 
         results!.Result.Official.Verdict.ToString().Should().Be(verdict);
     }
@@ -425,7 +454,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var id = await AddItemAsync(await CreateAssemblyAsync(), "Budget", 1);
 
-        (await _fx.Service.GetDraftAsync(id, Ct))!.ClosesAt.Should().Be(AssemblyStart + AssemblyVoteService.AgendaItemBackstop);
+        (await _fx.Service.GetDraftAsync(id))!.ClosesAt.Should().Be(AssemblyStart + AssemblyVoteService.AgendaItemBackstop);
     }
 
     [HumansFact]
@@ -435,14 +464,14 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var draft = await AddItemAsync(assemblyId, "Budget", 1);
         var open = await AddItemAsync(assemblyId, "Statutes", 2);
-        await _fx.Service.OpenAsync(open, _actorId, Ct);
+        await _fx.Service.OpenAsync(open, _actorId);
         var moved = AssemblyStart + Duration.FromDays(3);
 
         await _fx.Service.UpdateAssemblyAsync(
-            assemblyId, new GeneralAssemblyDraft(moved, "Online", new Dictionary<string, string>(StringComparer.Ordinal)), _actorId, Ct);
+            assemblyId, new GeneralAssemblyDraft(moved, "Online", new Dictionary<string, string>(StringComparer.Ordinal)), _actorId);
 
-        (await _fx.Service.GetDraftAsync(draft, Ct))!.ClosesAt.Should().Be(moved + AssemblyVoteService.AgendaItemBackstop);
-        (await _fx.Service.GetDraftAsync(open, Ct))!.ClosesAt.Should().Be(AssemblyStart + AssemblyVoteService.AgendaItemBackstop);
+        (await _fx.Service.GetDraftAsync(draft))!.ClosesAt.Should().Be(moved + AssemblyVoteService.AgendaItemBackstop);
+        (await _fx.Service.GetDraftAsync(open))!.ClosesAt.Should().Be(AssemblyStart + AssemblyVoteService.AgendaItemBackstop);
     }
 
     [HumansFact]
@@ -451,18 +480,18 @@ public sealed class GeneralAssemblyTests : IDisposable
         StubTwoTiers();
         var id = await AddItemAsync(await CreateAssemblyAsync(), "Budget", 1);
 
-        (await _fx.Service.OpenAsync(id, _actorId, Ct)).Result.Should().Be(AssemblyVoteActionResult.Ok);
+        (await _fx.Service.OpenAsync(id, _actorId)).Result.Should().Be(AssemblyVoteActionResult.Ok);
 
         SentMessages().Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task OpenAgendaAsync_NotAnnounced_OpensNothing()
+    public async Task OpenAgendaAsync_BoardOnlyNotAnnounced_OpensNothing()
     {
         var assemblyId = await CreateAssemblyAsync();
         var item = await AddItemAsync(assemblyId, "Budget", 1);
 
-        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId, Ct);
+        var (result, _, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.NotAnnounced);
         opened.Should().Be(0);
@@ -476,16 +505,31 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var last = await AddItemAsync(assemblyId, "Statutes", 3);
         var first = await AddItemAsync(assemblyId, "Budget", 1);
-        await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 2), _actorId, Ct);
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+        await _fx.Service.CreateDraftAsync(RankedDraft(assemblyId, 2), _actorId);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
 
-        var (result, refused, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId, Ct);
+        var (result, refused, _, opened) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.Invalid);
         refused.Should().Be("Treasurer");
         opened.Should().Be(1);
         (await StatusOfAsync(first)).Should().Be(AssemblyVoteStatus.Open);
         (await StatusOfAsync(last)).Should().Be(AssemblyVoteStatus.Draft);
+    }
+
+    [HumansFact]
+    public async Task OpenAgendaAsync_NotAnnounced_PublishesWithOneEmail()
+    {
+        var (asociado, _) = StubTwoTiers();
+        var assemblyId = await CreateAssemblyAsync();
+        var item = await AddItemAsync(assemblyId, "Budget", 1);
+
+        var (result, _, _, _) = await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
+
+        result.Should().Be(AssemblyVoteActionResult.Ok);
+        (await StatusOfAsync(item)).Should().Be(AssemblyVoteStatus.Open);
+        (await _fx.Service.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: false)).Should().NotBeNull();
+        SentMessages().Should().ContainSingle().Which.UserId.Should().Be(asociado);
     }
 
     [HumansFact]
@@ -497,10 +541,10 @@ public sealed class GeneralAssemblyTests : IDisposable
         var label = (string key) => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key };
         await _fx.Service.CreateDraftAsync(
             RankedDraft(assemblyId, 2) with { Options = [new("ana", 0, label("ana")), new("ben", 1, label("ben"))] },
-            _actorId, Ct);
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+            _actorId);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
 
-        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId, Ct);
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: false, _actorId);
 
         var message = SentMessages().Should()
             .ContainSingle(m => m.TemplateName == "general_assembly_voting_opened").Subject;
@@ -514,7 +558,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var (assemblyId, boardMember, _) = await AnnounceWithBoardMemberAsync();
 
-        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId, Ct);
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
 
         SentMessages().Where(m => string.Equals(m.TemplateName, "general_assembly_voting_opened", StringComparison.Ordinal))
             .Select(m => m.UserId).Should().Equal(boardMember);
@@ -524,9 +568,9 @@ public sealed class GeneralAssemblyTests : IDisposable
     public async Task MailAgendaOpenedAsync_AfterBoardOnly_MailsTheRest()
     {
         var (assemblyId, _, asociado) = await AnnounceWithBoardMemberAsync();
-        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId, Ct);
+        await _fx.Service.OpenAgendaAsync(assemblyId, mailBoardOnly: true, _actorId);
 
-        var (result, _) = await _fx.Service.MailAgendaOpenedAsync(assemblyId, _actorId, Ct);
+        var (result, _) = await _fx.Service.MailAgendaOpenedAsync(assemblyId, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
         SentMessages().Where(m => string.Equals(m.TemplateName, "general_assembly_voting_opened", StringComparison.Ordinal))
@@ -538,7 +582,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     {
         var (assemblyId, _, _) = await AnnounceWithBoardMemberAsync();
 
-        var (result, _) = await _fx.Service.MailAgendaOpenedAsync(assemblyId, _actorId, Ct);
+        var (result, _) = await _fx.Service.MailAgendaOpenedAsync(assemblyId, _actorId);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
         SentMessages().Should().NotContain(m => string.Equals(m.TemplateName, "general_assembly_voting_opened", StringComparison.Ordinal));
@@ -552,7 +596,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         _fx.SystemRoles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>()).Returns([boardMember]);
         var assemblyId = await CreateAssemblyAsync();
         await AddItemAsync(assemblyId, "Budget", 1);
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
         return (assemblyId, boardMember, asociado);
     }
 
@@ -564,7 +608,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         var vocales = await AddElectionAsync(assemblyId, "Vocales", 2, 2, AssemblyVoteStatus.Open);
         var other = await AddElectionAsync(await CreateAssemblyAsync(), "Treasurer", 1, 1, AssemblyVoteStatus.Open);
 
-        var (_, stopped) = await _fx.Service.StopAgendaAsync(assemblyId, _actorId, Ct);
+        var (_, stopped) = await _fx.Service.StopAgendaAsync(assemblyId, _actorId);
 
         stopped.Should().Be(2);
         (await StatusOfAsync(secretary)).Should().Be(AssemblyVoteStatus.Closed);
@@ -580,12 +624,12 @@ public sealed class GeneralAssemblyTests : IDisposable
         var assemblyId = await CreateAssemblyAsync();
         var vote = await _fx.AddVoteAsync(closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(12));
         await _fx.AddRosterRowAsync(vote.Id, member, isOfficial: true);
-        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id, Ct);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id);
         stored.GeneralAssemblyId = assemblyId;
-        await _fx.Db.SaveChangesAsync(Ct);
+        await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
 
-        await _fx.Service.RunSweepAsync(Ct);
+        await _fx.Service.RunSweepAsync();
 
         SentMessages().Should().BeEmpty();
     }
@@ -598,11 +642,20 @@ public sealed class GeneralAssemblyTests : IDisposable
             OfficialText = new Dictionary<string, string>(StringComparer.Ordinal)
         };
 
-        (await _fx.Service.FindDraftProblemAsync(draft, Ct)).Should().BeNull();
+        (await _fx.Service.FindDraftProblemAsync(draft)).Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task FindDraftProblemAsync_ElectionOneCandidate_Accepts()
+    {
+        var label = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Ana" };
+        var draft = RankedDraft(await CreateAssemblyAsync(), 1) with { Options = [new("ana", 0, label)] };
+
+        (await _fx.Service.FindDraftProblemAsync(draft)).Should().BeNull();
     }
 
     private async Task<AssemblyVoteStatus> StatusOfAsync(Guid voteId) =>
-        (await _fx.Db.AssemblyVotes.AsNoTracking().SingleAsync(v => v.Id == voteId, Ct)).Status;
+        (await _fx.Db.AssemblyVotes.AsNoTracking().SingleAsync(v => v.Id == voteId)).Status;
 
     private Instant AssemblyStart => _fx.Clock.GetCurrentInstant() + Duration.FromDays(15);
 
@@ -629,12 +682,12 @@ public sealed class GeneralAssemblyTests : IDisposable
             status, AssemblyVoteKind.RankedChoice,
             indicativeAudience: indicative is null ? IndicativeAudience.None : IndicativeAudience.Colaboradores,
             options: [("ana", 0), ("ben", 1), ("carla", 2)]);
-        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id, Ct);
+        var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id);
         stored.Title = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = title });
         stored.GeneralAssemblyId = assemblyId;
         stored.AgendaOrder = agendaOrder;
         stored.Seats = seats;
-        await _fx.Db.SaveChangesAsync(Ct);
+        await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
 
         foreach (var ranking in official ?? [["ana", "ben", "carla"], ["ana", "ben", "carla"], ["ben", "carla", "ana"]])
@@ -654,9 +707,9 @@ public sealed class GeneralAssemblyTests : IDisposable
 
     private async Task LinkAsync(Guid voteId, string key, Guid userId)
     {
-        var option = await _fx.Db.AssemblyVoteOptions.SingleAsync(o => o.VoteId == voteId && o.Key == key, Ct);
+        var option = await _fx.Db.AssemblyVoteOptions.SingleAsync(o => o.VoteId == voteId && o.Key == key);
         option.UserId = userId;
-        await _fx.Db.SaveChangesAsync(Ct);
+        await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
     }
 
@@ -666,7 +719,7 @@ public sealed class GeneralAssemblyTests : IDisposable
                 startsAt ?? AssemblyStart,
                 "Online",
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Join at 18:00." }),
-            _actorId, Ct))!.Value;
+            _actorId))!.Value;
 
     private async Task<Guid> AddItemAsync(Guid assemblyId, string title, int agendaOrder)
     {
@@ -676,9 +729,9 @@ public sealed class GeneralAssemblyTests : IDisposable
                 text, text, "en", null, AssemblyVoteKind.YesNo, RequiredMajority.Simple,
                 IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, agendaOrder),
-            _actorId, Ct);
+            _actorId);
         id.Should().NotBeNull();
-        return id!.Value;
+        return id.Value;
     }
 
     private (Guid Asociado, Guid Colaborador) StubTwoTiers()

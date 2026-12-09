@@ -57,16 +57,15 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 180000)]
     public async Task ShiftsPages_Render_ApplyTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         foreach (var (url, copy) in Pages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(copy, $"GET {url} must render its own copy");
 
             // ReSharper can rewrite <vc:name> to <name-view-component>, which also renders inert.
@@ -84,14 +83,13 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 120000)]
     public async Task BrowsePage_Renders_AccessMatrixWidget()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Shifts", ct);
+        var response = await Client.GetAsync("/Shifts");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("id=\"sectionHelp-Shifts\"",
             "the access-matrix modal is what the page's Learn-more button targets");
     }
@@ -100,20 +98,19 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     public async Task ShiftsPages_Spanish_UseSatelliteAssemblies()
     {
         // Razor's HtmlEncoder escapes non-ASCII to entities, so every expected string below is ASCII-only.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Shifts", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Shifts")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
         // One page per renderer: a section view, the two actions from ProfileController, and the moved controller.
         foreach (var (url, spanish) in new[]
@@ -123,10 +120,10 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
                      ("/Shifts/Dashboard/VolunteerTracking", "Seguimiento de Voluntarios"), // Shifts_VolTrack_Title
                  })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(spanish, $"GET {url} must resolve its own set's es satellite");
 
             foreach (var prefix in CarvedKeyPrefixes)
@@ -148,17 +145,16 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 120000)]
     public async Task BrowsePage_Renders_LinksOwnStaticAsset()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/Shifts", ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/Shifts")).Content.ReadAsStringAsync();
 
         // The test host composes static web assets, so a missing asset drops the ?v= hash rather than throwing.
         html.Should().Contain($"src=\"{ShiftsScriptPath}?v=",
             "the browse page must link the section's script through /_content and get a version hash");
 
-        var asset = await Client.GetAsync(ShiftsScriptPath, ct);
+        var asset = await Client.GetAsync(ShiftsScriptPath);
         asset.StatusCode.Should().Be(HttpStatusCode.OK, "the RCL's static asset must be served");
     }
 
@@ -221,7 +217,6 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
     public async Task ShiftDashboard_Volunteer_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
         foreach (var url in new[]
@@ -231,7 +226,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
                      "/Shifts/Dashboard/VolunteerTracking",
                  })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.Found, $"GET {url} must be gated");
             response.Headers.Location?.AbsolutePath.Should().Be("/Account/AccessDenied",
                 because: $"GET {url} must be denied, not sent to sign in");

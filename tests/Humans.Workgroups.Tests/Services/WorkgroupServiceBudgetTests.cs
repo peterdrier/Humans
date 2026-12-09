@@ -42,9 +42,9 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
             refusal = (await service.RegisterExistingAsync(actor, new WorkgroupBootstrap(
                 new WorkgroupApplication("Budget group", "Purpose", "A report", WorkgroupDeliverableKind.Report,
                     WorkgroupAudience.Board, null, null, null), coordinator, Clock.GetCurrentInstant(),
-                new WorkgroupBudgetSave(amount, null)), Ct)).Refusal;
+                new WorkgroupBudgetSave(amount, null)))).Refusal;
         else
-            refusal = (await service.SetBudgetAsync(group!.Id, actor, new WorkgroupBudgetSave(amount, null), Ct)).Refusal;
+            refusal = (await service.SetBudgetAsync(group!.Id, actor, new WorkgroupBudgetSave(amount, null))).Refusal;
 
         await using var db = OpenContext();
         if (invalid)
@@ -57,14 +57,14 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
             AuditLog.ReceivedCalls().Should().BeEmpty();
             NotificationCalls().Should().BeEmpty();
             Email.ReceivedCalls().Should().BeEmpty();
-            (await db.Workgroups.CountAsync(Ct)).Should().Be(bootstrap ? 0 : 1);
-            if (!bootstrap) (await db.Workgroups.SingleAsync(Ct)).BudgetAmount.Should().BeNull();
-            (await db.LogEntries.CountAsync(Ct)).Should().Be(0);
+            (await db.Workgroups.CountAsync()).Should().Be(bootstrap ? 0 : 1);
+            if (!bootstrap) (await db.Workgroups.SingleAsync()).BudgetAmount.Should().BeNull();
+            (await db.LogEntries.CountAsync()).Should().Be(0);
         }
         else
         {
             refusal.Should().BeNull();
-            (await db.Workgroups.SingleAsync(Ct)).BudgetAmount.Should().Be(amount);
+            (await db.Workgroups.SingleAsync()).BudgetAmount.Should().Be(amount);
             await Finance.Received(1).CreateOrLinkExpenseAccountAsync(Arg.Any<string>(), null, Arg.Any<CancellationToken>());
         }
     }
@@ -90,10 +90,10 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         result!.Created.Should().Be(!linkExisting);
         await Finance.Received(1).CreateOrLinkExpenseAccountAsync(Arg.Any<string>(), requested, CancellationToken.None);
         await using var db = OpenContext();
-        var saved = (await db.Workgroups.FindAsync([group.Id], Ct))!;
+        var saved = (await db.Workgroups.FindAsync([group.Id]))!;
         saved.BudgetAmount.Should().Be(100m);
         saved.HoldedAccountId.Should().Be("account");
-        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id && e.Kind == WorkgroupLogKind.BudgetSet, Ct)).Should().Be(1);
+        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id && e.Kind == WorkgroupLogKind.BudgetSet)).Should().Be(1);
         AuditLog.ReceivedCalls().Should().ContainSingle();
     }
 
@@ -122,8 +122,8 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         await NewService(repository).SetBudgetAsync(group.Id, group.Members.Single().UserId, new WorkgroupBudgetSave(200m, null), cancellation.Token);
 
         await using var db = OpenContext();
-        (await db.Workgroups.FindAsync([group.Id], Ct))!.BudgetAmount.Should().Be(200m);
-        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id && e.Kind == WorkgroupLogKind.BudgetSet, Ct)).Should().Be(1);
+        (await db.Workgroups.FindAsync([group.Id]))!.BudgetAmount.Should().Be(200m);
+        (await db.LogEntries.CountAsync(e => e.WorkgroupId == group.Id && e.Kind == WorkgroupLogKind.BudgetSet)).Should().Be(1);
         await repository.DidNotReceive().AddLogEntryAsync(Arg.Any<WorkgroupLogEntry>(), cancellation.Token);
         await Finance.DidNotReceive().CreateOrLinkExpenseAccountAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
         AuditLog.ReceivedCalls().Should().ContainSingle();
@@ -135,12 +135,12 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(name: "ALM 2027");
         var secretary = SeedUser("Secretary");
 
-        var result = (await NewService().SetBudgetAsync(workgroup.Id, secretary, new WorkgroupBudgetSave(1500m, null), Ct)).Value;
+        var result = (await NewService().SetBudgetAsync(workgroup.Id, secretary, new WorkgroupBudgetSave(1500m, null))).Value;
 
         await Finance.Received(1).CreateOrLinkExpenseAccountAsync("Workgroups / ALM 2027", null, Arg.Any<CancellationToken>());
         result!.Created.Should().BeTrue();
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.Include(w => w.LogEntries).SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.Include(w => w.LogEntries).SingleAsync(w => w.Id == workgroup.Id);
         reloaded.BudgetAmount.Should().Be(1500m);
         reloaded.HoldedAccountNumber.Should().Be(62900150);
         reloaded.HoldedAccountId.Should().Be("acc-62900150");
@@ -156,11 +156,11 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         await BindAsync(workgroup.Id, 62900160, "acc-160", 100m);
 
-        await NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(250m, null), Ct);
+        await NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(250m, null));
 
         await Finance.DidNotReceive().CreateOrLinkExpenseAccountAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.BudgetAmount.Should().Be(250m);
         reloaded.HoldedAccountNumber.Should().Be(62900160);
     }
@@ -171,10 +171,10 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         await BindAsync(workgroup.Id, 62900160, "acc-160", 100m);
 
-        await NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(null, null), Ct);
+        await NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(null, null));
 
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.BudgetAmount.Should().BeNull();
         reloaded.HoldedAccountNumber.Should().Be(62900160);
         reloaded.HoldedAccountId.Should().Be("acc-160");
@@ -186,11 +186,11 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         await BindAsync(workgroup.Id, 62900160, "acc-160", 100m);
 
-        await NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(100m, 62900170), Ct);
+        await NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(100m, 62900170));
 
         await Finance.Received(1).CreateOrLinkExpenseAccountAsync(Arg.Any<string>(), 62900170, Arg.Any<CancellationToken>());
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.HoldedAccountNumber.Should().Be(62900170);
         reloaded.HoldedAccountId.Should().Be("acc-62900170");
     }
@@ -200,7 +200,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync();
 
-        var act = () => NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(-1m, null), Ct);
+        var act = () => NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(-1m, null));
 
         (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.BudgetNegative);
     }
@@ -212,7 +212,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync(status: Enum.Parse<WorkgroupStatus>(statusName));
 
-        var act = () => NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(10m, null), Ct);
+        var act = () => NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(10m, null));
 
         (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.WrongStatus);
     }
@@ -224,11 +224,11 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         Finance.CreateOrLinkExpenseAccountAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns<ExpenseAccountRef>(_ => throw new InvalidOperationException("Holded has no expense account 1."));
 
-        var act = () => NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(10m, 1), Ct);
+        var act = () => NewService().SetBudgetAsync(workgroup.Id, SeedUser(), new WorkgroupBudgetSave(10m, 1));
 
         (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.BudgetAccountFailed);
         await using var ctx = OpenContext();
-        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct);
+        var reloaded = await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id);
         reloaded.BudgetAmount.Should().BeNull();
         reloaded.HoldedAccountNumber.Should().BeNull();
     }
@@ -237,7 +237,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
     public async Task ListExpenseAccounts_UsesActiveExpenseAccountsFromTheMirror()
     {
         var expense = new HoldedChartAccountInfo(62900007, "Sound", null, false, 0m);
-        Holded.GetChartAsync(Ct).Returns(Task.FromResult<IReadOnlyList<HoldedChartAccountInfo>>(
+        Holded.GetChartAsync().Returns(Task.FromResult<IReadOnlyList<HoldedChartAccountInfo>>(
         [
             new(57200001, "Bank", null, false, 0m),
             new(59999999, "Below expenses", null, false, 0m),
@@ -246,8 +246,8 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
             new(70000000, "Income", null, false, 0m)
         ]));
 
-        (await NewService().ListExpenseAccountsAsync(Ct)).Should().Equal(expense);
-        await Holded.Received(1).GetChartAsync(Ct);
+        (await NewService().ListExpenseAccountsAsync()).Should().Equal(expense);
+        await Holded.Received(1).GetChartAsync();
     }
 
     [HumansFact]
@@ -257,7 +257,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         Holded.GetChartAsync(Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<HoldedChartAccountInfo>>(_ => throw failure);
 
-        var read = () => NewService().ListExpenseAccountsAsync(Ct);
+        var read = () => NewService().ListExpenseAccountsAsync();
 
         (await read.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
     }
@@ -268,7 +268,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         await BindAsync(workgroup.Id, 62900160, "acc-160", 100m);
 
-        await NewService().CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet for months", Ct);
+        await NewService().CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet for months");
 
         await Finance.Received(1).SetExpenseAccountActiveAsync(62900160, false, Arg.Any<CancellationToken>());
     }
@@ -280,7 +280,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(coordinatorUserId: coordinator);
         await BindAsync(workgroup.Id, 62900160, "acc-160", 100m);
 
-        await NewService().MarkDoneAsync(workgroup.Id, coordinator, WorkgroupDormantReason.Delivered, Ct);
+        await NewService().MarkDoneAsync(workgroup.Id, coordinator, WorkgroupDormantReason.Delivered);
 
         await Finance.Received(1).SetExpenseAccountActiveAsync(62900160, false, Arg.Any<CancellationToken>());
     }
@@ -291,7 +291,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync();
         await BindAsync(workgroup.Id, 62900160, "acc-160", 100m);
 
-        await NewService().WithdrawAsync(workgroup.Id, SeedUser("Secretary"), "Wrong register", Ct);
+        await NewService().WithdrawAsync(workgroup.Id, SeedUser("Secretary"), "Wrong register");
 
         await Finance.Received(1).SetExpenseAccountActiveAsync(62900160, false, Arg.Any<CancellationToken>());
     }
@@ -302,7 +302,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Dormant, dormantReason: WorkgroupDormantReason.Quiet);
         await BindAsync(workgroup.Id, 62900160, "acc-160", 100m);
 
-        await NewService().ReactivateAsync(workgroup.Id, SeedUser("Secretary"), Ct);
+        await NewService().ReactivateAsync(workgroup.Id, SeedUser("Secretary"));
 
         await Finance.Received(1).SetExpenseAccountActiveAsync(62900160, true, Arg.Any<CancellationToken>());
     }
@@ -312,7 +312,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
     {
         var workgroup = await SeedWorkgroupAsync();
 
-        await NewService().CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet", Ct);
+        await NewService().CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet");
 
         await Finance.DidNotReceive().SetExpenseAccountActiveAsync(Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
@@ -325,19 +325,19 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         Finance.SetExpenseAccountActiveAsync(Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => throw new HttpRequestException("Holded down"));
 
-        await NewService().CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet", Ct);
+        await NewService().CloseAsync(workgroup.Id, SeedUser("Secretary"), "Quiet");
 
         await using var ctx = OpenContext();
-        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id, Ct)).Status.Should().Be(WorkgroupStatus.Dormant);
+        (await ctx.Workgroups.SingleAsync(w => w.Id == workgroup.Id)).Status.Should().Be(WorkgroupStatus.Dormant);
         Logger.Entries.Should().Contain(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Error);
     }
 
     private async Task BindAsync(Guid workgroupId, int accountNum, string accountId, decimal amount)
     {
-        var w = await Db.Workgroups.SingleAsync(x => x.Id == workgroupId, Ct);
+        var w = await Db.Workgroups.SingleAsync(x => x.Id == workgroupId);
         w.BudgetAmount = amount;
         w.HoldedAccountNumber = accountNum;
         w.HoldedAccountId = accountId;
-        await Db.SaveChangesAsync(Ct);
+        await Db.SaveChangesAsync();
     }
 }

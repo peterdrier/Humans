@@ -229,7 +229,7 @@ foreach (var contributor in SectionDiscoveryExtensions.DiscoverImplementations<I
 healthChecks.AddHangfire(
     options => options.MinimumAvailableServers = hangfireServerEnabled ? 1 : null, name: "hangfire");
 
-builder.Services.AddHumansInfrastructure(builder.Configuration, builder.Environment, configRegistry);
+builder.Services.AddHumansInfrastructure(builder.Configuration, configRegistry);
 
 builder.Services.AddResponseCompression(options =>
 {
@@ -393,6 +393,7 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
         options.Filters.Add<NameRequiredFilter>();
         options.Filters.Add<MembershipRequiredFilter>();
         options.Filters.Add<Humans.Web.Filters.AuthorizationPillFilter>();
+        options.Filters.Add<Humans.Web.Filters.AccessDeniedExceptionFilter>();
 
         // datetime-local inputs post without seconds; NodaTime's LocalDateTime TypeConverter requires them.
         options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());
@@ -462,7 +463,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
             if (context.User.GetUserId() is { } userId)
             {
                 var users = context.RequestServices.GetRequiredService<IUserService>();
-                var user = await users.GetUserInfoAsync(userId, context.RequestAborted);
+                var user = await users.GetUserInfoAsync(userId);
                 if (user is not null && !string.IsNullOrEmpty(user.PreferredLanguage))
                 {
                     return new ProviderCultureResult(user.PreferredLanguage);

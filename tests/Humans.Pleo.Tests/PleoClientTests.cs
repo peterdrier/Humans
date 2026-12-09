@@ -28,8 +28,7 @@ public sealed class PleoClientTests
             return Json(Page("", false, null));
         }, apiKey, companyId);
         client.IsConfigured.Should().BeFalse();
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var act = () => client.SearchEntriesAsync(ct);
+        var act = () => client.SearchEntriesAsync();
 
         await act.Should().ThrowAsync<PleoPermanentException>()
             .WithMessage(apiKey.Trim().Length == 0 ? "PLEO_API_KEY not set." : "PLEO_COMPANY_ID not set.");
@@ -61,7 +60,7 @@ public sealed class PleoClientTests
             };
         });
 
-        var items = await client.SearchEntriesAsync(Xunit.TestContext.Current.CancellationToken);
+        var items = await client.SearchEntriesAsync();
 
         items.Select(i => i.GetProperty("id").GetString()).Should().Equal("a", "b", "c", "d");
         urls.Should().HaveCount(3);
@@ -85,7 +84,7 @@ public sealed class PleoClientTests
                 : Json(Page(active, true, "next"));
         });
 
-        var employees = await client.ListEmployeesAsync(Xunit.TestContext.Current.CancellationToken);
+        var employees = await client.ListEmployeesAsync();
 
         employees.Select(e => e.Id).Should().Equal("active", "deleted");
         var former = employees.Single(e => e.IsDeleted);
@@ -98,7 +97,7 @@ public sealed class PleoClientTests
     {
         var client = Make(_ => Json(Page("""{"id":"a"}""", true, "same")));
 
-        var act = () => client.SearchEntriesAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.SearchEntriesAsync();
 
         await act.Should().ThrowAsync<PleoTransientException>().WithMessage("*repeated cursor*");
     }
@@ -108,7 +107,7 @@ public sealed class PleoClientTests
     {
         var client = Make(_ => Json("""{"error":"nope"}"""));
 
-        var act = () => client.SearchEntriesAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.SearchEntriesAsync();
 
         await act.Should().ThrowAsync<PleoTransientException>().WithMessage("*without a data array*");
     }
@@ -126,8 +125,7 @@ public sealed class PleoClientTests
             ? Json(Page("""{"id":"a"}""", true, "next"))
             : Json(pagination is null ? """{"data":[]}""" : $$"""{"data":[],"pagination":{{pagination}}}"""));
 
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var action = () => client.SearchEntriesAsync(ct);
+        var action = () => client.SearchEntriesAsync();
 
         await action.Should().ThrowAsync<PleoTransientException>().WithMessage("*hasNextPage*");
         calls.Should().Be(2);
@@ -142,8 +140,7 @@ public sealed class PleoClientTests
     public async Task Read_NonObjectResponse_ThrowsProviderError(string body)
     {
         var client = Make(_ => Json(body));
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var action = () => client.SearchEntriesAsync(ct);
+        var action = () => client.SearchEntriesAsync();
 
         await action.Should().ThrowAsync<PleoPermanentException>().WithMessage("*expected a JSON object*");
     }
@@ -156,7 +153,7 @@ public sealed class PleoClientTests
     public async Task SearchAccounts_ItemWithoutId_IsRejected(string item)
     {
         var client = Make(_ => Json(Page(item, false, null)));
-        var action = () => client.SearchAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        var action = () => client.SearchAccountsAsync();
 
         await action.Should().ThrowAsync<PleoPermanentException>();
     }
@@ -185,7 +182,7 @@ public sealed class PleoClientTests
         });
         var client = Make(_ => Json(body));
 
-        var act = () => client.GetBalanceAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.GetBalanceAsync();
 
         await act.Should().ThrowAsync<PleoPermanentException>();
     }
@@ -199,7 +196,7 @@ public sealed class PleoClientTests
             }}]}}
             """));
 
-        var balance = await client.GetBalanceAsync(Xunit.TestContext.Current.CancellationToken);
+        var balance = await client.GetBalanceAsync();
 
         balance.Should().Be(new PleoBalanceWire("USD", 0, 0, 0));
     }
@@ -214,7 +211,7 @@ public sealed class PleoClientTests
             return Json(Page("", false, null));
         });
 
-        await client.ListEmployeesAsync(Xunit.TestContext.Current.CancellationToken);
+        await client.ListEmployeesAsync();
 
         captured!.Method.Should().Be(HttpMethod.Get);
         captured.Headers.Authorization!.Scheme.Should().Be("Basic");
@@ -233,7 +230,7 @@ public sealed class PleoClientTests
             Content = new StringContent(prefix + "😀tail", Encoding.UTF8),
         });
 
-        var act = () => client.GetBalanceAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.GetBalanceAsync();
         var failure = (await act.Should().ThrowAsync<PleoPermanentException>()).Which;
 
         var encode = () => new UTF8Encoding(false, true).GetBytes(failure.Message);
@@ -246,11 +243,10 @@ public sealed class PleoClientTests
     {
         var forbidden = Make(_ => new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("RBAC") });
         var down = Make(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        (await forbidden.Invoking(c => c.GetBalanceAsync(ct)).Should().ThrowAsync<PleoPermanentException>())
+        (await forbidden.Invoking(c => c.GetBalanceAsync()).Should().ThrowAsync<PleoPermanentException>())
             .WithMessage("*403*");
-        await down.Invoking(c => c.GetBalanceAsync(ct)).Should().ThrowAsync<PleoTransientException>();
+        await down.Invoking(c => c.GetBalanceAsync()).Should().ThrowAsync<PleoTransientException>();
     }
 
     [HumansFact]
@@ -267,7 +263,7 @@ public sealed class PleoClientTests
             return file;
         });
 
-        var receipt = await client.GetReceiptFileAsync("entry-1", "r1", Xunit.TestContext.Current.CancellationToken);
+        var receipt = await client.GetReceiptFileAsync("entry-1", "r1");
 
         receipt.ContentType.Should().Be("application/pdf");
         receipt.Content.Should().Equal(0x25, 0x50);
@@ -281,7 +277,7 @@ public sealed class PleoClientTests
         var client = Make(_ =>
             Json("""{"data":[{"id":"r1","url":"https://evil.example/x"}],"pagination":{"hasNextPage":false}}"""));
 
-        var act = () => client.GetReceiptFileAsync("entry-1", "r1", Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.GetReceiptFileAsync("entry-1", "r1");
 
         await act.Should().ThrowAsync<PleoPermanentException>();
     }

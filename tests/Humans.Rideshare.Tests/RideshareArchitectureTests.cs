@@ -1,4 +1,3 @@
-using Humans.Rideshare.Contracts;
 using AwesomeAssertions;
 using Humans.Gdpr.Contracts;
 using Humans.Rideshare.Data;

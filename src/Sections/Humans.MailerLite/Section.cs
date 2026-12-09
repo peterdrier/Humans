@@ -14,6 +14,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Humans.Audit.Contracts;
+using Humans.Email.Contracts;
+using Humans.Shifts.Contracts;
+using Humans.Users.Contracts;
 using Humans.MailerLite.Controllers;
 
 [assembly: NoDemoStory("Vendor mirror: demo people must never reach MailerLite.")]
@@ -69,10 +72,12 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         // Audiences are Scoped because their dependencies are.
         services.AddScoped<IMailerLiteAudienceSyncService, MailerLiteAudienceSyncService>();
         services.AddScoped<IMailerLiteAudience, TicketNoShiftsAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftSetupAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftEventAudience>();
-        services.AddScoped<IMailerLiteAudience, HasShiftStrikeAudience>();
+        foreach (var period in new ShiftPeriod?[] { null, ShiftPeriod.Build, ShiftPeriod.Event, ShiftPeriod.Strike })
+        {
+            services.AddScoped<IMailerLiteAudience>(sp => new HasShiftAudience(
+                sp.GetRequiredService<IShiftView>(), sp.GetRequiredService<IUserService>(),
+                sp.GetRequiredService<ICommunicationPreferenceService>(), period));
+        }
         services.AddScoped<IMailerLiteAudience, HasTicketAudience>();
         services.AddScoped<IMailerLiteAudience, MarketingAudience>();
         services.AddScoped<IMailerLiteAudience, MarketingNoTicketAudience>();

@@ -24,13 +24,13 @@ internal static class NotificationTestFixtures
 
     /// <summary>
     /// Holds the <c>email_communication_preferences</c> rows the emitter tests seed, behind
-    /// <c>.CommunicationPreferences.Add(…)</c> and <c>.SaveChangesAsync(ct)</c>.
+    /// <c>.CommunicationPreferences.Add(…)</c> and <c>.SaveChangesAsync()</c>.
     /// </summary>
     internal sealed class PreferenceRegistry
     {
         public List<PreferenceRow> CommunicationPreferences { get; } = [];
 
-        public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public Task SaveChangesAsync() => Task.CompletedTask;
     }
 
     /// <summary>

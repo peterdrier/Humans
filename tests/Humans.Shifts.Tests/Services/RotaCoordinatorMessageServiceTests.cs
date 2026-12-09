@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
 using Humans.Teams.Domain;
@@ -52,6 +53,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         rowsRepo.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>())
             .Returns(ci => StubbedRotasAsync(ci.Arg<IReadOnlyCollection<Guid>?>()));
         IShiftRotaRows rows = new ShiftManagementService(rowsRepo, _auditLog,
+            Substitute.For<IPermissionService>(),
             Substitute.For<IServiceProvider>(), resolver, _clock, NullLogger<ShiftManagementService>.Instance);
         return new(rows, _teamService, _userService, _emailService, _emailMessages, _auditLog, resolver, _clock,
             logger ?? NullLogger<RotaCoordinatorMessageService>.Instance);
@@ -77,7 +79,6 @@ public sealed class RotaCoordinatorMessageServiceTests
     [Xunit.InlineData(MessageScope.Team, RecipientAccount.Legacy)]
     public async Task Dispatch_TombstoneRecipient_SkipsEmail(MessageScope scope, RecipientAccount account)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var teamId = StubTeam();
         var es = StubEvent();
         var recipientId = Guid.NewGuid();
@@ -95,13 +96,13 @@ public sealed class RotaCoordinatorMessageServiceTests
             RecipientAccount.Merged => recipient with { State = UserState.Merged },
             _ => recipient with { IdentityEmailColumn = "archived@deleted.local" }
         };
-        _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(recipientId)), ct)
+        _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(recipientId)))
             .Returns(new Dictionary<Guid, UserInfo> { [recipientId] = recipient });
         var service = CreateSut();
 
         var count = scope == MessageScope.Team
-            ? (await service.SendTeamRotasMessageAsync(teamId, senderId, "Hello", true, TeamRotasAudienceFilter.Default, ct)).RecipientCount
-            : (await service.SendRotaMessageAsync(rota.Id, senderId, "Hello", true, ct)).RecipientCount;
+            ? (await service.SendTeamRotasMessageAsync(teamId, senderId, "Hello", true, TeamRotasAudienceFilter.Default)).RecipientCount
+            : (await service.SendRotaMessageAsync(rota.Id, senderId, "Hello", true)).RecipientCount;
 
         count.Should().Be(0);
         _emailService.ReceivedCalls().Should().BeEmpty();
@@ -113,7 +114,6 @@ public sealed class RotaCoordinatorMessageServiceTests
     [Xunit.InlineData(MessageScope.Team)]
     public async Task Dispatch_MergedAliases_CombinesShiftLists(MessageScope scope)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var teamId = StubTeam();
         var es = StubEvent();
         var archivedId = Guid.NewGuid();
@@ -128,13 +128,13 @@ public sealed class RotaCoordinatorMessageServiceTests
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
         StubUsers(senderId, archivedId, survivorId);
         var survivor = MakeUserInfoWithEmail(survivorId, "human@example.org", "Human") with { MergedUserIds = [archivedId] };
-        _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(archivedId)), ct)
+        _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(archivedId)))
             .Returns(new Dictionary<Guid, UserInfo> { [archivedId] = survivor, [survivorId] = survivor });
         var service = CreateSut();
 
         var count = scope == MessageScope.Team
-            ? (await service.SendTeamRotasMessageAsync(teamId, senderId, "Hello", true, TeamRotasAudienceFilter.Default, ct)).RecipientCount
-            : (await service.SendRotaMessageAsync(rota.Id, senderId, "Hello", true, ct)).RecipientCount;
+            ? (await service.SendTeamRotasMessageAsync(teamId, senderId, "Hello", true, TeamRotasAudienceFilter.Default)).RecipientCount
+            : (await service.SendRotaMessageAsync(rota.Id, senderId, "Hello", true)).RecipientCount;
 
         count.Should().Be(1);
         var message = (EmailMessage)_emailService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[0]!;
@@ -148,7 +148,6 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansFact]
     public async Task GetTeamRotasRecipientPreviewAsync_ArchivedAccounts_ShowsSurvivor()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var teamId = StubTeam();
         var es = StubEvent();
         var archivedId = Guid.NewGuid();
@@ -158,14 +157,14 @@ public sealed class RotaCoordinatorMessageServiceTests
         _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         var survivor = MakeUserInfoWithEmail(survivorId, "human@example.org", "Human");
-        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), ct).Returns(new Dictionary<Guid, UserInfo>
+        _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new Dictionary<Guid, UserInfo>
         {
             [archivedId] = survivor,
             [survivorId] = survivor,
             [deletedId] = MakeUserInfoWithEmail(deletedId, "deleted@example.org", "Deleted") with { State = UserState.Deleted }
         });
 
-        var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default, ct);
+        var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default);
 
         preview.RecipientNames.Should().Equal("Human");
         preview.RotaCount.Should().Be(1);
@@ -196,14 +195,13 @@ public sealed class RotaCoordinatorMessageServiceTests
         if (teamWide)
         {
             var result = await service.SendTeamRotasMessageAsync(teamId, sender, "Private message", false,
-                TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+                TeamRotasAudienceFilter.Default);
             result.Succeeded.Should().BeTrue();
             result.RecipientCount.Should().Be(1);
         }
         else
         {
-            var result = await service.SendRotaMessageAsync(rota.Id, sender, "Private message", false,
-                Xunit.TestContext.Current.CancellationToken);
+            var result = await service.SendRotaMessageAsync(rota.Id, sender, "Private message", false);
             result.Succeeded.Should().BeTrue();
             result.RecipientCount.Should().Be(1);
         }
@@ -258,7 +256,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansFact]
     public async Task SendRotaMessageAsync_RejectsBlankMessage()
     {
-        var result = await CreateSut().SendRotaMessageAsync(Guid.NewGuid(), Guid.NewGuid(), "   ", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendRotaMessageAsync(Guid.NewGuid(), Guid.NewGuid(), "   ", includeShifts: true);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().Contain("required", "blank body must surface a clear error");
@@ -274,7 +272,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         _repo.GetRotaAsync(rotaId, RotaReadShape.View, Arg.Any<CancellationToken>())
             .Returns((Rota?)null);
 
-        var result = await CreateSut().SendRotaMessageAsync(rotaId, Guid.NewGuid(), "hello", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendRotaMessageAsync(rotaId, Guid.NewGuid(), "hello", includeShifts: true);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().Contain("not found");
@@ -287,7 +285,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var rota = MakeRota();
         _repo.GetRotaAsync(rota.Id, RotaReadShape.View, Arg.Any<CancellationToken>()).Returns(rota);
 
-        var result = await CreateSut().SendRotaMessageAsync(rota.Id, Guid.NewGuid(), "hello", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendRotaMessageAsync(rota.Id, Guid.NewGuid(), "hello", includeShifts: true);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().Contain("no active signups");
@@ -328,7 +326,7 @@ public sealed class RotaCoordinatorMessageServiceTests
                 [userB] = MakeUserInfoWithEmail(userB, "b@example.com", "Userb"),
             }));
 
-        await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello team", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello team", includeShifts: true);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.RecipientEmail == "a@example.com"
@@ -372,7 +370,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             }),
             Arg.Any<CancellationToken>());
 
-        await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello", includeShifts: true);
 
         capturedA.Should().NotBeNull();
         ShiftLines(capturedA!).Should().HaveCount(2, "userA has 2 distinct shifts on this rota");
@@ -398,7 +396,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         AddSignups(rota, [MakeSignup(userA, shift)]);
         StubUsers(sender, userA);
 
-        await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello", includeShifts: true);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.ReplyTo == "sender@example.com"), Arg.Any<CancellationToken>());
@@ -425,7 +423,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         StubUsers(sender, userA);
 
-        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, message, includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, message, includeShifts: true);
 
         result.Succeeded.Should().BeTrue();
         result.RecipientCount.Should().Be(1);
@@ -472,7 +470,7 @@ public sealed class RotaCoordinatorMessageServiceTests
                     [noEmail] = UserFixtures.MakeUserInfo(noEmail, displayName: "NoEmail"),
                 }));
 
-        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, "hello", includeShifts: true);
 
         result.Succeeded.Should().BeTrue();
         result.RecipientCount.Should().Be(1, "only the recipient with an email is queued");
@@ -509,7 +507,7 @@ public sealed class RotaCoordinatorMessageServiceTests
                 ? new OperationCanceledException("outbox timed out")
                 : new InvalidOperationException("simulated outbox blip")));
 
-        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, "schedule change", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, "schedule change", includeShifts: true);
 
         result.Succeeded.Should().BeTrue("partial dispatch still returns success");
         result.RecipientCount.Should().Be(1, "only the surviving enqueue counts as queued");
@@ -554,7 +552,7 @@ public sealed class RotaCoordinatorMessageServiceTests
                 ? new OperationCanceledException("outbox timed out")
                 : new InvalidOperationException("simulated outbox outage")));
 
-        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, "schedule change", includeShifts: true, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendRotaMessageAsync(rota.Id, sender, "schedule change", includeShifts: true);
 
         result.Succeeded.Should().BeFalse(
             "queued == 0 && failed > 0 must surface as Failure so the controller does not render a misleading success toast");
@@ -574,7 +572,7 @@ public sealed class RotaCoordinatorMessageServiceTests
     [HumansFact]
     public async Task SendTeamRotasMessageAsync_RejectsBlankMessage()
     {
-        var result = await CreateSut().SendTeamRotasMessageAsync(Guid.NewGuid(), Guid.NewGuid(), "   ", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendTeamRotasMessageAsync(Guid.NewGuid(), Guid.NewGuid(), "   ", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().Contain("required");
@@ -587,7 +585,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var teamId = Guid.NewGuid();
         _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
 
-        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, Guid.NewGuid(), "hello", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, Guid.NewGuid(), "hello", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().Contain("Team not found");
@@ -599,7 +597,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var teamId = StubTeam();
         // No StubEvent() call — _settingsService.GetActiveEventSettings defaults to null.
 
-        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, Guid.NewGuid(), "hello", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, Guid.NewGuid(), "hello", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().Contain("No rota in this team matches that selection");
@@ -630,7 +628,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         _ = userA;
         StubUsers(sender, userB);
 
-        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         // Exactly one email queued, to userB; past-only rota produced no work.
         await _emailService.Received(1).SendAsync(
@@ -662,7 +660,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         // for the bailed id, the test would surface that via the wrong count.
         StubUsers(sender, confirmed, pending);
 
-        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         result.Succeeded.Should().BeTrue();
         result.RecipientCount.Should().Be(2, "bailed is excluded; pending + confirmed are kept");
@@ -702,7 +700,7 @@ public sealed class RotaCoordinatorMessageServiceTests
                 [userA] = MakeUserInfoWithEmail(userA, "a@example.com", "Usera", language),
             }));
 
-        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         result.Succeeded.Should().BeTrue();
         result.RecipientCount.Should().Be(1, "user appears in two rotas but should receive exactly one email");
@@ -739,7 +737,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         EmailMessage? captured = null;
         _ = _emailService.SendAsync(Arg.Do<EmailMessage>(m => captured = m), Arg.Any<CancellationToken>());
 
-        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         captured.Should().NotBeNull();
         captured!.HtmlBody.IndexOf("Antelope", StringComparison.Ordinal).Should().BeGreaterThanOrEqualTo(0);
@@ -765,7 +763,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             .Returns([rota]);
         StubUsers(sender, userA);
 
-        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hello", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.ReplyTo == "sender@example.com"), Arg.Any<CancellationToken>());
@@ -793,7 +791,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             .Returns([rota]);
         StubUsers(sender, userA);
 
-        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, message, includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        await CreateSut().SendTeamRotasMessageAsync(teamId, sender, message, includeShifts: true, TeamRotasAudienceFilter.Default);
 
         await _auditLog.Received(1).LogAsync(
             ShiftsAuditActions.CoordinatorTeamRotasMessageSent,
@@ -830,7 +828,7 @@ public sealed class RotaCoordinatorMessageServiceTests
                 ? new OperationCanceledException("outbox timed out")
                 : new InvalidOperationException("simulated outbox blip")));
 
-        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hi", includeShifts: true, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        var result = await CreateSut().SendTeamRotasMessageAsync(teamId, sender, "hi", includeShifts: true, TeamRotasAudienceFilter.Default);
 
         result.Succeeded.Should().BeTrue("partial dispatch returns success");
         result.RecipientCount.Should().Be(1);
@@ -869,7 +867,7 @@ public sealed class RotaCoordinatorMessageServiceTests
                     [userB] = MakeUserInfoWithEmail(userB, "b@example.com", "Bob"),
                 }));
 
-        var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default, Xunit.TestContext.Current.CancellationToken);
+        var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default);
 
         preview.RotaCount.Should().Be(2);
         preview.RecipientNames.Should().BeEquivalentTo(["Alice", "Bob"]);
@@ -887,7 +885,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         StubUsers(sender, userA);
 
         var result = await CreateSut().SendRotaMessageAsync(
-            rota.Id, sender, "thank you", includeShifts: false, Xunit.TestContext.Current.CancellationToken);
+            rota.Id, sender, "thank you", includeShifts: false);
 
         result.Succeeded.Should().BeTrue();
         await _emailService.Received(1).SendAsync(
@@ -914,8 +912,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         var result = await CreateSut().SendTeamRotasMessageAsync(
             teamId, sender, "thank you", includeShifts: false,
-            new TeamRotasAudienceFilter(UpcomingOnly: false, IncludeBuild: true, IncludeEvent: true, IncludeStrike: true),
-            Xunit.TestContext.Current.CancellationToken);
+            new TeamRotasAudienceFilter(UpcomingOnly: false, IncludeBuild: true, IncludeEvent: true, IncludeStrike: true));
 
         result.Succeeded.Should().BeTrue("a post-event thank-you must reach rotas that have already finished");
         result.RecipientCount.Should().Be(1);
@@ -946,8 +943,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         var result = await CreateSut().SendTeamRotasMessageAsync(
             teamId, sender, "thank you", includeShifts: false,
-            new TeamRotasAudienceFilter(UpcomingOnly: false, IncludeBuild: true, IncludeEvent: false, IncludeStrike: false),
-            Xunit.TestContext.Current.CancellationToken);
+            new TeamRotasAudienceFilter(UpcomingOnly: false, IncludeBuild: true, IncludeEvent: false, IncludeStrike: false));
 
         result.Succeeded.Should().BeTrue();
         result.RotaCount.Should().Be(1);
@@ -977,8 +973,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         // so they must not silently empty the audience.
         var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(
             teamId,
-            new TeamRotasAudienceFilter(UpcomingOnly: true, IncludeBuild: false, IncludeEvent: false, IncludeStrike: false),
-            Xunit.TestContext.Current.CancellationToken);
+            new TeamRotasAudienceFilter(UpcomingOnly: true, IncludeBuild: false, IncludeEvent: false, IncludeStrike: false));
 
         preview.RotaCount.Should().Be(1);
         preview.RecipientNames.Should().BeEquivalentTo(["Alice"]);

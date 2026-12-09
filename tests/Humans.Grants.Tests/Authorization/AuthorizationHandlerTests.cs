@@ -28,14 +28,14 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
     private async Task<bool> ProgramAllowedAsync(ClaimsPrincipal user, ProgramInfo program, ProgramOperationRequirement requirement)
     {
         var context = new AuthorizationHandlerContext([requirement], user, program);
-        await new ProgramAuthorizationHandler(Users, new HttpContextAccessor()).HandleAsync(context);
+        await new ProgramAuthorizationHandler(Users).HandleAsync(context);
         return context.HasSucceeded;
     }
 
     private async Task<bool> PolicyAllowedAsync(ClaimsPrincipal user)
     {
         var context = new AuthorizationHandlerContext([new ManagesGrantsRequirement()], user, resource: null);
-        await new GrantsPolicyHandler(NewService(), Users, new HttpContextAccessor()).HandleAsync(context);
+        await new GrantsPolicyHandler(NewService(), Users).HandleAsync(context);
         return context.HasSucceeded;
     }
 
@@ -43,8 +43,8 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
     public async Task Manager_OtherProgram_IsDenied()
     {
         var manager = SeedUser("Manager");
-        var a = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "A", managers: manager)).Id, Ct))!;
-        var b = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "B")).Id, Ct))!;
+        var a = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "A", managers: manager)).Id))!;
+        var b = (await NewService().GetProgramAsync((await SeedProgramAsync(name: "B")).Id))!;
         var user = Principal(manager);
 
         (await ProgramAllowedAsync(user, a, ProgramOperationRequirement.View)).Should().BeTrue();
@@ -60,7 +60,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
     [Xunit.InlineData(GrantsRoles.GrantsAdmin)]
     public async Task Admins_AnyProgram_MayAdminister(string role)
     {
-        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id, Ct))!;
+        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id))!;
         var user = Principal(SeedUser("Role holder"), role);
 
         (await ProgramAllowedAsync(user, program, ProgramOperationRequirement.View)).Should().BeTrue();
@@ -72,7 +72,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
     [HumansFact]
     public async Task Board_ViewsEveryProgram_ButNeitherManagesNorAdministers()
     {
-        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id, Ct))!;
+        var program = (await NewService().GetProgramAsync((await SeedProgramAsync()).Id))!;
         var user = Principal(SeedUser("Board member"), RoleNames.Board);
 
         (await PolicyAllowedAsync(user)).Should().BeTrue();
@@ -90,7 +90,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         var person = SeedUser("Holder");
         var program = await SeedProgramAsync();
         await SeedGrantAsync(program, person);
-        var info = (await NewService().GetProgramAsync(program.Id, Ct))!;
+        var info = (await NewService().GetProgramAsync(program.Id))!;
         var user = role is null ? Principal(person) : Principal(person, role);
 
         (await PolicyAllowedAsync(user)).Should().BeFalse();
@@ -111,13 +111,13 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         await SeedProgramAsync(name: "Other manager", managers: SeedUser("Other"));
         var viewer = Principal(archivedCookie ? archived : survivor);
         var service = NewService();
-        var program = (await service.GetProgramAsync(throughAlias.Id, Ct))!;
+        var program = (await service.GetProgramAsync(throughAlias.Id))!;
         (await PolicyAllowedAsync(viewer)).Should().BeTrue();
         (await ProgramAllowedAsync(viewer, program, ProgramOperationRequirement.Manage)).Should().BeTrue();
         await using var provider = new ServiceCollection()
             .AddLogging()
             .AddAuthorization(options => ((ISectionPolicies)new Section()).AddPolicies(options))
-            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users, new HttpContextAccessor()))
+            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users))
             .BuildServiceProvider();
         var controller = new GrantsAdminController(service, Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
@@ -125,7 +125,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } }
         };
 
-        var result = await controller.Index(Ct);
+        var result = await controller.Index();
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
         model.CanAdminister.Should().BeFalse();
@@ -143,7 +143,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         await using var provider = new ServiceCollection()
             .AddLogging()
             .AddAuthorization(options => ((ISectionPolicies)new Section()).AddPolicies(options))
-            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users, new HttpContextAccessor()))
+            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users))
             .BuildServiceProvider();
         var controller = new GrantsAdminController(NewService(), Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
@@ -151,7 +151,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(SeedUser("Reader"), role) } }
         };
 
-        var result = await controller.Index(Ct);
+        var result = await controller.Index();
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
         model.Programs.Select(p => p.Id).Should().BeEquivalentTo([first.Id, second.Id]);
@@ -169,7 +169,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         await using var provider = new ServiceCollection()
             .AddLogging()
             .AddAuthorization(options => ((ISectionPolicies)new Section()).AddPolicies(options))
-            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users, new HttpContextAccessor()))
+            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users))
             .BuildServiceProvider();
         var service = NewService();
         var controller = new GrantsAdminController(service, Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
@@ -179,9 +179,9 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         };
 
         var targetId = missingGrant ? Guid.NewGuid() : grantOfB.Id;
-        (await controller.Revoke(a.Id, targetId, "no", Ct)).Should().BeOfType<NotFoundResult>();
-        (await controller.Resend(a.Id, targetId, Ct)).Should().BeOfType<NotFoundResult>();
-        (await service.GetGrantsForUserAsync(grantOfB.UserId, Ct)).Single().RevokedAt.Should().BeNull();
+        (await controller.Revoke(a.Id, targetId, "no")).Should().BeOfType<NotFoundResult>();
+        (await controller.Resend(a.Id, targetId)).Should().BeOfType<NotFoundResult>();
+        (await service.GetGrantsForUserAsync(grantOfB.UserId)).Single().RevokedAt.Should().BeNull();
     }
 
     [HumansFact]
@@ -190,7 +190,7 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         var archived = Guid.NewGuid();
         var survivor = SeedUser("Survivor", mergedIds: [archived]);
         AliasMergedId(archived, survivor);
-        var program = (await NewService().GetProgramAsync((await SeedProgramAsync(managers: survivor)).Id, Ct))!;
+        var program = (await NewService().GetProgramAsync((await SeedProgramAsync(managers: survivor)).Id))!;
         var user = Principal(archived);
 
         (await PolicyAllowedAsync(user)).Should().BeTrue();

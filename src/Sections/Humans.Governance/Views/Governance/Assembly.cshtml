@@ -1,9 +1,10 @@
-@model GeneralAssemblyAgenda
+@model AssemblyVotingViewModel
 @inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
 @using Humans.Governance.Services
 @{
     var orgZone = OrgTimeZone.Zone;
-    var title = $"{Localizer["Governance_Assembly_Title"].Value} · {Model.StartsAt.ToDate(orgZone)}";
+    var agenda = Model.Agenda;
+    var title = $"{Localizer["Governance_Assembly_Title"].Value} · {agenda.StartsAt.ToDate(orgZone)}";
     ViewData["Title"] = title;
 }
 
@@ -13,7 +14,7 @@
 }
 
 <page-header title="@title">
-    @if (Model.AnnouncedAt is null)
+    @if (agenda.AnnouncedAt is null)
     {
         <span class="badge bg-warning text-dark">@Localizer["Governance_Assembly_NotAnnounced"]</span>
     }
@@ -21,42 +22,54 @@
 
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
+        @if (Model.Steps.All.Count > 0)
+        {
+            <div class="alert alert-warning fw-semibold" role="note">
+                <i class="fa-solid fa-clock me-2" aria-hidden="true"></i>@Localizer["Governance_Assembly_VotingClosesNotice", agenda.StartsAt.ToDate(orgZone), agenda.StartsAt.ToTime(orgZone)]
+            </div>
+            <div class="row mb-4">
+                <div class="col-md-7 col-xl-6 text-center">
+                    <partial name="~/Views/Governance/_AssemblyVoteButton.cshtml" model="Model" />
+                </div>
+            </div>
+        }
+
         <div class="card mb-4">
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-3 fw-normal text-muted">@Localizer["Governance_Assembly_Date"]</dt>
-                    <dd class="col-sm-9">@Model.StartsAt.ToDate(orgZone)</dd>
+                    <dd class="col-sm-9">@agenda.StartsAt.ToDate(orgZone)</dd>
                     <dt class="col-sm-3 fw-normal text-muted">@Localizer["Governance_Assembly_Time"]</dt>
-                    <dd class="col-sm-9">@Model.StartsAt.ToTime(orgZone)</dd>
+                    <dd class="col-sm-9">@agenda.StartsAt.ToTime(orgZone)</dd>
                     <dt class="col-sm-3 fw-normal text-muted">@Localizer["Governance_Assembly_Place"]</dt>
                     <dd class="col-sm-9 mb-0">
-                        @if (Model.MeetingUrl is { } meetingUrl)
+                        @if (agenda.MeetingUrl is { } meetingUrl)
                         {
                             <a href="@meetingUrl" target="_blank" rel="noopener noreferrer">@Localizer["Governance_Assembly_JoinMeeting"]</a>
                         }
                         else
                         {
-                            @Model.Location
+                            @agenda.Location
                         }
                     </dd>
                 </dl>
-                @if (!string.IsNullOrWhiteSpace(Model.Intro))
+                @if (!string.IsNullOrWhiteSpace(agenda.Intro))
                 {
-                    <div class="mt-3">@Html.SanitizedMarkdown(Model.Intro)</div>
+                    <div class="mt-3">@Html.SanitizedMarkdown(agenda.Intro)</div>
                 }
             </div>
         </div>
 
         <h2 class="h5 mb-3">@Localizer["Governance_Assembly_Agenda"]</h2>
 
-        @if (Model.Items.Count == 0)
+        @if (agenda.Items.Count == 0)
         {
             <empty-state>@Localizer["Governance_Assembly_NoItems"]</empty-state>
         }
         else
         {
             <ol class="list-unstyled mb-5">
-                @foreach (var (item, index) in Model.Items.Select((item, index) => (item, index)))
+                @foreach (var (item, index) in agenda.Items.Select((item, index) => (item, index)))
                 {
                     <li class="card mb-3">
                         <div class="card-header d-flex flex-wrap align-items-center gap-2">
@@ -64,6 +77,10 @@
                             @if (item.Status != AssemblyVoteStatus.Draft)
                             {
                                 <span class="badge @EnumBadgeMap.For(item.Status)">@Localizer["Governance_Votes_Status_" + item.Status]</span>
+                                @if (Model.Steps.Find(item.VoteId) is { } step)
+                                {
+                                    <partial name="~/Views/Governance/_AssemblyVoteMarker.cshtml" model="step" />
+                                }
                                 <a asp-controller="GovernanceVotes" asp-action="Details" asp-route-voteId="@item.VoteId" class="btn btn-sm btn-outline-primary">@Localizer["Governance_Votes_ViewVote"]</a>
                             }
                         </div>

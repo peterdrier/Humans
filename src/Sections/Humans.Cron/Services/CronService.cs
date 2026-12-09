@@ -86,6 +86,16 @@ internal sealed class CronService(
             [.. runs.Select(ToRunRow)]);
     }
 
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<CronRunRow>>> GetFailedRunsAsync(
+        Duration within, CancellationToken ct = default)
+    {
+        var failed = await repo.GetFailedSinceAsync(clock.GetCurrentInstant() - within, ct);
+        return failed.GroupBy(r => r.JobId, StringComparer.Ordinal).ToDictionary(
+            g => g.Key,
+            IReadOnlyList<CronRunRow> (g) => [.. g.OrderByDescending(r => r.StartedAt).Select(ToRunRow)],
+            StringComparer.Ordinal);
+    }
+
     private CronJobRow ToRow(CronJob job, CronRun? last, Instant now) => new(
         job.Id, job.Section, job.Cron, job.State, job.Problem,
         job.State == CronJobState.Scheduled && runner.SchedulerEnabled ? job.NextAfter(now) : null,

@@ -35,7 +35,7 @@
                 }
             </dd>
             <dt class="col-sm-3">Model</dt>
-            <dd class="col-sm-9"><code>@Model.Settings.Model</code></dd>
+            <dd class="col-sm-9"><a href="/LLMs">LLMs default</a></dd>
             <dt class="col-sm-3">Daily message cap</dt>
             <dd class="col-sm-9">@Model.Settings.DailyMessageCap</dd>
             <dt class="col-sm-3">Hourly message cap</dt>
@@ -64,79 +64,48 @@
 <div class="card mb-3">
     <div class="card-header">Usage</div>
     <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-            <thead>
-                <tr>
-                    <th scope="col">Window</th>
-                    <th scope="col" class="text-end">Conversations</th>
-                    <th scope="col" class="text-end">Messages</th>
-                    <th scope="col" class="text-end">Unique users</th>
-                    <th scope="col" class="text-end">Prompt tokens</th>
-                    <th scope="col" class="text-end">Output tokens</th>
-                    <th scope="col" class="text-end">Cached tokens</th>
-                    <th scope="col" class="text-end">Cache hit</th>
-                    <th scope="col" class="text-end">Avg turn</th>
-                    <th scope="col" class="text-end">P95 turn</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var (label, u) in new[]
+        @{
+            var usageTable = TableModel.For(new[]
                 {
-                    ("24h", report.Usage24Hours),
-                    ("7d",  report.Usage7Days),
-                    ("30d", report.Usage30Days),
+                    new { Label = "24h", U = report.Usage24Hours },
+                    new { Label = "7d", U = report.Usage7Days },
+                    new { Label = "30d", U = report.Usage30Days },
                 })
-                {
-                    <tr>
-                        <th scope="row">@label</th>
-                        <td class="text-end">@u.ConversationCount</td>
-                        <td class="text-end">@u.MessageCount</td>
-                        <td class="text-end">@u.UniqueUserCount</td>
-                        <td class="text-end">@Tokens(u.PromptTokens)</td>
-                        <td class="text-end">@Tokens(u.OutputTokens)</td>
-                        <td class="text-end">@Tokens(u.CachedTokens)</td>
-                        <td class="text-end">@Pct(u.CacheHitRatio)</td>
-                        <td class="text-end">@u.AverageTurnMs ms</td>
-                        <td class="text-end">@u.P95TurnMs ms</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                .Column("Window", r => r.Label, o => o.Css("fw-bold").NoSort())
+                .Column("Conversations", r => r.U.ConversationCount, o => o.End().NoSort())
+                .Column("Messages", r => r.U.MessageCount, o => o.End().NoSort())
+                .Column("Unique users", r => r.U.UniqueUserCount, o => o.End().NoSort())
+                .Template("Prompt tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.PromptTokens)), o => o.End().NoSort())
+                .Template("Output tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.OutputTokens)), o => o.End().NoSort())
+                .Template("Cached tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.CachedTokens)), o => o.End().NoSort())
+                .Template("Cache hit", r => new HtmlContentBuilder().Append(Pct(r.U.CacheHitRatio)), o => o.End().NoSort())
+                .Template("Avg turn", r => new HtmlContentBuilder().Append($"{r.U.AverageTurnMs} ms"), o => o.End().NoSort())
+                .Template("P95 turn", r => new HtmlContentBuilder().Append($"{r.U.P95TurnMs} ms"), o => o.End().NoSort())
+                .Build();
+        }
+        <partial name="_Table" model="usageTable" />
     </div>
 </div>
 
 <div class="card mb-3">
     <div class="card-header">Spend (estimated)</div>
     <div class="card-body p-0">
-        <table class="table table-sm mb-0">
-            <thead>
-                <tr>
-                    <th scope="col">Window</th>
-                    <th scope="col" class="text-end">Input</th>
-                    <th scope="col" class="text-end">Output</th>
-                    <th scope="col" class="text-end">Cache read</th>
-                    <th scope="col" class="text-end">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var (label, s) in new[]
+        @{
+            var spendTable = TableModel.For(new[]
                 {
-                    ("24h", report.Spend24Hours),
-                    ("7d",  report.Spend7Days),
-                    ("30d", report.Spend30Days),
-                    ("MTD", report.SpendMtd),
+                    new { Label = "24h", S = report.Spend24Hours },
+                    new { Label = "7d", S = report.Spend7Days },
+                    new { Label = "30d", S = report.Spend30Days },
+                    new { Label = "MTD", S = report.SpendMtd },
                 })
-                {
-                    <tr>
-                        <th scope="row">@label</th>
-                        <td class="text-end">@Usd(s.InputUsd)</td>
-                        <td class="text-end">@Usd(s.OutputUsd)</td>
-                        <td class="text-end">@Usd(s.CacheReadUsd)</td>
-                        <td class="text-end fw-semibold">@Usd(s.TotalUsd)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                .Column("Window", r => r.Label, o => o.Css("fw-bold").NoSort())
+                .Template("Input", r => new HtmlContentBuilder().Append(Usd(r.S.InputUsd)), o => o.End().NoSort())
+                .Template("Output", r => new HtmlContentBuilder().Append(Usd(r.S.OutputUsd)), o => o.End().NoSort())
+                .Template("Cache read", r => new HtmlContentBuilder().Append(Usd(r.S.CacheReadUsd)), o => o.End().NoSort())
+                .Template("Total", r => new HtmlContentBuilder().Append(Usd(r.S.TotalUsd)), o => o.End().Css("fw-semibold").NoSort())
+                .Build();
+        }
+        <partial name="_Table" model="spendTable" />
         <div class="card-footer text-muted small">
             Estimated from per-message token counts × published per-model rates.
             Cache-write tokens fold into Input at the standard input rate.

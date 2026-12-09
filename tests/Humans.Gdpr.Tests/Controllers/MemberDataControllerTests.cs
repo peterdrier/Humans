@@ -42,7 +42,7 @@ public class MemberDataControllerTests
         _gdpr.ExportForUserAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new GdprExport("2026-10-03T00:00:00Z", _userId, [], new Dictionary<string, object?>(StringComparer.Ordinal)));
 
-        var result = await Create().DownloadData(TestContext.Current.CancellationToken);
+        var result = await Create().DownloadData();
 
         var file = result.Should().BeOfType<FileContentResult>().Subject;
         file.ContentType.Should().Be("application/json");
@@ -53,7 +53,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task DownloadData_NoSignedInMember_IsNotFound()
     {
-        var result = await Create(signedIn: false).DownloadData(TestContext.Current.CancellationToken);
+        var result = await Create(signedIn: false).DownloadData();
 
         result.Should().BeOfType<NotFoundResult>();
         await _gdpr.DidNotReceiveWithAnyArgs().ExportForUserAsync(default);
@@ -66,7 +66,7 @@ public class MemberDataControllerTests
             .Returns(Task.FromException<GdprExport>(new InvalidOperationException("contributor failed")));
         var ctrl = Create();
 
-        var result = await ctrl.DownloadData(TestContext.Current.CancellationToken);
+        var result = await ctrl.DownloadData();
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be("Index");

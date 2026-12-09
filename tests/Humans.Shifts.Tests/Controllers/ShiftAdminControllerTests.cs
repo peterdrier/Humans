@@ -300,7 +300,7 @@ public class ShiftAdminControllerTests
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
             metadata, bindingInfo: null, modelName: "");
         await binder.BindModelAsync(binding);
-        services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", binding.Result.Model!);
+        services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", binding.Result.Model);
 
         var result = staffing
             ? await controller.ConfigureStaffing(Slug, rotaId, (StaffingGridModel)binding.Result.Model!)
@@ -751,7 +751,6 @@ public class ShiftAdminControllerTests
     [HumansFact]
     public async Task EmailRota_ArchivedRecipients_PreviewsOneLiveHuman()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var rota = MakeRota(TeamId);
         var archivedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
@@ -771,7 +770,7 @@ public class ShiftAdminControllerTests
             });
         var controller = BuildSut();
 
-        var get = await controller.EmailRota(Slug, rota.Id, ct);
+        var get = await controller.EmailRota(Slug, rota.Id);
         get.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<EmailRotaViewModel>()
             .Which.RecipientNames.Should().Equal("Human");
         controller.ModelState.AddModelError(nameof(EmailRotaViewModel.Message), "required");

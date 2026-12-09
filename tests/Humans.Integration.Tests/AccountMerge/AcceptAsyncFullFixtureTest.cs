@@ -19,7 +19,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using Xunit;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 
@@ -134,10 +133,10 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         {
             var pendingEmailId = await actScope.ServiceProvider.GetRequiredService<UsersDbContext>().AccountMergeRequests
                 .AsNoTracking().Where(r => r.Id == requestId).Select(r => r.PendingEmailId)
-                .SingleAsync(TestContext.Current.CancellationToken);
+                .SingleAsync();
             var mergeService = actScope.ServiceProvider.GetRequiredService<IAccountMergeService>();
             await mergeService.MergeAsync(targetId, sourceId, adminId,
-                pendingEmailIdToVerify: pendingEmailId, ct: TestContext.Current.CancellationToken);
+                pendingEmailIdToVerify: pendingEmailId);
         }
 
         await using var assertScope = Factory.Services.CreateAsyncScope();
@@ -153,7 +152,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         var auditLogDb = assertScope.ServiceProvider.GetRequiredService<AuditLogDbContext>();
         var emailDb = assertScope.ServiceProvider.GetRequiredService<Email.Data.EmailDbContext>();
 
-        var sourceUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == sourceId, TestContext.Current.CancellationToken);
+        var sourceUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == sourceId);
         sourceUser.Should().NotBeNull();
         sourceUser.MergedToUserId.Should().Be(targetId);
         sourceUser.MergedAt.Should().NotBeNull();
@@ -161,141 +160,141 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
         sourceUser.LockoutEnd.Should().NotBeNull();
         sourceUser.LockoutEnd!.Value.Should().BeAfter(DateTimeOffset.UtcNow.AddYears(50));
 
-        var targetUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == targetId, TestContext.Current.CancellationToken);
+        var targetUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == targetId);
         targetUser.Should().NotBeNull();
         targetUser.MergedToUserId.Should().BeNull();
         targetUser.MergedAt.Should().BeNull();
 
         // Live cross-section tables hold nothing for the source.
-        (await db.UserEmails.AsNoTracking().CountAsync(e => e.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await db.UserEmails.AsNoTracking().CountAsync(e => e.UserId == sourceId))
             .Should().Be(0, "all UserEmails re-FK or collapse off the source");
-        (await db.Set<IdentityUserLogin<Guid>>().AsNoTracking().CountAsync(l => l.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await db.Set<IdentityUserLogin<Guid>>().AsNoTracking().CountAsync(l => l.UserId == sourceId))
             .Should().Be(0, "all logins re-FK to target");
-        (await ticketsDb.EventParticipations.AsNoTracking().CountAsync(ep => ep.UserId == sourceId && ep.Status != null, TestContext.Current.CancellationToken))
+        (await ticketsDb.EventParticipations.AsNoTracking().CountAsync(ep => ep.UserId == sourceId && ep.Status != null))
             .Should().Be(0, "Tickets clears the source's participations");
-        (await governanceDb.Applications.AsNoTracking().CountAsync(a => a.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await governanceDb.Applications.AsNoTracking().CountAsync(a => a.UserId == sourceId))
             .Should().Be(0);
         (await authDb.SystemRoles.AsNoTracking().CountAsync(ra =>
-                ra.UserId == sourceId && (ra.RoleName == sharedRole || ra.RoleName == sourceOnlyRole), TestContext.Current.CancellationToken))
+                ra.UserId == sourceId && (ra.RoleName == sharedRole || ra.RoleName == sourceOnlyRole)))
             .Should().Be(0);
         (await teamsDb.TeamMembers.AsNoTracking().CountAsync(tm =>
                 tm.UserId == sourceId && tm.LeftAt == null
-                && (tm.TeamId == sharedTeamId || tm.TeamId == sourceOnlyTeamId), TestContext.Current.CancellationToken))
+                && (tm.TeamId == sharedTeamId || tm.TeamId == sourceOnlyTeamId)))
             .Should().Be(0, "no active source memberships remain");
         (await teamsDb.TeamJoinRequests.AsNoTracking().CountAsync(r =>
-                r.UserId == sourceId && r.TeamId == joinTeamId, TestContext.Current.CancellationToken))
+                r.UserId == sourceId && r.TeamId == joinTeamId))
             .Should().Be(0);
         (await notificationsDb.NotificationRecipients.AsNoTracking().CountAsync(nr =>
                 nr.UserId == sourceId
-                && (nr.NotificationId == sharedNotificationId || nr.NotificationId == sourceOnlyNotificationId), TestContext.Current.CancellationToken))
+                && (nr.NotificationId == sharedNotificationId || nr.NotificationId == sourceOnlyNotificationId)))
             .Should().Be(0);
         (await campaignsDb.CampaignGrants.AsNoTracking().CountAsync(g =>
                 g.UserId == sourceId
-                && (g.CampaignId == contestedCampaignId || g.CampaignId == sourceOnlyCampaignId), TestContext.Current.CancellationToken))
+                && (g.CampaignId == contestedCampaignId || g.CampaignId == sourceOnlyCampaignId)))
             .Should().Be(0);
 
         // Profile is the exception: the source row stays as an anonymized tombstone while its child rows re-FK.
-        (await db.ContactFields.AsNoTracking().CountAsync(cf => cf.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await db.ContactFields.AsNoTracking().CountAsync(cf => cf.UserId == sourceId))
             .Should().Be(0);
-        (await db.ProfileLanguages.AsNoTracking().CountAsync(pl => pl.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await db.ProfileLanguages.AsNoTracking().CountAsync(pl => pl.UserId == sourceId))
             .Should().Be(0);
-        (await db.VolunteerHistoryEntries.AsNoTracking().CountAsync(v => v.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await db.VolunteerHistoryEntries.AsNoTracking().CountAsync(v => v.UserId == sourceId))
             .Should().Be(0);
 
         // Append-only sections keep the source rows for chain-follow.
         (await auditLogDb.AuditLogEntries.AsNoTracking()
-                .CountAsync(a => a.Description == auditDescription && a.ActorUserId == sourceId, TestContext.Current.CancellationToken))
+                .CountAsync(a => a.Description == auditDescription && a.ActorUserId == sourceId))
             .Should().Be(1, "audit log is append-only — source row stays for chain-follow");
-        (await legalDb.ConsentRecords.AsNoTracking().CountAsync(c => c.UserId == sourceId, TestContext.Current.CancellationToken))
+        (await legalDb.ConsentRecords.AsNoTracking().CountAsync(c => c.UserId == sourceId))
             .Should().BeGreaterThan(0, "consent records are append-only — source rows stay for chain-follow");
         (await budgetDb.BudgetChanges.AsNoTracking()
-                .CountAsync(b => b.Description == budgetDescription && b.ActorUserId == sourceId, TestContext.Current.CancellationToken))
+                .CountAsync(b => b.Description == budgetDescription && b.ActorUserId == sourceId))
             .Should().Be(1, "budget audit log is append-only — source row stays for chain-follow");
 
         // The target picked up the source's content, one assertion per fold rule.
         (await db.UserEmails.AsNoTracking().AnyAsync(e =>
-                e.UserId == targetId && e.Email == sourceOnlyEmail, TestContext.Current.CancellationToken))
+                e.UserId == targetId && e.Email == sourceOnlyEmail))
             .Should().BeTrue("source-only email re-FK'd onto target");
 
         var sharedEmailRows = await db.UserEmails.AsNoTracking()
             .Where(e => e.UserId == targetId && e.Email == sharedEmail)
-            .ToListAsync(TestContext.Current.CancellationToken);
+            .ToListAsync();
         sharedEmailRows.Should().ContainSingle("shared-email collapsed onto a single target row");
         sharedEmailRows[0].IsVerified.Should().BeTrue("source's verified flag OR-combines into the survivor");
 
         (await db.Set<IdentityUserLogin<Guid>>().AsNoTracking()
                 .AnyAsync(l => l.UserId == targetId
-                    && l.LoginProvider == "Google" && l.ProviderKey == sourceLoginKey, TestContext.Current.CancellationToken))
+                    && l.LoginProvider == "Google" && l.ProviderKey == sourceLoginKey))
             .Should().BeTrue("source login re-FK'd to target");
 
         (await db.ContactFields.AsNoTracking()
                 .AnyAsync(cf => cf.UserId == targetId
                     && cf.FieldType == ContactFieldType.Telegram
-                    && cf.Value == $"@src-{runTag}", TestContext.Current.CancellationToken))
+                    && cf.Value == $"@src-{runTag}"))
             .Should().BeTrue("source-only Telegram contact field moved to target profile");
 
         (await db.VolunteerHistoryEntries.AsNoTracking()
-                .AnyAsync(v => v.UserId == targetId && v.EventName == $"BurnFest-{runTag}", TestContext.Current.CancellationToken))
+                .AnyAsync(v => v.UserId == targetId && v.EventName == $"BurnFest-{runTag}"))
             .Should().BeTrue("source volunteer-history row re-FK'd to target profile");
 
         (await db.ProfileLanguages.AsNoTracking()
                 .AnyAsync(pl => pl.UserId == targetId
-                    && pl.LanguageCode == $"x-{runTag.Substring(0, 4)}", TestContext.Current.CancellationToken))
+                    && pl.LanguageCode == $"x-{runTag.Substring(0, 4)}"))
             .Should().BeTrue("source-only language re-FK'd to target profile");
 
         (await emailDb.CommunicationPreferences.AsNoTracking()
                 .AnyAsync(cp => cp.UserId == targetId
-                    && cp.Category == MessageCategory.VolunteerUpdates && cp.OptedOut == true, TestContext.Current.CancellationToken))
+                    && cp.Category == MessageCategory.VolunteerUpdates && cp.OptedOut == true))
             .Should().BeTrue("source legacy CommPref folded into target's Email row");
 
         (await ticketsDb.EventParticipations.AsNoTracking()
                 .AnyAsync(ep => ep.UserId == targetId && ep.Year == 2024
-                    && ep.Status == ParticipationStatus.Attended, TestContext.Current.CancellationToken))
+                    && ep.Status == ParticipationStatus.Attended))
             .Should().BeTrue("source event participation folded into target by Tickets");
 
         (await governanceDb.Applications.AsNoTracking()
                 .CountAsync(a => a.UserId == targetId
-                    && a.MembershipTier == MembershipTier.Colaborador, TestContext.Current.CancellationToken))
+                    && a.MembershipTier == MembershipTier.Colaborador))
             .Should().BeGreaterThan(0, "source application moved to target");
 
         (await authDb.SystemRoles.AsNoTracking()
-                .AnyAsync(ra => ra.UserId == targetId && ra.RoleName == sourceOnlyRole, TestContext.Current.CancellationToken))
+                .AnyAsync(ra => ra.UserId == targetId && ra.RoleName == sourceOnlyRole))
             .Should().BeTrue("source-only role re-FK'd to target");
         (await authDb.SystemRoles.AsNoTracking()
-                .CountAsync(ra => ra.UserId == targetId && ra.RoleName == sharedRole, TestContext.Current.CancellationToken))
+                .CountAsync(ra => ra.UserId == targetId && ra.RoleName == sharedRole))
             .Should().Be(1, "shared role stays as target's single active assignment");
 
         (await teamsDb.TeamMembers.AsNoTracking()
                 .AnyAsync(tm => tm.UserId == targetId && tm.TeamId == sourceOnlyTeamId
-                    && tm.LeftAt == null, TestContext.Current.CancellationToken))
+                    && tm.LeftAt == null))
             .Should().BeTrue("target gained active membership on source-only team");
         (await teamsDb.TeamMembers.AsNoTracking()
                 .CountAsync(tm => tm.UserId == targetId && tm.TeamId == sharedTeamId
-                    && tm.LeftAt == null, TestContext.Current.CancellationToken))
+                    && tm.LeftAt == null))
             .Should().Be(1, "target keeps its single active membership on shared team");
 
         (await teamsDb.TeamJoinRequests.AsNoTracking()
-                .AnyAsync(r => r.UserId == targetId && r.TeamId == joinTeamId, TestContext.Current.CancellationToken))
+                .AnyAsync(r => r.UserId == targetId && r.TeamId == joinTeamId))
             .Should().BeTrue("source's team-join request re-FK'd to target");
 
         (await notificationsDb.NotificationRecipients.AsNoTracking()
                 .AnyAsync(nr => nr.UserId == targetId
-                    && nr.NotificationId == sourceOnlyNotificationId, TestContext.Current.CancellationToken))
+                    && nr.NotificationId == sourceOnlyNotificationId))
             .Should().BeTrue("source-only notification recipient re-FK'd to target");
         (await notificationsDb.NotificationRecipients.AsNoTracking()
                 .CountAsync(nr => nr.UserId == targetId
-                    && nr.NotificationId == sharedNotificationId, TestContext.Current.CancellationToken))
+                    && nr.NotificationId == sharedNotificationId))
             .Should().Be(1, "duplicate-on-shared-notification dropped, single row kept");
 
         (await campaignsDb.CampaignGrants.AsNoTracking()
-                .AnyAsync(g => g.UserId == targetId && g.CampaignId == sourceOnlyCampaignId, TestContext.Current.CancellationToken))
+                .AnyAsync(g => g.UserId == targetId && g.CampaignId == sourceOnlyCampaignId))
             .Should().BeTrue("source-only campaign grant re-FK'd to target");
         (await campaignsDb.CampaignGrants.AsNoTracking()
-                .CountAsync(g => g.UserId == targetId && g.CampaignId == contestedCampaignId, TestContext.Current.CancellationToken))
+                .CountAsync(g => g.UserId == targetId && g.CampaignId == contestedCampaignId))
             .Should().Be(1, "contested campaign grant deduped to a single target row");
 
         var sourceProfile = await db.Profiles.AsNoTracking()
-            .FirstOrDefaultAsync(p => p.UserId == sourceId, TestContext.Current.CancellationToken);
+            .FirstOrDefaultAsync(p => p.UserId == sourceId);
         sourceProfile.Should().NotBeNull("source profile row stays as a tombstone");
         (sourceUser.FirstName, sourceUser.LastName).Should().Be(("Merged", "User"));
     }
@@ -334,7 +333,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             CreatedAt = now,
             CreatedByUserId = adminId,
         });
-        await authDb.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await authDb.SaveChangesAsync();
         return adminId;
     }
 }

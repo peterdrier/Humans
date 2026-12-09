@@ -223,8 +223,8 @@ participations), `IUserService`, `ICampService`, `ITeamService`,
 `ISettingsService`). Implements
 `IOnsiteRosterService`, `IApplicationService`. No direct DB access, no cache.
 
-`TicketAttendeeOwnership` is a stateless helper (current-owner predicate),
-no DI dependencies.
+`TicketQueryService.GetUserTicketHoldingsAsync` applies the attendee-only ownership predicate directly;
+the buyer never supplies ownership for an unmatched attendee.
 
 ### GateTerminalAccountSeeder (Scoped)
 

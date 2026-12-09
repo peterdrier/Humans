@@ -13,6 +13,8 @@ using NodaTime;
 using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams.Services;
 
@@ -95,9 +97,9 @@ internal sealed class CachingTeamService(
         return TeamSlugResolver.Find(teamsById, slug);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsAsync(
+    public Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsAsync(
         CancellationToken cancellationToken = default) =>
-        await GetTeamsByIdAsync(cancellationToken);
+        GetTeamsByIdAsync(cancellationToken);
 
     /// <summary>Ids Teams doesn't own are absent.</summary>
     public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(
@@ -126,14 +128,15 @@ internal sealed class CachingTeamService(
             .ToList();
 
     /// <summary>
-    /// Temporary, until departments have moved to Roles: today's coordinators (a coordinator member or a management
-    /// role holder) hold everything on their team. Permissions reaches down the tree and skips system and inactive teams.
+    /// Temporary, until the old roles retire: holders of a team's old management role hold everything on it. Moved
+    /// coordinators hold through Roles, so taking one out there takes the rights at once. Permissions reaches down the
+    /// tree and skips system and inactive teams.
     /// </summary>
-    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(Guid userId, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetTeamsByIdAsync(ct)).Values
-            .Where(t => t.Members.Any(m => m.UserId == userId && m.Role == TeamMemberRole.Coordinator)
-                        || t.ManagementRoleHolderUserIds?.Contains(userId) == true)
-            .Select(t => new Holding(new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, []))
+            .Where(t => t.ManagementRoleHolderUserIds is { Count: > 0 })
+            .SelectMany(t => t.ManagementRoleHolderUserIds!
+                .Select(userId => new Holding(userId, new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, [], "Old team role")))
             .ToList();
 
     /// <summary>System teams take no roles: their membership is computed, so a role could outlive it.</summary>
@@ -169,10 +172,11 @@ internal sealed class CachingTeamService(
 
         var teamsById = await GetTeamsByIdAsync(cancellationToken);
 
-        // A pasted GUID jumps straight to that team, whatever its visibility.
+        // A pasted GUID jumps straight to that team; hidden ones are resolved by ITeamPageService for viewers who
+        // may see them.
         if (Guid.TryParse(query, out var id))
         {
-            return teamsById.TryGetValue(id, out var byId)
+            return teamsById.TryGetValue(id, out var byId) && !byId.IsHidden
                 ? [new TeamSearchHit(byId.Id, byId.Name, StringSearchExtensions.ExactNameScore)]
                 : [];
         }
@@ -261,6 +265,12 @@ internal sealed class CachingTeamService(
 
     public Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.EraseMembersAsync(teamId, actorUserId, cancellationToken), static result => result.Succeeded);
+
+    public Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.GetRoleMoveRowsAsync(cancellationToken));
+
+    public Task<int> MoveRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
+        MutateAsync(inner => inner.MoveRolesAsync(actorUserId, cancellationToken));
 
     public Task<TeamJoinResult> JoinTeamAsync(
         Guid teamId,

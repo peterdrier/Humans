@@ -49,7 +49,7 @@ internal sealed class HumanLifecycleService(
                 [userId],
                 body: body,
                 actionUrl: "/Profile",
-                actionLabel: NoticeResources.GetString("Users_Notification_ViewProfile", culture)!,
+                actionLabel: NoticeResources.GetString("Users_Notification_ViewProfile", culture),
                 cancellationToken: CancellationToken.None);
         }
         catch (Exception ex)

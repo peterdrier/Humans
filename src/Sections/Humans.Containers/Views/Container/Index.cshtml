@@ -31,7 +31,7 @@
     </button>
     @if (!Model.IsLeadButPhaseClosed)
     {
-        <a asp-controller="CityPlanning" asp-action="ContainerMap" asp-route-year="@Model.CurrentYear"
+        <a asp-controller="CityPlanning" asp-action="ContainerMap" asp-route-eventId="@Model.EventId"
            class="btn btn-outline-primary btn-sm">
             <i class="fa-solid fa-map-location-dot me-1"></i> @Localizer["Containers_MapPlaceOnMap"]
         </a>

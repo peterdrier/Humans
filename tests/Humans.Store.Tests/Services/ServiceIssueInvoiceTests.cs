@@ -29,7 +29,7 @@ using Xunit;
 namespace Humans.Store.Tests.Services;
 
 /// <summary>
-/// Issuance: the v2 create+approve pipeline, per-line
+/// Issuance: the create+approve pipeline, per-line
 /// revenue accounts, kept deposits and write-offs, the receipt/factura branch, and
 /// both idempotency guards — the local one, and the pre-issue search that adopts a document an
 /// earlier attempt approved before failing to save.
@@ -60,8 +60,10 @@ public class ServiceIssueInvoiceTests
 
     public ServiceIssueInvoiceTests()
     {
-        _shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid"));
-        _camps.GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        _shifts.GetActiveEventSettings().Returns(storeBurn);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>());
         _holdedService.IsConfigured.Returns(true);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(_settings);
@@ -86,10 +88,10 @@ public class ServiceIssueInvoiceTests
         _holded.FindSalesDocumentsByTagAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Found());
 
-        _catalog = new CatalogService(_repo, _audit, _clock, _holdedService, NullLogger<CatalogService>.Instance);
+        _catalog = new CatalogService(_repo, _audit, _clock, _holdedService, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance);
         _orders = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe, _catalog,
-            NullLogger<Service>.Instance);
+            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
         _service = new InvoiceService(_repo, _audit, _clock, _holdedService, _holded, _stripe,
             Substitute.For<Humans.Finance.Contracts.IFinanceService>(), _orders, NullLogger<InvoiceService>.Instance);
     }
@@ -166,7 +168,7 @@ public class ServiceIssueInvoiceTests
             });
         }
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
-        _repo.GetAllProductsForYearAsync(product.Year, Arg.Any<CancellationToken>())
+        _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == product.Year), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product> { product });
@@ -179,9 +181,9 @@ public class ServiceIssueInvoiceTests
             Arg.Any<HoldedSalesDocumentKind>(),
             Arg.Do<HoldedSalesDocumentInput>(i => captured = i),
             Arg.Any<CancellationToken>());
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
         captured.Should().NotBeNull();
-        return captured!;
+        return captured;
     }
 
     [HumansFact]
@@ -221,7 +223,7 @@ public class ServiceIssueInvoiceTests
             Arg.Do<Order>(o => savedOrder = o),
             Arg.Any<CancellationToken>());
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         savedInvoice.Should().NotBeNull();
         savedInvoice!.HoldedDocId.Should().Be("doc-1");
@@ -249,7 +251,7 @@ public class ServiceIssueInvoiceTests
         await _repo.SaveIssuedInvoiceAsync(
             Arg.Do<Invoice>(i => savedInvoice = i), Arg.Any<Order>(), Arg.Any<CancellationToken>());
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         savedInvoice.Should().NotBeNull();
         await _audit.Received(1).LogAsync(
@@ -389,7 +391,7 @@ public class ServiceIssueInvoiceTests
             ExternalRef = "re_1",
         });
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Refusal.Should().Match("*refund*contact*");
         await _holded.DidNotReceiveWithAnyArgs().IssueSalesDocumentAsync(default, default!);
@@ -410,7 +412,7 @@ public class ServiceIssueInvoiceTests
             ExternalRef = "re_1",
         });
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Refusal.Should().Match("*refund is still pending*");
         await _holded.DidNotReceiveWithAnyArgs().IssueSalesDocumentAsync(default, default!);
@@ -427,7 +429,7 @@ public class ServiceIssueInvoiceTests
         Arrange(order, product);
         order.Payments.Single().AmountEur += offsetEur;
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*before invoicing*");
@@ -443,7 +445,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder(identified: true);
         Arrange(order, IceProduct(), settled: false);
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*before invoicing*");
@@ -455,7 +457,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder(qty: 200, identified: false);
         Arrange(order, IceProduct());
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*full factura*");
@@ -468,7 +470,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder(identified: false);
         Arrange(order, IceProduct());
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         await _holded.Received(1).IssueSalesDocumentAsync(
             HoldedSalesDocumentKind.SalesReceipt, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>());
@@ -484,7 +486,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder(qty: 200, identified: false);
         Arrange(order, IceProduct());
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*full factura*");
@@ -500,7 +502,7 @@ public class ServiceIssueInvoiceTests
         order.IssuedInvoiceId = Guid.NewGuid();
         Arrange(order, IceProduct());
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*already been invoiced*");
@@ -517,7 +519,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder();
         Arrange(order, IceProduct(account: null));
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*Ice*");
@@ -533,7 +535,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder();
         Arrange(order, IceProduct());
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match($"*{IceAccountNum}*");
@@ -549,7 +551,7 @@ public class ServiceIssueInvoiceTests
         order.TeamId = Guid.NewGuid();
         Arrange(order, IceProduct());
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*non-billable*");
@@ -562,7 +564,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder();
         Arrange(order, IceProduct());
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*not configured*");
@@ -640,7 +642,7 @@ public class ServiceIssueInvoiceTests
                     .Returns(Task.FromException(failure));
                 break;
         }
-        Func<Task> action = async () => await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await _service.IssueInvoiceAsync(order.Id, _actor);
         (await Assert.ThrowsAsync<InvalidOperationException>(action)).Should().BeSameAs(failure);
     }
 
@@ -714,7 +716,7 @@ public class ServiceIssueInvoiceTests
         await _repo.SaveIssuedInvoiceAsync(
             Arg.Do<Invoice>(i => saved = i), Arg.Do<Order>(o => savedOrder = o), Arg.Any<CancellationToken>());
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         // A second approved factura is a real legal document, correctable only by a rectificativa.
         await _holded.DidNotReceive().IssueSalesDocumentAsync(
@@ -748,7 +750,7 @@ public class ServiceIssueInvoiceTests
         order.Payments.Single().AmountEur += offsetEur;
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice, SalesDoc(isDraft: isDraft));
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().Be(!isDraft);
         await _holded.DidNotReceiveWithAnyArgs().IssueSalesDocumentAsync(default, default!);
@@ -778,7 +780,7 @@ public class ServiceIssueInvoiceTests
         Arrange(order, IceProduct());
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.SalesReceipt);
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         await _holded.DidNotReceive().IssueSalesDocumentAsync(
             Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>());
@@ -795,7 +797,7 @@ public class ServiceIssueInvoiceTests
         Arrange(order, IceProduct(account: null));
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice);
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         await _repo.Received(1).SaveIssuedInvoiceAsync(
             Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>());
@@ -820,7 +822,7 @@ public class ServiceIssueInvoiceTests
                     HoldedSalesDocumentKind.Invoice, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
                 .Returns(unconfirmed);
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         order.State.Should().Be(OrderState.Open);
@@ -831,7 +833,7 @@ public class ServiceIssueInvoiceTests
         _holded.FindSalesDocumentsByTagAsync($"humans-order-{order.Id}", Arg.Any<CancellationToken>())
             .Returns(Found((HoldedSalesDocumentKind.Invoice, unconfirmed with { IsDraft = false, DocNumber = "2026-0003" })));
 
-        var retry = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var retry = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         retry.Succeeded.Should().BeTrue();
         await _holded.Received(recovery ? 0 : 1).IssueSalesDocumentAsync(
@@ -849,7 +851,7 @@ public class ServiceIssueInvoiceTests
             SalesDoc(docNumber: "", isDraft: true),
             SalesDoc(isDraft: false, subtotal: 110m, tax: 23.10m, total: 133.10m));
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*no longer matches*");
@@ -878,7 +880,7 @@ public class ServiceIssueInvoiceTests
         await _repo.SaveIssuedInvoiceAsync(
             Arg.Do<Invoice>(i => saved = i), Arg.Any<Order>(), Arg.Any<CancellationToken>());
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         await _holded.Received(1).ApproveSalesDocumentAsync(
             HoldedSalesDocumentKind.Invoice, "doc-earlier", Arg.Any<CancellationToken>());
@@ -905,7 +907,7 @@ public class ServiceIssueInvoiceTests
         await _repo.SaveIssuedInvoiceAsync(
             Arg.Do<Invoice>(i => saved = i), Arg.Any<Order>(), Arg.Any<CancellationToken>());
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         await _holded.DidNotReceive().ApproveSalesDocumentAsync(
             Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -928,7 +930,7 @@ public class ServiceIssueInvoiceTests
         await _repo.SaveIssuedInvoiceAsync(
             Arg.Do<Invoice>(i => saved = i), Arg.Any<Order>(), Arg.Any<CancellationToken>());
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         await _holded.DidNotReceive().ApproveSalesDocumentAsync(
             Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -943,7 +945,7 @@ public class ServiceIssueInvoiceTests
         Arrange(order, IceProduct());
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice, SalesDoc(isDraft: false));
 
-        await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        await _service.IssueInvoiceAsync(order.Id, _actor);
 
         await _holded.DidNotReceive().ApproveSalesDocumentAsync(
             Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -971,7 +973,7 @@ public class ServiceIssueInvoiceTests
         _holded.IssueSalesDocumentAsync(kind, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns(document);
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*no longer matches*");
@@ -980,7 +982,7 @@ public class ServiceIssueInvoiceTests
         _holded.FindSalesDocumentsByTagAsync($"humans-order-{order.Id}", Arg.Any<CancellationToken>())
             .Returns(Found((kind, document)));
 
-        var retry = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var retry = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         retry.Succeeded.Should().BeFalse();
         retry.Refusal.Should().Match("*no longer matches*");
@@ -1004,7 +1006,7 @@ public class ServiceIssueInvoiceTests
             Lines = [new(10m, 6m, 21m), new(10m, 4m, 21m)],
         });
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*differ from the order*");
@@ -1026,7 +1028,7 @@ public class ServiceIssueInvoiceTests
             Lines = [new(1m, 24.79m, 21m), new(10m, 5m, 21m)],
         });
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeTrue();
     }
@@ -1038,7 +1040,7 @@ public class ServiceIssueInvoiceTests
         Arrange(order, IceProduct());
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice, SalesDoc(isDraft: true) with { Lines = [] });
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Refusal.Should().Match("*lines could not be read*");
         // Refused before approval: nothing new becomes a legal document.
@@ -1056,7 +1058,7 @@ public class ServiceIssueInvoiceTests
                 HoldedSalesDocumentKind.Invoice, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns(SalesDoc(isDraft: false, id: "doc-1") with { Lines = [] });
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeTrue();
         order.State.Should().Be(OrderState.InvoiceIssued);
@@ -1072,7 +1074,7 @@ public class ServiceIssueInvoiceTests
         Arrange(order, IceProduct(unitPrice: 9m));
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice);
 
-        var result = await _service.IssueInvoiceAsync(order.Id, _actor, TestContext.Current.CancellationToken);
+        var result = await _service.IssueInvoiceAsync(order.Id, _actor);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Match("*no longer matches*");

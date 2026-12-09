@@ -38,9 +38,9 @@ public sealed class AdminSummaryViewComponent(
             AdminTileValue? value;
             try
             {
-                value = await tile.Value(serviceProvider, HttpContext.RequestAborted);
+                value = await tile.Value(serviceProvider, CancellationToken.None);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+            catch (Exception ex)
             {
                 // One section's summary read must not take the whole dashboard down.
                 logger.LogError(ex, "Failed to compute admin tile {Key}", tile.Key);
@@ -64,7 +64,7 @@ public sealed class AdminSummaryViewComponent(
     }
 
     private AdminTile Presence(string key, string label, Duration window, string? detail, int weight) =>
-        new(key, label, "fa-solid fa-signal", (_, _) =>
+        new(key, label, (_, _) =>
             ValueTask.FromResult<AdminTileValue?>(
                 new AdminTileValue(activityTracker.CountActiveWithin(window).ToString(CultureInfo.CurrentCulture), Detail: detail)),
             Weight: weight);

@@ -28,7 +28,8 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionPermissions,
     ISectionPolicies,
-    ISectionSettings
+    ISectionSettings,
+    ISectionDataMigrations
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -46,6 +47,7 @@ public sealed class Section :
         services.AddSingleton<IStoreRepository, Repository>();
         services.AddScoped<Service>();
         services.AddScoped<CatalogService>();
+        services.AddScoped<StoreEvents>();
         services.AddScoped<InvoiceService>();
         services.AddScoped<IStoreAccountingRead>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<StoreTransferBooking>();
@@ -67,20 +69,20 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("store.orders", "Store orders", "fa-solid fa-cart-shopping", OrdersAsync,
+        new AdminTile("store.orders", "Store orders", OrdersAsync,
             Policy: StorePolicies.Read, Weight: 120)
     ];
 
     private static async ValueTask<AdminTileValue?> OrdersAsync(IServiceProvider sp, CancellationToken ct)
     {
         var activeEvent = sp.GetRequiredService<ISettingsService>().GetActiveEventSettings();
-        if (activeEvent is not { Year: > 0 })
+        if (activeEvent is null)
             return new AdminTileValue("", Detail: "no active event", Secondary: "—");
 
-        var summary = await sp.GetRequiredService<Service>().GetStoreSummaryAsync(activeEvent.Year, ct);
+        var summary = await sp.GetRequiredService<Service>().GetStoreSummaryAsync(activeEvent.Id, ct);
         var orders = summary.ByCounterparty.Count;
         var totalEur = summary.ByCounterparty.Sum(o => o.TotalDueEur);
-        return new AdminTileValue(orders.ToString("N0", CultureInfo.CurrentCulture), Detail: string.Create(CultureInfo.CurrentCulture, $"€{totalEur:N0} total, active year"));
+        return new AdminTileValue(orders.ToString("N0", CultureInfo.CurrentCulture), Detail: string.Create(CultureInfo.CurrentCulture, $"€{totalEur:N0} total, active event"));
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
@@ -96,6 +98,28 @@ public sealed class Section :
     [
         new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage)
     ];
+
+    internal const string EventIdsKey = "store.event-ids";
+
+    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    [
+        new(EventIdsKey, "Store",
+            "Give every store product and order the event of its year",
+            "Store products and orders without an event id, and the year fallback that reads them",
+            EventIdsStatusAsync, ApplyEventIdsAsync),
+    ];
+
+    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["Year", "Products", "Orders", "Event"],
+            [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
+                .Select(p => (IReadOnlyList<string>)[
+                    p.Year.ToString(CultureInfo.InvariantCulture),
+                    p.Products.ToString(CultureInfo.InvariantCulture),
+                    p.Orders.ToString(CultureInfo.InvariantCulture),
+                    p.Event.EventName])]);
+
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
+        sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [

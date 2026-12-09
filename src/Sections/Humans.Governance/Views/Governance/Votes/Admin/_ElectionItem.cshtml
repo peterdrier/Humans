@@ -43,11 +43,13 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <label asp-for="Seats" class="form-label small">Seats</label>
-                <input asp-for="Seats" type="number" min="1" class="form-control form-control-sm" placeholder="1" />
+            <div class="col-md-3">
+                <label for="electionSeats" class="form-label small fw-semibold">Seats to fill</label>
+                <input id="electionSeats" name="Seats" value="@(Model.Seats ?? 1)" type="number" min="1" required
+                       class="form-control" data-off-when-hidden />
+                <div class="form-text">How many people this election elects. Members see it on the ballot.</div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-5">
                 <label for="electionInfoUrl" class="form-label small">Link to the candidates page (optional)</label>
                 <input id="electionInfoUrl" name="InfoUrl" value="@Model.InfoUrl" type="url" class="form-control form-control-sm"
                        maxlength="2000" placeholder="https://…" data-off-when-hidden />
@@ -160,6 +162,17 @@
         }
 
         addBtn.addEventListener('click', function () { addLine(null); });
+
+        // A name typed in the member box but never picked from its list is not posted by the
+        // picker; it becomes the candidate's name, so the line is not saved without one.
+        rows.closest('form').addEventListener('submit', function () {
+            rows.querySelectorAll('.candidate-row').forEach(function (row) {
+                var typed = row.querySelector('[role="combobox"]').value.trim();
+                var member = row.querySelector('input[type="hidden"][name$=".UserId"]');
+                var name = row.querySelector('.candidate-name');
+                if (typed && !member.value && !name.value.trim()) name.value = typed;
+            });
+        });
 
         rows.addEventListener('click', function (ev) {
             var btn = ev.target.closest('.remove-candidate');

@@ -110,7 +110,7 @@ public sealed class Section :
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingShiftService>());
         services.AddHostedService(sp => sp.GetRequiredService<CachingShiftService>());
 
-        services.AddScoped<IBurnSettingsService, BurnSettingsService>();
+        services.AddScoped<IBurnSettingsService>(sp => sp.GetRequiredService<EventCalendarResolver>());
 
         services.AddScoped<EventCalendarResolver>();
 
@@ -209,7 +209,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("shifts.coverage", "Shifts staffed", "fa-solid fa-calendar-check", CoverageAsync, Weight: 40)
+        new AdminTile("shifts.coverage", "Shifts staffed", CoverageAsync, Weight: 40)
     ];
 
     private static async ValueTask<AdminTileValue?> CoverageAsync(IServiceProvider sp, CancellationToken ct)

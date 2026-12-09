@@ -16,13 +16,12 @@ public sealed class WorkspaceIdentityViewComponent(
     public async Task<IViewComponentResult> InvokeAsync(
         Guid userId, string mode = "cell", Guid? emailId = null, bool adminContext = false)
     {
-        var ct = HttpContext.RequestAborted;
-        var identity = await identities.GetWorkspaceIdentityAsync(userId, ct);
+        var identity = await identities.GetWorkspaceIdentityAsync(userId);
 
         if (string.Equals(mode, "banner", StringComparison.Ordinal))
             return identity?.Status == GoogleEmailStatus.Rejected ? View("Banner") : Content(string.Empty);
 
-        var info = await users.GetUserInfoAsync(userId, ct);
+        var info = await users.GetUserInfoAsync(userId);
         var row = info?.UserEmails.FirstOrDefault(e => e.Id == emailId);
         if (info is null || row is null)
             return Content(string.Empty);

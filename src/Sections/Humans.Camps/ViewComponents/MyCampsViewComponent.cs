@@ -12,10 +12,9 @@ public sealed class MyCampsViewComponent(ICampService campService, ILogger<MyCam
         if (viewMode != ProfileCardViewMode.Self)
             return Content(string.Empty);
 
-        var ct = HttpContext.RequestAborted;
         try
         {
-            var settings = await campService.GetSettingsAsync(ct);
+            var settings = await campService.GetSettingsAsync();
             // Open events plus the active one, latest gate opening first.
             var events = settings.Events
                 .Where(e => e.RegistrationOpen || e.EventSettingsId == settings.ActiveEventSettingsId)
@@ -25,7 +24,7 @@ public sealed class MyCampsViewComponent(ICampService campService, ILogger<MyCam
             var groups = new List<MyCampsEventGroup>();
             foreach (var campEvent in events)
             {
-                var camps = await campService.GetCampsForEventAsync(campEvent.EventSettingsId, ct);
+                var camps = await campService.GetCampsForEventAsync(campEvent.EventSettingsId);
                 var memberships = camps
                     .SelectMany(camp => camp.Seasons
                         .SelectMany(season => season.Members
@@ -39,7 +38,12 @@ public sealed class MyCampsViewComponent(ICampService campService, ILogger<MyCam
                     .OrderBy(m => m.CampName, StringComparer.OrdinalIgnoreCase)
                     .ToList();
                 if (memberships.Count > 0)
-                    groups.Add(new MyCampsEventGroup { EventName = campEvent.EventName, Memberships = memberships });
+                    groups.Add(new MyCampsEventGroup
+                    {
+                        EventSettingsId = campEvent.EventSettingsId,
+                        EventName = campEvent.EventName,
+                        Memberships = memberships
+                    });
             }
 
             if (groups.Count == 0)
@@ -47,7 +51,7 @@ public sealed class MyCampsViewComponent(ICampService campService, ILogger<MyCam
 
             return View(new MyCampsViewModel { Events = groups });
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Failed to load camp memberships for current user");
             return Content(string.Empty);

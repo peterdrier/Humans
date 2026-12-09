@@ -7,15 +7,12 @@ namespace Humans.Agent.ViewComponents;
 /// <summary>No check here: the tab is contributed with AdminOnly, so composition already hides it.</summary>
 internal sealed class AgentSettingsTabViewComponent(IAgentSettingsService settings) : ViewComponent
 {
-    public async Task<IViewComponentResult> InvokeAsync()
+    public IViewComponentResult Invoke()
     {
         var s = settings.Current;
-        var modelOptions = await settings.GetModelOptionsAsync(HttpContext.RequestAborted);
         return View(new AdminAgentSettingsViewModel
         {
             Enabled = s.Enabled,
-            Model = s.Model,
-            ModelOptions = modelOptions,
             DailyMessageCap = s.DailyMessageCap,
             HourlyMessageCap = s.HourlyMessageCap,
             DailyTokenCap = s.DailyTokenCap,

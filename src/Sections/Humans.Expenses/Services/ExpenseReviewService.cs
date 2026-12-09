@@ -92,10 +92,8 @@ internal sealed class ExpenseReviewService(
     public async Task<IReadOnlyList<ExpenseReportDto>> GetCoordinatorQueueAsync(
         Guid coordinatorUserId, CancellationToken ct = default)
     {
-        var coordinator = await userService.GetUserInfoAsync(coordinatorUserId, ct);
-        if (coordinator is null) return [];
-        var categoryIds = await GetCoordinatorCategoryIdsAsync(coordinator.Id, ct);
-        var managedGrantIds = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, coordinator.AllUserIds, ct);
+        var categoryIds = await GetCoordinatorCategoryIdsAsync(coordinatorUserId, ct);
+        var managedGrantIds = await PreapprovalGrantQueries.ListManagedGrantIdsAsync(preapprovals, coordinatorUserId, ct);
 
         var queue = categoryIds.Count == 0
             ? []
@@ -424,7 +422,7 @@ internal sealed class ExpenseReviewService(
 
         var submitter = await userService.GetUserInfoAsync(approved.SubmitterUserId, ct);
         var recipient = submitter?.Email;
-        if (submitter is null || submitter.IsTombstone || string.IsNullOrWhiteSpace(recipient))
+        if (submitter is null || string.IsNullOrWhiteSpace(recipient))
         {
             logger.LogWarning(
                 "Skipping expense-approved email for report {ReportId}: submitter {UserId} is unavailable or has no notification email",

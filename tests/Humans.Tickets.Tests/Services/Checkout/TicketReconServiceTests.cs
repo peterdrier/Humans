@@ -6,7 +6,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Services.Checkout;
 
@@ -27,8 +26,8 @@ public sealed class TicketReconServiceTests : CheckoutServiceFixture
         IReadOnlyList<PlatformFinding> ok = [new(true, "fine")];
         _platform.CheckAsync("slug", Arg.Any<CancellationToken>()).Returns(ok);
 
-        (await _recon.CheckPlatformAsync("test", " slug ", TestContext.Current.CancellationToken)).Should().BeSameAs(ok);
-        (await _recon.CheckPlatformAsync("nope", "slug", TestContext.Current.CancellationToken)).Should().BeNull();
+        (await _recon.CheckPlatformAsync("test", " slug ")).Should().BeSameAs(ok);
+        (await _recon.CheckPlatformAsync("nope", "slug")).Should().BeNull();
     }
 
     [HumansFact]
@@ -40,15 +39,15 @@ public sealed class TicketReconServiceTests : CheckoutServiceFixture
         _platform.ListOrdersAsync("slug", from - TicketReconBuilder.Margin, to + TicketReconBuilder.Margin, Arg.Any<CancellationToken>())
             .Returns([new PlatformOrderSummary("x", null, from, PlatformOrderState.Paid, 100, 1, 0, 0)]);
 
-        var recon = await _recon.ReconcilePlatformAsync("test", from, to, TestContext.Current.CancellationToken);
+        var recon = await _recon.ReconcilePlatformAsync("test", from, to);
 
         recon!.Problems.Single().Issues.Should().Equal(TicketReconIssue.ExtraAtPlatform);
-        (await _recon.GetPlatformsInUseAsync(TestContext.Current.CancellationToken)).Should().Equal("test");
-        (await _recon.ReconcilePlatformAsync("nope", from, to, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await _recon.GetPlatformsInUseAsync()).Should().Equal("test");
+        (await _recon.ReconcilePlatformAsync("nope", from, to)).Should().BeNull();
 
         _platform.ListOrdersAsync(Arg.Any<string?>(), Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<PlatformOrderSummary>>(_ => throw new HttpRequestException("down"));
-        var failed = await _recon.ReconcilePlatformAsync("test", from, to, TestContext.Current.CancellationToken);
+        var failed = await _recon.ReconcilePlatformAsync("test", from, to);
         failed!.Error.Should().Contain("down");
         failed.Rows.Should().BeEmpty();
         failed.Balanced.Should().BeFalse();
@@ -73,15 +72,14 @@ public sealed class TicketReconServiceTests : CheckoutServiceFixture
         _platform.GetPaymentLedgerAsync(from, to, Arg.Any<CancellationToken>()).Returns(new PaymentLedger(
             [new PaymentLedgerEntry("txn_c", Now - Duration.FromDays(20), PaymentLedgerEntryKind.Charge, 30000, 450, order.Id, null)], []));
         _platform.GetPaymentLedgerAsync(to, Now, Arg.Any<CancellationToken>()).Returns(new PaymentLedger([], []));
-        var ct = TestContext.Current.CancellationToken;
 
-        (await _recon.ReconcilePaymentsAsync("test", from, to, ct))!.Problems.Should().ContainSingle()
+        (await _recon.ReconcilePaymentsAsync("test", from, to))!.Problems.Should().ContainSingle()
             .Which.Issues.Should().Equal(TicketPaymentIssue.NotPaidInHumans);
 
         _platform.GetPaymentLedgerAsync(to, Now, Arg.Any<CancellationToken>()).Returns(new PaymentLedger(
             [new PaymentLedgerEntry("txn_back", Now - Duration.FromDays(5), PaymentLedgerEntryKind.Charge, -30000, 0, order.Id, null)], []));
 
-        (await _recon.ReconcilePaymentsAsync("test", from, to, ct))!.Balanced.Should().BeTrue();
+        (await _recon.ReconcilePaymentsAsync("test", from, to))!.Balanced.Should().BeTrue();
     }
 
     [HumansFact]
@@ -118,14 +116,14 @@ public sealed class TicketReconServiceTests : CheckoutServiceFixture
         _repo.Refunds.Add((Guid.NewGuid(), new TicketCheckoutRefund { Id = Guid.NewGuid(), OrderId = retried.Id, AmountMinor = 300, State = RefundState.Failed, CreatedAt = Now - Duration.FromHours(2) }));
         _repo.Refunds.Add((Guid.NewGuid(), new TicketCheckoutRefund { Id = Guid.NewGuid(), OrderId = retried.Id, AmountMinor = 300, State = RefundState.Succeeded, CreatedAt = Now - Duration.FromHours(1) }));
 
-        var ledger = await _recon.GetPlatformLedgerAsync("test", TestContext.Current.CancellationToken);
+        var ledger = await _recon.GetPlatformLedgerAsync("test");
 
         ledger!.Orders.Should().HaveCount(8).And.OnlyContain(order => order.PlatformKey == "test");
         ledger.Stuck.Should().BeEquivalentTo([pastExpiry]);
         ledger.Paid.Should().BeEquivalentTo([paid, refused, retried]);
         ledger.UnsettledRefunds.Should().ContainSingle().Which.AmountMinor.Should().Be(1000);
         ledger.FailedRefunds.Should().ContainSingle().Which.OrderId.Should().Be(refused.Id);
-        (await _recon.GetPlatformLedgerAsync("nope", TestContext.Current.CancellationToken)).Should().BeNull();
+        (await _recon.GetPlatformLedgerAsync("nope")).Should().BeNull();
     }
 
     [HumansFact]
@@ -146,8 +144,8 @@ public sealed class TicketReconServiceTests : CheckoutServiceFixture
         _platform.EventRefOf("old/1").Returns("old");
         _platform.ListOrdersAsync(Arg.Any<string?>(), Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>()).Returns([]);
 
-        (await _recon.GetPlatformsInUseAsync(TestContext.Current.CancellationToken)).Should().Equal("test");
-        var recon = await _recon.ReconcilePlatformAsync("test", from, to, TestContext.Current.CancellationToken);
+        (await _recon.GetPlatformsInUseAsync()).Should().Equal("test");
+        var recon = await _recon.ReconcilePlatformAsync("test", from, to);
 
         recon!.Problems.Single().Issues.Should().Equal(TicketReconIssue.MissingAtPlatform);
         await _platform.Received(1).ListOrdersAsync("old", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());

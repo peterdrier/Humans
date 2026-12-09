@@ -207,7 +207,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
   email. A revoke on a Claimed grant links the holding expense report.
 - Deadline moved: the stale file-by prompt is resolved, a new High-priority one and an email
   go to every Open holder; reminders run again for the new date.
-- Nightly `preapprovals-reminders` (05:00): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
+- Nightly `preapprovals-reminders` (05:05): reminders to Open holders within the last 14 days (D14) or last 3 days including the deadline (D3), never after it,
   once per `(grant, kind, deadline)`, audited under job name `PreapprovalRemindersJob`. A failed
   notification or email leaves no sent marker; the pass finishes the other grants, then fails
   so Hangfire retries. A shutdown checkpoint precedes each grant: cancellation rolls back the
@@ -240,7 +240,7 @@ Admin pages live under the section's URL space, not `/Admin`; they are localizat
 
 `PreapprovalService` is one class in one file holding reads,
 the three Expenses transitions, program create and edit, export/erasure/merge and audit text.
-`PreapprovalInput` owns the money and text rules; grant and program mutations call it directly.
+`PreapprovalService` owns the shared money and text rules as private members used by its grant and program mutations.
 `GetGrantsAsync` builds the public grant options directly from the repository, preserving all statuses,
 manager/holder identities and the org-date claimability rule. Neither path has a forwarding alias.
 

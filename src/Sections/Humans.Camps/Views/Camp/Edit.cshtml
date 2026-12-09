@@ -1,11 +1,12 @@
 @model Humans.Camps.Models.CampEditViewModel
 @{
+    var detailsAction = Model.EventSettingsId.HasValue ? "SeasonDetails" : "Details";
     ViewData["Title"] = $"{SharedLocalizer["Common_Edit"]} {Model.Name}";
 }
 
 @section Crumbs {
     <a asp-action="Index">@SharedLocalizer["Camp_Plural"]</a>
-    <a asp-action="Details" asp-route-slug="@Model.Slug">@Model.Name</a>
+    <a asp-action="@detailsAction" asp-route-slug="@Model.Slug" asp-route-eventSettingsId="@Model.EventSettingsId">@Model.Name</a>
     <span>@SharedLocalizer["Common_Edit"]</span>
 }
 
@@ -227,7 +228,7 @@
             </div>
 
             <div class="d-flex justify-content-between mb-4">
-                <a asp-action="Details" asp-route-slug="@Model.Slug" class="btn btn-outline-secondary">@SharedLocalizer["Common_Cancel"]</a>
+                <a asp-action="@detailsAction" asp-route-slug="@Model.Slug" asp-route-eventSettingsId="@Model.EventSettingsId" class="btn btn-outline-secondary">@SharedLocalizer["Common_Cancel"]</a>
                 <button type="submit" class="btn btn-primary">
                     <i class="fa-solid fa-floppy-disk me-1"></i> @SharedLocalizer["Common_Save"]
                 </button>

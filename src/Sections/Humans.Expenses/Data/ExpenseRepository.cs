@@ -29,6 +29,20 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
         return entities.Select(ExpenseReportMapper.ToDto).ToList();
     }
 
+    public async Task<int> ReassignSubmitterAsync(
+        Guid sourceUserId, Guid targetUserId, Instant updatedAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var reports = await ctx.ExpenseReports.Where(r => r.SubmitterUserId == sourceUserId).ToListAsync(ct);
+        foreach (var report in reports)
+        {
+            report.SubmitterUserId = targetUserId;
+            report.UpdatedAt = updatedAt;
+        }
+        await ctx.SaveChangesAsync(ct);
+        return reports.Count;
+    }
+
     public async Task<IReadOnlyList<ExpenseReportDto>> GetByCategoriesAsync(
         IReadOnlyCollection<Guid> categoryIds,
         ExpenseReportStatus status,
@@ -64,15 +78,15 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
         return entities.Select(ExpenseReportMapper.ToDto).ToList();
     }
 
-    public async Task<Guid?> GetReportIdByAttachmentIdAsync(
+    public Task<Guid?> GetReportIdByAttachmentIdAsync(
         Guid attachmentId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ExpenseLines.AsNoTracking()
+        RunAsync(ctx => ctx.ExpenseLines.AsNoTracking()
             .Where(l => l.AttachmentId == attachmentId)
             .Select(l => (Guid?)l.ExpenseReportId)
             .FirstOrDefaultAsync(ct), ct);
 
-    public async Task AddDraftAsync(ExpenseReport report, CancellationToken ct = default) =>
-        await InsertAsync(report, ct);
+    public Task AddDraftAsync(ExpenseReport report, CancellationToken ct = default) =>
+        InsertAsync(report, ct);
 
     public async Task UpdateDraftAsync(ExpenseReport report, CancellationToken ct = default)
     {
@@ -410,9 +424,9 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             .ToListAsync(ct);
     }
 
-    public async Task<HoldedExpenseOutboxEvent?> GetLatestOutboxForReportAsync(
+    public Task<HoldedExpenseOutboxEvent?> GetLatestOutboxForReportAsync(
         Guid reportId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedExpenseOutboxEvents.AsNoTracking()
+        RunAsync(ctx => ctx.HoldedExpenseOutboxEvents.AsNoTracking()
             // Create events only: UpdateIncomingDocTag events are legacy no-ops that mark themselves processed and
             // would mask a failed create.
             .Where(e => e.ExpenseReportId == reportId

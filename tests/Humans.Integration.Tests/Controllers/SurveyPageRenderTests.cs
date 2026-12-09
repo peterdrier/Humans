@@ -19,14 +19,13 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 60000)]
     public async Task SurveyIntro_Renders_UsesOwnResourceSet()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var slug = $"render-test-{Guid.NewGuid():N}";
-        await SeedOpenPublicSurveyAsync(slug, ct);
+        await SeedOpenPublicSurveyAsync(slug);
 
-        var response = await Client.GetAsync($"/Survey/{slug}", ct);
+        var response = await Client.GetAsync($"/Survey/{slug}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // Resolved copy proves the resx is reachable under the manifest prefix (the .cs namespace, not the folder path).
         html.Should().Contain("Start");
@@ -41,15 +40,14 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 60000)]
     public async Task SurveyIntro_SignedIn_OffersThreeChoices()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
         var slug = $"render-test-{Guid.NewGuid():N}";
-        await SeedOpenPublicSurveyAsync(slug, ct);
+        await SeedOpenPublicSurveyAsync(slug);
 
-        var response = await Client.GetAsync($"/Survey/{slug}", ct);
+        var response = await Client.GetAsync($"/Survey/{slug}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("id=\"anonIdentified\"");
         html.Should().Contain("value=\"Identified\"");
         html.Should().Contain("value=\"CompletionTracked\"");
@@ -60,15 +58,12 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 60000)]
     public async Task SurveyIntro_Markdown_KeepsLineBreaks()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var slug = $"render-test-{Guid.NewGuid():N}";
         await SeedOpenPublicSurveyAsync(
-            slug,
-            ct,
-            intro: "First line\nSecond line\n\n**Important**\n\n<script>alert('unsafe')</script>");
+            slug, intro: "First line\nSecond line\n\n**Important**\n\n<script>alert('unsafe')</script>");
 
-        var html = await (await Client.GetAsync($"/Survey/{slug}", ct))
-            .Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync($"/Survey/{slug}"))
+            .Content.ReadAsStringAsync();
 
         html.Should().Contain("First line<br>");
         html.Should().Contain("<strong>Important</strong>");
@@ -78,16 +73,15 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 60000)]
     public async Task Survey_Closed_RendersClosedPage()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var slug = $"render-test-{Guid.NewGuid():N}";
-        await SeedOpenPublicSurveyAsync(slug, ct, status: SurveyStatus.Closed);
+        await SeedOpenPublicSurveyAsync(slug, status: SurveyStatus.Closed);
 
         // The survey still exists, so this is a 200 rendering Closed.cshtml, not a 404. That view is all localized
         // strings, the sharpest check on the resx.
-        var response = await Client.GetAsync($"/Survey/{slug}", ct);
+        var response = await Client.GetAsync($"/Survey/{slug}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("This survey is closed");
         html.Should().NotContain("Surveys_");
@@ -98,16 +92,15 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     {
         // The neutral set is embedded in the main assembly and fallback is silent, so only Spanish proves the
         // satellites reach the host's probing path.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var slug = $"render-test-{Guid.NewGuid():N}";
-        await SeedOpenPublicSurveyAsync(slug, ct, status: SurveyStatus.Closed);
+        await SeedOpenPublicSurveyAsync(slug, status: SurveyStatus.Closed);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/Survey/{slug}");
         request.Headers.Add("Accept-Language", "es");
-        var response = await Client.SendAsync(request, ct);
+        var response = await Client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // HtmlEncoder escapes non-ASCII ("está" becomes "est&#xE1;"), so the checks stay on ASCII runs.
         html.Should().Contain("Encuesta no disponible");   // Surveys_Closed_Title
@@ -118,18 +111,17 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 60000)]
     public async Task AdminSurveyPages_Render_ReturnOk()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var slug = $"render-test-{Guid.NewGuid():N}";
-        var surveyId = await SeedOpenPublicSurveyAsync(slug, ct);
+        var surveyId = await SeedOpenPublicSurveyAsync(slug);
 
         foreach (var url in new[] { "/Survey/Admin", $"/Survey/Admin/Edit/{surveyId}", $"/Survey/Admin/Send/{surveyId}", $"/Survey/Admin/Results/{surveyId}" })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().NotContain("Surveys_", $"GET {url} rendered a raw resource key");
         }
     }
@@ -137,13 +129,12 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 60000)]
     public async Task SurveyBuilder_Renders_MarkdownEditors()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var slug = $"render-test-{Guid.NewGuid():N}";
-        var surveyId = await SeedOpenPublicSurveyAsync(slug, ct);
+        var surveyId = await SeedOpenPublicSurveyAsync(slug);
 
-        var html = await (await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}", ct))
-            .Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync($"/Survey/Admin/Edit/{surveyId}"))
+            .Content.ReadAsStringAsync();
 
         html.Should().Contain("name=\"Intro[en]\"");
         html.Should().Contain("name=\"InvitationEmailMessage[en]\"");
@@ -160,7 +151,6 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
 
     private async Task<Guid> SeedOpenPublicSurveyAsync(
         string slug,
-        CancellationToken ct,
         SurveyStatus status = SurveyStatus.Open,
         string intro = "Intro copy")
     {
@@ -180,7 +170,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
         };
 
         db.Surveys.Add(survey);
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(CancellationToken.None);
         return survey.Id;
     }
 }

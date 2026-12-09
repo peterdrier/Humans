@@ -4,22 +4,43 @@
     ViewData["Title"] = "Store Catalog";
 }
 
-<page-header title="@($"Store Catalog — {Model.Year}")">
+<page-header title="@($"Store Catalog — {Model.EventLabel}")">
     <a authorize-policy="@StorePolicies.Manage" asp-action="Edit" class="btn btn-primary">
         <i class="fa-solid fa-plus me-1"></i>Create product
     </a>
-    <a authorize-policy="@StorePolicies.Manage" asp-action="Accounts" asp-route-year="@Model.Year" class="btn btn-outline-secondary">
+    <a authorize-policy="@StorePolicies.Manage" asp-action="Accounts" asp-route-eventSettingsId="@Model.EventSettingsId" class="btn btn-outline-secondary">
         <i class="fa-solid fa-book me-1"></i>Map accounts
     </a>
     <a asp-controller="Store" asp-action="Index" class="btn btn-outline-secondary">Back to Store</a>
 </page-header>
+
+@if (Model.Events.Count > 1)
+{
+    <form method="get" class="d-flex gap-2 align-items-center mb-3">
+        <label for="eventSettingsId" class="form-label mb-0">Event</label>
+        <select name="eventSettingsId" id="eventSettingsId" class="form-select form-select-sm" style="width: auto;">
+            @foreach (var evt in Model.Events)
+            {
+                if (evt.Id == Model.EventSettingsId)
+                {
+                    <option value="@evt.Id" selected>@evt.EventName</option>
+                }
+                else
+                {
+                    <option value="@evt.Id">@evt.EventName</option>
+                }
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-secondary">Go</button>
+    </form>
+}
 
 
 @if (Model.Products.Count == 0)
 {
     <div class="card">
         <div class="card-body text-center py-4 text-muted">
-            No products defined for @Model.Year. Create one to get started.
+            No products defined for @Model.EventLabel. Create one to get started.
         </div>
     </div>
 }
@@ -61,6 +82,7 @@ else
         {
             <form authorize-policy="@StorePolicies.Manage" asp-action="Deactivate" asp-route-id="@item.Id" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
                 <button type="submit" class="btn btn-sm btn-outline-danger"
                         data-confirm="Deactivate &quot;@item.Name&quot;? It will no longer be orderable but historical lines remain.">
                     <i class="fa-solid fa-eye-slash me-1"></i>Deactivate

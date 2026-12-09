@@ -40,13 +40,13 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             .With(_teamService)
             .With(_teamService)
             .With(systemRoleService)
-            .With<IPermissionService>()
             .Build();
 
         var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
+            Substitute.For<IPermissionService>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -79,8 +79,8 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             .Returns(UserFixtures.MakeUserInfo(coordinatorId) with { PreferredLanguage = language });
         _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
             .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, coordinatorId));
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
-        var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA, Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
+        var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
         signup.Shift.DayOffset.Should().Be(1);
 
         var result = await _service.RemoveSignupAsync(signup.Id, Guid.NewGuid(), reason: null);
@@ -129,8 +129,8 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
                 Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(unavailable)), Arg.Any<string?>(),
                 Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new IOException("One language dispatch failed")));
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
-        var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA, Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
+        var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
         var result = await _service.RemoveSignupAsync(signup.Id, Guid.NewGuid(), reason: null);
 
@@ -161,7 +161,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
             .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, coordinatorId));
 
-        var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA, Xunit.TestContext.Current.CancellationToken);
+        var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
         var result = await _service.BailAsync(signupA.Id, userA, reason: null);
         result.Success.Should().BeTrue();
@@ -192,10 +192,10 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         shift.IsAllDay = true;
         shift.DayOffset = -2;
         var signup = await ShiftsDb.ShiftSignups.FirstAsync(
-            s => s.UserId == userA, Xunit.TestContext.Current.CancellationToken);
+            s => s.UserId == userA);
         signup.Status = confirmed ? SignupStatus.Confirmed : SignupStatus.Pending;
         signup.SignupBlockId = Guid.NewGuid();
-        await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await ShiftsDb.SaveChangesAsync();
         var coordinatorId = Guid.NewGuid();
         _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
             .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, coordinatorId));
@@ -233,7 +233,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
             .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, coordinatorId));
 
-        var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA, Xunit.TestContext.Current.CancellationToken);
+        var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
         var result = await _service.BailAsync(signupA.Id, userA, reason: null);
         result.Success.Should().BeTrue();
@@ -263,13 +263,13 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         if (longName)
         {
             rota.Name = new string('x', 168) + "😀" + new string('x', 86);
-            await ShiftsDb.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+            await ShiftsDb.SaveChangesAsync();
         }
         var coordinatorId = Guid.NewGuid();
         _teamService.GetTeamAsync(rota.TeamId, Arg.Any<CancellationToken>())
             .Returns(BuildTeamInfoWithCoordinator(rota.TeamId, coordinatorId));
 
-        var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA, Xunit.TestContext.Current.CancellationToken);
+        var signupA = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
 
         var result = await _service.RemoveSignupAsync(signupA.Id, Guid.NewGuid(), reason: null);
         result.Success.Should().BeTrue();
@@ -392,7 +392,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             UpdatedAt = TestNow
         });
 
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return (es, rota, shift, userA, userB);
     }
 

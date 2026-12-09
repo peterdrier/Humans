@@ -3,7 +3,6 @@ using Humans.Base.Extensions;
 using Humans.Permissions.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 
 namespace Humans.Permissions.Authorization;
 
@@ -13,8 +12,7 @@ namespace Humans.Permissions.Authorization;
 /// </summary>
 internal sealed class PermissionHandler(
     IPermissionService permissions,
-    IUserService users,
-    IHttpContextAccessor httpContextAccessor)
+    IUserService users)
     : AuthorizationHandler<PermissionRequirement, Owner>
 {
     protected override async Task HandleRequirementAsync(
@@ -23,11 +21,10 @@ internal sealed class PermissionHandler(
         if (context.User.GetUserId() is not { } cookieId)
             return;
 
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        if (await users.GetUserInfoAsync(cookieId, ct) is not { } user)
+        if (await users.GetUserInfoAsync(cookieId) is not { } user)
             return;
 
-        if (await permissions.HasAsync(user.Id, requirement.Key, resource, ct))
+        if (await permissions.HasAsync(user.Id, requirement.Key, resource))
             context.Succeed(requirement);
     }
 }

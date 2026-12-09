@@ -99,7 +99,7 @@ public sealed class TrackingMemoryCache(IMemoryCache inner) : IMemoryCache, ICac
     private static string DeriveKeyType(object key)
     {
         var keyStr = key.ToString() ?? "(null)";
-        var colonIndex = keyStr.IndexOf(':');
+        var colonIndex = keyStr.IndexOf(':', StringComparison.Ordinal);
         return colonIndex > 0 ? keyStr[..colonIndex] : keyStr;
     }
 }

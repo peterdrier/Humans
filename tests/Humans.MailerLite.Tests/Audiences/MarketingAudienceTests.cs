@@ -19,7 +19,7 @@ public class MarketingAudienceTests
             [User(optedIn), User(optedOut), User(noPrefRow)],
             (optedIn, false), (optedOut, true));
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([optedIn]);
     }
@@ -29,7 +29,7 @@ public class MarketingAudienceTests
     {
         var audience = NewAudience([]);
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEmpty();
     }

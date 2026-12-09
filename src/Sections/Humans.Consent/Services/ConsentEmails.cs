@@ -23,27 +23,23 @@ internal sealed class ConsentEmails(
         {
             var subject = documentNames.Count == 1
                 ? localizer["Consent_Email_ReConsentRequired_Subject_Single", documentNames[0]]
-                : L("Consent_Email_ReConsentRequired_Subject_Multiple");
-            var docsHtml = string.Join("\n", documentNames.Select(d => $"<li><strong>{Encode(d)}</strong></li>"));
+                : localizer["Consent_Email_ReConsentRequired_Subject_Multiple"].Value;
+            var docsHtml = string.Join('\n', documentNames.Select(d => $"<li><strong>{WebUtility.HtmlEncode(d)}</strong></li>"));
             return new EmailMessage(userEmail, userName, userId,
                 subject,
-                localizer["Consent_Email_ReConsentsRequired_Body", Encode(userName), docsHtml, _settings.BaseUrl],
+                localizer["Consent_Email_ReConsentsRequired_Body", WebUtility.HtmlEncode(userName), docsHtml, _settings.BaseUrl],
                 "reconsents_required");
         });
 
     public EmailMessage ReConsentReminder(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, int daysRemaining, string? culture = null)
         => Localized(culture, () =>
         {
-            var docsHtml = string.Join("\n", documentNames.Select(d => $"<li>{Encode(d)}</li>"));
+            var docsHtml = string.Join('\n', documentNames.Select(d => $"<li>{WebUtility.HtmlEncode(d)}</li>"));
             return new EmailMessage(userEmail, userName, userId,
                 localizer["Consent_Email_ReConsentReminder_Subject", daysRemaining],
-                localizer["Consent_Email_ReConsentReminder_Body", Encode(userName), daysRemaining, docsHtml, _settings.BaseUrl],
+                localizer["Consent_Email_ReConsentReminder_Body", WebUtility.HtmlEncode(userName), daysRemaining, docsHtml, _settings.BaseUrl],
                 "reconsent_reminder");
         });
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {

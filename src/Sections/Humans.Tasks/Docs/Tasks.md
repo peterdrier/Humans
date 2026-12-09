@@ -51,6 +51,24 @@ Every list (`/Tasks`, a team's page, the board, the team-page card) shows one ro
 - **What the graph draws.** Every link with a shown task at one end. A linked task the viewer can see but the filters left out (another team, finished, another event) is drawn faded as context, so a team's graph keeps its cross-team links. A task the viewer cannot see is "a hidden task": a dashed node with no link, no status and no id in the markup, one node per link, so the graph never shows that two links lead to the same hidden task.
 - Colours are `--h-*` tokens, so a dark theme only has to redefine tokens.
 
+## MCP tools
+
+Agents reach Tasks through the Humans MCP server (`Mcp/`, internal, no new public surface). Each person's tool list holds only the tools they may use. A tool does exactly what the page does: the same `TasksAccess` checks in the same order as `TasksController`, then the same `ITaskService` write as the signed-in caller, so the audit row names the caller. A task the caller cannot see is "No such task."; one they see but may not change is "You may not do that."; the service's own refusal is passed on as the tool error. Results are typed records (burner names, ids, ISO dates, enum names), never emails.
+
+Three tools, one per audience; each takes an `action` and answers only for what that action needs (`Missing: ...` names what it lacks).
+
+| Tool | Audience | Does |
+|---|---|---|
+| `tasks` (read) | Every member (`[Authorize]`) | The lists' filters (team slug or id, status, event name or id or `any`, include finished, open slots only, mine, capped rows) as a table; with `id`, that one task as its page shows it. Requests show only to managers; a task waited on that the caller cannot see is "hidden task" |
+| `task_mine` (write) | Every member | `claim`, `release`, `withdraw`, `status`: the page's claim, release, withdraw and status forms; `TasksAccess.CanSetStatus` decides, Blocked needs a note |
+| `task_manage` (write, destructive) | Holders of `Tasks.Manage` on some team (`TasksManagerPolicy`, internal) | `add`, `edit`, `delete`, `assign`, `unassign`, `wait_add`, `wait_remove`, `approve`, `decline`: the page's manager forms; each action still needs `Tasks.Manage` on the task's team (both teams to move one), and a task it waits on must be visible to the caller |
+
+- Dates are `yyyy-MM-dd`, or `~yyyy-MM-dd` for one that counts from the event's gate opening (`TaskDateInput.IsRelative`); results show them the same way, so an agent can hand one back unchanged. `edit` is partial: what is not given keeps the task's current value; empty text clears a text, date or approval reason, `none` clears the event.
+- `assign`, `unassign`, `approve` and `decline` take `person`: a user id or a burner name, found through `IUserService.SearchUsersAsync` with `PersonSearchFields.Name` as the page's person search does; an ambiguous name is refused with its candidates. `reason` is the approval reason on `add` and `edit`, the note sent on `decline`.
+- Results are flat: a list is a table, one task `key: value` lines with tables for its people and what it waits on. Team is its slug; no emails.
+- Token cost is part of the contract: each tool's `describe_tool` text stays within `McpToolBudgetTests`. `task_manage` sits at the budget, so its parameters carry few notes; add a parameter only by dropping bytes elsewhere.
+- Reads carry `ReadOnly`; the writes are annotated destructive or not, and idempotent or not.
+
 ## Bulk load
 
 `ITaskWrite.BulkLoadAsync` (`Services/TaskService.cs`) is the one public write. It takes a `BulkLoadRequest`: a list of tasks and a dry-run flag.
@@ -150,6 +168,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 - Board, plain members, people confirmed on a task and requesters themselves **cannot** see who has asked to join: the requests card is for the team's managers only, and lists and the board show counts of confirmed people.
 - A member **cannot** see a hidden task, or any task of a hidden team, on the timeline or in the graph: bars never carry them, and a link to one is "a hidden task" with no title, status or link.
 - Board **cannot** change any task.
+- A member **cannot** see, list or call the manager MCP tool (`task_manage`) without `Tasks.Manage` on some team, and a manager **cannot** use them on a team they do not manage: each call re-checks the task's team and answers "You may not do that."; a hidden task the caller cannot see answers "No such task." to every MCP action, as the page answers 404.
 - Only TasksAdmin, Board and Admin **can** open `/Tasks/Admin`; managers cannot. It is read-only.
 
 ## Triggers
@@ -186,7 +205,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 | `TasksSystemRoles`, `TasksPermissions` | — | The `TasksAdmin` role and the `Tasks.Manage` key |
 | `ITaskWrite` | 1 | `BulkLoadAsync`, with `BulkLoadRequest`, `BulkLoadTask`, `BulkLoadDate`, `BulkLoadResult`, `BulkLoadProblem`, `BulkLoadedTask`. Consumed by Backdoor only |
 
-Nothing else is public: `ITaskService` (including claim, release, withdraw, approve and decline), `TasksEmails`, its DTOs and the entities are internal. Claiming adds no public surface; the team-page card is Tasks implementing Teams' `ITeamTasksPart`, which adds none here.
+Nothing else is public: the MCP tools (`Mcp/`), `TasksManagerPolicy`, `ITaskService` (including claim, release, withdraw, approve and decline), `TasksEmails`, its DTOs and the entities are internal. Claiming adds no public surface; the team-page card is Tasks implementing Teams' `ITeamTasksPart`, which adds none here.
 
 - No caching decorator: low traffic; the dataset loads whole per request.
 - `TaskService` is the only repository caller (`ITaskRepository`, `Data/`) and never imports `Microsoft.EntityFrameworkCore`.

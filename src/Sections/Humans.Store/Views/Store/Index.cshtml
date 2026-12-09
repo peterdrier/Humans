@@ -11,7 +11,7 @@
             <a asp-controller="StoreAdmin" asp-action="Summary" class="btn btn-sm btn-outline-secondary">@Localizer["Store_AdminSummary"]</a>
             <a asp-controller="StoreAdmin" asp-action="Payments" class="btn btn-sm btn-outline-secondary">@Localizer["Store_AdminPayments"]</a>
         </div>
-        <span class="badge bg-secondary fs-6">@Model.Year</span>
+        <span class="badge bg-secondary fs-6">@Model.EventLabel</span>
     </div>
 </page-header>
 
@@ -52,58 +52,44 @@ else
             <div class="card-body p-0">
                 @if (cp.Orders.Any())
                 {
-                    <table class="table table-sm mb-0">
-                        <thead>
-                            <tr>
-                                <th>@Localizer["Store_ColState"]</th>
-                                @if (cp.CounterpartyType == OrderCounterpartyType.Camp)
-                                {
-                                    <th class="text-end">@Localizer["Store_ColLinesVat"]</th>
-                                    <th class="text-end">@Localizer["Store_ColDeposits"]</th>
-                                    <th class="text-end">@Localizer["Store_ColBalance"]</th>
-                                }
-                                else
-                                {
-                                    <th class="text-end">@Localizer["Store_ColLines"]</th>
-                                }
-                                <td></td>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var order in cp.Orders)
+                    var canManage = Model.CanManageByCounterparty[cp.CounterpartyId];
+                    Func<OrderDto, IHtmlContent> stateCell = @<text><span class="badge bg-secondary">@Localizer.EnumDisplay(item.State)</span></text>;
+                    Func<OrderDto, IHtmlContent> linesVatCell = @<text>@((item.LinesSubtotalEur + item.VatTotalEur).ToEuro())</text>;
+                    Func<OrderDto, IHtmlContent> depositsCell = @<text>@item.DepositTotalEur.ToEuro()</text>;
+                    Func<OrderDto, IHtmlContent> balanceCell = @<text>@item.BalanceEur.ToEuro()</text>;
+                    Func<OrderDto, IHtmlContent> orderActionsCell = @<text>
+                        <div class="d-inline-flex gap-1">
+                            @if (canManage && item.BalanceEur == 0m)
                             {
-                                <tr>
-                                    <td><span class="badge bg-secondary">@Localizer.EnumDisplay(order.State)</span></td>
-                                    @if (cp.CounterpartyType == OrderCounterpartyType.Camp)
-                                    {
-                                        <td class="text-end">@((order.LinesSubtotalEur + order.VatTotalEur).ToEuro())</td>
-                                        <td class="text-end">@order.DepositTotalEur.ToEuro()</td>
-                                        <td class="text-end fw-bold">@order.BalanceEur.ToEuro()</td>
-                                    }
-                                    else
-                                    {
-                                        <td class="text-end">@order.Lines.Count</td>
-                                    }
-                                    <td class="text-end">
-                                        <div class="d-inline-flex gap-1">
-                                            @if (Model.CanManageByCounterparty[cp.CounterpartyId] && order.BalanceEur == 0m)
-                                            {
-                                                <form asp-action="Delete" asp-route-id="@order.Id" method="post" class="mb-0">
-                                                    @Html.AntiForgeryToken()
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                            title="@Localizer["Store_DeleteOrderTitle"]"
-                                                            data-confirm="@Localizer["Store_DeleteOrderConfirm"].Value">
-                                                        <i class="fa-solid fa-trash"></i>
-                                                    </button>
-                                                </form>
-                                            }
-                                            <a asp-action="Order" asp-route-id="@order.Id" class="btn btn-sm btn-outline-primary">@Localizer["Store_OpenOrder"]</a>
-                                        </div>
-                                    </td>
-                                </tr>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="mb-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            title="@Localizer["Store_DeleteOrderTitle"]"
+                                            data-confirm="@Localizer["Store_DeleteOrderConfirm"].Value">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
                             }
-                        </tbody>
-                    </table>
+                            <a asp-action="Order" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">@Localizer["Store_OpenOrder"]</a>
+                        </div>
+                    </text>;
+                    var ordersBuilder = TableModel.For(cp.Orders)
+                        .Template(Localizer["Store_ColState"].Value, stateCell, sortBy: r => Localizer.EnumDisplay(r.State));
+                    if (cp.CounterpartyType == OrderCounterpartyType.Camp)
+                    {
+                        ordersBuilder
+                            .Template(Localizer["Store_ColLinesVat"].Value, linesVatCell, c => c.End(), sortBy: r => r.LinesSubtotalEur + r.VatTotalEur)
+                            .Template(Localizer["Store_ColDeposits"].Value, depositsCell, c => c.End(), sortBy: r => r.DepositTotalEur)
+                            .Template(Localizer["Store_ColBalance"].Value, balanceCell, c => c.End().Css("fw-bold"), sortBy: r => r.BalanceEur);
+                    }
+                    else
+                    {
+                        ordersBuilder.Column(Localizer["Store_ColLines"].Value, r => r.Lines.Count, c => c.End());
+                    }
+                    var ordersTable = ordersBuilder
+                        .Template("", orderActionsCell, c => c.NoSort().Css("text-end"))
+                        .Build();
+                    <partial name="_Table" model="ordersTable" />
                 }
                 else
                 {
@@ -114,10 +100,10 @@ else
     }
 }
 
-<h2 class="h4 mb-3">@Localizer["Store_CatalogHeading", Model.Year]</h2>
+<h2 class="h4 mb-3">@Localizer["Store_CatalogHeading", Model.EventLabel]</h2>
 @if (!Model.Catalog.Any())
 {
-    <empty-state>@Localizer["Store_NoProducts", Model.Year]</empty-state>
+    <empty-state>@Localizer["Store_NoProducts", Model.EventLabel]</empty-state>
 }
 else
 {

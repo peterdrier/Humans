@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Rideshare.Domain;
@@ -15,31 +16,30 @@ namespace Humans.Rideshare.Controllers;
 [Route("Rideshare")]
 internal sealed class RideshareController(
     IRideshareService rideshare,
+    ISettingsService settingsService,
     IUserService users,
     IStringLocalizer<RideshareResource> localizer,
     IClock clock,
     ILogger<RideshareController> logger) : HumansControllerBase(users)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? date, RideshareDirection? direction, CancellationToken ct)
+    public async Task<IActionResult> Index(string? date, RideshareDirection? direction)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId(), ct);
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         var dir = direction ?? RideshareDirection.Inbound;
         var day = RideshareDates.Parse(date) ?? BoardViewModel.DefaultDate(snapshot.Settings, dir, RideshareDates.Today(clock));
 
-        return View(BoardViewModel.Build(snapshot, day, dir, user.Id));
+        return View(BoardViewModel.Build(snapshot, day, dir, userId));
     }
 
     [HttpGet("Offer")]
-    public async Task<IActionResult> Offer(Guid? id, RideshareDirection? direction, CancellationToken ct)
+    public async Task<IActionResult> Offer(Guid? id, RideshareDirection? direction)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId(), ct);
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         if (id is null)
             return View(OfferFormViewModel.ForNew(user, direction ?? RideshareDirection.Inbound, snapshot.Settings, RideshareDates.Today(clock)));
 
@@ -51,10 +51,9 @@ internal sealed class RideshareController(
 
     [HttpPost("Offer")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Offer(OfferFormViewModel model, CancellationToken ct)
+    public async Task<IActionResult> Offer(OfferFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (!ModelState.IsValid) return View(model);
         var save = model.ToSave();
@@ -66,28 +65,26 @@ internal sealed class RideshareController(
 
         return await SaveFormAsync(model, async () =>
         {
-            if (model.Id is { } id) return await rideshare.UpdateOfferAsync(id, user.Id, save, ct);
-            else return await rideshare.CreateOfferAsync(user.Id, rideshare.GetActiveEventId(), save, ct);
+            if (model.Id is { } id) return await rideshare.UpdateOfferAsync(id, userId, save);
+            else return await rideshare.CreateOfferAsync(userId, settingsService.GetActiveEventSettings()?.Id, save);
         }, "Rideshare_OfferSaved");
     }
 
     [HttpPost("Offer/{id:guid}/Cancel")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelOffer(Guid id, CancellationToken ct)
+    public async Task<IActionResult> CancelOffer(Guid id)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
-        return await RunThenMineAsync(() => rideshare.CancelOfferAsync(id, user.Id, ct), "Rideshare_OfferCancelled");
+        if (GetCurrentUserId() is not { } userId) return Challenge();
+        return await RunThenMineAsync(() => rideshare.CancelOfferAsync(id, userId), "Rideshare_OfferCancelled");
     }
 
     // Named RideRequest rather than Request: ControllerBase.Request is the HTTP request.
     [HttpGet("Request")]
-    public async Task<IActionResult> RideRequest(Guid? id, RideshareDirection? direction, CancellationToken ct)
+    public async Task<IActionResult> RideRequest(Guid? id, RideshareDirection? direction)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId(), ct);
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         if (id is null)
             return View(RequestFormViewModel.ForNew(user, direction ?? RideshareDirection.Inbound, snapshot.Settings, RideshareDates.Today(clock)));
 
@@ -99,10 +96,9 @@ internal sealed class RideshareController(
 
     [HttpPost("Request")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RideRequest(RequestFormViewModel model, CancellationToken ct)
+    public async Task<IActionResult> RideRequest(RequestFormViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         if (!ModelState.IsValid) return View(model);
         var save = model.ToSave();
@@ -114,42 +110,39 @@ internal sealed class RideshareController(
 
         return await SaveFormAsync(model, async () =>
         {
-            if (model.Id is { } id) return await rideshare.UpdateRequestAsync(id, user.Id, save, ct);
-            else return await rideshare.CreateRequestAsync(user.Id, rideshare.GetActiveEventId(), save, ct);
+            if (model.Id is { } id) return await rideshare.UpdateRequestAsync(id, userId, save);
+            else return await rideshare.CreateRequestAsync(userId, settingsService.GetActiveEventSettings()?.Id, save);
         }, "Rideshare_RequestSaved");
     }
 
     [HttpPost("Request/{id:guid}/Cancel")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelRequest(Guid id, CancellationToken ct)
+    public async Task<IActionResult> CancelRequest(Guid id)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
-        return await RunThenMineAsync(() => rideshare.CancelRequestAsync(id, user.Id, ct), "Rideshare_RequestCancelled");
+        if (GetCurrentUserId() is not { } userId) return Challenge();
+        return await RunThenMineAsync(() => rideshare.CancelRequestAsync(id, userId), "Rideshare_RequestCancelled");
     }
 
     [HttpGet("Mine")]
-    public async Task<IActionResult> Mine(CancellationToken ct)
+    public async Task<IActionResult> Mine()
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId(), ct);
-        return View(MineViewModel.Build(snapshot, user.Id));
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
+        return View(MineViewModel.Build(snapshot, userId));
     }
 
     /// <summary>"I'm interested" (rider → trip) or "I can take you" (driver's trip → request pin).</summary>
     [HttpPost("Interest")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Interest(Guid tripId, Guid? requestId, int? seats, string? message, CancellationToken ct)
+    public async Task<IActionResult> Interest(Guid tripId, Guid? requestId, int? seats, string? message)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         // A cleared seats box posts "seats=", which binds to null and takes the party-size default below.
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed rideshare interest form for user {UserId}", user.Id);
+            logger.LogWarning("Rejected malformed rideshare interest form for user {UserId}", userId);
             return BadRequest(ModelState);
         }
 
@@ -160,35 +153,32 @@ internal sealed class RideshareController(
         }
 
         return await RunThenMineAsync(
-            () => rideshare.ExpressInterestAsync(user.Id, tripId, requestId, seats ?? 0, message, ct),
+            () => rideshare.ExpressInterestAsync(userId, tripId, requestId, seats ?? 0, message),
             "Rideshare_InterestSent");
     }
 
     [HttpPost("Interest/{id:guid}/Accept")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Accept(Guid id)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
-        return await RunThenMineAsync(() => rideshare.AcceptInterestAsync(id, user.Id, ct), "Rideshare_InterestAccepted");
+        if (GetCurrentUserId() is not { } userId) return Challenge();
+        return await RunThenMineAsync(() => rideshare.AcceptInterestAsync(id, userId), "Rideshare_InterestAccepted");
     }
 
     [HttpPost("Interest/{id:guid}/Decline")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Decline(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Decline(Guid id)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
-        return await RunThenMineAsync(() => rideshare.DeclineInterestAsync(id, user.Id, ct), "Rideshare_InterestDeclined");
+        if (GetCurrentUserId() is not { } userId) return Challenge();
+        return await RunThenMineAsync(() => rideshare.DeclineInterestAsync(id, userId), "Rideshare_InterestDeclined");
     }
 
     [HttpPost("Interest/{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Withdraw(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Withdraw(Guid id)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
-        return await RunThenMineAsync(() => rideshare.WithdrawInterestAsync(id, user.Id, ct), "Rideshare_InterestWithdrawn");
+        if (GetCurrentUserId() is not { } userId) return Challenge();
+        return await RunThenMineAsync(() => rideshare.WithdrawInterestAsync(id, userId), "Rideshare_InterestWithdrawn");
     }
 
     /// <summary>Redirect-style actions: access failures become 404 / 403, a rule becomes a localized error toast on Mine.</summary>

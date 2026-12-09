@@ -27,18 +27,18 @@ internal sealed class TicketsSupportAdminController(
     ILogger<TicketsSupportAdminController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("Lookup")]
-    public async Task<IActionResult> Lookup(string? q, CancellationToken ct)
+    public async Task<IActionResult> Lookup(string? q)
     {
         var query = q?.Trim() ?? string.Empty;
         var hits = new List<OrderSearchHit>();
         if (query.Length >= TicketSupportReports.MinimumQueryLength)
         {
-            foreach (var ticketing in await checkout.ListTicketingSettingsAsync(ct))
+            foreach (var ticketing in await checkout.ListTicketingSettingsAsync())
             {
-                var eventName = await EventNameAsync(ticketing, ct);
-                var tickets = (await checkout.GetTicketsForSettingsAsync(ticketing.Id, ct))
+                var eventName = await EventNameAsync(ticketing);
+                var tickets = (await checkout.GetTicketsForSettingsAsync(ticketing.Id))
                     .OrderBy(ticket => ticket.IssuedAt).ToLookup(t => t.OrderId);
-                hits.AddRange((await checkout.GetOrdersForSettingsAsync(ticketing.Id, ct))
+                hits.AddRange((await checkout.GetOrdersForSettingsAsync(ticketing.Id))
                     .Where(o => TicketSupportReports.Matches(o, tickets[o.Id], query))
                     .Select(o => new OrderSearchHit(o, tickets[o.Id].ToList(), eventName)));
             }
@@ -48,43 +48,42 @@ internal sealed class TicketsSupportAdminController(
     }
 
     [HttpGet("{id:guid}/Refunds")]
-    public async Task<IActionResult> Refunds(Guid id, RefundState? state, CancellationToken ct)
+    public async Task<IActionResult> Refunds(Guid id, RefundState? state)
     {
-        var ticketing = await checkout.GetTicketingSettingsAsync(id, ct);
+        var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
         var rows = TicketSupportReports.RefundList(
-            await checkout.GetOrdersForSettingsAsync(id, ct), await checkout.GetRefundsForSettingsAsync(id, ct), state)
+            await checkout.GetOrdersForSettingsAsync(id), await checkout.GetRefundsForSettingsAsync(id), state)
             .OrderByDescending(row => row.Refund.CreatedAt).ToList();
         return View("~/Views/Tickets/Admin/Sales/Refunds.cshtml",
-            new RefundsViewModel(id, await EventNameAsync(ticketing, ct), state, rows));
+            new RefundsViewModel(id, await EventNameAsync(ticketing), state, rows));
     }
 
     [HttpGet("{id:guid}/Resale")]
-    public async Task<IActionResult> Resale(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Resale(Guid id)
     {
-        var ticketing = await checkout.GetTicketingSettingsAsync(id, ct);
+        var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
-        var tickets = await checkout.GetTicketsForSettingsAsync(id, ct);
+        var tickets = await checkout.GetTicketsForSettingsAsync(id);
         var rows = TicketSupportReports.ResaleQueue(
-            await checkout.GetOffersForSettingsAsync(id, ct), tickets, await checkout.GetRefundsForSettingsAsync(id, ct))
+            await checkout.GetOffersForSettingsAsync(id), tickets, await checkout.GetRefundsForSettingsAsync(id))
             .OrderBy(row => row.Position is null).ThenBy(row => row.Position)
             .ThenByDescending(row => row.Offer.SoldAt ?? row.Offer.WithdrawnAt ?? row.Offer.OfferedAt).ToList();
-        var reservedBy = (await checkout.GetOrdersForSettingsAsync(id, ct)).ToDictionary(o => o.Id);
+        var reservedBy = (await checkout.GetOrdersForSettingsAsync(id)).ToDictionary(o => o.Id);
         return View("~/Views/Tickets/Admin/Sales/Resale.cshtml", new ResaleViewModel(
-            id, await EventNameAsync(ticketing, ct), ticketing, rows, reservedBy, clock.GetCurrentInstant()));
+            id, await EventNameAsync(ticketing), ticketing, rows, reservedBy, clock.GetCurrentInstant()));
     }
 
     [HttpPost("{id:guid}/Resale/{offerId:guid}/Withdraw")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> WithdrawOffer(Guid id, Guid offerId, string? reason, CancellationToken ct)
+    public async Task<IActionResult> WithdrawOffer(Guid id, Guid offerId, string? reason)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await checkout.WithdrawOfferForHolderAsync(offerId, reason ?? string.Empty, user.Id, ct);
+        var result = await checkout.WithdrawOfferForHolderAsync(offerId, reason ?? string.Empty, userId);
         if (result.Succeeded)
             SetSuccess("Taken out of the queue: the holder keeps the ticket.");
         else
@@ -93,31 +92,30 @@ internal sealed class TicketsSupportAdminController(
     }
 
     [HttpGet("{id:guid}/Cancel")]
-    public async Task<IActionResult> Cancel(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Cancel(Guid id)
     {
-        var ticketing = await checkout.GetTicketingSettingsAsync(id, ct);
-        var progress = await checkout.GetCancellationProgressAsync(id, ct);
+        var ticketing = await checkout.GetTicketingSettingsAsync(id);
+        var progress = await checkout.GetCancellationProgressAsync(id);
         if (ticketing is null || progress is null)
             return NotFound();
         progress = progress with { RefundsSince = progress.RefundsSince.OrderBy(row => row.State).ToList() };
         return View("~/Views/Tickets/Admin/Sales/Cancel.cshtml", new CancelViewModel(
-            id, await EventNameAsync(ticketing, ct), ticketing.PlatformKey, progress));
+            id, await EventNameAsync(ticketing), ticketing.PlatformKey, progress));
     }
 
     [HttpPost("{id:guid}/Cancel")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel(Guid id, string? reason, string? confirmName, CancellationToken ct)
+    public async Task<IActionResult> Cancel(Guid id, string? reason, string? confirmName)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
-        var ticketing = await checkout.GetTicketingSettingsAsync(id, ct);
+        if (GetCurrentUserId() is not { } userId) return NotFound();
+        var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
 
-        if (!string.Equals(confirmName?.Trim(), await EventNameAsync(ticketing, ct), StringComparison.Ordinal))
+        if (!string.Equals(confirmName?.Trim(), await EventNameAsync(ticketing), StringComparison.Ordinal))
             SetError("Type the event's name exactly to confirm. Nothing was cancelled.");
-        else if (await checkout.CancelEventAsync(id, reason ?? string.Empty, user.Id, ct) is { Succeeded: false } refused)
+        else if (await checkout.CancelEventAsync(id, reason ?? string.Empty, userId) is { Succeeded: false } refused)
             SetError(refused.Refusal!);
         else
             SetSuccess("Event cancelled. Sales are closed; tickets are voided and orders refunded over the next runs, every five minutes.");
@@ -127,17 +125,16 @@ internal sealed class TicketsSupportAdminController(
     [HttpPost("{id:guid}/Resale/Open")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetResaleOpen(Guid id, [BindRequired] bool open, CancellationToken ct)
+    public async Task<IActionResult> SetResaleOpen(Guid id, [BindRequired] bool open)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, user.Id);
+            logger.LogWarning("Rejected malformed resale control for sale {SaleId} by {ActorUserId}", id, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await checkout.SetResaleOpenAsync(id, open, user.Id, ct);
+        var result = await checkout.SetResaleOpenAsync(id, open, userId);
         if (result.Succeeded)
             SetSuccess(open ? "Resale is open." : "Resale is paused.");
         else
@@ -146,32 +143,31 @@ internal sealed class TicketsSupportAdminController(
     }
 
     [HttpGet("{id:guid}/Companions")]
-    public async Task<IActionResult> Companions(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Companions(Guid id)
     {
-        var ticketing = await checkout.GetTicketingSettingsAsync(id, ct);
+        var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
-        var rows = (await checkout.GetCompanionRequestsAsync(id, ct))
+        var rows = (await checkout.GetCompanionRequestsAsync(id))
             .OrderBy(row => row.Request.State != TicketCompanionRequestState.Pending)
             .ThenByDescending(row => row.Request.RequestedAt).ToList();
         return View("~/Views/Tickets/Admin/Sales/Companions.cshtml", new CompanionsViewModel(
-            id, await EventNameAsync(ticketing, ct), rows));
+            id, await EventNameAsync(ticketing), rows));
     }
 
     [HttpPost("{id:guid}/Companions/{requestId:guid}")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DecideCompanion(Guid id, Guid requestId, [BindRequired] bool approve, string? note, CancellationToken ct)
+    public async Task<IActionResult> DecideCompanion(Guid id, Guid requestId, [BindRequired] bool approve, string? note)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, user.Id);
+            logger.LogWarning("Rejected malformed companion decision for request {RequestId} by {ActorUserId}", requestId, userId);
             return BadRequest(ModelState);
         }
 
-        var result = await checkout.DecideCompanionRequestAsync(requestId, approve, note, user.Id, ct);
+        var result = await checkout.DecideCompanionRequestAsync(requestId, approve, note, userId);
         if (result.Succeeded)
             SetSuccess(approve ? "Approved: the companion ticket is issued and emailed." : "Declined: the holder sees your note.");
         else
@@ -180,17 +176,17 @@ internal sealed class TicketsSupportAdminController(
     }
 
     [HttpGet("{id:guid}/Report")]
-    public async Task<IActionResult> Report(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Report(Guid id)
     {
-        var ticketing = await checkout.GetTicketingSettingsAsync(id, ct);
+        var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
-        var evt = await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId, ct);
+        var evt = await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId);
         var report = TicketSupportReports.Sales(
-            await checkout.GetOrdersForSettingsAsync(id, ct),
-            await checkout.GetTicketsForSettingsAsync(id, ct),
-            await checkout.GetRefundsForSettingsAsync(id, ct),
-            await checkout.GetOffersForSettingsAsync(id, ct),
+            await checkout.GetOrdersForSettingsAsync(id),
+            await checkout.GetTicketsForSettingsAsync(id),
+            await checkout.GetRefundsForSettingsAsync(id),
+            await checkout.GetOffersForSettingsAsync(id),
             evt?.TimeZone ?? DateTimeZone.Utc);
         report = report with
         {
@@ -204,14 +200,14 @@ internal sealed class TicketsSupportAdminController(
     }
 
     [HttpGet("Order/{orderId:guid}/Ticket/{ticketId:guid}")]
-    public async Task<IActionResult> Ticket(Guid orderId, Guid ticketId, CancellationToken ct)
+    public async Task<IActionResult> Ticket(Guid orderId, Guid ticketId)
     {
-        var detail = await checkout.GetOrderDetailAsync(orderId, ct);
+        var detail = await checkout.GetOrderDetailAsync(orderId);
         var ticket = detail?.Tickets.FirstOrDefault(t => t.Id == ticketId);
         if (detail is null || ticket is null)
             return NotFound();
-        var eventTickets = await checkout.GetTicketsForSettingsAsync(ticket.TicketingSettingsId, ct);
-        var offer = (await checkout.GetOffersForSettingsAsync(ticket.TicketingSettingsId, ct))
+        var eventTickets = await checkout.GetTicketsForSettingsAsync(ticket.TicketingSettingsId);
+        var offer = (await checkout.GetOffersForSettingsAsync(ticket.TicketingSettingsId))
             .Where(o => o.TicketId == ticket.Id).MaxBy(o => o.OfferedAt);
         var dependents = eventTickets.Where(t => t.ParentTicketId == ticket.Id).OrderBy(t => t.IssuedAt).ToList();
         return View("~/Views/Tickets/Admin/Sales/Ticket.cshtml", new TicketAdminViewModel(
@@ -226,10 +222,10 @@ internal sealed class TicketsSupportAdminController(
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Rename")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Rename(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason, CancellationToken ct) =>
-        ActAsync(orderId, ticketId, "Ticket renamed.", (actor, c) =>
+    public Task<IActionResult> Rename(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
+        ActAsync(orderId, ticketId, "Ticket renamed.", actor =>
             checkout.RenameTicketAsync(ticketId, holderName ?? string.Empty, holderEmail ?? string.Empty, reason ?? string.Empty,
-                overrideRules: false, actor, c), ct);
+                overrideRules: false, actor));
 
     /// <summary>
     /// Refunds <paramref name="refund"/> (euros) and voids, or voids with no refund when <paramref name="noRefund"/> is
@@ -238,7 +234,7 @@ internal sealed class TicketsSupportAdminController(
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Void")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Void(Guid orderId, Guid ticketId, string? reason, string? refund, [BindRequired] bool noRefund, CancellationToken ct)
+    public async Task<IActionResult> Void(Guid orderId, Guid ticketId, string? reason, string? refund, [BindRequired] bool noRefund)
     {
         if (!ModelState.IsValid)
         {
@@ -254,48 +250,46 @@ internal sealed class TicketsSupportAdminController(
         }
         return await ActAsync(orderId, ticketId,
             noRefund ? "Ticket voided with no refund." : "Ticket voided and the refund sent; it shows on the order and the refund list.",
-            // Voiding can refund at the platform; a disconnect must not leave the refund unrecorded.
-            (actor, _) => checkout.VoidTicketAsync(ticketId, reason ?? string.Empty, refundMinor, actor, CancellationToken.None), ct);
+            actor => checkout.VoidTicketAsync(ticketId, reason ?? string.Empty, refundMinor, actor));
     }
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Restore")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Restore(Guid orderId, Guid ticketId, string? reason, CancellationToken ct) =>
-        ActAsync(orderId, ticketId, "Override: ticket restored.", (actor, c) =>
-            checkout.RestoreTicketAsync(ticketId, reason ?? string.Empty, actor, c), ct);
+    public Task<IActionResult> Restore(Guid orderId, Guid ticketId, string? reason) =>
+        ActAsync(orderId, ticketId, "Override: ticket restored.", actor =>
+            checkout.RestoreTicketAsync(ticketId, reason ?? string.Empty, actor));
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/OverrideRename")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> OverrideRename(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason, CancellationToken ct) =>
-        ActAsync(orderId, ticketId, "Override: ticket renamed.", (actor, c) =>
+    public Task<IActionResult> OverrideRename(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
+        ActAsync(orderId, ticketId, "Override: ticket renamed.", actor =>
             checkout.RenameTicketAsync(ticketId, holderName ?? string.Empty, holderEmail ?? string.Empty, reason ?? string.Empty,
-                overrideRules: true, actor, c), ct);
+                overrideRules: true, actor));
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/OverrideCompanion")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> OverrideCompanion(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason, CancellationToken ct) =>
-        ActAsync(orderId, ticketId, "Override: companion ticket issued.", (actor, c) =>
+    public Task<IActionResult> OverrideCompanion(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
+        ActAsync(orderId, ticketId, "Override: companion ticket issued.", actor =>
             checkout.IssueCompanionAsync(ticketId, holderName ?? string.Empty, holderEmail, reason ?? string.Empty,
-                overrideCapacity: true, actor, c), ct);
+                overrideCapacity: true, actor));
 
     [HttpPost("Order/{orderId:guid}/Ticket/{ticketId:guid}/Companion")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Companion(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason, CancellationToken ct) =>
-        ActAsync(orderId, ticketId, "Companion ticket issued.", (actor, c) =>
+    public Task<IActionResult> Companion(Guid orderId, Guid ticketId, string? holderName, string? holderEmail, string? reason) =>
+        ActAsync(orderId, ticketId, "Companion ticket issued.", actor =>
             checkout.IssueCompanionAsync(ticketId, holderName ?? string.Empty, holderEmail, reason ?? string.Empty,
-                overrideCapacity: false, actor, c), ct);
+                overrideCapacity: false, actor));
 
     private async Task<IActionResult> ActAsync(
-        Guid orderId, Guid ticketId, string success, Func<Guid, CancellationToken, Task<CheckoutMutationResult>> act, CancellationToken ct)
+        Guid orderId, Guid ticketId, string success, Func<Guid, Task<CheckoutMutationResult>> act)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var result = await act(user.Id, ct);
+        var result = await act(userId);
         if (result.Succeeded)
             SetSuccess(success);
         else
@@ -303,8 +297,8 @@ internal sealed class TicketsSupportAdminController(
         return RedirectToAction(nameof(Ticket), new { orderId, ticketId });
     }
 
-    private async Task<string> EventNameAsync(TicketingSettings ticketing, CancellationToken ct) =>
-        (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId, ct))?.EventName ?? ticketing.EventSettingsId.ToString();
+    private async Task<string> EventNameAsync(TicketingSettings ticketing) =>
+        (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId))?.EventName ?? ticketing.EventSettingsId.ToString();
 }
 
 internal sealed record OrderSearchHit(TicketCheckoutOrder Order, IReadOnlyList<TicketCheckoutTicket> Tickets, string EventName);

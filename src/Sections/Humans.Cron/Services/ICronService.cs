@@ -28,6 +28,10 @@ internal interface ICronService : IApplicationService
     Task<CronOverview> GetOverviewAsync(CancellationToken ct = default);
 
     Task<CronJobRuns?> GetJobRunsAsync(string jobId, CancellationToken ct = default);
+
+    /// <summary>Failed and interrupted runs that started within <paramref name="within"/> of now, by job id, newest first.</summary>
+    Task<IReadOnlyDictionary<string, IReadOnlyList<CronRunRow>>> GetFailedRunsAsync(
+        Duration within, CancellationToken ct = default);
 }
 
 internal enum RunNowResult

@@ -55,7 +55,8 @@ under the export key declared as `TeamService.TeamEarlyEntry`; the
 `IUserMerge` path reassigns grants across the merge.
 
 Team search is cache-only: `CachingTeamService.SearchAsync` filters the
-cached Teams-owned snapshot (hidden teams excluded unless requested); the
+cached Teams-owned snapshot (hidden teams always excluded; `TeamPageService.SearchAsync`
+resolves a pasted hidden-team id for Admin, Board and TeamsAdmin); the
 inner `TeamService.SearchAsync` **throws `NotSupportedException`** — there
 is no DB-backed search path.
 
@@ -121,7 +122,7 @@ Implements `ITeamManagementService`, `ITeamSeeding`, `IUserMerge`, `IUserDataCon
 `IMemoryCache` entry. `SearchAsync` is served from the cached Teams-owned
 snapshot, never the DB. Surfaced on `/Debug/CacheStats`.
 
-### TeamPageService / TeamPageSummaryMapper / TeamDirectoryBuilder
+### TeamPageService / TeamDirectoryBuilder
 
 Read-only assemblers — no repository, no cache. `TeamPageService` fans out
 over `ITeamManagementService`, `ITeamResourceService`,
@@ -132,7 +133,7 @@ pending-request reads through `ITeamManagementService`. The My Teams projection
 uses the cached team and user-membership reads for parent names and manageable
 pending counts, keeping Auth role checks out of the decorator;
 the roster expands the cached role definitions of active non-system teams and resolves assigned-user names through Users.
-The mapper is pure. The directory page service applies Auth role checks directly to the same cached snapshot,
+Detail summaries are projected directly by the page service. The directory page service applies Auth role checks directly to the same cached snapshot,
 including hidden teams and private parent metadata; directory reads do not reload the inner dataset.
 `TeamDirectoryBuilder` is a dependency-free tree projection used by the tree controller.
 

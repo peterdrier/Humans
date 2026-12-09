@@ -62,6 +62,7 @@
   <data name="Common_Filter" xml:space="preserve"><value>Filtrer</value></data>
   <data name="Common_FilterColumn" xml:space="preserve"><value>Filtrer {0}</value></data>
   <data name="Common_All" xml:space="preserve"><value>Tous</value></data>
+  <data name="Common_Details" xml:space="preserve"><value>Détails</value></data>
   <data name="SectionHelp_Title" xml:space="preserve"><value>Aide de la section</value></data>
   <data name="SectionHelp_Guide" xml:space="preserve"><value>Guide</value></data>
   <data name="SectionHelp_Glossary" xml:space="preserve"><value>Glossaire</value></data>
@@ -193,6 +194,9 @@
   </data>
   <data name="Common_Error" xml:space="preserve">
     <value>Une erreur est survenue. Veuillez réessayer plus tard.</value>
+  </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>Impossible de confirmer si cela a fonctionné, la page a donc été rechargée. Vérifiez l'état actuel.</value>
   </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Inconnu</value>

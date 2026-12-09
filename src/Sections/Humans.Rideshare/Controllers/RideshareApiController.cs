@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Rideshare.Domain;
@@ -16,27 +17,27 @@ namespace Humans.Rideshare.Controllers;
 [Route("api/rideshare")]
 internal sealed class RideshareApiController(
     IRideshareService rideshare,
+    ISettingsService settingsService,
     IUserService users,
     IStringLocalizer<RideshareResource> localizer,
     IClock clock,
     ILogger<RideshareApiController> logger) : ApiControllerBase(users)
 {
     [HttpGet("board")]
-    public async Task<IActionResult> Board([FromQuery] string? date, [FromQuery] RideshareDirection? direction, CancellationToken ct)
+    public async Task<IActionResult> Board([FromQuery] string? date, [FromQuery] RideshareDirection? direction)
     {
-        var (error, user) = await ResolveCurrentUserOrUnauthorizedAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Unauthorized();
 
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId(), ct);
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         var dir = direction ?? RideshareDirection.Inbound;
         var day = RideshareDates.Parse(date) ?? BoardViewModel.DefaultDate(snapshot.Settings, dir, RideshareDates.Today(clock));
 
         var trips = snapshot.JoinableTrips(day, dir);
         var requests = snapshot.ActiveRequests(day, dir);
         var people = await UserService.GetUserInfosAsync(
-            trips.Select(t => t.UserId).Concat(requests.Select(r => r.UserId)), ct);
+            trips.Select(t => t.UserId).Concat(requests.Select(r => r.UserId)));
 
-        var json = BoardFeatureCollection.Build(snapshot, day, dir, user.Id, people, localizer, logger);
+        var json = BoardFeatureCollection.Build(snapshot, day, dir, userId, people, localizer, logger);
         return Content(json, "application/geo+json");
     }
 }

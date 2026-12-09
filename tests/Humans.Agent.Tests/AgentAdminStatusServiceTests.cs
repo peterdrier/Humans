@@ -5,9 +5,8 @@ using Humans.Agent.Services.Stores;
 using NodaTime;
 using NSubstitute;
 using Humans.Agent.Domain;
-using Humans.LLMs.Contracts;
-using Microsoft.Extensions.Options;
 using Humans.Agent.Contracts;
+using Humans.LLMs.Contracts;
 
 namespace Humans.Agent.Tests;
 
@@ -34,9 +33,9 @@ public class AgentAdminStatusServiceTests
         // 30d-only: one message at now-25d
         SeedMessage(db, convB.Id, now - Duration.FromDays(25),
             prompt: 200, output: 100, cached: 0, fetched: ["agent"]);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock).GetStatusAsync();
 
         // 24h: one message, one unique user, prompt=100, output=50, cached=200
         report.Usage24Hours.MessageCount.Should().Be(1);
@@ -78,9 +77,9 @@ public class AgentAdminStatusServiceTests
             AgentToolNames.FetchFeatureSpec + ":my-feature",
             AgentToolNames.Handoff,
         ]);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, new FakeClock(now)).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, new FakeClock(now)).GetStatusAsync();
 
         report.TopDocs7Days.Should().HaveCount(3);
         report.TopDocs7Days.Should().ContainSingle(d => d.Slug == AgentToolNames.FetchSectionDoc + ":Users" && d.Count == 3);
@@ -117,9 +116,9 @@ public class AgentAdminStatusServiceTests
             role: AgentRole.Assistant, outcome: AgentTurnOutcome.LimitReached, durationMs: 0);
         SeedMessage(db, conv.Id, now - Duration.FromMinutes(5), prompt: 5, output: 3, cached: 0,
             role: AgentRole.Assistant, outcome: AgentTurnOutcome.Failed, durationMs: 0);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock).GetStatusAsync();
 
         // Average/p95 computed only over the two real assistant turns (1000ms, 2000ms).
         report.Usage24Hours.AverageTurnMs.Should().Be(1500);
@@ -146,9 +145,9 @@ public class AgentAdminStatusServiceTests
             role: AgentRole.User, durationMs: 0);
         SeedMessage(db, conv.Id, now - Duration.FromMinutes(10), prompt: 0, output: 0, cached: 0,
             role: AgentRole.Assistant, outcome: AgentTurnOutcome.LimitReached, durationMs: 0);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
-        var report = await BuildService(db, clock).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock).GetStatusAsync();
 
         report.Usage24Hours.MessageCount.Should().Be(2);
         report.Usage24Hours.AverageTurnMs.Should().Be(0);
@@ -164,11 +163,11 @@ public class AgentAdminStatusServiceTests
         // Default store snapshot has UpdatedAt = MinValue until LoadAsync.
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
-            Enabled: false, Model: "claude-sonnet-4-6",
+            Enabled: false,
             DailyMessageCap: 30, HourlyMessageCap: 10, DailyTokenCap: 50_000,
             RetentionDays: 90, UpdatedAt: Instant.MinValue));
 
-        var report = await BuildService(db, clock, settings: settings).GetStatusAsync(Xunit.TestContext.Current.CancellationToken);
+        var report = await BuildService(db, clock, settings: settings).GetStatusAsync();
         report.SettingsStoreWarm.Should().BeFalse();
     }
 
@@ -179,30 +178,45 @@ public class AgentAdminStatusServiceTests
         var now = Instant.FromUtc(2026, 11, 24, 12, 0);
         var conv = SeedConversation(db, Guid.NewGuid(), now);
         SeedMessage(db, conv.Id, now, 0, 0, 0, fetched: [AgentToolNames.LegacyHandoff]);
-        await db.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await db.SaveChangesAsync();
 
         var rows = await new AgentRepository(db, new FakeClock(now)).ListAllConversationsWithMessagesAsync(
-            unansweredOnly: false, handoffsOnly: true, userId: null, take: 50, skip: 0,
-            Xunit.TestContext.Current.CancellationToken);
+            unansweredOnly: false, handoffsOnly: true, userId: null, take: 50, skip: 0, CancellationToken.None);
 
         rows.Should().ContainSingle().Which.Id.Should().Be(conv.Id);
     }
 
+    [HumansFact]
+    public async Task Spend_Tokens_UseLLMsPricePerMillion()
+    {
+        await using var db = InMemoryDb();
+        var now = Instant.FromUtc(2026, 5, 17, 12, 0);
+        SeedMessage(db, SeedConversation(db, Guid.NewGuid(), now).Id, now - Duration.FromHours(1),
+            prompt: 1_000_000, output: 500_000, cached: 100_000);
+        await db.SaveChangesAsync();
+        var llms = Substitute.For<ILLMsService>();
+        llms.GetPrice("claude-sonnet-4-6").Returns(new LLMModelPrice(3m, 15m, 0.30m));
+
+        var spend = (await BuildService(db, new FakeClock(now), llms: llms).GetStatusAsync()).Spend24Hours;
+
+        (spend.InputUsd, spend.OutputUsd, spend.CacheReadUsd, spend.TotalUsd).Should().Be((3.00m, 7.50m, 0.03m, 10.53m));
+    }
+
     private static AgentAdminStatusService BuildService(
         AgentDbContext db, IClock clock,
-        IAgentSettingsService? settings = null)
+        IAgentSettingsService? settings = null, ILLMsService? llms = null)
     {
         settings ??= MakeSettings();
         var repo = new AgentRepository(db, clock);
         var rate = new AgentRateLimitStore();
-        return new AgentAdminStatusService(repo, settings, rate, clock);
+        return new AgentAdminStatusService(repo, settings, rate, llms ?? new LLMsServiceFake(), clock);
     }
 
     private static IAgentSettingsService MakeSettings()
     {
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
-            Enabled: true, Model: "claude-sonnet-4-6",
+            Enabled: true,
             DailyMessageCap: 30, HourlyMessageCap: 10, DailyTokenCap: 50_000,
             RetentionDays: 90, UpdatedAt: Instant.FromUtc(2026, 5, 1, 0, 0)));
         return settings;

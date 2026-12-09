@@ -19,7 +19,7 @@ public sealed class NotificationsToolTests
         _inbox.GetUnreadInboxAsync(_user, Arg.Any<CancellationToken>()).Returns(new NotificationInboxSnapshot(
             [Row("Shifts", 1), Row("Shifts", 3), Row("Camps", 2)], []));
 
-        var result = await new NotificationsTool(_inbox).ListAsync(Context(), limit: 1, ct: Xunit.TestContext.Current.CancellationToken);
+        var result = await new NotificationsTool(_inbox).ListAsync(Context(), limit: 1);
 
         result.Unread.Should().Be(3);
         result.Sources.Should().Equal(new SourceCount("Shifts", 2), new SourceCount("Camps", 1));

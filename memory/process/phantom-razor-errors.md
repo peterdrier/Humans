@@ -1,6 +1,6 @@
 ---
 name: Razor errors in files you didn't touch are the toolchain
-description: Build reports Razor/CS errors (RZ1021, CS1010, CS0103, mangled identifiers) in `.cshtml` your branch never touched: restart the build server, never edit the views. One build at a time.
+description: "Build reports Razor/CS errors (RZ1021, CS1010, CS0103) in `.cshtml` your branch never touched: restart the build server, never edit the views. One build at a time."
 ---
 
 Errors in `.cshtml` files your branch did not change, often across unrelated sections, are a corrupt compiler state. **Never edit the views it names**; they are valid and compile in CI. Confirm with `git diff origin/main --stat -- <path>`.

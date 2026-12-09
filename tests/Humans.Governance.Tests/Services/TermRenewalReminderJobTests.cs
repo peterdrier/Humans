@@ -3,7 +3,6 @@ using Humans.Governance.Services;
 using System.Globalization;
 using AwesomeAssertions;
 using Humans.Base.Extensions;
-using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Governance.Jobs;
 using Humans.Governance.Services.Dtos;
@@ -25,14 +24,13 @@ public sealed class TermRenewalReminderJobTests
     [Xunit.InlineData(UserState.Merged)]
     public async Task ExecuteAsync_TombstoneApplicant_LeavesReminderUnstamped(UserState state)
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var run = new ReminderRun();
-        var people = (await run.Users.GetUserInfosAsync([run.First.UserId, run.Next.UserId], ct))
+        var people = (await run.Users.GetUserInfosAsync([run.First.UserId, run.Next.UserId]))
             .ToDictionary(pair => pair.Key, pair => pair.Value);
         people[run.First.UserId] = people[run.First.UserId] with { State = state };
         run.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns(people);
 
-        await run.Job.ExecuteAsync(ct);
+        await run.Job.ExecuteAsync();
 
         var message = (EmailMessage)run.Email.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[0]!;
         message.UserId.Should().Be(run.Next.UserId);

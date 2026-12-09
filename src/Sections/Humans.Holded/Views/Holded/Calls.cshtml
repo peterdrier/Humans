@@ -15,46 +15,25 @@
         var endpoints = Model
             .SelectMany(m => m.ByEndpoint)
             .GroupBy(e => e.Key, StringComparer.Ordinal)
-            .Select(g => (Endpoint: g.Key, Total: g.Sum(e => e.Value)))
+            .Select(g => new { Endpoint = g.Key, Total = g.Sum(e => e.Value) })
             .OrderByDescending(e => e.Total)
             .ThenBy(e => e.Endpoint, StringComparer.Ordinal)
             .ToList();
-        <div class="table-responsive">
-            <table class="table table-sm table-striped align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Endpoint</th>
-                        @foreach (var m in Model)
-                        {
-                            <th class="text-end text-nowrap">@(new DateTime(m.Year, m.Month, 1).ToMonthYear())</th>
-                        }
-                        <th class="text-end">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var e in endpoints)
-                    {
-                        <tr>
-                            <td><code>@e.Endpoint</code></td>
-                            @foreach (var m in Model)
-                            {
-                                <td class="text-end">@(m.ByEndpoint.TryGetValue(e.Endpoint, out var n) ? n : "")</td>
-                            }
-                            <th class="text-end">@e.Total</th>
-                        </tr>
-                    }
-                </tbody>
-                <tfoot>
-                    <tr class="table-light">
-                        <th>All endpoints</th>
-                        @foreach (var m in Model)
-                        {
-                            <th class="text-end">@m.Total</th>
-                        }
-                        <th class="text-end">@Model.Sum(m => m.Total)</th>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+        var callsTable = TableModel.For(endpoints)
+            .Column("Endpoint", e => e.Endpoint, o => o.Code());
+        foreach (var m in Model)
+        {
+            callsTable.Column(new DateTime(m.Year, m.Month, 1).ToMonthYear(),
+                e => m.ByEndpoint.TryGetValue(e.Endpoint, out var n) ? (object)n : "", o => o.End().HeaderCss("text-nowrap"));
+        }
+        callsTable
+            .Column("Total", e => e.Total, o => o.End().Css("fw-bold"))
+            .Footer([
+                new TableFooterCell("All endpoints"),
+                .. Model.Select(m => new TableFooterCell(m.Total.ToString(System.Globalization.CultureInfo.CurrentCulture), "text-end")),
+                new TableFooterCell(Model.Sum(m => m.Total).ToString(System.Globalization.CultureInfo.CurrentCulture), "text-end"),
+            ])
+            .Css("table-striped align-middle");
+        <partial name="_Table" model="callsTable.Build()" />
     }
 </div>

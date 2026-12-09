@@ -23,7 +23,7 @@ public sealed class SearchServiceTests
     [InlineData("  k  ")]
     public async Task SearchAsync_ShortQuery_SearchesNoCategory(string query)
     {
-        var results = await Build().SearchAsync(query, ct: TestContext.Current.CancellationToken);
+        var results = await Build().SearchAsync(query);
 
         results.Query.Should().Be(query.Trim());
         results.Buckets.Select(b => b.Key).Should().BeEquivalentTo(["Human", "Team", "Event"]);
@@ -34,7 +34,7 @@ public sealed class SearchServiceTests
     [HumansFact]
     public async Task SearchAsync_TwoCharQuery_SearchesEveryCategory()
     {
-        await Build().SearchAsync("ki", ct: TestContext.Current.CancellationToken);
+        await Build().SearchAsync("ki");
 
         AllCalls().Should().Equal("Human:ki", "Team:ki", "Event:ki");
     }
@@ -42,7 +42,7 @@ public sealed class SearchServiceTests
     [HumansFact]
     public async Task SearchAsync_PaddedQuery_TrimsBeforeFanOut()
     {
-        var results = await Build().SearchAsync("  Kitchen  ", ct: TestContext.Current.CancellationToken);
+        var results = await Build().SearchAsync("  Kitchen  ");
 
         results.Query.Should().Be("Kitchen");
         AllCalls().Should().Equal("Human:Kitchen", "Team:Kitchen", "Event:Kitchen");
@@ -53,7 +53,7 @@ public sealed class SearchServiceTests
     [InlineData("team")]
     public async Task SearchAsync_Filter_SearchesOnlyThatCategory(string filter)
     {
-        var results = await Build().SearchAsync("Kitchen", filter, TestContext.Current.CancellationToken);
+        var results = await Build().SearchAsync("Kitchen", filter);
 
         results.Filter.Should().Be("Team");
         AllCalls().Should().Equal("Team:Kitchen");
@@ -64,7 +64,7 @@ public sealed class SearchServiceTests
     [HumansFact]
     public async Task SearchAsync_UnknownFilter_SearchesEveryCategory()
     {
-        var results = await Build().SearchAsync("Kitchen", "Nope", TestContext.Current.CancellationToken);
+        var results = await Build().SearchAsync("Kitchen", "Nope");
 
         results.Filter.Should().BeNull();
         AllCalls().Should().HaveCount(3);
@@ -75,7 +75,7 @@ public sealed class SearchServiceTests
     {
         _events.Enabled = false;
 
-        var results = await Build().SearchAsync("Kitchen", "Event", TestContext.Current.CancellationToken);
+        var results = await Build().SearchAsync("Kitchen", "Event");
 
         results.Filter.Should().BeNull();
         results.Buckets.Select(b => b.Key).Should().BeEquivalentTo(["Human", "Team"]);
@@ -86,7 +86,7 @@ public sealed class SearchServiceTests
     public async Task SearchAsync_CarriesCategoryWeightsWithoutChoosingDisplayOrder()
     {
         var results = await new SearchService([new FakeContributor(_events, _teams, _humans)], Services())
-            .SearchAsync("Kitchen", ct: TestContext.Current.CancellationToken);
+            .SearchAsync("Kitchen");
 
         results.Buckets.Select(b => (b.Key, b.Weight)).Should().BeEquivalentTo([("Human", 0), ("Team", 10), ("Event", 40)]);
     }
@@ -97,7 +97,7 @@ public sealed class SearchServiceTests
         var hit = new SearchHit(Guid.NewGuid(), "Nothing Like The Query", 40, "Bio", "…kitchen…");
         _teams.Hits = [hit];
 
-        var results = await Build().SearchAsync("Kitchen", ct: TestContext.Current.CancellationToken);
+        var results = await Build().SearchAsync("Kitchen");
 
         var team = results.Buckets.Single(b => string.Equals(b.Key, "Team", StringComparison.Ordinal));
         team.Label.Should().Be("Team label");

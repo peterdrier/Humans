@@ -21,19 +21,18 @@ internal sealed class PreapprovalsAccessRequirement : IAuthorizationRequirement;
 /// The role short-circuit avoids a query on the common admin path. Both policies resolve the live user id, so a
 /// merged-away id sees what the surviving account sees.
 /// </summary>
-internal sealed class PreapprovalsPolicyHandler(IPreapprovalManagement preapprovals, IHttpContextAccessor httpContextAccessor) : IAuthorizationHandler
+internal sealed class PreapprovalsPolicyHandler(IPreapprovalManagement preapprovals) : IAuthorizationHandler
 {
     public async Task HandleAsync(AuthorizationHandlerContext context)
     {
-        var ct = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         foreach (var requirement in context.PendingRequirements.ToList())
         {
             switch (requirement)
             {
-                case ManagesPreapprovalsRequirement manage when await ManagesAsync(context.User, ct):
+                case ManagesPreapprovalsRequirement manage when await ManagesAsync(context.User):
                     context.Succeed(manage);
                     break;
-                case PreapprovalsAccessRequirement access when IsReadingRole(context.User) || await HasAnythingAsync(context.User, ct):
+                case PreapprovalsAccessRequirement access when IsReadingRole(context.User) || await HasAnythingAsync(context.User):
                     context.Succeed(access);
                     break;
             }
@@ -47,11 +46,11 @@ internal sealed class PreapprovalsPolicyHandler(IPreapprovalManagement preapprov
     internal static bool IsAdministeringRole(ClaimsPrincipal user) =>
         user.IsInRole(RoleNames.Admin) || user.IsInRole(FinanceRoles.FinanceAdmin);
 
-    private async Task<bool> ManagesAsync(ClaimsPrincipal user, CancellationToken ct) =>
-        IsReadingRole(user) || (UserId(user) is { } id && await preapprovals.ManagesAnyProgramAsync(id, ct));
+    private async Task<bool> ManagesAsync(ClaimsPrincipal user) =>
+        IsReadingRole(user) || (UserId(user) is { } id && await preapprovals.ManagesAnyProgramAsync(id));
 
-    private async Task<bool> HasAnythingAsync(ClaimsPrincipal user, CancellationToken ct) =>
-        UserId(user) is { } id && await preapprovals.HasAnythingForUserAsync(id, ct);
+    private async Task<bool> HasAnythingAsync(ClaimsPrincipal user) =>
+        UserId(user) is { } id && await preapprovals.HasAnythingForUserAsync(id);
 
     private static Guid? UserId(ClaimsPrincipal user) =>
         user.GetUserId();

@@ -17,7 +17,7 @@ internal sealed class EventsGalleryViewComponent(IEventService eventService, ICo
         if (configuration.GetValue<bool>("Features:Events"))
         {
             var events = await eventService.GetApprovedEventsAsync(
-                campId: null, venueId: null, categoryId: null, q: null, excludedSlugs: [], HttpContext.RequestAborted);
+                campId: null, venueId: null, categoryId: null, q: null, excludedSlugs: []);
             eventId = events.MinBy(e => e.StartAt)?.Id;
         }
 

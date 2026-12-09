@@ -8,6 +8,7 @@ using Humans.Cron.Controllers;
 using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Jobs;
+using Humans.Cron.Mcp;
 using Humans.Cron.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
         services.AddScoped<CronRunsPruneJob>();
         services.AddSingleton<IAuditActionContributor, CronAuditActions>();
+        services.AddMcpServer().WithTools<CronTool>();
 
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {

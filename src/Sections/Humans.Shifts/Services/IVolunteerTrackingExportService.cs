@@ -5,5 +5,5 @@ namespace Humans.Shifts.Services;
 
 internal interface IVolunteerTrackingExportService : IApplicationService
 {
-    Task<VolunteerExportModel> BuildAsync(VolunteerExportRequest request, CancellationToken ct);
+    Task<VolunteerExportModel> BuildAsync(VolunteerExportRequest request, CancellationToken ct = default);
 }

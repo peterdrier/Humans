@@ -37,10 +37,9 @@ public class TicketStubViewTests
         item.Type.GetProperty("Localizer")!.SetValue(page, localizer);
         page.HtmlEncoder = HtmlEncoder.Default;
         using var writer = new StringWriter();
-        using var cancellation = new CancellationTokenSource();
         page.ViewContext = new ViewContext
         {
-            HttpContext = new DefaultHttpContext { RequestAborted = cancellation.Token },
+            HttpContext = new DefaultHttpContext(),
             Writer = writer,
             ViewData = new ViewDataDictionary<TicketStubInfo>(new EmptyModelMetadataProvider(), new ModelStateDictionary())
             {

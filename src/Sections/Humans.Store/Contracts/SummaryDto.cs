@@ -6,6 +6,11 @@ internal sealed record SummaryDto(
     IReadOnlyList<ProductAggregateDto> ByItem,
     CrossTabDto CrossTab)
 {
+    /// <summary>Null before any event exists.</summary>
+    public Guid? EventSettingsId { get; init; }
+
+    public string? EventName { get; init; }
+
     public IReadOnlyList<OrderSummaryDto> CampOrders { get; } = ByCounterparty
         .Where(r => r.CounterpartyType == OrderCounterpartyType.Camp).ToList();
 
@@ -21,13 +26,8 @@ internal sealed record ProductAggregateDto(
     decimal TotalRevenueEur);
 
 internal sealed record CrossTabDto(
-    IReadOnlyList<CrossTabColumn> Products,
+    IReadOnlyList<ProductAggregateDto> Products,
     IReadOnlyList<CrossTabRow> Counterparties);
-
-internal sealed record CrossTabColumn(
-    Guid ProductId,
-    string ProductName,
-    long TotalQty);
 
 internal sealed record CrossTabRow(
     OrderCounterpartyType CounterpartyType,

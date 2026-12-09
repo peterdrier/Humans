@@ -1,6 +1,6 @@
 ---
 name: Holded contact PUT is a full replacement
-description: Never update a Holded contact with a partial body — v2 `PUT /contacts/{id}` resets every omitted field, supplier_record included, minting a new creditor account. A linked contact is used as is.
+description: "Never update a Holded contact with a partial body: `PUT /contacts/{id}` resets every omitted field and mints a new creditor account. Use a linked contact as is."
 ---
 Never send `PUT /api/v2/contacts/{id}` with a partial body. Once a member is linked to a Holded contact, use that contact id as is; only a member with no contact gets a POST.
 

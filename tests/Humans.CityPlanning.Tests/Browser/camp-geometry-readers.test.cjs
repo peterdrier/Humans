@@ -28,7 +28,7 @@ function client(geoJson) {
         getSource: id => ({ setData: data => { sources[id] = data; } }) };
     state.map = map;
     const context = {
-        appState: state, CONFIG: { YEAR: 2026, USER_CAMP_SEASON_ID: 'A', HISTORY_FOR_CAMP: '{0}', PREVIEW: 'Preview' },
+        appState: state, CONFIG: { EVENT_ID: 'event-1', USER_CAMP_SEASON_ID: 'A', HISTORY_FOR_CAMP: '{0}', PREVIEW: 'Preview' },
         SOUND_ZONE_NAMES: {}, SOUND_ZONE_FILL_EXPR: [], SOUND_ZONE_LINE_EXPR: [],
         document: { documentElement: {}, getElementById: element, createElement: () => ({ textContent: '' }) },
         maplibregl: { Map: function () { return map; } },

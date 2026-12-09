@@ -3,28 +3,28 @@ using CsvHelper;
 using Humans.Base.Csv;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
-using NodaTime;
 
 namespace Humans.Tickets.Services;
 
 internal sealed class UserParticipationBackfillService(
     IEventParticipationManagement participations,
-    ISettingsService settingsService,
-    IClock clock) : IUserParticipationBackfillService
+    ISettingsService settingsService) : IUserParticipationBackfillService
 {
-    public int GetDefaultYear()
-    {
-        var activeEvent = settingsService.GetActiveEventSettings();
-        return activeEvent?.Year ?? clock.GetCurrentInstant().InUtc().Year;
-    }
+    public async Task<IReadOnlyList<EventSettingsInfo>> GetEventsAsync(CancellationToken ct = default) =>
+        [.. (await settingsService.GetAllEventSettingsAsync(ct))
+            .Where(e => e.Status != EventSettingsStatus.Deleted)
+            .OrderByDescending(e => e.GateOpeningDate)];
 
     public async Task<ParticipationBackfillResult> BackfillFromCsvAsync(
-        int year,
+        Guid eventSettingsId,
         string? csvData,
         Guid actorUserId,
         CancellationToken ct = default,
         bool apply = false)
     {
+        if (await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct) is not { } evt)
+            return ParticipationBackfillResult.Failure("Please choose an event.");
+
         if (string.IsNullOrWhiteSpace(csvData))
             return ParticipationBackfillResult.Failure("Please provide CSV data with UserId and Status columns.");
 
@@ -43,11 +43,11 @@ internal sealed class UserParticipationBackfillService(
             }
             var previewCsv = preview.ToString();
             return new ParticipationBackfillResult(true,
-                $"Review {entries.Count} valid participation row(s) for {year} before importing.", entries.Count, previewCsv);
+                $"Review {entries.Count} valid participation row(s) for {evt.EventName} before importing.", entries.Count, previewCsv);
         }
 
-        var count = await participations.BackfillParticipationsAsync(year, entries, actorUserId, ct);
-        return ParticipationBackfillResult.Success(count, year);
+        var count = await participations.BackfillParticipationsAsync(evt.Id, entries, actorUserId, ct);
+        return ParticipationBackfillResult.Success(count, evt.EventName);
     }
 
     /// <summary>An optional header row is skipped; rows without a defined status are dropped (the caller reports a

@@ -56,7 +56,7 @@ internal sealed record StoreInvoicePlan(
         var returns = order.Payments
             .Where(p => p.Method == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
             .ToList();
-        // Returns recorded before they named a product returned every deposit on their order (Peter, 2026-11-19).
+        // Returns recorded before they named a product returned every deposit on their order.
         var legacyReturnsCoverAll = returns.Any(r => r.ProductId is null);
         var returnedByProduct = returns.Where(r => r.ProductId is not null)
             .GroupBy(r => r.ProductId!.Value)
@@ -168,6 +168,6 @@ internal sealed record StoreInvoicePlan(
             notes.Add(string.Create(CultureInfo.InvariantCulture,
                 $"Deposit returned: EUR {r.AmountEur:0.00} on {r.ReturnedAt.InUtc().Date.ToInvariantDate()}")
                 + (r.ProductName is { } name ? $" ({name})" : string.Empty));
-        return string.Join("\n", notes);
+        return string.Join('\n', notes);
     }
 }

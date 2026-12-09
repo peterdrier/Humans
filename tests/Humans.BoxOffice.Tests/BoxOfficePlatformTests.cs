@@ -28,21 +28,20 @@ public sealed class BoxOfficePlatformTests
     {
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
         var platform = Platform(secretKey: key);
-        var ct = TestContext.Current.CancellationToken;
         platform.IsConfigured.Should().BeFalse();
-        var findings = await platform.CheckAsync(null, ct);
+        var findings = await platform.CheckAsync(null);
         findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
         Func<Task>[] operations =
         [
-            () => platform.CreateOrderAsync(Order(Now + Duration.FromHours(1), new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 1000, 0.21m, "Ana")), ct),
-            () => platform.GetStatusAsync("cs_test_config", ct),
-            () => platform.ListOrdersAsync(null, Now - Duration.FromDays(1), Now, ct),
-            () => platform.RefundAsync(new RefundRequest(Guid.NewGuid(), "cs_test_config", 1000, "Resold"), ct),
-            () => platform.CancelAsync("cs_test_config", ct),
+            () => platform.CreateOrderAsync(Order(Now + Duration.FromHours(1), new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 1000, 0.21m, "Ana"))),
+            () => platform.GetStatusAsync("cs_test_config"),
+            () => platform.ListOrdersAsync(null, Now - Duration.FromDays(1), Now),
+            () => platform.RefundAsync(new RefundRequest(Guid.NewGuid(), "cs_test_config", 1000, "Resold")),
+            () => platform.CancelAsync("cs_test_config"),
         ];
         foreach (var operation in operations)
             await operation.Should().ThrowAsync<TicketingPlatformException>().WithMessage("*not configured*");
-        (await platform.GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now, ct)).Should().BeNull();
+        (await platform.GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now)).Should().BeNull();
         _http.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -58,7 +57,7 @@ public sealed class BoxOfficePlatformTests
             _stripe, new FakeClock(Now), NullLogger<BoxOfficePlatform>.Instance, _http);
 
     private static PlatformOrderRequest Order(Instant expiresAt, params PlatformOrderLine[] lines) => new(
-        Guid.NewGuid(), Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
+        Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
         new Uri("https://humans.example/Tickets/Buy/Order/x"));
 
     /// <summary>A real <c>Stripe-Signature</c> header, so the parse runs Stripe.NET's own verification.</summary>
@@ -88,7 +87,7 @@ public sealed class BoxOfficePlatformTests
         """;
 
     private static string RefundList(params string[] refunds) =>
-        $$"""{"object":"list","url":"/v1/refunds","has_more":false,"data":[{{string.Join(",", refunds)}}]}""";
+        $$"""{"object":"list","url":"/v1/refunds","has_more":false,"data":[{{string.Join(',', refunds)}}]}""";
 
     private static string Refund(string id, string status, long amount, Guid? refundId = null) => $$$"""
         {"id":"{{{id}}}","object":"refund","status":"{{{status}}}","amount":{{{amount}}},"currency":"eur",
@@ -121,17 +120,16 @@ public sealed class BoxOfficePlatformTests
     [HumansFact]
     public async Task Check_Configured_UsesConnectorFindings()
     {
-        var ct = TestContext.Current.CancellationToken;
-        _stripe.CheckAccountAsync("Tickets", ct, includeCheckout: true).Returns(
+        _stripe.CheckAccountAsync("Tickets", includeCheckout: true).Returns(
             [new(true, "Checkout Sessions (test mode)"), new(false, "Payouts refused (403)")]);
 
-        var findings = await Platform().CheckAsync(null, ct);
+        var findings = await Platform().CheckAsync(null);
 
         findings.Should().SatisfyRespectively(
             checkout => checkout.Should().Be(new PlatformFinding(true, "Checkout Sessions (test mode)")),
             payouts => payouts.Should().Be(new PlatformFinding(false, "Payouts refused (403)")),
             webhook => webhook.Text.Should().Contain("STRIPE_BOXOFFICE_WEBHOOK_SECRET"));
-        await _stripe.Received(1).CheckAccountAsync("Tickets", ct, includeCheckout: true);
+        await _stripe.Received(1).CheckAccountAsync("Tickets", includeCheckout: true);
         _requests.Should().BeEmpty();
     }
 
@@ -142,18 +140,18 @@ public sealed class BoxOfficePlatformTests
         var orderId = Guid.NewGuid();
 
         var session = await Platform().CreateOrderAsync(new PlatformOrderRequest(
-            orderId, Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "ca-ES",
+            orderId, null, "Ana García", "ana@example.com", "EUR", "ca-ES",
             [
                 new PlatformOrderLine(OrderLineKind.Ticket, "Ticket: Wave 1", 22500, 0.10m, "Ana García"),
                 new PlatformOrderLine(OrderLineKind.Donation, "Donation", 77500, 0m, null),
             ],
-            Now + Duration.FromHours(1), new Uri("https://humans.example/Tickets/Buy/Order/x")), TestContext.Current.CancellationToken);
+            Now + Duration.FromHours(1), new Uri("https://humans.example/Tickets/Buy/Order/x")));
 
         session.PlatformOrderId.Should().Be("cs_test_1");
         session.PaymentUrl.Should().Be(new Uri("https://checkout.stripe.com/c/pay/cs_test_1"));
         var request = _requests.Single();
         request.StripeHeaders["Idempotency-Key"].Should().Be($"humans_ticket_checkout_{orderId}");
-        var body = Uri.UnescapeDataString(await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var body = Uri.UnescapeDataString(await request.Content!.ReadAsStringAsync());
         body.Should().Contain("line_items[0][price_data][unit_amount]=22500")
             .And.Contain("line_items[1][price_data][unit_amount]=77500")
             .And.Contain("locale=auto")
@@ -177,7 +175,7 @@ public sealed class BoxOfficePlatformTests
             """.Replace("ORDER_ID", orderId.ToString(), StringComparison.Ordinal),
             RefundList(Refund("re_1", "succeeded", 5000)));
 
-        var orders = await Platform().ListOrdersAsync(null, Now - Duration.FromDays(30), Now, TestContext.Current.CancellationToken);
+        var orders = await Platform().ListOrdersAsync(null, Now - Duration.FromDays(30), Now);
 
         orders.Should().Equal(
             new PlatformOrderSummary("cs_1", orderId, Instant.FromUnixTimeSeconds(1799582400), PlatformOrderState.Paid, 30000, 2, 0, 0),
@@ -190,8 +188,8 @@ public sealed class BoxOfficePlatformTests
     public async Task Checkout_NonEuroOrder_IsRefused()
     {
         var act = () => Platform().CreateOrderAsync(new PlatformOrderRequest(
-            Guid.NewGuid(), Guid.NewGuid(), null, "A", "a@example.com", "USD", "en", [new PlatformOrderLine(OrderLineKind.Ticket, "T", 100, 0m, "A")],
-            Now, new Uri("https://humans.example/")), TestContext.Current.CancellationToken);
+            Guid.NewGuid(), null, "A", "a@example.com", "USD", "en", [new PlatformOrderLine(OrderLineKind.Ticket, "T", 100, 0m, "A")],
+            Now, new Uri("https://humans.example/")));
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
         _requests.Should().BeEmpty();
@@ -203,10 +201,10 @@ public sealed class BoxOfficePlatformTests
         Respond(Session("complete", "paid", PaidCharge),
             RefundList(Refund("re_1", "succeeded", 5000), Refund("re_2", "pending", 3000), Refund("re_3", "failed", 2000, Guid.NewGuid())));
 
-        _stripe.GetAccountPaymentFeeAsync("Tickets", "pi_1", TestContext.Current.CancellationToken).Returns(29L);
-        var status = await Platform().GetStatusAsync("cs_test_1", TestContext.Current.CancellationToken);
+        _stripe.GetAccountPaymentFeeAsync("Tickets", "pi_1").Returns(29L);
+        var status = await Platform().GetStatusAsync("cs_test_1");
 
-        await _stripe.Received(1).GetAccountPaymentFeeAsync("Tickets", "pi_1", TestContext.Current.CancellationToken);
+        await _stripe.Received(1).GetAccountPaymentFeeAsync("Tickets", "pi_1");
         status.State.Should().Be(PlatformOrderState.Paid);
         status.FeeMinor.Should().Be(29);
         status.PaymentMethod.Should().Be("ideal");
@@ -227,7 +225,7 @@ public sealed class BoxOfficePlatformTests
     {
         Respond(Session(status, paymentStatus, intent: intent), RefundList());
 
-        (await Platform().GetStatusAsync("cs_test_1", TestContext.Current.CancellationToken)).State.Should().Be(expected);
+        (await Platform().GetStatusAsync("cs_test_1")).State.Should().Be(expected);
     }
 
     [HumansFact]
@@ -242,7 +240,7 @@ public sealed class BoxOfficePlatformTests
              {"id":"dp_3","object":"dispute","amount":2000,"status":"warning_needs_response","charge":"ch_1"}]}
             """);
 
-        var status = await Platform().GetStatusAsync("cs_test_1", TestContext.Current.CancellationToken);
+        var status = await Platform().GetStatusAsync("cs_test_1");
 
         status.ChargedBackMinor.Should().Be(25000);
         status.State.Should().Be(PlatformOrderState.Paid);
@@ -259,8 +257,8 @@ public sealed class BoxOfficePlatformTests
                 """{"error":{"type":"invalid_request_error","message":"Only open sessions can be expired."}}"""),
             new StripeResponse(HttpStatusCode.OK, null, Session("complete", "unpaid", intent: "processing")));
 
-        await Platform().CancelAsync("cs_test_1", TestContext.Current.CancellationToken);
-        var settling = () => Platform().CancelAsync("cs_test_1", TestContext.Current.CancellationToken);
+        await Platform().CancelAsync("cs_test_1");
+        var settling = () => Platform().CancelAsync("cs_test_1");
 
         await settling.Should().ThrowAsync<TicketingPlatformException>();
     }
@@ -271,7 +269,7 @@ public sealed class BoxOfficePlatformTests
         Respond(Session("complete", "paid", PaidCharge), RefundList());
 
         var result = await Platform().RefundAsync(
-            new RefundRequest(Guid.NewGuid(), "cs_test_1", 20001, "too much"), TestContext.Current.CancellationToken);
+            new RefundRequest(Guid.NewGuid(), "cs_test_1", 20001, "too much"));
 
         result.State.Should().Be(RefundState.Failed);
         _requests.Should().HaveCount(2).And.OnlyContain(r => r.Method == HttpMethod.Get);
@@ -285,13 +283,13 @@ public sealed class BoxOfficePlatformTests
         var refundId = Guid.NewGuid();
 
         var result = await Platform().RefundAsync(
-            new RefundRequest(refundId, "cs_test_1", 12000, "resale"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, "cs_test_1", 12000, "resale"));
 
         result.State.Should().Be(RefundState.Succeeded);
         result.PlatformRefundId.Should().Be("re_1");
         var refund = _requests[2];
         refund.StripeHeaders["Idempotency-Key"].Should().Be($"humans_ticket_refund_{refundId}");
-        var body = Uri.UnescapeDataString(await refund.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var body = Uri.UnescapeDataString(await refund.Content!.ReadAsStringAsync());
         body.Should().Contain("amount=12000").And.Contain("payment_intent=pi_1");
     }
 
@@ -302,7 +300,7 @@ public sealed class BoxOfficePlatformTests
         Respond(Session("complete", "paid", PaidCharge), RefundList(Refund("re_7", "pending", 30000, refundId)));
 
         var result = await Platform().RefundAsync(
-            new RefundRequest(refundId, "cs_test_1", 30000, "resale"), TestContext.Current.CancellationToken);
+            new RefundRequest(refundId, "cs_test_1", 30000, "resale"));
 
         result.State.Should().Be(RefundState.Pending);
         result.PlatformRefundId.Should().Be("re_7");
@@ -323,7 +321,7 @@ public sealed class BoxOfficePlatformTests
     {
         RefundError(status, type);
         var refund = () => Platform().RefundAsync(
-            new RefundRequest(Guid.NewGuid(), "cs_test_1", 12000, "Returned"), TestContext.Current.CancellationToken);
+            new RefundRequest(Guid.NewGuid(), "cs_test_1", 12000, "Returned"));
 
         await refund.Should().ThrowAsync<TicketingPlatformException>().WithMessage("*refund-unresolved*");
         _requests.Should().HaveCount(3);
@@ -341,7 +339,7 @@ public sealed class BoxOfficePlatformTests
         RefundError(status, type);
 
         var result = await Platform().RefundAsync(
-            new RefundRequest(Guid.NewGuid(), "cs_test_1", 12000, "Returned"), TestContext.Current.CancellationToken);
+            new RefundRequest(Guid.NewGuid(), "cs_test_1", 12000, "Returned"));
 
         result.State.Should().Be(RefundState.Failed);
         result.PlatformRefundId.Should().BeNull();
@@ -367,7 +365,7 @@ public sealed class BoxOfficePlatformTests
             Options.Create(new BoxOfficeSettings { SecretKey = "sk_test_boxoffice", WebhookSecret = "whsec_test" }), _stripe, new FakeClock(Now),
             NullLogger<BoxOfficePlatform>.Instance, _http);
 
-        (await platform.ParseWebhookAsync("{}", "t=1,v1=bad", TestContext.Current.CancellationToken)).Should().BeNull();
+        (await platform.ParseWebhookAsync("{}", "t=1,v1=bad")).Should().BeNull();
         _requests.Should().BeEmpty();
     }
 
@@ -377,10 +375,9 @@ public sealed class BoxOfficePlatformTests
         var paidHere = Guid.NewGuid();
         var refundedLater = Guid.NewGuid();
         var from = Now - Duration.FromDays(1);
-        var ct = TestContext.Current.CancellationToken;
         StripeLedgerPayment Payment(Guid orderId) => new("pi_" + orderId, null,
             new Dictionary<string, string>(StringComparer.Ordinal) { ["humans_ticket_order_id"] = orderId.ToString() });
-        _stripe.GetAccountLedgerAsync("Tickets", from, Now, ct).Returns(new StripeAccountLedger(
+        _stripe.GetAccountLedgerAsync("Tickets", from, Now).Returns(new StripeAccountLedger(
             [
                 new("txn_c", Now, "charge", 30000, 450, null, Payment(paidHere)),
                 new("txn_r", Now, "refund", -5000, 0, null, Payment(refundedLater)),
@@ -393,7 +390,7 @@ public sealed class BoxOfficePlatformTests
                 new("po_3", Now, Now, 700, "paid", null, 0),
             ]));
 
-        var ledger = await Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now, TestContext.Current.CancellationToken);
+        var ledger = await Platform().GetPaymentLedgerAsync(Now - Duration.FromDays(1), Now);
 
         ledger!.Entries.Select(e => (e.Id, e.Kind, e.AmountMinor, e.FeeMinor, e.HumansOrderId)).Should().Equal(
             ("txn_c", PaymentLedgerEntryKind.Charge, 30000L, 450L, paidHere),
@@ -403,7 +400,7 @@ public sealed class BoxOfficePlatformTests
         ledger.Payouts.Select(p => (p.Id, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount)).Should().Equal(
             ("po_1", 24350L, "paid", 24350, 3), ("po_2", 1000L, "pending", null, 0),
             ("po_3", 700L, "paid", null, 0));
-        await _stripe.Received(1).GetAccountLedgerAsync("Tickets", from, Now, ct);
+        await _stripe.Received(1).GetAccountLedgerAsync("Tickets", from, Now);
         _requests.Should().BeEmpty();
     }
 
@@ -413,7 +410,7 @@ public sealed class BoxOfficePlatformTests
         _stripe.GetAccountLedgerAsync("Tickets", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns((StripeAccountLedger?)null);
 
-        (await Platform().GetPaymentLedgerAsync(Now, Now, TestContext.Current.CancellationToken)).Should().BeNull();
+        (await Platform().GetPaymentLedgerAsync(Now, Now)).Should().BeNull();
     }
 
     [HumansFact]
@@ -422,7 +419,7 @@ public sealed class BoxOfficePlatformTests
         _stripe.GetAccountLedgerAsync("Tickets", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns<Task<StripeAccountLedger?>>(_ => throw new InvalidOperationException("Stripe refused the Tickets account"));
 
-        var read = () => Platform().GetPaymentLedgerAsync(Now, Now, TestContext.Current.CancellationToken);
+        var read = () => Platform().GetPaymentLedgerAsync(Now, Now);
 
         await read.Should().ThrowAsync<TicketingPlatformException>().WithMessage("*Tickets account*");
     }
@@ -432,9 +429,9 @@ public sealed class BoxOfficePlatformTests
     {
         var negative = () => Platform().CreateOrderAsync(Order(Now + Duration.FromHours(1),
             new PlatformOrderLine(OrderLineKind.Ticket, "T", 500, 0m, "A"),
-            new PlatformOrderLine(OrderLineKind.Donation, "D", -100, 0m, null)), TestContext.Current.CancellationToken);
+            new PlatformOrderLine(OrderLineKind.Donation, "D", -100, 0m, null)));
         var nothing = () => Platform().CreateOrderAsync(Order(Now + Duration.FromHours(1),
-            new PlatformOrderLine(OrderLineKind.Ticket, "T", 0, 0m, "A")), TestContext.Current.CancellationToken);
+            new PlatformOrderLine(OrderLineKind.Ticket, "T", 0, 0m, "A")));
 
         await negative.Should().ThrowAsync<TicketingPlatformException>();
         await nothing.Should().ThrowAsync<TicketingPlatformException>();
@@ -450,9 +447,9 @@ public sealed class BoxOfficePlatformTests
 
         await Platform().CreateOrderAsync(Order(Now + Duration.FromMinutes(askedMinutes),
             new PlatformOrderLine(OrderLineKind.Ticket, "Companion", 0, 0m, "Bo"),
-            new PlatformOrderLine(OrderLineKind.Ticket, "Ticket", 22500, 0.10m, "Ana García")), TestContext.Current.CancellationToken);
+            new PlatformOrderLine(OrderLineKind.Ticket, "Ticket", 22500, 0.10m, "Ana García")));
 
-        var body = Uri.UnescapeDataString(await _requests.Single().Content!.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var body = Uri.UnescapeDataString(await _requests.Single().Content!.ReadAsStringAsync());
         body.Should().Contain($"expires_at={(Now + Duration.FromMinutes(sentMinutes)).ToUnixTimeSeconds()}")
             .And.Contain("line_items[0][price_data][unit_amount]=22500")
             .And.NotContain("line_items[1]")
@@ -464,7 +461,7 @@ public sealed class BoxOfficePlatformTests
     {
         Respond(Session("complete", "paid", PaidCharge), RefundList(Refund("re_1", "failed", 2000)));
 
-        var status = await Platform().GetStatusAsync("cs_test_1", TestContext.Current.CancellationToken);
+        var status = await Platform().GetStatusAsync("cs_test_1");
 
         status.RefundFailed.Should().BeFalse();
         status.RefundedMinor.Should().Be(0);
@@ -476,7 +473,7 @@ public sealed class BoxOfficePlatformTests
         Respond(Session("complete", "unpaid", PaidCharge.Replace("\"paid\":true", "\"paid\":false", StringComparison.Ordinal)));
 
         var result = await Platform().RefundAsync(
-            new RefundRequest(Guid.NewGuid(), "cs_test_1", 1000, "resale"), TestContext.Current.CancellationToken);
+            new RefundRequest(Guid.NewGuid(), "cs_test_1", 1000, "resale"));
 
         result.State.Should().Be(RefundState.Failed);
         _requests.Should().ContainSingle().Which.Method.Should().Be(HttpMethod.Get);
@@ -493,7 +490,7 @@ public sealed class BoxOfficePlatformTests
                 """{"error":{"type":"invalid_request_error","message":"Charge ch_1 has been disputed."}}"""));
 
         var result = await Platform().RefundAsync(
-            new RefundRequest(Guid.NewGuid(), "cs_test_1", 1000, "resale"), TestContext.Current.CancellationToken);
+            new RefundRequest(Guid.NewGuid(), "cs_test_1", 1000, "resale"));
 
         result.State.Should().Be(RefundState.Failed);
         result.FailureReason.Should().Be("Charge ch_1 has been disputed.");
@@ -509,7 +506,7 @@ public sealed class BoxOfficePlatformTests
             _ => throw new StripeException("no answer"));
 
         var act = () => Platform().RefundAsync(
-            new RefundRequest(Guid.NewGuid(), "cs_test_1", 1000, "resale"), TestContext.Current.CancellationToken);
+            new RefundRequest(Guid.NewGuid(), "cs_test_1", 1000, "resale"));
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }
@@ -521,7 +518,7 @@ public sealed class BoxOfficePlatformTests
             _ => throw new StripeException("Expiry failed"),
             _ => new StripeResponse(HttpStatusCode.OK, null, Session("open", "unpaid", intent: "requires_payment_method")));
 
-        var act = () => Platform().CancelAsync("cs_test_1", TestContext.Current.CancellationToken);
+        var act = () => Platform().CancelAsync("cs_test_1");
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }
@@ -534,7 +531,7 @@ public sealed class BoxOfficePlatformTests
                 """{"error":{"type":"invalid_request_error","message":"Only open sessions can be expired."}}"""),
             new StripeResponse(HttpStatusCode.OK, null, Session("complete", "paid", PaidCharge)));
 
-        var act = () => Platform().CancelAsync("cs_test_1", TestContext.Current.CancellationToken);
+        var act = () => Platform().CancelAsync("cs_test_1");
 
         await act.Should().ThrowAsync<TicketingPlatformException>();
     }
@@ -544,7 +541,7 @@ public sealed class BoxOfficePlatformTests
     {
         var body = Event("checkout.session.completed", """{"id":"cs_9","object":"checkout.session"}""");
 
-        (await Platform(WebhookSecret).ParseWebhookAsync(body, Sign(body), TestContext.Current.CancellationToken))
+        (await Platform(WebhookSecret).ParseWebhookAsync(body, Sign(body)))
             .Should().Equal("cs_9");
         _requests.Should().BeEmpty();
     }
@@ -558,7 +555,7 @@ public sealed class BoxOfficePlatformTests
         Respond("""{"object":"list","url":"/v1/checkout/sessions","has_more":false,"data":[{"id":"cs_1","object":"checkout.session"}]}""");
         var body = Event(type, dataObject);
 
-        (await Platform(WebhookSecret).ParseWebhookAsync(body, Sign(body), TestContext.Current.CancellationToken))
+        (await Platform(WebhookSecret).ParseWebhookAsync(body, Sign(body)))
             .Should().Equal("cs_1");
         _requests.Single().Uri.Query.Should().Contain("payment_intent=pi_1");
     }
@@ -568,7 +565,7 @@ public sealed class BoxOfficePlatformTests
     {
         var body = Event("customer.created", """{"id":"cus_1","object":"customer"}""");
 
-        (await Platform(WebhookSecret).ParseWebhookAsync(body, Sign(body), TestContext.Current.CancellationToken))
+        (await Platform(WebhookSecret).ParseWebhookAsync(body, Sign(body)))
             .Should().BeEmpty();
     }
 
@@ -589,12 +586,11 @@ public sealed class BoxOfficePlatformTests
     {
         var events = Substitute.For<ITicketingPlatformEvents>();
         var body = Event("checkout.session.expired", """{"id":"cs_9","object":"checkout.session"}""");
-        var ct = TestContext.Current.CancellationToken;
 
-        var unset = await Webhook(Platform(), events, body, Sign(body)).Receive(ct);
-        var forged = await Webhook(Platform(WebhookSecret), events, body, "t=1,v1=bad").Receive(ct);
+        var unset = await Webhook(Platform(), events, body, Sign(body)).Receive();
+        var forged = await Webhook(Platform(WebhookSecret), events, body, "t=1,v1=bad").Receive();
         await events.DidNotReceiveWithAnyArgs().PlatformOrderChangedAsync(default!, default!);
-        var verified = await Webhook(Platform(WebhookSecret), events, body, Sign(body)).Receive(ct);
+        var verified = await Webhook(Platform(WebhookSecret), events, body, Sign(body)).Receive();
 
         unset.Should().BeOfType<StatusCodeResult>().Which.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
         forged.Should().BeOfType<BadRequestResult>();

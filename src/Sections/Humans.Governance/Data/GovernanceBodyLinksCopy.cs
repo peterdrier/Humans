@@ -1,5 +1,4 @@
 using Humans.Base.Interfaces;
-using Humans.Governance.Domain;
 using Humans.Governance.Services;
 
 namespace Humans.Governance.Data;

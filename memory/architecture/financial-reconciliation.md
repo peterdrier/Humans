@@ -1,6 +1,6 @@
 ---
 name: Financial reconciliation — every money flow is checked against the other side
-description: "Anything financial needs a recurring reconciliation: per-period counts and totals, Humans' records against the other side's (Stripe, pretix, Hi.Events, …), with a per-item drill-down when they differ. Not optional."
+description: "Anything that takes or returns money ships with a scheduled per-period reconciliation against the other side's records, with a drill-down to missing, extra, duplicate items."
 ---
 
 Peter, 2026-11-21: checks and balances are a standing rule, not a feature. If Humans sells 100 tickets for 25,000 € through a ticketing platform, Humans' own records must show the same 100 for the same money, and someone must be able to see that nothing is missing, extra or doubled.

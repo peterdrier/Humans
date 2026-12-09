@@ -11,11 +11,11 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
     public async Task<IReadOnlyList<TicketingSettings>> ListTicketingSettingsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketingSettings.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<TicketingSettings?> GetTicketingSettingsAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketingSettings.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct), ct);
+    public Task<TicketingSettings?> GetTicketingSettingsAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketingSettings.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct), ct);
 
-    public async Task<TicketingSettings?> GetTicketingSettingsForEventAsync(Guid eventSettingsId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketingSettings.AsNoTracking().FirstOrDefaultAsync(e => e.EventSettingsId == eventSettingsId, ct), ct);
+    public Task<TicketingSettings?> GetTicketingSettingsForEventAsync(Guid eventSettingsId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketingSettings.AsNoTracking().FirstOrDefaultAsync(e => e.EventSettingsId == eventSettingsId, ct), ct);
 
     public async Task SaveTicketingSettingsAsync(TicketingSettings ticketing, CancellationToken ct = default)
     {
@@ -55,12 +55,12 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<TicketCheckoutOrder?> GetOrderAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketCheckoutOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, ct), ct);
+    public Task<TicketCheckoutOrder?> GetOrderAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketCheckoutOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, ct), ct);
 
-    public async Task<TicketCheckoutOrder?> GetOrderByPlatformIdAsync(
+    public Task<TicketCheckoutOrder?> GetOrderByPlatformIdAsync(
         string platformKey, string platformOrderId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketCheckoutOrders.AsNoTracking()
+        RunAsync(ctx => ctx.TicketCheckoutOrders.AsNoTracking()
             .FirstOrDefaultAsync(o => o.PlatformKey == platformKey && o.PlatformOrderId == platformOrderId, ct), ct);
 
     public async Task<IReadOnlyList<TicketCheckoutOrder>> GetOrdersForSettingsAsync(
@@ -85,8 +85,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
                 || o.State == TicketCheckoutOrderState.Processing)
             .ToListAsync(ct), ct);
 
-    public async Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default) =>
-        await InsertAsync(order, ct);
+    public Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default) =>
+        InsertAsync(order, ct);
 
     public async Task UpdateOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default)
     {
@@ -103,8 +103,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
             .Where(r => r.OrderId == orderId)
             .ToListAsync(ct), ct);
 
-    public async Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default) =>
-        await InsertAsync(refund, ct);
+    public Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default) =>
+        InsertAsync(refund, ct);
 
     public async Task UpdateRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
     {
@@ -113,8 +113,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddOrderEventAsync(TicketCheckoutOrderEvent orderEvent, CancellationToken ct = default) =>
-        await InsertAsync(orderEvent, ct);
+    public Task AddOrderEventAsync(TicketCheckoutOrderEvent orderEvent, CancellationToken ct = default) =>
+        InsertAsync(orderEvent, ct);
 
     public async Task<IReadOnlyList<TicketCheckoutOrderEvent>> GetOrderEventsAsync(Guid orderId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketCheckoutOrderEvents.AsNoTracking()
@@ -154,11 +154,11 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<TicketCheckoutTicket?> GetTicketAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct), ct);
+    public Task<TicketCheckoutTicket?> GetTicketAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct), ct);
 
-    public async Task<TicketCheckoutTicket?> GetTicketByBarcodeAsync(string barcode, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().FirstOrDefaultAsync(t => t.Barcode == barcode, ct), ct);
+    public Task<TicketCheckoutTicket?> GetTicketByBarcodeAsync(string barcode, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().FirstOrDefaultAsync(t => t.Barcode == barcode, ct), ct);
 
     public async Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForOrderAsync(Guid orderId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().Where(t => t.OrderId == orderId).ToListAsync(ct), ct);
@@ -169,8 +169,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
     public async Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().Where(t => t.TicketingSettingsId == settingsId).ToListAsync(ct), ct);
 
-    public async Task AddOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) =>
-        await InsertAsync(offer, ct);
+    public Task AddOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) =>
+        InsertAsync(offer, ct);
 
     public async Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default)
     {
@@ -183,8 +183,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<TicketResaleOffer?> GetOfferAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketResaleOffers.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, ct), ct);
+    public Task<TicketResaleOffer?> GetOfferAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketResaleOffers.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, ct), ct);
 
     public async Task<TicketResaleOffer?> GetOfferByTokenHashAsync(string tokenHash, CancellationToken ct = default)
     {
@@ -195,8 +195,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
     public async Task<IReadOnlyList<TicketResaleOffer>> GetOffersForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketResaleOffers.AsNoTracking().Where(o => o.TicketingSettingsId == settingsId).ToListAsync(ct), ct);
 
-    public async Task AddCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default) =>
-        await InsertAsync(request, ct);
+    public Task AddCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default) =>
+        InsertAsync(request, ct);
 
     public async Task UpdateCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default)
     {
@@ -205,8 +205,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<TicketCompanionRequest?> GetCompanionRequestAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.TicketCompanionRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct), ct);
+    public Task<TicketCompanionRequest?> GetCompanionRequestAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.TicketCompanionRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct), ct);
 
     public async Task<IReadOnlyList<TicketCompanionRequest>> GetCompanionRequestsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketCompanionRequests.AsNoTracking().Where(r => r.TicketingSettingsId == settingsId).ToListAsync(ct), ct);

@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -28,6 +29,8 @@ using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
+using SlotPriority = Humans.Teams.Contracts.SlotPriority;
+using RolePeriod = Humans.Teams.Contracts.RolePeriod;
 
 namespace Humans.Teams;
 
@@ -38,6 +41,7 @@ public sealed class Section :
     ISectionAccessMatrix,
     ISectionAdminTiles,
     ISectionChrome,
+    ISectionDataMigrations,
     ISectionSqlCopies,
     ISectionHelp,
     ISectionJobs,
@@ -113,7 +117,8 @@ public sealed class Section :
         services.AddScoped<TeamsEmails>();
         services.AddScoped<IEmailPreviewContributor, TeamsEmailPreviews>();
 
-        services.AddScoped<ISystemTeamSync, SystemTeamSyncJob>();
+        services.AddScoped<SystemTeamSyncJob>();
+        services.AddScoped<ISystemTeamSync>(sp => sp.GetRequiredService<SystemTeamSyncJob>());
 
 
         services.AddSingleton<TeamsMetricsService>();
@@ -121,6 +126,22 @@ public sealed class Section :
     }
 
     IEnumerable<SqlCopy> ISectionSqlCopies.SqlCopies() => GovernanceBodyCopies.All;
+
+    internal const string MoveRolesKey = "teams.move-roles";
+
+    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    [
+        new(MoveRolesKey, "Teams",
+            "Move each active team's old roles and their holders to Roles, deleting each role's old rows once it lands",
+            "The old team roles pages, their fallbacks and this migration at the checkpoint; then team_role_definitions and team_role_assignments",
+            MoveRolesStatusAsync,
+            (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().MoveRolesAsync(actorUserId, ct)),
+    ];
+
+    private static async Task<DataMigrationStatus> MoveRolesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["Team", "Role", "Person", "Waiting on"],
+            [.. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
+                .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])]);
 
     string IIssueQueueOwner.QueueKey => "Teams";
 
@@ -153,7 +174,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("teams.total", "Teams", "fa-solid fa-people-group", TotalAsync, Weight: 90)
+        new AdminTile("teams.total", "Teams", TotalAsync, Weight: 90)
     ];
 
     private static async ValueTask<AdminTileValue?> TotalAsync(IServiceProvider sp, CancellationToken ct)
@@ -172,9 +193,9 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        // ISystemTeamSync returns a report, so it can't implement IRecurringJob. Disable it without a redeploy by setting
-        // its service mode to "None" in Admin/SyncSettings.
-        yield return new RecurringJobDescriptor("teams-system-sync", typeof(ISystemTeamSync), "0 * * * *",
+        // The job class, not ISystemTeamSync: that interface returns a report, so only the class carries IRecurringJob.
+        // Disable it without a redeploy by setting its service mode to "None" in Admin/SyncSettings.
+        yield return new RecurringJobDescriptor("teams-system-sync", typeof(SystemTeamSyncJob), "0 * * * *",
             "Puts the right people in the system teams (Volunteers, leads and so on) and their Google groups and drives.");
     }
 
@@ -207,6 +228,7 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchTeamsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ITeamService>().SearchAsync(query, int.MaxValue, ct))
+        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
+                sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
             .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))];
 }

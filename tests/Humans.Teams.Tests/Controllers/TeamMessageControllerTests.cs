@@ -44,8 +44,6 @@ namespace Humans.Teams.Tests.Controllers;
 /// </summary>
 public sealed class TeamMessageControllerTests
 {
-    public enum RelayAction { Get, Post }
-    public enum Participant { Sender, Recipient }
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
     private readonly ITeamResourceService _resources = Substitute.For<ITeamResourceService>();
@@ -105,11 +103,9 @@ public sealed class TeamMessageControllerTests
     }
 
     private static UserInfo Info(Guid id, string name, string email, string language = "en") =>
-        new(id, name, false, language, null, Instant.FromUnixTimeSeconds(0),
+        new(id, name, false, language, Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
             null, null, email, [], [], null);
-
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [HumansTheory]
     [InlineData(null)]
@@ -135,7 +131,7 @@ public sealed class TeamMessageControllerTests
         services.GetRequiredService<Microsoft.AspNetCore.Mvc.ModelBinding.Validation.IObjectModelValidator>()
             .Validate(_controller.ControllerContext, binding.ValidationState, "", model);
 
-        var result = await _controller.SendMessage(_teamId, _targetId, model, Ct);
+        var result = await _controller.SendMessage(_teamId, _targetId, model);
 
         if (includeContact is null)
         {
@@ -158,7 +154,7 @@ public sealed class TeamMessageControllerTests
     [HumansFact]
     public async Task Get_TeamOfferedToViewer_PrefillsTheTeamSender()
     {
-        var result = await _controller.SendMessage(_teamId, _targetId, Ct);
+        var result = await _controller.SendMessage(_teamId, _targetId);
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<TeamSendMessageViewModel>().Subject;
         model.TeamId.Should().Be(_teamId);
@@ -172,7 +168,7 @@ public sealed class TeamMessageControllerTests
     public async Task MessageViews_RenderTheCurrentEncodedRecipient()
     {
         using var culture = new CultureScope("en");
-        var result = (ViewResult)await _controller.SendMessage(_teamId, _targetId, Ct);
+        var result = (ViewResult)await _controller.SendMessage(_teamId, _targetId);
         const string teamName = "Infrastructure <b>&</b>";
         ((TeamSendMessageViewModel)result.Model!).TeamName = teamName;
         var buttons = new TeamMessageButtonsViewModel(_targetId,
@@ -233,61 +229,15 @@ public sealed class TeamMessageControllerTests
     [HumansFact]
     public async Task Get_TeamNotOfferedToViewer_IsForbidden()
     {
-        var result = await _controller.SendMessage(Guid.NewGuid(), _targetId, Ct);
+        var result = await _controller.SendMessage(Guid.NewGuid(), _targetId);
 
         result.Should().BeOfType<ForbidResult>();
-    }
-
-    [HumansTheory]
-    [InlineData(RelayAction.Get, Participant.Sender)]
-    [InlineData(RelayAction.Get, Participant.Recipient)]
-    [InlineData(RelayAction.Post, Participant.Sender)]
-    [InlineData(RelayAction.Post, Participant.Recipient)]
-    public async Task Compose_TombstoneParticipant_RefusesRelay(RelayAction action, Participant participant)
-    {
-        var sender = Info(_viewerId, "Sender", "sender@example.org");
-        var recipient = Info(_targetId, "Recipient", "recipient@example.org");
-        if (participant == Participant.Sender) sender = sender with { State = UserState.Deleted };
-        else recipient = recipient with { State = UserState.Deleted };
-        _users.GetUserInfoAsync(_viewerId, Arg.Any<CancellationToken>()).Returns(sender);
-        _users.GetUserInfoAsync(_targetId, Arg.Any<CancellationToken>()).Returns(recipient);
-
-        var result = action == RelayAction.Get
-            ? await _controller.SendMessage(_teamId, _targetId, Ct)
-            : await _controller.SendMessage(_teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" }, Ct);
-
-        result.Should().BeOfType<NotFoundResult>();
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _audit.ReceivedCalls().Should().BeEmpty();
-        _teams.ReceivedCalls().Should().BeEmpty();
-        _commPrefs.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task Send_TombstoneContext_RefusesQueue()
-    {
-        var provider = new TeamMessageOptionsProvider(_teams, _resources, _users, _commPrefs,
-            _emailService, _emailMessages, _audit, _logger);
-        var team = new TeamMessageOption(_teamId, "Team", "team@example.org");
-        foreach (var participant in Enum.GetValues<Participant>())
-        {
-            var sender = Info(_viewerId, "Sender", "sender@example.org");
-            var recipient = Info(_targetId, "Recipient", "recipient@example.org");
-            if (participant == Participant.Sender) sender = sender with { State = UserState.Merged };
-            else recipient = recipient with { State = UserState.Deleted };
-
-            var result = await provider.SendAsync(new TeamMessageContext(sender, recipient, [team]), team, "Hello", false);
-
-            result.Should().BeFalse();
-        }
-        _emailService.ReceivedCalls().Should().BeEmpty();
-        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task Get_OwnProfile_RedirectsToTheProfile()
     {
-        var result = await _controller.SendMessage(_teamId, _viewerId, Ct);
+        var result = await _controller.SendMessage(_teamId, _viewerId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
     }
@@ -295,7 +245,7 @@ public sealed class TeamMessageControllerTests
     [HumansFact]
     public async Task Get_UnknownRecipient_IsNotFound()
     {
-        var result = await _controller.SendMessage(_teamId, Guid.NewGuid(), Ct);
+        var result = await _controller.SendMessage(_teamId, Guid.NewGuid());
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -305,7 +255,7 @@ public sealed class TeamMessageControllerTests
     {
         _commPrefs.AcceptsFacilitatedMessagesAsync(_targetId, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _controller.SendMessage(_teamId, _targetId, Ct);
+        var result = await _controller.SendMessage(_teamId, _targetId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
         _controller.TempData.Should().ContainKey(Base.Constants.TempDataKeys.ErrorMessage);
@@ -316,7 +266,7 @@ public sealed class TeamMessageControllerTests
     public async Task Post_TeamNotOfferedToViewer_IsForbiddenAndDoesNotSend()
     {
         var result = await _controller.SendMessage(
-            Guid.NewGuid(), _targetId, new TeamSendMessageViewModel { Message = "Hello" }, Ct);
+            Guid.NewGuid(), _targetId, new TeamSendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<ForbidResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -329,7 +279,7 @@ public sealed class TeamMessageControllerTests
         _commPrefs.AcceptsFacilitatedMessagesAsync(_targetId, Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await _controller.SendMessage(
-            _teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" }, Ct);
+            _teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -340,7 +290,7 @@ public sealed class TeamMessageControllerTests
     public async Task Post_OwnProfile_DoesNotSend()
     {
         var result = await _controller.SendMessage(
-            _teamId, _viewerId, new TeamSendMessageViewModel { Message = "Hello" }, Ct);
+            _teamId, _viewerId, new TeamSendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(default!);
@@ -351,7 +301,7 @@ public sealed class TeamMessageControllerTests
     {
         _controller.ModelState.AddModelError("Message", "Validation_Required");
 
-        var result = await _controller.SendMessage(_teamId, _targetId, new TeamSendMessageViewModel(), Ct);
+        var result = await _controller.SendMessage(_teamId, _targetId, new TeamSendMessageViewModel());
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamSendMessageViewModel>()
             .Which.TeamReplyToEmail.Should().Be("infra@nobodies.team");
@@ -370,7 +320,7 @@ public sealed class TeamMessageControllerTests
             .Returns(Info(_targetId, "Target", "target@example.com", language));
 
         var result = await _controller.SendMessage(
-            _teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" }, Ct);
+            _teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
         _emailMessages.Received(1).FacilitatedMessage(
@@ -393,7 +343,7 @@ public sealed class TeamMessageControllerTests
             Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).ThrowsAsync(failure);
 
         var result = await _controller.SendMessage(
-            _teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" }, Ct);
+            _teamId, _targetId, new TeamSendMessageViewModel { Message = "Hello" });
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be("ViewProfile");
         _controller.TempData.Should().ContainKey(Base.Constants.TempDataKeys.SuccessMessage);

@@ -18,8 +18,8 @@ Store Admin and Finance Admin look after the catalogue, keep an eye on orders, a
 
 - **Camp orders** (`/Store`) — browse this year's catalogue and manage your camp's orders
 - **Order detail** (`/Store/Order/{id}`) — an order's items, balance, and payment status; pay by card from here
-- **Catalogue** (`/Store/Admin/Catalog`) — create and manage products (Store Admin; Board read-only)
-- **Add / edit a product** (`/Store/Admin/Catalog/Edit`) — product form: name, description, price, VAT, optional deposit, ordering deadline, Holded income, cost and dept-transfer accounts (Store Admin)
+- **Catalogue** (`/Store/Admin/Catalog`) — create and manage products (Store Admin, Finance Admin, Admin; Board read-only)
+- **Add / edit a product** (`/Store/Admin/Catalog/Edit`) — product form: name, description, price, VAT, optional deposit, ordering deadline, Holded income, cost and dept-transfer accounts (Store Admin, Finance Admin, Admin)
 - **Map accounts** (`/Store/Admin/Catalog/Accounts`): set the Holded accounts for every product of a year on one page (Store Admin, Finance Admin, Admin)
 - **Summary report** (`/Store/Admin/Summary`) — totals by camp and by product for a year (Store Admin, Finance Admin, Admin; Board read-only)
 - **Stripe payments** (`/Store/Admin/Payments`) — reconcile card payments against the ledger and record any that weren't picked up automatically (Store Admin, Finance Admin, Admin; Board read-only)

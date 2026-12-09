@@ -17,7 +17,7 @@ internal sealed class StripeMirrorSyncJob(IStripeMirrorAdminService stripe, ILog
             case StripeSyncOutcome.Busy:
                 logger.LogWarning("Nightly Stripe sweep skipped — a sweep was already running.");
                 break;
-            // Each failure is already logged and on its account's sync row; failing the job makes Hangfire show it.
+            // Each failure is already logged and on its account's sync row; failing the job shows it red on /Cron.
             case StripeSyncOutcome.SomeFailed:
                 throw new InvalidOperationException("Stripe mirror sweep failed for at least one account; see /Stripe.");
         }

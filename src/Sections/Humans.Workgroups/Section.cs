@@ -101,8 +101,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("workgroups.queue", "Workgroups", "fa-solid fa-people-group", QueueAsync,
-            Controller: "WorkgroupsAdmin", Action: "Index",
+        new AdminTile("workgroups.queue", "Workgroups", QueueAsync,
             Policy: PolicyNames.BoardOrAdmin, Weight: 55)
     ];
 

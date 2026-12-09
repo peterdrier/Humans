@@ -62,6 +62,7 @@ None — Search owns no tables. It is a read-only fan-out over the contributed c
 | Any authenticated human | Full `/Search`: a text query returns the public-visibility surface across every enabled category; a GUID query resolves a searchable entity past those filters (see Invariants). No active profile required — the nav item and the page gate on authentication only. |
 | Admin / any admin role | Same surface — Search has no privileged mode (nobodies-collective/Humans#693) |
 | Anonymous | Cannot reach `/Search` — `[Authorize]` redirects to sign-in |
+| MCP caller (any signed-in key or connection) | The `search` tool (`Mcp/SearchTool.cs`): the same search, ordered as the page orders it, returned as category, name, id and score only |
 
 ## Invariants
 
@@ -78,7 +79,8 @@ None — Search owns no tables. It is a read-only fan-out over the contributed c
 - The Humans bucket has no visibility filter for the GUID path to bypass, but resolution is not unconditional: `CachingUserService.SearchUsersAsync` returns an id hit only for a human with a non-rejected `Profile`, the same eligibility gate the text loop applies per candidate. The GUID path skips only the `PersonSearchFields.PublicAll` field mask.
 - **The destination page's own scoping wins, including when it shows less than the GUID resolved.** `/Camps/{slug}` and its season-specific detail action return 404 outside Active/Full unless the viewer is that camp's lead or a CampsAdmin (nobodies-collective/Humans#993). A rota GUID from a past event resolves to a `/Shifts?departmentId=` link that lists only the current event's rotas; hidden rotas are omitted by the listing. The past-event limitation is settled destination behavior (nobodies-collective/Humans#998), not a Search-layer filter.
 - `Features:Events` gates the Events category end to end through its `IsEnabled`: with the flag off it is not listed, so the search call, the filter chip, the hint label and the results heading are all absent.
-- A service exception, including dependency cancellation while the request is live, is logged at Error and renders the form with the query and filter preserved plus localized unavailable feedback. It never displays zero-count result chips or the no-matches message for a failed search. Cancellation of the request token propagates through the exception filter without a controller log entry.
+- **The MCP `search` tool returns no match field and no snippet**, for every caller and every search mode: a person leaves as burner name and id only ([`mcp-person-export-allowlist`](../../../../memory/architecture/mcp-person-export-allowlist.md)). A hit's name is its `SortKey`, so every contributor's `SortKey` must stay the entity's public name.
+- A service exception is logged at Error and renders the form with the query and filter preserved plus localized unavailable feedback. It never displays zero-count result chips or the no-matches message for a failed search.
 
 ## Negative Access Rules
 

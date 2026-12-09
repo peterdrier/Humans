@@ -41,11 +41,10 @@ internal static class PersonSearchMatcher
         if (q.Length == 0)
             return null;
 
-        var tokens = FoldTokens(q);
+        var foldedQuery = Fold(q);
+        var tokens = foldedQuery.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (tokens.Length == 0)
             return null;
-
-        var foldedQuery = Fold(q);
 
         var includeName = (fields & PersonSearchFields.Name) != PersonSearchFields.None;
         var includeExactName = (fields & PersonSearchFields.ExactName) != PersonSearchFields.None;
@@ -127,7 +126,7 @@ internal static class PersonSearchMatcher
 
     private static string DisplayLabel(ContactFieldInfo cf) =>
         !string.IsNullOrWhiteSpace(cf.CustomLabel)
-            ? cf.CustomLabel!
+            ? cf.CustomLabel
             : Resources.GetString($"Enum_ContactFieldType_{cf.FieldType}", CultureInfo.CurrentUICulture)
                 ?? cf.FieldType.ToString();
 
@@ -168,9 +167,6 @@ internal static class PersonSearchMatcher
 
         return sb.ToString().ToLowerInvariant();
     }
-
-    private static string[] FoldTokens(string query) =>
-        Fold(query).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>
     /// Ranks an already-matched, pre-folded name. The floor is <see cref="ScoreContainsName"/>,

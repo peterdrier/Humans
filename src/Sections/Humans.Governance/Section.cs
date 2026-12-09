@@ -211,7 +211,7 @@ public sealed class Section :
     {
         // 90-day horizon.
         yield return new RecurringJobDescriptor(
-            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "0 5 * * 1",
+            "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "15 5 * * 1",
             "Reminds Colaboradores and Asociados whose term ends within 90 days to apply for renewal.");
 
         // Tier term expiry. Five minutes after the hourly system-team sync's midnight run, which has
@@ -251,7 +251,8 @@ public sealed class Section :
     /// <summary>
     /// One entry per open vote the member may cast in, until they have a ballot on
     /// record. Non-roster members get nothing here: they can see the vote, but there is
-    /// nothing for them to do.
+    /// nothing for them to do. Assembly items are left out: the home page's assembly card
+    /// carries them, with its "Vote now" button into the voting flow.
     /// </summary>
     private static async ValueTask<IEnumerable<ThingsToDoEntry>> VoteEntriesAsync(
         IServiceProvider services, Guid userId, IStringLocalizer<SharedResource> localizer, CancellationToken ct)
@@ -260,7 +261,7 @@ public sealed class Section :
             .GetVotesForMemberAsync(userId, ct);
 
         return votes
-            .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot)
+            .Where(v => v.Status == AssemblyVoteStatus.Open && v.IsOnRoster && !v.HasBallot && v.GeneralAssemblyId is null)
             .OrderByDescending(v => v.ClosesAt)
             .Select(v => new ThingsToDoEntry(
                 $"assembly-vote-{v.Id}",

@@ -1,7 +1,6 @@
 using Humans.Gdpr.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Services.Dtos;
-using NodaTime;
 
 namespace Humans.Tickets.Services;
 
@@ -54,24 +53,3 @@ internal interface ITicketManagement : ITicketService
 
     Task EraseForUserAsync(Guid userId, CancellationToken ct);
 }
-
-internal sealed record UserTicketExportData(
-    IReadOnlyList<UserTicketOrderExportRow> Orders,
-    IReadOnlyList<UserTicketAttendeeExportRow> Attendees);
-
-internal sealed record UserTicketOrderExportRow(
-    string? BuyerName,
-    string? BuyerEmail,
-    decimal TotalAmount,
-    string Currency,
-    string PaymentStatus,
-    string? DiscountCode,
-    Instant PurchasedAt);
-
-internal sealed record UserTicketAttendeeExportRow(
-    string? AttendeeName,
-    string? AttendeeEmail,
-    string? TicketTypeName,
-    decimal Price,
-    string Status);
-

@@ -26,7 +26,7 @@ public class AgentUserContextProviderTests
         var userId = Guid.NewGuid();
         var provider = MakeProvider(userId, null, [], state: state);
 
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
         var context = new AgentPromptAssembler().BuildUserContextTail(snapshot);
 
         context.Should().Contain($"AccountState: {state}");
@@ -48,7 +48,7 @@ public class AgentUserContextProviderTests
 
         var provider = MakeProvider(userId, ev, signups);
 
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.UpcomingShifts.Should().HaveCount(1);
         var entry = snapshot.UpcomingShifts[0];
@@ -72,7 +72,7 @@ public class AgentUserContextProviderTests
 
         var provider = MakeProvider(userId, ev, [signup]);
 
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.UpcomingShifts.Should().HaveCount(1);
         var entry = snapshot.UpcomingShifts[0];
@@ -92,7 +92,7 @@ public class AgentUserContextProviderTests
 
         var provider = MakeProvider(userId, ev, [pastSignup]);
 
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.UpcomingShifts.Should().BeEmpty();
     }
@@ -111,7 +111,7 @@ public class AgentUserContextProviderTests
         var cancelled = MakeSignup(null, MakeShift(rota, dayOffset: 5, isAllDay: true), SignupStatus.Cancelled);
 
         var provider = MakeProvider(userId, ev, [pending, confirmed, refused, bailed, cancelled]);
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.UpcomingShifts.Should().HaveCount(2);
         snapshot.UpcomingShifts.Select(e => e.Status).Should().BeEquivalentTo([SignupStatus.Pending, SignupStatus.Confirmed
@@ -123,7 +123,7 @@ public class AgentUserContextProviderTests
     {
         var userId = Guid.NewGuid();
         var provider = MakeProvider(userId, activeEvent: null, signups: []);
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
         snapshot.UpcomingShifts.Should().BeEmpty();
     }
 
@@ -135,7 +135,7 @@ public class AgentUserContextProviderTests
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
         var provider = MakeProvider(userId, ev, [], openTicketIds: ids);
 
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.OpenTicketIds.Should().BeEquivalentTo(ids);
     }
@@ -152,7 +152,7 @@ public class AgentUserContextProviderTests
         };
         var provider = MakeProvider(userId, ev, [], teamMemberships: memberships);
 
-        var snapshot = await provider.LoadAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.Teams.Should().BeEquivalentTo(memberships);
     }
@@ -209,7 +209,6 @@ public class AgentUserContextProviderTests
         // Pre-built view: the inner ShiftViewService filters Signups to the
         // active event, so tests with no active event still pass an empty view.
         var view = ShiftFixtures.UserSummary(
-            userId,
             signups: activeEvent is null ? [] : signups);
         shiftView.GetUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<ShiftUserSummary>(view));

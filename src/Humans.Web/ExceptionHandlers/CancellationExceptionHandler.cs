@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Diagnostics;
 namespace Humans.Web.ExceptionHandlers;
 
 /// <summary>
-/// Swallows every <see cref="OperationCanceledException"/> reaching the pipeline: inside a request it is never
-/// actionable. Sets 499 if the response hasn't started, and logs nothing; code that adds a real server-side timeout
-/// must log it before letting the exception escape. Registered before <see cref="GlobalLoggingExceptionHandler"/>.
+/// Swallows an <see cref="OperationCanceledException"/> caused by the client closing the request: it is never
+/// actionable. Sets 499 if the response hasn't started, and logs nothing. A cancellation the client did not cause,
+/// such as an upstream HTTP timeout, is left to <see cref="GlobalLoggingExceptionHandler"/>, registered after this one.
 /// </summary>
 public sealed class CancellationExceptionHandler : IExceptionHandler
 {
@@ -16,7 +16,7 @@ public sealed class CancellationExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        if (exception is not OperationCanceledException)
+        if (exception is not OperationCanceledException || !httpContext.RequestAborted.IsCancellationRequested)
         {
             return ValueTask.FromResult(false);
         }

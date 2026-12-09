@@ -24,11 +24,11 @@ public sealed class TaskBulkLoadTests
         params string[] dependsOn) => new(key, team ?? Production, title, EventId: eventId, Start: start, Due: due, DependsOn: dependsOn);
 
     private Task<BulkLoadResult> LoadAsync(bool dryRun, params BulkLoadTask[] tasks) =>
-        ((ITaskWrite)_kit.Service).BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor, Ct);
+        _kit.Service.BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor);
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 
-    private async Task<IReadOnlyList<TaskInfo>> StoredAsync() => await _kit.Service.GetTasksAsync(Ct);
+    private async Task<IReadOnlyList<TaskInfo>> StoredAsync() => await _kit.Service.GetTasksAsync();
 
     private static string[] Fields(BulkLoadResult result) => [.. result.Problems.Select(p => p.Field)];
 
@@ -248,7 +248,7 @@ public sealed class TaskBulkLoadTests
 
         var task = (await StoredAsync()).Single();
         task.Start!.DayOffset.Should().Be(-4);
-        (await _kit.Repository.GetAllAsync(Ct)).Single().StartDate.Should().BeNull();
+        (await _kit.Repository.GetAllAsync(CancellationToken.None)).Single().StartDate.Should().BeNull();
         task.Due!.DayOffset.Should().Be(0);
     }
 
@@ -267,7 +267,7 @@ public sealed class TaskBulkLoadTests
 
         await LoadAsync(Item("a", due: new(Fixed: date)), Item("b", eventId: Spring, due: new(Fixed: date)));
 
-        (await _kit.Repository.GetAllAsync(Ct)).Should().OnlyContain(t => t.DueDate == date && t.DueDayOffset == null);
+        (await _kit.Repository.GetAllAsync(CancellationToken.None)).Should().OnlyContain(t => t.DueDate == date && t.DueDayOffset == null);
     }
 
     [HumansTheory]

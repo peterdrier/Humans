@@ -22,7 +22,7 @@ internal sealed class VolunteerTrackingService(
 {
     public async Task<bool> SetAvailabilityAsync(Guid userId, Guid eventSettingsId, IReadOnlyList<int> dayOffsets)
     {
-        var calendar = await calendarResolver.GetAsync(eventSettingsId);
+        var calendar = await calendarResolver.GetByIdAsync(eventSettingsId);
         if (calendar is null || dayOffsets.Any(day => day < calendar.BuildStartOffset || day > calendar.StrikeEndOffset))
             return false;
 
@@ -55,7 +55,7 @@ internal sealed class VolunteerTrackingService(
     {
         if (available)
         {
-            var calendar = await calendarResolver.GetAsync(eventSettingsId, ct).ConfigureAwait(false);
+            var calendar = await calendarResolver.GetByIdAsync(eventSettingsId, ct).ConfigureAwait(false);
             if (calendar is null || dayOffset < calendar.BuildStartOffset || dayOffset >= 0)
                 return false;
         }
@@ -216,11 +216,9 @@ internal sealed class VolunteerTrackingService(
         return new ClearDayOffResult(removed);
     }
 
-    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct)
-    {
-        await trackingRepo.ReassignAvailabilityToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
-    }
+    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
+        CancellationToken ct) =>
+        trackingRepo.ReassignAvailabilityToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
 
     private async Task<BurnSettingsInfo> RequireActiveEventAsync(CancellationToken ct) =>
         await calendarResolver.GetActiveAsync(ct).ConfigureAwait(false)
@@ -239,7 +237,7 @@ internal sealed class VolunteerTrackingService(
         var signups = await shiftManagement.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, ct).ConfigureAwait(false);
         var living = (await userService.GetAllUserInfosAsync(ct).ConfigureAwait(false)).Select(u => u.Id).ToHashSet();
         var participations = await tickets.GetAllParticipationsAsync(ct).ConfigureAwait(false);
-        var statusMap = BuildParticipationStatusMap(participations.Where(p => living.Contains(p.UserId)), es.Year);
+        var statusMap = BuildParticipationStatusMap(participations.Where(p => living.Contains(p.UserId)), es.Id);
         var perUserSignups = BuildPerUserSignupMap(signups);
 
         var bsRows = await trackingRepo.GetBuildStatusesForEventAsync(es.Id, ct: ct).ConfigureAwait(false);
@@ -268,9 +266,9 @@ internal sealed class VolunteerTrackingService(
 
     private static Dictionary<Guid, ParticipationStatus> BuildParticipationStatusMap(
         IEnumerable<EventParticipationInfo> participations,
-        int eventYear)
+        Guid eventSettingsId)
         => participations
-            .Where(p => p.Year == eventYear)
+            .Where(p => p.EventSettingsId == eventSettingsId)
             .Where(p => p.Status == ParticipationStatus.NotAttending
                      || p.Status == ParticipationStatus.Ticketed
                      || p.Status == ParticipationStatus.Attended)

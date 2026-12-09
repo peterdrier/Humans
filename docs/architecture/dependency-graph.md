@@ -147,6 +147,7 @@ graph LR
     Development --> Auth
     Development --> Budget
     Development --> Consent
+    Development --> Roles
     Development -.-> Camps
     Development -.-> CityPlanning
     Development -.-> Teams
@@ -207,6 +208,7 @@ graph LR
     Issues --> Auth
     Issues --> Email
     Issues -.-> Notifications
+    LLMs --> Settings
     LowIncome --> Grants
     MailerLite --> Email
     MailerLite --> Shifts
@@ -235,7 +237,6 @@ graph LR
     Rideshare -.-> Notifications
     Roles --> Auth
     Roles --> Permissions
-    Roles -.-> Teams
     Scanner --> Calendar
     Scanner --> Consent
     Scanner --> EarlyEntry
@@ -249,6 +250,7 @@ graph LR
     Shifts --> Email
     Shifts --> Google
     Shifts --> Permissions
+    Shifts --> Roles
     Shifts --> Settings
     Shifts --> Teams
     Shifts -.-> Camps
@@ -265,9 +267,11 @@ graph LR
     Store -.-> Finance
     Store -.-> Teams
     Stripe -.-> Finance
+    Surveys --> Auth
     Surveys --> Email
     Surveys --> Google
     Surveys --> Governance
+    Surveys --> LLMs
     Surveys --> Shifts
     Surveys -.-> Teams
     Surveys -.-> Tickets

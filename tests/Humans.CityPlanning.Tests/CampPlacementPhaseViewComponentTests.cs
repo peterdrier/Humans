@@ -43,7 +43,7 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
             .Returns(mapAdmin ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _users.GetUserInfoAsync(ViewerId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = ViewerId }, [], [], profile: null));
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>())
+        _camps.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
             .Returns([Camp(leadUserIds: lead ? [ViewerId] : [])]);
 
         var result = await BuildSut(ActiveEvent()).InvokeAsync(CampId);
@@ -90,6 +90,6 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
         [
             new CampSeasonInfo(Guid.NewGuid(), CampId, 2026, null, "Camp", string.Empty, string.Empty,
                 [], CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-                0, null, null, null, 0, null, null) { LeadUserIds = leadUserIds },
+                0, null, null, null, 0, null, null) { LeadUserIds = leadUserIds, EventSettingsId = EventIdOf(2026) },
         ]);
 }

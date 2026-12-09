@@ -9,7 +9,6 @@ namespace Humans.Workgroups.Tests.Services;
 
 public sealed class CachingWorkgroupServiceTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private readonly IWorkgroupService _inner = Substitute.For<IWorkgroupService>();
     private readonly CachingWorkgroupService _service;
@@ -33,8 +32,8 @@ public sealed class CachingWorkgroupServiceTests
     [HumansFact]
     public async Task GetRegister_SecondRead_IsServedFromCache()
     {
-        var first = await _service.GetRegisterAsync(Ct);
-        var second = await _service.GetRegisterAsync(Ct);
+        var first = await _service.GetRegisterAsync();
+        var second = await _service.GetRegisterAsync();
 
         second.Should().BeSameAs(first);
         await _inner.Received(1).GetRegisterAsync(Arg.Any<CancellationToken>());
@@ -47,19 +46,19 @@ public sealed class CachingWorkgroupServiceTests
     {
         var pending = new TaskCompletionSource<IReadOnlyList<WorkgroupInfo>>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        _inner.GetRegisterAsync(Ct).Returns(pending.Task, Task.FromResult<IReadOnlyList<WorkgroupInfo>>([]));
-        var read = _service.GetRegisterAsync(Ct);
+        _inner.GetRegisterAsync().Returns(pending.Task, Task.FromResult<IReadOnlyList<WorkgroupInfo>>([]));
+        var read = _service.GetRegisterAsync();
 
         if (returnsId)
-            await _service.AddCommentAsync(Guid.NewGuid(), Guid.NewGuid(), "Clarification", "Comment", Ct);
+            await _service.AddCommentAsync(Guid.NewGuid(), Guid.NewGuid(), "Clarification", "Comment");
         else
-            await _service.JoinAsync(Guid.NewGuid(), Guid.NewGuid(), Ct);
+            await _service.JoinAsync(Guid.NewGuid(), Guid.NewGuid());
 
         pending.SetResult([]);
         await read;
-        await _service.GetRegisterAsync(Ct);
+        await _service.GetRegisterAsync();
 
-        await _inner.Received(2).GetRegisterAsync(Ct);
+        await _inner.Received(2).GetRegisterAsync();
     }
 
     [HumansTheory]
@@ -70,11 +69,11 @@ public sealed class CachingWorkgroupServiceTests
         var workgroupId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var expected = new WorkgroupMutationResult(refused ? new(WorkgroupErrorKeys.AlreadyAMember) : null);
-        _inner.JoinAsync(workgroupId, userId, Ct).Returns(expected);
-        await _service.GetRegisterAsync(Ct);
+        _inner.JoinAsync(workgroupId, userId).Returns(expected);
+        await _service.GetRegisterAsync();
 
-        (await _service.JoinAsync(workgroupId, userId, Ct)).Should().BeSameAs(expected);
-        await _service.GetRegisterAsync(Ct);
+        (await _service.JoinAsync(workgroupId, userId)).Should().BeSameAs(expected);
+        await _service.GetRegisterAsync();
 
         await _inner.Received(1).JoinAsync(workgroupId, userId, Arg.Any<CancellationToken>());
         await _inner.Received(2).GetRegisterAsync(Arg.Any<CancellationToken>());
@@ -85,12 +84,12 @@ public sealed class CachingWorkgroupServiceTests
     {
         _inner.JoinAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<WorkgroupMutationResult>(new InvalidOperationException("write failed")));
-        await _service.GetRegisterAsync(Ct);
+        await _service.GetRegisterAsync();
 
-        var act = () => _service.JoinAsync(Guid.NewGuid(), Guid.NewGuid(), Ct);
+        var act = () => _service.JoinAsync(Guid.NewGuid(), Guid.NewGuid());
 
         await act.Should().ThrowAsync<InvalidOperationException>();
-        await _service.GetRegisterAsync(Ct);
+        await _service.GetRegisterAsync();
         await _inner.Received(2).GetRegisterAsync(Arg.Any<CancellationToken>());
     }
 }

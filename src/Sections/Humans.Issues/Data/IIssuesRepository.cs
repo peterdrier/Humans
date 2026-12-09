@@ -16,9 +16,9 @@ internal interface IIssuesRepository : IRepository
     Task<IReadOnlyList<Issue>> GetListAsync(
         IssueListFilter filter,
         IReadOnlySet<string>? sectionFilter,
-        IReadOnlyCollection<Guid>? reporterFallback,
-        IReadOnlyCollection<Guid>? reporterFilter,
-        IReadOnlyCollection<Guid>? assigneeFilter,
+        Guid? reporterFallback,
+        Guid? reporterFilter,
+        Guid? assigneeFilter,
         CancellationToken ct = default);
 
     Task SaveTrackedIssueAsync(Issue issue, CancellationToken ct = default);
@@ -26,7 +26,7 @@ internal interface IIssuesRepository : IRepository
     Task AddCommentAsync(IssueComment comment, Issue issue, CancellationToken ct = default);
 
     Task<int> CountActionableAsync(
-        IReadOnlySet<string>? sectionFilter, IReadOnlyCollection<Guid>? viewerFallback,
+        IReadOnlySet<string>? sectionFilter, Guid? viewerFallback,
         CancellationToken ct = default);
 
     Task<IReadOnlyList<DistinctReporterRow>> GetReporterCountsAsync(CancellationToken ct = default);
@@ -49,5 +49,10 @@ internal interface IIssuesRepository : IRepository
     /// other people's.
     /// </summary>
     Task EraseForUserAsync(Guid userId, CancellationToken ct = default);
-}
 
+    /// <summary>
+    /// Account merge: moves the merged-away account's reported issues, assignments and comments to the survivor.
+    /// Returns the number of rows changed; a re-run finds nothing left to move.
+    /// </summary>
+    Task<int> ReassignToUserAsync(Guid sourceUserId, Guid targetUserId, CancellationToken ct = default);
+}

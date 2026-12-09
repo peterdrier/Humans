@@ -32,7 +32,7 @@ public class ThingsToDoViewComponentTests
         {
             ViewComponentContext = new ViewComponentContext
             {
-                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext { RequestAborted = Xunit.TestContext.Current.CancellationToken } },
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
             },
         };
         var load = () => component.InvokeAsync();
@@ -40,8 +40,7 @@ public class ThingsToDoViewComponentTests
         var model = (await load()).Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
             .Should().BeOfType<ThingsToDoViewModel>().Which;
         model.Items.Should().ContainSingle().Which.Title.Should().Be("Pending");
-        await contributor.Received(1).EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>(),
-            Xunit.TestContext.Current.CancellationToken);
+        await contributor.Received(1).EntriesAsync(Arg.Any<IServiceProvider>(), Arg.Any<ClaimsPrincipal>());
     }
 
     private static IEnumerable<ThingsToDoEntry> PartialEntries(Exception failure)

@@ -400,7 +400,7 @@ internal sealed class Service(
     /// <summary>More drifted accounts than this are reported as mismatches instead (and logged).</summary>
     private const int MaxTargetedRepullsPerRun = 10;
 
-    // One sweep at a time: the admin buttons bypass Hangfire's DisableConcurrentExecution, and two sweeps would
+    // One sweep at a time: the admin buttons run outside Cron's per-job lock, and two sweeps would
     // race the replace window. Non-blocking so a request never queues behind a full sweep; single server, so an
     // in-process gate is enough.
     private static readonly SemaphoreSlim LedgerSyncGate = new(1, 1);
@@ -904,7 +904,7 @@ internal sealed class Service(
             state.SyncStatus = HoldedSyncStatus.Idle;
             state.LastSyncAt = now;
             state.StatusChangedAt = now;
-            state.LastCount = (int)Math.Min(usage.Usage, int.MaxValue);
+            state.LastCount = (int)Math.Min(usage, int.MaxValue);
             state.LastError = null;
             await repo.SaveSyncStateAsync(state, ct);
             return true;

@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Humans.Gdpr.Contracts;
@@ -27,6 +26,6 @@ internal static class GdprExportSerializer
         {
             payload[section] = data;
         }
-        return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload, Options));
+        return JsonSerializer.SerializeToUtf8Bytes(payload, Options);
     }
 }

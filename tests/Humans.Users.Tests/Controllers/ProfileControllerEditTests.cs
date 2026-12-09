@@ -448,7 +448,7 @@ public class ProfileControllerEditTests
         _userRepository.GetByUserIdReadOnlyAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new Profile { UserId = _userId, MedicalConditions = "Epilepsy" });
 
-        var result = await _controller.Medical(CancellationToken.None);
+        var result = await _controller.Medical();
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<MedicalViewModel>().Which;
         model.MedicalConditions.Should().Be("Epilepsy");

@@ -5,7 +5,6 @@ using Humans.Permissions.Contracts;
 using Humans.Shifts.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
 
 namespace Humans.Integration.Tests.Services;
 
@@ -19,7 +18,6 @@ public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : Integrat
     [HumansFact(Timeout = 180000)]
     public async Task Coordinators_ManageApprove_MatchBefore()
     {
-        var ct = TestContext.Current.CancellationToken;
         // The coordinator persona seeds a department it coordinates and a sub-team below it.
         var people = new[]
         {
@@ -30,12 +28,12 @@ public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : Integrat
         using var scope = Factory.Services.CreateScope();
         var teams = scope.ServiceProvider.GetRequiredService<ITeamService>();
         var permissions = scope.ServiceProvider.GetRequiredService<IPermissionService>();
-        var activeTeams = (await teams.GetTeamsAsync(ct)).Values.Where(t => t.IsActive).ToList();
+        var activeTeams = (await teams.GetTeamsAsync()).Values.Where(t => t.IsActive).ToList();
         var checkedHolding = false;
 
         foreach (var userId in people)
         {
-            var coordinated = await teams.GetUserCoordinatedTeamIdsAsync(userId, ct);
+            var coordinated = await teams.GetUserCoordinatedTeamIdsAsync(userId);
             checkedHolding |= coordinated.Count > 0;
 
             foreach (var team in activeTeams)
@@ -44,13 +42,13 @@ public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : Integrat
                              || (team.ParentTeamId is { } parentId && coordinated.Contains(parentId));
                 var owner = new Owner(TeamOwner.Kind, team.Id);
 
-                (await permissions.HasAsync(userId, ShiftsPermissions.Manage, owner, ct))
+                (await permissions.HasAsync(userId, ShiftsPermissions.Manage, owner))
                     .Should().Be(before, $"Shifts.Manage on {team.Name}");
-                (await permissions.HasAsync(userId, ShiftsPermissions.Approve, owner, ct))
+                (await permissions.HasAsync(userId, ShiftsPermissions.Approve, owner))
                     .Should().Be(before, $"Shifts.Approve on {team.Name}");
             }
 
-            (await permissions.GetOwnersAsync(userId, ShiftsPermissions.Manage, ct)).Count
+            (await permissions.GetOwnersAsync(userId, ShiftsPermissions.Manage)).Count
                 .Should().Be(activeTeams.Count(t => coordinated.Contains(t.Id)
                     || (t.ParentTeamId is { } p && coordinated.Contains(p))));
         }

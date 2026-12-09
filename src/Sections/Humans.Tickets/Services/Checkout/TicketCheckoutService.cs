@@ -441,7 +441,6 @@ internal sealed partial class TicketCheckoutService(
         {
             var session = await platform.CreateOrderAsync(new PlatformOrderRequest(
                 order.Id,
-                ticketing.EventSettingsId,
                 ticketing.PlatformEventRef,
                 order.BuyerName,
                 order.BuyerEmail,
@@ -1336,7 +1335,7 @@ internal sealed partial class TicketCheckoutService(
         Guid userId, Guid askerId, Guid settingsId, Instant now, CancellationToken ct)
     {
         if (await users.GetUserInfoAsync(userId, ct) is not { } person
-            || person.IsTombstone || person.IsFake || person.State is UserState.DeletePending or UserState.Rejected)
+            || person.IsFake || person.State is UserState.DeletePending or UserState.Rejected)
             return (null, "NotFound");
         if (person.Id == askerId)
             return (null, "IsYou");

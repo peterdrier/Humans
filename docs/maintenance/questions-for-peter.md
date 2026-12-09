@@ -27,6 +27,7 @@ If nothing is left, say so in one line and resolve the thread.
 - New rules from the session go into `memory/` atoms with their INDEX lines in one commit ([`memory/META.md`](../../memory/META.md)); a `memory/**`-only change may go straight to `origin/main` ([`no-direct-to-main`](../../memory/process/no-direct-to-main.md)). Never edit Peter's two rules files.
 - Yesterday's thread, if it is still open, is finished: its unanswered cards are still labeled, so today's thread has them. Don't post in it.
 - Resolve the thread when every card is answered or skipped.
+- Update your row in `docs/architecture/maintenance-log.md` (Last Run, Next Due, one-line note). It rides the `memory/` commit if there is one; otherwise skip it.
 
 ## Limits
 

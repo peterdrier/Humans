@@ -14,8 +14,7 @@ public sealed class HumanSummaryViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
-        var info = await userService.GetUserInfoAsync(userId, ct);
+        var info = await userService.GetUserInfoAsync(userId);
         if (info is not null)
             userId = info.Id; // team memberships below are keyed by the live id
         if (info is null)
@@ -38,7 +37,7 @@ public sealed class HumanSummaryViewComponent(
             });
         }
 
-        var memberships = (await teamService.GetUserTeamMembershipsAsync(userId, ct))
+        var memberships = (await teamService.GetUserTeamMembershipsAsync(userId))
             .Where(m => m.IsProfileMembership)
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();

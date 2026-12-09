@@ -18,7 +18,6 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Services.Checkout;
 
@@ -147,19 +146,17 @@ public abstract class CheckoutServiceFixture
     {
         _platform.GetStatusAsync(session, Arg.Any<CancellationToken>())
             .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 100, "card", paidAt ?? Now));
-        await _service.PlatformOrderChangedAsync("test", session, Ct);
+        await _service.PlatformOrderChangedAsync("test", session);
     }
-
-    private protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private protected async Task<TicketCheckoutOrder> BuyPaidOrderAsync(StartCheckout command, Guid userId)
     {
-        var result = await _service.StartCheckoutAsync(command, userId, Ct);
+        var result = await _service.StartCheckoutAsync(command, userId);
         result.Refusal.Should().BeNull();
         var order = _repo.Orders.Single(o => o.Id == result.OrderId);
         _platform.GetStatusAsync(order.PlatformOrderId!, Arg.Any<CancellationToken>())
             .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", _clock.GetCurrentInstant()));
-        await _service.PlatformOrderChangedAsync("test", order.PlatformOrderId!, Ct);
+        await _service.PlatformOrderChangedAsync("test", order.PlatformOrderId!);
         return order;
     }
 
@@ -167,7 +164,7 @@ public abstract class CheckoutServiceFixture
     {
         var order = await BuyPaidOrderAsync(command ?? Buy(), _buyerId);
         var adult = _repo.Tickets.Single(t => t.OrderId == order.Id && t.Kind == TicketHolderKind.Adult);
-        (await _service.OfferForResaleAsync(adult.Id, _buyerId, Ct)).Refusal.Should().BeNull();
+        (await _service.OfferForResaleAsync(adult.Id, _buyerId)).Refusal.Should().BeNull();
         _ticketing.Mode = TicketSalesMode.ResaleOnly;
         return adult;
     }
@@ -176,7 +173,7 @@ public abstract class CheckoutServiceFixture
     private protected async Task<ResaleRefundBatch> RefundBatchAsync()
     {
         _clock.Advance(Duration.FromHours(12));
-        return await _service.RunResaleRefundBatchAsync(Ct);
+        return await _service.RunResaleRefundBatchAsync();
     }
 
     private protected static TicketRulesRead RulesAt(string version) =>
@@ -189,7 +186,7 @@ public abstract class CheckoutServiceFixture
         {
             Switches = new TicketingSwitches { Resale = ResaleScheme.Off },
         };
-        (await _service.SaveTicketingSettingsAsync(save, _buyerId, Ct)).Refusal.Should().BeNull();
+        (await _service.SaveTicketingSettingsAsync(save, _buyerId)).Refusal.Should().BeNull();
     }
 
     private protected readonly Guid _adminId = Guid.NewGuid();

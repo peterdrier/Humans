@@ -5,13 +5,10 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Expenses.Contracts;
 using Humans.Budget.Contracts;
-using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Humans.Base.Constants;
 using Humans.Expenses.Authorization;
 using Humans.Preapprovals.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using NodaTime;
 
@@ -21,10 +18,8 @@ public sealed class ExpenseReportAuthorizationHandlerTests
 {
     private readonly IBudgetService _budgetService = Substitute.For<IBudgetService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IPreapprovalService _preapprovals = Substitute.For<IPreapprovalService>();
     private readonly ExpenseReportAuthorizationHandler _handler;
-    private readonly HttpContextAccessor _httpContext = new();
 
     private static readonly Guid SubmitterId = Guid.NewGuid();
     private static readonly Guid CoordinatorId = Guid.NewGuid();
@@ -36,9 +31,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
 
     public ExpenseReportAuthorizationHandlerTests()
     {
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new ExpenseReportAuthorizationHandler(_budgetService, _permissions, _users, _preapprovals, _httpContext);
+        _handler = new ExpenseReportAuthorizationHandler(_budgetService, _permissions, _preapprovals);
 
         // Category is linked to TeamId
         _budgetService.GetCategoryByIdAsync(CategoryId, Arg.Any<CancellationToken>())
@@ -56,76 +49,6 @@ public sealed class ExpenseReportAuthorizationHandlerTests
             MakeReport(SubmitterId, ExpenseReportStatus.Draft), ExpenseReportOperation.Submit);
 
         allowed.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public async Task MergedPreapprovalManager_RetainsHistoricalProgramAccess()
-    {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        var grantId = Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = survivorId }, [], [], null) with { MergedUserIds = [cookieId] });
-        StubManagedGrant(grantId, cookieId);
-        var report = MakeReport(SubmitterId, ExpenseReportStatus.Submitted) with
-        {
-            PreapprovalGrantId = grantId,
-            BudgetCategoryId = null,
-            BudgetYearId = null,
-        };
-
-        (await EvaluateAsync(CreateUser(cookieId), report, ExpenseReportOperation.Endorse)).Should().BeTrue();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(true, true)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(false, false)]
-    public async Task ReviewAccess_MissingAccount_IsDenied(
-        bool accountExists, bool survivorCoordinates)
-    {
-        var cookieId = survivorCoordinates ? Guid.NewGuid() : CoordinatorId;
-        var survivorId = survivorCoordinates ? CoordinatorId : Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(accountExists
-            ? UserInfo.Create(new User { Id = survivorId }, [], [], null) with { MergedUserIds = [cookieId] }
-            : null);
-
-        var allowed = await EvaluateAsync(CreateUser(cookieId),
-            MakeReport(SubmitterId, ExpenseReportStatus.Submitted), ExpenseReportOperation.Endorse);
-
-        allowed.Should().Be(accountExists && survivorCoordinates);
-    }
-
-    [HumansFact]
-    public async Task OwnerAccess_SubmitterUnresolved_IsDenied()
-    {
-        _users.GetUserInfoAsync(SubmitterId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
-
-        var allowed = await EvaluateAsync(CreateUser(SubmitterId),
-            MakeReport(SubmitterId, ExpenseReportStatus.Draft), ExpenseReportOperation.View);
-
-        allowed.Should().BeFalse();
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData("View", ExpenseReportStatus.Approved)]
-    [Xunit.InlineData("Edit", ExpenseReportStatus.Draft)]
-    [Xunit.InlineData("Submit", ExpenseReportStatus.Draft)]
-    [Xunit.InlineData("Withdraw", ExpenseReportStatus.Submitted)]
-    [Xunit.InlineData("Withdraw", ExpenseReportStatus.CoordinatorEndorsed)]
-    public async Task OwnerAccess_MergedSubmitter_IsKept(
-        string operationName, ExpenseReportStatus status)
-    {
-        var operation = Enum.Parse<ExpenseReportOperation>(operationName);
-        var survivor = Guid.NewGuid();
-        _users.GetUserInfoAsync(survivor, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = survivor }, [], [], null) with { MergedUserIds = [SubmitterId] });
-        _users.GetUserInfoAsync(RandomUserId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = RandomUserId }, [], [], null) with { MergedUserIds = [Guid.NewGuid()] });
-        var report = MakeReport(SubmitterId, status);
-
-        (await EvaluateAsync(CreateUser(survivor), report, operation)).Should().BeTrue();
-        (await EvaluateAsync(CreateUser(RandomUserId), report, operation)).Should().BeFalse();
     }
 
     [HumansFact]

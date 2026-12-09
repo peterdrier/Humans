@@ -43,8 +43,7 @@ internal sealed class BackdoorTasksController(
             return BadRequest(new { error = "Every entry in tasks must be an object." });
         var actorUserId = GetCurrentUserId()!.Value;
 
-        var ct = HttpContext.RequestAborted;
-        var (teamIds, denied, unknown) = await ResolveManagedTeamsAsync(model, actorUserId, ct);
+        var (teamIds, denied, unknown) = await ResolveManagedTeamsAsync(model, actorUserId);
         if (denied.Count > 0)
         {
             logger.LogWarning("Bulk task load by {ActorUserId} refused: no such team {UnknownTeams}; no Tasks.Manage on {UnmanagedTeams}",
@@ -53,7 +52,7 @@ internal sealed class BackdoorTasksController(
                 new { error = "No such team, or no Tasks.Manage on it.", teams = denied });
         }
 
-        var result = await tasks.BulkLoadAsync(model.ToRequest(teamIds), actorUserId, ct);
+        var result = await tasks.BulkLoadAsync(model.ToRequest(teamIds), actorUserId);
         if (!result.Succeeded)
             return UnprocessableEntity(new { problems = result.Problems });
 
@@ -68,16 +67,16 @@ internal sealed class BackdoorTasksController(
     /// whether a team it cannot manage exists, hidden teams included.
     /// </summary>
     private async Task<(Dictionary<string, Guid> TeamIds, List<string> Denied, List<string> Unknown)> ResolveManagedTeamsAsync(
-        ApiBulkTasksModel model, Guid actorUserId, CancellationToken ct)
+        ApiBulkTasksModel model, Guid actorUserId)
     {
         var teamIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var denied = new List<string>();
         var unknown = new List<string>();
         foreach (var reference in model.Tasks.Select(t => t.Team?.Trim()).Where(r => !string.IsNullOrEmpty(r)).Distinct(StringComparer.Ordinal))
         {
-            var team = await teams.GetTeamBySlugAsync(reference!, ct)
-                ?? (Guid.TryParse(reference, out var id) ? await teams.GetTeamAsync(id, ct) : null);
-            if (team is null || !await permissions.HasAsync(actorUserId, TasksPermissions.Manage, new(TeamOwner.Kind, team.Id), ct))
+            var team = await teams.GetTeamBySlugAsync(reference!)
+                ?? (Guid.TryParse(reference, out var id) ? await teams.GetTeamAsync(id) : null);
+            if (team is null || !await permissions.HasAsync(actorUserId, TasksPermissions.Manage, new(TeamOwner.Kind, team.Id)))
             {
                 denied.Add(reference!);
                 if (team is null)

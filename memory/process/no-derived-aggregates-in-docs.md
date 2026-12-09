@@ -1,6 +1,6 @@
 ---
 name: no-derived-aggregates-in-docs
-description: HARD RULE. Never write a doc number derived from data already in that doc — no list counts, `Total` rows, or code-owned-set counts. Any count you find, delete it on sight; never refresh it.
+description: "HARD RULE. Never write a doc number derived from data in that doc: no list counts, `Total` rows or code-owned-set counts. Delete any you find; never refresh it."
 ---
 
 **HARD RULE.** Never write a number into a doc that is derived from something else.

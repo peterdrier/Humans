@@ -17,7 +17,6 @@ using Humans.Governance.Services.Dtos;
 using Humans.Users.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
-using Humans.Teams.Contracts;
 using NodaTime;
 using NSubstitute;
 using Xunit;
@@ -102,7 +101,7 @@ public sealed class GovernanceIndexServiceTests
             .Should().BeOfType<ForbidResult>();
         (await controller.RemoveFile("Asociados", Guid.NewGuid())).Should().BeOfType<ForbidResult>();
 
-        (await _bodies.GetAllAsync(TestContext.Current.CancellationToken)).Single().GoogleGroupPrefix.Should().Be("asociados");
+        (await _bodies.GetAllAsync()).Single().GoogleGroupPrefix.Should().Be("asociados");
     }
 
     [HumansFact]
@@ -183,6 +182,20 @@ public sealed class GovernanceIndexServiceTests
         var data = await CreateService().GetIndexDataAsync(userId);
 
         data.OpenVotes.Should().BeEquivalentTo([later, sooner]);
+    }
+
+    [HumansFact]
+    public async Task GetIndexDataAsync_AssemblyVote_IsLeftOut()
+    {
+        var userId = Guid.NewGuid();
+        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
+        var standalone = Vote(AssemblyVoteStatus.Open, 10);
+        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([standalone, Vote(AssemblyVoteStatus.Open, 11) with { GeneralAssemblyId = Guid.NewGuid() }]);
+
+        var data = await CreateService().GetIndexDataAsync(userId);
+
+        data.OpenVotes.Should().Equal(standalone);
     }
 
     [HumansTheory]

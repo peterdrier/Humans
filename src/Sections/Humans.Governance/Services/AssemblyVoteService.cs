@@ -126,7 +126,8 @@ internal sealed class AssemblyVoteService(
                 IsOfficial: false,
                 HasBallot: false,
                 await repository.GetParticipationAsync(vote.Id, ct),
-                vote.GeneralAssemblyId));
+                vote.GeneralAssemblyId,
+                vote.AgendaOrder));
         }
 
         return items;
@@ -359,8 +360,8 @@ internal sealed class AssemblyVoteService(
         var now = clock.GetCurrentInstant();
         if (vote.ClosesAt <= now) return (AssemblyVoteActionResult.Invalid, null);
 
-        // A ranked draft may be saved empty while its candidates are unknown; a ballot needs two.
-        if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count < 2)
+        // A ranked draft may be saved empty while its candidates are unknown; a ballot needs one.
+        if (vote.Kind == AssemblyVoteKind.RankedChoice && vote.Options.Count == 0)
             return (AssemblyVoteActionResult.Invalid, null);
 
         var all = await repository.GetAllAsync(ct);
@@ -465,6 +466,34 @@ internal sealed class AssemblyVoteService(
         await AfterTransitionAsync(
             "re-arming the reminder after the extension", vote.Id,
             token => repository.ClearReminderStampsAsync(vote.Id, extendedAt, token));
+
+        return AssemblyVoteActionResult.Ok;
+    }
+
+    public async Task<AssemblyVoteActionResult> ChangeSeatsAsync(
+        Guid voteId, int seats, Guid adminUserId, CancellationToken ct = default)
+    {
+        if (seats < 1) return AssemblyVoteActionResult.Invalid;
+
+        var vote = await SettleAsync(voteId, ct);
+        if (vote is null) return AssemblyVoteActionResult.NotFound;
+        // Closed is excluded: its stored result was counted for the old number.
+        if (vote.Status != AssemblyVoteStatus.Open || vote.Kind != AssemblyVoteKind.RankedChoice)
+            return AssemblyVoteActionResult.WrongState;
+
+        var previous = vote.Seats ?? 1;
+        var readAt = vote.UpdatedAt;
+        vote.Seats = seats;
+        vote.UpdatedAt = clock.GetCurrentInstant();
+        if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Open, readAt, ct))
+            return AssemblyVoteActionResult.WrongState;
+
+        await AfterTransitionAsync(
+            "auditing the seat change", vote.Id,
+            _ => audit.LogAsync(
+                GovernanceAuditActions.AssemblyVoteSeatsChanged, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
+                string.Create(CultureInfo.InvariantCulture, $"Changed seats of open assembly vote {vote.Id} from {previous} to {seats}."),
+                adminUserId));
 
         return AssemblyVoteActionResult.Ok;
     }
@@ -856,7 +885,6 @@ internal sealed class AssemblyVoteService(
         if (draft.Seats is < 1) return "Seats must be 1 or more.";
         if (draft.Options.Count == 0) return null;
 
-        if (draft.Options.Count < 2) return "An election needs at least two candidates, or none yet.";
         if (draft.Options.Any(o => !HasName(o, draft.OfficialCulture)))
             return $"A candidate has no name in the official language ({draft.OfficialCulture}).";
         if (draft.Options.Any(o => string.IsNullOrWhiteSpace(o.Key))) return "A candidate has no key.";
@@ -1472,7 +1500,8 @@ internal sealed class AssemblyVoteService(
                 IsOfficial: roster?.IsOfficial ?? false,
                 HasBallot: ballot is not null,
                 await repository.GetParticipationAsync(vote.Id, ct),
-                vote.GeneralAssemblyId));
+                vote.GeneralAssemblyId,
+                vote.AgendaOrder));
         }
 
         return items;
@@ -1532,7 +1561,8 @@ internal sealed class AssemblyVoteService(
                 .ToList(),
             ballot is null ? null : BallotView(ballot),
             await repository.GetParticipationAsync(vote.Id, ct),
-            vote.GeneralAssemblyId);
+            vote.GeneralAssemblyId,
+            vote.Seats);
     }
 
     private static AssemblyBallotView BallotView(AssemblyBallot ballot) =>
@@ -1564,7 +1594,7 @@ internal sealed class AssemblyVoteService(
         var roster = await EffectiveRosterAsync(voteId, userId, ct);
         if (roster is null) return BallotSubmissionOutcome.NotOnRoster;
 
-        if (!TryNormalizeBallot(vote, choice, ranking, out var normalizedRanking))
+        if (!TryNormalizeBallot(vote, ref choice, ranking, out var normalizedRanking))
         {
             return BallotSubmissionOutcome.InvalidBallot;
         }
@@ -1608,7 +1638,7 @@ internal sealed class AssemblyVoteService(
     /// </remarks>
     private static bool TryNormalizeBallot(
         AssemblyVote vote,
-        AssemblyBallotChoice choice,
+        ref AssemblyBallotChoice choice,
         IReadOnlyList<string>? ranking,
         out IReadOnlyList<string>? normalized)
     {
@@ -1622,6 +1652,15 @@ internal sealed class AssemblyVoteService(
         }
 
         if (choice == AssemblyBallotChoice.Abstain) return true;
+
+        // A lone candidate is voted for or against, not ranked: Yes ranks them, No leaves them off.
+        if (vote.Options.Count == 1 && choice is AssemblyBallotChoice.Yes or AssemblyBallotChoice.No)
+        {
+            normalized = choice == AssemblyBallotChoice.Yes ? [vote.Options.First().Key] : [];
+            choice = AssemblyBallotChoice.Ranked;
+            return true;
+        }
+
         if (choice != AssemblyBallotChoice.Ranked) return false;
         if (ranking is null || ranking.Count == 0) return false;
 
@@ -2081,9 +2120,14 @@ internal sealed class AssemblyVoteService(
         bool viewerIsBoardOrAdmin, CancellationToken ct = default)
     {
         var now = clock.GetCurrentInstant();
+        // Members vote during the meeting, so a started assembly stays listed while any item is open.
+        var voting = (await SettleAllAsync(ct))
+            .Where(v => v.Status == AssemblyVoteStatus.Open && v.GeneralAssemblyId is not null)
+            .Select(v => v.GeneralAssemblyId!.Value)
+            .ToHashSet();
         var agendas = new List<GeneralAssemblyAgenda>();
         foreach (var assembly in (await repository.GetAssembliesAsync(ct))
-            .Where(a => a.StartsAt > now && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
+            .Where(a => (a.StartsAt > now || voting.Contains(a.Id)) && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
             .OrderBy(a => a.StartsAt))
         {
             if (await AgendaForAsync(assembly, viewerIsBoardOrAdmin, ct) is { } agenda) agendas.Add(agenda);
@@ -2259,6 +2303,33 @@ internal sealed class AssemblyVoteService(
         return message.RecipientEmail;
     }
 
+    public async Task<EmailMessage?> GetVotingOpenedAsync(Guid assemblyId, Guid userId, CancellationToken ct = default)
+    {
+        var assembly = await FindAssemblyAsync(assemblyId, ct);
+        if (assembly is null
+            || !(await users.GetUserInfosAsync([userId], ct)).TryGetValue(userId, out var info)
+            || info.IsTombstone || string.IsNullOrWhiteSpace(info.Email)) return null;
+
+        var language = info.PreferredLanguage.IsSupportedCultureCode()
+            ? info.PreferredLanguage : CultureCatalog.DefaultCultureCode;
+        var items = AgendaVotes(await repository.GetAllAsync(ct), assembly.Id)
+            .Where(v => v.Status is AssemblyVoteStatus.Draft or AssemblyVoteStatus.Open)
+            .Select(v => (EmailTitle(v, language), (IReadOnlyList<string>)
+                [.. v.Options.OrderBy(o => o.Order).Select(o => o.Label.Resolve(language, v.OfficialCulture))]))
+            .ToList();
+        return messages.GeneralAssemblyVotingOpened(
+            info.Id, info.Email, info.BurnerName, assembly.StartsAt.InZone(orgTimeZone.Zone).LocalDateTime,
+            items, true, AgendaUrl(assembly.Id), language);
+    }
+
+    public async Task<string?> MailVotingOpenedToAsync(Guid assemblyId, Guid userId, CancellationToken ct = default)
+    {
+        // No content delivery id: a trial copy must not count as this member's voting-opened email.
+        if (await GetVotingOpenedAsync(assemblyId, userId, ct) is not { } message) return null;
+        await email.SendAsync(message, ct);
+        return message.RecipientEmail;
+    }
+
     private EmailMessage Announcement(
         GeneralAssembly assembly, IReadOnlyList<AssemblyVote> items, UserInfo info, string address, string language) =>
         messages.GeneralAssemblyAnnounced(
@@ -2277,7 +2348,22 @@ internal sealed class AssemblyVoteService(
     {
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return (AssemblyVoteActionResult.NotFound, null, null, 0);
-        if (assembly.AnnouncedAt is null) return (AssemblyVoteActionResult.NotAnnounced, null, null, 0);
+        if (assembly.AnnouncedAt is null)
+        {
+            // A Board-only opening of an unpublished agenda would open votes members cannot find.
+            if (mailBoardOnly) return (AssemblyVoteActionResult.NotAnnounced, null, null, 0);
+
+            // Announce and open in one email, for an assembly convened outside Humans: the
+            // voting-opened email links the agenda, so it is published before anything opens.
+            assembly.AnnouncedAt = clock.GetCurrentInstant();
+            if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ItemClosesAt(assembly), ct))
+                return (AssemblyVoteActionResult.NotFound, null, null, 0);
+            await audit.LogAsync(
+                GovernanceAuditActions.GeneralAssemblyAnnounced, GovernanceAuditSubjectTypes.GeneralAssembly, assembly.Id,
+                $"Published the General Assembly of {assembly.StartsAt.ToIso8601()} by opening its voting; "
+                + "no separate announcement email was sent.",
+                adminUserId);
+        }
 
         var opened = new List<Guid>();
         try
@@ -2410,7 +2496,8 @@ internal sealed class AssemblyVoteService(
                 v.Status,
                 [.. v.Options.OrderBy(o => o.Order)
                     .Select(o => new AssemblyVoteOptionView(
-                        o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))]))
+                        o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))],
+                v.Seats))
             .ToList();
 
         return new GeneralAssemblyAgenda(

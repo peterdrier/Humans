@@ -20,12 +20,12 @@ public sealed class TicketGateLookupTests : CheckoutServiceFixture
     {
         var ticket = AddTicket(holder: _buyerId, classLabel: "Low income");
 
-        var found = await _lookup.FindIssuedTicketAsync($" {ticket.Barcode} ", TestContext.Current.CancellationToken);
+        var found = await _lookup.FindIssuedTicketAsync($" {ticket.Barcode} ");
 
         found.Should().Be(new IssuedTicketInfo(ticket.Id, _event.Id, ticket.Barcode, "Ana García", _buyerId, _buyerId,
             "Low income", IsValid: true));
-        (await _lookup.FindIssuedTicketAsync("HNOSUCHCODE", TestContext.Current.CancellationToken)).Should().BeNull();
-        (await _lookup.FindIssuedTicketAsync(" ", TestContext.Current.CancellationToken)).Should().BeNull();
+        (await _lookup.FindIssuedTicketAsync("HNOSUCHCODE")).Should().BeNull();
+        (await _lookup.FindIssuedTicketAsync(" ")).Should().BeNull();
     }
 
     [HumansTheory]
@@ -41,7 +41,7 @@ public sealed class TicketGateLookupTests : CheckoutServiceFixture
         if (salesClosed)
             _ticketing.Mode = TicketSalesMode.Closed;
 
-        var found = await _lookup.FindIssuedTicketAsync(ticket.Barcode, TestContext.Current.CancellationToken);
+        var found = await _lookup.FindIssuedTicketAsync(ticket.Barcode);
 
         found!.IsValid.Should().Be(valid);
         found.InResaleQueue.Should().Be(inQueue);
@@ -53,12 +53,12 @@ public sealed class TicketGateLookupTests : CheckoutServiceFixture
         var adult = AddTicket(holder: _buyerId, state: TicketCheckoutTicketState.Offered);
         var child = AddTicket(TicketHolderKind.Child, parent: adult.Id);
 
-        var found = await _lookup.FindIssuedTicketAsync(child.Barcode, TestContext.Current.CancellationToken);
+        var found = await _lookup.FindIssuedTicketAsync(child.Barcode);
         found!.IsValid.Should().BeFalse();
         found.InResaleQueue.Should().BeTrue();
 
         _ticketing.Mode = TicketSalesMode.Closed;
-        (await _lookup.FindIssuedTicketAsync(child.Barcode, TestContext.Current.CancellationToken))!.IsValid.Should().BeTrue();
+        (await _lookup.FindIssuedTicketAsync(child.Barcode))!.IsValid.Should().BeTrue();
     }
 
     [HumansFact]
@@ -67,7 +67,7 @@ public sealed class TicketGateLookupTests : CheckoutServiceFixture
         var adult = AddTicket(holder: _buyerId);
         var child = AddTicket(TicketHolderKind.Child, parent: adult.Id);
 
-        var found = await _lookup.FindIssuedTicketAsync(child.Barcode, TestContext.Current.CancellationToken);
+        var found = await _lookup.FindIssuedTicketAsync(child.Barcode);
 
         found!.HolderUserId.Should().BeNull();
         found.EntryUserId.Should().Be(_buyerId);
@@ -81,11 +81,11 @@ public sealed class TicketGateLookupTests : CheckoutServiceFixture
         var child = AddTicket(TicketHolderKind.Child, parent: adult.Id);
         var gone = AddTicket(holder: _buyerId, state: TicketCheckoutTicketState.Void);
 
-        var all = await _lookup.GetIssuedTicketsForEventAsync(_event.Id, Ct);
+        var all = await _lookup.GetIssuedTicketsForEventAsync(_event.Id);
 
         all.Select(t => t.Id).Should().BeEquivalentTo([adult.Id, child.Id, gone.Id]);
         all.Single(t => t.Id == child.Id).EntryUserId.Should().Be(_buyerId);
         all.Single(t => t.Id == gone.Id).IsValid.Should().BeFalse();
-        (await _lookup.GetIssuedTicketsForEventAsync(Guid.NewGuid(), Ct)).Should().BeEmpty();
+        (await _lookup.GetIssuedTicketsForEventAsync(Guid.NewGuid())).Should().BeEmpty();
     }
 }

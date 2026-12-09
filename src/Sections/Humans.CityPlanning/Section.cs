@@ -19,6 +19,7 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
 using Humans.CityPlanning.Controllers;
+using System.Globalization;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -38,7 +39,8 @@ public sealed class Section :
     ISectionHelp,
     ISectionNav,
     ISectionPolicies,
-    ISectionSettings
+    ISectionSettings,
+    ISectionDataMigrations
 {
     public override string DisplayName => "City Planning";
 
@@ -163,4 +165,23 @@ public sealed class Section :
     [
         new SettingsTab("city-planning", "Settings_TabCityPlanning", typeof(CityPlanningSettingsTabViewComponent), PolicyNames.CityPlanningMapAdmin)
     ];
+
+    internal const string EventIdsKey = "city-planning.event-ids";
+
+    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    [
+        new(EventIdsKey, "City Planning",
+            "Give every city planning settings row the event of its year",
+            "City planning settings rows without an event id, and the year fallback that reads them",
+            EventIdsStatusAsync, ApplyEventIdsAsync),
+    ];
+
+    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["Row", "Year", "Event"],
+            [.. (await sp.GetRequiredService<CityPlanningService>().GetEventIdPlanAsync(ct))
+                .Select(p => (IReadOnlyList<string>)[
+                    p.Id.ToString(), p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
+
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
+        sp.GetRequiredService<CityPlanningService>().StampEventIdsAsync(ct);
 }

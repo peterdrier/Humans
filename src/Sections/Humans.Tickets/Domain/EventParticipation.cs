@@ -10,7 +10,11 @@ internal sealed class EventParticipation
 
     public Guid UserId { get; set; }
 
+    /// <summary>The event's year. Rows written before events had ids carry only this.</summary>
     public int Year { get; set; }
+
+    /// <summary>Null on rows from before events had ids; the <c>tickets.event-ids</c> data migration stamps them.</summary>
+    public Guid? EventSettingsId { get; set; }
 
     /// <summary>
     /// Historical cleared rows have null status and read as unknown. New removals delete the row.

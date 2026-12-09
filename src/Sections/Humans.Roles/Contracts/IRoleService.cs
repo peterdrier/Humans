@@ -1,6 +1,5 @@
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
-using Humans.Teams.Contracts;
 
 namespace Humans.Roles.Contracts;
 

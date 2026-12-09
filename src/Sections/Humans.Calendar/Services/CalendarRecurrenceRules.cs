@@ -20,7 +20,7 @@ internal static class CalendarRecurrenceRules
         {
             var pattern = ParseRecurrenceRule(rrule);
             var parts = rrule.Split(';', StringSplitOptions.RemoveEmptyEntries);
-            var names = parts.Select(part => part[..part.IndexOf('=')].Trim()).ToArray();
+            var names = parts.Select(part => part[..part.IndexOf('=', StringComparison.Ordinal)].Trim()).ToArray();
             if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
                 return "Recurrence rule is malformed: rule parts cannot repeat.";
             // The library silently ignores UNTIL values it cannot parse.
@@ -73,7 +73,7 @@ internal static class CalendarRecurrenceRules
         int? count = null;
         foreach (var part in rrule.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
-            var eq = part.IndexOf('=');
+            var eq = part.IndexOf('=', StringComparison.Ordinal);
             if (eq <= 0) continue;
             var key = part[..eq];
             var val = part[(eq + 1)..].Trim();
@@ -90,7 +90,7 @@ internal static class CalendarRecurrenceRules
                     return DateFormattingExtensions.IcalBasicDateTimePattern.Parse(val[..^1]).Value
                         .InUtc().ToInstant();
                 }
-                if (val.Contains('T'))
+                if (val.Contains('T', StringComparison.Ordinal))
                 {
                     var local = DateFormattingExtensions.IcalBasicDateTimePattern.Parse(val).Value;
                     return local.InZoneLeniently(zone).ToInstant();
@@ -172,7 +172,7 @@ internal static class CalendarRecurrenceRules
     internal static RecurrencePattern ParseRecurrenceRule(string rule) => new(
         string.Join(';', rule.Split(';').Select(part =>
         {
-            var equals = part.IndexOf('=');
+            var equals = part.IndexOf('=', StringComparison.Ordinal);
             return equals < 0 ? part : part[..(equals + 1)] + part[(equals + 1)..].Trim();
         })));
 
@@ -182,7 +182,7 @@ internal static class CalendarRecurrenceRules
         {
             if (!part.StartsWith("UNTIL=", StringComparison.OrdinalIgnoreCase)) return part;
             var value = part[6..].Trim().ToUpperInvariant();
-            if (!value.Contains('T')) return part;
+            if (!value.Contains('T', StringComparison.Ordinal)) return part;
             var local = DateFormattingExtensions.IcalBasicDateTimePattern.Parse(value.TrimEnd('Z')).Value;
             var date = value.EndsWith('Z') ? local.InUtc().ToInstant().InZone(zone).Date : local.Date;
             return "UNTIL=" + DateFormattingExtensions.IcalBasicDatePattern.Format(date);

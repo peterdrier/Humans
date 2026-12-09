@@ -28,28 +28,27 @@ internal sealed class UsersDebugController(
 
     [HttpGet("")]
     public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize,
-                               string sort = "displayName", string dir = "asc",
-                               CancellationToken ct = default)
+                               string sortBy = "displayName", bool sortDesc = false)
     {
         pageSize = pageSize.ClampPageSize(MinPageSize, MaxPageSize);
         if (page < 1) page = 1;
 
-        var snapshot = await _userService.GetAllRawUserInfosAsync(ct);
-        var reviews = await consentService.GetConsentReviewsAsync(ct);
+        var snapshot = await _userService.GetAllRawUserInfosAsync();
+        var reviews = await consentService.GetConsentReviewsAsync();
         // Any-year Ticketed/Attended participation — diagnostic only.
-        var ticketHolders = (await tickets.GetAllParticipationsAsync(ct))
+        var ticketHolders = (await tickets.GetAllParticipationsAsync())
             .Where(p => p.HasTicket).Select(p => p.UserId).ToHashSet();
-        var marketing = await preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, ct);
+        var marketing = await preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing);
         var allRows = snapshot
             .Select(u => UserDebugRow.From(u, reviews.GetValueOrDefault(u.Id), ticketHolders.Contains(u.Id),
                 marketing.GetValueOrDefault(u.Id)?.OptedOut))
             .ToList();
 
-        var sorted = ApplySort(allRows, sort, dir);
+        var sorted = ApplySort(allRows, sortBy, sortDesc);
         var total = sorted.Count;
         var paged = sorted.Skip((int)Math.Min(((long)page - 1) * pageSize, total)).Take(pageSize).ToList();
 
-        return View(new UsersDebugViewModel(paged, total, page, pageSize, sort, dir));
+        return View(new UsersDebugViewModel(paged, total, page, pageSize, sortBy, sortDesc));
     }
 
     private static readonly IReadOnlyDictionary<string, Comparison<UserDebugRow>> SortComparisons =
@@ -67,15 +66,14 @@ internal sealed class UsersDebugController(
             ["lastSignInAt"] = (a, b) => (a.LastSignInAt ?? Instant.MinValue).CompareTo(b.LastSignInAt ?? Instant.MinValue),
         };
 
-    private static List<UserDebugRow> ApplySort(List<UserDebugRow> rows, string sort, string dir)
+    private static List<UserDebugRow> ApplySort(List<UserDebugRow> rows, string sortBy, bool sortDesc)
     {
-        var asc = string.Equals(dir, "asc", StringComparison.OrdinalIgnoreCase);
-        var comparison = SortComparisons.GetValueOrDefault(sort,
+        var comparison = SortComparisons.GetValueOrDefault(sortBy,
             (a, b) => string.Compare(a.BurnerName, b.BurnerName, StringComparison.OrdinalIgnoreCase));
 
         // OrderBy, not List.Sort: stable for ties.
         var sorted = rows.OrderBy(r => r, Comparer<UserDebugRow>.Create(comparison)).ToList();
-        if (!asc) sorted.Reverse();
+        if (sortDesc) sorted.Reverse();
         return sorted;
     }
 }

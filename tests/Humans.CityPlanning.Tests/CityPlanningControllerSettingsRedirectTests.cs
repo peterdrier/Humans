@@ -17,7 +17,6 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.CityPlanning.Tests;
 
@@ -68,7 +67,7 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
     [HumansFact]
     public async Task OpenPlacement_RedirectsToTheSettingsPageCityPlanningTab()
     {
-        var result = await _controller.OpenPlacement(TestContext.Current.CancellationToken);
+        var result = await _controller.OpenPlacement();
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
     }
@@ -76,7 +75,7 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
     [HumansFact]
     public async Task ClosePlacement_RedirectsToTheSettingsPageCityPlanningTab()
     {
-        var result = await _controller.ClosePlacement(TestContext.Current.CancellationToken);
+        var result = await _controller.ClosePlacement();
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
     }
@@ -84,7 +83,7 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
     [HumansFact]
     public async Task FollowPlacementSchedule_Done_RedirectsToSettingsTab()
     {
-        var result = await _controller.FollowPlacementSchedule(TestContext.Current.CancellationToken);
+        var result = await _controller.FollowPlacementSchedule();
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
     }
@@ -92,7 +91,7 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
     [HumansFact]
     public async Task UpdatePlacementSchedule_Done_RedirectsToSettingsTab()
     {
-        var result = await _controller.UpdatePlacementSchedule(-30, -10, -5, TestContext.Current.CancellationToken);
+        var result = await _controller.UpdatePlacementSchedule(-30, -10, -5);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
     }

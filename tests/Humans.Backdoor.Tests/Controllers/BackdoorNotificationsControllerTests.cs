@@ -46,7 +46,7 @@ public class BackdoorNotificationsControllerTests
                 new NotificationMeterDto("Ticket sync error", 1, "/Tickets") { Priority = 4 },
             ]));
 
-        var result = await _sut.Get(Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Get();
 
         var ok = result.Should().BeOfType<OkObjectResult>().Subject;
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(ok.Value));

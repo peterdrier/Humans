@@ -16,12 +16,6 @@ internal static class ShiftSignupBucketer
 {
     private static readonly ResourceManager Resources = new(typeof(ShiftsResource));
 
-    internal static IReadOnlyList<Guid> GetTeamIds(IReadOnlyList<ShiftUserSignup> signups) =>
-        signups
-            .Select(s => s.Rota.TeamId)
-            .Distinct()
-            .ToList();
-
     internal static ShiftSignupBuckets Build(
         IReadOnlyList<ShiftUserSignup> signups,
         BurnSettingsInfo? eventSettings,

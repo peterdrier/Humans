@@ -106,7 +106,7 @@ internal interface IHoldedClient
 
     Task<IReadOnlyList<HoldedAccountDto>> ListAccountingAccountsAsync(CancellationToken ct = default);
 
-    Task<HoldedUsageDto> GetUsageAsync(CancellationToken ct = default);
+    Task<long> GetUsageAsync(CancellationToken ct = default);
 
     /// <summary>A page that can't be completed throws rather than returning the prefix, and so does one unreadable
     /// contact: a shortened list would delete mirror rows and let a find-or-create mint a twin.</summary>

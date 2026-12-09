@@ -1,5 +1,4 @@
 using Humans.Base.Enums;
-using Humans.Users.Contracts;
 
 namespace Humans.Camps.Models;
 
@@ -8,7 +7,7 @@ internal sealed class CampDirectoryPageBuilder(
     ICampRoleService campRoleService)
 {
     public async Task<(CampIndexViewModel Model, int PendingCount)> BuildAsync(
-        UserInfo? user, CampFilterViewModel? filters, CancellationToken ct = default)
+        Guid? userId, CampFilterViewModel? filters, CancellationToken ct = default)
     {
         var settings = await campService.GetSettingsAsync(ct);
         var activeEventId = settings.ActiveEventSettingsId;
@@ -20,9 +19,9 @@ internal sealed class CampDirectoryPageBuilder(
             ? await campRoleService.GetDirectoryRoleSummariesAsync(activeEventId.Value, ct)
             : null;
 
-        var leadCampIds = user is null
+        var leadCampIds = userId is not { } viewerId
             ? new HashSet<Guid>()
-            : camps.Where(camp => camp.IsLead(user.Id)).Select(camp => camp.Id).ToHashSet();
+            : camps.Where(camp => camp.IsLead(viewerId)).Select(camp => camp.Id).ToHashSet();
 
         var directoryCards = ApplyDirectoryFilters(
             camps
@@ -37,7 +36,7 @@ internal sealed class CampDirectoryPageBuilder(
             .ToList();
 
         var myCamps = new List<CampCardViewModel>();
-        if (user is not null)
+        if (userId is not null)
         {
             myCamps = camps
                 .Where(camp => leadCampIds.Contains(camp.Id))

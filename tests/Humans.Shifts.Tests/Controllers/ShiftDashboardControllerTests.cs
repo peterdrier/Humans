@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Humans.Shifts.Controllers;
 using Humans.Shifts.Helpers;
 using Humans.Shifts.Models;
@@ -80,7 +79,7 @@ public class ShiftDashboardControllerTests
             });
 
         var result = Assert.IsType<ViewResult>(await Controller().Index(
-            null, null, null, null, null, null, null, TestContext.Current.CancellationToken));
+            null, null, null, null, null, null, null));
         var model = Assert.IsType<ShiftDashboardViewModel>(result.Model);
         Assert.Equal(new[] { "Empty", "Zero", "Filled" },
             model.Overview!.Departments.Select(d => d.DepartmentName), StringComparer.Ordinal);

@@ -120,13 +120,11 @@ internal sealed class UserEmailService(
     }
 
     /// <inheritdoc />
-    public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now,
-        CancellationToken ct)
-    {
-        // Caller invalidates the cache after this completes.
-        await repository.ReassignUserEmailsToUserAsync(
+    // Caller invalidates the cache after this completes.
+    public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now,
+        CancellationToken ct) =>
+        repository.ReassignUserEmailsToUserAsync(
             mergedFromUserId, mergedToUserId, now, ct);
-    }
 
     public async Task<UserEmailAddResult> AddVerifiedEmailAsync(
         Guid userId, string email, CancellationToken cancellationToken = default, Guid? actorUserId = null)
@@ -399,7 +397,7 @@ internal sealed class UserEmailService(
         var allowed = ContactFieldVisibilityRules.GetAllowedVisibilities(accessLevel);
 
         return info.UserEmails
-            .Where(e => e.IsVerified && e.Visibility != null && allowed.Contains(e.Visibility!.Value))
+            .Where(e => e.IsVerified && e.Visibility != null && allowed.Contains(e.Visibility.Value))
             .Select(e => new UserEmailDto(
                 e.Email,
                 e.IsPrimary,

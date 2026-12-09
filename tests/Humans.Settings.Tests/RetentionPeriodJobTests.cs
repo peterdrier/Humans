@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using TestContext = Xunit.TestContext;
 
 namespace Humans.Settings.Tests;
 
@@ -34,11 +33,12 @@ public sealed class RetentionPeriodJobTests
     }
 
     [HumansFact]
-    public async Task ExecuteAsync_UnsetPeriod_DeletesOlderThan365Days()
+    public async Task ExecuteAsync_ConfiguredPeriod_DeletesOlderThanCutoff()
     {
+        _settings.GetRetentionDaysAsync(Arg.Any<CancellationToken>()).Returns(365);
         var contributor = Contributor("temporary audit entries", 3);
 
-        await Job(contributor).ExecuteAsync(TestContext.Current.CancellationToken);
+        await Job(contributor).ExecuteAsync();
 
         await contributor.Received(1).DeleteOlderThanAsync(Now - Duration.FromDays(365), Arg.Any<CancellationToken>());
         await _auditLog.Received(1).LogAsync(SettingsAuditActions.RetentionPeriodDeleted, SettingsAuditSubjectTypes.RetentionPeriod,
@@ -48,13 +48,13 @@ public sealed class RetentionPeriodJobTests
     [HumansFact]
     public async Task ExecuteAsync_OneContributorFails_OthersStillRunThenThrows()
     {
-        _settings.GetValueAsync(RetentionPeriod.Key, Arg.Any<CancellationToken>()).Returns("30");
+        _settings.GetRetentionDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
         var failing = Contributor("broken rows", 0);
         failing.DeleteOlderThanAsync(Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("down"));
         var working = Contributor("old rows", 0);
 
-        var act = () => Job(failing, working).ExecuteAsync(TestContext.Current.CancellationToken);
+        var act = () => Job(failing, working).ExecuteAsync();
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await working.Received(1).DeleteOlderThanAsync(Now - Duration.FromDays(30), Arg.Any<CancellationToken>());

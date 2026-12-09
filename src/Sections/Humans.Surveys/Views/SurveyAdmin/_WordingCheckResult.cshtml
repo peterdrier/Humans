@@ -1,0 +1,111 @@
+@using Humans.Surveys.Services.WordingCheck
+@model SurveyWordingCheckResultViewModel
+
+@{
+    var result = Model.Result;
+    var anyFinding = (result.Title?.Findings.Count ?? 0) + (result.Intro?.Findings.Count ?? 0)
+        + result.Questions.Sum(q => q.Findings.Count + (q.OffPurpose is null ? 0 : 1)) > 0;
+}
+
+@if (result.Failure is { } failure)
+{
+    <div class="alert alert-warning" role="status">
+        @Localizer[$"Surveys_Check_Failure_{failure}", result.FailureDetail ?? ""]
+    </div>
+    return;
+}
+
+@if (!anyFinding)
+{
+    <div class="alert alert-success" role="status">@Localizer["Surveys_Check_NoFindings"]</div>
+}
+
+@foreach (var (label, target, check) in new[]
+{
+    (Localizer["Surveys_Check_SurveyTitle"].Value, SurveyWordingCheck.TitleTarget, result.Title),
+    (Localizer["Surveys_Check_SurveyIntro"].Value, SurveyWordingCheck.IntroTarget, result.Intro),
+})
+{
+    if (check is null || (check.Findings.Count == 0 && check.Rewrite is null))
+    {
+        continue;
+    }
+    <div class="card mb-3">
+        <div class="card-header">@label</div>
+        <div class="card-body">
+            <partial name="_WordingFindings" model="check.Findings" />
+            @if (check.Rewrite is { } rewrite)
+            {
+                <div class="border-start border-3 ps-3 mt-3">
+                    <div class="small text-muted mb-1">@Localizer["Surveys_Check_Rewrite"]</div>
+                    <p class="mb-2" style="white-space: pre-line">@rewrite</p>
+                    @if (Model.CanAccept)
+                    {
+                        <form asp-controller="SurveyAdmin" asp-action="AcceptRewrite" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="target" value="@target" />
+                            <input type="hidden" name="rewrite" value="@rewrite" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm">@Localizer["Surveys_Check_Accept"]</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@foreach (var question in result.Questions)
+{
+    <div class="card mb-3">
+        <div class="card-header">@Localizer["Surveys_Check_Question", question.Number]: @question.Prompt</div>
+        <div class="card-body">
+            @if (string.IsNullOrEmpty(question.Hears))
+            {
+                <p class="text-muted mb-0">@Localizer["Surveys_Check_NothingReturned"]</p>
+            }
+            else
+            {
+                <div class="small text-muted">@Localizer["Surveys_Check_Hears"]</div>
+                <p><em>@question.Hears</em></p>
+            }
+            <partial name="_WordingFindings" model="question.Findings" />
+            @if (question.OffPurpose is { } offPurpose)
+            {
+                <p class="mt-2 mb-0"><strong>@Localizer["Surveys_Check_OffPurpose"]:</strong> @offPurpose</p>
+            }
+            @if (question.Rewrite is { } rewrite)
+            {
+                <div class="border-start border-3 ps-3 mt-3">
+                    <div class="small text-muted mb-1">@Localizer["Surveys_Check_Rewrite"] · @Localizer.EnumDisplay(rewrite.Type) · @(rewrite.Required ? Localizer["Surveys_Check_Required"] : Localizer["Surveys_Check_Optional"])</div>
+                    <p class="mb-1">@rewrite.Prompt</p>
+                    @if (!string.IsNullOrWhiteSpace(rewrite.HelpText))
+                    {
+                        <p class="small text-muted mb-1">@rewrite.HelpText</p>
+                    }
+                    @if (rewrite.Options.Count > 0)
+                    {
+                        <ul class="mb-2">
+                            @foreach (var option in rewrite.Options)
+                            {
+                                <li>@option</li>
+                            }
+                        </ul>
+                    }
+                    @if (rewrite.Type == SurveyQuestionType.Rating)
+                    {
+                        <p class="mb-2">@Localizer["Surveys_Check_Scale", rewrite.RatingMin ?? 1, rewrite.RatingMax ?? 5]@(rewrite.RatingMinLabel is null && rewrite.RatingMaxLabel is null ? "" : $": {rewrite.RatingMinLabel} … {rewrite.RatingMaxLabel}")</p>
+                    }
+                    @if (Model.CanAccept)
+                    {
+                        <form asp-controller="SurveyAdmin" asp-action="AcceptRewrite" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="target" value="@question.QuestionId" />
+                            <input type="hidden" name="rewrite" value="@System.Text.Json.JsonSerializer.Serialize(rewrite, SurveyWordingCheck.RewriteJson)" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm">@Localizer["Surveys_Check_Accept"]</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}

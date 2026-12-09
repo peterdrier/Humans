@@ -169,10 +169,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             "If this is being called on the inner CampService it indicates a DI registration " +
             "mistake — ICampService must resolve to the caching decorator.");
 
-    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct) =>
-        ReassignCoreAsync(sourceUserId, targetUserId, ct);
-
     /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
         _repo.GetActiveLeadUserIdsAsync(cancellationToken);
@@ -185,7 +181,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
     internal const string CampRoleAssignments = "CampRoleAssignments";
     internal const string CampMemberships = "CampMemberships";
 
-    internal async Task ReassignCoreAsync(Guid sourceUserId, Guid targetUserId,
+    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct)
     {
         // Called from AccountMergeService.MergeAsync's ordered fan-out; must stay idempotent.
@@ -383,7 +379,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         }
 
         // Security: extension whitelist prevents image/jpeg + .html (static middleware would serve as HTML).
-        fileName = DisplayFileName(fileName);
+        fileName = fileName.Split('/', '\\').Last();
         if (fileName.Length > MaxImageFileNameLength)
             return CampUpdateResult.Failure("Camps_Validation_ImageFilenameLength");
 
@@ -436,8 +432,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
         return CampUpdateResult.Success();
     }
-
-    private static string DisplayFileName(string fileName) => fileName.Split('/', '\\').Last();
 
     public async Task<CampUpdateResult> DeleteImageAsync(
         Guid scopedCampId, Guid imageId, Guid actorUserId, CancellationToken cancellationToken = default)
@@ -508,7 +502,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         // flag on the Removed row so the slot-cap count still includes it —
         // otherwise removing the member frees the slot for a second entry.
         var retainConsumedEeGrant = member.HasEarlyEntry
-            && await HasEnteredEventAsync(member.UserId, member.CampSeason.Year, cancellationToken);
+            && await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken);
 
         var now = _clock.GetCurrentInstant();
         member.Status = CampMemberStatus.Removed;
@@ -652,7 +646,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
     private async Task<Guid?> EnsureActiveCampMemberAsync(Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
-        if (user is null || user.IsTombstone)
+        if (user is null)
             return null;
         // Merge aliases identify the survivor; never create a new footprint on the archived account.
         userId = user.Id;
@@ -710,7 +704,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             return AssignCampRoleOutcome.SeasonNotFound;
 
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
-        if (user is null || user.IsTombstone)
+        if (user is null)
             return AssignCampRoleOutcome.MemberNotFound;
         return await _campRoleService.Value.AssignAsync(
             openSeason.Id, roleDefinitionId, Guid.Empty, actorUserId, cancellationToken, addUserId: userId);
@@ -778,7 +772,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             if (current >= member.CampSeason.EeSlotCount)
                 return SetEarlyEntryOutcome.SlotCapExceeded;
         }
-        else if (await HasEnteredEventAsync(member.UserId, member.CampSeason.Year, cancellationToken))
+        else if (await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken))
         {
             // The grant is consumed once the holder is through the gate —
             // revoking it would free the slot for someone else, yielding
@@ -801,10 +795,10 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         return SetEarlyEntryOutcome.Success;
     }
 
-    /// <summary>An Attended participation row for the season's year (gate check-in via ticket sync).</summary>
-    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, int year, CancellationToken ct) =>
-        (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
-            p.Year == year && p.Status == ParticipationStatus.Attended);
+    /// <summary>An Attended participation row for the season's event (gate check-in via ticket sync).</summary>
+    private async ValueTask<bool> HasEnteredEventAsync(Guid userId, Guid? eventSettingsId, CancellationToken ct) =>
+        eventSettingsId is not null && (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
+            p.EventSettingsId == eventSettingsId && p.Status == ParticipationStatus.Attended);
 
     /// <summary>
     /// Special-role user-id lists (Lead/Workshop) keyed by season+role, plus the full
@@ -860,7 +854,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             camp.IsSwissCamp,
             camp.TimesAtNowhere,
             camp.Seasons
-                .Select(s => CreateCampSeasonInfo(s, camp.Slug, includeEarlyEntryGrantCount: true, roles: roles))
+                .Select(s => CreateCampSeasonInfo(s, includeEarlyEntryGrantCount: true, roles: roles))
                 .ToList())
         {
             WebOrSocialUrl = camp.WebOrSocialUrl,
@@ -877,7 +871,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
     internal static CampSeasonInfo CreateCampSeasonInfo(
         CampSeason season,
-        string campSlug,
         bool includeEarlyEntryGrantCount = false,
         CampRoleProjection? roles = null)
     {
@@ -1058,7 +1051,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         var roles = await GetRoleProjectionForYearsAsync([season.Year], cancellationToken);
         return CreateCampSeasonInfo(
             season,
-            season.Camp?.Slug ?? string.Empty,
             roles: roles);
     }
 
@@ -1759,7 +1751,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
             var camp = await _repo.GetByIdAsync(campId, CancellationToken.None);
             var name = camp?.Seasons.FirstOrDefault(s => s.Id == seasonId)?.Name ?? camp?.Slug;
-            var slug = camp?.Slug;
             var recipientsByCulture = new Dictionary<CultureInfo, List<Guid>>();
             var recipientIds = new HashSet<Guid>();
             foreach (var userId in pendingUserIds)
@@ -1786,8 +1777,6 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                         title,
                         recipients,
                         body: NoticeResources.GetString("Camps_Notification_SeasonClosedBody", culture),
-                        actionUrl: slug is null ? null : $"/Barrios/{slug}",
-                        actionLabel: slug is null ? null : NoticeResources.GetString("Camps_Notification_ViewCamp", culture),
                         cancellationToken: CancellationToken.None);
                 }
                 catch (Exception ex)
@@ -1809,8 +1798,12 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         {
             var camp = await _repo.GetByIdAsync(campId, CancellationToken.None);
             var slug = approved ? camp?.Slug : null;
+            var season = camp?.Seasons.FirstOrDefault(s => s.Id == seasonId);
+            var actionUrl = slug is null ? null : season?.EventSettingsId is { } eventId
+                ? $"/Barrios/{slug}/Season/{eventId}"
+                : $"/Barrios/{slug}";
             var (recipientId, culture) = await ResolveRecipientAsync(userId);
-            var campName = camp?.Seasons.FirstOrDefault(s => s.Id == seasonId)?.Name ?? camp?.Slug
+            var campName = season?.Name ?? camp?.Slug
                 ?? NoticeResources.GetString("Camps_Notification_GenericCamp", culture)!;
             var titleKey = approved ? "Camps_Notification_MembershipApproved" : "Camps_Notification_MembershipRejected";
             var title = string.Format(culture, NoticeResources.GetString(titleKey, culture)!, campName);
@@ -1821,7 +1814,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                 title,
                 [recipientId],
                 body: null,
-                actionUrl: slug is null ? null : $"/Barrios/{slug}",
+                actionUrl: actionUrl,
                 actionLabel: slug is null ? null : NoticeResources.GetString("Camps_Notification_ViewCamp", culture),
                 cancellationToken: CancellationToken.None);
         }

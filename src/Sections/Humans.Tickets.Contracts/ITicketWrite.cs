@@ -12,14 +12,14 @@ public interface ITicketWrite : IApplicationService
     /// </summary>
     Task RecordParticipationAsync(
         Guid userId,
-        int year,
+        Guid eventSettingsId,
         ParticipationStatus status,
         Instant? checkedInAt,
         CancellationToken ct = default);
 
     /// <summary>
-    /// The gate undid the member's only admit for <paramref name="year"/>: an Attended record goes back to Ticketed with
+    /// The gate undid the member's only admit for the event: an Attended record goes back to Ticketed with
     /// no arrival, so a later admit records a fresh one. Anything else is left alone. False when nothing changed.
     /// </summary>
-    Task<bool> UndoCheckInAsync(Guid userId, int year, CancellationToken ct = default);
+    Task<bool> UndoCheckInAsync(Guid userId, Guid eventSettingsId, CancellationToken ct = default);
 }

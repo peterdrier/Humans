@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Humans.CityPlanning.Authorization;
 using Humans.CityPlanning.Contracts;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Xunit;
@@ -27,7 +26,7 @@ public sealed class CityPlanningMapAdminHandlerTests
             .Returns(true);
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
         var context = new AuthorizationHandlerContext([new CityPlanningMapAdminRequirement()], principal, null);
-        var handler = new CityPlanningMapAdminHandler(cityPlanning, users, new HttpContextAccessor());
+        var handler = new CityPlanningMapAdminHandler(cityPlanning, users);
 
         await handler.HandleAsync(context);
 

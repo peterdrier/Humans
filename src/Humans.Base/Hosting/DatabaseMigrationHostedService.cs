@@ -210,7 +210,7 @@ internal sealed class DatabaseMigrationHostedService(
             copy.After.FirstOrDefault(step => !applied.Contains(step)) is { } missing
                 ? $"The data copy {copy.Key} waits for migration {missing.Migration} in {missing.Section}, which cannot be applied yet."
                 : $"The data copy {copy.Key} waits for the data copy {copy.AfterCopy}.");
-        return "Updating the database is stuck. " + string.Join(" ", reasons);
+        return "Updating the database is stuck. " + string.Join(' ', reasons);
     }
 
     /// <summary>

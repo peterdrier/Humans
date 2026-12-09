@@ -33,12 +33,12 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
         var service = NewService();
 
         var refusal = editing
-            ? (await service.UpdateProgramAsync(program!.Id, save, actor, Ct)).Refusal
-            : (await service.CreateProgramAsync(save, actor, Ct)).Refusal;
+            ? (await service.UpdateProgramAsync(program!.Id, save, actor)).Refusal
+            : (await service.CreateProgramAsync(save, actor)).Refusal;
 
         refusal!.Key.Should().Be(expected);
         await using var db = OpenContext();
-        var stored = await db.Programs.ToListAsync(Ct);
+        var stored = await db.Programs.ToListAsync();
         stored.Should().HaveCount(editing ? 1 : 0);
         if (editing)
         {
@@ -73,16 +73,16 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
 
         var refusal = operation switch
         {
-            "issue" => (await service.IssueAsync(program.Id, beneficiary, amount, null, actor, Ct)).Refusal,
-            "apply" or "edit-application" => (await service.ApplyAsync(program.Id, beneficiary, null, amount, Ct)).Refusal,
-            "approve" => (await service.ApproveAsync(program.Id, grant!.Id, amount, actor, Ct)).Refusal,
-            "change" => (await service.ChangeAmountAsync(program.Id, grant!.Id, amount, actor, Ct)).Refusal,
+            "issue" => (await service.IssueAsync(program.Id, beneficiary, amount, null, actor)).Refusal,
+            "apply" or "edit-application" => (await service.ApplyAsync(program.Id, beneficiary, null, amount)).Refusal,
+            "approve" => (await service.ApproveAsync(program.Id, grant!.Id, amount, actor)).Refusal,
+            "change" => (await service.ChangeAmountAsync(program.Id, grant!.Id, amount, actor)).Refusal,
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
 
         refusal!.Key.Should().Be(expected);
         await using var db = OpenContext();
-        var stored = await db.Grants.ToListAsync(Ct);
+        var stored = await db.Grants.ToListAsync();
         stored.Should().HaveCount(grant is null ? 0 : 1);
         if (grant is not null) stored[0].MaxAmount.Should().Be(300m);
         AuditLog.ReceivedCalls().Should().BeEmpty();
@@ -101,13 +101,13 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
             62900150, true, Today.PlusMonths(1), ProgramStatus.Open, []);
         var service = NewService();
 
-        var created = await service.CreateProgramAsync(save, actor, Ct);
+        var created = await service.CreateProgramAsync(save, actor);
         created.Refusal.Should().BeNull();
-        var issued = await service.IssueAsync(created.Value, SeedUser(), null, null, actor, Ct);
+        var issued = await service.IssueAsync(created.Value, SeedUser(), null, null, actor);
 
         issued.Refusal.Should().BeNull();
         await using var db = OpenContext();
-        (await db.Grants.SingleAsync(Ct)).MaxAmount.Should().Be(amount);
+        (await db.Grants.SingleAsync()).MaxAmount.Should().Be(amount);
     }
 
     [HumansTheory]
@@ -121,12 +121,12 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
         var service = NewService();
 
         var refusal = bulk
-            ? (await service.IssueManyAsync(program.Id, [beneficiary], actor, Ct)).Refusal
-            : (await service.IssueAsync(program.Id, beneficiary, null, null, actor, Ct)).Refusal;
+            ? (await service.IssueManyAsync(program.Id, [beneficiary], actor)).Refusal
+            : (await service.IssueAsync(program.Id, beneficiary, null, null, actor)).Refusal;
 
         refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);
         await using var db = OpenContext();
-        (await db.Grants.CountAsync(Ct)).Should().Be(0);
+        (await db.Grants.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 

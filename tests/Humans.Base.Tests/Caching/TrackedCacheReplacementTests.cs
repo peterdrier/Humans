@@ -20,18 +20,17 @@ public class TrackedCacheReplacementTests
     [InlineData(ConcurrentMutation.OtherKey, false)]
     public async Task DelayedReplacement_DoesNotPublishAcrossANewerMutation(ConcurrentMutation mutation, bool warmOnStartup)
     {
-        var ct = TestContext.Current.CancellationToken;
         var sut = new ReplacementCache(warmOnStartup) { SourceValue = "before" };
-        await sut.WarmAsync(ct);
+        await sut.WarmAsync(CancellationToken.None);
         var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         sut.PendingLoad = pending.Task;
-        var replacement = sut.ReplaceAsync(1, ct);
+        var replacement = sut.ReplaceAsync(1);
         sut.PendingLoad = null;
         sut.SourceValue = mutation == ConcurrentMutation.Delete ? null : "current";
         switch (mutation)
         {
             case ConcurrentMutation.Replace: sut.Replace(1, "current"); break;
-            case ConcurrentMutation.Reload: await sut.ReplaceAsync(1, ct); break;
+            case ConcurrentMutation.Reload: await sut.ReplaceAsync(1); break;
             case ConcurrentMutation.Delete: sut.DeleteKey(1); break;
             case ConcurrentMutation.OtherKey: sut.Set(2, "other"); break;
         }
@@ -40,28 +39,27 @@ public class TrackedCacheReplacementTests
 
         if (warmOnStartup)
         {
-            await sut.WarmAsync(ct);
+            await sut.WarmAsync(CancellationToken.None);
             if (mutation == ConcurrentMutation.Delete) sut.ContainsKey(1).Should().BeFalse();
             else sut.AsReadOnlyDictionary[1].Should().Be("current");
         }
-        (await sut.GetAsync(1, ct)).Should().Be(sut.SourceValue);
+        (await sut.GetAsync(1)).Should().Be(sut.SourceValue);
         if (mutation == ConcurrentMutation.OtherKey) sut.AsReadOnlyDictionary[2].Should().Be("other");
     }
 
     [HumansFact]
     public async Task DelayedNullReplacement_NewerRow_StaysVisible()
     {
-        var ct = TestContext.Current.CancellationToken;
         var sut = new ReplacementCache(warmOnStartup: true) { SourceValue = "current" };
-        await sut.WarmAsync(ct);
+        await sut.WarmAsync(CancellationToken.None);
         var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         sut.PendingLoad = pending.Task;
-        var replacement = sut.ReplaceAsync(1, ct);
+        var replacement = sut.ReplaceAsync(1);
         sut.Replace(1, "current");
         pending.SetResult(null);
         await replacement;
 
-        await sut.WarmAsync(ct);
+        await sut.WarmAsync(CancellationToken.None);
         sut.Values.Should().ContainSingle().Which.Should().Be("current");
     }
 
@@ -73,12 +71,12 @@ public class TrackedCacheReplacementTests
     public async Task FailedReplacement_StaleValue_IsDiscarded(bool warmOnStartup, bool previouslyCached)
     {
         var sut = new ReplacementCache(warmOnStartup);
-        await sut.WarmAsync(TestContext.Current.CancellationToken);
+        await sut.WarmAsync(CancellationToken.None);
         if (previouslyCached) sut.Set(1, "old");
         sut.SourceValue = "committed";
         sut.LoadFailure = new InvalidOperationException("reload unavailable");
 
-        var replace = () => sut.ReplaceAsync(1, TestContext.Current.CancellationToken);
+        var replace = () => sut.ReplaceAsync(1);
         await replace.Should().ThrowAsync<InvalidOperationException>().WithMessage("reload unavailable");
 
         sut.ContainsKey(1).Should().BeFalse();
@@ -86,12 +84,12 @@ public class TrackedCacheReplacementTests
         sut.LoadFailure = null;
         if (warmOnStartup)
         {
-            await sut.WarmAsync(TestContext.Current.CancellationToken);
+            await sut.WarmAsync(CancellationToken.None);
             sut.Values.Should().ContainSingle().Which.Should().Be("committed");
         }
         else
         {
-            (await sut.GetAsync(1, TestContext.Current.CancellationToken)).Should().Be("committed");
+            (await sut.GetAsync(1)).Should().Be("committed");
         }
     }
 
@@ -99,7 +97,7 @@ public class TrackedCacheReplacementTests
     public async Task CancelledReplacement_StaleValue_IsInvalidated()
     {
         var sut = new ReplacementCache(warmOnStartup: true);
-        await sut.WarmAsync(TestContext.Current.CancellationToken);
+        await sut.WarmAsync(CancellationToken.None);
         sut.Set(1, "old");
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
@@ -121,7 +119,7 @@ public class TrackedCacheReplacementTests
     {
         using var cancellation = new CancellationTokenSource();
         var sut = new ReplacementCache(warmOnStartup) { SourceValue = "old" };
-        await sut.WarmAsync(TestContext.Current.CancellationToken);
+        await sut.WarmAsync(CancellationToken.None);
         sut.Set(1, "old");
         sut.SourceValue = value;
         sut.CancelDuringLoad = cancellation;
@@ -133,8 +131,8 @@ public class TrackedCacheReplacementTests
         if (warmOnStartup) sut.IsWarmedUp.Should().BeFalse();
         sut.CancelDuringLoad = null;
         sut.SourceValue = "fresh";
-        if (warmOnStartup) await sut.WarmAsync(TestContext.Current.CancellationToken);
-        (await sut.GetAsync(1, TestContext.Current.CancellationToken)).Should().Be("fresh");
+        if (warmOnStartup) await sut.WarmAsync(CancellationToken.None);
+        (await sut.GetAsync(1)).Should().Be("fresh");
     }
 
     [HumansTheory]
@@ -145,11 +143,10 @@ public class TrackedCacheReplacementTests
     [InlineData("reload")]
     public async Task DelayedMiss_DoesNotUndoEvictionOrReplacement(string mutation)
     {
-        var ct = TestContext.Current.CancellationToken;
         var sut = new ReplacementCache(warmOnStartup: false) { SourceValue = "fresh" };
         var pending = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         sut.PendingLoad = pending.Task;
-        var read = sut.GetAsync(1, ct).AsTask();
+        var read = sut.GetAsync(1).AsTask();
         sut.PendingLoad = null;
 
         switch (mutation)
@@ -158,12 +155,12 @@ public class TrackedCacheReplacementTests
             case "delete": sut.DeleteKey(1); break;
             case "clear": sut.Clear(); break;
             case "replace": sut.Replace(1, "fresh"); break;
-            default: await sut.ReplaceAsync(1, ct); break;
+            default: await sut.ReplaceAsync(1); break;
         }
         pending.SetResult("old");
         (await read).Should().Be("old");
 
-        (await sut.GetAsync(1, ct)).Should().Be("fresh");
+        (await sut.GetAsync(1)).Should().Be("fresh");
     }
 
     [HumansFact]

@@ -26,7 +26,6 @@ public sealed class SurveyPreviewEmailServiceTests
     public async Task Preview_Failure_ReturnsRefusalKey(string failure)
     {
         using var culture = new CultureScope("es");
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var surveyId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
@@ -44,7 +43,7 @@ public sealed class SurveyPreviewEmailServiceTests
         {
             users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
                 .Returns(new UserInfo(
-                    userId, "Author", false, "fr", null, Instant.FromUnixTimeSeconds(0),
+                    userId, "Author", false, "fr", Instant.FromUnixTimeSeconds(0),
                     null, null, null, null, null, null,
                     null, null, null, [], [], null) with
                 {
@@ -65,8 +64,8 @@ public sealed class SurveyPreviewEmailServiceTests
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-preview-error-language-tests")),
             NullLogger<SurveyPreviewEmailService>.Instance);
         var errorKey = failure is "queue-failure" or "blank-email-send"
-            ? (await sut.SendToUserAsync(surveyId, userId, ct)).ErrorKey
-            : (await sut.PreviewForUserAsync(surveyId, userId, ct)).ErrorKey;
+            ? (await sut.SendToUserAsync(surveyId, userId)).ErrorKey
+            : (await sut.PreviewForUserAsync(surveyId, userId)).ErrorKey;
 
         errorKey.Should().Be(failure switch
         {
@@ -79,28 +78,22 @@ public sealed class SurveyPreviewEmailServiceTests
     }
 
     public enum PreviewAction { Render, Send }
-    public enum PreviewAccount { Deleted, LegacyTombstone, Survivor }
 
     [HumansTheory]
-    [Xunit.InlineData(PreviewAction.Render, PreviewAccount.Deleted)]
-    [Xunit.InlineData(PreviewAction.Render, PreviewAccount.LegacyTombstone)]
-    [Xunit.InlineData(PreviewAction.Send, PreviewAccount.Deleted)]
-    [Xunit.InlineData(PreviewAction.Send, PreviewAccount.LegacyTombstone)]
-    [Xunit.InlineData(PreviewAction.Render, PreviewAccount.Survivor)]
-    [Xunit.InlineData(PreviewAction.Send, PreviewAccount.Survivor)]
-    public async Task PreviewEmail_ResolvedAccount_ControlsRecipient(PreviewAction action, PreviewAccount account)
+    [Xunit.InlineData(PreviewAction.Render)]
+    [Xunit.InlineData(PreviewAction.Send)]
+    public async Task PreviewEmail_ResolvedAccount_ControlsRecipient(PreviewAction action)
     {
         var surveyId = Guid.NewGuid();
         var requestedId = Guid.NewGuid();
-        var resolvedId = account == PreviewAccount.Survivor ? Guid.NewGuid() : requestedId;
+        var resolvedId = Guid.NewGuid();
         var user = UserInfo.Create(new User
         {
             Id = resolvedId,
             BurnerName = "Tester",
             PreferredLanguage = "fr",
-            Email = account == PreviewAccount.LegacyTombstone ? "erased@deleted.local" : "tester@example.org"
+            Email = "tester@example.org"
         }, [], [], null);
-        if (account == PreviewAccount.Deleted) user = user with { State = UserState.Deleted };
         var surveys = Substitute.For<ISurveyService>();
         var editable = new SurveyEditInput(Text("Survey"), LocalizedText.Empty, LocalizedText.Empty,
             LocalizedText.Empty, LocalizedText.Empty, "en", false, null, null, null, null, null, null, []);
@@ -115,19 +108,11 @@ public sealed class SurveyPreviewEmailServiceTests
         var sut = new SurveyPreviewEmailService(surveys, users, emails, TestSurveysEmails.Create(), previews,
             new SurveyPreviewTokenProvider(DataProtectionProvider.Create("survey-preview-account-tests")),
             NullLogger<SurveyPreviewEmailService>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         var error = action == PreviewAction.Render
-            ? (await sut.PreviewForUserAsync(surveyId, requestedId, ct)).ErrorKey
-            : (await sut.SendToUserAsync(surveyId, requestedId, ct)).ErrorKey;
+            ? (await sut.PreviewForUserAsync(surveyId, requestedId)).ErrorKey
+            : (await sut.SendToUserAsync(surveyId, requestedId)).ErrorKey;
 
-        if (account != PreviewAccount.Survivor)
-        {
-            error.Should().Be("Surveys_PreviewNoEmail");
-            emails.ReceivedCalls().Should().BeEmpty();
-            previews.ReceivedCalls().Should().BeEmpty();
-            return;
-        }
         error.Should().BeNull();
         var call = action == PreviewAction.Render
             ? previews.ReceivedCalls().Should().ContainSingle().Which
@@ -161,7 +146,7 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "en", null, Instant.FromUnixTimeSeconds(0),
+                userId, "Tester", false, "en", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
                 null, null, null, [], [], null) with
             { IdentityEmailColumn = "tester@example.com" });
@@ -173,7 +158,7 @@ public sealed class SurveyPreviewEmailServiceTests
             NullLogger<SurveyPreviewEmailService>.Instance);
 
         var preview = await sut.PreviewForUserAsync(
-            surveyId, userId, Xunit.TestContext.Current.CancellationToken);
+            surveyId, userId);
 
         preview.ErrorKey.Should().BeNull();
         preview.Preview.Should().Be(wrapped);
@@ -212,7 +197,7 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "fr", null, Instant.FromUnixTimeSeconds(0),
+                userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
                 null, null, null, [], [], null) with
             { IdentityEmailColumn = "tester@example.com" });
@@ -225,8 +210,7 @@ public sealed class SurveyPreviewEmailServiceTests
             previewTokens,
             NullLogger<SurveyPreviewEmailService>.Instance);
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            Xunit.TestContext.Current.CancellationToken);
+        using var cancellation = new CancellationTokenSource();
         var exception = new OperationCanceledException(cancellation.Token);
         if (queueCancelled)
             emailService.SendAsync(Arg.Any<EmailMessage>(), cancellation.Token).Returns(async _ =>
@@ -291,7 +275,7 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "fr", null, Instant.FromUnixTimeSeconds(0),
+                userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
                 null, null, null, null, null, null,
                 null, null, null, [], [], null) with
             { IdentityEmailColumn = "tester@example.com" });
@@ -303,7 +287,7 @@ public sealed class SurveyPreviewEmailServiceTests
             NullLogger<SurveyPreviewEmailService>.Instance);
 
         await sut.PreviewForUserAsync(
-            surveyId, userId, Xunit.TestContext.Current.CancellationToken);
+            surveyId, userId);
 
         // The survey's copy exists only in es, so the fr preview falls back to the
         // standard localized wording rather than borrowing the Spanish subject.

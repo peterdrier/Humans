@@ -17,19 +17,18 @@ internal sealed class MemberOutboxController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> MyOutbox()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var messages = await outbox.GetMessagesForUserAsync(user.Id, HttpContext.RequestAborted);
+        var messages = await outbox.GetMessagesForUserAsync(userId);
         return View("Outbox", messages);
     }
 
     [Authorize(Policy = UsersPolicies.Read)]
     [HttpGet("Email/Admin/{id:guid}/Outbox")]
-    public async Task<IActionResult> AdminOutbox(Guid id, CancellationToken ct)
+    public async Task<IActionResult> AdminOutbox(Guid id)
     {
-        var messages = await outbox.GetMessagesForUserAsync(id, ct);
+        var messages = await outbox.GetMessagesForUserAsync(id);
 
         ViewBag.HumanId = id;
         return View("Outbox", messages);

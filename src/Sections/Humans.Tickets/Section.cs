@@ -52,6 +52,7 @@ public sealed class Section :
     ISectionMemberDashboard,
     ISectionPolicies,
     ISectionSettings,
+    ISectionDataMigrations,
     IUserPart
 {
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -221,21 +222,39 @@ public sealed class Section :
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-        [new AdminTile("tickets.holders", "Ticket holders", "fa-solid fa-ticket", TicketHoldersAsync, Weight: 30)];
+        [new AdminTile("tickets.holders", "Ticket holders", TicketHoldersAsync, Weight: 30)];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
     {
         var activeEvent = sp.GetRequiredService<ISettingsService>().GetActiveEventSettings();
         var count = 0;
-        if (activeEvent is { Year: > 0 })
+        if (activeEvent is not null)
         {
             var living = (await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct))
                 .Select(u => u.Id).ToHashSet();
             count = (await sp.GetRequiredService<ITicketService>().GetAllParticipationsAsync(ct))
-                .Count(p => p.Year == activeEvent.Year && p.HasTicket && living.Contains(p.UserId));
+                .Count(p => p.EventSettingsId == activeEvent.Id && p.HasTicket && living.Contains(p.UserId));
         }
         return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with ticket");
     }
+
+    internal const string EventIdsKey = "tickets.event-ids";
+
+    IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
+    [
+        new(EventIdsKey, "Tickets",
+            "Give every participation record the event of its year",
+            "Participation records without an event id and the year fallback that reads them",
+            EventIdsStatusAsync, ApplyEventIdsAsync),
+    ];
+
+    private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["Year", "Event"],
+            [.. (await sp.GetRequiredService<EventParticipationService>().GetEventIdPlanAsync(ct))
+                .Select(p => (IReadOnlyList<string>)[p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
+
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
+        sp.GetRequiredService<EventParticipationService>().StampEventIdsAsync(ct);
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
@@ -276,7 +295,7 @@ public sealed class Section :
             "Settles open checkout orders whose payment confirmation never arrived.");
 
         // The daily financial check of every platform against Humans' orders; reads only.
-        yield return new RecurringJobDescriptor("tickets-checkout-recon", typeof(TicketReconJob), "30 4 * * *",
+        yield return new RecurringJobDescriptor("tickets-checkout-recon", typeof(TicketReconJob), "45 4 * * *",
             "Checks every ticketing platform's money against Humans' orders, read only, and mails the ticketing team what doesn't match.");
 
         // Evening in Spain (cron is UTC): pays the resale refunds whose buyer's order has held.
@@ -284,7 +303,7 @@ public sealed class Section :
             "Refunds holders whose ticket sold in resale, once the buyer's payment has held. One audit entry per event.");
 
         // After users-account-deletions (00:00 UTC), so held deletions erase their orders before the event's data goes.
-        yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "0 5 * * *",
+        yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "10 5 * * *",
             "Erases each event's personal data at its ticketing platform once the post-event hold has passed.");
     }
 

@@ -122,7 +122,7 @@ internal static class SweepRouteCatalog
             var kept = new List<string>();
             foreach (var segment in resolved.Split('/', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (!segment.Contains('{'))
+                if (!segment.Contains('{', StringComparison.Ordinal))
                 {
                     kept.Add(segment);
                     continue;

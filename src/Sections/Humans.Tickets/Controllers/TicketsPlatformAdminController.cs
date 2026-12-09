@@ -24,24 +24,24 @@ internal sealed class TicketsPlatformAdminController(
     IUserService userService) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(string key, CancellationToken ct) =>
-        await StatusAsync(key, null, ct);
+    public Task<IActionResult> Index(string key) =>
+        StatusAsync(key, null);
 
     /// <summary>Changes nothing; Manage only because it calls the ticketing platform with Humans' credentials.</summary>
     [HttpPost("Check")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Check(string key, string? platformEventRef, CancellationToken ct)
+    public async Task<IActionResult> Check(string key, string? platformEventRef)
     {
-        var findings = await reconService.CheckPlatformAsync(key, platformEventRef, ct);
+        var findings = await reconService.CheckPlatformAsync(key, platformEventRef);
         if (findings is null)
             return NotFound();
-        return await StatusAsync(key, new PlatformCheckResult(key, platformEventRef, findings), ct);
+        return await StatusAsync(key, new PlatformCheckResult(key, platformEventRef, findings));
     }
 
-    private async Task<IActionResult> StatusAsync(string key, PlatformCheckResult? check, CancellationToken ct)
+    private async Task<IActionResult> StatusAsync(string key, PlatformCheckResult? check)
     {
-        if (await reconService.GetPlatformLedgerAsync(key, ct) is not { } ledger)
+        if (await reconService.GetPlatformLedgerAsync(key) is not { } ledger)
             return NotFound();
 
         ledger = ledger with
@@ -52,7 +52,7 @@ internal sealed class TicketsPlatformAdminController(
             FailedRefunds = ledger.FailedRefunds.OrderBy(refund => refund.CreatedAt).ToList(),
         };
         return View("~/Views/Tickets/Admin/Platforms/Index.cshtml", new PlatformStatusViewModel(
-            new PlatformsViewModel([ledger.Platform], await checkout.ListTicketingSettingsAsync(ct), await settings.GetAllEventSettingsAsync(ct), check),
+            new PlatformsViewModel([ledger.Platform], await checkout.ListTicketingSettingsAsync(), await settings.GetAllEventSettingsAsync(), check),
             ledger,
             ledger.Orders.Count == 0 ? null : LocalDatePattern.Iso.Format(ledger.Orders.Min(order => order.CreatedAt).InZone(orgTimeZone.Zone).Date)));
     }

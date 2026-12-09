@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NodaTime;
 using Humans.Base.Extensions;
+using Humans.Base.Helpers;
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Models;
@@ -206,7 +207,7 @@ internal sealed class ContactFieldViewModel
 #pragma warning restore CS0618
         ContactFieldType.Phone => $"tel:{Value}",
         ContactFieldType.WhatsApp => $"https://wa.me/{new string(Value.Where(char.IsDigit).ToArray())}",
-        ContactFieldType.Telegram => Value.StartsWith("@", StringComparison.Ordinal) ? $"https://t.me/{Value[1..]}" : $"https://t.me/{Value}",
+        ContactFieldType.Telegram => Value.StartsWith('@') ? $"https://t.me/{Value[1..]}" : $"https://t.me/{Value}",
         _ => null
     };
 
@@ -334,6 +335,15 @@ internal sealed class ProfileLanguageEditViewModel
 
 internal sealed class ProfileLanguageDisplayViewModel
 {
+    public static IReadOnlyList<ProfileLanguageDisplayViewModel> FromLanguages(IEnumerable<ProfileLanguageInfo> languages) =>
+        languages.OrderByDescending(language => language.Proficiency)
+            .ThenBy(language => language.LanguageCode, StringComparer.OrdinalIgnoreCase)
+            .Select(language => new ProfileLanguageDisplayViewModel
+            {
+                LanguageName = LanguageCatalog.GetDisplayName(language.LanguageCode),
+                Proficiency = language.Proficiency
+            }).ToList();
+
     public string LanguageName { get; set; } = string.Empty;
     public LanguageProficiency Proficiency { get; set; }
 

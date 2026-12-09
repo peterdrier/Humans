@@ -1,3 +1,4 @@
+using Humans.Settings.Contracts;
 using Humans.Rideshare.Contracts;
 using Humans.Base.Controllers;
 using Humans.Rideshare.Models;
@@ -14,41 +15,41 @@ namespace Humans.Rideshare.Controllers;
 [Route("Rideshare/Admin")]
 internal sealed class RideshareAdminController(
     IRideshareService rideshare,
+    ISettingsService settingsService,
     IUserService users,
     IStringLocalizer<RideshareResource> localizer,
     IClock clock,
     ILogger<RideshareAdminController> logger) : HumansControllerBase(users)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId(), ct);
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         return View(RideshareSettingsViewModel.From(snapshot));
     }
 
     [HttpPost("")]
     [Authorize(Policy = RidesharePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(RideshareSettingsViewModel model, CancellationToken ct)
+    public async Task<IActionResult> Index(RideshareSettingsViewModel model)
     {
-        var (error, user) = await ResolveCurrentUserOrChallengeAsync(ct);
-        if (error is not null) return error;
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var eventSettingsId = model.EventSettingsId;
         var save = ModelState.IsValid ? model.ToSave() : null;
         if (save is null)
         {
             if (ModelState.IsValid) ModelState.AddModelError(string.Empty, "Every window date must be a valid date (yyyy-mm-dd).");
-            model.Stats = (await rideshare.GetSnapshotAsync(eventSettingsId, ct)).Stats();
+            model.Stats = (await rideshare.GetSnapshotAsync(eventSettingsId)).Stats();
             return View(model);
         }
 
-        var result = await rideshare.SaveSettingsAsync(eventSettingsId, save, user.Id, ct);
+        var result = await rideshare.SaveSettingsAsync(eventSettingsId, save, userId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Rideshare settings save for event {EventSettingsId} rejected: rule {Rule}", eventSettingsId, refusal.Key);
             ModelState.AddModelError(string.Empty, localizer[refusal.Key, refusal.Args]);
-            model.Stats = (await rideshare.GetSnapshotAsync(eventSettingsId, ct)).Stats();
+            model.Stats = (await rideshare.GetSnapshotAsync(eventSettingsId)).Stats();
             return View(model);
         }
 
@@ -57,9 +58,9 @@ internal sealed class RideshareAdminController(
     }
 
     [HttpGet("Day")]
-    public async Task<IActionResult> Day(string? date, CancellationToken ct)
+    public async Task<IActionResult> Day(string? date)
     {
-        var snapshot = await rideshare.GetSnapshotAsync(rideshare.GetActiveEventId(), ct);
+        var snapshot = await rideshare.GetSnapshotAsync(settingsService.GetActiveEventSettings()?.Id);
         var day = RideshareDates.Parse(date) ?? RideshareDates.Today(clock);
         return View(DayViewModel.Build(snapshot, day));
     }

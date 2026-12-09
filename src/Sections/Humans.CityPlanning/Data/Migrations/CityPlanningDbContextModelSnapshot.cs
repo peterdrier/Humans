@@ -18,7 +18,7 @@ namespace Humans.CityPlanning.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -102,6 +102,9 @@ namespace Humans.CityPlanning.Data.Migrations
                     b.Property<Instant?>("ContainerPlacementOpenedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EventSettingsId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsContainerPlacementOpen")
                         .HasColumnType("boolean");
 
@@ -138,8 +141,10 @@ namespace Humans.CityPlanning.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Year")
+                    b.HasIndex("EventSettingsId")
                         .IsUnique();
+
+                    b.HasIndex("Year");
 
                     b.ToTable("city_settings", (string)null);
                 });

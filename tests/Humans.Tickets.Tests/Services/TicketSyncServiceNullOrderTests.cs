@@ -109,7 +109,7 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
             SyncedAt = Instant.FromUtc(2026, 1, 1, 0, 0)
         };
         TicketsDb.TicketAttendees.Add(existingAttendee);
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         // Vendor returns the same ticket, but now with null VendorOrderId
         // (as happens when TT returns API-issued tickets with no order association).
@@ -127,11 +127,11 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorTicketDto> { ticket });
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.AttendeesSynced.Should().Be(1);
 
-        var dbAttendees = await TicketsDb.TicketAttendees.AsNoTracking().ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbAttendees = await TicketsDb.TicketAttendees.AsNoTracking().ToListAsync();
         dbAttendees.Should().ContainSingle();
         dbAttendees[0].VendorTicketId.Should().Be("tkt_api_issued");
         dbAttendees[0].AttendeeName.Should().Be("Bob Recipient Updated");
@@ -161,11 +161,11 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorTicketDto> { ticket });
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.AttendeesSynced.Should().Be(0);
 
-        var dbAttendees = await TicketsDb.TicketAttendees.AsNoTracking().ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbAttendees = await TicketsDb.TicketAttendees.AsNoTracking().ToListAsync();
         dbAttendees.Should().BeEmpty();
     }
 
@@ -207,16 +207,16 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(tickets);
 
-        var result = await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        var result = await _service.SyncAsync();
 
         result.OrdersSynced.Should().Be(1);
         result.AttendeesSynced.Should().Be(1);
 
-        var dbAttendees = await TicketsDb.TicketAttendees.AsNoTracking().ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbAttendees = await TicketsDb.TicketAttendees.AsNoTracking().ToListAsync();
         dbAttendees.Should().ContainSingle();
         dbAttendees[0].VendorTicketId.Should().Be("tkt_normal");
 
-        var dbOrders = await TicketsDb.TicketOrders.AsNoTracking().ToListAsync(Xunit.TestContext.Current.CancellationToken);
+        var dbOrders = await TicketsDb.TicketOrders.AsNoTracking().ToListAsync();
         dbOrders.Should().ContainSingle();
         dbOrders[0].VendorOrderId.Should().Be("ord_normal");
     }
@@ -257,7 +257,7 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
             VendorEventId = "ev_test_123",
             SyncedAt = Instant.FromUtc(2026, 3, 1, 0, 0)
         });
-        await SaveAllAsync(Xunit.TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         // Vendor returns the reissued ticket with null order id and a DRIFTED price (315).
         var ticket = new VendorTicketDto(
@@ -274,10 +274,10 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
         _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<VendorTicketDto> { ticket });
 
-        await _service.SyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _service.SyncAsync();
 
         var dbAttendee = await TicketsDb.TicketAttendees.AsNoTracking()
-            .SingleAsync(Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync();
         dbAttendee.Price.Should().Be(200m); // preserved snapshot, NOT the drifted 315
     }
 }

@@ -1,4 +1,3 @@
-using Humans.Users.Domain;
 using Humans.Base.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -23,8 +22,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     {
     }
 
-    public async Task<User?> GetByIdAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Users
+    public Task<User?> GetByIdAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == userId, ct), ct);
 
@@ -35,9 +34,9 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
 
     private static string EscapeLikePattern(string value)
         => value
-            .Replace("\\", "\\\\")
-            .Replace("%", "\\%")
-            .Replace("_", "\\_");
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
 
     public async Task<bool> SetPreferredLanguageAsync(
         Guid userId, string preferredLanguage, CancellationToken ct = default)
@@ -201,7 +200,6 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
-        user.ProfilePictureUrl = null;
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
@@ -336,7 +334,6 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
-        user.ProfilePictureUrl = null;
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
@@ -360,8 +357,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         return true;
     }
 
-    public async Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Profiles
+    public Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Profiles
             .FirstOrDefaultAsync(p => p.UserId == userId, ct), ct);
 
     public async Task<Profile?> GetByUserIdReadOnlyAsync(Guid userId, CancellationToken ct = default)
@@ -765,13 +762,13 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .Where(e => e.UserId == userId)
             .ToListAsync(ct), ct);
 
-    public async Task<UserEmail?> GetUserEmailForUserAsync(
+    public Task<UserEmail?> GetUserEmailForUserAsync(
         Guid emailId, Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.UserEmails
+        RunAsync(ctx => ctx.UserEmails
             .FirstOrDefaultAsync(e => e.Id == emailId && e.UserId == userId, ct), ct);
 
-    public async Task<UserEmail?> GetUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.UserEmails
+    public Task<UserEmail?> GetUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.UserEmails
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == emailId, ct), ct);
 
@@ -835,8 +832,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     public async Task<IReadOnlyList<ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking()
+    public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking()
             .Where(e => e.Fingerprint == fingerprint)
             .Select(e => (LocalDate?)e.ErasedOn)
             .FirstOrDefaultAsync(ct), ct);
@@ -941,8 +938,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         return [.. exact, .. aliases];
     }
 
-    public async Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
-        await InsertAsync(email, ct);
+    public Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
+        InsertAsync(email, ct);
 
     public async Task RemoveUserEmailAsync(UserEmail email, CancellationToken ct = default)
     {

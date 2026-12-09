@@ -18,6 +18,12 @@ Answers one question for the whole app: may this person do this on this owner?
 - A **permission source** (`IPermissionSource`) says what a person holds on which owners, and why: Roles, later Tasks, and for now Teams (today's coordinators, until departments move to Roles). A holding is either the owner's coordinator role (every permission) or a list of keys.
 - A **system role** (Auth's roles: Admin, ShiftsAdmin, FinanceAdmin…) is tied to a section, not an owner. A permission lists the system roles that hold it on every owner (`AdminRoles`).
 
+## Pages
+
+| Route | What | Who |
+|---|---|---|
+| `GET /Permissions/Admin` | Read-only overview of every declared permission and every active grant (global system roles and owner-scoped holdings), filterable by permission, owner (including inherited parent holdings and global admins), or person. Admin sidebar's Permissions group. English only (admin page). | Admin, Board, RolesAdmin (`PermissionsPolicies.Read`) |
+
 ## Data Model
 
 None. Nothing is stored: every answer is worked out from Auth's system roles and the sources' cached data.
@@ -54,12 +60,12 @@ None. Permissions writes nothing; audit happens where a holding changes (Roles, 
 
 ## Cross-Section Dependencies
 
-- **Auth**: `ISystemRoleService.GetActiveForUserAsync` for the person's system roles.
-- **Owner sections and sources**: found at runtime through DI (`IOwnerKind`, `IPermissionSource`); Permissions references none of them.
+- **Auth**: `ISystemRoleService` (`GetActiveForUserAsync` for checks, `GetActiveUserIdsInRoleAsync` for the admin overview).
+- **Owner sections and sources**: found at runtime through DI (`IOwnerKind`, `IPermissionSource`, `IEntityNameContributor` for owner names); Permissions references none of them.
 
 ## Architecture
 
-**Owning services:** `PermissionService` (an orchestrator)
+**Owning services:** `PermissionService` (an orchestrator); `PermissionOverviewService` serves `/Permissions/Admin`
 **Owned tables:** None.
 **Status:** (A) Migrated — new section, 2026-11-21.
 
@@ -68,7 +74,8 @@ None. Permissions writes nothing; audit happens where a holding changes (Roles, 
 | Public interface | Methods | Notes |
 |---|---:|---|
 | `IPermissionService` | 3 | `Permissions`, `HasAsync`, `GetOwnersAsync` |
-| `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections |
+| `PermissionsPolicies` | — | `Read`: the policy name for `/Permissions/Admin` (Admin, Board, RolesAdmin; registered in Shell's `AuthorizationPolicyExtensions` because Roles depends on Permissions) |
+| `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections (`IPermissionSource.GetHoldingsAsync()` returns every active holding with `UserId` and `Source`) |
 | `PermissionRequirement` | — | Resource-based requirement; the resource is the `Owner`. Its handler resolves the cookie id to the surviving account first, so a merged-away id still works and a missing account is denied |
 
 - No caching decorator: each check reads the sources' and Auth's caches.

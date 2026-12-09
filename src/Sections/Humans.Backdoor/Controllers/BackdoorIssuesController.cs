@@ -57,7 +57,7 @@ internal sealed class BackdoorIssuesController(
             SearchText: string.IsNullOrWhiteSpace(search) ? null : search,
             Limit: limit.ClampPageSize(max: MaxLimit));
 
-        var rows = await issues.GetIssueListAsync(filter, Viewer, HttpContext.RequestAborted);
+        var rows = await issues.GetIssueListAsync(filter, Viewer);
 
         return Ok(rows.Select(i => new
         {
@@ -90,10 +90,10 @@ internal sealed class BackdoorIssuesController(
     public async Task<IActionResult> Get(Guid id)
     {
         var viewer = Viewer;
-        var issue = await issues.GetIssueByIdAsync(id, viewer, HttpContext.RequestAborted);
+        var issue = await issues.GetIssueByIdAsync(id, viewer);
         if (issue is null) return NotFound();
 
-        var thread = await issues.GetThreadAsync(id, viewer, HttpContext.RequestAborted);
+        var thread = await issues.GetThreadAsync(id, viewer);
         var displayUsers = await GetIssueDisplayUsersAsync(issue);
         return Ok(MapDetail(issue, thread, displayUsers));
     }
@@ -105,7 +105,7 @@ internal sealed class BackdoorIssuesController(
     [HttpGet("{id}/screenshot")]
     public async Task<IActionResult> Screenshot(Guid id)
     {
-        var screenshot = await issues.GetScreenshotAsync(id, Viewer, HttpContext.RequestAborted);
+        var screenshot = await issues.GetScreenshotAsync(id, Viewer);
         if (screenshot is null) return NotFound();
 
         Response.Headers.CacheControl = "private, no-store";
@@ -146,10 +146,10 @@ internal sealed class BackdoorIssuesController(
     public async Task<IActionResult> GetComments(Guid id)
     {
         var viewer = Viewer;
-        var issue = await issues.GetIssueByIdAsync(id, viewer, HttpContext.RequestAborted);
+        var issue = await issues.GetIssueByIdAsync(id, viewer);
         if (issue is null) return NotFound();
 
-        var thread = await issues.GetThreadAsync(id, viewer, HttpContext.RequestAborted);
+        var thread = await issues.GetThreadAsync(id, viewer);
         var comments = thread.OfType<IssueCommentEvent>().Select(c => new
         {
             c.CommentId,
@@ -295,7 +295,7 @@ internal sealed class BackdoorIssuesController(
         var ids = new HashSet<Guid> { issue.ReporterUserId };
         if (issue.AssigneeUserId is { } assigneeId) ids.Add(assigneeId);
 
-        return await UserService.GetUserInfosAsync(ids, HttpContext.RequestAborted);
+        return await UserService.GetUserInfosAsync(ids);
     }
 }
 

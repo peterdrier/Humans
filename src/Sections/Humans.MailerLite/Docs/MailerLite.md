@@ -84,7 +84,7 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 - `MailerLiteImportService` and `MailerLiteAudienceSyncService` reach `mailerlite_sync_states` only through `IMailerLiteRepository`; nothing outside `Data/` holds a `MailerLiteDbContext`.
 - Neither service reads `audit_log_entries`. Sync state is read from the section's own table; audit descriptions are prose, never serialized JSON.
 - No `IMailerLiteAudience` may claim the reserved `import-reconciliation` key (pinned by `MailerLiteArchitectureTests.Audiences_GroupNames_AreUnique`).
-- `mailerlite_sync_states` holds exactly one row per key. The repository's check-and-insert runs under a striped `TrackedLock` keyed on the sync key (the daily job and an admin's "Sync Audience" click can land together); there is no DB unique index. `ComputeAllStatsAsync` groups by key and takes the most recent rather than assuming uniqueness, so a duplicate shows the newest row instead of 500ing the dashboard (pinned by `ComputeAllStatsAsync_DuplicateKeyRows_ShowsTheNewest`).
+- `mailerlite_sync_states` holds exactly one row per key. The repository's check-and-insert runs under a striped `TrackedLock` keyed on the sync key (the daily job and an admin's "Sync Audience" click can land together); there is no DB unique index. `ComputeAllStatsAsync` reads that state once and maps each unique key directly to its row.
 - Import matching prefers a single verified owner. Multiple verified owners or multiple unverified matching email rows (including aliases on one owner) are skipped without deleting emails, provisioning a contact, or changing marketing preferences. Only a single unverified match is eligible for replacement. Apply delegates deletion and provisioning to Users' atomic replacement operation; failed provisioning leaves the original address intact and counts an error. An address on Users' erased list provisions nothing: the row is counted as erased-skipped in the summary and the original address stays.
 - The import (`MailerLiteImportService`) ingests **only** the MailerLite group named `Website` (resolved by name; throws if the group is absent) — never the whole account. The reset pass excludes anyone in that group of any status, since the import already owns their pref (active → opt-in, unsubscribed/bounced → opt-out). Both preview and apply fold case and `gmail.com`/`googlemail.com` aliases when checking Website membership, matching the verified-address lookup, so an alias cannot produce a conflicting reset. Pinned by `MailerLiteImportServiceWebsiteScopeTests`.
 - Every write to `CommunicationPreference[Marketing]` goes through Email's `ICommunicationPreferenceWrite` — `UpdatePreferenceAsync` for opt state, `ResetPreferenceAsync` to clear it (→ null) — and produces a `CommunicationPreferenceChanged` audit entry on real state changes (not idempotent confirms).
@@ -117,8 +117,8 @@ Malformed `MailerLite:ApiKey` or `MailerLite:ApiVersion` headers also fail at th
 
 ## Triggers
 
-- Manual audience-sync actor lookups observe request cancellation before entering the remote-sync timeout handlers. Once sync begins it uses `CancellationToken.None`; an HTTP timeout still produces the timeout banner even if the request has since been abandoned.
-- Import Commit resolves the actor through Users before building the plan. A merged session uses the surviving account ID; a missing account returns 401. The lookup and plan build observe request cancellation, while remote apply uses `CancellationToken.None`.
+- Manual audience sync uses `CancellationToken.None`; an HTTP timeout produces the timeout banner.
+- Import Commit resolves the actor through Users before building the plan. A merged session uses the surviving account ID; a missing account returns 401.
 - When an admin commits an import → one `MailerLiteReconciliationCompleted` audit entry attributed to that resolved admin, with counts (no PII), after the section’s sync state is saved.
 - When `ApplyAsync` flips `Marketing.OptedOut` → existing `CommunicationPreferenceChanged` audit fires through `CommunicationPreferenceService`.
 - When `ApplyAsync` creates a contact → existing `ContactCreated` audit through `AccountProvisioningService`.
@@ -150,9 +150,9 @@ communication-preference interfaces live in `Humans.Email.Contracts` (Users deco
   current-event ticket-holder set that `HasTicketAudience`, `MarketingNoTicketAudience` and
   `TicketNoShiftsAudience` all read.
 - **Shifts**: `IShiftView.GetUsersAsync` — cached per-user shift signups. `HasShiftAudience`
-  and the per-period audiences share `ShiftViewAudienceBase`, differing only in the
-  predicate they apply to `ShiftUserSummary` (`HasShift`, or `HasShiftInPeriod` for Build /
-  Event / Strike; Setup = Build). `TicketNoShiftsAudience` reads the same view directly.
+  is registered four times: all shifts, Setup (Build), Event and Strike. Each instance keeps
+  its audience key, label and MailerLite group; membership uses `ShiftUserSummary.HasShift`
+  or `HasShiftInPeriod`. `TicketNoShiftsAudience` reads the same view directly.
 - **Audit**: writes via `IAuditLogService.LogAsync` (job overload).
 - **GDPR**: `MailerLiteGdprContributor` implements `IUserDataContributor` — Article 15 export contributes nothing (the subscriber list mirrors state already exported by the sections that generate it); Article 17 erasure reads the exact raw account and requests permanent forgetting of subscribers under its owned verified addresses plus a live account’s canonical/legacy email fallback, including both Gmail/Googlemail domain spellings recognized by import matching, via `IMailerLiteService.DeleteSubscriberAsync`. An archived id never resolves forward to the survivor; tombstone identity-column fallbacks are excluded because that address may now belong to the living survivor. Verified rows still owned by the archived id remain erasable.
 

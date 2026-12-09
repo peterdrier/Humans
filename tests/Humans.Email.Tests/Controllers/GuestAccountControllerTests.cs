@@ -83,10 +83,8 @@ public class GuestAccountControllerTests
     [InlineData(true)]
     public async Task UpdatePreference_AccountResolved_DetachesWrite(bool tokenMode)
     {
-        using var request = new CancellationTokenSource();
         var user = new User { Id = Guid.NewGuid() };
         var controller = BuildSut(user);
-        controller.HttpContext.RequestAborted = request.Token;
         if (tokenMode)
         {
             controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
@@ -194,57 +192,6 @@ public class GuestAccountControllerTests
             await _lock.Received(1).GetLockedCategoriesAsync(survivor.Id, Arg.Any<CancellationToken>());
             await _commPrefService.DidNotReceive().GetPreferencesReadOnlyAsync(archivedId, Arg.Any<CancellationToken>());
         }
-    }
-
-    [HumansTheory]
-    [InlineData(false, false, "anonymized")]
-    [InlineData(false, true, "anonymized")]
-    [InlineData(true, false, "anonymized")]
-    [InlineData(true, true, "anonymized")]
-    [InlineData(false, false, "deleted")]
-    [InlineData(false, true, "deleted")]
-    [InlineData(true, false, "deleted")]
-    [InlineData(true, true, "deleted")]
-    [InlineData(false, false, "local")]
-    [InlineData(false, true, "local")]
-    [InlineData(true, false, "local")]
-    [InlineData(true, true, "local")]
-    public async Task CommunicationPreferences_ErasedAccount_IsRefused(bool signedIn, bool update, string kind)
-    {
-        var userId = Guid.NewGuid();
-        var user = new User
-        {
-            Id = userId,
-            DisplayName = "Deleted User",
-            Email = $"deleted-{userId:N}@deleted.local"
-        };
-        if (string.Equals(kind, "deleted", StringComparison.Ordinal))
-        {
-            user.Email = null;
-            user.State = UserState.Deleted;
-        }
-        else if (string.Equals(kind, "local", StringComparison.Ordinal))
-            user.Email = "erased@gdpr.local";
-        var controller = BuildSut(user);
-        if (!signedIn)
-            controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
-        _commPrefService.ValidateUnsubscribeToken("pre-erasure-token")
-            .Returns((TokenValidationStatus.Valid, userId, MessageCategory.Marketing));
-        _commPrefService.GetPreferencesReadOnlyAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<CommunicationPreferenceSnapshot>());
-        _lock.GetLockedCategoriesAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyCollection<MessageCategory>>([]));
-
-        if (update)
-            Assert.IsType<UnauthorizedResult>(await controller.UpdatePreference(
-                MessageCategory.Marketing, false, false, "pre-erasure-token"));
-        else
-            Assert.IsType<ChallengeResult>(await controller.CommunicationPreferences("pre-erasure-token"));
-
-        await _commPrefService.DidNotReceive().GetPreferencesReadOnlyAsync(userId, Arg.Any<CancellationToken>());
-        await _commPrefService.DidNotReceive().UpdatePreferenceAsync(Arg.Any<Guid>(),
-            Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<string>(),
-            Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]

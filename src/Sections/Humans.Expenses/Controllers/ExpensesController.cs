@@ -40,13 +40,12 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is not { } userId) return NotFound();
 
-            var model = await _pageBuilder.BuildIndexAsync(user, HttpContext.RequestAborted);
+            var model = await _pageBuilder.BuildIndexAsync(userId);
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading expense reports index for user");
             SetError(localizer["Expenses_Flash_LoadIndexFailed"]);
@@ -66,10 +65,9 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is not { } userId) return NotFound();
 
-            var accounts = await BuildAccountOptionsAsync(HttpContext.RequestAborted);
+            var accounts = await BuildAccountOptionsAsync();
             if (accounts.Count == 0)
             {
                 SetInfo(localizer["Expenses_Flash_NoActiveYearCategories"]);
@@ -79,15 +77,15 @@ internal sealed class ExpensesController(
             var model = new ExpenseNewViewModel
             {
                 Accounts = accounts,
-                SubmitterUserId = user.Id,
+                SubmitterUserId = userId,
                 PreapprovalGrantId = grant,
             };
-            await PopulateGrantOptionsAsync(model, user, HttpContext.RequestAborted);
+            await PopulateGrantOptionsAsync(model, userId);
             // The grant's label is the project name, which is what the Subject asks for.
             model.Note = model.Grants.FirstOrDefault(g => g.Id == grant)?.Label;
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading new expense report form");
             SetError(localizer["Expenses_Flash_LoadFormFailed"]);
@@ -99,29 +97,28 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ExpenseNewViewModel model)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-        if (errorResult is not null) return errorResult;
+        if (GetCurrentUserId() is not { } userId) return NotFound();
 
         // Blank means "me": the picker renders only for finance admins, and clearing its search clears the hidden id.
         var submitterUserId = model.SubmitterUserId is { } picked && picked != Guid.Empty
             ? picked
-            : user.Id;
-        if (submitterUserId != user.Id && !await IsFinanceAdminAsync()) return Forbid();
+            : userId;
+        if (submitterUserId != userId && !await IsFinanceAdminAsync()) return Forbid();
 
         // A pre-approval brings its own account, so the account field is not required with one.
         if (model.PreapprovalGrantId is not null) ModelState.Remove(nameof(model.HoldedAccountNumber));
 
         if (!ModelState.IsValid)
         {
-            model.Accounts = await BuildAccountOptionsAsync(HttpContext.RequestAborted);
-            await PopulateGrantOptionsAsync(model, user, HttpContext.RequestAborted);
+            model.Accounts = await BuildAccountOptionsAsync();
+            await PopulateGrantOptionsAsync(model, userId);
             return View(model);
         }
 
         try
         {
             var result = await service.CreateDraftAsync(
-                submitterUserId, user.Id, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
+                submitterUserId, userId, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
             if (result.Succeeded)
             {
                 SetSuccess(localizer["Expenses_Flash_DraftCreated"]);
@@ -149,18 +146,18 @@ internal sealed class ExpensesController(
             SetError(localizer["Expenses_Flash_CreateFailed"]);
         }
 
-        model.Accounts = await BuildAccountOptionsAsync(HttpContext.RequestAborted);
-        await PopulateGrantOptionsAsync(model, user, HttpContext.RequestAborted);
+        model.Accounts = await BuildAccountOptionsAsync();
+        await PopulateGrantOptionsAsync(model, userId);
         return View(model);
     }
 
     /// <summary>The viewer's claimable grants, plus the preselected one when it is somebody else's (an admin filing on
     /// their behalf).</summary>
-    private async Task PopulateGrantOptionsAsync(ExpenseNewViewModel model, UserInfo viewer, CancellationToken ct)
+    private async Task PopulateGrantOptionsAsync(ExpenseNewViewModel model, Guid viewerId)
     {
-        var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, viewer.AllUserIds, ct)).OrderBy(g => g.ClaimBy).ToList();
+        var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, viewerId)).OrderBy(g => g.ClaimBy).ToList();
         if (model.PreapprovalGrantId is { } wanted && grants.All(g => g.Id != wanted)
-            && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, wanted, ct) is { } other)
+            && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, wanted) is { } other)
             grants.Insert(0, other);
         model.Grants = grants;
         model.Today = _pageBuilder.Today;
@@ -171,29 +168,27 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user, report) = await RequireReportAsync(id, ExpenseReportOperation.View, HttpContext.RequestAborted);
+            var (errorResult, userId, report) = await RequireReportAsync(id, ExpenseReportOperation.View);
             if (errorResult is not null) return errorResult;
 
-            var bookingLabel = (await _pageBuilder.ResolveBookingLabelsAsync([report], HttpContext.RequestAborted))[report.Id];
-            var isSubmitter = user.AllUserIds.Contains(report.SubmitterUserId);
+            var bookingLabel = (await _pageBuilder.ResolveBookingLabelsAsync([report]))[report.Id];
+            var isSubmitter = userId == report.SubmitterUserId;
             var canEdit = await AllowsAsync(report, ExpenseReportOperation.Edit);
             // Always the report's IBAN state, never the viewer's: an admin setting it up needs the member's answer.
-            var iban = isSubmitter || canEdit
-                ? await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId, HttpContext.RequestAborted)
-                : (HasIban: false, MaskedIban: null);
+            var iban = await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId);
 
             var isFinanceAdmin = await IsFinanceAdminAsync();
             var decisions = await ResolveDecisionsAsync(report);
-            // Anyone who may view the report sees its whole Holded timeline; nothing in it is sensitive.
-            var timeline = await service.GetHoldedTimelineAsync(report, HttpContext.RequestAborted);
-            var creditor = await GetCreditorBindingViewAsync(report.SubmitterUserId, isFinanceAdmin, HttpContext.RequestAborted);
+            // Anyone who may view the report sees all of it, payment state included; only the raw IBAN is withheld.
+            var timeline = await service.GetHoldedTimelineAsync(report);
+            var creditor = await GetCreditorBindingViewAsync(report.SubmitterUserId, isFinanceAdmin);
             var grant = report.PreapprovalGrantId is { } grantId
-                ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId, HttpContext.RequestAborted)
+                ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId)
                 : null;
 
             // Reaching this page needs View, which only the submitter, the first reviewer and finance admins
-            // hold, so the viewer may see who submitted. The IBAN stays behind CanSeePayee.
-            var submitterInfo = await UserService.GetUserInfoAsync(report.SubmitterUserId, HttpContext.RequestAborted);
+            // hold, so the viewer may see who submitted.
+            var submitterInfo = await UserService.GetUserInfoAsync(report.SubmitterUserId);
             var profileLegalName = submitterInfo?.FullName ?? string.Empty;
 
             var model = new ExpenseDetailViewModel
@@ -225,11 +220,11 @@ internal sealed class ExpensesController(
                 CanCoordinatorReject = decisions.CoordinatorReject,
                 CanDeclineLines = await AllowsAsync(report, ExpenseReportOperation.DeclineLine),
                 // Only the approval form offers an account override.
-                Accounts = decisions.Approve ? await BuildAccountOptionsAsync(HttpContext.RequestAborted) : [],
+                Accounts = decisions.Approve ? await BuildAccountOptionsAsync() : [],
             };
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading expense report {ReportId}", id);
             SetError(localizer["Expenses_Flash_LoadReportFailed"]);
@@ -242,7 +237,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, _, report) = await RequireReportAsync(id, ct: HttpContext.RequestAborted);
+            var (errorResult, _, report) = await RequireReportAsync(id);
             if (errorResult is not null) return errorResult;
             if (!await AllowsAsync(report, ExpenseReportOperation.Edit))
             {
@@ -261,7 +256,7 @@ internal sealed class ExpensesController(
             await PopulateEditModelAsync(model, report);
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading edit form for report {ReportId}", id);
             SetError(localizer["Expenses_Flash_LoadEditFailed"]);
@@ -273,7 +268,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, ExpenseEditViewModel model)
     {
-        var (errorResult, user, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit, HttpContext.RequestAborted);
+        var (errorResult, userId, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         if (model.PreapprovalGrantId is not null) ModelState.Remove(nameof(model.HoldedAccountNumber));
@@ -284,7 +279,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await service.UpdateHeaderAsync(
-            id, user.Id, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
+            id, userId, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
         if (result.Succeeded)
         {
             SetSuccess(localizer["Expenses_Flash_ReportUpdated"]);
@@ -301,7 +296,7 @@ internal sealed class ExpensesController(
     [HttpGet("{id:guid}/Lines/New")]
     public async Task<IActionResult> NewLine(Guid id, ExpenseLineType? type = null)
     {
-        var (errorResult, _, report) = await RequireReportAsync(id, ct: HttpContext.RequestAborted);
+        var (errorResult, _, report) = await RequireReportAsync(id);
         if (errorResult is not null) return errorResult;
         if (!await AllowsAsync(report, ExpenseReportOperation.Edit))
         {
@@ -323,7 +318,7 @@ internal sealed class ExpensesController(
     [RequestSizeLimit(25 * 1024 * 1024)] // the service enforces 20 MB and the content type
     public async Task<IActionResult> AddLine(Guid id, AddLineInputModel input, IFormFile? file)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         // Where the submitter came from, and returns to on a validation error.
@@ -343,7 +338,7 @@ internal sealed class ExpensesController(
             : new ExpenseFileUpload(file.FileName, file.ContentType, stream);
 
         var result = await service.AddLineAsync(
-            id, user.Id, input.Description, input.Amount, input.LineType, input.ParentLineId, upload);
+            id, userId, input.Description, input.Amount, input.LineType, input.ParentLineId, upload);
 
         if (!result.Succeeded)
         {
@@ -370,9 +365,9 @@ internal sealed class ExpensesController(
     [HttpGet("{id:guid}/Lines/{lineId:guid}")]
     public async Task<IActionResult> LineEdit(Guid id, Guid lineId)
     {
-        var (errorResult, user, report) = await RequireReportAsync(id, ct: HttpContext.RequestAborted);
+        var (errorResult, userId, report) = await RequireReportAsync(id);
         if (errorResult is not null) return errorResult;
-        var (allowed, canEditLines) = await ResolveLinePageAccessAsync(report, user);
+        var (allowed, canEditLines) = await ResolveLinePageAccessAsync(report, userId);
         if (!allowed) return Forbid();
 
         var line = report.Lines.FirstOrDefault(l => l.Id == lineId);
@@ -389,9 +384,9 @@ internal sealed class ExpensesController(
     [HttpGet("{id:guid}/Lines/{lineId:guid}/Proofs")]
     public async Task<IActionResult> LineProofs(Guid id, Guid lineId)
     {
-        var (errorResult, user, report) = await RequireReportAsync(id, ct: HttpContext.RequestAborted);
+        var (errorResult, userId, report) = await RequireReportAsync(id);
         if (errorResult is not null) return errorResult;
-        var (allowed, canEditLines) = await ResolveLinePageAccessAsync(report, user);
+        var (allowed, canEditLines) = await ResolveLinePageAccessAsync(report, userId);
         if (!allowed) return Forbid();
 
         var invoiceLine = report.Lines.FirstOrDefault(
@@ -414,7 +409,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateLine(Guid id, EditLineInputModel input)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -424,7 +419,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await service.UpdateLineAsync(
-            id, user.Id, input.LineId, input.Description, input.Amount);
+            id, userId, input.LineId, input.Description, input.Amount);
         SetMutationResultWithDetails(result, localizer["Expenses_Flash_LineUpdated"], localizer["Expenses_Flash_UpdateLineFailed"]);
 
         return RedirectToAction(nameof(LineEdit), new { id, lineId = input.LineId });
@@ -434,14 +429,14 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveLine(Guid id, Guid lineId)
     {
-        var (errorResult, user, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit, HttpContext.RequestAborted);
+        var (errorResult, userId, report) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         // A removed proof row returns the submitter to its invoice's proofs page.
         var parentLineId = report.Lines.FirstOrDefault(l => l.Id == lineId)?.ParentLineId;
 
         var result = await service.RemoveLineAsync(
-            id, user.Id, lineId);
+            id, userId, lineId);
         SetMutationResultWithDetails(result, localizer["Expenses_Flash_LineRemoved"], localizer["Expenses_Flash_RemoveLineFailed"]);
 
         return parentLineId is { } parent
@@ -454,7 +449,7 @@ internal sealed class ExpensesController(
     [RequestSizeLimit(25 * 1024 * 1024)] // the service enforces 20 MB and the content type
     public async Task<IActionResult> AttachFile(Guid id, Guid lineId, IFormFile? file)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         if (file is null || file.Length == 0)
@@ -465,7 +460,7 @@ internal sealed class ExpensesController(
 
         await using var stream = file.OpenReadStream();
         var result = await service.AttachFileToLineAsync(
-            id, user.Id, lineId, file.FileName, file.ContentType, stream);
+            id, userId, lineId, file.FileName, file.ContentType, stream);
 
         SetMutationResult(result, localizer["Expenses_Flash_AttachmentUploaded"], localizer["Expenses_Flash_UploadAttachmentFailed"]);
 
@@ -476,11 +471,11 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveAttachment(Guid id, Guid lineId)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Edit);
         if (errorResult is not null) return errorResult;
 
         var result = await service.RemoveAttachmentFromLineAsync(
-            id, user.Id, lineId);
+            id, userId, lineId);
         SetMutationResult(result, localizer["Expenses_Flash_AttachmentRemoved"], localizer["Expenses_Flash_RemoveAttachmentFailed"]);
         return RedirectToAction(nameof(LineEdit), new { id, lineId });
     }
@@ -489,10 +484,10 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(Guid id)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Submit, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Submit);
         if (errorResult is not null) return errorResult;
 
-        var result = await service.SubmitAsync(id, user.Id);
+        var result = await service.SubmitAsync(id, userId);
         SetMutationResult(result, localizer["Expenses_Flash_ReportSubmitted"], localizer["Expenses_Flash_SubmitFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -502,10 +497,10 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Withdraw, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Withdraw);
         if (errorResult is not null) return errorResult;
 
-        var result = await service.WithdrawAsync(id, user.Id);
+        var result = await service.WithdrawAsync(id, userId);
         SetMutationResult(result, localizer["Expenses_Flash_ReportWithdrawn"], localizer["Expenses_Flash_WithdrawFailed"]);
         return RedirectToAction(nameof(Detail), new { id });
     }
@@ -515,24 +510,24 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user, report) = await RequireReportAsync(id, ct: HttpContext.RequestAborted);
+            var (errorResult, userId, report) = await RequireReportAsync(id);
             if (errorResult is not null) return errorResult;
-            if (!await CanSetReportIbanAsync(report, user)) return Forbid();
+            if (!await CanSetReportIbanAsync(report, userId)) return Forbid();
 
             // Always the submitter's IBAN: this page sets who gets paid, which is never the viewer when an admin
             // opens it.
-            var iban = await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId, HttpContext.RequestAborted);
+            var iban = await _pageBuilder.GetIbanViewAsync(report.SubmitterUserId);
             var model = new ExpenseIbanViewModel
             {
                 ReportId = id,
                 HasIban = iban.HasIban,
                 MaskedIban = iban.MaskedIban,
                 ReportStatus = report.Status,
-                OnBehalfOfUserId = user.AllUserIds.Contains(report.SubmitterUserId) ? null : report.SubmitterUserId,
+                OnBehalfOfUserId = userId == report.SubmitterUserId ? null : report.SubmitterUserId,
             };
             return View(model);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading IBAN modal for report {ReportId}", id);
             SetError(localizer["Expenses_Flash_LoadIbanFailed"]);
@@ -544,12 +539,12 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Iban(Guid id, ExpenseIbanViewModel model)
     {
-        var (errorResult, user, report) = await RequireReportAsync(id, ct: HttpContext.RequestAborted);
+        var (errorResult, userId, report) = await RequireReportAsync(id);
         if (errorResult is not null) return errorResult;
-        if (!await CanSetReportIbanAsync(report, user)) return Forbid();
+        if (!await CanSetReportIbanAsync(report, userId)) return Forbid();
 
         var result = await service.SaveSubmitterIbanAsync(
-            id, user.Id, model.Iban);
+            id, userId, model.Iban);
         if (result.Succeeded)
         {
             SetSuccess(localizer[result.MessageKey]);
@@ -566,7 +561,7 @@ internal sealed class ExpensesController(
         model.HasIban = iban.HasIban;
         model.MaskedIban = iban.MaskedIban;
         model.ReportStatus = report.Status;
-        model.OnBehalfOfUserId = user.AllUserIds.Contains(report.SubmitterUserId) ? null : report.SubmitterUserId;
+        model.OnBehalfOfUserId = userId == report.SubmitterUserId ? null : report.SubmitterUserId;
         return View(model);
     }
 
@@ -584,18 +579,17 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, _) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is null) return NotFound();
 
             // NotFound for both a miss and a denial, so nothing leaks.
-            var owningReport = await service.GetReportOwningAttachmentAsync(attachmentId, HttpContext.RequestAborted);
+            var owningReport = await service.GetReportOwningAttachmentAsync(attachmentId);
             if (owningReport is null) return NotFound();
 
             var authResult = await authService.AuthorizeAsync(User, owningReport,
                 new ExpenseReportOperationRequirement(ExpenseReportOperation.View));
             if (!authResult.Succeeded) return NotFound();
 
-            var attachment = await service.TryReadAttachmentAsync(owningReport, attachmentId, HttpContext.RequestAborted);
+            var attachment = await service.TryReadAttachmentAsync(owningReport, attachmentId);
             if (attachment is null) return NotFound();
 
             // No filename means no Content-Disposition: attachment, so the browser shows it in the tab.
@@ -604,7 +598,7 @@ internal sealed class ExpensesController(
 
             return File(attachment.Bytes, attachment.ContentType, attachment.OriginalFileName);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error streaming attachment {AttachmentId}", attachmentId);
             return NotFound();
@@ -615,7 +609,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Endorse(Guid id, EndorseInputModel input)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Endorse, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Endorse);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -625,7 +619,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.CoordinatorEndorseAsync(
-            id, user.Id, input.MaxAmount, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
+            id, userId, input.MaxAmount, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
         SetMutationResult(result, localizer["Expenses_Flash_ReportEndorsed"], localizer["Expenses_Flash_EndorseFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -635,7 +629,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CoordinatorReject(Guid id, ReasonInputModel input)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.CoordinatorReject, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.CoordinatorReject);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(input.Reason))
@@ -645,7 +639,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.CoordinatorRejectAsync(
-            id, user.Id, input.Reason, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
+            id, userId, input.Reason, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
         SetMutationResult(result, localizer["Expenses_Flash_ReportRejected"], localizer["Expenses_Flash_RejectFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -655,7 +649,7 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeclineLine(Guid id, Guid lineId, ReasonInputModel input)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine);
         if (errorResult is not null) return errorResult;
 
         // Reviewer-only: operator feedback stays in English.
@@ -666,7 +660,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.DeclineLineAsync(
-            id, user.Id, lineId, input.Reason);
+            id, userId, lineId, input.Reason);
         SetMutationResult(result, "Line declined.", "Could not decline the line.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -676,11 +670,11 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UndoDeclineLine(Guid id, Guid lineId)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.DeclineLine);
         if (errorResult is not null) return errorResult;
 
         var result = await review.UndoDeclineLineAsync(
-            id, user.Id, lineId);
+            id, userId, lineId);
         SetMutationResult(result, "Decline undone.", "Could not undo the decline.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -692,20 +686,18 @@ internal sealed class ExpensesController(
     {
         try
         {
-            var (errorResult, user) = await RequireCurrentUserAsync(HttpContext.RequestAborted);
-            if (errorResult is not null) return errorResult;
+            if (GetCurrentUserId() is not { } userId) return NotFound();
 
-            var ct = HttpContext.RequestAborted;
             var isFinanceAdmin = await IsFinanceAdminAsync();
-            var reports = await service.GetReviewQueueAsync(ct);
+            var reports = await service.GetReviewQueueAsync();
             if (!isFinanceAdmin)
             {
-                var year = await budgetService.GetActiveYearAsync(ct);
+                var year = await budgetService.GetActiveYearAsync();
                 var categoryIds = year?.Groups.SelectMany(g => g.Categories).Select(c => c.Id).ToHashSet() ?? [];
                 var visible = new List<ExpenseReportDto>();
                 foreach (var report in reports)
                 {
-                    if (!user.AllUserIds.Contains(report.SubmitterUserId)
+                    if (userId != report.SubmitterUserId
                         && report.PreapprovalGrantId is null
                         && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))
                         continue;
@@ -714,9 +706,9 @@ internal sealed class ExpensesController(
                 }
                 reports = visible;
             }
-            return View(await _pageBuilder.BuildReviewAsync(reports, isFinanceAdmin, ct));
+            return View(await _pageBuilder.BuildReviewAsync(reports, isFinanceAdmin));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading expense review queue");
             SetError(localizer["Expenses_Flash_LoadReviewQueueFailed"]);
@@ -729,7 +721,7 @@ internal sealed class ExpensesController(
     [Authorize(Policy = FinancePolicies.Manage)]
     public async Task<IActionResult> Approve(Guid id, ApproveInputModel input)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.Approve, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Approve);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid)
@@ -739,7 +731,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.ApproveAsync(
-            id, user.Id, input.OverrideAccountNumber, input.MaxAmount);
+            id, userId, input.OverrideAccountNumber, input.MaxAmount);
         SetMutationResult(result, "Report approved.", "Could not approve the report.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -750,7 +742,7 @@ internal sealed class ExpensesController(
     [Authorize(Policy = FinancePolicies.Manage)]
     public async Task<IActionResult> Reject(Guid id, ReasonInputModel input)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.FinanceReject, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.FinanceReject);
         if (errorResult is not null) return errorResult;
 
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(input.Reason))
@@ -759,7 +751,7 @@ internal sealed class ExpensesController(
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var result = await review.FinanceRejectAsync(id, user.Id, input.Reason);
+        var result = await review.FinanceRejectAsync(id, userId, input.Reason);
         SetMutationResult(result, "Report rejected.", "Could not reject the report.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -770,10 +762,10 @@ internal sealed class ExpensesController(
     [Authorize(Policy = FinancePolicies.Manage)]
     public async Task<IActionResult> HoldedRetry(Guid id)
     {
-        var (errorResult, user, _) = await RequireReportAsync(id, ExpenseReportOperation.RequeueHoldedPush, HttpContext.RequestAborted);
+        var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.RequeueHoldedPush);
         if (errorResult is not null) return errorResult;
 
-        var result = await review.RequeueHoldedPushAsync(id, user.Id);
+        var result = await review.RequeueHoldedPushAsync(id, userId);
         SetMutationResult(result,
             "Holded push re-queued — it runs on the next drain pass.",
             "Could not re-queue the Holded push.");
@@ -787,12 +779,12 @@ internal sealed class ExpensesController(
     /// </summary>
     private async Task<(int? BoundAccountNum, string? BoundAccountName, bool HasContact,
         IReadOnlyList<CreditorAccountRow> Accounts, string? Unavailable)> GetCreditorBindingViewAsync(
-        Guid submitterUserId, bool isFinanceAdmin, CancellationToken ct)
+        Guid submitterUserId, bool isFinanceAdmin)
     {
         if (!isFinanceAdmin) return (null, null, false, [], null);
 
-        var binding = await finance.GetCreditorContactByUserAsync(submitterUserId, ct);
-        var (rows, _, unavailable) = await finance.ListCreditorAccountsAsync(ct);
+        var binding = await finance.GetCreditorContactByUserAsync(submitterUserId);
+        var (rows, _, unavailable) = await finance.ListCreditorAccountsAsync();
         var accounts = rows.OrderBy(a => a.SupplierAccountNum).ToList();
 
         // The row Finance placed the binding on, through Holded's contact: the binding's stored number can be stale.
@@ -812,18 +804,17 @@ internal sealed class ExpensesController(
     }
 
     /// <summary>On failure the action must return ErrorResult; User and Report are valid only on success.</summary>
-    private async Task<(IActionResult? ErrorResult, UserInfo User, ExpenseReportDto Report)>
-        RequireReportAsync(Guid id, ExpenseReportOperation? operation = null, CancellationToken ct = default)
+    private async Task<(IActionResult? ErrorResult, Guid UserId, ExpenseReportDto Report)>
+        RequireReportAsync(Guid id, ExpenseReportOperation? operation = null)
     {
-        var (errorResult, user) = await RequireCurrentUserAsync(ct);
-        if (errorResult is not null) return (errorResult, null!, null!);
+        if (GetCurrentUserId() is not { } userId) return (NotFound(), Guid.Empty, null!);
 
-        var report = await service.GetAsync(id, ct);
-        if (report is null) return (NotFound(), null!, null!);
+        var report = await service.GetAsync(id);
+        if (report is null) return (NotFound(), Guid.Empty, null!);
         if (operation is { } required && !await AllowsAsync(report, required))
-            return (Forbid(), null!, null!);
+            return (Forbid(), Guid.Empty, null!);
 
-        return (null, user, report);
+        return (null, userId, report);
     }
 
     private async Task<bool> AllowsAsync(ExpenseReportDto report, ExpenseReportOperation operation) =>
@@ -838,27 +829,26 @@ internal sealed class ExpensesController(
     /// wider than the Edit grant that decides whether the controls render.
     /// </summary>
     private async Task<(bool Allowed, bool CanEditLines)> ResolveLinePageAccessAsync(
-        ExpenseReportDto report, UserInfo user)
+        ExpenseReportDto report, Guid userId)
     {
         var canEditLines = await AllowsAsync(report, ExpenseReportOperation.Edit);
-        return (canEditLines || user.AllUserIds.Contains(report.SubmitterUserId), canEditLines);
+        return (canEditLines || userId == report.SubmitterUserId, canEditLines);
     }
 
     /// <summary>The submitter keeps this at any status (it is their own profile), on top of the Edit grant.</summary>
-    private async Task<bool> CanSetReportIbanAsync(ExpenseReportDto report, UserInfo user) =>
-        user.AllUserIds.Contains(report.SubmitterUserId) || await AllowsAsync(report, ExpenseReportOperation.Edit);
+    private async Task<bool> CanSetReportIbanAsync(ExpenseReportDto report, Guid userId) =>
+        userId == report.SubmitterUserId || await AllowsAsync(report, ExpenseReportOperation.Edit);
 
     private async Task PopulateEditModelAsync(ExpenseEditViewModel model, ExpenseReportDto report)
     {
         model.Report = report;
-        model.Accounts = await BuildAccountOptionsAsync(HttpContext.RequestAborted);
+        model.Accounts = await BuildAccountOptionsAsync();
         // The submitter's grants, not the viewer's: an admin editing on their behalf swaps between the member's own.
         // The one the report holds stays listed in any state.
-        var submitter = await UserService.GetUserInfoAsync(report.SubmitterUserId, HttpContext.RequestAborted);
-        var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, submitter?.AllUserIds ?? [report.SubmitterUserId], HttpContext.RequestAborted))
+        var grants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, report.SubmitterUserId))
             .OrderBy(g => g.ClaimBy).ToList();
         if (report.PreapprovalGrantId is { } held && grants.All(g => g.Id != held)
-            && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, held, HttpContext.RequestAborted) is { } heldGrant)
+            && await PreapprovalGrantQueries.GetGrantAsync(preapprovals, held) is { } heldGrant)
             grants.Insert(0, heldGrant);
         model.Grants = grants;
         model.Today = _pageBuilder.Today;
@@ -867,9 +857,9 @@ internal sealed class ExpensesController(
     /// <summary>Budget-category accounts first. The service refuses a cross-year rebooking, so one list serves the new
     /// form, the edit form and the approval override.</summary>
     private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync(
-        CancellationToken ct)
+)
     {
-        var accounts = await finance.ListExpenseAccountsAsync(activeOnly: true, ct);
+        var accounts = await finance.ListExpenseAccountsAsync(activeOnly: true);
         return accounts
             .OrderByDescending(a => a.IsBudgetCategory)
             .ThenBy(a => a.Label, StringComparer.OrdinalIgnoreCase)

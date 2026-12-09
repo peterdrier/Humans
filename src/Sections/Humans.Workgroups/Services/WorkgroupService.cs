@@ -258,7 +258,7 @@ internal sealed class WorkgroupService(
     internal async Task<Guid?> ResolveMemberTargetAsync(Guid userId, CancellationToken ct)
     {
         var user = await users.GetUserInfoAsync(userId, ct);
-        return user is null || user.IsTombstone ? null : user.Id;
+        return user?.Id;
     }
 
     public async Task<WorkgroupMutationResult<Guid>> CreateMeetingAsync(
@@ -493,7 +493,7 @@ internal sealed class WorkgroupService(
     private static bool RepeatsWithinADay(string rule) =>
         rule.Split(';').Any(part =>
         {
-            var equals = part.IndexOf('=');
+            var equals = part.IndexOf('=', StringComparison.Ordinal);
             return equals >= 0
                 && string.Equals(part[..equals].Trim(), "FREQ", StringComparison.OrdinalIgnoreCase)
                 && part[(equals + 1)..].Trim().ToUpperInvariant() is "SECONDLY" or "MINUTELY" or "HOURLY";
@@ -1449,7 +1449,7 @@ internal sealed class WorkgroupService(
             .Select(person =>
         {
             var language = person.PreferredLanguage;
-            return (person.Id, Language: language.IsSupportedCultureCode() ? language! : "en");
+            return (person.Id, Language: language.IsSupportedCultureCode() ? language : "en");
         });
         var dispatched = 0;
         foreach (var group in recipients.GroupBy(person => person.Language, StringComparer.OrdinalIgnoreCase))
@@ -1731,11 +1731,9 @@ internal sealed class WorkgroupService(
     /// </summary>
     private static bool JustCrossed(Duration elapsed, Duration threshold) =>
         elapsed >= threshold && elapsed - threshold < Duration.FromDays(1);
-    private async Task AuditJobAsync(AuditActionDefinition action, Workgroup w, string description)
-    {
-        await auditLog.LogAsync(action, WorkgroupsAuditSubjectTypes.Workgroup, w.Id, description,
+    private Task AuditJobAsync(AuditActionDefinition action, Workgroup w, string description) =>
+        auditLog.LogAsync(action, WorkgroupsAuditSubjectTypes.Workgroup, w.Id, description,
             WorkgroupRhythmJobName);
-    }
 
     internal const string WorkgroupRhythmJobName = "WorkgroupRhythmJob";
 

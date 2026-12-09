@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Humans.Users.Data.Repositories;
-using Humans.Users.Domain;
 using Humans.Users.Helpers;
 using NodaTime;
 using Humans.Users.Services;
@@ -131,8 +130,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: providerSignInSucceeded,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         result.SignInUserId.Should().BeNull();
@@ -160,8 +158,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -189,8 +186,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -220,8 +216,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: userA.Id),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: userA.Id));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         (await _userManager.FindByLoginAsync(Provider, providerKey)).Should().BeNull();
@@ -247,8 +242,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: missingUserId),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: missingUserId));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.LinkToCurrentUserFailed);
         result.SignInUserId.Should().BeNull();
@@ -274,8 +268,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: true,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().BeNull();
@@ -303,8 +296,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: true,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().Be(activeTarget.Id);
@@ -330,8 +322,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().Be(existingUser.Id);
@@ -354,8 +345,7 @@ public sealed class ExternalLoginServiceTests : ServiceTestHarness
                 EmailVerified: true,
                 ProviderSignInSucceeded: false,
                 ProviderSignInLockedOut: false,
-                CurrentUserId: null),
-            Xunit.TestContext.Current.CancellationToken);
+                CurrentUserId: null));
 
         result.Outcome.Should().Be(ExternalLoginOutcome.SignedIn);
         result.SignInUserId.Should().NotBeNull();

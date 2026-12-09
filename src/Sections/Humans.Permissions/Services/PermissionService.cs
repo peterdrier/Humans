@@ -98,9 +98,10 @@ internal sealed class PermissionService(
         var granting = new HashSet<Guid>();
         foreach (var source in sources)
         {
-            foreach (var holding in await source.GetHoldingsAsync(userId, ct))
+            foreach (var holding in await source.GetHoldingsAsync(ct))
             {
-                if (!string.Equals(holding.Owner.Kind, kind, StringComparison.Ordinal)
+                if (holding.UserId != userId
+                    || !string.Equals(holding.Owner.Kind, kind, StringComparison.Ordinal)
                     || !tree.TryGetValue(holding.Owner.Id, out var node)
                     || !node.IsActive
                     || node.IsSystem
@@ -115,7 +116,7 @@ internal sealed class PermissionService(
         return granting;
     }
 
-    private static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
+    internal static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
     {
         var visited = new HashSet<Guid>();
         for (OwnerNode? current = node; current is not null && visited.Add(current.Id);

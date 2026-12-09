@@ -42,7 +42,7 @@ public sealed class RepositoryTests : IDisposable
     [HumansFact]
     public async Task GetValueAsync_ReturnsNullWhenRowDoesNotExist()
     {
-        var result = await _repository.GetValueAsync("Missing", Xunit.TestContext.Current.CancellationToken);
+        var result = await _repository.GetValueAsync("Missing");
 
         result.Should().BeNull();
     }
@@ -55,9 +55,9 @@ public sealed class RepositoryTests : IDisposable
             Key = "Feature:Enabled",
             Value = "true",
         });
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        var result = await _repository.GetValueAsync("Feature:Enabled", Xunit.TestContext.Current.CancellationToken);
+        var result = await _repository.GetValueAsync("Feature:Enabled");
 
         result.Should().Be("true");
     }
@@ -65,10 +65,10 @@ public sealed class RepositoryTests : IDisposable
     [HumansFact]
     public async Task SetValueAsync_InsertsRowWhenAbsent()
     {
-        await _repository.SetValueAsync("Email:Paused", "true", Xunit.TestContext.Current.CancellationToken);
+        await _repository.SetValueAsync("Email:Paused", "true");
 
         var row = await _seedContext.Settings.AsNoTracking()
-            .SingleAsync(setting => setting.Key == "Email:Paused", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(setting => setting.Key == "Email:Paused");
         row.Value.Should().Be("true");
     }
 
@@ -80,13 +80,13 @@ public sealed class RepositoryTests : IDisposable
             Key = "Email:Paused",
             Value = "true",
         });
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
-        await _repository.SetValueAsync("Email:Paused", "false", Xunit.TestContext.Current.CancellationToken);
+        await _repository.SetValueAsync("Email:Paused", "false");
 
         var rows = await _seedContext.Settings.AsNoTracking()
             .Where(setting => setting.Key == "Email:Paused")
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         rows.Should().ContainSingle();
         rows[0].Value.Should().Be("false");
     }
@@ -109,10 +109,10 @@ public sealed class RepositoryTests : IDisposable
         var now = NodaTime.Instant.FromUtc(2026, 1, 2, 3, 4);
 
         await _repository.UpsertEventSettingsAsync(
-            MakeEvent(id, EventSettingsStatus.Active), now, Xunit.TestContext.Current.CancellationToken);
+            MakeEvent(id, EventSettingsStatus.Active), now);
 
         var row = await _seedContext.EventSettings.AsNoTracking()
-            .SingleAsync(e => e.Id == id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == id);
         row.CreatedAt.Should().Be(now);
         row.UpdatedAt.Should().Be(now);
     }
@@ -126,18 +126,18 @@ public sealed class RepositoryTests : IDisposable
         seed.CreatedAt = created;
         seed.UpdatedAt = created;
         _seedContext.EventSettings.Add(seed);
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var incoming = MakeEvent(id, EventSettingsStatus.Inactive);
         incoming.EventName = "Nowhere 2026 (renamed)";
         var later = NodaTime.Instant.FromUtc(2026, 2, 2, 0, 0);
 
         await _repository.UpsertEventSettingsAsync(
-            incoming, later, Xunit.TestContext.Current.CancellationToken);
+            incoming, later);
 
         var rows = await _seedContext.EventSettings.AsNoTracking()
             .Where(e => e.Id == id)
-            .ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .ToListAsync();
         rows.Should().ContainSingle();
         rows[0].EventName.Should().Be("Nowhere 2026 (renamed)");
         rows[0].Status.Should().Be(EventSettingsStatus.Inactive);
@@ -150,10 +150,10 @@ public sealed class RepositoryTests : IDisposable
     {
         var id = Guid.NewGuid();
         _seedContext.EventSettings.Add(MakeEvent(id, EventSettingsStatus.Active));
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var result = await _repository.AnyOtherActiveEventSettingsAsync(
-            id, Xunit.TestContext.Current.CancellationToken);
+            id);
 
         result.Should().BeFalse();
     }
@@ -162,10 +162,10 @@ public sealed class RepositoryTests : IDisposable
     public async Task AnyOtherActiveEventSettingsAsync_SeesADifferentActiveRow()
     {
         _seedContext.EventSettings.Add(MakeEvent(Guid.NewGuid(), EventSettingsStatus.Active));
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var result = await _repository.AnyOtherActiveEventSettingsAsync(
-            Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid());
 
         result.Should().BeTrue();
     }
@@ -175,10 +175,10 @@ public sealed class RepositoryTests : IDisposable
     {
         _seedContext.EventSettings.Add(MakeEvent(Guid.NewGuid(), EventSettingsStatus.Inactive));
         _seedContext.EventSettings.Add(MakeEvent(Guid.NewGuid(), EventSettingsStatus.Deleted));
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var result = await _repository.AnyOtherActiveEventSettingsAsync(
-            Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
+            Guid.NewGuid());
 
         result.Should().BeFalse();
     }
@@ -188,17 +188,17 @@ public sealed class RepositoryTests : IDisposable
     {
         var id = Guid.NewGuid();
         _seedContext.EventSettings.Add(MakeEvent(id, EventSettingsStatus.Active));
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var edited = MakeEvent(id, EventSettingsStatus.Active);
         edited.BuildStartOffset = -25;
         edited.EarlyEntryStartOffset = -5;
 
         await _repository.UpsertEventSettingsAsync(
-            edited, NodaTime.Instant.FromUtc(2026, 2, 3, 4, 5), Xunit.TestContext.Current.CancellationToken);
+            edited, NodaTime.Instant.FromUtc(2026, 2, 3, 4, 5));
 
         var row = await _seedContext.EventSettings.AsNoTracking()
-            .SingleAsync(e => e.Id == id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == id);
         row.EarlyEntryStartOffset.Should().Be(-5,
             because: "the update branch copies every editable field — an omitted one saves "
                      + "silently and leaves the column at its old value");
@@ -209,34 +209,33 @@ public sealed class RepositoryTests : IDisposable
     {
         var id = Guid.NewGuid();
         _seedContext.EventSettings.Add(MakeEvent(id, EventSettingsStatus.Active));
-        await _seedContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _seedContext.SaveChangesAsync();
 
         var edited = MakeEvent(id, EventSettingsStatus.Active);
         edited.IsOffSeason = true;
 
         await _repository.UpsertEventSettingsAsync(
-            edited, NodaTime.Instant.FromUtc(2026, 10, 17, 4, 5), Xunit.TestContext.Current.CancellationToken);
+            edited, NodaTime.Instant.FromUtc(2026, 10, 17, 4, 5));
 
         var row = await _seedContext.EventSettings.AsNoTracking()
-            .SingleAsync(e => e.Id == id, Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(e => e.Id == id);
         row.IsOffSeason.Should().BeTrue();
     }
 
     [HumansFact]
     public async Task SetActiveEventSettingsAsync_NewRow_SwapsInOneSave()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var oldId = Guid.NewGuid();
         var newId = Guid.NewGuid();
         _seedContext.EventSettings.AddRange(
             MakeEvent(oldId, EventSettingsStatus.Active), MakeEvent(newId, EventSettingsStatus.Inactive));
-        await _seedContext.SaveChangesAsync(ct);
+        await _seedContext.SaveChangesAsync();
         var now = NodaTime.Instant.FromUtc(2026, 10, 28, 12, 0);
 
-        var changed = await _repository.SetActiveEventSettingsAsync(newId, now, ct);
+        var changed = await _repository.SetActiveEventSettingsAsync(newId, now);
 
         changed.Select(e => e.Id).Should().Equal(oldId, newId);
-        var rows = await _seedContext.EventSettings.AsNoTracking().ToDictionaryAsync(e => e.Id, ct);
+        var rows = await _seedContext.EventSettings.AsNoTracking().ToDictionaryAsync(e => e.Id);
         rows[oldId].Status.Should().Be(EventSettingsStatus.Inactive);
         rows[newId].Status.Should().Be(EventSettingsStatus.Active);
         rows[newId].UpdatedAt.Should().Be(now);
@@ -245,14 +244,13 @@ public sealed class RepositoryTests : IDisposable
     [HumansFact]
     public async Task SetActiveEventSettingsAsync_UnknownId_ChangesNothing()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var activeId = Guid.NewGuid();
         _seedContext.EventSettings.Add(MakeEvent(activeId, EventSettingsStatus.Active));
-        await _seedContext.SaveChangesAsync(ct);
+        await _seedContext.SaveChangesAsync();
 
-        var changed = await _repository.SetActiveEventSettingsAsync(Guid.NewGuid(), default, ct);
+        var changed = await _repository.SetActiveEventSettingsAsync(Guid.NewGuid(), default);
 
         changed.Should().BeEmpty();
-        (await _seedContext.EventSettings.AsNoTracking().SingleAsync(ct)).Status.Should().Be(EventSettingsStatus.Active);
+        (await _seedContext.EventSettings.AsNoTracking().SingleAsync()).Status.Should().Be(EventSettingsStatus.Active);
     }
 }

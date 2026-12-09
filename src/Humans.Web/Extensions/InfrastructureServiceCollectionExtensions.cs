@@ -1,4 +1,5 @@
 using Humans.Base;
+using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -16,7 +17,6 @@ public static class InfrastructureServiceCollectionExtensions
     public static IServiceCollection AddHumansInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
-        IHostEnvironment environment,
         ConfigurationRegistry? configRegistry = null)
     {
         // MVC caches metadata across requests; defer resource lookups until binding
@@ -48,7 +48,11 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IFileStorage, FileSystemFileStorage>();
         services.AddSingleton<FileStatsService>();
 
-        services.AddAuthSection();
+        // One instance behind both, so the scope a runner enters is the one the context reads.
+        services.AddSingleton<CurrentUserContext>();
+        services.AddSingleton<ICurrentUserContext>(sp => sp.GetRequiredService<CurrentUserContext>());
+        services.AddSingleton<ISystemCallerScope>(sp => sp.GetRequiredService<CurrentUserContext>());
+
         services.AddAdminSection();
 
         // GuideSettings and its GitHub fetcher stay in Base: three of IGuideContentSource's four consumers are not Guide's.

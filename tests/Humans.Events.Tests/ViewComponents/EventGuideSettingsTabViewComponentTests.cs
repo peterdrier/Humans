@@ -16,19 +16,20 @@ namespace Humans.Events.Tests.ViewComponents;
 public sealed class EventGuideSettingsTabViewComponentTests
 {
     private readonly IEventManagement _guide = Substitute.For<IEventManagement>();
+    private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
 
     [HumansFact]
     public async Task InvokeAsync_NoGuideSettings_ReturnsEmptyForm()
     {
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns((EventGuideSettingsView?)null);
-        _guide.GetEventSettingsOptions().Returns([]);
 
-        var sut = new EventGuideSettingsTabViewComponent(_guide);
+        var sut = new EventGuideSettingsTabViewComponent(_guide, _settings);
         var result = await sut.InvokeAsync();
         var model = (GuideSettingsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
 
         model.Id.Should().BeNull();
         model.MaxPrintSlots.Should().Be(100);
+        model.AvailableEventSettings.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -44,15 +45,17 @@ public sealed class EventGuideSettingsTabViewComponentTests
             GuidePublishAt: Instant.FromUtc(2026, 6, 15, 0, 0),
             MaxPrintSlots: 50,
             TimeZoneId: "Europe/Madrid"));
-        _guide.GetEventSettingsByIdAsync(settingsId, Arg.Any<CancellationToken>()).Returns(new EventSettingsInfo(
+        var edition = new EventSettingsInfo(
             Id: settingsId, EventName: "Test Burn", Year: 2026, TimeZoneId: "Europe/Madrid",
             GateOpeningDate: new LocalDate(2026, 7, 9), BuildStartOffset: -25, EventEndOffset: 6,
             StrikeEndOffset: 9,
             EarlyEntryCapacity: new Dictionary<int, int>(), BarriosEarlyEntryAllocation: null,
-            EarlyEntryClose: null, Status: EventSettingsStatus.Active));
-        _guide.GetEventSettingsOptions().Returns([]);
+            EarlyEntryClose: null, Status: EventSettingsStatus.Active);
+        _settings.GetEventSettingsByIdAsync(settingsId, Arg.Any<CancellationToken>()).Returns(edition);
+        var active = edition with { Id = Guid.NewGuid() };
+        _settings.GetActiveEventSettings().Returns(active);
 
-        var sut = new EventGuideSettingsTabViewComponent(_guide);
+        var sut = new EventGuideSettingsTabViewComponent(_guide, _settings);
         var result = await sut.InvokeAsync();
         var model = (GuideSettingsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
 
@@ -60,5 +63,6 @@ public sealed class EventGuideSettingsTabViewComponentTests
         model.EventSettingsId.Should().Be(settingsId);
         model.MaxPrintSlots.Should().Be(50);
         model.TimeZoneId.Should().Be("Europe/Madrid");
+        model.AvailableEventSettings.Should().ContainSingle().Which.Id.Should().Be(active.Id);
     }
 }

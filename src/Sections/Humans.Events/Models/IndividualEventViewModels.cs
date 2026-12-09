@@ -32,14 +32,7 @@ internal sealed class BarrioSubmissionsBlock
     public int ApprovedCount { get; set; }
     public int PendingCount { get; set; }
     public List<SubmissionEventRowViewModel> Events { get; set; } = [];
-    public List<BulkRowError> BulkUploadErrors { get; set; } = [];
-}
-
-internal sealed class BulkRowError
-{
-    public int RowNumber { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public List<string> Errors { get; set; } = [];
+    public List<BulkImportRowError> BulkUploadErrors { get; set; } = [];
 }
 
 internal sealed class SubmissionEventRowViewModel

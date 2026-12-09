@@ -17,30 +17,27 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     private const string AdminImportJsPath = "/_content/Humans.CityPlanning/js/city-planning/barrio-map/admin-import.js";
     private const string HelpImagePath = "/_content/Humans.CityPlanning/img/city-planning/barrio-draw.png";
 
-    private static readonly int Year = 2026;
-
-    private static (string Url, string Copy)[] Pages =>
+    private static (string Url, string Copy)[] Pages(Guid eventId) =>
     [
         ("/CityPlanning", "Barrio zones"),                                          // CityPlanning_BarrioZones
         ("/CityPlanning/BarrioMap", "Barrio placement map"),                        // CityPlanning_BarrioMapTitle
         ("/CityPlanning/BarrioMap/Admin", "Barrio Map Admin"),                      // CityPlanning_Admin_Title
-        ($"/CityPlanning/ContainerMap/{Year}", "Container legend"),                 // Containers_MapLegend_Title
-        ($"/CityPlanning/BarrioMap/Admin/Containers/{Year}", "Container placement"),   // CityPlanning_Admin_ContainerPlacement
+        ($"/CityPlanning/ContainerMap/{eventId}", "Container legend"),              // Containers_MapLegend_Title
+        ($"/CityPlanning/BarrioMap/Admin/Containers/{eventId}", "Container placement"), // CityPlanning_Admin_ContainerPlacement
     ];
 
     [HumansFact(Timeout = 120000)]
     public async Task CityPlanningPages_Render_ApplyTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await Factory.SeedActiveEventAsync();
+        var eventId = await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        foreach (var (url, copy) in Pages)
+        foreach (var (url, copy) in Pages(eventId))
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
             html.Should().Contain(copy, $"GET {url} must render its own resolved copy");
 
             html.Should().NotContain("CityPlanning_", $"GET {url} rendered a raw resource key");
@@ -52,11 +49,10 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     public async Task AdminPage_Renders_AccessMatrixWidget()
     {
         // An unbound <vc:> ships as inert markup, so the emitted modal id is the proof.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var html = await (await Client.GetAsync("/CityPlanning/BarrioMap/Admin", ct)).Content.ReadAsStringAsync(ct);
+        var html = await (await Client.GetAsync("/CityPlanning/BarrioMap/Admin")).Content.ReadAsStringAsync();
 
         html.Should().Contain("sectionHelp-CityPlanningBarrioMap",
             because: "the access-matrix component renders a modal id built from the section key; "
@@ -68,25 +64,24 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     {
         // Only Spanish proves the satellites shipped. HtmlEncoder escapes non-ASCII ("colocación" becomes
         // "colocaci&#xF3;n"), so the checks stay on ASCII runs.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/CityPlanning", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/CityPlanning")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/CityPlanning/BarrioMap/Admin", ct);
+        var response = await Client.GetAsync("/CityPlanning/BarrioMap/Admin");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Admin del Mapa de Barrios");   // CityPlanning_Admin_Title
         html.Should().Contain("Ver Mapa");                    // CityPlanning_Admin_ViewMap
@@ -98,8 +93,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     {
         // An RCL asset comes from the static-web-assets manifest; a file provider that can't see it emits the bare src
         // with no ?v= rather than failing.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await Factory.SeedActiveEventAsync();
+        var eventId = await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var expectations = new (string Url, string Asset)[]
@@ -107,12 +101,12 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
             ("/CityPlanning", MainJsPath),
             ("/CityPlanning/BarrioMap", BarrioMapJsPath),
             ("/CityPlanning/BarrioMap/Admin", AdminImportJsPath),
-            ($"/CityPlanning/ContainerMap/{Year}", ContainerMapJsPath),
+            ($"/CityPlanning/ContainerMap/{eventId}", ContainerMapJsPath),
         };
 
         foreach (var (url, asset) in expectations)
         {
-            var html = await (await Client.GetAsync(url, ct)).Content.ReadAsStringAsync(ct);
+            var html = await (await Client.GetAsync(url)).Content.ReadAsStringAsync();
             html.Should().Contain($"src=\"{asset}?v=", $"GET {url} must cache-bust {asset}");
         }
     }
@@ -120,12 +114,10 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     [HumansFact(Timeout = 120000)]
     public async Task StaticAssets_Served_FromOwnRCL()
     {
-        // A src resolving doesn't mean the file is served.
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
         foreach (var asset in new[] { MainJsPath, BarrioMapJsPath, ContainerMapJsPath, AdminImportJsPath, HelpImagePath })
         {
-            var response = await Client.GetAsync(asset, ct);
+            var response = await Client.GetAsync(asset);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {asset} must be served");
         }
     }
@@ -135,20 +127,19 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     {
         // Shell's Camp Details is the one outside reader of CityPlanning_* keys and the section's _PlacementHelpModal,
         // found by name across parts. A raw key wouldn't throw.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SeedActiveEventAsync();
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var listHtml = await (await Client.GetAsync("/Camp", ct)).Content.ReadAsStringAsync(ct);
+        var listHtml = await (await Client.GetAsync("/Camp")).Content.ReadAsStringAsync();
         var slug = ExtractFirstCampSlug(listHtml);
         if (slug is null)
         {
             return; // no camp seeded in this database; the section's own pages carry the check
         }
 
-        var response = await Client.GetAsync($"/Camp/{slug}", ct);
+        var response = await Client.GetAsync($"/Camp/{slug}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("CityPlanning_",
             because: "Camp/Details.cshtml resolves the section's carved keys through "

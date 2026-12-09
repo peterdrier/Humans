@@ -1,7 +1,6 @@
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Users.Data.Repositories;
-using Humans.Users.Domain;
 using Humans.Users.Helpers;
 using NodaTime;
 

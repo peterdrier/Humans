@@ -23,11 +23,10 @@ internal sealed class TeamTasksCardViewComponent(
 
     public async Task<IViewComponentResult> InvokeAsync(Guid teamId)
     {
-        var ct = HttpContext.RequestAborted;
-        if (await TasksAccess.ForAsync(UserClaimsPrincipal, permissions, authorization, ct) is not { } access) return Content(string.Empty);
-        if (await teams.GetTeamAsync(teamId, ct) is not { } team) return Content(string.Empty);
+        if (await TasksAccess.ForAsync(UserClaimsPrincipal, permissions, authorization) is not { } access) return Content(string.Empty);
+        if (await teams.GetTeamAsync(teamId) is not { } team) return Content(string.Empty);
 
-        var all = await tasks.GetTasksAsync(ct);
+        var all = await tasks.GetTasksAsync();
         var onTeam = all.Where(t => t.Owner.Id == teamId).ToList();
         if (!access.CanSeeTeam(team.Id, team.IsHidden, onTeam)) return Content(string.Empty);
 

@@ -23,8 +23,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: true);
 
         await controller.Ask(
-            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength + 1) },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength + 1) });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
@@ -41,8 +40,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: false);
 
         await controller.Ask(
-            new AgentAskRequest { Message = message! },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = message! });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         agent.DidNotReceiveWithAnyArgs().AskAsync(default!, default);
@@ -57,8 +55,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: false);
 
         await controller.Ask(
-            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength) },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = new string('x', AgentAskRequest.MaxMessageLength) });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status503ServiceUnavailable);
     }
@@ -72,8 +69,7 @@ public class AgentControllerTests
         var controller = MakeController(agent, enabled: true);
 
         await controller.Ask(
-            new AgentAskRequest { Message = "hi", ConversationId = Guid.NewGuid() },
-            TestContext.Current.CancellationToken);
+            new AgentAskRequest { Message = "hi", ConversationId = Guid.NewGuid() });
 
         controller.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         controller.Response.ContentType.Should().BeNull("no event stream was opened");
@@ -131,7 +127,7 @@ public class AgentControllerTests
 
         var settings = Substitute.For<IAgentSettingsService>();
         settings.Current.Returns(new AgentSettingsDto(
-            Enabled: enabled, Model: "m",
+            Enabled: enabled,
             DailyMessageCap: 10, HourlyMessageCap: 5, DailyTokenCap: 50_000,
             RetentionDays: 30, UpdatedAt: Instant.MinValue));
 

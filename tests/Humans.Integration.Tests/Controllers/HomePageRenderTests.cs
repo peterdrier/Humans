@@ -29,12 +29,11 @@ public class HomePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 120000)]
     public async Task Dashboard_Renders_EverySectionCard()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/", ct);
+        var response = await Client.GetAsync("/");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         // Renders for any volunteer member, active event or not.
         html.Should().Contain("Get involved", "Shifts' DashboardShifts component must bind and render its tri-card row");

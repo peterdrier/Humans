@@ -27,7 +27,7 @@ public sealed class HumanSearchViewComponent(IUserService userService) : ViewCom
         string? selectedBurnerName = null;
         if (selectedUserId is { } id)
         {
-            var info = await userService.GetUserInfoAsync(id, HttpContext.RequestAborted);
+            var info = await userService.GetUserInfoAsync(id);
             if (info?.IsActive == true)
             {
                 selectedBurnerName = info.BurnerName;

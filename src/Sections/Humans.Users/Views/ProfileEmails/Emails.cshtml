@@ -363,40 +363,25 @@
                     }
                     else
                     {
-                        <div class="table-responsive">
-                            <table class="table mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>Provider</th>
-                                        <th>Provider Key (SHA-256 prefix)</th>
-                                        <th>Display Name</th>
-                                        <th>Flags</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                @foreach (var login in Model.ExternalLogins)
-                                {
-                                    <tr>
-                                        <td><code>@login.LoginProvider</code></td>
-                                        <td><code>@login.ProviderKeyHash</code></td>
-                                        <td>@(login.ProviderDisplayName ?? "—")</td>
-                                        <td>
-                                            @if (login.HasOrphanLogin)
-                                            {
-                                                <span class="badge bg-warning text-dark" title="No UserEmail row is tagged with this (Provider, ProviderKey) for this user. Self-heals on next OAuth sign-in via reconcile.">
-                                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>No matching UserEmail tag
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted">—</span>
-                                            }
-                                        </td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
-                        </div>
+                        Func<ExternalLoginRowViewModel, IHtmlContent> loginFlagsCell = @<text>
+                            @if (item.HasOrphanLogin)
+                            {
+                                <span class="badge bg-warning text-dark" title="No UserEmail row is tagged with this (Provider, ProviderKey) for this user. Self-heals on next OAuth sign-in via reconcile.">
+                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>No matching UserEmail tag
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </text>;
+                        var loginsTable = TableModel.For(Model.ExternalLogins)
+                            .Column("Provider", r => r.LoginProvider, c => c.Code())
+                            .Column("Provider Key (SHA-256 prefix)", r => r.ProviderKeyHash, c => c.Code())
+                            .Column("Display Name", r => r.ProviderDisplayName ?? "—")
+                            .Template("Flags", loginFlagsCell)
+                            .Build();
+                        <partial name="_Table" model="loginsTable" />
                     }
                 </div>
             </div>
@@ -414,42 +399,21 @@
                     }
                     else
                     {
-                        <div class="table-responsive">
-                            <table class="table table-sm mb-0" style="font-family: monospace; font-size: 0.75rem;">
-                                <thead>
-                                    <tr>
-                                        <th>Id</th>
-                                        <th>UserId</th>
-                                        <th>Email</th>
-                                        <th>IsVerified</th>
-                                        <th>IsPrimary</th>
-                                        <th>Provider</th>
-                                        <th>ProviderKey</th>
-                                        <th>Visibility</th>
-                                        <th>VerificationSentAt</th>
-                                        <th>CreatedAt</th>
-                                        <th>UpdatedAt</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                @foreach (var r in Model.RawUserEmails)
-                                {
-                                    <tr>
-                                        <td>@r.Id</td>
-                                        <td>@r.UserId</td>
-                                        <td>@r.Email</td>
-                                        <td>@r.IsVerified</td>
-                                        <td>@r.IsPrimary</td>
-                                        <td>@(r.Provider ?? "")</td>
-                                        <td>@(r.ProviderKey ?? "")</td>
-                                        <td>@(r.Visibility?.ToString() ?? "")</td>
-                                        <td>@(r.VerificationSentAt?.ToString() ?? "")</td>
-                                        <td>@r.CreatedAt</td>
-                                        <td>@r.UpdatedAt</td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
+                        var rawTable = TableModel.For(Model.RawUserEmails)
+                            .Column("Id", r => r.Id)
+                            .Column("UserId", r => r.UserId)
+                            .Column("Email", r => r.Email)
+                            .Column("IsVerified", r => r.IsVerified.ToString())
+                            .Column("IsPrimary", r => r.IsPrimary.ToString())
+                            .Column("Provider", r => r.Provider ?? "")
+                            .Column("ProviderKey", r => r.ProviderKey ?? "")
+                            .Column("Visibility", r => r.Visibility?.ToString() ?? "")
+                            .Column("VerificationSentAt", r => r.VerificationSentAt?.ToString() ?? "")
+                            .Column("CreatedAt", r => r.CreatedAt.ToString())
+                            .Column("UpdatedAt", r => r.UpdatedAt.ToString())
+                            .Build();
+                        <div style="font-family: monospace; font-size: 0.75rem;">
+                            <partial name="_Table" model="rawTable" />
                         </div>
                     }
                 </div>
@@ -557,80 +521,58 @@
                     }
                     else
                     {
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>@Localizer["Users_LinkedAccounts_Provider"]</th>
-                                        <th>@Localizer["Users_LinkedAccounts_Account"]</th>
-                                        <th>@Localizer["Users_LinkedAccounts_LinkedOn"]</th>
-                                        <th class="text-end">@Localizer["Users_LinkedAccounts_Actions"]</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                @foreach (var acct in Model.LinkedAccounts)
-                                {
-                                    <tr>
-                                        <td>
-                                            @if (string.Equals(acct.Provider, "Google", StringComparison.OrdinalIgnoreCase))
-                                            {
-                                                <i class="fa-brands fa-google me-1"></i>
-                                            }
-                                            else
-                                            {
-                                                <i class="fa-solid fa-key me-1"></i>
-                                            }
-                                            @acct.Provider
-                                        </td>
-                                        <td>
-                                            @if (!string.IsNullOrEmpty(acct.Email))
-                                            {
-                                                <code>@acct.Email</code>
-                                            }
-                                            else if (!string.IsNullOrEmpty(acct.ProviderDisplayName))
-                                            {
-                                                @acct.ProviderDisplayName
-                                            }
-                                            else
-                                            {
-                                                <code class="text-muted">@acct.ProviderKeyHash</code>
-                                            }
-                                        </td>
-                                        <td>
-                                            @if (acct.LinkedAt.HasValue)
-                                            {
-                                                @acct.LinkedAt.ToDate()
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted">—</span>
-                                            }
-                                        </td>
-                                        <td class="text-end">
-                                            @if (acct.CanUnlink)
-                                            {
-                                                <form asp-action="UnlinkLinkedAccount" method="post" class="d-inline"
-                                                      data-confirm="@Localizer["Users_LinkedAccounts_ConfirmUnlink"].Value">
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="provider" value="@acct.Provider" />
-                                                    <input type="hidden" name="providerKey" value="@acct.ProviderKey" />
-                                                    <button type="submit" class="btn btn-outline-warning btn-sm">
-                                                        <i class="fa-solid fa-link-slash me-1"></i>@Localizer["Users_EmailGrid_Unlink"]
-                                                    </button>
-                                                </form>
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted small" title="@Localizer["Users_LinkedAccounts_LastSignInMethod"].Value">
-                                                    <i class="fa-solid fa-lock me-1"></i>@Localizer["Users_LinkedAccounts_LastSignInMethod"]
-                                                </span>
-                                            }
-                                        </td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
-                        </div>
+                        Func<LinkedOAuthAccountViewModel, IHtmlContent> acctProviderCell = @<text>
+                            @if (string.Equals(item.Provider, "Google", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <i class="fa-brands fa-google me-1"></i>
+                            }
+                            else
+                            {
+                                <i class="fa-solid fa-key me-1"></i>
+                            }
+                            @item.Provider
+                        </text>;
+                        Func<LinkedOAuthAccountViewModel, IHtmlContent> acctAccountCell = @<text>
+                            @if (!string.IsNullOrEmpty(item.Email))
+                            {
+                                <code>@item.Email</code>
+                            }
+                            else if (!string.IsNullOrEmpty(item.ProviderDisplayName))
+                            {
+                                @item.ProviderDisplayName
+                            }
+                            else
+                            {
+                                <code class="text-muted">@item.ProviderKeyHash</code>
+                            }
+                        </text>;
+                        Func<LinkedOAuthAccountViewModel, IHtmlContent> acctActionsCell = @<text>
+                            @if (item.CanUnlink)
+                            {
+                                <form asp-action="UnlinkLinkedAccount" method="post" class="d-inline"
+                                      data-confirm="@Localizer["Users_LinkedAccounts_ConfirmUnlink"].Value">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="provider" value="@item.Provider" />
+                                    <input type="hidden" name="providerKey" value="@item.ProviderKey" />
+                                    <button type="submit" class="btn btn-outline-warning btn-sm">
+                                        <i class="fa-solid fa-link-slash me-1"></i>@Localizer["Users_EmailGrid_Unlink"]
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small" title="@Localizer["Users_LinkedAccounts_LastSignInMethod"].Value">
+                                    <i class="fa-solid fa-lock me-1"></i>@Localizer["Users_LinkedAccounts_LastSignInMethod"]
+                                </span>
+                            }
+                        </text>;
+                        var accountsTable = TableModel.For(Model.LinkedAccounts)
+                            .Template(Localizer["Users_LinkedAccounts_Provider"].Value, acctProviderCell, sortBy: r => r.Provider)
+                            .Template(Localizer["Users_LinkedAccounts_Account"].Value, acctAccountCell)
+                            .Column(Localizer["Users_LinkedAccounts_LinkedOn"].Value, r => r.LinkedAt, c => c.Date())
+                            .Template(Localizer["Users_LinkedAccounts_Actions"].Value, acctActionsCell, c => c.NoSort().End())
+                            .Build();
+                        <partial name="_Table" model="accountsTable" />
                     }
                 </div>
             </div>

@@ -2,6 +2,8 @@ using System.Text.Encodings.Web;
 using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Humans.Base.ViewComponents;
+using Humans.Base.Enums;
+using Humans.Camps.ViewComponents;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -13,6 +15,7 @@ using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Humans.Camps.Tests;
@@ -57,7 +60,7 @@ public class CampAdminViewTests
         };
 
         var html = await RenderAsync("Index", model);
-        var document = await new HtmlParser().ParseDocumentAsync(html, Xunit.TestContext.Current.CancellationToken);
+        var document = await new HtmlParser().ParseDocumentAsync(html);
         var footer = document.QuerySelectorAll("tfoot td").Select(cell => cell.TextContent.Trim()).ToList();
 
         footer.Should().Equal("Totals", "", "8", "6", "", "", "", "11 / 10", "");
@@ -81,12 +84,94 @@ public class CampAdminViewTests
             ]
         };
         var html = await RenderAsync("Members", model, "Camp");
-        var document = await new HtmlParser().ParseDocumentAsync(html, Xunit.TestContext.Current.CancellationToken);
+        var document = await new HtmlParser().ParseDocumentAsync(html);
         var grant = document.QuerySelector("input[name=granted][value=true]")!.ParentElement!.QuerySelector("button")!;
         var revoke = document.QuerySelector("input[name=granted][value=false]")!.ParentElement!.QuerySelector("button")!;
 
         grant.HasAttribute("disabled").Should().Be(!hasCapacity);
         revoke.HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task SeasonLinks_SelectedEvent_KeepEvent()
+    {
+        var selected = new CampEventRegistration(Guid.NewGuid(), "Autumn", 2026, false);
+        var edit = new CampEditViewModel { Slug = "camp", EventSettingsId = selected.EventSettingsId };
+        var pages = new (string Controller, string Page, object Model)[]
+        {
+            ("Camp", "Edit", edit),
+            ("Camp", "Members", edit),
+            ("CampCompliance", "Compliance", new CampComplianceViewModel
+            {
+                Event = selected, EventOptions = [selected], Roles = [],
+                Rows = [new("Camp", "camp", 1, 1, [])]
+            }),
+            ("CampAdmin", "RoleDrillDown", new CampRoleDrillDownViewModel
+            {
+                RouteKey = "lead", RoleName = "Lead", Event = selected, EventOptions = [selected],
+                Camps = [new("Camp", "camp", [])]
+            })
+        };
+
+        foreach (var (controller, page, model) in pages)
+        {
+            var html = await RenderAsync(page, model, controller);
+            var document = await new HtmlParser().ParseDocumentAsync(html);
+            var links = document.QuerySelectorAll("a[href]")
+                .Select(link => link.GetAttribute("href")!)
+                .Where(href => href.Contains("slug=camp", StringComparison.Ordinal)).ToList();
+
+            links.Should().Contain(href => href.StartsWith("/Camp/SeasonDetails?", StringComparison.Ordinal), page);
+            links.Where(href => href.StartsWith("/Camp/SeasonDetails?", StringComparison.Ordinal))
+                .Should().OnlyContain(href => href.Contains($"eventSettingsId={selected.EventSettingsId}", StringComparison.Ordinal), page);
+            links.Should().NotContain(href => href.StartsWith("/Camp/Details?", StringComparison.Ordinal), page);
+        }
+    }
+
+    [HumansFact]
+    public async Task MyCamps_FutureMembership_LinksToEvent()
+    {
+        var active = new CampEventRegistration(Guid.NewGuid(), "Spring", 2026, false);
+        var future = new CampEventRegistration(Guid.NewGuid(), "Autumn", 2026, true);
+        var userId = Guid.NewGuid();
+        var camp = CampService.CreateCampInfo(new Camp
+        {
+            Slug = "camp",
+            Seasons = [new CampSeason
+            {
+                EventSettingsId = future.EventSettingsId, Name = "Autumn Camp", Year = 2026,
+                Members = [new CampMember { UserId = userId, Status = CampMemberStatus.Active }]
+            }]
+        });
+        var camps = Substitute.For<ICampService>();
+        camps.GetSettingsAsync().Returns(new CampSettingsInfo(2026, [2026])
+        {
+            ActiveEventSettingsId = active.EventSettingsId,
+            Events = [active, future]
+        });
+        camps.GetCampsForEventAsync(active.EventSettingsId).Returns([]);
+        camps.GetCampsForEventAsync(future.EventSettingsId).Returns([camp]);
+        var component = new MyCampsViewComponent(camps, NullLogger<MyCampsViewComponent>.Instance)
+        {
+            ViewComponentContext = new Microsoft.AspNetCore.Mvc.ViewComponents.ViewComponentContext
+            {
+                ViewContext = new ViewContext
+                {
+                    HttpContext = new DefaultHttpContext(),
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+                }
+            }
+        };
+
+        var result = await component.InvokeAsync(userId, ProfileCardViewMode.Self);
+        var view = result.Should().BeOfType<Microsoft.AspNetCore.Mvc.ViewComponents.ViewViewComponentResult>().Subject;
+        var html = await RenderAsync("Default", view.ViewData!.Model!, "Shared/Components/MyCamps");
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var link = document.QuerySelector("a")!;
+
+        link.TextContent.Trim().Should().Be("Autumn Camp");
+        link.GetAttribute("href").Should().StartWith("/Camp/SeasonDetails?")
+            .And.Contain($"eventSettingsId={future.EventSettingsId}");
     }
 
     private static async Task<string> RenderAsync(string page, object model, string controller = "CampAdmin")
@@ -103,7 +188,12 @@ public class CampAdminViewTests
             .AddApplicationPart(typeof(CampsResource).Assembly)
             .AddApplicationPart(typeof(HumanViewComponent).Assembly);
         var url = Substitute.For<IUrlHelper>();
-        url.Action(Arg.Any<UrlActionContext>()).Returns("/");
+        url.Action(Arg.Any<UrlActionContext>()).Returns(call =>
+        {
+            var target = call.Arg<UrlActionContext>();
+            var values = new RouteValueDictionary(target.Values);
+            return $"/{target.Controller ?? controller}/{target.Action}?{string.Join('&', values.Select(value => $"{value.Key}={value.Value}"))}";
+        });
         var urls = Substitute.For<IUrlHelperFactory>();
         urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
         builder.Services.AddSingleton(urls);
@@ -124,6 +214,8 @@ public class CampAdminViewTests
             new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions());
 
         await result.View!.RenderAsync(context);
+        if (((RazorView)result.View).RazorPage.SectionWriters.TryGetValue("Crumbs", out var crumbs))
+            await crumbs();
 
         return writer.ToString();
     }

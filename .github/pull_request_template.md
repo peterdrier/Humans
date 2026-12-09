@@ -1,5 +1,13 @@
-<!-- Made by an AI session? Keep the next line, linking the Claude project thread, or the session URL (`https://claude.ai/code/session_…`) when there is none. Otherwise delete it. -->
-_Requested by **<name>** · [project thread](<link>)_
+<!--
+Made by an AI? The next line names who asked for the work and links the session that did it, so a reviewer can click through. First match wins:
+- T3 Code ($T3CODE_THREAD_ID is set; any model, Claude or Codex): https://app.t3.codes/threads/<env>/<thread>. <env>/<thread> come from t3_thread_read on $T3CODE_THREAD_ID (its t3-thread://v2/<env>/<thread> link). Never paste the t3-thread:// link itself.
+- Claude Code on the web: the session URL, https://claude.ai/code/session_…
+- Codex cloud: the task URL, https://chatgpt.com/codex/tasks/task_…
+- No session URL (local CLI): drop the link, keep the name.
+<name> is the person who asked, not the model. Never leave a placeholder in. Not made by an AI? Delete the line.
+Delete every <!-- --> comment in this template, this one included, before opening the PR: they end up in the squash commit message.
+-->
+_Requested by **<name>** · [session](<link>)_
 
 <!--
 Thanks for the PR! The checklist below mirrors the durable rules in `memory/INDEX.md`.

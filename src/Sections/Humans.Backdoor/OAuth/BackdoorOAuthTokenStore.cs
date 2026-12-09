@@ -69,10 +69,10 @@ internal sealed class BackdoorOAuthTokenStore(IBackdoorOAuthRepository repositor
         new(FormatId(token.ConnectionId));
 
     public ValueTask<DateTimeOffset?> GetCreationDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(ToDateTimeOffset(token.CreatedAt));
+        new(token.CreatedAt?.ToDateTimeOffset());
 
     public ValueTask<DateTimeOffset?> GetExpirationDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(ToDateTimeOffset(token.ExpiresAt));
+        new(token.ExpiresAt?.ToDateTimeOffset());
 
     public ValueTask<string?> GetIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
         new(FormatId(token.Id));
@@ -85,7 +85,7 @@ internal sealed class BackdoorOAuthTokenStore(IBackdoorOAuthRepository repositor
         new(ReadProperties(token.Properties));
 
     public ValueTask<DateTimeOffset?> GetRedemptionDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(ToDateTimeOffset(token.RedeemedAt));
+        new(token.RedeemedAt?.ToDateTimeOffset());
 
     public ValueTask<string?> GetReferenceIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
         new(token.ReferenceId);

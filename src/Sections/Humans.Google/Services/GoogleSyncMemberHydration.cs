@@ -35,7 +35,7 @@ internal static class GoogleSyncMemberHydration
             // Both Google APIs reject Gmail "+tag" grants and report the canonical form; other domains keep their
             // exact address. The stored identity address is kept so a verdict lands on the address attempted.
             result[user.Id] = new GoogleSyncMember(
-                user.Id, EmailNormalization.CanonicalizeGmail(identity.Email), user.BurnerName, user.ProfilePictureUrl,
+                user.Id, EmailNormalization.CanonicalizeGmail(identity.Email), user.BurnerName,
                 identity.Email, DriveRefused: identity.Status == GoogleEmailStatus.Rejected);
         }
 
@@ -58,4 +58,4 @@ internal static class GoogleSyncMemberHydration
 /// stored, which <see cref="IWorkspaceIdentityManagement.SetStatusFromSyncAsync"/> matches a
 /// verdict against. <c>DriveRefused</c>: Drive refused this address before, so Drive does not try to add it again.</summary>
 internal sealed record GoogleSyncMember(
-    Guid UserId, string Email, string DisplayName, string? ProfilePictureUrl, string IdentityEmail, bool DriveRefused);
+    Guid UserId, string Email, string DisplayName, string IdentityEmail, bool DriveRefused);

@@ -34,18 +34,17 @@ public sealed class HoldedAdminOverviewTests
         _repo = new Repository(new TestDbContextFactory<HoldedDbContext>(options));
         _callLog.DrainAll().Returns([]);
         _client.GetUsageAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedUsageDto { Period = "2026-08", Usage = 36 });
+            .Returns(36L);
         _client.IsConfigured.Returns(true);
         _service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
             Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
     }
 
     /// <summary>Every non-archived row of /Holded/Accounts, empty ones included, in page order.</summary>
-    private async Task<IReadOnlyList<HoldedAccountRow>> ChartRowsAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<HoldedAccountRow>> ChartRowsAsync()
     {
-        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service,
-            NullLogger<HoldedController>.Instance);
-        var page = (await controller.Accounts(empty: true, ct: ct)).Should().BeOfType<ViewResult>().Which.Model
+        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
+        var page = (await controller.Accounts(empty: true)).Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<HoldedAccountsPage>().Which;
         return page.Groups.SelectMany(group => group.Accounts).ToList();
     }
@@ -90,14 +89,13 @@ public sealed class HoldedAdminOverviewTests
             LastSyncedAt = FixedNow,
         };
 
-    private Task SeedLinesAsync(CancellationToken ct, params HoldedLedgerLine[] lines) =>
+    private Task SeedLinesAsync(params HoldedLedgerLine[] lines) =>
         _repo.ReplaceLedgerWindowAsync(
-            Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow, ct);
+            Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow);
 
     [HumansFact]
     public async Task Calls_Overview_GroupByMadridMonth()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.AddApiCallsAsync(
         [
             Call(Instant.FromUtc(2026, 7, 4, 10, 0), "ListLedgerEntriesAsync"),
@@ -105,11 +103,10 @@ public sealed class HoldedAdminOverviewTests
             Call(Instant.FromUtc(2026, 7, 31, 23, 30), "ListLedgerEntriesAsync"),
             Call(Instant.FromUtc(2026, 8, 3, 10, 0), "GetUsageAsync"),
             Call(Instant.FromUtc(2026, 8, 4, 10, 0), "ListLedgerEntriesAsync"),
-        ], ct);
+        ]);
 
-        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service,
-            NullLogger<HoldedController>.Instance);
-        var calls = (await controller.Calls(ct)).Should().BeOfType<ViewResult>().Which.Model.Should()
+        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
+        var calls = (await controller.Calls()).Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeAssignableTo<IReadOnlyList<HoldedMonthlyCalls>>().Which;
 
         calls.Should().HaveCount(2);
@@ -126,30 +123,28 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Chart_ArchivedAccounts_AreDropped()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(62900128, 121_684.00m),
             Account(62900000, 133_416.45m),
             Account(40000004, -53_203.00m),
             Account(62999999, 999m, archived: true),
-        ], FixedNow, ct);
+        ], FixedNow);
 
-        (await ChartRowsAsync(ct)).Select(a => a.Number).Should().Equal(40000004, 62900000, 62900128);
+        (await ChartRowsAsync()).Select(a => a.Number).Should().Equal(40000004, 62900000, 62900128);
     }
 
     [HumansFact]
     public async Task Postings_DebitsCancelCredits_AreStillReported()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(55500001, 0m, debit: 5_000m, credit: 5_000m),   // posted to, back to zero
             Account(62900140, 0m),                                  // never posted to
             Account(62900141, 10m),                                 // posted to, drifted
-        ], FixedNow, ct);
+        ], FixedNow);
 
-        var byNumber = (await ChartRowsAsync(ct)).ToDictionary(a => a.Number);
+        var byNumber = (await ChartRowsAsync()).ToDictionary(a => a.Number);
 
         // The cancelling account reconciles against an empty mirror, so Reconciled cannot carry
         // this and HoldedBalance cannot either — both read exactly like the untouched account.
@@ -165,16 +160,15 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Accounts_PgcGroup_IsEnglish()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(40000004, -53_203.00m),
             Account(57200001, 418_840.54m),
             Account(62900000, 133_416.45m),
             Account(75900001, -5_000.00m),
-        ], FixedNow, ct);
+        ], FixedNow);
 
-        var page = await _service.GetAccountsPageAsync(new HoldedAccountsFilter(ShowEmpty: true), ct);
+        var page = await _service.GetAccountsPageAsync(new HoldedAccountsFilter(ShowEmpty: true));
 
         page.Groups.Select(g => g.Name).Should().BeEquivalentTo([
             "Receivables and payables",
@@ -186,19 +180,18 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Reconciled_HoldedBalance_IsComparedToLedgerSum()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(40000004, -53_203.00m),      // matches the cached lines
             Account(57200001, 418_840.54m),      // the standing Sabadell mismatch
             Account(62900140, 0m),               // no lines, no balance — reconciled by definition
             Account(62900141, 10m),              // no lines but a balance — drifted
-        ], FixedNow, ct);
-        await SeedLinesAsync(ct,
+        ], FixedNow);
+        await SeedLinesAsync(
             Line(1, 40000004, credit: 53_203.00m),
             Line(2, 57200001, debit: 771_074.85m));
 
-        var byNumber = (await ChartRowsAsync(ct)).ToDictionary(a => a.Number);
+        var byNumber = (await ChartRowsAsync()).ToDictionary(a => a.Number);
 
         byNumber[40000004].LocalBalance.Should().Be(-53_203.00m);
         byNumber[40000004].LocalLineCount.Should().Be(1);
@@ -214,7 +207,7 @@ public sealed class HoldedAdminOverviewTests
         byNumber[62900141].LocalBalance.Should().BeNull();
         byNumber[62900141].Reconciled.Should().BeFalse();
 
-        var summary = await _service.GetSummaryAsync(ct);
+        var summary = await _service.GetSummaryAsync();
         summary.LedgerLineCount.Should().Be(2);
         summary.EntryCount.Should().Be(2);
         summary.MismatchCount.Should().Be(2);
@@ -223,15 +216,14 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Usage_RefreshFails_KeepsLastReading()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
 
-        (await _service.GetSummaryAsync(ct)).Usage.Should().BeNull();
-        (await _service.RefreshUsageAsync(ct)).Should().BeTrue();
+        (await _service.GetSummaryAsync()).Usage.Should().BeNull();
+        (await _service.RefreshUsageAsync()).Should().BeTrue();
         _client.GetUsageAsync(Arg.Any<CancellationToken>())
-            .Returns<HoldedUsageDto>(_ => throw new HoldedTransientException("holded down"));
-        (await _service.RefreshUsageAsync(ct)).Should().BeFalse();
+            .Returns<long>(_ => throw new HoldedTransientException("holded down"));
+        (await _service.RefreshUsageAsync()).Should().BeFalse();
 
-        var summary = await _service.GetSummaryAsync(ct);
+        var summary = await _service.GetSummaryAsync();
 
         summary.Usage.Should().Be(new HoldedUsageReading(36, "2026-08", FixedNow, "holded down"));
         summary.SyncStates.Should().BeEmpty("the usage reading is not a mirror sync");
@@ -241,13 +233,12 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Overview_CallLog_IsDrainedFirst()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         _callLog.DrainAll().Returns(new List<HoldedApiCallRecord>
         {
             new(Instant.FromUtc(2026, 8, 9, 9, 0), "ListLedgerEntriesAsync", "GET", 200, 42, "minute"),
         });
 
-        var calls = await _service.GetCallsByMonthAsync(ct);
+        var calls = await _service.GetCallsByMonthAsync();
 
         calls.Should().ContainSingle()
             .Which.ByEndpoint["ListLedgerEntriesAsync"].Should().Be(1);
@@ -269,7 +260,7 @@ public sealed class HoldedAdminOverviewTests
         var act = () => _service.GetSummaryAsync(cancellation.Token);
         await act.Should().ThrowAsync<OperationCanceledException>();
 
-        var calls = await _repo.GetApiCallsAsync(Xunit.TestContext.Current.CancellationToken);
+        var calls = await _repo.GetApiCallsAsync();
         calls.Should().ContainSingle().Which.Endpoint.Should().Be("ListLedgerEntriesAsync");
     }
 
@@ -288,18 +279,16 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task SyncStates_Overview_AreReportedPerKind()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        var state = await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Ledger, ct: ct);
+        var state = await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Ledger);
         state.LastSyncAt = FixedNow;
         state.LastCount = 17;
         state.LastError = "57200001: holded 418840.54, local 771074.85";
-        await _repo.SaveSyncStateAsync(state, ct);
-        await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.FullSync, ct: ct);
-        await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Accounts, ct: ct);
+        await _repo.SaveSyncStateAsync(state);
+        await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.FullSync);
+        await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Accounts);
 
-        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service,
-            NullLogger<HoldedController>.Instance);
-        var summary = (await controller.Index(ct)).Should().BeOfType<ViewResult>().Which.Model.Should()
+        var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
+        var summary = (await controller.Index()).Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeOfType<HoldedSummary>().Which;
 
         summary.SyncStates.Select(row => row.Kind).Should().Equal("Accounts", "FullSync", "Ledger");
@@ -313,25 +302,23 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task GetAccountStatement_UnknownNumber_ReturnsNull()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m)], FixedNow, ct);
+        await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m)], FixedNow);
 
-        (await _service.GetAccountStatementAsync(62900999, ct)).Should().BeNull();
+        (await _service.GetAccountStatementAsync(62900999)).Should().BeNull();
     }
 
     [HumansFact]
     public async Task GetAccountStatement_KnownNumber_ReturnsHeaderWithLines()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var earlier = Instant.FromUtc(2026, 8, 1, 10, 0);
-        await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m), Account(40000004, -53_203.00m)], FixedNow, ct);
-        await SeedLinesAsync(ct,
+        await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m), Account(40000004, -53_203.00m)], FixedNow);
+        await SeedLinesAsync(
             Line(9, 62900128, debit: 1_684.00m, line: 2),
             Line(9, 62900128, debit: 120_000.00m, line: 1),
             Line(3, 62900128, debit: 100m, date: earlier),
             Line(4, 40000004, credit: 53_203.00m));
 
-        var statement = await _service.GetAccountStatementAsync(62900128, ct);
+        var statement = await _service.GetAccountStatementAsync(62900128);
 
         statement.Should().NotBeNull();
         statement.Account.Name.Should().Be("acct 62900128");
@@ -352,10 +339,9 @@ public sealed class HoldedAdminOverviewTests
     {
         // A line can name an account the chart cache has not seen yet (new account, sync ordering).
         // Showing the lines beats 404ing on a page whose whole job is the lines.
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedLinesAsync(ct, Line(1, 57200001, debit: 771_074.85m));
+        await SeedLinesAsync(lines: Line(1, 57200001, debit: 771_074.85m));
 
-        var statement = await _service.GetAccountStatementAsync(57200001, ct);
+        var statement = await _service.GetAccountStatementAsync(57200001);
 
         statement.Should().NotBeNull();
         statement.Account.Number.Should().Be(57200001);
@@ -368,8 +354,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task SignedAmount_Statement_MatchesPageSign()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedLinesAsync(ct,
+        await SeedLinesAsync(
             // 57200001 (bank, group 5): raw sign carries straight through.
             Line(1, 57200001, debit: 50_000m, line: 1),   // money arrives
             Line(2, 57200001, credit: 62_000m, line: 1),  // paid to Red Cross
@@ -380,13 +365,13 @@ public sealed class HoldedAdminOverviewTests
             Line(5, 62900200, debit: 123m, line: 1),      // truck rented
             Line(6, 62900200, credit: 50m, line: 1));     // deposit returned
 
-        var bank = await _service.GetAccountStatementAsync(57200001, ct);
+        var bank = await _service.GetAccountStatementAsync(57200001);
         bank!.Lines.Select(l => (l.EntryNumber, l.Amount)).Should().BeEquivalentTo([(1, 50_000m), (2, -62_000m)]);
 
-        var busSales = await _service.GetAccountStatementAsync(75900001, ct);
+        var busSales = await _service.GetAccountStatementAsync(75900001);
         busSales!.Lines.Select(l => (l.EntryNumber, l.Amount)).Should().BeEquivalentTo([(3, 5m), (4, -5m)]);
 
-        var rental = await _service.GetAccountStatementAsync(62900200, ct);
+        var rental = await _service.GetAccountStatementAsync(62900200);
         rental!.Lines.Select(l => (l.EntryNumber, l.Amount)).Should().BeEquivalentTo([(5, -123m), (6, 50m)]);
 
         // Σ Amount agrees with the header balance under the signed-amount convention.
@@ -398,13 +383,12 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Counterparty_OneOpposingLine_IsThatLine()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await _repo.UpsertAccountsAsync([Account(40000010, -50_000m)], FixedNow, ct);
-        await SeedLinesAsync(ct,
+        await _repo.UpsertAccountsAsync([Account(40000010, -50_000m)], FixedNow);
+        await SeedLinesAsync(
             Line(1, 57200001, debit: 50_000m, line: 1),
             Line(1, 40000010, credit: 50_000m, line: 2));
 
-        var statement = await _service.GetAccountStatementAsync(57200001, ct);
+        var statement = await _service.GetAccountStatementAsync(57200001);
 
         var counterparty = statement!.Lines.Should().ContainSingle().Subject.Counterparty;
         counterparty.Should().NotBeNull();
@@ -417,19 +401,18 @@ public sealed class HoldedAdminOverviewTests
     public async Task Counterparty_SeveralOpposingLegs_NamesLargest()
     {
         // A purchase invoice: one creditor credit against an expense + VAT debit split.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(40000099, -121m),
             Account(62900300, 100m),
             Account(47200001, 21m),
-        ], FixedNow, ct);
-        await SeedLinesAsync(ct,
+        ], FixedNow);
+        await SeedLinesAsync(
             Line(7, 40000099, credit: 121m, line: 1),
             Line(7, 62900300, debit: 100m, line: 2),
             Line(7, 47200001, debit: 21m, line: 3));
 
-        var statement = await _service.GetAccountStatementAsync(40000099, ct);
+        var statement = await _service.GetAccountStatementAsync(40000099);
 
         var counterparty = statement!.Lines.Should().ContainSingle().Subject.Counterparty;
         counterparty.Should().NotBeNull();
@@ -440,10 +423,9 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Counterparty_NoOpposingLine_IsNull()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedLinesAsync(ct, Line(9, 57200001, debit: 100m, line: 1));
+        await SeedLinesAsync(lines: Line(9, 57200001, debit: 100m, line: 1));
 
-        var statement = await _service.GetAccountStatementAsync(57200001, ct);
+        var statement = await _service.GetAccountStatementAsync(57200001);
 
         statement!.Lines.Should().ContainSingle().Which.Counterparty.Should().BeNull();
     }
@@ -451,17 +433,16 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task GetEntry_KnownNumber_ListsEveryLeg()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await _repo.UpsertAccountsAsync(
         [
             Account(57200001, 50_000m),
             Account(40000010, -50_000m),
-        ], FixedNow, ct);
-        await SeedLinesAsync(ct,
+        ], FixedNow);
+        await SeedLinesAsync(
             Line(1852, 57200001, debit: 50_000m, line: 1),
             Line(1852, 40000010, credit: 50_000m, line: 2));
 
-        var entry = await _service.GetEntryViewAsync(1852, ct);
+        var entry = await _service.GetEntryViewAsync(1852);
 
         entry.Should().NotBeNull();
         entry.EntryNumber.Should().Be(1852);
@@ -476,36 +457,33 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task GetEntry_UnknownNumber_ReturnsNull()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await SeedLinesAsync(ct, Line(1, 57200001, debit: 100m));
+        await SeedLinesAsync(lines: Line(1, 57200001, debit: 100m));
 
-        (await _service.GetEntryViewAsync(9999, ct)).Should().BeNull();
+        (await _service.GetEntryViewAsync(9999)).Should().BeNull();
     }
 
     [HumansFact]
     public async Task MonthlyCallBudget_Overview_UsesConfiguration()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         var service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
             Options.Create(new HoldedSectionOptions { MonthlyCallBudget = 5000 }),
             NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
 
-        (await service.GetSummaryAsync(ct)).MonthlyCallBudget.Should().Be(5000);
+        (await service.GetSummaryAsync()).MonthlyCallBudget.Should().Be(5000);
     }
 
     [HumansFact]
     public async Task MirrorReads_Any_NeverCallHolded()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        await _repo.UpsertAccountsAsync([Account(40000004, -10m), Account(62900000, 10m)], FixedNow, ct);
-        await SeedLinesAsync(ct, Line(1, 62900000, debit: 10m), Line(1, 40000004, credit: 10m, line: 2));
+        await _repo.UpsertAccountsAsync([Account(40000004, -10m), Account(62900000, 10m)], FixedNow);
+        await SeedLinesAsync(Line(1, 62900000, debit: 10m), Line(1, 40000004, credit: 10m, line: 2));
 
-        await _service.GetLedgerLinesAsync(40000004, ct);
-        await _service.GetAccountBalancesAsync(ct);
-        await _service.GetAccountStatementAsync(40000004, ct);
-        await _service.GetEntryViewAsync(1, ct);
-        await _service.GetChartAsync(ct);
-        await _service.GetAccountsPageAsync(new HoldedAccountsFilter(), ct);
+        await _service.GetLedgerLinesAsync(40000004);
+        await _service.GetAccountBalancesAsync();
+        await _service.GetAccountStatementAsync(40000004);
+        await _service.GetEntryViewAsync(1);
+        await _service.GetChartAsync();
+        await _service.GetAccountsPageAsync(new HoldedAccountsFilter());
 
         _client.ReceivedCalls().Should().BeEmpty();
     }

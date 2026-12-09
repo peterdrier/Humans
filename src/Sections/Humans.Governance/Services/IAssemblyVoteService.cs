@@ -112,6 +112,14 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid voteId, Instant newClosesAt, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>
+    /// TEMPORARY (December 2026 test GA): changes how many seats an open election fills.
+    /// Ballots store rankings only and seats are read at counting time, so ballots already cast
+    /// stay valid and count toward the new number. Remove once the seat count is clear on entry.
+    /// </summary>
+    Task<AssemblyVoteActionResult> ChangeSeatsAsync(
+        Guid voteId, int seats, Guid adminUserId, CancellationToken ct = default);
+
+    /// <summary>
     /// Cancels an open vote with a required reason: ballots are retained for the record, no
     /// result is computed, and the roster is emailed. Terminal. This is the exit for an
     /// assembly that refuses electronic voting (statutes Art. 8.2).
@@ -154,8 +162,8 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
 
     /// <summary>
-    /// Every assembly still to start that the viewer may see (see <see cref="GetAgendaAsync"/>),
-    /// soonest first.
+    /// Every assembly still to start, or with an item still open for voting, that the viewer may see
+    /// (see <see cref="GetAgendaAsync"/>), soonest first.
     /// </summary>
     Task<IReadOnlyList<GeneralAssemblyAgenda>> GetUpcomingAgendasAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
 
@@ -203,10 +211,21 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid assemblyId, Domain.IndicativeAudience audience, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>
+    /// The voting-opened email as <paramref name="userId"/> would get it, listing every draft and open
+    /// item as an official voter, for a preview. Sends nothing. Null when the assembly is gone or the
+    /// member has no address.
+    /// </summary>
+    Task<EmailMessage?> GetVotingOpenedAsync(Guid assemblyId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>Mails <see cref="GetVotingOpenedAsync"/> to that one member and returns the address. Nothing opens.</summary>
+    Task<string?> MailVotingOpenedToAsync(Guid assemblyId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>
     /// Opens the assembly's draft items in agenda order through <see cref="OpenAsync"/>, stopping at the
     /// first refusal (items opened before it stay open), then emails each member of their rosters once
     /// for all the items just opened; with <paramref name="mailBoardOnly"/> only the Board members on
-    /// them. Agenda items never mail their own opening.
+    /// them. Agenda items never mail their own opening. An unannounced assembly is published first,
+    /// so its electorate gets one email instead of two; Board only refuses it (NotAnnounced).
     /// </summary>
     Task<(AssemblyVoteActionResult Result, string? RefusedItem, string? EarlierItem, int Opened)> OpenAgendaAsync(
         Guid assemblyId, bool mailBoardOnly, Guid adminUserId, CancellationToken ct = default);

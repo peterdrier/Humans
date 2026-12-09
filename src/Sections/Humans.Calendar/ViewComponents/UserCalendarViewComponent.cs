@@ -17,12 +17,11 @@ internal sealed class UserCalendarViewComponent(
         var model = new UserCalendarViewModel();
         try
         {
-            var ct = HttpContext.RequestAborted;
-            var user = await users.GetUserInfoAsync(userId, ct);
-            model.HasFeedToken = await tokens.GetAsync(user?.Id ?? userId, ct) is not null;
-            model.Items = (await feed.GetFeedItemsAsync(user?.Id ?? userId, ct)).OrderBy(i => i.Start).ToList();
+            var user = await users.GetUserInfoAsync(userId);
+            model.HasFeedToken = await tokens.GetAsync(user?.Id ?? userId) is not null;
+            model.Items = (await feed.GetFeedItemsAsync(user?.Id ?? userId)).OrderBy(i => i.Start).ToList();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading calendar feed items for user {UserId}", userId);
             model.LoadFailed = true;

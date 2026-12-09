@@ -10,8 +10,7 @@ public record MemberSyncStatus(
     List<TeamLink> TeamLinks,
     string? CurrentRole = null,
     string? ExpectedRole = null,
-    Guid? UserId = null,
-    string? ProfilePictureUrl = null);
+    Guid? UserId = null);
 
 public enum MemberSyncState
 {
@@ -36,6 +35,9 @@ public class ResourceSyncDiff
     public string? GoogleId { get; init; }
     public string? Url { get; init; }
     public string? ErrorMessage { get; init; }
+
+    /// <summary>Every failure is a target rejection already recorded for the same group and address.</summary>
+    public bool OnlyKnownRejections { get; init; }
 
     public string? PermissionLevel { get; init; }
 

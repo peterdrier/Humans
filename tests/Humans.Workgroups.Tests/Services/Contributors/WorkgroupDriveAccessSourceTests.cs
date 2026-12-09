@@ -22,9 +22,9 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
     public async Task WithdrawnGroup_ClaimsAnEmptyRosterToRevokeExistingGrants()
     {
         var group = await SeedWorkgroupAsync(driveFolderId: "withdrawn-folder");
-        await NewService().WithdrawAsync(group.Id, SeedUser(), "Closed by the Board", Ct);
+        await NewService().WithdrawAsync(group.Id, SeedUser(), "Closed by the Board");
 
-        var access = await NewSource().GetExpectedAccessAsync("withdrawn-folder", Ct);
+        var access = await NewSource().GetExpectedAccessAsync("withdrawn-folder");
 
         access.Should().ContainKey("withdrawn-folder").WhoseValue.Access.Should().BeEmpty();
     }
@@ -35,7 +35,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active, driveFolderId: "folder-1");
         var coordinator = workgroup.Members.Single().UserId;
 
-        var access = await NewSource().GetExpectedAccessAsync(ct: Ct);
+        var access = await NewSource().GetExpectedAccessAsync();
 
         access.Should().ContainKey("folder-1");
         access["folder-1"].Access.Should().ContainKey(coordinator).WhoseValue.Should().Be(DrivePermissionLevel.ContentManager);
@@ -46,7 +46,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
     {
         await SeedWorkgroupAsync(name: "Finance 2026", driveFolderId: "folder-1");
 
-        var access = await NewSource().GetExpectedAccessAsync(ct: Ct);
+        var access = await NewSource().GetExpectedAccessAsync();
 
         access["folder-1"].ResourceName.Should().Be("Finance 2026");
         access["root-folder"].ResourceName.Should().Be("Workgroups");
@@ -59,7 +59,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
             status: WorkgroupStatus.Dormant, dormantReason: WorkgroupDormantReason.Quiet, driveFolderId: "folder-2");
         var coordinator = workgroup.Members.Single().UserId;
 
-        var access = await NewSource().GetExpectedAccessAsync(ct: Ct);
+        var access = await NewSource().GetExpectedAccessAsync();
 
         access["folder-2"].Access[coordinator].Should().Be(DrivePermissionLevel.Viewer);
     }
@@ -69,7 +69,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
     {
         await SeedWorkgroupAsync(status: WorkgroupStatus.Applied, driveFolderId: null);
 
-        var access = await NewSource().GetExpectedAccessAsync(ct: Ct);
+        var access = await NewSource().GetExpectedAccessAsync();
 
         // The configured root folder is always claimed; a group with no folder of its own adds nothing.
         access.Keys.Should().Equal("root-folder");
@@ -82,7 +82,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
         var requester = SeedUser("Requester");
         await AddMemberAsync(workgroup.Id, requester, isPending: true);
 
-        var access = await NewSource().GetExpectedAccessAsync("folder-p", Ct);
+        var access = await NewSource().GetExpectedAccessAsync("folder-p");
 
         access["folder-p"].Access.Should().NotContainKey(requester);
     }
@@ -98,7 +98,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
         var unapprovedColaborador = SeedUser("Unapproved", profile: UserFixtures.Profile());
         var volunteer = SeedUser("Volunteer", profile: UserFixtures.Profile());
 
-        var access = await NewSource().GetExpectedAccessAsync(ct: Ct);
+        var access = await NewSource().GetExpectedAccessAsync();
 
         access.Should().ContainKey("root-folder");
         var readers = access["root-folder"].Access;
@@ -116,7 +116,7 @@ public sealed class WorkgroupDriveAccessSourceTests : WorkgroupsTestHarness
         await SeedWorkgroupAsync(status: WorkgroupStatus.Active, driveFolderId: "folder-a", name: "A");
         await SeedWorkgroupAsync(status: WorkgroupStatus.Active, driveFolderId: "folder-b", name: "B");
 
-        var access = await NewSource().GetExpectedAccessAsync("folder-a", Ct);
+        var access = await NewSource().GetExpectedAccessAsync("folder-a");
 
         access.Keys.Should().ContainSingle().Which.Should().Be("folder-a");
     }

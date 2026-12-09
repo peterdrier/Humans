@@ -21,24 +21,25 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsModerationController(
     IEventManagement guide,
+    ISettingsService settingsService,
     IUserService userService,
     ICampService camps,
     ILogger<EventsModerationController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromQuery] EventStatus? tab, CancellationToken ct = default)
+    public async Task<IActionResult> Index([FromQuery] EventStatus? tab)
     {
         var activeTab = tab ?? EventStatus.Pending;
 
-        var (eventSettings, tz) = await LoadEventSettingsAsync(ct);
+        var (eventSettings, tz) = await LoadEventSettingsAsync();
 
-        var counts = await guide.GetEventStatusCountsAsync(ct);
-        var unsortedEvents = await guide.GetEventsByStatusAsync(activeTab, ct);
+        var counts = await guide.GetEventStatusCountsAsync();
+        var unsortedEvents = await guide.GetEventsByStatusAsync(activeTab);
         var events = (activeTab == EventStatus.Pending
             ? unsortedEvents.OrderBy(e => e.SubmittedAt)
             : unsortedEvents.OrderByDescending(e => e.SubmittedAt)).ToList();
 
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
 
         var model = new ModerationQueueViewModel
         {
@@ -57,40 +58,38 @@ internal sealed class EventsModerationController(
     [HttpPost("Approve")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(ModerationActionFormModel model)
-        => await ProcessActionAsync(model.EventId, EventModerationActionType.Approved, null);
+    public Task<IActionResult> Approve(ModerationActionFormModel model)
+        => ProcessActionAsync(model.EventId, EventModerationActionType.Approved, null);
 
     [HttpPost("Reject")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(ModerationActionFormModel model)
-        => await ProcessActionAsync(model.EventId, EventModerationActionType.Rejected, model.Reason);
+    public Task<IActionResult> Reject(ModerationActionFormModel model)
+        => ProcessActionAsync(model.EventId, EventModerationActionType.Rejected, model.Reason);
 
     [HttpPost("Withdraw")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(ModerationActionFormModel model)
     {
-        var ct = HttpContext.RequestAborted;
-        var moderator = await GetCurrentUserInfoAsync(ct);
-        if (moderator == null) return Challenge();
+        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var guideEvent = await guide.GetEventForModerationAsync(model.EventId, ct);
+        var guideEvent = await guide.GetEventForModerationAsync(model.EventId);
         if (guideEvent == null)
         {
             SetError("Event not found.");
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
         }
 
-        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id, moderator.Id))
+        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id, moderatorId))
         {
             SetError("This event cannot be withdrawn in its current state.");
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
         }
 
         logger.LogInformation("Moderator {UserId} withdrew event '{Title}' ({EventId})",
-            moderator.Id, guideEvent.Title, model.EventId);
+            moderatorId, guideEvent.Title, model.EventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" withdrawn.");
         return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
@@ -99,17 +98,17 @@ internal sealed class EventsModerationController(
     [HttpPost("RequestEdit")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RequestEdit(ModerationActionFormModel model)
-        => await ProcessActionAsync(model.EventId, EventModerationActionType.ResubmitRequested, model.Reason);
+    public Task<IActionResult> RequestEdit(ModerationActionFormModel model)
+        => ProcessActionAsync(model.EventId, EventModerationActionType.ResubmitRequested, model.Reason);
 
     [HttpGet("{eventId:guid}/Edit")]
     [Authorize(Policy = EventsPolicies.Manage)]
-    public async Task<IActionResult> Edit(Guid eventId, CancellationToken ct = default)
+    public async Task<IActionResult> Edit(Guid eventId)
     {
-        var guideEvent = await guide.GetEventForModerationAsync(eventId, ct);
+        var guideEvent = await guide.GetEventForModerationAsync(eventId);
         if (guideEvent == null) return NotFound();
 
-        var (eventSettings, tz) = await LoadEventSettingsAsync(ct, guideEvent.EventSettingsId);
+        var (eventSettings, tz) = await LoadEventSettingsAsync(guideEvent.EventSettingsId);
         if (eventSettings == null)
         {
             SetError("Event settings not configured.");
@@ -138,9 +137,9 @@ internal sealed class EventsModerationController(
         };
 
         if (guideEvent.CampId.HasValue)
-            model.CampName = await ResolveCampNameAsync(guideEvent.CampId.Value, eventSettings, ct);
+            model.CampName = await ResolveCampNameAsync(guideEvent.CampId.Value, eventSettings);
 
-        await PopulateAdminFormAsync(model, eventSettings, ct);
+        await PopulateAdminFormAsync(model, eventSettings);
         return View("AdminEventForm", model);
     }
 
@@ -149,11 +148,9 @@ internal sealed class EventsModerationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, AdminEventFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
-        var moderator = await GetCurrentUserInfoAsync(ct);
-        if (moderator == null) return Challenge();
+        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
 
-        var guideEvent = await guide.GetEventForModerationAsync(eventId, ct);
+        var guideEvent = await guide.GetEventForModerationAsync(eventId);
         if (guideEvent == null) return NotFound();
 
         // The event's own CampId — not the posted flag — is the source of truth
@@ -177,7 +174,7 @@ internal sealed class EventsModerationController(
                 ModelState.AddModelError(nameof(model.VenueId), "Venue is required.");
         }
 
-        var (eventSettings, tz) = await LoadEventSettingsAsync(ct, guideEvent.EventSettingsId);
+        var (eventSettings, tz) = await LoadEventSettingsAsync(guideEvent.EventSettingsId);
         if (eventSettings == null)
         {
             SetError("Event settings not configured.");
@@ -203,44 +200,44 @@ internal sealed class EventsModerationController(
         if (!ModelState.IsValid)
         {
             if (isCampEvent)
-                model.CampName = await ResolveCampNameAsync(guideEvent.CampId!.Value, eventSettings, ct);
-            await PopulateAdminFormAsync(model, eventSettings, ct);
+                model.CampName = await ResolveCampNameAsync(guideEvent.CampId!.Value, eventSettings);
+            await PopulateAdminFormAsync(model, eventSettings);
             return View("AdminEventForm", model);
         }
 
-        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), moderator.Id, model.Note);
+        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), moderatorId, model.Note);
 
         logger.LogInformation(
             "Moderator {UserId} edited event '{Title}' ({EventId}) in place; {Status} status preserved",
-            moderator.Id, model.Title, eventId, guideEvent.Status);
+            moderatorId, model.Title, eventId, guideEvent.Status);
 
         SetSuccess($"Event \"{model.Title}\" updated.");
         return RedirectToAction(nameof(Index), new { tab = guideEvent.Status });
     }
 
     private async Task<(EventSettingsInfo? eventSettings, DateTimeZone? tz)> LoadEventSettingsAsync(
-        CancellationToken ct = default, Guid? eventSettingsId = null)
+Guid? eventSettingsId = null)
     {
-        var eventSettings = await LoadBurnSettingsAsync(guide, await guide.GetGuideSettingsAsync(ct), ct, eventSettingsId);
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, await guide.GetGuideSettingsAsync(), eventSettingsId: eventSettingsId);
         return (eventSettings, eventSettings?.TimeZone);
     }
 
-    private async Task<string?> ResolveCampNameAsync(Guid campId, EventSettingsInfo eventSettings, CancellationToken ct = default)
+    private async Task<string?> ResolveCampNameAsync(Guid campId, EventSettingsInfo eventSettings)
     {
-        var campsById = await LoadCampsByIdAsync(camps, eventSettings.Id, ct);
+        var campsById = await LoadCampsByIdAsync(camps, eventSettings.Id);
         return ResolveCampName(campsById.GetValueOrDefault(campId));
     }
 
-    private async Task PopulateAdminFormAsync(AdminEventFormViewModel model, EventSettingsInfo burn, CancellationToken ct = default)
+    private async Task PopulateAdminFormAsync(AdminEventFormViewModel model, EventSettingsInfo burn)
     {
-        var categories = (await guide.GetActiveCategoriesAsync(ct))
+        var categories = (await guide.GetActiveCategoriesAsync())
             .OrderBy(c => c.DisplayOrder)
             .ToList();
         // Keep the event's current category selectable even if it has since been
         // deactivated — otherwise editing an unrelated field would silently drop it.
         if (model.CategoryId != Guid.Empty && categories.All(c => c.Id != model.CategoryId))
         {
-            var current = await guide.GetCategoryAsync(model.CategoryId, ct);
+            var current = await guide.GetCategoryAsync(model.CategoryId);
             if (current != null)
                 categories.Add(current);
         }
@@ -248,12 +245,12 @@ internal sealed class EventsModerationController(
 
         if (!model.IsCampEvent)
         {
-            var venues = (await guide.GetActiveVenuesAsync(ct))
+            var venues = (await guide.GetActiveVenuesAsync())
                 .OrderBy(v => v.DisplayOrder)
                 .ToList();
             if (model.VenueId is { } venueId && venueId != Guid.Empty && venues.All(v => v.Id != venueId))
             {
-                var current = await guide.GetVenueAsync(venueId, ct);
+                var current = await guide.GetVenueAsync(venueId);
                 if (current != null)
                     venues.Add(current);
             }
@@ -279,12 +276,10 @@ internal sealed class EventsModerationController(
 
     private async Task<IActionResult> ProcessActionAsync(Guid eventId, EventModerationActionType actionType, string? reason)
     {
-        var ct = HttpContext.RequestAborted;
-        var moderator = await GetCurrentUserInfoAsync(ct);
-        if (moderator == null) return Challenge();
+        if (GetCurrentUserId() is not { } moderatorId) return Challenge();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var guideEvent = await guide.GetEventForModerationAsync(eventId, ct);
+        var guideEvent = await guide.GetEventForModerationAsync(eventId);
         if (guideEvent == null)
         {
             SetError("Event not found.");
@@ -294,17 +289,17 @@ internal sealed class EventsModerationController(
         string? campSlug = null;
         if (guideEvent.CampId.HasValue)
         {
-            var (eventSettings, _) = await LoadEventSettingsAsync(ct, guideEvent.EventSettingsId);
-            var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id, ct);
+            var (eventSettings, _) = await LoadEventSettingsAsync(guideEvent.EventSettingsId);
+            var campsById = await LoadCampsByIdAsync(camps, eventSettings?.Id);
             campSlug = campsById.GetValueOrDefault(guideEvent.CampId.Value)?.Slug;
         }
 
         var editUrl = guideEvent.CampId.HasValue
-            ? Url.Action("BarrioEdit", "Events", new { slug = campSlug, eventId }, Request.Scheme)!
-            : Url.Action("Edit", "Events", new { eventId }, Request.Scheme)!;
+            ? Url.Action("BarrioEdit", "Events", new { slug = campSlug, eventId }, Request.Scheme)
+            : Url.Action("Edit", "Events", new { eventId }, Request.Scheme);
 
         // ApplyModerationAsync owns the reason-required and pending-only rules.
-        var outcome = await guide.ApplyModerationAsync(eventId, moderator.Id, actionType, reason, editUrl);
+        var outcome = await guide.ApplyModerationAsync(eventId, moderatorId, actionType, reason, editUrl);
         if (outcome is ModerationOutcome.ReasonRequired)
         {
             SetError(actionType == EventModerationActionType.Rejected
@@ -327,7 +322,7 @@ internal sealed class EventsModerationController(
         };
 
         logger.LogInformation("Moderator {UserId} {Action} event '{Title}' ({EventId})",
-            moderator.Id, actionLabel, guideEvent.Title, eventId);
+            moderatorId, actionLabel, guideEvent.Title, eventId);
 
         SetSuccess($"Event \"{guideEvent.Title}\" {actionLabel}.");
         return RedirectToAction(nameof(Index));

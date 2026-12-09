@@ -9,13 +9,15 @@ using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 
 using Humans.Users.Contracts;
+using Humans.Settings.Contracts;
 
 namespace Humans.Events.Controllers;
 
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Admin")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
-internal sealed class EventsAdminController(IEventManagement guide, ILogger<EventsAdminController> logger, IUserService userService)
+internal sealed class EventsAdminController(IEventManagement guide, ISettingsService settingsService,
+    ILogger<EventsAdminController> logger, IUserService userService)
     : HumansControllerBase(userService)
 {
     [HttpPost("Settings")]
@@ -23,18 +25,16 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveSettings(GuideSettingsViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
+        model.AvailableEventSettings = settingsService.GetActiveEventSettings() is { } active ? [active] : [];
         if (!ModelState.IsValid)
         {
-            model.AvailableEventSettings = guide.GetEventSettingsOptions();
             return View("Settings", model);
         }
 
-        var eventSettings = await guide.GetEventSettingsByIdAsync(model.EventSettingsId, ct);
+        var eventSettings = await settingsService.GetEventSettingsByIdAsync(model.EventSettingsId);
         if (eventSettings == null)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = guide.GetEventSettingsOptions();
             return View("Settings", model);
         }
 
@@ -48,7 +48,6 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
         if (!saved)
         {
             ModelState.AddModelError(nameof(model.EventSettingsId), "Selected event edition not found.");
-            model.AvailableEventSettings = guide.GetEventSettingsOptions();
             return View("Settings", model);
         }
 
@@ -58,9 +57,9 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
     }
 
     [HttpGet("Categories")]
-    public async Task<IActionResult> Categories(CancellationToken ct = default)
+    public async Task<IActionResult> Categories()
     {
-        var categories = await guide.GetAllCategoriesAsync(ct);
+        var categories = await guide.GetAllCategoriesAsync();
         var rows = categories
             .OrderBy(c => c.DisplayOrder)
             .ThenBy(c => c.Name, StringComparer.Ordinal)
@@ -71,11 +70,11 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
 
     [HttpGet("Categories/Create")]
     [Authorize(Policy = EventsPolicies.Manage)]
-    public async Task<IActionResult> CreateCategory(CancellationToken ct = default)
+    public async Task<IActionResult> CreateCategory()
     {
         return View("CategoryForm", new EventCategoryFormViewModel
         {
-            DisplayOrder = await guide.GetNextCategoryOrderAsync(ct)
+            DisplayOrder = await guide.GetNextCategoryOrderAsync()
         });
     }
 
@@ -84,11 +83,10 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateCategory(EventCategoryFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
         if (!ModelState.IsValid)
             return View("CategoryForm", model);
 
-        if (await guide.CategorySlugExistsAsync(model.Slug, ct: ct))
+        if (await guide.CategorySlugExistsAsync(model.Slug))
         {
             ModelState.AddModelError(nameof(model.Slug), "A category with this slug already exists.");
             return View("CategoryForm", model);
@@ -112,9 +110,9 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
 
     [HttpGet("Categories/{id:guid}/Edit")]
     [Authorize(Policy = EventsPolicies.Manage)]
-    public async Task<IActionResult> EditCategory(Guid id, CancellationToken ct = default)
+    public async Task<IActionResult> EditCategory(Guid id)
     {
-        var category = await guide.GetCategoryAsync(id, ct);
+        var category = await guide.GetCategoryAsync(id);
         if (category == null) return NotFound();
 
         return View("CategoryForm", new EventCategoryFormViewModel
@@ -133,17 +131,16 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditCategory(Guid id, EventCategoryFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
         if (!ModelState.IsValid)
         {
             model.Id = id;
             return View("CategoryForm", model);
         }
 
-        var existing = await guide.GetCategoryAsync(id, ct);
+        var existing = await guide.GetCategoryAsync(id);
         if (existing == null) return NotFound();
 
-        if (await guide.CategorySlugExistsAsync(model.Slug, id, ct))
+        if (await guide.CategorySlugExistsAsync(model.Slug, id))
         {
             ModelState.AddModelError(nameof(model.Slug), "A category with this slug already exists.");
             model.Id = id;
@@ -203,9 +200,9 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
     }
 
     [HttpGet("Venues")]
-    public async Task<IActionResult> Venues(CancellationToken ct = default)
+    public async Task<IActionResult> Venues()
     {
-        var venues = await guide.GetAllVenuesAsync(ct);
+        var venues = await guide.GetAllVenuesAsync();
         var rows = venues
             .OrderBy(v => v.DisplayOrder)
             .ThenBy(v => v.Name, StringComparer.Ordinal)
@@ -216,11 +213,11 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
 
     [HttpGet("Venues/Create")]
     [Authorize(Policy = EventsPolicies.Manage)]
-    public async Task<IActionResult> CreateVenue(CancellationToken ct = default)
+    public async Task<IActionResult> CreateVenue()
     {
         return View("VenueForm", new GuideVenueFormViewModel
         {
-            DisplayOrder = await guide.GetNextVenueOrderAsync(ct)
+            DisplayOrder = await guide.GetNextVenueOrderAsync()
         });
     }
 
@@ -250,9 +247,9 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
 
     [HttpGet("Venues/{id:guid}/Edit")]
     [Authorize(Policy = EventsPolicies.Manage)]
-    public async Task<IActionResult> EditVenue(Guid id, CancellationToken ct = default)
+    public async Task<IActionResult> EditVenue(Guid id)
     {
-        var venue = await guide.GetVenueAsync(id, ct);
+        var venue = await guide.GetVenueAsync(id);
         if (venue == null) return NotFound();
 
         return View("VenueForm", new GuideVenueFormViewModel
@@ -271,14 +268,13 @@ internal sealed class EventsAdminController(IEventManagement guide, ILogger<Even
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditVenue(Guid id, GuideVenueFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
         if (!ModelState.IsValid)
         {
             model.Id = id;
             return View("VenueForm", model);
         }
 
-        var existing = await guide.GetVenueAsync(id, ct);
+        var existing = await guide.GetVenueAsync(id);
         if (existing == null) return NotFound();
 
         var venue = new EventVenue

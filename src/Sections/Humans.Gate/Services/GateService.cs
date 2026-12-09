@@ -57,7 +57,6 @@ internal sealed class GateService(
             : null;
 
         var outcome = GateAdmissionRules.Evaluate(new GateScanContext(
-            Found: true,
             IsVoid: ticket.IsVoid,
             AlreadyAdmittedLocally: priorAdmit is not null,
             CheckedInAtVendor: ticket.CheckedInAtVendor,
@@ -202,11 +201,11 @@ internal sealed class GateService(
         try
         {
             var activeEvent = settingsService.GetActiveEventSettings();
-            if (activeEvent is null || activeEvent.Year == 0)
+            if (activeEvent is null)
                 return;
 
             await ticketWrite.RecordParticipationAsync(
-                guestUserId.Value, activeEvent.Year, ParticipationStatus.Attended,
+                guestUserId.Value, activeEvent.Id, ParticipationStatus.Attended,
                 clock.GetCurrentInstant(), CancellationToken.None);
         }
         catch (Exception ex)
@@ -331,14 +330,14 @@ internal sealed class GateService(
     private async Task ClearAttendedAsync(Guid guestUserId, Instant admittedAt, CancellationToken ct)
     {
         var activeEvent = settingsService.GetActiveEventSettings();
-        if (activeEvent is null || activeEvent.Year == 0)
+        if (activeEvent is null)
             return;
 
         var others = await repository.GetScansForUserAsync(guestUserId, ct);
         if (others.Any(s => s.GuestUserId == guestUserId && s.IsLiveAdmit && s.OccurredAt >= admittedAt - SameEventWindow))
             return;
 
-        await ticketWrite.UndoCheckInAsync(guestUserId, activeEvent.Year, ct);
+        await ticketWrite.UndoCheckInAsync(guestUserId, activeEvent.Id, ct);
     }
 
     public async Task<GateArrivalsReport?> GetArrivalsReportAsync(CancellationToken ct = default)

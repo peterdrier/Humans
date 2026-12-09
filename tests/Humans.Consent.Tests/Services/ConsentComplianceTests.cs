@@ -5,7 +5,6 @@ using Humans.Base.Constants;
 using Humans.Base.Enums;
 using Humans.Consent.Data;
 using Humans.Consent.Services;
-using Humans.Base.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Teams.Contracts;
@@ -67,15 +66,14 @@ public sealed class ConsentComplianceTests
     [HumansFact]
     public async Task BatchCheck_ReturnsOnlyUsersWhoSignedEveryRequiredVersion()
     {
-        var ct = TestContext.Current.CancellationToken;
         var teamId = Guid.NewGuid();
         var signer = Guid.NewGuid();
         var other = Guid.NewGuid();
         _signed[signer] = new HashSet<Guid> { Require(teamId) };
 
-        (await _sut.GetConsentedUsersForTeamAsync([signer, other], teamId, ct))
+        (await _sut.GetConsentedUsersForTeamAsync([signer, other], teamId))
             .Should().BeEquivalentTo([signer]);
-        (await _sut.GetConsentedUsersForTeamAsync([signer, other], Guid.NewGuid(), ct))
+        (await _sut.GetConsentedUsersForTeamAsync([signer, other], Guid.NewGuid()))
             .Should().BeEquivalentTo([signer, other], "a team with no required documents admits everyone");
     }
 
@@ -96,7 +94,7 @@ public sealed class ConsentComplianceTests
         };
 
         var result = await _sut.GetUsersPastConsentDeadlineAsync(
-            Duration.FromDays(horizonDays), TestContext.Current.CancellationToken);
+            Duration.FromDays(horizonDays));
 
         result.Should().BeEquivalentTo(expected ? new[] { unsigned } : []);
     }
@@ -115,7 +113,7 @@ public sealed class ConsentComplianceTests
         var own = Require(teamId);
         _signed[userId] = new HashSet<Guid> { volunteers };
 
-        var progress = await _sut.GetConsentProgressAsync(userId, TestContext.Current.CancellationToken);
+        var progress = await _sut.GetConsentProgressAsync(userId);
 
         progress.RequiredCount.Should().Be(3);
         progress.MissingVersionIds.Should().BeEquivalentTo([coordinators, own]);

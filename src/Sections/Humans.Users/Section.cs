@@ -216,8 +216,8 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("users.total", "Total users", "fa-solid fa-users", TotalAsync, Weight: 10),
-        new AdminTile("users.profiles", "Active (has profile)", "fa-solid fa-id-card", ProfilesAsync, Weight: 20)
+        new AdminTile("users.total", "Total users", TotalAsync, Weight: 10),
+        new AdminTile("users.profiles", "Active (has profile)", ProfilesAsync, Weight: 20)
     ];
 
     private static async ValueTask<AdminTileValue?> TotalAsync(IServiceProvider sp, CancellationToken ct)
@@ -232,8 +232,8 @@ public sealed class Section :
         return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with profile");
     }
 
-    private static async Task<IReadOnlyCollection<UserInfo>> SnapshotAsync(IServiceProvider sp, CancellationToken ct) =>
-        await sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct);
+    private static Task<IReadOnlyCollection<UserInfo>> SnapshotAsync(IServiceProvider sp, CancellationToken ct) =>
+        sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct);
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [

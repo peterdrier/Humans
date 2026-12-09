@@ -22,7 +22,7 @@ internal sealed class GateTerminalAccountSeeder(
     IClock clock,
     ILogger<GateTerminalAccountSeeder> logger)
 {
-    public async Task<GateTerminalStatus> GetStatusAsync(CancellationToken ct)
+    public async Task<GateTerminalStatus> GetStatusAsync(CancellationToken ct = default)
     {
         var user = await userService.GetUserInfoAsync(SystemUserIds.GateTerminal, ct);
         if (user is null)

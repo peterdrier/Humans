@@ -11,7 +11,6 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using Xunit;
 
 namespace Humans.Tickets.Tests.Jobs;
 
@@ -50,7 +49,7 @@ public sealed class TicketReconJobTests
     [HumansFact]
     public async Task ExecuteAsync_AllBalanced_SendsNothing()
     {
-        await Job().ExecuteAsync(TestContext.Current.CancellationToken);
+        await Job().ExecuteAsync();
 
         _sent.Should().BeEmpty();
     }
@@ -61,11 +60,11 @@ public sealed class TicketReconJobTests
         var order = new TicketCheckoutOrder { Id = Guid.NewGuid(), PlatformKey = "boxoffice", State = TicketCheckoutOrderState.Paid, TotalMinor = 30000, FeeMinor = 450 };
         var fee = new PaymentLedgerEntry("txn_1", Now, PaymentLedgerEntryKind.Charge, 30000, 470, order.Id, null);
         _recon.ReconcilePaymentsAsync("boxoffice", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(TicketPaymentReconBuilder.Build("boxoffice", Opened, Now, new PaymentLedger([fee], []), [order]));
+            .Returns(TicketPaymentReconBuilder.Build("boxoffice", new PaymentLedger([fee], []), [order]));
         _recon.ReconcilePlatformAsync("pretix", Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Throws(new InvalidOperationException("boom"));
 
-        await Job().ExecuteAsync(TestContext.Current.CancellationToken);
+        await Job().ExecuteAsync();
 
         var mail = _sent.Should().ContainSingle().Which;
         mail.RecipientEmail.Should().Be(TicketConstants.TicketsTeamEmail);
@@ -78,7 +77,7 @@ public sealed class TicketReconJobTests
     [HumansFact]
     public async Task ExecuteAsync_Payments_CoverWholeSale()
     {
-        await Job().ExecuteAsync(TestContext.Current.CancellationToken);
+        await Job().ExecuteAsync();
 
         await _recon.Received(1).ReconcilePaymentsAsync("boxoffice", Opened, Instant.FromUtc(2027, 1, 9, 23, 0),
             Arg.Any<CancellationToken>());

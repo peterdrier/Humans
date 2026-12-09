@@ -15,10 +15,8 @@ namespace Humans.Base.Tests.ViewComponents;
 
 public class HumanNameLocalizationTests
 {
-    [HumansTheory]
-    [InlineData("https://example.com/avatar.jpg")]
-    [InlineData(null)]
-    public async Task Picture_UsesTheCanonicalUserInfoFallback(string? fallbackPictureUrl)
+    [HumansFact]
+    public async Task Picture_NoUpload_IsNull()
     {
         var users = Substitute.For<IUserService>();
         var userId = Guid.NewGuid();
@@ -26,7 +24,6 @@ public class HumanNameLocalizationTests
         {
             Id = userId,
             BurnerName = "Sparkle",
-            ProfilePictureUrl = fallbackPictureUrl,
         }, [], [], null);
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
         var component = new HumanViewComponent(users, Substitute.For<IUrlHelperFactory>(),
@@ -40,7 +37,7 @@ public class HumanNameLocalizationTests
 
         var result = (ViewViewComponentResult)await component.InvokeAsync(userId, link: HumanLink.InsideControl);
 
-        ((HumanViewModel)result.ViewData!.Model!).ProfilePictureUrl.Should().Be(fallbackPictureUrl);
+        ((HumanViewModel)result.ViewData!.Model!).ProfilePictureUrl.Should().BeNull();
     }
 
     [HumansTheory]

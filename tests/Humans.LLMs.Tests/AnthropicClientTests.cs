@@ -57,7 +57,7 @@ public sealed class AnthropicClientTests
             [new LLMMessage("user", "Question", null, null)], [], 100);
         var tokens = new List<LLMStreamEvent>();
 
-        await foreach (var token in adapter.StreamAsync(request, Xunit.TestContext.Current.CancellationToken))
+        await foreach (var token in adapter.StreamAsync(request))
         {
             tokens.Add(token);
             if (abandon && token.TextDelta is not null) break;
@@ -140,7 +140,7 @@ public sealed class AnthropicClientTests
         var adapter = new ClientAdapter(
             new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 }),
             NullLogger<ClientAdapter>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
+        var ct = CancellationToken.None;
         var question = new LLMMessage("user", "Question", null, null);
 
         var tokens = new List<LLMStreamEvent>();
@@ -189,7 +189,7 @@ public sealed class AnthropicClientTests
 
         await foreach (var token in adapter.StreamAsync(
             new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
-            Xunit.TestContext.Current.CancellationToken))
+            CancellationToken.None))
             tokens.Add(token);
 
         tokens.Should().ContainSingle(token => token.Final != null);
@@ -217,45 +217,17 @@ public sealed class AnthropicClientTests
 
         await foreach (var evt in adapter.StreamAsync(
             new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
-            Xunit.TestContext.Current.CancellationToken))
+            CancellationToken.None))
             events.Add(evt);
 
         events.Single(e => e.Final != null).Failure.Should().Be(new LLMFailure(OutOfCredit: true, "billing_error"));
     }
 
     [HumansTheory]
-    [Xunit.InlineData(ModelPagesOutcome.Complete)]
-    [Xunit.InlineData(ModelPagesOutcome.Failure)]
-    public async Task ListModelsAsync_ReadsEveryPageOrPropagatesTheLaterFailure(ModelPagesOutcome outcome)
-    {
-        var handler = new ModelPagesHandler(outcome);
-        using var http = new HttpClient(handler);
-        var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
-        var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var read = () => adapter.ListModelsAsync(Xunit.TestContext.Current.CancellationToken);
-
-        if (outcome is ModelPagesOutcome.Failure)
-            await read.Should().ThrowAsync<HttpRequestException>();
-        else
-        {
-            var models = await read();
-            models.Select(model => (model.Id, model.DisplayName)).Should()
-                .Equal(("model-new", "New model"), ("model-old", "Old model"));
-        }
-
-        handler.Queries.Should().HaveCount(2);
-        handler.Queries[0].Should().Contain("limit=100");
-        handler.Queries[1].Should().Contain("after_id=model-new");
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(false, ProviderFailureKind.Api)]
-    [Xunit.InlineData(true, ProviderFailureKind.Api)]
-    [Xunit.InlineData(false, ProviderFailureKind.Transport)]
-    [Xunit.InlineData(true, ProviderFailureKind.Transport)]
-    [Xunit.InlineData(false, ProviderFailureKind.Unexpected)]
-    [Xunit.InlineData(true, ProviderFailureKind.Unexpected)]
-    public async Task OptionalReads_UnexpectedError_IsNotHidden(bool models, ProviderFailureKind kind)
+    [Xunit.InlineData(ProviderFailureKind.Api)]
+    [Xunit.InlineData(ProviderFailureKind.Transport)]
+    [Xunit.InlineData(ProviderFailureKind.Unexpected)]
+    public async Task CountTokensAsync_UnexpectedError_IsNotHidden(ProviderFailureKind kind)
     {
         Exception? failure = kind switch
         {
@@ -266,34 +238,42 @@ public sealed class AnthropicClientTests
         using var http = new HttpClient(new FailedResponseHandler(kind, failure));
         var provider = new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 });
         var adapter = new ClientAdapter(provider, NullLogger<ClientAdapter>.Instance);
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        Task ReadAsync() => models ? adapter.ListModelsAsync(ct) : adapter.CountTokensAsync("test-model", "Text", ct);
-        var read = ReadAsync;
+        var read = () => adapter.CountTokensAsync("test-model", "Text");
 
         if (kind is ProviderFailureKind.Api) await read.Should().ThrowAsync<HttpRequestException>().WithMessage("*Provider unavailable*");
         else if (kind is ProviderFailureKind.Transport) await read.Should().ThrowAsync<IOException>().WithMessage("*Provider unavailable*");
         else (await read.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
     }
 
-    private sealed class ModelPagesHandler(ModelPagesOutcome outcome) : HttpMessageHandler
+    [HumansTheory]
+    [Xunit.InlineData("high", null, "high", false)]
+    [Xunit.InlineData("max", "{\"type\":\"object\"}", "max", true)]
+    [Xunit.InlineData(null, "{\"type\":\"object\"}", null, true)]
+    [Xunit.InlineData(null, null, null, false)]
+    public async Task StreamAsync_Effort_IsSentAsOutputConfig(string? effort, string? schema, string? expected, bool hasFormat)
     {
-        public List<string> Queries { get; } = [];
+        var handler = new StreamResponseHandler("event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n");
+        using var http = new HttpClient(handler);
+        var adapter = new ClientAdapter(
+            new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 }),
+            NullLogger<ClientAdapter>.Instance);
+        var request = new LLMRequest("Test", "claude-opus-5-5", "System", [new LLMMessage("user", "Question", null, null)], [], 100,
+            JsonOutputSchema: schema, Effort: effort);
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        await foreach (var _ in adapter.StreamAsync(request))
         {
-            Queries.Add(request.RequestUri!.Query);
-            var first = Queries.Count == 1;
-            var failed = !first && outcome is ModelPagesOutcome.Failure;
-            var body = failed ? "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Later page unavailable\"}}"
-                : first
-                    ? "{\"data\":[{\"id\":\"model-new\",\"display_name\":\"New model\",\"created_at\":\"2026-01-02T00:00:00Z\",\"type\":\"model\"}],\"has_more\":true,\"first_id\":\"model-new\",\"last_id\":\"model-new\"}"
-                    : "{\"data\":[{\"id\":\"model-old\",\"display_name\":\"Old model\",\"created_at\":\"2026-01-01T00:00:00Z\",\"type\":\"model\"}],\"has_more\":false,\"first_id\":\"model-old\",\"last_id\":\"model-old\"}";
-            return Task.FromResult(new HttpResponseMessage(failed ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
-            {
-                RequestMessage = request,
-                Content = new StringContent(body, Encoding.UTF8, "application/json"),
-            });
         }
+
+        using var sent = System.Text.Json.JsonDocument.Parse(handler.LastRequestBody!);
+        if (expected is null && !hasFormat)
+        {
+            sent.RootElement.TryGetProperty("output_config", out _).Should().BeFalse();
+            return;
+        }
+
+        var config = sent.RootElement.GetProperty("output_config");
+        (config.TryGetProperty("effort", out var sentEffort) ? sentEffort.GetString() : null).Should().Be(expected);
+        config.TryGetProperty("format", out _).Should().Be(hasFormat);
     }
 
     private sealed class FailedResponseHandler(ProviderFailureKind kind, Exception? failure) : HttpMessageHandler
@@ -342,5 +322,3 @@ public sealed class AnthropicClientTests
 }
 
 public enum ProviderFailureKind { Api, Sse, Transport, Unexpected }
-
-public enum ModelPagesOutcome { Complete, Failure }

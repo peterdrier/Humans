@@ -16,8 +16,6 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Memory;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Humans.Web.Tests.Infrastructure;
@@ -69,7 +67,7 @@ public sealed class ServiceProviderValidationTests
         {
             var registrations = new ServiceCollection().AddLogging().AddLocalization();
             Extensions.InfrastructureServiceCollectionExtensions.AddHumansInfrastructure(
-                registrations, BuildMinimalConfiguration(), new StubHostEnvironment());
+                registrations, BuildMinimalConfiguration());
             registrations.AddMvcCore(options =>
                 {
                     options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());
@@ -165,13 +163,5 @@ public sealed class ServiceProviderValidationTests
         var builder = new ConfigurationBuilder();
         builder.Add(new MemoryConfigurationSource { InitialData = inMemory });
         return builder.Build();
-    }
-
-    private sealed class StubHostEnvironment : IHostEnvironment
-    {
-        public string EnvironmentName { get; set; } = "Development";
-        public string ApplicationName { get; set; } = "Humans.Web";
-        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }

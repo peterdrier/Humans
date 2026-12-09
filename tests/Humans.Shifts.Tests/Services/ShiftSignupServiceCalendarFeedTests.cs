@@ -34,13 +34,13 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     {
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)
-            .With<IPermissionService>()
             .Build();
 
         var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         var shiftMgmt = new ShiftManagementService(
             repo,
             AuditLog,
+            Substitute.For<IPermissionService>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -168,9 +168,9 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
                     CreatedAt: TestNow,
                     Members: [])
             });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var items = await _service.GetCalendarItemsForUserAsync(userId, TestContext.Current.CancellationToken);
+        var items = await _service.GetCalendarItemsForUserAsync(userId, CancellationToken.None);
 
         items.Should().HaveCount(1);
         var item = items[0];
@@ -193,9 +193,9 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         SeedSignup(shift, userId, SignupStatus.Pending);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var items = await _service.GetCalendarItemsForUserAsync(userId, TestContext.Current.CancellationToken);
+        var items = await _service.GetCalendarItemsForUserAsync(userId, CancellationToken.None);
 
         items.Should().HaveCount(1);
         var pending = new ResourceManager(typeof(ShiftsResource)).GetString("Shifts_Pending", CultureInfo.CurrentUICulture);
@@ -213,9 +213,9 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         var (_, _, shift) = SeedShiftScenario();
         var userId = Guid.NewGuid();
         SeedSignup(shift, userId, status);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var items = await _service.GetCalendarItemsForUserAsync(userId, TestContext.Current.CancellationToken);
+        var items = await _service.GetCalendarItemsForUserAsync(userId, CancellationToken.None);
 
         items.Should().BeEmpty();
     }
@@ -223,7 +223,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
     [HumansFact]
     public async Task GetCalendarItems_NoSignups_ReturnsEmpty()
     {
-        var items = await _service.GetCalendarItemsForUserAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
+        var items = await _service.GetCalendarItemsForUserAsync(Guid.NewGuid(), CancellationToken.None);
 
         items.Should().BeEmpty();
     }
@@ -238,9 +238,9 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         SeedSignup(shift, userId, SignupStatus.Confirmed);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var items = await _service.GetCalendarItemsForUserAsync(userId, TestContext.Current.CancellationToken);
+        var items = await _service.GetCalendarItemsForUserAsync(userId, CancellationToken.None);
 
         items.Should().HaveCount(1);
         items[0].Description.Should().BeNull();
@@ -255,9 +255,9 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         SeedSignup(shift, userId, SignupStatus.Confirmed);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
-        var items = await _service.GetCalendarItemsForUserAsync(userId, TestContext.Current.CancellationToken);
+        var items = await _service.GetCalendarItemsForUserAsync(userId, CancellationToken.None);
 
         items.Should().HaveCount(1);
         // All-day window is 08:00–18:00 Europe/Madrid (Shift.AllDayWindowStart/End);

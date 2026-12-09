@@ -19,6 +19,7 @@ using Humans.Audit.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Expenses.Controllers;
+using Humans.Users.Contracts;
 
 [assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
 
@@ -46,6 +47,7 @@ public sealed class Section :
         // Takes nothing from Finance, so Finance can depend on it while ExpenseReportService depends on Finance.
         services.AddScoped<IExpenseHoldedBookingService, ExpenseHoldedBookingService>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ExpenseReportService>());
+        services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ExpenseReportService>());
 
         services.Configure<TravelReimbursementConfig>(configuration.GetSection("TravelReimbursement"));
 
@@ -79,7 +81,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("expenses.reports", "Expense reports", "fa-solid fa-receipt", ReportsAsync,
+        new AdminTile("expenses.reports", "Expense reports", ReportsAsync,
             Policy: FinancePolicies.Read, Weight: 130)
     ];
 

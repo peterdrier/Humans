@@ -3,7 +3,7 @@ using Humans.Tickets.Services;
 namespace Humans.Tickets.Models;
 
 internal sealed record OnsiteRosterViewModel(
-    int Year,
+    string? EventName,
     string? CampFilter,
     string? TeamFilter,
     string? RoleFilter,

@@ -21,6 +21,7 @@ namespace Humans.Events.Controllers;
 [ServiceFilter(typeof(EventsFeatureFilter))]
 internal sealed class EventsController(
     IEventManagement guide,
+    ISettingsService settingsService,
     IUserService users,
     ICampService camps,
     IAuthorizationService authorizationService,
@@ -28,32 +29,30 @@ internal sealed class EventsController(
     ILogger<EventsController> logger,
     IStringLocalizer<EventsResource> localizer) : HumansCampControllerBase(users, camps, authorizationService)
 {
-    private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, camps);
+    private readonly EventGuidePageBuilder _guidePageBuilder = new(guide, settingsService, camps);
 
     [HttpGet("MySubmissions")]
     public async Task<IActionResult> MySubmissions()
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user == null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings);
         var isSubmissionOpen = IsSubmissionOpen(guideSettings);
 
         var tz = eventSettings?.TimeZone;
 
-        var personalSummary = await guide.GetUserSubmissionsSummaryAsync(user.Id, ct);
+        var personalSummary = await guide.GetUserSubmissionsSummaryAsync(userId);
 
         // Camps the user leads or runs workshops for.
-        var managedCamps = (await LoadCampsByIdAsync(CampService, guideSettings?.EventSettingsId, ct)).Values
-            .Where(camp => camp.IsEventManager(user.Id))
+        var managedCamps = (await LoadCampsByIdAsync(CampService, guideSettings?.EventSettingsId)).Values
+            .Where(camp => camp.IsEventManager(userId))
             .ToList();
 
         var barrioBlocks = new List<BarrioSubmissionsBlock>();
         foreach (var camp in managedCamps)
         {
-            var summary = await guide.GetCampSubmissionsSummaryAsync(camp.Id, ct);
+            var summary = await guide.GetCampSubmissionsSummaryAsync(camp.Id);
             var campName = ResolveCampDisplayName(camp, guideSettings?.EventSettingsId);
             barrioBlocks.Add(new BarrioSubmissionsBlock
             {
@@ -80,7 +79,7 @@ internal sealed class EventsController(
         {
             var key = $"BulkErrors_{block.CampSlug}";
             if (TempData[key] is string json)
-                block.BulkUploadErrors = System.Text.Json.JsonSerializer.Deserialize<List<BulkRowError>>(json) ?? [];
+                block.BulkUploadErrors = System.Text.Json.JsonSerializer.Deserialize<List<BulkImportRowError>>(json) ?? [];
         }
 
         var model = new MySubmissionsViewModel
@@ -114,17 +113,16 @@ internal sealed class EventsController(
     [HttpGet("Submit")]
     public async Task<IActionResult> Submit()
     {
-        var ct = HttpContext.RequestAborted;
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         if (!IsSubmissionOpen(guideSettings))
         {
             SetError(localizer["Events_SubmissionWindowClosed"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
-        var model = await BuildFormAsync(eventSettings, ct);
+        var model = await BuildFormAsync(eventSettings);
         return View("IndividualEventForm", model);
     }
 
@@ -132,18 +130,16 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IndividualEventFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user == null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         if (!IsSubmissionOpen(guideSettings))
         {
             SetError(localizer["Events_SubmissionWindowClosed"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -153,7 +149,7 @@ internal sealed class EventsController(
 
         if (!ModelState.IsValid)
         {
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("IndividualEventForm", model);
         }
 
@@ -166,7 +162,7 @@ internal sealed class EventsController(
             Id = Guid.NewGuid(),
             CampId = null,
             GuideSharedVenueId = model.VenueId,
-            SubmitterUserId = user.Id,
+            SubmitterUserId = userId,
             CategoryId = model.CategoryId,
             Title = model.Title,
             Description = model.Description,
@@ -179,7 +175,7 @@ internal sealed class EventsController(
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
-        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme)!;
+        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme);
         var result = await guide.SubmitEventAsync(guideEvent, viewUrl);
         if (result.ErrorKey is { } errorKey)
         {
@@ -190,11 +186,11 @@ internal sealed class EventsController(
                 return RedirectToAction(nameof(MySubmissions));
             }
             ModelState.AddModelError(result.Field ?? string.Empty, localizer[errorKey].Value);
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("IndividualEventForm", model);
         }
 
-        logger.LogInformation("User {UserId} submitted individual event '{Title}'", user.Id, model.Title);
+        logger.LogInformation("User {UserId} submitted individual event '{Title}'", userId, model.Title);
 
         SetSuccess(FormatEventFeedback("Events_SubmittedForReview", model.Title));
         return RedirectToAction(nameof(MySubmissions));
@@ -203,27 +199,25 @@ internal sealed class EventsController(
     [HttpGet("Submit/{eventId:guid}/Edit")]
     public async Task<IActionResult> Edit(Guid eventId)
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user == null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var editable = await RequireEditableIndividualEventAsync(eventId, user.Id, ct);
+        var editable = await RequireEditableIndividualEventAsync(eventId, userId);
         if (editable.Error is not null) return editable.Error;
         var guideEvent = editable.Event!;
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         if (guideSettings == null)
         {
             SetError(localizer["Events_GuideSettingsUnavailable"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct, guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
         var localStart = ToLocalDateTime(guideEvent.StartAt, tz);
 
-        var model = await BuildFormAsync(eventSettings, ct);
+        var model = await BuildFormAsync(eventSettings);
         PopulateProposalForm(model, guideEvent, localStart);
         model.VenueId = guideEvent.GuideSharedVenueId ?? Guid.Empty;
         model.IsAllDay = guideEvent.IsAllDay;
@@ -236,21 +230,19 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Update(Guid eventId, IndividualEventFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user == null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var editable = await RequireEditableIndividualEventAsync(eventId, user.Id, ct);
+        var editable = await RequireEditableIndividualEventAsync(eventId, userId);
         if (editable.Error is not null) return editable.Error;
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         if (guideSettings == null)
         {
             SetError(localizer["Events_GuideSettingsUnavailable"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct, editable.Event!.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: editable.Event!.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -261,7 +253,7 @@ internal sealed class EventsController(
         if (!ModelState.IsValid)
         {
             model.Id = eventId;
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("IndividualEventForm", model);
         }
 
@@ -278,11 +270,11 @@ internal sealed class EventsController(
             logger.LogWarning("Event resubmission refused for event {EventId}, category {CategoryId}: {ErrorKey}", eventId, model.CategoryId, errorKey);
             ModelState.AddModelError(result.Field ?? string.Empty, localizer[errorKey].Value);
             model.Id = eventId;
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("IndividualEventForm", model);
         }
 
-        logger.LogInformation("User {UserId} updated event '{Title}' ({EventId})", user.Id, model.Title, eventId);
+        logger.LogInformation("User {UserId} updated event '{Title}' ({EventId})", userId, model.Title, eventId);
 
         SetSuccess(FormatEventFeedback("Events_ResubmittedForReview", model.Title));
         return RedirectToAction(nameof(MySubmissions));
@@ -292,11 +284,9 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid eventId)
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user == null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var guideEvent = await guide.GetUserEventAsync(eventId, user.Id, ct);
+        var guideEvent = await guide.GetUserEventAsync(eventId, userId);
         if (guideEvent == null) return NotFound();
 
         if (!guideEvent.CanWithdraw)
@@ -307,7 +297,7 @@ internal sealed class EventsController(
 
         await guide.WithdrawEventAsync(guideEvent.Id);
 
-        logger.LogInformation("User {UserId} withdrew event '{Title}' ({EventId})", user.Id, guideEvent.Title, eventId);
+        logger.LogInformation("User {UserId} withdrew event '{Title}' ({EventId})", userId, guideEvent.Title, eventId);
         SetSuccess(FormatEventFeedback("Events_Withdrawn", guideEvent.Title));
         return RedirectToAction(nameof(MySubmissions));
     }
@@ -315,11 +305,9 @@ internal sealed class EventsController(
     [HttpGet("Schedule")]
     public async Task<IActionResult> Schedule()
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user == null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var model = await _guidePageBuilder.BuildScheduleAsync(user.Id, ct);
+        var model = await _guidePageBuilder.BuildScheduleAsync(userId);
 
         return View(model);
     }
@@ -328,19 +316,17 @@ internal sealed class EventsController(
     public async Task<IActionResult> Browse(
         [FromQuery(Name = "days")] int[]? days, Guid? categoryId, Guid? venueId, string? q, bool favouritesOnly = false)
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user == null) return Challenge();
+        if (GetCurrentUserId() is not { } userId) return Challenge();
 
-        var model = await _guidePageBuilder.BuildBrowseAsync(user.Id, days, categoryId, venueId, q, favouritesOnly, ct);
+        var model = await _guidePageBuilder.BuildBrowseAsync(userId, days, categoryId, venueId, q, favouritesOnly);
 
         return View(model);
     }
 
     private async Task<(IActionResult? Error, EventInfo? Event)> RequireEditableIndividualEventAsync(
-        Guid eventId, Guid userId, CancellationToken ct = default)
+        Guid eventId, Guid userId)
     {
-        var guideEvent = await guide.GetEventForModerationAsync(eventId, ct);
+        var guideEvent = await guide.GetEventForModerationAsync(eventId);
         if (guideEvent is null || guideEvent.CampId != null) return (NotFound(), null);
         if (guideEvent.SubmitterUserId != userId && !EventsRoles.IsEventsAdmin(User))
             return (Forbid(), null);
@@ -387,21 +373,21 @@ internal sealed class EventsController(
         model.IsResubmit = guideEvent.IsResubmission;
     }
 
-    private async Task<IndividualEventFormViewModel> BuildFormAsync(EventSettingsInfo burn, CancellationToken ct = default)
+    private async Task<IndividualEventFormViewModel> BuildFormAsync(EventSettingsInfo burn)
     {
         var model = new IndividualEventFormViewModel
         {
             TimeZoneId = burn.TimeZoneId
         };
-        await PopulateDropdownsAsync(model, burn, ct);
+        await PopulateDropdownsAsync(model, burn);
         return model;
     }
 
-    private async Task PopulateDropdownsAsync(EventProposalFormViewModel model, EventSettingsInfo burn, CancellationToken ct)
+    private async Task PopulateDropdownsAsync(EventProposalFormViewModel model, EventSettingsInfo burn)
     {
-        var categories = await guide.GetActiveCategoriesAsync(ct);
+        var categories = await guide.GetActiveCategoriesAsync();
         var venues = model is IndividualEventFormViewModel
-            ? await guide.GetActiveVenuesAsync(ct)
+            ? await guide.GetActiveVenuesAsync()
             : [];
 
         model.Categories = categories.OrderBy(c => c.DisplayOrder).ToList();
@@ -415,20 +401,19 @@ internal sealed class EventsController(
     [HttpGet("Barrio/{slug}/Submit")]
     public async Task<IActionResult> BarrioSubmit(string slug)
     {
-        var ct = HttpContext.RequestAborted;
         var (error, _, camp) = await ResolveCampEventManagementAsync(slug);
         if (error != null) return error;
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         if (!IsSubmissionOpen(guideSettings))
         {
             SetError(localizer["Events_SubmissionWindowClosed"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
-        var model = await BuildBarrioFormAsync(slug, camp, eventSettings, ct);
+        var model = await BuildBarrioFormAsync(slug, camp, eventSettings);
         return View("BarrioEventForm", model);
     }
 
@@ -436,18 +421,17 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioCreate(string slug, CampEventFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
-        var (error, user, camp) = await ResolveCampEventManagementAsync(slug);
+        var (error, userId, camp) = await ResolveCampEventManagementAsync(slug);
         if (error != null) return error;
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         if (!IsSubmissionOpen(guideSettings))
         {
             SetError(localizer["Events_SubmissionWindowClosed"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -457,7 +441,7 @@ internal sealed class EventsController(
         {
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("BarrioEventForm", model);
         }
 
@@ -466,7 +450,7 @@ internal sealed class EventsController(
         {
             Id = Guid.NewGuid(),
             CampId = camp.Id,
-            SubmitterUserId = user.Id,
+            SubmitterUserId = userId,
             CategoryId = model.CategoryId,
             Title = model.Title,
             Description = model.Description,
@@ -480,7 +464,7 @@ internal sealed class EventsController(
         };
 
         // The service validates the window, recurrence and selections before the Submit transition.
-        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme)!;
+        var viewUrl = Url.Action(nameof(MySubmissions), "Events", null, Request.Scheme);
         var result = await guide.SubmitEventAsync(guideEvent, viewUrl);
         if (result.ErrorKey is { } errorKey)
         {
@@ -493,10 +477,10 @@ internal sealed class EventsController(
             ModelState.AddModelError(result.Field ?? string.Empty, localizer[errorKey].Value);
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("BarrioEventForm", model);
         }
-        logger.LogInformation("User {UserId} submitted barrio event '{Title}' for camp {CampId}", user.Id, model.Title, camp.Id);
+        logger.LogInformation("User {UserId} submitted barrio event '{Title}' for camp {CampId}", userId, model.Title, camp.Id);
 
         SetSuccess(FormatEventFeedback("Events_SubmittedForReview", model.Title));
         return RedirectToAction(nameof(MySubmissions));
@@ -505,11 +489,10 @@ internal sealed class EventsController(
     [HttpGet("Barrio/{slug}/{eventId:guid}/Edit")]
     public async Task<IActionResult> BarrioEdit(string slug, Guid eventId)
     {
-        var ct = HttpContext.RequestAborted;
         var (error, _, camp) = await ResolveCampEventManagementAsync(slug);
         if (error != null) return error;
 
-        var guideEvent = await guide.GetCampEventAsync(eventId, camp.Id, ct);
+        var guideEvent = await guide.GetCampEventAsync(eventId, camp.Id);
         if (guideEvent == null) return NotFound();
 
         if (!guideEvent.CanEdit)
@@ -518,14 +501,14 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct)
+        var guideSettings = await guide.GetGuideSettingsAsync()
             ?? throw new InvalidOperationException("Guide settings not configured.");
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct, guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
         var localStart = ToLocalDateTime(guideEvent.StartAt, tz);
 
-        var model = await BuildBarrioFormAsync(slug, camp, eventSettings, ct);
+        var model = await BuildBarrioFormAsync(slug, camp, eventSettings);
         PopulateProposalForm(model, guideEvent, localStart);
         model.DurationMinutes = guideEvent.DurationMinutes;
         model.PriorityRank = guideEvent.PriorityRank;
@@ -537,11 +520,10 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioUpdate(string slug, Guid eventId, CampEventFormViewModel model)
     {
-        var ct = HttpContext.RequestAborted;
-        var (error, user, camp) = await ResolveCampEventManagementAsync(slug);
+        var (error, userId, camp) = await ResolveCampEventManagementAsync(slug);
         if (error != null) return error;
 
-        var guideEvent = await guide.GetCampEventAsync(eventId, camp.Id, ct);
+        var guideEvent = await guide.GetCampEventAsync(eventId, camp.Id);
         if (guideEvent == null) return NotFound();
 
         if (!guideEvent.CanEdit)
@@ -550,9 +532,9 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct)
+        var guideSettings = await guide.GetGuideSettingsAsync()
             ?? throw new InvalidOperationException("Guide settings not configured.");
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct, guideEvent.EventSettingsId)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings, eventSettingsId: guideEvent.EventSettingsId)
             ?? throw new InvalidOperationException("Event settings not configured.");
 
         ValidateRecurrenceDays(model.IsRecurring, model.RecurrenceDays, eventSettings);
@@ -563,7 +545,7 @@ internal sealed class EventsController(
             model.Id = eventId;
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("BarrioEventForm", model);
         }
 
@@ -579,11 +561,11 @@ internal sealed class EventsController(
             model.Id = eventId;
             model.CampName = ResolveCampDisplayName(camp, eventSettings.Id);
             model.CampSlug = slug;
-            await PopulateDropdownsAsync(model, eventSettings, ct);
+            await PopulateDropdownsAsync(model, eventSettings);
             return View("BarrioEventForm", model);
         }
 
-        logger.LogInformation("User {UserId} updated barrio event '{Title}' ({EventId})", user.Id, model.Title, eventId);
+        logger.LogInformation("User {UserId} updated barrio event '{Title}' ({EventId})", userId, model.Title, eventId);
 
         SetSuccess(FormatEventFeedback("Events_ResubmittedForReview", model.Title));
         return RedirectToAction(nameof(MySubmissions));
@@ -593,11 +575,10 @@ internal sealed class EventsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BarrioWithdraw(string slug, Guid eventId)
     {
-        var ct = HttpContext.RequestAborted;
-        var (error, user, camp) = await ResolveCampEventManagementAsync(slug);
+        var (error, userId, camp) = await ResolveCampEventManagementAsync(slug);
         if (error != null) return error;
 
-        var guideEvent = await guide.GetCampEventAsync(eventId, camp.Id, ct);
+        var guideEvent = await guide.GetCampEventAsync(eventId, camp.Id);
         if (guideEvent == null) return NotFound();
 
         if (!guideEvent.CanWithdraw)
@@ -607,7 +588,7 @@ internal sealed class EventsController(
         }
 
         await guide.WithdrawEventAsync(guideEvent.Id);
-        logger.LogInformation("User {UserId} withdrew barrio event '{Title}' ({EventId})", user.Id, guideEvent.Title, eventId);
+        logger.LogInformation("User {UserId} withdrew barrio event '{Title}' ({EventId})", userId, guideEvent.Title, eventId);
 
         SetSuccess(FormatEventFeedback("Events_Withdrawn", guideEvent.Title));
         return RedirectToAction(nameof(MySubmissions));
@@ -616,13 +597,12 @@ internal sealed class EventsController(
     [HttpGet("Barrio/{slug}/BulkUpload/Template")]
     public async Task<IActionResult> BulkUploadTemplate(string slug)
     {
-        var ct = HttpContext.RequestAborted;
         var (error, _, camp) = await ResolveCampEventManagementAsync(slug);
         if (error != null) return error;
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         var bytes = await guide.BuildBulkUploadTemplateAsync(
-            camp.Id, ResolveCampDisplayName(camp, guideSettings?.EventSettingsId), ct);
+            camp.Id, ResolveCampDisplayName(camp, guideSettings?.EventSettingsId));
         return File(bytes, "text/csv", $"{slug}-events.csv");
     }
 
@@ -631,11 +611,10 @@ internal sealed class EventsController(
     [RequestSizeLimit(1 * 1024 * 1024)]
     public async Task<IActionResult> BulkUploadImport(string slug, IFormFile? file)
     {
-        var ct = HttpContext.RequestAborted;
-        var (error, user, camp) = await ResolveCampEventManagementAsync(slug);
+        var (error, userId, camp) = await ResolveCampEventManagementAsync(slug);
         if (error != null) return error;
 
-        var guideSettings = await guide.GetGuideSettingsAsync(ct);
+        var guideSettings = await guide.GetGuideSettingsAsync();
         if (!IsSubmissionOpen(guideSettings))
         {
             SetError(localizer["Events_SubmissionWindowClosed"].Value);
@@ -648,7 +627,7 @@ internal sealed class EventsController(
             return RedirectToAction(nameof(MySubmissions));
         }
 
-        var eventSettings = await LoadBurnSettingsAsync(guide, guideSettings, ct)
+        var eventSettings = await LoadBurnSettingsAsync(settingsService, guideSettings)
             ?? throw new InvalidOperationException("Event settings not configured.");
         var tz = eventSettings.TimeZone;
 
@@ -656,7 +635,7 @@ internal sealed class EventsController(
         try
         {
             using var reader = new StreamReader(file.OpenReadStream(), System.Text.Encoding.UTF8);
-            parsed = BulkEventCsvParser.Parse(await reader.ReadToEndAsync(HttpContext.RequestAborted));
+            parsed = BulkEventCsvParser.Parse(await reader.ReadToEndAsync());
         }
         catch (CsvHelper.CsvFormatException ex)
         {
@@ -664,7 +643,7 @@ internal sealed class EventsController(
             SetError(localizer["Events_Upload_ParseFailed"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Bulk CSV parse failed for camp slug {Slug}: {Message}", slug, ex.Message);
             SetError(localizer["Events_Upload_ParseFailed"].Value);
@@ -675,7 +654,7 @@ internal sealed class EventsController(
         {
             logger.LogWarning("Bulk CSV validation failed for camp slug {Slug}: {ErrorKeys}",
                 slug, string.Join(", ", parsed.Errors.Select(parseError => parseError.Key)));
-            var detail = string.Join(" ", parsed.Errors.Select(parseError => localizer[parseError.Key, parseError.Args].Value));
+            var detail = string.Join(' ', parsed.Errors.Select(parseError => localizer[parseError.Key, parseError.Args].Value));
             SetError(localizer["Events_Upload_ParseErrorDetail", detail].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
@@ -688,10 +667,10 @@ internal sealed class EventsController(
         }
 
         var result = await guide.BulkImportAsync(
-            camp.Id, user.Id, rows,
+            camp.Id, userId, rows,
             eventSettings.GateOpeningDate, eventSettings.EventEndOffset, tz);
 
-        return BulkUploadResult(slug, user.Id, camp.Id, result);
+        return BulkUploadResult(slug, userId, camp.Id, result);
     }
 
     private IActionResult BulkUploadResult(string slug, Guid userId, Guid campId, BulkImportResult result)
@@ -703,10 +682,7 @@ internal sealed class EventsController(
         }
         if (result.HasErrors)
         {
-            var viewErrors = result.Errors
-                .Select(e => new BulkRowError { RowNumber = e.RowNumber, Title = e.Title, Errors = e.Errors.ToList() })
-                .ToList();
-            TempData[$"BulkErrors_{slug}"] = System.Text.Json.JsonSerializer.Serialize(viewErrors);
+            TempData[$"BulkErrors_{slug}"] = System.Text.Json.JsonSerializer.Serialize(result.Errors);
             return RedirectToAction(nameof(MySubmissions));
         }
 
@@ -725,7 +701,7 @@ internal sealed class EventsController(
     private string FormatEventFeedback(string resourceKey, string title) =>
         localizer[resourceKey, title];
 
-    private async Task<CampEventFormViewModel> BuildBarrioFormAsync(string slug, CampInfo camp, EventSettingsInfo burn, CancellationToken ct = default)
+    private async Task<CampEventFormViewModel> BuildBarrioFormAsync(string slug, CampInfo camp, EventSettingsInfo burn)
     {
         var model = new CampEventFormViewModel
         {
@@ -733,7 +709,7 @@ internal sealed class EventsController(
             CampSlug = slug,
             TimeZoneId = burn.TimeZoneId
         };
-        await PopulateDropdownsAsync(model, burn, ct);
+        await PopulateDropdownsAsync(model, burn);
         return model;
     }
 }

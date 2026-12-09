@@ -12,4 +12,7 @@ internal static class StoreAuditSubjectTypes
     public const string Payment = "StorePayment";
     public const string Invoice = "StoreInvoice";
     public const string Settings = "StoreSettings";
+
+    /// <summary>The whole Store, for an action over many orders at once.</summary>
+    public const string Store = "Store";
 }

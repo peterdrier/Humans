@@ -79,7 +79,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISect
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
         yield return new RecurringJobDescriptor(
-            PreapprovalRemindersJob.JobId, typeof(PreapprovalRemindersJob), "0 5 * * *",
+            PreapprovalRemindersJob.JobId, typeof(PreapprovalRemindersJob), "5 5 * * *",
             "Reminds pre-approval holders 14 days and 3 days before their claim deadline.");
     }
 

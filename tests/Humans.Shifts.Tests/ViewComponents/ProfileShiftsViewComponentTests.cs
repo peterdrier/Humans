@@ -57,7 +57,6 @@ public sealed class ProfileShiftsViewComponentTests
     [HumansFact]
     public async Task Invoke_NoShows_NewestReviewFirst()
     {
-        using var source = new CancellationTokenSource();
         var reviewed = Instant.FromUtc(2026, 3, 1, 12, 0);
         var reviewerId = Guid.NewGuid();
         _signups.GetNoShowHistoryAsync(_targetId, Arg.Any<CancellationToken>()).Returns(
@@ -67,13 +66,12 @@ public sealed class ProfileShiftsViewComponentTests
             new NoShowHistoryEntry("Newest", Guid.Empty, reviewed, "UTC", reviewerId, reviewed + Duration.FromHours(1)),
         ]);
         var sut = Build(privileged: true);
-        sut.HttpContext.RequestAborted = source.Token;
 
         var result = await sut.InvokeAsync(_targetId, ProfileCardViewMode.Admin);
 
         var model = (ProfileShiftsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
         model.NoShowHistory.Select(r => r.ShiftLabel).Should().Equal("Newest", "Older", "Undated");
-        await _signups.Received(1).GetNoShowHistoryAsync(_targetId, source.Token);
+        await _signups.Received(1).GetNoShowHistoryAsync(_targetId, Arg.Any<CancellationToken>());
     }
 
     private ProfileShiftsViewComponent Build(bool privileged)

@@ -1,0 +1,371 @@
+@model AssemblyBallotFormModel
+@* One ballot form for the vote page and the assembly voting flow, so the controls and their script live once. *@
+@{
+    var vote = Model.Detail.Vote;
+}
+
+<form asp-controller="GovernanceVotes" asp-action="Ballot" asp-route-voteId="@vote.Id" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="VoteId" value="@vote.Id" />
+    @if (Model.Flow)
+    {
+        <input type="hidden" name="Flow" value="true" />
+    }
+
+    <div class="card @(Model.Flow ? "mb-3" : "mb-4")">
+        <div class="card-header">@(Model.Flow ? Localizer["Governance_Flow_YourVote"] : Localizer["Governance_Votes_YourBallotHeading"])</div>
+        <div class="card-body">
+            @if (vote.IsOnRoster && !vote.IsOfficial)
+            {
+                <p class="alert alert-info">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
+            }
+
+            @if (vote.Kind == AssemblyVoteKind.YesNo || vote.Options.Count == 1)
+            {
+                // A lone candidate gets Yes and No, which the service stores as ranked or left off.
+                var currentChoice = Model.Detail.ChoiceToShow;
+                if (vote.Kind == AssemblyVoteKind.RankedChoice)
+                {
+                    if (currentChoice == AssemblyBallotChoice.Ranked)
+                    {
+                        currentChoice = vote.OwnBallot?.Ranking is { Count: > 0 } ? AssemblyBallotChoice.Yes : AssemblyBallotChoice.No;
+                    }
+
+                    <p class="alert alert-primary fw-semibold">@Localizer["Governance_Votes_SingleCandidate", vote.Options[0].Label]</p>
+                }
+                <div class="d-grid gap-2 mb-3">
+                    @foreach (var choice in new[] { AssemblyBallotChoice.Yes, AssemblyBallotChoice.No, AssemblyBallotChoice.Abstain })
+                    {
+                        var inputId = "choice-" + choice;
+                        var btnClass = choice switch
+                        {
+                            AssemblyBallotChoice.Yes => "btn-outline-success",
+                            AssemblyBallotChoice.No => "btn-outline-danger",
+                            _ => "btn-outline-secondary"
+                        };
+                        <input type="radio" class="btn-check" name="Choice" id="@inputId" value="@choice" required
+                               @(currentChoice == choice ? "checked" : "") />
+                        <label class="btn @btnClass py-3 fs-5" for="@inputId">@Localizer["Governance_Votes_Choice_" + choice]</label>
+                    }
+                </div>
+            }
+            else
+            {
+                var isAbstain = Model.Detail.ChoiceToShow == AssemblyBallotChoice.Abstain;
+                var seats = vote.Seats ?? 1;
+                <p class="alert alert-primary fw-semibold">
+                    @(seats == 1 ? Localizer["Governance_Votes_ElectsOne"] : Localizer["Governance_Votes_ElectsMany", seats])
+                </p>
+                <div class="d-flex gap-2 mb-3">
+                    <input type="radio" class="btn-check" name="Choice" id="choice-Ranked" value="Ranked" @(isAbstain ? "" : "checked") />
+                    <label class="btn btn-outline-primary py-2 flex-fill" for="choice-Ranked">@Localizer["Governance_Votes_RankOptions"]</label>
+                    <input type="radio" class="btn-check" name="Choice" id="choice-Abstain" value="Abstain" @(isAbstain ? "checked" : "") />
+                    <label class="btn btn-outline-secondary py-2 flex-fill" for="choice-Abstain">@Localizer["Governance_Votes_AbstainOption"]</label>
+                </div>
+
+                @* Built by the script from the selects below, which stay the posted fields and the no-script fallback. *@
+                <div id="rank-ui" class="mb-3" hidden
+                     data-now-number="@Localizer["Governance_Votes_RankNowNumber"]"
+                     data-removed="@Localizer["Governance_Votes_RankRemoved"]"
+                     data-move-up="@Localizer["Governance_Votes_RankMoveUp"]"
+                     data-move-down="@Localizer["Governance_Votes_RankMoveDown"]"
+                     data-remove="@Localizer["Governance_Votes_RankRemove"]"
+                     data-remove-label="@Localizer["Governance_Votes_RankRemoveLabel"]"
+                     data-summary-order="@Localizer["Governance_Votes_RankSummaryOrder"]"
+                     data-summary-none="@Localizer["Governance_Votes_RankSummaryNone"]"
+                     data-summary-left-out="@Localizer["Governance_Votes_RankSummaryLeftOut"]"
+                     data-summary-abstain="@Localizer["Governance_Votes_RankSummaryAbstain"]">
+                    <fieldset id="rank-area">
+                        <p>@Localizer["Governance_Votes_RankHelp"]</p>
+                        <h3 class="h6">@Localizer["Governance_Votes_RankYourOrder"]</h3>
+                        <p id="rank-order-empty" class="text-muted">@Localizer["Governance_Votes_RankOrderEmpty"]</p>
+                        <ol id="rank-order" class="list-unstyled mb-4"></ol>
+                        <h3 class="h6">@Localizer["Governance_Votes_RankCandidates"]</h3>
+                        <p id="rank-pool-empty" class="text-muted">@Localizer["Governance_Votes_RankAllRanked"]</p>
+                        <div id="rank-pool" class="d-grid gap-2 mb-3"></div>
+                    </fieldset>
+                    <p id="rank-summary" class="fw-semibold mb-0"></p>
+                    <div id="rank-live" class="visually-hidden" aria-live="polite"></div>
+                </div>
+
+                <div id="rank-fallback" class="table-responsive mb-3">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["Governance_Votes_RankedOptionHeader"]</th>
+                                <th scope="col">@Localizer["Governance_Votes_RankedRankHeader"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.Detail.RankedOptions.Count; i++)
+                            {
+                                var row = Model.Detail.RankedOptions[i];
+                                <tr>
+                                    <th scope="row">
+                                        @row.Label
+                                        <input type="hidden" name="RankedOptions[@i].OptionKey" value="@row.OptionKey" />
+                                    </th>
+                                    <td>
+                                        <select class="form-select" name="RankedOptions[@i].Selection" style="min-height:44px;">
+                                            <option value="">@Localizer["Governance_Votes_RankedUnranked"]</option>
+                                            @for (var rank = 1; rank <= Model.Detail.RankedOptions.Count; rank++)
+                                            {
+                                                if (row.Selection == rank)
+                                                {
+                                                    <option value="@rank" selected>@rank</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@rank">@rank</option>
+                                                }
+                                            }
+                                        </select>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @if (!Model.Flow)
+            {
+                <button type="submit" class="btn btn-primary w-100 py-2">@Model.Submit</button>
+            }
+        </div>
+    </div>
+
+    @if (Model.Flow)
+    {
+        <button type="submit" class="btn btn-primary btn-lg w-100 py-3 mb-3">@Model.Submit</button>
+    }
+</form>
+
+<style>
+    .rank-candidate { min-height: 56px; }
+    .rank-control, .rank-handle { min-width: 44px; min-height: 44px; }
+    .rank-handle { display: inline-flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
+    .rank-number { min-width: 1.75rem; }
+    .rank-label { overflow-wrap: anywhere; }
+    .rank-dragging { box-shadow: var(--h-shadow-lg); }
+</style>
+
+<script>
+    (function () {
+        var ui = document.getElementById('rank-ui');
+        var fallback = document.getElementById('rank-fallback');
+        if (!ui || !fallback) return;
+        var form = ui.closest('form');
+        var area = document.getElementById('rank-area');
+        var orderList = document.getElementById('rank-order');
+        var pool = document.getElementById('rank-pool');
+        var abstain = document.getElementById('choice-Abstain');
+        var text = ui.dataset;
+        var options = [];
+        var order = [];
+        var lastMove = 0;
+        var focusTargets = {};
+
+        function fmt(template) {
+            var args = arguments;
+            return template.replace(/\{(\d)\}/g, function (m, i) { return args[+i + 1]; });
+        }
+
+        // The list shifts under the finger after a move, so a quick second tap would hit the wrong card.
+        function tapAllowed() {
+            var now = Date.now();
+            if (now - lastMove < 300) return false;
+            lastMove = now;
+            return true;
+        }
+
+        function announce(message) {
+            document.getElementById('rank-live').textContent = message;
+        }
+
+        function readSelects() {
+            options = Array.prototype.map.call(fallback.querySelectorAll('tbody tr'), function (tr, i) {
+                return { index: i, label: tr.querySelector('th').textContent.trim(), select: tr.querySelector('select') };
+            });
+            order = options.filter(function (o) { return o.select.value !== ''; })
+                .sort(function (a, b) { return (a.select.value - b.select.value) || (a.index - b.index); });
+        }
+
+        function writeSelects() {
+            options.forEach(function (o) {
+                var rank = order.indexOf(o);
+                o.select.value = rank < 0 ? '' : String(rank + 1);
+            });
+        }
+
+        function element(tag, className, content) {
+            var el = document.createElement(tag);
+            el.className = className;
+            if (content) el.textContent = content;
+            return el;
+        }
+
+        function control(o, role, className, onClick) {
+            var btn = element('button', 'btn ' + className);
+            btn.type = 'button';
+            btn.addEventListener('click', function () { if (tapAllowed()) onClick(); });
+            focusTargets[o.index + role] = btn;
+            return btn;
+        }
+
+        function icon(name) {
+            var i = element('i', 'fa-solid ' + name);
+            i.setAttribute('aria-hidden', 'true');
+            return i;
+        }
+
+        function move(o, delta) {
+            var from = order.indexOf(o);
+            var to = from + delta;
+            order.splice(from, 1);
+            order.splice(to, 0, o);
+            announce(fmt(text.nowNumber, o.label, to + 1));
+            var role = delta < 0 ? (to === 0 ? 'down' : 'up') : (to === order.length - 1 ? 'up' : 'down');
+            render(o.index + role);
+        }
+
+        function rankedCard(o, i) {
+            var li = element('li', 'card mb-2 rank-card');
+            li.dataset.index = o.index;
+            var body = element('div', 'card-body p-2 d-flex flex-wrap align-items-center gap-2');
+            var handle = element('span', 'btn btn-light rank-handle');
+            handle.setAttribute('aria-hidden', 'true');
+            handle.appendChild(icon('fa-grip-vertical'));
+            handle.addEventListener('pointerdown', function (ev) { startDrag(ev, li, o); });
+            body.appendChild(handle);
+            body.appendChild(element('span', 'fw-bold fs-5 rank-number', (i + 1) + '.'));
+            body.appendChild(element('span', 'flex-grow-1 fs-5 rank-label', o.label));
+
+            var controls = element('div', 'd-flex gap-2 ms-auto');
+            var up = control(o, 'up', 'btn-outline-secondary rank-control', function () { move(o, -1); });
+            up.setAttribute('aria-label', fmt(text.moveUp, o.label));
+            up.disabled = i === 0;
+            up.appendChild(icon('fa-arrow-up'));
+            var down = control(o, 'down', 'btn-outline-secondary rank-control', function () { move(o, 1); });
+            down.setAttribute('aria-label', fmt(text.moveDown, o.label));
+            down.disabled = i === order.length - 1;
+            down.appendChild(icon('fa-arrow-down'));
+            var remove = control(o, 'remove', 'btn-outline-secondary rank-control', function () {
+                order.splice(order.indexOf(o), 1);
+                announce(fmt(text.removed, o.label));
+                render(o.index + 'candidate');
+            });
+            remove.setAttribute('aria-label', fmt(text.removeLabel, o.label));
+            remove.textContent = text.remove;
+            controls.appendChild(up);
+            controls.appendChild(down);
+            controls.appendChild(remove);
+            body.appendChild(controls);
+            li.appendChild(body);
+            return li;
+        }
+
+        function candidateCard(o) {
+            var btn = control(o, 'candidate', 'btn-outline-secondary text-start fs-5 d-flex justify-content-start align-items-center gap-3 rank-candidate', function () {
+                order.push(o);
+                announce(fmt(text.nowNumber, o.label, order.length));
+                render(o.index + 'remove');
+            });
+            btn.appendChild(icon('fa-plus'));
+            btn.appendChild(element('span', 'rank-label', o.label));
+            return btn;
+        }
+
+        // Moves the siblings rather than the dragged card, so the handle keeps its pointer capture.
+        function placeAt(li, slot) {
+            var others = Array.prototype.filter.call(orderList.children, function (c) { return c !== li; });
+            others.slice(0, slot).forEach(function (c) {
+                if (li.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) orderList.insertBefore(c, li);
+            });
+            others.slice(slot).reverse().forEach(function (c) {
+                if (li.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_PRECEDING) orderList.insertBefore(c, li.nextSibling);
+            });
+        }
+
+        function startDrag(ev, li, o) {
+            if (area.disabled || ev.button > 0) return;
+            ev.preventDefault();
+            var handle = ev.currentTarget;
+            handle.setPointerCapture(ev.pointerId);
+            li.classList.add('rank-dragging');
+            var from = order.indexOf(o);
+
+            function onMove(e) {
+                var slot = Array.prototype.filter.call(orderList.children, function (c) {
+                    if (c === li) return false;
+                    var r = c.getBoundingClientRect();
+                    return e.clientY > r.top + r.height / 2;
+                }).length;
+                placeAt(li, slot);
+                if (e.clientY < 48) window.scrollBy(0, -12);
+                else if (e.clientY > window.innerHeight - 48) window.scrollBy(0, 12);
+            }
+
+            function onEnd() {
+                handle.removeEventListener('pointermove', onMove);
+                handle.removeEventListener('pointerup', onEnd);
+                handle.removeEventListener('pointercancel', onEnd);
+                order = Array.prototype.map.call(orderList.children, function (c) { return options[+c.dataset.index]; });
+                var to = order.indexOf(o);
+                if (to !== from) announce(fmt(text.nowNumber, o.label, to + 1));
+                lastMove = Date.now();
+                render(null);
+            }
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onEnd);
+            handle.addEventListener('pointercancel', onEnd);
+        }
+
+        function updateSummary() {
+            var summary;
+            if (abstain.checked) {
+                summary = text.summaryAbstain;
+            } else {
+                summary = order.length === 0 ? text.summaryNone : fmt(text.summaryOrder,
+                    order.map(function (o, i) { return (i + 1) + '. ' + o.label; }).join(', '));
+                var leftOut = options.filter(function (o) { return order.indexOf(o) < 0; });
+                if (leftOut.length > 0) {
+                    summary += ' ' + fmt(text.summaryLeftOut, leftOut.map(function (o) { return o.label; }).join(', '));
+                }
+            }
+            document.getElementById('rank-summary').textContent = summary;
+        }
+
+        function render(focusKey) {
+            focusTargets = {};
+            orderList.replaceChildren.apply(orderList, order.map(rankedCard));
+            pool.replaceChildren.apply(pool, options.filter(function (o) { return order.indexOf(o) < 0; }).map(candidateCard));
+            document.getElementById('rank-order-empty').hidden = order.length > 0;
+            document.getElementById('rank-pool-empty').hidden = order.length < options.length;
+            writeSelects();
+            updateSummary();
+            if (focusKey && focusTargets[focusKey]) focusTargets[focusKey].focus({ preventScroll: true });
+        }
+
+        function applyChoice() {
+            area.disabled = abstain.checked;
+            area.classList.toggle('opacity-50', abstain.checked);
+            updateSummary();
+        }
+
+        // Browsers restore select values on back and reload, so build from the selects, never the markup.
+        window.addEventListener('pageshow', function () {
+            readSelects();
+            render(null);
+            applyChoice();
+            ui.hidden = false;
+            fallback.hidden = true;
+        });
+
+        form.addEventListener('change', function (ev) {
+            if (ev.target.name === 'Choice') applyChoice();
+        });
+        form.addEventListener('submit', writeSelects);
+    })();
+</script>

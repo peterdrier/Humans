@@ -1,7 +1,6 @@
 using Humans.Monitor.Services;
 using Microsoft.Extensions.Logging;
 using AwesomeAssertions;
-using Humans.Base.Interfaces;
 using Humans.Monitor.Jobs;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -66,7 +65,7 @@ public class DriveActivityMonitorJobTests
         _monitorService.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>())
             .Returns<int>(_ => throw new InvalidOperationException("connector unavailable"));
 
-        var act = async () => await _job.ExecuteAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await _job.ExecuteAsync();
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("connector unavailable");

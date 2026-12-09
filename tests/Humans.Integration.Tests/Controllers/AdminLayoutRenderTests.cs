@@ -63,6 +63,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         ("/Governance/BoardVoting", "Humans.Governance"),
         ("/Governance/Applications/Admin", "Humans.Governance"),
         ("/MailerLite/Admin", "Humans.MailerLite"),
+        ("/Permissions/Admin", "Humans.Permissions"),
         ("/Consent/ReviewQueue", "Humans.Consent"),
         ("/Scanner", "Humans.Scanner"),
         ("/Shifts/Dashboard", "Humans.Shifts"),
@@ -74,7 +75,6 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 600000)]
     public async Task AdminLayout_EachAssembly_WrapsPage()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await SeedActiveBurnAsync();
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
@@ -84,10 +84,10 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
 
         foreach (var (url, site) in pages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render ({site})");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
 
             html.Should().Contain(AdminShellMarker,
                 $"GET {url} did not render inside _AdminLayout — a layout that fails to resolve "
@@ -111,12 +111,11 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 180000)]
     public async Task Sidebar_Admin_ShowsEveryGroup()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Admin", ct);
+        var response = await Client.GetAsync("/Admin");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         var groups = AdminNavComposition.Compose(
             Factory.Services.GetRequiredService<IEnumerable<ISectionAdminNav>>());
@@ -134,12 +133,11 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task AdminDashboard_Renders_BindsAuthorizePolicy()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Admin", ct);
+        var response = await Client.GetAsync("/Admin");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Welcome back", "Admin/Index's summary component must render");
 
@@ -156,7 +154,6 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task AdminPage_ShowsOnlyItsOwnPlace()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         foreach (var (url, group, item) in new[]
@@ -165,9 +162,9 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
                      ("/Debug/DbStats", "Debug", "DB stats"),
                  })
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
 
             html.Should().Contain($"<span class=\"section-name\">{group}</span>", $"GET {url}'s top bar must name its group");
             html.Should().Contain($">{item}<", $"GET {url}'s tabs must list its own item");
@@ -186,13 +183,12 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task AuthorizationPill_Renders_InsideAdminLayout()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Debug/Logs", ct);
+        var response = await Client.GetAsync("/Debug/Logs");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("auth-pill",
             "_AdminLayout's <partial name=\"_AuthorizationPill\" /> must resolve — it moved out of "
             + "Humans.UI alongside its only two renderers");
@@ -203,13 +199,12 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
     [HumansFact(Timeout = 120000)]
     public async Task MemberLayout_Renders_ChromePartials()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Shifts", ct);
+        var response = await Client.GetAsync("/Shifts");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().NotContain(AdminShellMarker, "/Shifts renders in the member shell, not the admin one");
         html.Should().Contain("/Language/SetLanguage",
             "_LanguageChooser posts each language to LanguageController — an unresolved partial "

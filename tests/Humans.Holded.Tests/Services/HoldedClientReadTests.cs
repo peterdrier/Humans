@@ -31,7 +31,7 @@ public class HoldedClientReadTests
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, json));
 
         var client = Make(handler);
-        var accounts = await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        var accounts = await client.ListExpenseAccountsAsync();
 
         accounts.Should().HaveCount(1);
         accounts[0].Id.Should().Be("a1");
@@ -66,9 +66,9 @@ public class HoldedClientReadTests
         var act = async () =>
         {
             if (string.Equals(endpoint, "expense", StringComparison.Ordinal))
-                await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+                await client.ListExpenseAccountsAsync();
             else
-                await client.ListAccountingAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+                await client.ListAccountingAccountsAsync();
         };
 
         await act.Should().ThrowAsync<HoldedPermanentException>().WithMessage($"*'{field}'*");
@@ -97,14 +97,13 @@ public class HoldedClientReadTests
             switch (endpoint)
             {
                 case "expense":
-                    await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+                    await client.ListExpenseAccountsAsync();
                     break;
                 case "chart":
-                    await client.ListAccountingAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+                    await client.ListAccountingAccountsAsync();
                     break;
                 case "ledger":
-                    await client.ListLedgerEntriesAsync(new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31),
-                        ct: Xunit.TestContext.Current.CancellationToken);
+                    await client.ListLedgerEntriesAsync(new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31));
                     break;
             }
         };
@@ -118,7 +117,7 @@ public class HoldedClientReadTests
         var json = """{"items":[{"id":42,"name":"Otros servicios","account_num":62900000}],"cursor":null,"has_more":false}""";
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var act = async () => await client.ListExpenseAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.ListExpenseAccountsAsync();
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -142,7 +141,7 @@ public class HoldedClientReadTests
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, json));
 
         var client = Make(handler);
-        var docs = await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        var docs = await client.ListPurchaseDocumentsAsync();
 
         docs.Should().HaveCount(1);
         var doc = docs[0];
@@ -167,7 +166,7 @@ public class HoldedClientReadTests
         var lisbon = DateTimeZoneProviders.Tzdb["Europe/Lisbon"];
 
         var docs = await Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), zone: new FixedOrgTimeZone(lisbon))
-            .ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+            .ListPurchaseDocumentsAsync();
 
         docs.Single().Date.Should().Be(new LocalDate(2026, 5, 14).AtStartOfDayInZone(lisbon).ToInstant());
     }
@@ -185,7 +184,7 @@ public class HoldedClientReadTests
         var logger = new CapturingLogger<HoldedClient>();
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), logger);
 
-        var docs = await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        var docs = await client.ListPurchaseDocumentsAsync();
 
         docs.Select(d => (d.Id, d.Total, d.Currency)).Should().Equal(
             ("doc-usd", 50.00m, "usd"), ("doc-eur", 60.00m, "EUR"), ("doc-none", 70.00m, "eur"));
@@ -209,7 +208,7 @@ public class HoldedClientReadTests
         var json = new JsonObject { ["items"] = new JsonArray(doc), ["has_more"] = false };
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json.ToJsonString())));
 
-        var act = async () => await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.ListPurchaseDocumentsAsync();
 
         await act.Should().ThrowAsync<HoldedPermanentException>().WithMessage($"*'{field}'*");
     }
@@ -225,7 +224,7 @@ public class HoldedClientReadTests
         });
 
         var client = Make(handler);
-        await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        await client.ListPurchaseDocumentsAsync();
 
         capturedQuery.Should().Contain("limit=200");
     }
@@ -238,7 +237,7 @@ public class HoldedClientReadTests
         var json = """{"items":[{"id":"doc-1","document_number":"F001","date":"2026-05-14","total":"121.00","payments_pending":"0.00","lines":{},"tags":""}],"cursor":null,"has_more":false}""";
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var docs = await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        var docs = await client.ListPurchaseDocumentsAsync();
 
         docs.Should().ContainSingle();
         docs[0].PaymentsPending.Should().Be(0m);
@@ -254,7 +253,7 @@ public class HoldedClientReadTests
         var client = Make(new StubHandler(_ => Respond(
             HttpStatusCode.OK, """{"items":[{"id":42,"document_number":"F001"}],"cursor":null,"has_more":false}""")));
 
-        var act = async () => await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = async () => await client.ListPurchaseDocumentsAsync();
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -271,7 +270,7 @@ public class HoldedClientReadTests
         """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var docs = await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        var docs = await client.ListPurchaseDocumentsAsync();
 
         docs.Select(d => d.Description).Should().Equal("ER: Tent pegs", null, null);
     }
@@ -291,7 +290,7 @@ public class HoldedClientReadTests
         """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var docs = await client.ListPurchaseDocumentsAsync(Xunit.TestContext.Current.CancellationToken);
+        var docs = await client.ListPurchaseDocumentsAsync();
 
         docs.Single(d => string.Equals(d.Id, "d1", StringComparison.Ordinal)).IsDraft.Should().Be(false);
         docs.Single(d => string.Equals(d.Id, "d2", StringComparison.Ordinal)).IsDraft.Should().Be(true);
@@ -311,8 +310,7 @@ public class HoldedClientReadTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var lines = await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31));
 
         lines.Should().HaveCount(1);
         var line = lines[0];
@@ -357,8 +355,7 @@ public class HoldedClientReadTests
 
         var client = Make(handler);
         var lines = await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         lines.Should().HaveCount(2);
         callCount.Should().Be(2);
@@ -380,8 +377,7 @@ public class HoldedClientReadTests
 
         var client = Make(handler);
         var act = async () => await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         (await act.Should().ThrowAsync<HoldedTransientException>()).WithMessage("*100-page safety cap*");
         callCount.Should().Be(100);
@@ -405,8 +401,7 @@ public class HoldedClientReadTests
         });
         var client = Make(handler);
         var failure = await Xunit.Record.ExceptionAsync(() => client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken));
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31)));
 
         callCount.Should().Be(cycle ? 3 : 2);
         failure.Should().BeOfType<HoldedTransientException>().Which.Message.Should().Contain("repeated cursor");
@@ -425,8 +420,7 @@ public class HoldedClientReadTests
 
         var client = Make(handler);
         var act = async () => await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         // On the message, not just the type: without the cursor guard the loop still ends in a
         // HoldedTransientException via the page cap, so the type alone would pass either way.
@@ -442,8 +436,7 @@ public class HoldedClientReadTests
         // Read leniently, this is an empty page, and an empty window deletes every cached line in it.
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, body)));
         var act = async () => await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         (await act.Should().ThrowAsync<HoldedTransientException>())
             .WithMessage("*without a valid items array*");
@@ -461,8 +454,7 @@ public class HoldedClientReadTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, body)));
 
         var act = async () => await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         var failure = (await act.Should().ThrowAsync<HoldedTransientException>()).Which;
         failure.Message.Should().Contain("without a valid items array").And.Contain("ES91****332");
@@ -478,8 +470,7 @@ public class HoldedClientReadTests
                   "tags":[],"checked":false},null],"cursor":null,"has_more":false}
             """)));
         var act = async () => await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         (await act.Should().ThrowAsync<HoldedPermanentException>())
             .WithMessage("*null item*");
@@ -496,8 +487,7 @@ public class HoldedClientReadTests
             """)));
 
         var act = async () => await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -514,8 +504,7 @@ public class HoldedClientReadTests
 
         var client = Make(handler);
         await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31), accountNum: 40000004,
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31), accountNum: 40000004);
 
         capturedQuery.Should().Contain("account=40000004");
     }
@@ -535,8 +524,7 @@ public class HoldedClientReadTests
 
         var client = Make(handler);
         await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 8, 20), new LocalDate(2026, 8, 25),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 8, 20), new LocalDate(2026, 8, 25));
 
         capturedQuery.Should().Contain("end_date=2026-08-26");
     }
@@ -550,8 +538,7 @@ public class HoldedClientReadTests
             """{"items":[{"entry_number":1,"account":"not-a-number","debit":"10.00"}],"cursor":null,"has_more":false}""")));
 
         var act = async () => await client.ListLedgerEntriesAsync(
-            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31),
-            ct: Xunit.TestContext.Current.CancellationToken);
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -568,7 +555,7 @@ public class HoldedClientReadTests
             """)));
 
         var act = async () => await client.ListAccountingAccountsAsync(
-            Xunit.TestContext.Current.CancellationToken);
+);
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -595,7 +582,7 @@ public class HoldedClientReadTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, body.ToJsonString())));
 
         var act = async () => await client.ListAccountingAccountsAsync(
-            Xunit.TestContext.Current.CancellationToken);
+);
 
         await act.Should().ThrowAsync<HoldedPermanentException>().WithMessage($"*'{field}'*");
     }
@@ -611,7 +598,7 @@ public class HoldedClientReadTests
         """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var accounts = await client.ListAccountingAccountsAsync(Xunit.TestContext.Current.CancellationToken);
+        var accounts = await client.ListAccountingAccountsAsync();
 
         accounts.Should().HaveCount(1);
         var account = accounts[0];
@@ -628,7 +615,7 @@ public class HoldedClientReadTests
     [HumansTheory]
     [Xunit.InlineData(0L)]
     [Xunit.InlineData(36L)]
-    public async Task GetUsage_Reading_ParsesPeriodWithUsage(long count)
+    public async Task GetUsage_Reading_ReturnsCount(long count)
     {
         var json = $$"""
         {"type":"automation_token","period":"2026-08","usage":{{count}},"limit":2000000,
@@ -637,10 +624,9 @@ public class HoldedClientReadTests
         """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var usage = await client.GetUsageAsync(Xunit.TestContext.Current.CancellationToken);
+        var usage = await client.GetUsageAsync();
 
-        usage.Period.Should().Be("2026-08");
-        usage.Usage.Should().Be(count);
+        usage.Should().Be(count);
     }
 
     [HumansTheory]
@@ -652,7 +638,7 @@ public class HoldedClientReadTests
     {
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
-        var act = () => client.GetUsageAsync(Xunit.TestContext.Current.CancellationToken);
+        var act = () => client.GetUsageAsync();
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -668,7 +654,7 @@ public class HoldedClientReadTests
         });
 
         var client = Make(handler);
-        var id = await client.CreateExpenseAccountAsync(62900000, "Otros servicios", Xunit.TestContext.Current.CancellationToken);
+        var id = await client.CreateExpenseAccountAsync(62900000, "Otros servicios");
 
         capturedMethod.Should().Be("POST");
         id.Should().Be("new1");
@@ -680,7 +666,7 @@ public class HoldedClientReadTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, "not json")));
 
         var act = async () => await client.CreateExpenseAccountAsync(
-            62900000, "Otros servicios", Xunit.TestContext.Current.CancellationToken);
+            62900000, "Otros servicios");
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }

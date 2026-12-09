@@ -4,11 +4,10 @@ using NodaTime;
 namespace Humans.Gate.Services;
 
 /// <summary>
-/// Every time is a UTC instant except <paramref name="Today"/>, the event-zone date (the unit Early Entry is granted
+/// A found ticket's pre-check inputs. Every time is a UTC instant except <paramref name="Today"/>, the event-zone date (the unit Early Entry is granted
 /// in). A null <paramref name="GeneralEntryOpensAt"/> means the cutoff isn't configured: the scan fails safe to AMBER.
 /// </summary>
 internal sealed record GateScanContext(
-    bool Found,
     bool IsVoid,
     bool AlreadyAdmittedLocally,
     bool CheckedInAtVendor,
@@ -26,7 +25,7 @@ internal static class GateAdmissionRules
     /// <summary>
     /// First match wins:
     /// <list type="number">
-    /// <item>not found / void → <see cref="GatePreCheckOutcome.Invalid"/></item>
+    /// <item>void → <see cref="GatePreCheckOutcome.Invalid"/></item>
     /// <item>admitted locally / checked in at vendor → <see cref="GatePreCheckOutcome.Duplicate"/></item>
     /// <item>cutoff not configured → <see cref="GatePreCheckOutcome.CutoffNotConfigured"/></item>
     /// <item>now ≥ cutoff → <see cref="GatePreCheckOutcome.NeedsIdCheck"/></item>
@@ -37,7 +36,7 @@ internal static class GateAdmissionRules
     /// </summary>
     public static GatePreCheckOutcome Evaluate(GateScanContext ctx)
     {
-        if (!ctx.Found || ctx.IsVoid)
+        if (ctx.IsVoid)
             return GatePreCheckOutcome.Invalid;
 
         if (ctx.AlreadyAdmittedLocally || ctx.CheckedInAtVendor)

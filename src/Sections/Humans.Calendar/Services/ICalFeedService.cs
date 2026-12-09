@@ -51,7 +51,7 @@ internal sealed class ICalFeedService(
         // The read resolves merges forward; comparing ids keeps a merged user's feed a 404, so an old URL
         // reveals nothing about who absorbed the account.
         var user = await users.GetUserInfoAsync(userId, ct);
-        if (user is null || user.IsTombstone || user.Id != userId)
+        if (user is null || user.Id != userId)
         {
             return null;
         }

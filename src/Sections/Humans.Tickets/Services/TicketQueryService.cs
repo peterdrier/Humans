@@ -42,15 +42,24 @@ internal sealed class TicketQueryService(
     {
         var info = await userService.GetUserInfoAsync(userId, ct);
         var id = info?.Id ?? userId;
-        return ToParticipationInfos(await participations.GetByUserIdAsync(id, ct));
+        return await ToParticipationInfosAsync(await participations.GetByUserIdAsync(id, ct), ct);
     }
 
     public async Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) =>
-        ToParticipationInfos(await participations.GetAllAsync(ct));
+        await ToParticipationInfosAsync(await participations.GetAllAsync(ct), ct);
 
-    private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
-        [.. rows.Where(r => r.Status is not null).Select(r =>
-            new EventParticipationInfo(r.UserId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
+    /// <summary>An unstamped row reads as its year's earliest event, the one the data migration will stamp.</summary>
+    private async Task<List<EventParticipationInfo>> ToParticipationInfosAsync(
+        IReadOnlyList<EventParticipation> rows, CancellationToken ct)
+    {
+        var events = rows.Any(r => r.EventSettingsId is null)
+            ? await settingsService.GetAllEventSettingsAsync(ct)
+            : [];
+        return [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
+            r.UserId,
+            r.EventSettingsId ?? EventParticipationService.PickEventForYear(events, r.Year)?.Id,
+            r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
+    }
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
     {
@@ -253,10 +262,10 @@ internal sealed class TicketQueryService(
 
         var activeEvent = settingsService.GetActiveEventSettings();
         HashSet<Guid> notAttendingSet = [];
-        if (activeEvent is not null && activeEvent.Year > 0)
+        if (activeEvent is not null)
         {
             notAttendingSet = (await GetAllParticipationsAsync(ct))
-                .Where(ep => ep.Year == activeEvent.Year && ep.Status == ParticipationStatus.NotAttending)
+                .Where(ep => ep.EventSettingsId == activeEvent.Id && ep.Status == ParticipationStatus.NotAttending)
                 .Select(ep => ep.UserId)
                 .ToHashSet();
         }
@@ -806,13 +815,12 @@ internal sealed class TicketQueryService(
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees
-            .Where(a => TicketAttendeeOwnership.IsCurrentOwner(a, userId))
+            // Never fall back to the order buyer: that leaks tickets across accounts.
+            .Where(a => a.MatchedUserId == userId)
             .Select(a => new UserTicketHoldingRow(
-                a.Id,
                 a.AttendeeName,
                 a.AttendeeEmail,
-                a.Status,
-                CheckedInAt: a.CheckedInAt))
+                a.Status))
             .ToList();
 
         var ticketCount = await ComputeUserTicketCountAsync(userId, ct);
@@ -887,57 +895,29 @@ internal sealed class TicketQueryService(
         return attendeeEmails.Count(email => lookup.TryGetValue(email, out var owner) && owner == userId);
     }
 
-    private async Task<UserTicketExportData> GetUserTicketExportDataAsync(
-        Guid userId, CancellationToken ct = default)
-    {
-        var orders = await ticketRepository.GetOrdersMatchedToUserAsync(userId, ct);
-        var orderRows = orders
-            .Select(o => new UserTicketOrderExportRow(
-                o.BuyerName,
-                o.BuyerEmail,
-                o.TotalAmount,
-                o.Currency,
-                o.PaymentStatus.ToString(),
-                o.DiscountCode,
-                o.PurchasedAt))
-            .ToList();
-
-        var attendees = await ticketRepository.GetAttendeesMatchedToUserAsync(userId, ct);
-        var attendeeRows = attendees
-            .Select(a => new UserTicketAttendeeExportRow(
-                a.AttendeeName,
-                a.AttendeeEmail,
-                a.TicketTypeName,
-                a.Price,
-                a.Status.ToString()))
-            .ToList();
-
-        return new UserTicketExportData(orderRows, attendeeRows);
-    }
-
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(
         Guid userId, CancellationToken ct)
     {
-        var export = await GetUserTicketExportDataAsync(userId, ct);
-
-        var ordersSlice = new UserDataSlice(TicketOrders, export.Orders.Select(o => new
+        var orders = await ticketRepository.GetOrdersMatchedToUserAsync(userId, ct);
+        var ordersSlice = new UserDataSlice(TicketOrders, orders.Select(o => new
         {
             o.BuyerName,
             o.BuyerEmail,
             o.TotalAmount,
             o.Currency,
-            o.PaymentStatus,
+            PaymentStatus = o.PaymentStatus.ToString(),
             o.DiscountCode,
             PurchasedAt = o.PurchasedAt.ToIso8601(),
         }).ToList());
 
-        var attendeesSlice = new UserDataSlice(TicketAttendeeMatches, export.Attendees.Select(a => new
+        var attendees = await ticketRepository.GetAttendeesMatchedToUserAsync(userId, ct);
+        var attendeesSlice = new UserDataSlice(TicketAttendeeMatches, attendees.Select(a => new
         {
             a.AttendeeName,
             a.AttendeeEmail,
             a.TicketTypeName,
             a.Price,
-            a.Status,
+            Status = a.Status.ToString(),
         }).ToList());
 
         return [ordersSlice, attendeesSlice];

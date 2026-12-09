@@ -1,0 +1,9 @@
+@model Humans.Governance.Services.AssemblyVoteStep
+@if (Model.HasBallot)
+{
+    <span class="badge bg-success ms-2"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Governance_Flow_YouVoted"]</span>
+}
+else
+{
+    <span class="badge bg-warning text-dark ms-2">@Localizer["Governance_Flow_NotVotedYet"]</span>
+}

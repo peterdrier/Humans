@@ -31,8 +31,7 @@ pages and data.
 
 ## Invariants
 
-- The manual check honours request cancellation during the account lookup before
-  scanning. Once started, the scan runs independently of the browser request.
+- Once started, the scan runs independently of the browser request.
 
 - Monitor owns no tables, repository, migrations, resource set, or views.
 - People-id resolution stays in `DriveActivityMonitorService`. Each scan owns its lookup
@@ -61,8 +60,7 @@ pages and data.
 - A requested job shutdown logs a warning without an exception and propagates cancellation;
   unexpected failures still log their exception and rethrow.
 - When every resource query fails, the service throws so Hangfire records a failed run.
-- The manual controller action catches that exception, logs it, shows an error banner, and
-  redirects to the filtered Audit Log page.
+- The manual controller action lets that exception reach the error page, which logs it.
 
 ## Negative Access Rules
 

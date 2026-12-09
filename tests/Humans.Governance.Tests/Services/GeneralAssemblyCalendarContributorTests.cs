@@ -6,7 +6,6 @@ using Humans.Governance.Tests.Infrastructure;
 using Microsoft.Extensions.Localization;
 using NodaTime;
 using NSubstitute;
-using Xunit;
 
 namespace Humans.Governance.Tests.Services;
 
@@ -19,18 +18,16 @@ public sealed class GeneralAssemblyCalendarContributorTests : IDisposable
 
     public void Dispose() => _fx.Dispose();
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     [HumansFact]
     public async Task GetCalendarItemsForUserAsync_Announced_ListsMeetingLink()
     {
         var contributor = NewContributor();
         var assemblyId = await CreateAssemblyAsync();
 
-        (await contributor.GetCalendarItemsForUserAsync(Guid.NewGuid(), Ct)).Should().BeEmpty();
+        (await contributor.GetCalendarItemsForUserAsync(Guid.NewGuid(), CancellationToken.None)).Should().BeEmpty();
 
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId, Ct);
-        var item = (await contributor.GetCalendarItemsForUserAsync(Guid.NewGuid(), Ct)).Should().ContainSingle().Subject;
+        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
+        var item = (await contributor.GetCalendarItemsForUserAsync(Guid.NewGuid(), CancellationToken.None)).Should().ContainSingle().Subject;
 
         item.Uid.Should().Be($"general-assembly-{assemblyId}@humans.nobodies.team");
         item.Summary.Should().Be("General Assembly");
@@ -52,5 +49,5 @@ public sealed class GeneralAssemblyCalendarContributorTests : IDisposable
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(15),
                 MeetingUrl,
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Join at 18:00." }),
-            _actorId, Ct))!.Value;
+            _actorId))!.Value;
 }

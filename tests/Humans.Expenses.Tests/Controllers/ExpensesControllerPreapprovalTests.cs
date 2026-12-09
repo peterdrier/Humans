@@ -56,23 +56,19 @@ public sealed class ExpensesControllerPreapprovalTests
             .Returns(AuthorizationResult.Failed());
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call =>
-            new LocalizedString(call.Arg<string>(), $"{call.Arg<string>()}:{string.Join(",", call.Arg<object[]>())}"));
+            new LocalizedString(call.Arg<string>(), $"{call.Arg<string>()}:{string.Join(',', call.Arg<object[]>())}"));
     }
 
     [HumansFact]
     public async Task Review_Candidates_AreAuthorizedInActiveYear()
     {
-        using var request = new CancellationTokenSource();
-        var archived = Guid.NewGuid();
-        _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = _actorId }, [], [], null) with { MergedUserIds = [archived] });
         var categoryId = Guid.NewGuid();
         var yearId = Guid.NewGuid();
         var groupId = Guid.NewGuid();
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2026", "Year", BudgetYearStatus.Active, false,
             [new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
                 [new BudgetCategoryDetail(categoryId, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
-        var own = ReviewRow(null) with { SubmitterUserId = archived };
+        var own = ReviewRow(null) with { SubmitterUserId = _actorId };
         var current = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = categoryId };
         var old = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = Guid.NewGuid() };
         var grant = Grant("Program", Today.PlusDays(10), GrantStatus.Claimed);
@@ -82,12 +78,11 @@ public sealed class ExpensesControllerPreapprovalTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(call => ReferenceEquals(call.ArgAt<object>(1), denied) ? AuthorizationResult.Failed() : AuthorizationResult.Success());
         var controller = Build();
-        controller.HttpContext.RequestAborted = request.Token;
 
         var model = (await controller.Review()).Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ExpenseReviewViewModel>().Which;
 
         model.Reports.Select(r => r.Id).Should().BeEquivalentTo([own.Id, current.Id, managed.Id]);
-        await _reports.Received(1).GetReviewQueueAsync(request.Token);
+        await _reports.Received(1).GetReviewQueueAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -467,14 +462,12 @@ public sealed class ExpensesControllerPreapprovalTests
     [Xunit.InlineData(true)]
     public async Task Review_LoadsQueueWideHoldedFailuresOnlyForFinance(bool financeAccess)
     {
-        using var request = new CancellationTokenSource();
         var failedId = Guid.NewGuid();
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
             .Returns(financeAccess ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _reports.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
         _review.GetFailedHoldedPushReportIdsAsync(Arg.Any<CancellationToken>()).Returns([failedId]);
         var controller = Build();
-        controller.HttpContext.RequestAborted = request.Token;
 
         var model = (await controller.Review()).Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<ExpenseReviewViewModel>().Which;
@@ -483,7 +476,7 @@ public sealed class ExpensesControllerPreapprovalTests
         if (financeAccess)
         {
             model.FailedHoldedPushReportIds.Should().BeEquivalentTo([failedId]);
-            await _review.Received(1).GetFailedHoldedPushReportIdsAsync(request.Token);
+            await _review.Received(1).GetFailedHoldedPushReportIdsAsync(Arg.Any<CancellationToken>());
         }
         else
         {

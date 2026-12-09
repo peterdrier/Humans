@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Base.Extensions;
 using Humans.Shifts.Domain;
 using Humans.Auth.Contracts;
@@ -66,6 +67,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             repo,
             AuditLog,
+            Substitute.For<IPermissionService>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -209,7 +211,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(signup);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetDashboardOverviewAsync(es.Id);
 
@@ -235,7 +237,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(signup);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetDashboardOverviewAsync(es.Id);
 
@@ -380,7 +382,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
                 UpdatedAt = TestNow,
             });
         }
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var coord = await SeedUserAsync("coord", TestNow.Minus(Duration.FromDays(2)));
         await SeedCoordinatorAsync(build, coord);
@@ -532,7 +534,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         await SeedSignupsAsync(await SeedShiftAsync(visibleRota, -3, 1, 4, adminOnly: true), SignupStatus.Confirmed, count: 3);
         await SeedSignupsAsync(await SeedShiftAsync(hiddenRota, -3, 1, 8), SignupStatus.Confirmed, count: 5);
 
-        (await _service.GetOverallCoverageAsync(TestContext.Current.CancellationToken))
+        (await _service.GetOverallCoverageAsync())
             .Should().Be((1, 2, 0.5d));
 
         var staffing = await _service.GetDailyDepartmentStaffingAsync(es.Id, ShiftPeriod.Build);
@@ -547,7 +549,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         (await _service.GetShiftDurationBreakdownAsync(es.Id, ShiftPeriod.Build))
             .Single().TotalSlots.Should().Be(2);
 
-        var postEvent = await _service.GetPostEventStatsAsync(es.Id, TestContext.Current.CancellationToken);
+        var postEvent = await _service.GetPostEventStatsAsync(es.Id);
         postEvent.Should().NotBeNull();
         postEvent.TotalShifts.Should().Be(1);
         postEvent.ShiftsWithData.Should().Be(1);
@@ -601,7 +603,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
 
         var result = await _service.GetDashboardTrendsAsync(es.Id, TrendWindow.Last7Days);
 
@@ -870,7 +872,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             IsActive = true,
         };
         ShiftsDb.EventSettings.Add(es);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return es;
     }
 
@@ -888,7 +890,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return team;
     }
 
@@ -908,7 +910,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         ShiftsDb.Rotas.Add(rota);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return rota;
     }
 
@@ -928,7 +930,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return shift;
     }
 
@@ -948,7 +950,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
     }
 
     private async Task SeedHourlyShiftAsync(Rota rota, int dayOffset, int hours, int min, int max)
@@ -967,7 +969,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
     }
 
     private async Task<User> SeedUserAsync(string displayName, Instant? lastSignIn = null)
@@ -985,7 +987,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             CreatedAt = TestNow,
         };
         Db.Users.Add(user);
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
         return user;
     }
 
@@ -1004,7 +1006,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
                 UpdatedAt = TestNow,
             });
         }
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
     }
 
     private async Task SeedOneSignupAsync(Shift shift, Guid userId, SignupStatus status)
@@ -1018,7 +1020,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             CreatedAt = TestNow.Minus(Duration.FromHours(1)),
             UpdatedAt = TestNow,
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
     }
 
     // Tickets seeds go straight onto the read DTO the dashboard consumes: the TicketOrder
@@ -1051,7 +1053,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
             Role = TeamMemberRole.Coordinator,
             JoinedAt = TestNow.Minus(Duration.FromDays(30)),
         });
-        await SaveAllAsync(TestContext.Current.CancellationToken);
+        await SaveAllAsync();
     }
 
     private sealed class FakeTicketQueryService(IReadOnlyList<TicketOrderInfo> orders) : ITicketService

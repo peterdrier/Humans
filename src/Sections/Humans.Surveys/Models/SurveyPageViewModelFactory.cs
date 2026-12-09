@@ -70,7 +70,7 @@ internal static class SurveyPageViewModelFactory
                 .ToList(),
             GridSelectionMode = question.GridSelectionMode,
             GridRows = (question.GridRows ?? [])
-                .Select(row => new SurveyPageGridRow(
+                .Select(row => new SurveyPageOption(
                     row.Value,
                     row.Label.Resolve(state.Culture, editable.DefaultCulture)))
                 .ToList(),

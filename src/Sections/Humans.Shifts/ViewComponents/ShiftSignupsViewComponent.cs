@@ -26,11 +26,10 @@ internal sealed class ShiftSignupsViewComponent(
 
         try
         {
-            var ct = HttpContext.RequestAborted;
-            var es = await burnSettings.GetActiveAsync(ct);
+            var es = await burnSettings.GetActiveAsync();
 
             // Already scoped to the active event; none yields an empty list.
-            var userView = await shiftView.GetUserAsync(userId, ct);
+            var userView = await shiftView.GetUserAsync(userId);
             var signups = userView.Signups;
 
             var now = clock.GetCurrentInstant();
@@ -44,7 +43,7 @@ internal sealed class ShiftSignupsViewComponent(
             }
             else
             {
-                var teamsById = await teamService.GetTeamsAsync(ct);
+                var teamsById = await teamService.GetTeamsAsync();
                 teamNames = teamIds
                     .Where(teamsById.ContainsKey)
                     .ToDictionary(id => id, id => teamsById[id].Name);
@@ -58,7 +57,7 @@ internal sealed class ShiftSignupsViewComponent(
                 model.Past = buckets.Past;
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !HttpContext.RequestAborted.IsCancellationRequested)
+        catch (Exception ex)
         {
             logger.LogError(ex, "Error loading shift signups for user {UserId}", userId);
         }

@@ -131,7 +131,7 @@ internal sealed class StripeMirrorService(
 
     /// <summary>A refund or dispute names no buyer; it takes one from a row on the same PaymentIntent, so searching a
     /// name finds the whole story.</summary>
-    internal static List<StripeBalanceTransaction> FillFromSiblings(IReadOnlyList<StripeBalanceTransaction> rows)
+    internal static IReadOnlyList<StripeBalanceTransaction> FillFromSiblings(IReadOnlyList<StripeBalanceTransaction> rows)
     {
         var byIntent = rows
             .Where(t => !string.IsNullOrWhiteSpace(t.PaymentIntentId))
@@ -146,7 +146,7 @@ internal sealed class StripeMirrorService(
             if (string.IsNullOrWhiteSpace(t.CustomerName)) t.CustomerName = sibling.Name;
             if (string.IsNullOrWhiteSpace(t.CustomerEmail)) t.CustomerEmail = sibling.Email;
         }
-        return rows.DistinctBy(t => t.Id, StringComparer.Ordinal).ToList();
+        return rows;
     }
 
     // ── Reads ────────────────────────────────────────────────────────────────
@@ -275,7 +275,7 @@ internal sealed class StripeMirrorService(
         // A payout's own row carries its id too; only the rows it paid out count as linked.
         var linked = transactions
             .Where(t => t.PayoutId is not null && !Is(t, "payout"))
-            .ToLookup(t => t.PayoutId!, StringComparer.Ordinal);
+            .ToLookup(t => t.PayoutId, StringComparer.Ordinal);
 
         var rows = payouts
             .Where(p => string.IsNullOrEmpty(account) || string.Equals(p.AccountId, account, StringComparison.Ordinal))

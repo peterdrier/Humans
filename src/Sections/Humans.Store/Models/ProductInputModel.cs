@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Humans.Store.Services.Dtos;
 using Humans.Base.Attributes;
+using Humans.Settings.Contracts;
 
 namespace Humans.Store.Models;
 
@@ -10,9 +11,8 @@ internal sealed class ProductInputModel
 {
     public Guid? Id { get; set; }
 
-    [Required]
-    [Range(2000, 9999)]
-    public int Year { get; set; }
+    [Required(ErrorMessage = "Choose an event.")]
+    public Guid? EventSettingsId { get; set; }
 
     [Required(AllowEmptyStrings = false)]
     [StringLength(200)]
@@ -45,6 +45,10 @@ internal sealed class ProductInputModel
 
     [BindRequired]
     public bool IsActive { get; set; } = true;
+
+    [BindNever]
+    [ValidateNever]
+    public IReadOnlyList<EventSettingsInfo> Events { get; set; } = [];
 
     [BindNever]
     [ValidateNever]

@@ -29,7 +29,7 @@ public class GoogleWorkspaceUserServiceTests
     public async Task ProvisionAccountAsync_ForwardsAllArguments()
     {
         await _service.ProvisionAccountAsync(
-            "new@nobodies.team", "New", "User", "TempP@ss", "recover@example.com", TestContext.Current.CancellationToken);
+            "new@nobodies.team", "New", "User", "TempP@ss", "recover@example.com");
 
         await _client.Received(1).ProvisionAccountAsync(
             "new@nobodies.team", "New", "User", "TempP@ss", "recover@example.com",
@@ -43,7 +43,7 @@ public class GoogleWorkspaceUserServiceTests
     public async Task ProvisionAccountAsync_ThrowsWhenLastNameBlank(string? lastName)
     {
         var act = () => _service.ProvisionAccountAsync(
-            "new@nobodies.team", "First", lastName!, "pw", ct: TestContext.Current.CancellationToken);
+            "new@nobodies.team", "First", lastName!, "pw");
 
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*FamilyName is required*");

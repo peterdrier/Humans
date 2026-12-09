@@ -48,15 +48,6 @@ internal sealed class CachingEventService(
     public Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default) =>
         GetSettingsViewAsync(ct);
 
-    public IReadOnlyList<EventSettingsInfo> GetEventSettingsOptions()
-    {
-        using var scope = scopeFactory.CreateScope();
-        return scope.ServiceProvider.GetRequiredKeyedService<IEventManagement>(InnerServiceKey).GetEventSettingsOptions();
-    }
-
-    public Task<EventSettingsInfo?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetEventSettingsByIdAsync(id, ct));
-
     public Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
         LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,
@@ -83,11 +74,9 @@ internal sealed class CachingEventService(
             .ToList();
     }
 
-    public async Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default)
-    {
-        // Management counts stay fresh rather than using the warmup snapshot.
-        return await WithInnerAsync(inner => inner.GetAllCategoriesAsync(ct));
-    }
+    // Management counts stay fresh rather than using the warmup snapshot.
+    public Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetAllCategoriesAsync(ct));
 
     public async Task<EventCategoryView?> GetCategoryAsync(Guid id, CancellationToken ct = default)
     {
@@ -149,11 +138,9 @@ internal sealed class CachingEventService(
             .ToList();
     }
 
-    public async Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default)
-    {
-        // The inner method includes .Events for management counts.
-        return await WithInnerAsync(inner => inner.GetAllVenuesAsync(ct));
-    }
+    // The inner method includes .Events for management counts.
+    public Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetAllVenuesAsync(ct));
 
     public async Task<EventVenueView?> GetVenueAsync(Guid id, CancellationToken ct = default)
     {

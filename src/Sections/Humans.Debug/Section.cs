@@ -12,6 +12,7 @@ using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Debug.Controllers;
+using Humans.Debug.Mcp;
 
 namespace Humans.Debug;
 
@@ -38,6 +39,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddSingleton<IAuditActionContributor, DebugAuditActions>();
         // Scoped: the migrations' delegates resolve the request's services.
         services.AddScoped<DataMigrationService>();
+        services.AddMcpServer().WithTools<LogsTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
@@ -73,7 +75,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     internal static async Task WriteStatusAsync(HttpContext http)
     {
         var reports = await http.RequestServices.GetRequiredService<DataMigrationService>()
-            .GetReportsAsync(http.RequestAborted);
+            .GetReportsAsync();
 
         var response = new DataMigrationsStatusResponse(
             AppVersion(),
@@ -81,7 +83,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
                 .ThenBy(r => r.Migration.Key, StringComparer.Ordinal)
                 .Select(r => new DataMigrationProgress(r.Migration.Key, r.Status.Pending, r.Status.Done))]);
 
-        await http.Response.WriteAsJsonAsync(response, http.RequestAborted);
+        await http.Response.WriteAsJsonAsync(response);
     }
 
     /// <summary>The same <c>version</c> <c>/api/version</c> reports: the informational version without the commit.</summary>

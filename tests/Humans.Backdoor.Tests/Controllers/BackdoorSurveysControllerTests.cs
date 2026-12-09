@@ -57,7 +57,7 @@ public class BackdoorSurveysControllerTests
         var id = Guid.NewGuid();
         _surveys.GetDefinitionAsync(id, Arg.Any<CancellationToken>()).Returns((SurveyDefinitionSnapshot?)null);
 
-        var result = await _sut.Definition(id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Definition(id);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -79,7 +79,7 @@ public class BackdoorSurveysControllerTests
                     Options: [new SurveyExportOption("morning", "Morning")]),
             ]));
 
-        var result = await _sut.Definition(id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Definition(id);
 
         var json = JsonSerializer.Serialize(result.Should().BeOfType<OkObjectResult>().Subject.Value);
         json.Should().Contain(@"""title"":""My Survey""");
@@ -104,7 +104,7 @@ public class BackdoorSurveysControllerTests
                     Comment: new SurveyDefinitionComment("Please explain", ["other"])),
             ]));
 
-        var result = await _sut.Definition(id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Definition(id);
 
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(
             result.Should().BeOfType<OkObjectResult>().Subject.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
@@ -129,7 +129,7 @@ public class BackdoorSurveysControllerTests
                     RankedUnavailableOptionValues: ["b"]),
             ]));
 
-        var result = await _sut.Definition(id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Definition(id);
 
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(
             result.Should().BeOfType<OkObjectResult>().Subject.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
@@ -156,7 +156,7 @@ public class BackdoorSurveysControllerTests
                     Options: []),
             ]));
 
-        var result = await _sut.Definition(id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Definition(id);
 
         var json = JsonSerializer.Serialize(result.Should().BeOfType<OkObjectResult>().Subject.Value);
         json.Should().Contain(@"""type"":""Information""");
@@ -171,10 +171,10 @@ public class BackdoorSurveysControllerTests
         var id = Guid.NewGuid();
         _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((SurveyResponseExport?)null);
 
-        var result = await _sut.Responses(id, null, null, 100, null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Responses(id, null, null, 100, null, null);
 
         result.Should().BeOfType<NotFoundResult>();
-        await _surveys.Received(1).GetResponseExportAsync(id, _actor, Xunit.TestContext.Current.CancellationToken);
+        await _surveys.Received(1).GetResponseExportAsync(id, _actor);
     }
 
     [HumansFact]
@@ -189,7 +189,7 @@ public class BackdoorSurveysControllerTests
             ]));
 
         var result = await _sut.Responses(
-            id, ResponseAnonymity.Anonymous, null, 100, null, null, Xunit.TestContext.Current.CancellationToken);
+            id, ResponseAnonymity.Anonymous, null, 100, null, null);
 
         var items = Items(result);
         items.Should().HaveCount(1);
@@ -208,7 +208,7 @@ public class BackdoorSurveysControllerTests
                 Row(ResponseAnonymity.Anonymous, Submitted, null, null),
             ]));
 
-        var items = Items(await _sut.Responses(id, null, null, 100, null, null, Xunit.TestContext.Current.CancellationToken));
+        var items = Items(await _sut.Responses(id, null, null, 100, null, null));
 
         items[0].GetType().GetProperty("userName")!.GetValue(items[0]).Should().Be("Sparkle");
         items[1].GetType().GetProperty("userId")!.GetValue(items[1]).Should().BeNull();
@@ -227,7 +227,7 @@ public class BackdoorSurveysControllerTests
             ]));
 
         var result = await _sut.Responses(
-            id, null, "2026-03-01T00:00:00Z", 100, null, null, Xunit.TestContext.Current.CancellationToken);
+            id, null, "2026-03-01T00:00:00Z", 100, null, null);
 
         Items(result).Should().HaveCount(1);   // only the June row survives the March cutoff
     }
@@ -239,7 +239,7 @@ public class BackdoorSurveysControllerTests
         _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new SurveyResponseExport(id, "T", "en", [], []));
 
-        var result = await _sut.Responses(id, null, "not-a-date", 100, null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Responses(id, null, "not-a-date", 100, null, null);
 
         result.Should().BeOfType<BadRequestObjectResult>();
     }
@@ -253,14 +253,14 @@ public class BackdoorSurveysControllerTests
             [.. Enumerable.Range(0, 3).Select(_ => Row(ResponseAnonymity.Anonymous, Submitted, null, null))]));
 
         var first = await _sut.Responses(
-            id, null, null, limit: 2, cursor: null, format: null, Xunit.TestContext.Current.CancellationToken);
+            id, null, null, limit: 2, cursor: null, format: null);
         Items(first).Should().HaveCount(2);
         var firstValue = ((OkObjectResult)first).Value!;
         var nextCursor = (string?)firstValue.GetType().GetProperty("nextCursor")!.GetValue(firstValue);
         nextCursor.Should().NotBeNull();
 
         var second = await _sut.Responses(
-            id, null, null, limit: 2, cursor: nextCursor, format: null, Xunit.TestContext.Current.CancellationToken);
+            id, null, null, limit: 2, cursor: nextCursor, format: null);
         Items(second).Should().HaveCount(1);
         var secondValue = ((OkObjectResult)second).Value!;
         ((string?)secondValue.GetType().GetProperty("nextCursor")!.GetValue(secondValue)).Should().BeNull();
@@ -277,7 +277,7 @@ public class BackdoorSurveysControllerTests
             [Row(ResponseAnonymity.Anonymous, Submitted, null, null,
                 new SurveyExportAnswer(questionId, ["a", "b"], ["Apple", "Banana"], null, null))]));
 
-        var result = await _sut.Responses(id, null, null, 100, null, "md", Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Responses(id, null, null, 100, null, "md");
 
         var content = result.Should().BeOfType<ContentResult>().Subject;
         content.ContentType.Should().StartWith("text/markdown");
@@ -307,7 +307,7 @@ public class BackdoorSurveysControllerTests
                         [new ResolvedGridSelection("monday", "Monday", ["morning"], ["Morning"])])),
             ]));
 
-        var result = await _sut.Responses(id, null, null, 100, null, null, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Responses(id, null, null, 100, null, null);
 
         var json = JsonSerializer.Serialize(result.Should().BeOfType<OkObjectResult>().Subject.Value);
         json.Should().Contain(@"""gridSelections"":{""monday"":[""morning""]}");
@@ -321,7 +321,7 @@ public class BackdoorSurveysControllerTests
         var id = Guid.NewGuid();
         _surveys.GetResultsAsync(id, Arg.Any<CancellationToken>()).Returns((SurveyResultsView?)null);
 
-        var result = await _sut.Aggregates(id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Aggregates(id);
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -343,7 +343,7 @@ public class BackdoorSurveysControllerTests
                 ], [], null, []) { PageNumber = 1, Order = 1 },
             ], []));
 
-        var result = await _sut.Aggregates(id, Xunit.TestContext.Current.CancellationToken);
+        var result = await _sut.Aggregates(id);
 
         var value = result.Should().BeOfType<OkObjectResult>().Subject.Value!;
         value.GetType().GetProperty("status")!.GetValue(value).Should().Be("Closed");

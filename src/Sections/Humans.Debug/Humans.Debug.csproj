@@ -46,6 +46,7 @@
       the build with NU1010 under Central Package Management; Sdk.Razor's framework reference
       already covers it.
     -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Serilog" />
   </ItemGroup>

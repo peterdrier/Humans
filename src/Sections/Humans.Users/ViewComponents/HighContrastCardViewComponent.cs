@@ -13,7 +13,7 @@ internal sealed class HighContrastCardViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var snapshot = await userService.GetAllUserInfosAsync(HttpContext.RequestAborted);
+        var snapshot = await userService.GetAllUserInfosAsync();
         return View(PreferredLanguageCalculator.CountHighContrast(snapshot));
     }
 }

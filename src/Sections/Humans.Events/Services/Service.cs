@@ -69,7 +69,7 @@ internal sealed class EventService(
     {
         var guideSettings = await GetGuideSettingsAsync(ct);
         var eventSettings = guideSettings != null
-            ? await GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct)
+            ? await settingsService.GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct)
             : null;
 
         var campEvents = await GetCampSubmissionsAsync(campId, ct);
@@ -217,7 +217,7 @@ internal sealed class EventService(
         try
         {
             var submitter = await userService.GetUserInfoAsync(guideEvent.SubmitterUserId, CancellationToken.None);
-            if (submitter is null || submitter.IsTombstone || string.IsNullOrWhiteSpace(submitter.Email))
+            if (submitter is null || string.IsNullOrWhiteSpace(submitter.Email))
             {
                 logger.LogWarning(
                     "Skipping lifecycle email for event {EventId}: submitter {SubmitterId} is unavailable or has no notification email",
@@ -436,16 +436,6 @@ internal sealed class EventService(
             MaxPrintSlots: settings.MaxPrintSlots,
             TimeZoneId: burn?.TimeZoneId);
     }
-
-    public IReadOnlyList<EventSettingsInfo> GetEventSettingsOptions()
-    {
-        // At most one active burn; a list keeps the admin picker forward-compatible.
-        var active = settingsService.GetActiveEventSettings();
-        return active is null ? [] : [active];
-    }
-
-    public Task<EventSettingsInfo?> GetEventSettingsByIdAsync(Guid id, CancellationToken ct = default)
-        => settingsService.GetEventSettingsByIdAsync(id, ct);
 
     public async Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,

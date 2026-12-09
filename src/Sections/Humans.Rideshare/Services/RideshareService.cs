@@ -34,8 +34,6 @@ internal sealed class RideshareService(
     // camelCase + case-insensitive: WaypointsJson is {label, latitude, longitude}.
     private static readonly JsonSerializerOptions WaypointJsonOptions = new(JsonSerializerDefaults.Web);
 
-    public Guid? GetActiveEventId() => settingsService.GetActiveEventSettings()?.Id;
-
     public async Task<RideshareSnapshot> GetSnapshotAsync(Guid? eventSettingsId, CancellationToken ct = default)
     {
         var evt = await FindEventAsync(eventSettingsId, ct);
@@ -725,7 +723,7 @@ internal sealed class RideshareService(
             var recipient = await users.GetUserInfoAsync(recipientUserId, CancellationToken.None);
             var preferredLanguage = recipient?.PreferredLanguage;
             var language = preferredLanguage.IsSupportedCultureCode()
-                ? preferredLanguage!
+                ? preferredLanguage
                 : CultureCatalog.DefaultCultureCode;
             string title, body, actionLabel;
             // CultureScope so ambient-culture formatting (ToWeekdayDayMonth) follows the recipient too.

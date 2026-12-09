@@ -10,7 +10,6 @@ public static class ShiftFixtures
     public static readonly LocalDate DefaultDate = new(2026, 8, 1);
 
     public static ShiftUserSummary UserSummary(
-        Guid? userId = null,
         IReadOnlyList<ShiftSignupSummary>? signups = null,
         IReadOnlyList<ShiftTagPreferenceInfo>? tagPreferences = null) =>
         new(tagPreferences ?? [], signups ?? []);
@@ -20,7 +19,6 @@ public static class ShiftFixtures
         Guid? shiftId = null,
         Guid? signupBlockId = null,
         SignupStatus status = SignupStatus.Confirmed,
-        Guid? rotaId = null,
         string rotaName = "Test Rota",
         string? rotaDescription = null,
         string? rotaPracticalInfo = null,

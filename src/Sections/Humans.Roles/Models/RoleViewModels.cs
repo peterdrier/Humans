@@ -2,14 +2,13 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using Humans.Roles.Services;
-using Humans.Teams.Contracts;
 
 namespace Humans.Roles.Models;
 
-/// <summary>One open slot on the board.</summary>
-internal sealed record BoardSlot(string Owner, string OwnerUrl, string Role, string RoleUrl, RolePeriod Period, SlotPriority Priority);
+/// <summary>One role on the board, filled or not.</summary>
+internal sealed record BoardRow(string Owner, string OwnerUrl, RoleRow Row);
 
-internal sealed record BoardViewModel(IReadOnlyList<BoardSlot> Slots, int CriticalCount);
+internal sealed record BoardViewModel(IReadOnlyList<BoardRow> Rows, int OpenCount, int CriticalCount);
 
 /// <summary>One owner on the admin list.</summary>
 internal sealed record AdminOwnerRow(string Owner, string Url, IReadOnlyList<Guid> Coordinators, int RoleCount, int OpenSlots, bool IsHidden);
@@ -24,6 +23,13 @@ internal sealed record RoleRow(RoleInfo Role, string Url)
         .Where(slot => Role.Holders.All(h => h.Slot != slot))
         .Select(slot => (SlotPriority?)Role.Priorities[slot])
         .MinBy(p => RolePriorityOrder.Rank(p!.Value));
+
+    /// <summary>Open slots marked Critical.</summary>
+    public int CriticalCount => Enumerable.Range(0, Role.SlotCount)
+        .Count(slot => Role.Priorities[slot] == SlotPriority.Critical && Role.Holders.All(h => h.Slot != slot));
+
+    /// <summary>Most needed first; a fully filled role after every role with an open slot.</summary>
+    public int NeedRank => TopOpenPriority is { } p ? RolePriorityOrder.Rank(p) : 4;
 }
 
 internal sealed record OwnerPageViewModel(
@@ -39,6 +45,7 @@ internal sealed record RolePageViewModel(
     bool CanManage,
     bool CanChangeHolders,
     IReadOnlyList<Guid> Contacts,
+    IReadOnlyList<Permission> GrantedPermissions,
     IReadOnlyList<Permission> Permissions,
     bool CanSetCoordinator,
     RoleForm EditForm);

@@ -34,7 +34,7 @@ internal sealed class InvariantFormHtmlGenerator(
     public override TagBuilder GenerateTextBox(ViewContext viewContext, ModelExplorer modelExplorer, string expression,
         object value, string format, object htmlAttributes) =>
         value is IFormattable
-            ? base.GenerateTextBox(viewContext, modelExplorer, expression, Invariant(value, format), format: null!,
+            ? base.GenerateTextBox(viewContext, modelExplorer, expression, Invariant(value, format), format: null,
                 htmlAttributes)
             : base.GenerateTextBox(viewContext, modelExplorer, expression, value, format, htmlAttributes);
 

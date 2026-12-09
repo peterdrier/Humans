@@ -20,7 +20,7 @@ public class MailerLiteAudienceBaseTests
             [optedIn, noPref, optedOut],
             MarketingPreferenceStubs.For((optedIn, false), (optedOut, true)));
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([optedIn, noPref]);
     }
@@ -37,7 +37,7 @@ public class MailerLiteAudienceBaseTests
 
         var audience = new FakeAudience(raw, MarketingPreferenceStubs.For((b, false)));
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeSameAs(raw,
             "with no opted-out users there is nothing to exclude, so the base returns the raw set");
@@ -49,7 +49,7 @@ public class MailerLiteAudienceBaseTests
         var prefs = Substitute.For<ICommunicationPreferenceService>();
         var audience = new FakeAudience([], prefs);
 
-        var members = await audience.ComputeMemberUserIdsAsync(Xunit.TestContext.Current.CancellationToken);
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEmpty();
         prefs.ReceivedCalls().Should().BeEmpty();

@@ -65,17 +65,15 @@ public sealed class TicketRepositoryTests : IDisposable
             Status = TicketAttendeeStatus.Valid,
             SyncedAt = now,
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
         async Task<(int Count, int Total)> ReadPageAsync(int page)
         {
             if (attendees)
             {
-                var result = await _repo.GetAttendeesPageAsync(null, "name", false, page, 50, null, null, null, null, false,
-                    Xunit.TestContext.Current.CancellationToken);
+                var result = await _repo.GetAttendeesPageAsync(null, "name", false, page, 50, null, null, null, null, false);
                 return (result.Rows.Count, result.TotalCount);
             }
-            var orders = await _repo.GetOrdersPageAsync(null, "date", false, page, 50, null, null, null,
-                Xunit.TestContext.Current.CancellationToken);
+            var orders = await _repo.GetOrdersPageAsync(null, "date", false, page, 50, null, null, null);
             return (orders.Rows.Count, orders.TotalCount);
         }
         (await ReadPageAsync(1)).Should().Be((1, 1));
@@ -85,7 +83,7 @@ public sealed class TicketRepositoryTests : IDisposable
     [HumansFact]
     public async Task GetSyncStateAsync_ReturnsSingletonRow()
     {
-        var state = await _repo.GetSyncStateAsync(Xunit.TestContext.Current.CancellationToken);
+        var state = await _repo.GetSyncStateAsync();
 
         state.Should().NotBeNull();
         state.Id.Should().Be(1);
@@ -95,14 +93,14 @@ public sealed class TicketRepositoryTests : IDisposable
     [HumansFact]
     public async Task PersistSyncStateAsync_UpdatesExistingSingleton()
     {
-        var state = (await _repo.GetSyncStateAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var state = (await _repo.GetSyncStateAsync())!;
         state.SyncStatus = TicketSyncStatus.Running;
         state.LastError = "boom";
         state.StatusChangedAt = _clock.GetCurrentInstant();
 
-        await _repo.PersistSyncStateAsync(state, Xunit.TestContext.Current.CancellationToken);
+        await _repo.PersistSyncStateAsync(state);
 
-        var reloaded = await _dbContext.TicketSyncStates.AsNoTracking().FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.TicketSyncStates.AsNoTracking().FirstAsync(s => s.Id == 1);
         reloaded.SyncStatus.Should().Be(TicketSyncStatus.Running);
         reloaded.LastError.Should().Be("boom");
     }
@@ -110,13 +108,13 @@ public sealed class TicketRepositoryTests : IDisposable
     [HumansFact]
     public async Task ResetSyncStateLastSyncAsync_ClearsLastSyncAt()
     {
-        var state = (await _repo.GetSyncStateAsync(Xunit.TestContext.Current.CancellationToken))!;
+        var state = (await _repo.GetSyncStateAsync())!;
         state.LastSyncAt = _clock.GetCurrentInstant();
-        await _repo.PersistSyncStateAsync(state, Xunit.TestContext.Current.CancellationToken);
+        await _repo.PersistSyncStateAsync(state);
 
-        await _repo.ResetSyncStateLastSyncAsync(Xunit.TestContext.Current.CancellationToken);
+        await _repo.ResetSyncStateLastSyncAsync();
 
-        var reloaded = await _dbContext.TicketSyncStates.AsNoTracking().FirstAsync(s => s.Id == 1, Xunit.TestContext.Current.CancellationToken);
+        var reloaded = await _dbContext.TicketSyncStates.AsNoTracking().FirstAsync(s => s.Id == 1);
         reloaded.LastSyncAt.Should().BeNull();
     }
 
@@ -137,7 +135,7 @@ public sealed class TicketRepositoryTests : IDisposable
             SyncedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.TicketOrders.Add(existing);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var updatedExisting = new TicketOrder
         {
@@ -166,10 +164,10 @@ public sealed class TicketRepositoryTests : IDisposable
             SyncedAt = _clock.GetCurrentInstant(),
         };
 
-        await _repo.UpsertOrdersAsync(new List<TicketOrder> { updatedExisting, brandNew }, Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpsertOrdersAsync(new List<TicketOrder> { updatedExisting, brandNew });
 
         var rows = await _dbContext.TicketOrders.AsNoTracking()
-            .OrderBy(o => o.VendorOrderId).ToListAsync(Xunit.TestContext.Current.CancellationToken);
+            .OrderBy(o => o.VendorOrderId).ToListAsync();
         rows.Should().HaveCount(2);
         rows[0].VendorOrderId.Should().Be("ord_existing");
         rows[0].BuyerName.Should().Be("New Name");
@@ -230,9 +228,9 @@ public sealed class TicketRepositoryTests : IDisposable
             MatchedUserId = null,
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var rows = await _repo.GetMatchedAttendeesForEventAsync("ev_a", Xunit.TestContext.Current.CancellationToken);
+        var rows = await _repo.GetMatchedAttendeesForEventAsync("ev_a");
 
         rows.Should().ContainSingle();
         rows[0].MatchedUserId.Should().Be(matchedUserId);
@@ -316,9 +314,9 @@ public sealed class TicketRepositoryTests : IDisposable
                 MatchedUserId = null,
                 SyncedAt = _clock.GetCurrentInstant(),
             });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _repo.GetUnmatchedActiveAttendeesAsync(eventId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetUnmatchedActiveAttendeesAsync(eventId);
 
         result.Should().HaveCount(1);
         result.Single().Id.Should().Be(includedId);
@@ -363,10 +361,10 @@ public sealed class TicketRepositoryTests : IDisposable
                 SyncedAt = now,
             });
         }
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var candidates = await _repo.GetUnmatchedActiveAttendeesAsync(
-            "event", Xunit.TestContext.Current.CancellationToken);
+            "event");
 
         candidates.Should().ContainSingle().Which.AttendeeEmail.Should().Be("live@example.com");
     }
@@ -402,9 +400,9 @@ public sealed class TicketRepositoryTests : IDisposable
             MatchedUserId = null,
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var result = await _repo.GetUnmatchedActiveAttendeesAsync(eventId, Xunit.TestContext.Current.CancellationToken);
+        var result = await _repo.GetUnmatchedActiveAttendeesAsync(eventId);
 
         result.Should().ContainSingle(a => a.Id == includedId);
     }
@@ -444,7 +442,7 @@ public sealed class TicketRepositoryTests : IDisposable
             Status = TicketAttendeeStatus.Valid,
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var earlier = Instant.FromUtc(2026, 7, 8, 9, 0);
         var later = Instant.FromUtc(2026, 7, 8, 18, 0);
@@ -454,18 +452,16 @@ public sealed class TicketRepositoryTests : IDisposable
         await _repo.ApplyCheckInsAsync(
             [new VendorCheckInDto("tkt_a", later),
              new VendorCheckInDto("tkt_a", earlier),
-             new VendorCheckInDto("tkt_unknown", earlier)],
-            Xunit.TestContext.Current.CancellationToken);
+             new VendorCheckInDto("tkt_unknown", earlier)]);
 
         // A later sync reporting an even-later scan must not push the timestamp.
         await _repo.ApplyCheckInsAsync(
-            [new VendorCheckInDto("tkt_a", Instant.FromUtc(2026, 7, 9, 0, 0))],
-            Xunit.TestContext.Current.CancellationToken);
+            [new VendorCheckInDto("tkt_a", Instant.FromUtc(2026, 7, 9, 0, 0))]);
 
         var a = await _dbContext.TicketAttendees.AsNoTracking()
-            .SingleAsync(x => x.VendorTicketId == "tkt_a", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(x => x.VendorTicketId == "tkt_a");
         var b = await _dbContext.TicketAttendees.AsNoTracking()
-            .SingleAsync(x => x.VendorTicketId == "tkt_b", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(x => x.VendorTicketId == "tkt_b");
 
         a.CheckedInAt.Should().Be(earlier);
         a.Status.Should().Be(TicketAttendeeStatus.Valid);
@@ -516,7 +512,7 @@ public sealed class TicketRepositoryTests : IDisposable
                 Barcode = null,
                 SyncedAt = _clock.GetCurrentInstant(),
             });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var (rows, totalCount) = await _repo.GetAttendeesPageAsync(
             search: search,
@@ -528,10 +524,10 @@ public sealed class TicketRepositoryTests : IDisposable
             filterStatus: null,
             filterMatched: null,
             filterOrderId: null,
-            filterMultipleTickets: false, ct: Xunit.TestContext.Current.CancellationToken);
+            filterMultipleTickets: false);
 
         totalCount.Should().Be(1);
-        rows.Should().ContainSingle(r => r.Id == barcodeId);
+        rows.Should().ContainSingle(r => r.AttendeeName == "Alice");
     }
 
     [HumansFact]
@@ -550,13 +546,13 @@ public sealed class TicketRepositoryTests : IDisposable
             SyncedAt = _clock.GetCurrentInstant(),
         }).ToList();
         _dbContext.TicketOrders.AddRange(orders);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var (rows, totalCount) = await _repo.GetOrdersPageAsync(
-            "item.[+]_50%", "date", false, 1, 1, null, null, null, Xunit.TestContext.Current.CancellationToken);
+            "item.[+]_50%", "date", false, 1, 1, null, null, null);
 
         totalCount.Should().Be(2);
-        orders.Take(2).Select(order => order.Id).Should().Contain(rows.Should().ContainSingle().Which.Id);
+        orders.Take(2).Select(order => order.VendorOrderId).Should().Contain(rows.Should().ContainSingle().Which.VendorOrderId);
     }
 
     [HumansFact]
@@ -592,13 +588,13 @@ public sealed class TicketRepositoryTests : IDisposable
             Status = TicketAttendeeStatus.Valid,
         }).ToList();
         _dbContext.TicketAttendees.AddRange(attendees);
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var (rows, totalCount) = await _repo.GetAttendeesPageAsync(
-            null, "name", false, 1, 50, null, null, null, null, true, Xunit.TestContext.Current.CancellationToken);
+            null, "name", false, 1, 50, null, null, null, null, true);
 
         totalCount.Should().Be(4);
-        rows.Select(row => row.Id).Should().BeEquivalentTo(new[] { 0, 1, 3, 4 }.Select(index => attendees[index].Id));
+        rows.Select(row => row.AttendeeName).Should().BeEquivalentTo(new[] { 0, 1, 3, 4 }.Select(index => attendees[index].AttendeeName));
     }
 
     [HumansFact]
@@ -642,12 +638,11 @@ public sealed class TicketRepositoryTests : IDisposable
             MatchedUserId = buyerId,
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        var ct = Xunit.TestContext.Current.CancellationToken;
-        (await _repo.HasEventTicketAsync(buyerId, "ev_a", ct)).Should().BeFalse("a paid order plus a voided attendee row is not a holding");
-        (await _repo.HasEventTicketAsync(holderId, "ev_a", ct)).Should().BeTrue();
-        (await _repo.HasEventTicketAsync(holderId, "ev_b", ct)).Should().BeFalse();
+        (await _repo.HasEventTicketAsync(buyerId, "ev_a")).Should().BeFalse("a paid order plus a voided attendee row is not a holding");
+        (await _repo.HasEventTicketAsync(holderId, "ev_a")).Should().BeTrue();
+        (await _repo.HasEventTicketAsync(holderId, "ev_b")).Should().BeFalse();
     }
 
     [HumansFact]
@@ -668,9 +663,9 @@ public sealed class TicketRepositoryTests : IDisposable
             PurchasedAt = _clock.GetCurrentInstant(),
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _repo.EraseUserPiiAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _repo.EraseUserPiiAsync(userId);
 
         var vendorPayload = new TicketOrder
         {
@@ -684,10 +679,10 @@ public sealed class TicketRepositoryTests : IDisposable
             PurchasedAt = _clock.GetCurrentInstant(),
             SyncedAt = _clock.GetCurrentInstant(),
         };
-        await _repo.UpsertOrdersAsync([vendorPayload], Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpsertOrdersAsync([vendorPayload]);
 
         var reloaded = await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_erase", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(o => o.VendorOrderId == "ord_erase");
         reloaded.BuyerName.Should().Be(TicketPiiTombstone.Name);
         reloaded.BuyerEmail.Should().Be(TicketPiiTombstone.EmailFor(userId));
         reloaded.PaymentStatus.Should().Be(TicketPaymentStatus.Refunded, "non-PII fields must keep syncing");
@@ -722,9 +717,9 @@ public sealed class TicketRepositoryTests : IDisposable
             MatchedUserId = userId,
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _repo.EraseUserPiiAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _repo.EraseUserPiiAsync(userId);
 
         var vendorPayload = new TicketAttendee
         {
@@ -737,10 +732,10 @@ public sealed class TicketRepositoryTests : IDisposable
             Status = TicketAttendeeStatus.CheckedIn,
             SyncedAt = _clock.GetCurrentInstant(),
         };
-        await _repo.UpsertAttendeesAsync([vendorPayload], Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpsertAttendeesAsync([vendorPayload]);
 
         var reloaded = await _dbContext.TicketAttendees.AsNoTracking()
-            .SingleAsync(a => a.VendorTicketId == "tkt_erase", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(a => a.VendorTicketId == "tkt_erase");
         reloaded.AttendeeName.Should().Be(TicketPiiTombstone.Name);
         reloaded.AttendeeEmail.Should().Be(TicketPiiTombstone.EmailFor(userId));
         reloaded.Status.Should().Be(TicketAttendeeStatus.CheckedIn, "non-PII fields must keep syncing");
@@ -762,7 +757,7 @@ public sealed class TicketRepositoryTests : IDisposable
             PurchasedAt = _clock.GetCurrentInstant(),
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var vendorPayload = new TicketOrder
         {
@@ -776,10 +771,10 @@ public sealed class TicketRepositoryTests : IDisposable
             PurchasedAt = _clock.GetCurrentInstant(),
             SyncedAt = _clock.GetCurrentInstant(),
         };
-        await _repo.UpsertOrdersAsync([vendorPayload], Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpsertOrdersAsync([vendorPayload]);
 
         var reloaded = await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_not_erased", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(o => o.VendorOrderId == "ord_not_erased");
         reloaded.BuyerName.Should().Be("New Vendor Name");
         reloaded.BuyerEmail.Should().Be("newvendor@example.com");
         reloaded.PiiErasedAt.Should().BeNull();
@@ -805,7 +800,7 @@ public sealed class TicketRepositoryTests : IDisposable
             PurchasedAt = _clock.GetCurrentInstant(),
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var vendorPayload = new TicketOrder
         {
@@ -819,10 +814,10 @@ public sealed class TicketRepositoryTests : IDisposable
             PurchasedAt = _clock.GetCurrentInstant(),
             SyncedAt = _clock.GetCurrentInstant(),
         };
-        await _repo.UpsertOrdersAsync([vendorPayload], Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpsertOrdersAsync([vendorPayload]);
 
         var reloaded = await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_legacy_erased", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(o => o.VendorOrderId == "ord_legacy_erased");
         reloaded.BuyerName.Should().Be(TicketPiiTombstone.Name);
         reloaded.BuyerEmail.Should().Be(TicketPiiTombstone.EmailFor(userId));
         reloaded.PiiErasedAt.Should().Be(_clock.GetCurrentInstant(), "the guard must self-heal the missing marker");
@@ -858,7 +853,7 @@ public sealed class TicketRepositoryTests : IDisposable
             PiiErasedAt = null,
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
         var vendorPayload = new TicketAttendee
         {
@@ -871,10 +866,10 @@ public sealed class TicketRepositoryTests : IDisposable
             Status = TicketAttendeeStatus.CheckedIn,
             SyncedAt = _clock.GetCurrentInstant(),
         };
-        await _repo.UpsertAttendeesAsync([vendorPayload], Xunit.TestContext.Current.CancellationToken);
+        await _repo.UpsertAttendeesAsync([vendorPayload]);
 
         var reloaded = await _dbContext.TicketAttendees.AsNoTracking()
-            .SingleAsync(a => a.VendorTicketId == "tkt_legacy_erased", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(a => a.VendorTicketId == "tkt_legacy_erased");
         reloaded.AttendeeName.Should().Be(TicketPiiTombstone.Name);
         reloaded.AttendeeEmail.Should().Be(TicketPiiTombstone.EmailFor(userId));
         reloaded.PiiErasedAt.Should().Be(_clock.GetCurrentInstant(), "the guard must self-heal the missing marker");
@@ -898,11 +893,11 @@ public sealed class TicketRepositoryTests : IDisposable
             PurchasedAt = _clock.GetCurrentInstant(),
             SyncedAt = _clock.GetCurrentInstant(),
         });
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _repo.EraseUserPiiAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _repo.EraseUserPiiAsync(userId);
         var firstErasedAt = (await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_idempotent", Xunit.TestContext.Current.CancellationToken)).PiiErasedAt;
+            .SingleAsync(o => o.VendorOrderId == "ord_idempotent")).PiiErasedAt;
         firstErasedAt.Should().NotBeNull();
 
         // Simulate the row getting re-matched (e.g. ReassignToUserAsync) so a
@@ -910,13 +905,13 @@ public sealed class TicketRepositoryTests : IDisposable
         // marker must stay put, not jump forward.
         _clock.Advance(Duration.FromHours(1));
         var toReMatch = await _dbContext.TicketOrders
-            .SingleAsync(o => o.VendorOrderId == "ord_idempotent", Xunit.TestContext.Current.CancellationToken);
+            .SingleAsync(o => o.VendorOrderId == "ord_idempotent");
         toReMatch.MatchedUserId = userId;
-        await _dbContext.SaveChangesAsync(Xunit.TestContext.Current.CancellationToken);
+        await _dbContext.SaveChangesAsync();
 
-        await _repo.EraseUserPiiAsync(userId, Xunit.TestContext.Current.CancellationToken);
+        await _repo.EraseUserPiiAsync(userId);
         var secondErasedAt = (await _dbContext.TicketOrders.AsNoTracking()
-            .SingleAsync(o => o.VendorOrderId == "ord_idempotent", Xunit.TestContext.Current.CancellationToken)).PiiErasedAt;
+            .SingleAsync(o => o.VendorOrderId == "ord_idempotent")).PiiErasedAt;
 
         secondErasedAt.Should().Be(firstErasedAt, "re-running erasure must not move the timestamp");
     }

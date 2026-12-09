@@ -7,7 +7,10 @@ namespace Humans.Base.Interfaces;
 /// the row from these properties, bound by name: it takes <c>Guid key</c> and may take the match context.
 /// </summary>
 /// <param name="Key">The matched entity's id.</param>
-/// <param name="SortKey">The tiebreak after <paramref name="Score"/>; never rendered.</param>
+/// <param name="SortKey">
+/// The tiebreak after <paramref name="Score"/>, and the name the MCP <c>search</c> tool exports: the entity's public
+/// name (a person's burner name), never a private field.
+/// </param>
 /// <param name="Score">Higher is better.</param>
 /// <param name="MatchField">The localized label of the field that matched, when the row shows it.</param>
 /// <param name="MatchSnippet">A long-form excerpt around the match, when there is one.</param>

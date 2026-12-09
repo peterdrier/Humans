@@ -82,7 +82,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
         new(new DbContextOptionsBuilder<ChainDbContext>()
             .UseNpgsql(connectionString, npgsql =>
             {
-                npgsql.MigrationsAssembly(typeof(ChainDbContext).Assembly.GetName().Name!);
+                npgsql.MigrationsAssembly(typeof(ChainDbContext).Assembly.GetName().Name);
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Chain");
             })
             .Options);

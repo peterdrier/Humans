@@ -1,11 +1,11 @@
 using Humans.Backdoor.Models;
-using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Services;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
 using Microsoft.Extensions.Localization;
 
 namespace Humans.Backdoor.Controllers;
@@ -28,48 +28,53 @@ internal sealed class BackdoorController(
     private const string NewKeyTempDataKey = "BackdoorNewKey";
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index()
     {
-        var (userMissing, me) = await RequireCurrentUserAsync(ct);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } meId) return NotFound();
 
-        if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(me.Id, ct)) return Forbid();
+        if (!await SeesEveryKeyAsync() && !await keys.MayConnectAsync(meId)) return Forbid();
 
-        return View(await BuildViewModelAsync(me.Id, TempData[NewKeyTempDataKey] as string, ct));
+        return View(await BuildViewModelAsync(meId, TempData[NewKeyTempDataKey] as string));
     }
+
+    /// <summary>
+    /// What a browser sees at the MCP address: an explanation for the person, who is never signed in here. Only a GET
+    /// that asks for HTML matches; every MCP call and any other GET reaches the endpoint exactly as before.
+    /// </summary>
+    [HttpGet(Section.McpPath)]
+    [AcceptsHtml]
+    [AllowAnonymous]
+    public IActionResult McpAddress() => View(nameof(McpAddress), Section.McpResource(Request));
 
     /// <summary>No owner means the caller's own key; naming someone else is Admin-only.</summary>
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Guid? ownerUserId, string label, CancellationToken ct)
+    public async Task<IActionResult> Create(Guid? ownerUserId, string label)
     {
-        var (userMissing, actor) = await RequireCurrentUserAsync(ct);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is not { } actorId) return NotFound();
 
-        var owner = ownerUserId ?? actor.Id;
-        var result = await keys.CreateAsync(owner, label ?? string.Empty, User, ct);
+        var owner = ownerUserId ?? actorId;
+        var result = await keys.CreateAsync(owner, label ?? string.Empty, User);
         return RedirectAfter(result);
     }
 
     [HttpPost("{id:guid}/Rotate")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rotate(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Rotate(Guid id)
     {
-        var (userMissing, _) = await RequireCurrentUserAsync(ct);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is null) return NotFound();
 
-        var result = await keys.RotateAsync(id, User, ct);
+        var result = await keys.RotateAsync(id, User);
         return RedirectAfter(result);
     }
 
     [HttpPost("{id:guid}/Revoke")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Revoke(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Revoke(Guid id)
     {
-        var (userMissing, _) = await RequireCurrentUserAsync(ct);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is null) return NotFound();
 
-        if (await keys.RevokeAsync(id, User, ct) is { } error)
+        if (await keys.RevokeAsync(id, User) is { } error)
             SetError(localizer[$"Backdoor_Error_{error}"]);
         else
             SetSuccess(localizer["Backdoor_Revoked"]);
@@ -80,12 +85,11 @@ internal sealed class BackdoorController(
     /// <summary>Your own connections always; anyone's only as a full Admin. Someone else's reads as missing.</summary>
     [HttpPost("Connections/{id:guid}/Revoke")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RevokeConnection(Guid id, CancellationToken ct)
+    public async Task<IActionResult> RevokeConnection(Guid id)
     {
-        var (userMissing, _) = await RequireCurrentUserAsync(ct);
-        if (userMissing is not null) return userMissing;
+        if (GetCurrentUserId() is null) return NotFound();
 
-        if (await connections.RevokeAsync(id, User, ct))
+        if (await connections.RevokeAsync(id, User))
             SetSuccess(localizer["Backdoor_Connections_Revoked"]);
         else
             SetError(localizer["Backdoor_Connections_Error_NotFound"]);
@@ -115,35 +119,45 @@ internal sealed class BackdoorController(
         (await authorization.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
 
     private async Task<BackdoorKeysViewModel> BuildViewModelAsync(
-        Guid viewerId, string? newPlaintextKey, CancellationToken ct)
+        Guid viewerId, string? newPlaintextKey)
     {
-        var rows = await keys.ListAsync(User, ct);
+        var rows = await keys.ListAsync(User);
         var seesEveryKey = await SeesEveryKeyAsync();
         var isAdmin = await IsAdminAsync();
-        var connectionRows = await connections.ListAsync(User, ct);
+        var connectionRows = await connections.ListAsync(User);
 
         return new BackdoorKeysViewModel
         {
             Keys = [.. rows.OrderByDescending(r => r.CreatedAt)],
-            EligibleUsers = isAdmin ? await OwnerCandidatesAsync(ct) : [],
+            EligibleUsers = isAdmin ? await OwnerCandidatesAsync() : [],
             NewPlaintextKey = newPlaintextKey,
             ShortKeyLifetimeDays = (int)BackdoorApiKeyService.ShortKeyLifetime.TotalDays,
             ShowsOwners = seesEveryKey,
-            ShowsKeys = seesEveryKey || await keys.IsEligibleAsync(viewerId, ct),
+            ShowsKeys = seesEveryKey || await keys.IsEligibleAsync(viewerId),
             Connections = [.. connectionRows.OrderByDescending(c => c.CreatedAt)],
             McpAddress = Section.McpResource(Request),
-            ClaudeClientId = BackdoorOAuthClients.Claude.ClientId,
         };
     }
 
     /// <summary>Admin creates keys for Admin and Board members; anyone else a scope admits makes their own key.</summary>
-    private async Task<IReadOnlyList<BackdoorKeyCandidate>> OwnerCandidatesAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<BackdoorKeyCandidate>> OwnerCandidatesAsync()
     {
-        var eligibleIds = await keys.GetOwnerCandidatesAsync(ct);
-        var infos = await UserService.GetUserInfosAsync(eligibleIds, ct);
+        var eligibleIds = await keys.GetOwnerCandidatesAsync();
+        var infos = await UserService.GetUserInfosAsync(eligibleIds);
 
-        return [.. eligibleIds
-            .Select(id => new BackdoorKeyCandidate(id, infos[id].BurnerName))
+        return [.. infos
+            .Select(kv => new BackdoorKeyCandidate(kv.Key, kv.Value.BurnerName))
             .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)];
     }
+}
+
+/// <summary>Matches only a request whose Accept header asks for HTML, as a browser's does and an MCP client's never does.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class AcceptsHtmlAttribute : Attribute, IActionConstraint
+{
+    public int Order => 0;
+
+    public bool Accept(ActionConstraintContext context) =>
+        context.RouteContext.HttpContext.Request.GetTypedHeaders().Accept
+            .Any(a => a.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase));
 }

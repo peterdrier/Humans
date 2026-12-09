@@ -37,16 +37,15 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 300000)]
     public async Task AdminPages_Render_BindTagHelpers()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         foreach (var url in AdminPages)
         {
             // A 200 also proves /Google's invoke-by-name of AccessMatrix resolves: a miss throws.
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
 
-            var html = await response.Content.ReadAsStringAsync(ct);
+            var html = await response.Content.ReadAsStringAsync();
 
             html.Should().NotContain("-view-component", $"GET {url} has a ReSharper-rewritten vc tag");
             html.Should().NotContain("Google_Accounts_",
@@ -57,12 +56,11 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 120000)]
     public async Task TempDataPages_EachOne_RoutesToAction()
     {
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         foreach (var url in TempDataBackedPages)
         {
-            var response = await Client.GetAsync(url, ct);
+            var response = await Client.GetAsync(url);
 
             response.StatusCode.Should().Be(HttpStatusCode.Redirect,
                 $"GET {url} must reach the action and be redirected by it, not 404 from the router");
@@ -76,13 +74,12 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     {
         // A wrong manifest prefix degrades every string to its raw key without failing anything else, so assert the
         // resolved English value.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var response = await Client.GetAsync("/Google/Accounts", ct);
+        var response = await Client.GetAsync("/Google/Accounts");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("Actions", "Google_Accounts_Actions must resolve out of GoogleResource");
     }
 
@@ -91,22 +88,21 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     {
         // Only Spanish proves the satellites shipped. Accept-Language doesn't reach a signed-in user, so switch the way
         // the UI does.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
-        var switcherPage = await (await Client.GetAsync("/Google/Accounts", ct)).Content.ReadAsStringAsync(ct);
+        var switcherPage = await (await Client.GetAsync("/Google/Accounts")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", token),
                 new KeyValuePair<string, string>("culture", "es"),
-            ]), ct);
+            ]));
 
-        var response = await Client.GetAsync("/Google/Accounts", ct);
+        var response = await Client.GetAsync("/Google/Accounts");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var html = await response.Content.ReadAsStringAsync(ct);
+        var html = await response.Content.ReadAsStringAsync();
         // HtmlEncoder escapes non-ASCII, so an accented value would fail on a correct page.
         html.Should().Contain("Acciones", "the section's .es satellite must reach the host's probing path");
     }
@@ -115,10 +111,9 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     public async Task GoogleAdminPages_Unprivileged_IsDenied()
     {
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
-        var ct = Xunit.TestContext.Current.CancellationToken;
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        var response = await Client.GetAsync("/Google/AllGroups", ct);
+        var response = await Client.GetAsync("/Google/AllGroups");
 
         response.StatusCode.Should().Be(HttpStatusCode.Redirect,
             "AdminOnly in Shell must still gate the section's controller");

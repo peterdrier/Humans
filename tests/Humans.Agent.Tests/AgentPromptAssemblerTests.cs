@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using AwesomeAssertions;
@@ -171,7 +172,7 @@ public class AgentPromptAssemblerTests
         var entries = Enumerable.Range(0, 12)
             .Select(i => new UpcomingShiftEntry(
                 Key: Guid.NewGuid(),
-                Label: "Rota " + i,
+                Label: "Rota " + i.ToString(CultureInfo.InvariantCulture),
                 StartDate: new LocalDate(2026, 7, 1).PlusDays(i),
                 EndDate: new LocalDate(2026, 7, 1).PlusDays(i),
                 DayCount: 1,

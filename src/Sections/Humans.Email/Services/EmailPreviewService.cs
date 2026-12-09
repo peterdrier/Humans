@@ -10,7 +10,6 @@ internal sealed class EmailPreviewService(IEmailBodyComposer bodyComposer) : IEm
 
     public RenderedEmailPreview RenderSystemMessage(EmailMessage message)
     {
-        ArgumentNullException.ThrowIfNull(message);
         if (message.Category is not null and not MessageCategory.System)
         {
             throw new InvalidOperationException(

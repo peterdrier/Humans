@@ -63,7 +63,7 @@ internal sealed class AgentService : IAgentService
 
     public async IAsyncEnumerable<AgentTurnToken> AskAsync(
         AgentTurnRequest request,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var turnLock = TurnLocks.GetOrAdd(request.UserId, static userId =>
             new TrackedLock($"Agent.Turn[{userId}]", timeout: TimeSpan.FromMinutes(5)));
@@ -117,15 +117,14 @@ internal sealed class AgentService : IAgentService
             ConversationId = conversation.Id,
             Role = AgentRole.User,
             Content = request.Message,
-            CreatedAt = now,
-            Model = settings.Model
+            CreatedAt = now
         }, cancellationToken);
 
         // A throw or disconnect from here on would leave the user message unanswered. `await foreach` forbids
         // `yield` inside its implicit try/finally, so the enumerator is driven by hand. turnUsage is shared with
         // RunTurnAsync so a turn that breaks partway is still billed.
         var turnUsage = new TurnUsage();
-        var turn = RunTurnAsync(request, conversation, settings, priorTurns, turnUsage, cancellationToken);
+        var turn = RunTurnAsync(request, conversation, priorTurns, turnUsage, cancellationToken);
         await using var enumerator = turn.GetAsyncEnumerator(cancellationToken);
         // False until the assistant message for this turn is on disk — written either by
         // RunTurnAsync itself (it yields its finalizer only after AppendMessageAsync) or by
@@ -193,7 +192,7 @@ internal sealed class AgentService : IAgentService
                             "Agent turn abandoned mid-stream (likely client disconnect) for conversation {ConversationId}",
                             conversation.Id);
                     // A disconnect must not cancel the attempt to leave a trace.
-                    await AppendFailureMessageAsync(conversation.Id, AgentTurnOutcome.Failed, settings.Model, turnUsage, CancellationToken.None);
+                    await AppendFailureMessageAsync(conversation.Id, AgentTurnOutcome.Failed, turnUsage.Model ?? string.Empty, turnUsage, CancellationToken.None);
                 }
             }
             finally
@@ -210,6 +209,7 @@ internal sealed class AgentService : IAgentService
     /// turn that dies partway can still be billed for the tokens already spent on it.</summary>
     private sealed class TurnUsage
     {
+        public string? Model;
         public int PromptTokens;
         public int OutputTokens;
         public int CacheReadTokens;
@@ -217,6 +217,7 @@ internal sealed class AgentService : IAgentService
 
         public void Include(LLMUsage current, LLMUsage? previous)
         {
+            Model = current.Model ?? Model;
             PromptTokens += current.InputTokens - (previous?.InputTokens ?? 0);
             OutputTokens += current.OutputTokens - (previous?.OutputTokens ?? 0);
             CacheReadTokens += current.CacheReadTokens - (previous?.CacheReadTokens ?? 0);
@@ -232,7 +233,6 @@ internal sealed class AgentService : IAgentService
     private async IAsyncEnumerable<AgentTurnToken> RunTurnAsync(
         AgentTurnRequest request,
         AgentConversation conversation,
-        AgentSettingsDto settings,
         List<AgentMessage> priorTurns,
         TurnUsage usage,
         [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -282,7 +282,7 @@ internal sealed class AgentService : IAgentService
             IReadOnlyList<LLMContentBlock>? iterationContent = null;
 
             await foreach (var token in _llms.StreamAsync(
-                new LLMRequest(LLMCaller, settings.Model, systemPrompt, sdkMessages, tools,
+                new LLMRequest(LLMCaller, usage.Model, systemPrompt, sdkMessages, tools,
                     MaxOutputTokens: MaxOutputTokensPerIteration, DisallowToolUse: withholdTools),
                 cancellationToken))
             {
@@ -428,7 +428,7 @@ internal sealed class AgentService : IAgentService
             PromptTokens = usage.InputTokensIncludingCacheWrites,
             OutputTokens = usage.OutputTokens,
             CachedTokens = usage.CacheReadTokens,
-            Model = settings.Model,
+            Model = usage.Model ?? string.Empty,
             DurationMs = durationMs,
             FetchedDocs = fetchedDocs.ToArray(),
             Outcome = string.Equals(finalUsage.StopReason, "error", StringComparison.Ordinal) ? AgentTurnOutcome.Failed : null,
@@ -584,7 +584,7 @@ internal sealed class AgentService : IAgentService
         var conv = existing ?? await _repo.CreateConversationAsync(req.UserId, req.Locale, ct);
 
         // usage: null — this turn stopped before any provider call, so it cost nothing.
-        await AppendFailureMessageAsync(conv.Id, reason, _settings.Current.Model, usage: null, ct);
+        await AppendFailureMessageAsync(conv.Id, reason, string.Empty, usage: null, ct);
     }
 
     /// <summary>The same shape <see cref="PersistOutcomeAsync"/> writes, so a failed turn shows in the admin
@@ -593,10 +593,9 @@ internal sealed class AgentService : IAgentService
     /// <paramref name="usage"/> is null only for a turn that never reached the provider: the admin spend panel prices
     /// straight off the stored token counts.
     /// </remarks>
-    private async Task AppendFailureMessageAsync(
-        Guid conversationId, string reason, string model, TurnUsage? usage, CancellationToken ct)
-    {
-        await _repo.AppendMessageAsync(new AgentMessage
+    private Task AppendFailureMessageAsync(
+        Guid conversationId, string reason, string model, TurnUsage? usage, CancellationToken ct) =>
+        _repo.AppendMessageAsync(new AgentMessage
         {
             Id = Guid.NewGuid(),
             ConversationId = conversationId,
@@ -609,26 +608,25 @@ internal sealed class AgentService : IAgentService
             Model = model,
             Outcome = reason
         }, ct);
-    }
 
     internal const string AgentConversations = "AgentConversations";
 
     public async Task<IReadOnlyList<AgentConversationListSnapshot>> GetHistoryAsync(
-        Guid userId, int take, CancellationToken ct)
+        Guid userId, int take, CancellationToken ct = default)
     {
         var conversations = await _repo.ListConversationsForUserAsync(userId, take, ct);
         return conversations.Select(ToListSnapshot).ToList();
     }
 
     public async Task<AgentConversationTranscriptSnapshot?> GetConversationForUserAsync(
-        Guid userId, Guid conversationId, CancellationToken ct)
+        Guid userId, Guid conversationId, CancellationToken ct = default)
     {
         var conv = await _repo.GetConversationByIdAsync(conversationId, ct);
         return conv is not null && conv.UserId == userId ? ToTranscriptSnapshot(conv) : null;
     }
 
     public async Task<AgentMyConversationView?> GetMyConversationAsync(
-        Guid userId, Guid conversationId, CancellationToken ct)
+        Guid userId, Guid conversationId, CancellationToken ct = default)
     {
         var conv = await _repo.GetConversationByIdAsync(conversationId, ct);
         // Ownership mismatch returns null like "not found" (Agent.md invariant 7) — no existence leak.
@@ -642,7 +640,7 @@ internal sealed class AgentService : IAgentService
 
     public async Task<IReadOnlyList<AgentConversationListSnapshot>> ListAllConversationsForAdminAsync(
         bool unansweredOnly, Guid? userId, int take, int skip,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         var conversations = await _repo.ListAllConversationsAsync(unansweredOnly, userId, take, skip, ct);
         return conversations.Select(ToListSnapshot).ToList();
@@ -650,7 +648,7 @@ internal sealed class AgentService : IAgentService
 
     public async Task<IReadOnlyList<AgentConversationTranscriptSnapshot>> ListConversationsWithMessagesAsync(
         bool unansweredOnly, bool handoffsOnly, Guid? userId, int take, int skip,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         var conversations = await _repo.ListAllConversationsWithMessagesAsync(
             unansweredOnly, handoffsOnly, userId, take, skip, ct);
@@ -690,24 +688,23 @@ internal sealed class AgentService : IAgentService
             conversation.LastMessageAt,
             conversation.MessageCount);
 
-    public async Task<AgentConversationTranscriptSnapshot?> GetConversationForAdminAsync(Guid id, CancellationToken ct)
+    public async Task<AgentConversationTranscriptSnapshot?> GetConversationForAdminAsync(Guid id, CancellationToken ct = default)
     {
         var conversation = await _repo.GetConversationByIdAsync(id, ct);
         return conversation is null ? null : ToTranscriptSnapshot(conversation);
     }
 
     public async Task<AgentPromptPreview?> GetPromptPreviewForAdminAsync(
-        Guid conversationId, CancellationToken ct)
+        Guid conversationId, CancellationToken ct = default)
     {
         var conversation = await _repo.GetConversationByIdAsync(conversationId, ct);
         if (conversation is null) return null;
 
-        var currentSettings = _settings.Current;
         var snapshot = await _snapshots.LoadAsync(conversation.UserId, ct);
         var preloadText = await _preload.BuildAsync(ct);
         var systemPrompt = _assembler.BuildSystemPrompt(preloadText);
         var tail = _assembler.BuildUserContextTail(snapshot);
-        var toolDefs = _assembler.BuildToolDefinitions();
+        var tools = _assembler.BuildToolDefinitions();
 
         // Mirror AskAsync's history replay rules so the preview matches what
         // would actually be sent on the next turn.
@@ -717,16 +714,12 @@ internal sealed class AgentService : IAgentService
                 Text: m.Content))
             .ToList();
 
-        var tools = toolDefs
-            .Select(t => new AgentPromptToolDefinition(t.Name, t.Description, t.JsonSchema))
-            .ToList();
-
         // Measure the system prompt with the real tokenizer (count_tokens). This is a diagnostic
         // nicety — a failed/rate-limited count renders as null; request cancellation propagates.
         int? systemPromptTokens = null;
         try
         {
-            systemPromptTokens = await _llms.CountTokensAsync(currentSettings.Model, systemPrompt, ct);
+            systemPromptTokens = await _llms.CountTokensAsync(null, systemPrompt, ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -737,7 +730,7 @@ internal sealed class AgentService : IAgentService
         }
 
         return new AgentPromptPreview(
-            Model: currentSettings.Model,
+            Model: "LLMs default (/LLMs)",
             SystemPrompt: systemPrompt,
             UserContextTail: tail,
             Tools: tools,

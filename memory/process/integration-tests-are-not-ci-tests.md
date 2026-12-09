@@ -1,6 +1,6 @@
 ---
 name: "`Humans.Integration.Tests` runs on PRs, on main and nightly, and a red run is owned"
-description: `Humans.Integration.Tests` is opt-in (`HUMANS_INTEGRATION_TESTS=1`) and stays out of a default `dotnet test`, but `build.yml` runs it on every code PR, after each merge to main and nightly. A red run is work, never noise - fix the code or the test.
+description: "`Humans.Integration.Tests` is opt-in locally; `build.yml` runs it after merges to main, nightly and on request, not on PR pushes. A red run is work: fix code or test."
 ---
 
 # `Humans.Integration.Tests` runs on PRs, on main and nightly, and a red run is owned

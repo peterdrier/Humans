@@ -9,11 +9,11 @@ const flush = () => new Promise(setImmediate);
 const feature = () => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [] },
     properties: { center_lng: 0, center_lat: 0, rotation_degrees: 0 } });
 
-async function editor({ placedA = false, placedB = true } = {}) {
+async function editor({ placedA = false, placedB = true, eventStates = {} } = {}) {
     const rows = ['A', 'B'].map(id => ({ id, name: id, canEdit: true,
         locationGeoJson: (id === 'A' ? placedA : placedB) ? JSON.stringify(feature()) : null }));
     const requests = [], scrolls = [], alerts = [], sources = {};
-    let callbacks, save, measure;
+    let callbacks, save, measure, background;
     function section() {
         const list = { cards: [], querySelector: selector => selector === '.sidebar-section-label' ? null
             : list.cards.find(card => selector === `[data-id="${card.dataset.id}"]`) ?? null,
@@ -31,7 +31,7 @@ async function editor({ placedA = false, placedB = true } = {}) {
         easeTo() {}, getZoom: () => 19,
     };
     const context = {
-        CONFIG: { YEAR: 2026, IS_MAP_ADMIN: true, MAP_BOUNDS: [[0, 0], [2, 2]], ESRI_TILES: [],
+        CONFIG: { EVENT_ID: 'event-1', IS_MAP_ADMIN: true, MAP_BOUNDS: [[0, 0], [2, 2]], ESRI_TILES: [],
             I18N: { CONFIRM_CLEAR: 'Clear {0}', CLEAR_PLACEMENT: 'Clear' } },
         document: {
             getElementById: id => sections[id] ?? (id === 'rotation-handle' ? handle : toast),
@@ -40,11 +40,14 @@ async function editor({ placedA = false, placedB = true } = {}) {
             addEventListener() {},
         },
         maplibregl: { Map: function () { return map; } },
-        fetch: async () => ({ json: async () => ({ campPolygons: [] }) }),
+        fetch: async url => ({ json: async () => eventStates[
+            new URL(url, 'https://humans.test').searchParams.get('eventId') ?? 'active'
+        ] ?? { campPolygons: [] } }),
         loadContainers: async () => rows,
         savePlacement: (id, year, geoJson) => new Promise((complete, fail) => requests.push({ id, geoJson, complete, fail })),
         clearPlacement: id => new Promise((complete, fail) => requests.push({ id, complete, fail })),
-        addBackgroundLayers() {}, addContainerLayers() {}, initMeasure() {}, exitMeasureMode() {},
+        addBackgroundLayers: (map, state) => { background = state; },
+        addContainerLayers() {}, initMeasure() {}, exitMeasureMode() {},
         wireMeasureButtons: options => { measure = options.beforeEnter; },
         initPlacementNotes() {}, openPlacementNotes() {},
         buildContainerPolygon: feature, getRotationHandleCoordsForContainer: () => [0, 0], rotationFromBearing: value => value,
@@ -69,7 +72,7 @@ async function editor({ placedA = false, placedB = true } = {}) {
     vm.runInContext(`(function () { ${main} })();`, context);
     await context.ready;
     return {
-        rows, requests, scrolls, toast,
+        rows, requests, scrolls, toast, background,
         activate: id => callbacks[0](rows.find(row => row.id === id)),
         select: id => callbacks[2](rows.find(row => row.id === id)),
         clear: id => callbacks[1](rows.find(row => row.id === id)),
@@ -139,3 +142,10 @@ for (const operation of ['save', 'clear']) {
         assert.equal(ui.toast.textContent, 'Save failed');
     });
 }
+
+test('a selected event uses its own boundary and barrio backgrounds', async () => {
+    const selected = { limitZoneGeoJson: 'selected boundary', campPolygons: [{ campId: 'old camp' }] };
+    const active = { limitZoneGeoJson: 'active boundary', campPolygons: [{ campId: 'new camp' }] };
+    const ui = await editor({ eventStates: { 'event-1': selected, active } });
+    assert.deepEqual(ui.background, selected);
+});

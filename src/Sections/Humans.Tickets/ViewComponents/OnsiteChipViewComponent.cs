@@ -24,13 +24,12 @@ public sealed class OnsiteChipViewComponent(
             && !(await authorization.AuthorizeAsync(UserClaimsPrincipal, TicketsPolicies.Read)).Succeeded)
             return Content(string.Empty);
 
-        var ct = HttpContext.RequestAborted;
         var active = settingsService.GetActiveEventSettings();
-        if (active is null || active.Year == 0)
+        if (active is null)
             return Content(string.Empty);
 
-        var onsiteSince = (await tickets.GetParticipationsAsync(userId, ct))
-            .FirstOrDefault(p => p.Year == active.Year)?.OnsiteSince;
+        var onsiteSince = (await tickets.GetParticipationsAsync(userId))
+            .FirstOrDefault(p => p.EventSettingsId == active.Id)?.OnsiteSince;
         return onsiteSince is { } since ? View(since) : Content(string.Empty);
     }
 }

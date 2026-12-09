@@ -4,6 +4,7 @@ using Humans.Base.Models.Tables;
 using Humans.Google.Contracts;
 using Humans.Governance.Domain;
 using Humans.Governance.Services;
+using Humans.Governance.Services.Dtos;
 using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,15 +27,14 @@ internal sealed class GovernanceController(
 {
     public async Task<IActionResult> Index()
     {
-        var user = await GetCurrentUserInfoAsync(HttpContext.RequestAborted);
-        if (user is null)
+        if (GetCurrentUserId() is not { } userId)
             return NotFound();
 
-        var ct = HttpContext.RequestAborted;
-        var data = await governanceIndexService.GetIndexDataAsync(user.Id, ct);
-        var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds, ct);
-        var positions = await boardSeats.GetPositionsAsync(ct);
-        var upcomingAssemblies = await voteService.GetUpcomingAgendasAsync(RoleChecks.IsAdminOrBoard(User), ct);
+        var data = await governanceIndexService.GetIndexDataAsync(userId);
+        var boardInfos = await UserService.GetUserInfosAsync(data.BoardMemberIds);
+        var positions = await boardSeats.GetPositionsAsync();
+        var upcomingAssemblies = await voteService.GetUpcomingAgendasAsync(RoleChecks.IsAdminOrBoard(User));
+        IReadOnlyList<AssemblyVoteListItem> myVotes = upcomingAssemblies.Count == 0 ? [] : await voteService.GetVotesForMemberAsync(userId);
 
         var viewModel = new GovernanceIndexViewModel
         {
@@ -49,7 +49,7 @@ internal sealed class GovernanceController(
             CanApply = data.CanApply,
             IsApprovedColaborador = data.IsApprovedColaborador,
             CurrentTier = data.CurrentTier,
-            IsBoardMember = data.BoardMemberIds.Contains(user.Id),
+            IsBoardMember = data.BoardMemberIds.Contains(userId),
             MemberSince = data.MemberSince?.ToDateTimeUtc(),
             ColaboradorCount = data.ColaboradorCount,
             AsociadoCount = data.AsociadoCount,
@@ -58,7 +58,7 @@ internal sealed class GovernanceController(
             OpenVotes = data.OpenVotes.OrderBy(v => v.ClosesAt).ToList(),
             UnvotedApplicationCount = data.UnvotedApplicationCount,
             YourAccess = [.. data.YourAccess.OrderBy(a => a.Body)],
-            UpcomingAssemblies = upcomingAssemblies
+            UpcomingAssemblies = [.. upcomingAssemblies.Select(a => new AssemblyVotingViewModel(a, AssemblyVoteSteps.For(a, myVotes)))]
         };
 
         return View(viewModel);
@@ -66,27 +66,30 @@ internal sealed class GovernanceController(
 
     /// <summary>Members see the agenda once it is announced; Board and Admin always do.</summary>
     [HttpGet("Assembly/{assemblyId:guid}")]
-    public async Task<IActionResult> Assembly(Guid assemblyId, CancellationToken ct)
+    public async Task<IActionResult> Assembly(Guid assemblyId)
     {
-        var agenda = await voteService.GetAgendaAsync(assemblyId, RoleChecks.IsAdminOrBoard(User), ct);
-        return agenda is null ? NotFound() : View(agenda);
+        if (GetCurrentUserId() is not { } userId)
+            return NotFound();
+
+        var agenda = await voteService.GetAgendaAsync(assemblyId, RoleChecks.IsAdminOrBoard(User));
+        return agenda is null
+            ? NotFound()
+            : View(new AssemblyVotingViewModel(agenda, AssemblyVoteSteps.For(agenda, await voteService.GetVotesForMemberAsync(userId))));
     }
 
     [HttpGet("{body:regex(^(Asociados|Colaboradores|Board)$)}")]
     public async Task<IActionResult> Body(string body)
     {
-        var ct = HttpContext.RequestAborted;
-        var user = await GetCurrentUserInfoAsync(ct);
-        if (user is null || !Enum.TryParse<GovernanceBody>(body, ignoreCase: true, out var parsed))
+        if (GetCurrentUserId() is not { } userId || !Enum.TryParse<GovernanceBody>(body, ignoreCase: true, out var parsed))
             return NotFound();
 
-        var data = await governanceIndexService.GetBodyPageAsync(parsed, ct);
+        var data = await governanceIndexService.GetBodyPageAsync(parsed);
         // A body's group and files are for its own members; Board and Admin see every body's, and manage them.
         var mayManageLinks = await MayManageLinksAsync();
-        var seesLinks = mayManageLinks || data.MemberIds.Contains(user.Id);
-        var infos = await UserService.GetUserInfosAsync(data.MemberIds, ct);
+        var seesLinks = mayManageLinks || data.MemberIds.Contains(userId);
+        var infos = await UserService.GetUserInfosAsync(data.MemberIds);
         var positions = parsed == GovernanceBody.Board
-            ? await boardSeats.GetPositionsAsync(ct)
+            ? await boardSeats.GetPositionsAsync()
             : new Dictionary<Guid, BoardPosition>();
 
         return View(new GovernanceBodyViewModel
@@ -96,37 +99,35 @@ internal sealed class GovernanceController(
             Positions = positions,
             Links = seesLinks ? data.Links : null,
             CanManageBoard = parsed == GovernanceBody.Board && await MayManageBoardAsync(),
-            Manage = mayManageLinks ? await GetManageAsync(parsed, ct) : null,
+            Manage = mayManageLinks ? await GetManageAsync(parsed) : null,
         });
     }
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Group")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> SetGroup(string body, string? prefix) =>
-        ManageLinksAsync(body, (parsed, actorId, ct) => bodyLinks.SetGroupAsync(parsed, prefix, actorId, ct), "Governance_Manage_GroupSaved");
+        ManageLinksAsync(body, (parsed, actorId) => bodyLinks.SetGroupAsync(parsed, prefix, actorId), "Governance_Manage_GroupSaved");
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Files/Add")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> AddFile(string body, string url, DrivePermissionLevel level) =>
-        ManageLinksAsync(body, (parsed, actorId, ct) => bodyLinks.AddFileAsync(parsed, url ?? string.Empty, level, actorId, ct),
+        ManageLinksAsync(body, (parsed, actorId) => bodyLinks.AddFileAsync(parsed, url ?? string.Empty, level, actorId),
             "Governance_Manage_FileAdded");
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Files/{fileId:guid}/Remove")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> RemoveFile(string body, Guid fileId) =>
-        ManageLinksAsync(body, (parsed, actorId, ct) => bodyLinks.RemoveFileAsync(parsed, fileId, actorId, ct), "Governance_Manage_FileRemoved");
+        ManageLinksAsync(body, (parsed, actorId) => bodyLinks.RemoveFileAsync(parsed, fileId, actorId), "Governance_Manage_FileRemoved");
 
     private async Task<IActionResult> ManageLinksAsync(
-        string body, Func<GovernanceBody, Guid, CancellationToken, Task<GovernanceBodyLinkResult>> change, string successKey)
+        string body, Func<GovernanceBody, Guid, Task<GovernanceBodyLinkResult>> change, string successKey)
     {
-        var ct = HttpContext.RequestAborted;
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null || !await MayManageLinksAsync())
+        if (GetCurrentUserId() is not { } actorId || !await MayManageLinksAsync())
             return Forbid();
         if (!Enum.TryParse<GovernanceBody>(body, ignoreCase: true, out var parsed))
             return NotFound();
 
-        var result = await change(parsed, actor.Id, ct);
+        var result = await change(parsed, actorId);
         if (result.Success)
             SetSuccess(localizer[successKey].Value);
         else
@@ -134,9 +135,9 @@ internal sealed class GovernanceController(
         return RedirectToAction(nameof(Body), new { body = parsed.ToString() });
     }
 
-    private async Task<GovernanceBodyManageModel> GetManageAsync(GovernanceBody body, CancellationToken ct)
+    private async Task<GovernanceBodyManageModel> GetManageAsync(GovernanceBody body)
     {
-        var stored = (await bodyLinks.GetAllAsync(ct)).SingleOrDefault(l => l.Body == body);
+        var stored = (await bodyLinks.GetAllAsync()).SingleOrDefault(l => l.Body == body);
         return new GovernanceBodyManageModel(
             stored?.GoogleGroupPrefix,
             [.. (stored?.Files ?? []).OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -150,15 +151,13 @@ internal sealed class GovernanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddBoardMember(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null || !await MayManageBoardAsync())
+        if (GetCurrentUserId() is not { } actorId || !await MayManageBoardAsync())
             return Forbid();
-        var result = await boardSeats.AddAsync(userId, actor.Id, ct);
+        var result = await boardSeats.AddAsync(userId, actorId);
         if (string.Equals(result.ErrorKey, GovernanceBoardSeats.InactiveAccount, StringComparison.Ordinal))
             return NotFound();
 
-        var member = await UserService.GetUserInfoAsync(userId, ct);
+        var member = await UserService.GetUserInfoAsync(userId);
         if (result.Success)
             SetSuccess(localizer["Governance_BoardMemberAdded", member?.BurnerName ?? string.Empty].Value);
         else
@@ -170,13 +169,11 @@ internal sealed class GovernanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EndBoardMember(Guid userId)
     {
-        var ct = HttpContext.RequestAborted;
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null || !await MayManageBoardAsync())
+        if (GetCurrentUserId() is not { } actorId || !await MayManageBoardAsync())
             return Forbid();
 
-        var result = await boardSeats.EndAsync(userId, actor.Id, ct);
-        var name = (await UserService.GetUserInfoAsync(userId, ct))?.BurnerName ?? string.Empty;
+        var result = await boardSeats.EndAsync(userId, actorId);
+        var name = (await UserService.GetUserInfoAsync(userId))?.BurnerName ?? string.Empty;
         if (result.Success)
             SetSuccess(localizer["Governance_BoardMemberEnded", name].Value);
         else
@@ -189,14 +186,12 @@ internal sealed class GovernanceController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetBoardPosition(Guid userId, BoardPosition? position)
     {
-        var ct = HttpContext.RequestAborted;
-        var actor = await GetCurrentUserInfoAsync(ct);
-        if (actor is null || !await MayManageBoardAsync())
+        if (GetCurrentUserId() is not { } actorId || !await MayManageBoardAsync())
             return Forbid();
 
         var result = position is { } office
-            ? await boardSeats.SetPositionAsync(office, userId, actor.Id, ct)
-            : await boardSeats.ClearPositionAsync(userId, actor.Id, ct);
+            ? await boardSeats.SetPositionAsync(office, userId, actorId)
+            : await boardSeats.ClearPositionAsync(userId, actorId);
         if (result.Success)
             SetSuccess(localizer["Governance_BoardPositionSaved"].Value);
         else

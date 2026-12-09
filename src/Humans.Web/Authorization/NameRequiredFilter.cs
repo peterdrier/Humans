@@ -78,7 +78,7 @@ public sealed class NameRequiredFilter(IUserService userService) : IAsyncActionF
         // Cache-backed read — warm for the request (the claims transformation reads
         // the same UserInfo) and refreshed on profile save, so the gate opens the
         // moment names are submitted.
-        var info = await userService.GetUserInfoAsync(userId, context.HttpContext.RequestAborted);
+        var info = await userService.GetUserInfoAsync(userId);
         if (info is null || info.HasRequiredNameFields)
         {
             await next();

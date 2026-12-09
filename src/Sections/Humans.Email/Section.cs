@@ -126,7 +126,7 @@ public sealed class Section :
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new AdminTile("email.outbox", "Emails", "fa-solid fa-envelope", OutboxAsync, Weight: 110)
+        new AdminTile("email.outbox", "Emails", OutboxAsync, Weight: 110)
     ];
 
     private static async ValueTask<AdminTileValue?> OutboxAsync(IServiceProvider sp, CancellationToken ct)
@@ -166,7 +166,7 @@ public sealed class Section :
             "Sends the emails waiting in the outbox.");
 
         yield return new RecurringJobDescriptor(
-            "email-outbox-cleanup", typeof(CleanupEmailOutboxJob), "0 3 * * 0",
+            "email-outbox-cleanup", typeof(CleanupEmailOutboxJob), "15 2 * * 0",
             "Deletes stored copies of sent emails older than 120 days.");
     }
 

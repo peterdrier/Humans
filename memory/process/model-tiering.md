@@ -1,6 +1,6 @@
 ---
 name: model-tiering
-description: Which model/effort a subagent gets is in the pd plugin's orch skill (`/pd:orch`, routing.md); this atom adds the Haiku context-vacuum-reader technique and dispatch timing/constraints.
+description: "Which model/effort a subagent gets lives in the pd plugin's orch skill (routing.md); this atom adds the Haiku context-vacuum-reader technique and dispatch timing."
 ---
 
 Which model and effort a subagent gets is decided by the orch skill's `routing.md` (pd plugin,
