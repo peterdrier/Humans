@@ -165,7 +165,7 @@ internal sealed class GovernanceVotesAdminController(
             "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
         AssemblyVoteActionResult.KeyForTwoCandidates =>
             "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
-        _ => "That draft could not be opened. An election needs at least two candidates, the closing time must be in the future, and the electorate cannot be empty."
+        _ => "That draft could not be opened. An election needs a candidate, the closing time must be in the future, and the electorate cannot be empty."
     };
 
     [HttpPost("{voteId:guid}/Stop")]

@@ -294,6 +294,13 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             TicketQueryService.TicketOrders, TicketQueryService.TicketAttendeeMatches);
         var json = System.Text.Json.JsonSerializer.Serialize(slices);
         json.Should().Contain("buyer@example.org").And.Contain("holder@example.org").And.NotContain("other@example.org");
+        var exported = System.Text.Json.JsonSerializer.SerializeToElement(
+            slices.ToDictionary(slice => slice.SectionName, slice => slice.Data, StringComparer.Ordinal));
+        var order = exported.GetProperty(TicketQueryService.TicketOrders)[0];
+        order.GetProperty("PaymentStatus").GetString().Should().Be("Paid");
+        order.GetProperty("PurchasedAt").GetString().Should().Be("2026-03-01T10:00:00Z");
+        exported.GetProperty(TicketQueryService.TicketAttendeeMatches)[0]
+            .GetProperty("Status").GetString().Should().Be("Valid");
     }
 
     [HumansFact]

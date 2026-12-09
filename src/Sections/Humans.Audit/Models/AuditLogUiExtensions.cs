@@ -5,15 +5,6 @@ namespace Humans.Audit.Models;
 
 internal static class AuditLogUiExtensions
 {
-    public static string ToAuditFilterButtonClass(
-        this string? currentFilter,
-        string filter,
-        string selectedClass,
-        string defaultClass)
-    {
-        return string.Equals(currentFilter, filter, StringComparison.Ordinal) ? selectedClass : defaultClass;
-    }
-
     public static string ToAuditEntryRowClass(this AuditActionDefinition action)
     {
         return action.Alert ? "table-warning" : string.Empty;

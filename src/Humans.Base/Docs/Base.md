@@ -32,7 +32,7 @@ Types live under `Humans.Base.<folder>`, folder-mirrored (`Humans.Base.Authoriza
 | `Gdpr/` | `IUserDataContributor` and `UserDataSlice`, the GDPR contributor seam |
 | `Issues/` | `IIssueQueueOwner`, a section's declaration that it owns an issue queue |
 | `Demo/` | The demo-story seam: `IDemoStory`, `DemoCast`, `DemoRegistration`, `NoDemoStoryAttribute` |
-| `Authorization/` | `PolicyNames` (the cross-section policies), `RoleChecks`, `IDescribedRequirement`, `Owner` |
+| `Authorization/` | `PolicyNames` (the cross-section policies), `RoleChecks`, `IDescribedRequirement`, `Owner`; the caller context: `ICurrentUserContext` (the signed-in person, else the system caller's name), `ISystemCallerScope` (enters a named system caller for the current async flow) and `AccessDeniedException` (the Shell answers 403, MCP a protocol error) |
 | `Configuration/` | `ConfigurationRegistry`, the inventory `ISectionConfiguration` contributions feed |
 | `Controllers/` | `HumansControllerBase`, `ApiControllerBase` |
 | `Http/` | `ApiClientBase`, the shared vendor HTTP send and cursor-paging path; page-fetch delegates own request cancellation |

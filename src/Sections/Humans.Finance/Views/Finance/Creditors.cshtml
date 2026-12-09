@@ -9,6 +9,22 @@
     string ToggleDir(string col) => Model.SortBy == col && Model.SortDir == "asc" ? "desc" : "asc";
     string Header(string label, string col) =>
         Model.SortBy == col ? label + (Model.SortDir == "asc" ? " ▲" : " ▼") : label;
+
+    Func<CreditorBindingVm, IHtmlContent> bindCell = @<form authorize-policy="@FinancePolicies.Manage" asp-action="BindCreditor" method="post" class="d-flex gap-2 align-items-center">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="userId" value="@item.UserId" />
+        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+        <input type="number" name="supplierAccountNum" class="form-control form-control-sm"
+               style="max-width: 10rem" placeholder="e.g. 40000004" required
+               min="40000000" max="41999999" />
+        <button type="submit" class="btn btn-sm btn-outline-primary">Bind</button>
+    </form>;
+    var unresolvedTable = TableModel.For(Model.Unresolved)
+        .Human("Member", b => b.UserId)
+        .Column("Source", b => b.Source, o => o.Css("text-muted small"))
+        .Template("Bind to account", bindCell, o => o.NoSort())
+        .Css("align-middle")
+        .Build();
 }
 
 <page-header title="Creditor Accounts">
@@ -97,29 +113,7 @@ else if (Model.DuplicateFlaggedAccounts > 0)
                 be stale. There is no automatic retry; bind each one manually once you know their creditor
                 account in Holded.
             </p>
-            <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Member</th><th>Source</th><th>Bind to account</th></tr></thead>
-                <tbody>
-                @foreach (var b in Model.Unresolved)
-                {
-                    <tr>
-                        <td><vc:human user-id="@b.UserId" /></td>
-                        <td class="text-muted small">@b.Source</td>
-                        <td>
-                            <form authorize-policy="@FinancePolicies.Manage" asp-action="BindCreditor" method="post" class="d-flex gap-2 align-items-center">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="userId" value="@b.UserId" />
-                                <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-                                <input type="number" name="supplierAccountNum" class="form-control form-control-sm"
-                                       style="max-width: 10rem" placeholder="e.g. 40000004" required
-                                       min="40000000" max="41999999" />
-                                <button type="submit" class="btn btn-sm btn-outline-primary">Bind</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            <partial name="_Table" model="unresolvedTable" />
         </div>
     </div>
 }

@@ -150,6 +150,7 @@
   <data name="Common_ExportGeoJson" xml:space="preserve"><value>Export GeoJSON</value></data>
   <data name="Common_NotProvided" xml:space="preserve"><value>Not provided</value></data>
   <data name="Common_Error" xml:space="preserve"><value>Something went wrong. Please try again later.</value></data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve"><value>We couldn't confirm whether that worked, so the page was reloaded. Check the current state.</value></data>
   <data name="Common_Unknown" xml:space="preserve"><value>Unknown</value></data>
 
   <!-- ======================== -->

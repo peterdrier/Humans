@@ -65,7 +65,7 @@ None. Permissions writes nothing; audit happens where a holding changes (Roles, 
 
 ## Architecture
 
-**Owning services:** `PermissionService` (an orchestrator)
+**Owning services:** `PermissionService` (an orchestrator); `PermissionOverviewService` serves `/Permissions/Admin`
 **Owned tables:** None.
 **Status:** (A) Migrated — new section, 2026-11-21.
 

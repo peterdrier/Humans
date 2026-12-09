@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Data;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
@@ -57,6 +58,7 @@ public class CachingShiftServiceTests
         services.AddSingleton(Substitute.For<ISettingsService>());
         services.AddSingleton(Substitute.For<IAuditLogService>());
         services.AddSingleton(Substitute.For<IAdminAuthorizationService>());
+        services.AddSingleton(Substitute.For<IPermissionService>());
         services.AddSingleton(Substitute.For<IUserService>());
         services.AddSingleton(Substitute.For<ITicketService>());
         services.AddSingleton(Substitute.For<IHostEnvironment>());

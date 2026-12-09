@@ -63,7 +63,7 @@ public sealed record AuditEntry(
             : verb;
 
         var sb = new StringBuilder();
-        sb.Append(FormatDate(OccurredAt));
+        sb.Append(OccurredAt.InUtc().Date.ToInvariantDate());
         sb.Append(" — ");
         sb.Append(actor);
         sb.Append(' ');
@@ -98,7 +98,4 @@ public sealed record AuditEntry(
             return verb[..^3];
         return verb;
     }
-
-    private static string FormatDate(Instant occurredAt) =>
-        occurredAt.InUtc().Date.ToInvariantDate();
 }
