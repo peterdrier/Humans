@@ -31,6 +31,10 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     private Func<TRow, string?>? _rowHref;
     private Func<TRow, string?>? _rowCss;
     private readonly List<(string Name, Func<TRow, string?> Value)> _rowData = [];
+    private bool _noHeader;
+    private Func<TRow, IHtmlContent?>? _detail;
+    private Func<TRow, string>? _groupKey;
+    private Func<TRow, IHtmlContent>? _groupHeading;
 
     internal TableModelBuilder(IReadOnlyList<TRow> rows) => _rows = rows;
 
@@ -95,6 +99,37 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     public TableModelBuilder<TRow> RowData(string name, Func<TRow, string?> value)
     {
         _rowData.Add((name, value));
+        return this;
+    }
+
+    /// <summary>
+    /// Hides the header row visually; screen readers still get the column headers. Column sorting and
+    /// the client filter row need a visible header, so they are dropped; a search box still works.
+    /// </summary>
+    public TableModelBuilder<TRow> NoHeader() { _noHeader = true; return this; }
+
+    /// <summary>
+    /// Expandable per-row content (a Razor template, like <see cref="Template"/>), shown in a full-width
+    /// row under its row and toggled by a button in a trailing column. Collapsed by default; a row whose
+    /// content is null or blank gets no toggle. The detail row moves with its row under client sorting
+    /// and hides with it under filtering.
+    /// </summary>
+    public TableModelBuilder<TRow> Detail(Func<TRow, IHtmlContent?> template)
+    {
+        _detail = template;
+        return this;
+    }
+
+    /// <summary>
+    /// Groups rows under full-width heading rows, one before each run of rows sharing a
+    /// <paramref name="key"/>, so pass rows already ordered by group. The heading shows the key, or
+    /// <paramref name="heading"/> rendered for the group's first row. Grouped tables don't client-sort;
+    /// filtering hides a heading whose rows are all hidden.
+    /// </summary>
+    public TableModelBuilder<TRow> GroupBy(Func<TRow, string> key, Func<TRow, IHtmlContent>? heading = null)
+    {
+        _groupKey = key;
+        _groupHeading = heading;
         return this;
     }
     public TableModelBuilder<TRow> Empty(string message) { _emptyMessage = message; return this; }
@@ -164,6 +199,13 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         private readonly Func<TRow, string?>? _rowHref = b._rowHref;
         private readonly Func<TRow, string?>? _rowCss = b._rowCss;
         private readonly IReadOnlyList<(string Name, Func<TRow, string?> Value)> _rowData = b._rowData;
+        private readonly Func<TRow, IHtmlContent?>? _detail = b._detail;
+        private readonly Func<TRow, string>? _groupKey = b._groupKey;
+        private readonly Func<TRow, IHtmlContent>? _groupHeading = b._groupHeading;
+
+        public bool NoHeader { get; } = b._noHeader;
+        public bool HasDetail => _detail is not null;
+        public bool Grouped => _groupKey is not null;
 
         public string? RowHref(object row) => _rowHref?.Invoke((TRow)row);
         public string? RowCss(object row) => _rowCss?.Invoke((TRow)row);
@@ -176,5 +218,22 @@ public sealed class TableModelBuilder<TRow> where TRow : class
                 $" data-{HtmlEncoder.Default.Encode(d.Name)}=\"{HtmlEncoder.Default.Encode(d.Value((TRow)row) ?? string.Empty)}\"");
             return new HtmlString(string.Concat(attributes));
         }
+
+        // Rendered once here so a blank template counts as no detail and the view writes it as-is.
+        public IHtmlContent? Detail(object row)
+        {
+            if (_detail?.Invoke((TRow)row) is not { } content)
+                return null;
+            using var writer = new StringWriter();
+            content.WriteTo(writer, HtmlEncoder.Default);
+            var html = writer.ToString();
+            return string.IsNullOrWhiteSpace(html) ? null : new HtmlString(html);
+        }
+
+        public string? GroupKey(object row) => _groupKey?.Invoke((TRow)row);
+
+        public IHtmlContent GroupHeading(object row) =>
+            _groupHeading?.Invoke((TRow)row)
+            ?? new HtmlString(HtmlEncoder.Default.Encode(GroupKey(row) ?? string.Empty));
     }
 }

@@ -127,4 +127,80 @@ public class TableModelBuilderTests
         table.FooterRows[0][1].CssClass.Should().Be("text-end");
         table.FooterRows[1][0].Text.Should().Be("Balance");
     }
+
+    [HumansFact]
+    public void Build_Default_HeaderNoDetailNoGroups()
+    {
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).Build();
+
+        table.NoHeader.Should().BeFalse();
+        table.HasDetail.Should().BeFalse();
+        table.Detail(Rows[0]).Should().BeNull();
+        table.Grouped.Should().BeFalse();
+        table.GroupKey(Rows[0]).Should().BeNull();
+    }
+
+    [HumansFact]
+    public void NoHeader_Called_HidesHeader()
+    {
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).NoHeader().Build();
+
+        table.NoHeader.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void Detail_Content_RendersHtml()
+    {
+        var table = TableModel.For(Rows)
+            .Column("Name", r => r.Name)
+            .Detail(r => new HtmlString($"<p>{r.Name}</p>"))
+            .Build();
+
+        table.HasDetail.Should().BeTrue();
+        Render(table.Detail(Rows[0])!).Should().Be("<p>a</p>");
+    }
+
+    [HumansFact]
+    public void Detail_NullOrBlank_HasNoDetail()
+    {
+        var table = TableModel.For(Rows)
+            .Column("Name", r => r.Name)
+            .Detail(r => string.Equals(r.Name, "a", StringComparison.Ordinal) ? null : new HtmlString(" \t "))
+            .Build();
+
+        table.HasDetail.Should().BeTrue();
+        table.Detail(Rows[0]).Should().BeNull();
+        table.Detail(Rows[1]).Should().BeNull();
+    }
+
+    [HumansFact]
+    public void GroupBy_NoHeadingTemplate_ShowsEncodedKey()
+    {
+        var table = TableModel.For(Rows)
+            .Column("Name", r => r.Name)
+            .GroupBy(r => r.Amount > 1m ? "Big & bold" : "Small")
+            .Build();
+
+        table.Grouped.Should().BeTrue();
+        table.GroupKey(Rows[0]).Should().Be("Small");
+        Render(table.GroupHeading(Rows[1])).Should().Be("Big &amp; bold");
+    }
+
+    [HumansFact]
+    public void GroupBy_HeadingTemplate_RendersTemplate()
+    {
+        var table = TableModel.For(Rows)
+            .Column("Name", r => r.Name)
+            .GroupBy(r => r.Name, r => new HtmlString($"<strong>{r.Name}</strong>"))
+            .Build();
+
+        Render(table.GroupHeading(Rows[0])).Should().Be("<strong>a</strong>");
+    }
+
+    private static string Render(IHtmlContent content)
+    {
+        using var writer = new StringWriter();
+        content.WriteTo(writer, System.Text.Encodings.Web.HtmlEncoder.Default);
+        return writer.ToString();
+    }
 }

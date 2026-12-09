@@ -42,6 +42,24 @@ public interface ITableModel
 
     /// <summary>Encoded <c>data-*</c> attributes for the row's <c>tr</c>, for page scripts that filter rows.</summary>
     IHtmlContent RowData(object row);
+
+    /// <summary>Header row hidden visually (kept for screen readers); no sort controls or filter row.</summary>
+    bool NoHeader { get; }
+
+    /// <summary>Whether rows may carry an expandable detail row, so the table renders a toggle column.</summary>
+    bool HasDetail { get; }
+
+    /// <summary>The row's expandable detail content; null when it has none (no toggle).</summary>
+    IHtmlContent? Detail(object row);
+
+    /// <summary>Whether rows are grouped under heading rows; grouped tables don't client-sort.</summary>
+    bool Grouped { get; }
+
+    /// <summary>The row's group key; a heading row precedes each run of rows sharing a key.</summary>
+    string? GroupKey(object row);
+
+    /// <summary>Content of the heading row opened by this row.</summary>
+    IHtmlContent GroupHeading(object row);
 }
 
 /// <summary>Arguments for the Human view component in a <see cref="CellFormat.Human"/> cell.</summary>

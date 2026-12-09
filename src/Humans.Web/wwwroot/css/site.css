@@ -1187,6 +1187,11 @@ body.page-wide .main-content {
     cursor: pointer;
 }
 
+/* _Table .Detail(): the toggle column is only as wide as its button. */
+.table-detail-toggle {
+    width: 1%;
+}
+
 .sortable-table-header.sort-asc,
 .sortable-table-header.sort-desc {
     color: var(--h-aged-ink);
