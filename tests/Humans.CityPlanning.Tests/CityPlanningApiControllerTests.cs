@@ -14,6 +14,8 @@ using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
 using Humans.CityPlanning.Data;
+using Humans.CityPlanning.Domain;
+using System.Text.Json;
 using Humans.CityPlanning.Services;
 using Humans.Containers.Contracts;
 using Humans.Teams.Contracts;
@@ -365,6 +367,57 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
 
         result.Should().BeOfType<OkObjectResult>();
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task GetState_SelectedEvent_ReturnsItsMap()
+    {
+        var selectedEvent = EventIdOf(2025);
+        var campId = Guid.NewGuid();
+        var currentSeason = (await _campService.GetCampSeasonByIdAsync(_campSeasonId))!;
+        var selectedSeason = currentSeason with { Id = Guid.NewGuid(), Year = 2025, EventSettingsId = selectedEvent };
+        var camp = new CampInfo(campId, "camp", "", "", false, 0, [currentSeason, selectedSeason]);
+        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([camp]);
+        CityPlanningDb.CityPlanningSettings.AddRange(
+            new CityPlanningSettings
+            {
+                Year = 2026,
+                EventSettingsId = Event2026,
+                LimitZoneGeoJson = "active boundary",
+                OfficialZonesGeoJson = "active zones",
+                PlacementOverride = true
+            },
+            new CityPlanningSettings
+            {
+                Year = 2025,
+                EventSettingsId = selectedEvent,
+                LimitZoneGeoJson = "selected boundary",
+                OfficialZonesGeoJson = "selected zones",
+                PlacementOverride = false
+            });
+        CityPlanningDb.CampPolygons.AddRange(
+            new CampPolygon { CampSeasonId = currentSeason.Id, GeoJson = Square },
+            new CampPolygon { CampSeasonId = selectedSeason.Id, GeoJson = Square });
+        await CityPlanningDb.SaveChangesAsync();
+
+        var result = await CreateController().GetState(selectedEvent);
+
+        var response = result.Should().BeOfType<OkObjectResult>().Subject;
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(response.Value));
+        var state = json.RootElement;
+        state.GetProperty("limitZoneGeoJson").GetString().Should().Be("selected boundary");
+        state.GetProperty("officialZonesGeoJson").GetString().Should().Be("selected zones");
+        state.GetProperty("placementState").GetString().Should().Be("Closed");
+        state.GetProperty("campPolygons").EnumerateArray()
+            .Select(p => p.GetProperty("CampSeasonId").GetGuid()).Should().Equal(selectedSeason.Id);
+    }
+
+    [HumansFact]
+    public async Task GetState_UnknownEvent_IsNotFound()
+    {
+        var result = await CreateController().GetState(Guid.NewGuid());
+
+        result.Should().BeOfType<NotFoundResult>();
     }
 
     [HumansFact]

@@ -280,7 +280,7 @@ internal sealed class CityPlanningController(
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        // The map's base layers come from the state API, which is keyed to the active event.
+        // Map pages require a current event, including when viewing a different event.
         if (await cityPlanningService.GetSettingsAsync() is null) return NotFound(); // no active event
         if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
 

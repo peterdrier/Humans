@@ -36,7 +36,6 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
             .With(teamService)
             .With(teamService)
             .With(systemRoleService)
-            .With<IPermissionService>()
             .Build();
 
         var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
@@ -44,6 +43,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
+            Substitute.For<IPermissionService>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

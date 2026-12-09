@@ -145,7 +145,7 @@ internal sealed class AgentToolDispatcher(
     private async Task<LLMToolResult> DispatchGetAuditHistoryAsync(
         string callId, Guid userId, int limit, CancellationToken ct)
     {
-        var events = await auditViewer.GetForUserAsync(userId, limit, ct);
+        var events = await auditViewer.GetForUserAsync(userId, limit, ct: ct);
 
         // Substitute "You" for the viewer and skip actions with no verb mapping, rather than dumping Description blobs.
         var lines = events

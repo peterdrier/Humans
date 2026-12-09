@@ -434,6 +434,9 @@
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Diese Abstimmung wählt 1 Person.</value>
   </data>
+  <data name="Governance_Votes_SingleCandidate" xml:space="preserve">
+    <value>{0} ist die einzige Kandidatur. Ja ist eine Stimme dafür, Nein eine Stimme dagegen.</value>
+  </data>
   <data name="Governance_Votes_ElectsMany" xml:space="preserve">
     <value>Diese Abstimmung besetzt {0} Plätze. Ordne alle, die du akzeptieren würdest: bis zu {0} von ihnen werden gewählt.</value>
   </data>

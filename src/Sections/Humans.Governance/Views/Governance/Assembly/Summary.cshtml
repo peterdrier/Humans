@@ -20,6 +20,8 @@
     {
         if (vote.OwnBallot is not { } ballot)
             return (vote.Status == AssemblyVoteStatus.Open ? Localizer["Governance_Flow_NotVotedYet"] : Localizer["Governance_Flow_DidNotVote"]).Value;
+        if (ballot.Choice == AssemblyBallotChoice.Ranked && vote.Options.Count == 1)
+            return Localizer["Governance_Votes_Choice_" + (ballot.Ranking is { Count: > 0 } ? "Yes" : "No")].Value;
         if (ballot.Choice != AssemblyBallotChoice.Ranked || ballot.Ranking is not { Count: > 0 } ranking)
             return Localizer["Governance_Votes_Choice_" + ballot.Choice].Value;
         var labels = vote.Options.ToDictionary(o => o.Key, o => o.Label, StringComparer.Ordinal);

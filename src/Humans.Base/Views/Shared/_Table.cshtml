@@ -151,7 +151,7 @@
                placeholder="@Model.SearchPlaceholder" aria-label="@Model.SearchPlaceholder" data-table-search />
     }
     <div class="table-responsive">
-        <table id="@Model.Id" class="@tableClass" role="@Role("table")" data-sortable-table="@(clientSort ? "" : null)">
+        <table id="@Model.Id" class="@tableClass" role="@Role("table")" data-sortable-table="@(clientSort ? "" : null)" @(Model.ActInPlace ? Html.Raw($"data-act-in-place=\"{Html.Encode(Localizer["Common_ActInPlaceUnknown"].Value)}\"") : null)>
             <thead class="@(Model.NoHeader ? "visually-hidden" : null)" role="@Role("rowgroup")">
                 <tr role="@Role("row")">
                     @foreach (var col in cols)

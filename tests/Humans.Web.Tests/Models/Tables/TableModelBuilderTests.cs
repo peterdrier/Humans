@@ -129,6 +129,29 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
+    public void ActInPlace_WithId_MarksTable()
+    {
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).Id("t").ActInPlace().Build();
+
+        table.ActInPlace.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void ActInPlace_NotCalled_StaysOff()
+    {
+        TableModel.For(Rows).Column("Name", r => r.Name).Build().ActInPlace.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public void ActInPlace_WithoutId_Builds()
+    {
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).ActInPlace().Build();
+
+        table.ActInPlace.Should().BeTrue();
+        table.Id.Should().BeNull();
+    }
+
+    [HumansFact]
     public void Build_Default_HeaderNoDetailNoGroups()
     {
         var table = TableModel.For(Rows).Column("Name", r => r.Name).Build();

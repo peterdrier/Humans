@@ -46,10 +46,9 @@ slice — pushes computed audiences back to MailerLite groups. No cache.
 ### Audience definitions (`IMailerLiteAudience`)
 
 Audience-membership computation classes under `Services/Audiences/`:
-`HasShiftAudience`, `HasShiftSetupAudience`, `HasShiftEventAudience`,
-`HasShiftStrikeAudience`, `HasTicketAudience`, `MarketingAudience`,
-`MarketingNoTicketAudience`, `TicketNoShiftsAudience`, `MailerLiteAudienceBase`,
-`ShiftViewAudienceBase`, `CurrentEventTicketHolders`.
+`HasShiftAudience` (all shifts or a selected period), `HasTicketAudience`,
+`MarketingAudience`, `MarketingNoTicketAudience`, `TicketNoShiftsAudience`,
+`MailerLiteAudienceBase`, `CurrentEventTicketHolders`.
 No repository; compute over read-split / section service interfaces
 (`ITicketService`, `IShiftView`, `IUserService`). No direct DB
 access, no cache.

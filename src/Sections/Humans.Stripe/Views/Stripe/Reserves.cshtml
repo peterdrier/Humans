@@ -22,23 +22,19 @@
             <span class="small text-muted">peak @c.Peak.ToEuro()</span>
         </div>
         <div class="table-responsive" style="max-height: 32rem;">
-            <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Available on</th><th class="text-end">Change</th><th class="text-end">Held</th><td class="w-50"></td></tr></thead>
-                <tbody>
-                    @foreach (var p in c.Points)
-                    {
-                        var width = c.Peak > 0m ? Math.Clamp(p.Held / c.Peak * 100m, 0m, 100m) : 0m;
-                        <tr class="@(p.Held == c.Peak && c.Peak > 0m ? "fw-semibold" : "")">
-                            <td class="text-nowrap">@p.Date.ToDate()</td>
-                            <td class="text-end text-nowrap text-muted">@p.Change.ToSignedEuro()</td>
-                            <td class="text-end text-nowrap">@p.Held.ToEuro()</td>
-                            <td>
-                                <div class="bg-warning" style="height: .6rem; width: @width.ToString("0.##", CultureInfo.InvariantCulture)%;"></div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            @{
+                Func<StripeHeldPoint, IHtmlContent> barCell =
+                    @<text><div class="bg-warning" style="height: .6rem; width: @((c.Peak > 0m ? Math.Clamp(item.Held / c.Peak * 100m, 0m, 100m) : 0m).ToString("0.##", CultureInfo.InvariantCulture))%;"></div></text>;
+                var pointsTable = TableModel.For(c.Points)
+                    .Template("Available on", p => new HtmlContentBuilder().Append(p.Date.ToDate()), o => o.Css("text-nowrap"), sortBy: p => p.Date)
+                    .Template("Change", p => new HtmlContentBuilder().Append(p.Change.ToSignedEuro()), o => o.Css("text-nowrap text-muted").End(), sortBy: p => p.Change)
+                    .Template("Held", p => new HtmlContentBuilder().Append(p.Held.ToEuro()), o => o.Css("text-nowrap").End(), sortBy: p => p.Held)
+                    .Template("", barCell, o => o.NoSort().HeaderCss("w-50"))
+                    .RowCss(p => p.Held == c.Peak && c.Peak > 0m ? "fw-semibold" : "")
+                    .Css("align-middle")
+                    .Build();
+            }
+            <partial name="_Table" model="pointsTable" />
         </div>
     </div>
 }

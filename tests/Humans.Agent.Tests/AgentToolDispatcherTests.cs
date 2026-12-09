@@ -496,7 +496,7 @@ public class AgentToolDispatcherTests
     public async Task GetAuditHistory_DependencyThrows_IsNotArgumentError()
     {
         var audit = Substitute.For<Humans.Audit.Contracts.IAuditViewerService>();
-        audit.GetForUserAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+        audit.GetForUserAsync(Arg.Any<Guid>(), Arg.Any<int>(), ct: Arg.Any<CancellationToken>())
             .Returns(Task.FromException<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>>(
                 new InvalidOperationException("Dependency unavailable")));
         var dispatcher = MakeDispatcher(auditViewer: audit);
@@ -617,7 +617,7 @@ public class AgentToolDispatcherTests
         /// <summary>Captures the limit value passed to <see cref="GetForUserAsync"/> for clamp-behaviour assertions.</summary>
         public int? LastLimit { get; private set; }
 
-        public Task<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>> GetForUserAsync(Guid userId, int count, CancellationToken ct = default)
+        public Task<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>> GetForUserAsync(Guid userId, int count, IReadOnlyList<string>? actions = null, CancellationToken ct = default)
         {
             LastLimit = count;
             return Task.FromResult(Events);

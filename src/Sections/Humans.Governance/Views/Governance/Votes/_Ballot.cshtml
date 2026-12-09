@@ -20,9 +20,19 @@
                 <p class="alert alert-info">@Localizer["Governance_Votes_IndicativeBallotNotice"]</p>
             }
 
-            @if (vote.Kind == AssemblyVoteKind.YesNo)
+            @if (vote.Kind == AssemblyVoteKind.YesNo || vote.Options.Count == 1)
             {
+                // A lone candidate gets Yes and No, which the service stores as ranked or left off.
                 var currentChoice = Model.Detail.ChoiceToShow;
+                if (vote.Kind == AssemblyVoteKind.RankedChoice)
+                {
+                    if (currentChoice == AssemblyBallotChoice.Ranked)
+                    {
+                        currentChoice = vote.OwnBallot?.Ranking is { Count: > 0 } ? AssemblyBallotChoice.Yes : AssemblyBallotChoice.No;
+                    }
+
+                    <p class="alert alert-primary fw-semibold">@Localizer["Governance_Votes_SingleCandidate", vote.Options[0].Label]</p>
+                }
                 <div class="d-grid gap-2 mb-3">
                     @foreach (var choice in new[] { AssemblyBallotChoice.Yes, AssemblyBallotChoice.No, AssemblyBallotChoice.Abstain })
                     {

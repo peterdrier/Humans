@@ -19,6 +19,9 @@ public interface ITableModel
     /// <summary>Extra classes appended to the canonical "table table-sm table-hover mb-0".</summary>
     string? ExtraCssClass { get; }
 
+    /// <summary>Row POST forms submit in the background and swap in only this table (site.js).</summary>
+    bool ActInPlace { get; }
+
     bool HasSearchBox { get; }
     string SearchParamName { get; }
     string? SearchValue { get; }

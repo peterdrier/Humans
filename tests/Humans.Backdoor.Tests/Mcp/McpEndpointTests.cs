@@ -237,6 +237,39 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
+    public async Task Read_CallerViaKey_ReturnsKeyOwner()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var result = await ReadAsync(client, "caller");
+
+        Text(result).Should().Be(_tasksManager.ToString());
+    }
+
+    [HumansFact]
+    public async Task Read_CallerViaSignInToken_ReturnsOwner()
+    {
+        var baseUri = await StartAsync(extraTool: true);
+        var tokens = await SignInAsync(baseUri);
+        await using var client = await ConnectWithTokenAsync(baseUri, tokens.AccessToken);
+
+        var result = await ReadAsync(client, "caller");
+
+        Text(result).Should().Be(BrowserSession.UserId.ToString());
+    }
+
+    [HumansFact]
+    public async Task Read_ServiceDeniesAccess_AnswersProtocolError()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var refused = await RefusalAsync(() => ReadAsync(client, "denied"));
+
+        refused.ErrorCode.Should().Be(McpErrorCode.InvalidRequest);
+        refused.Message.Should().Contain("Not yours.");
+    }
+
+    [HumansFact]
     public async Task Write_PolicyNotMet_AnswersAsUnknown()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
@@ -515,6 +548,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         builder.Services.AddSingleton(_keys).AddSingleton(_users);
         builder.Services.AddSingleton<IBackdoorOAuthRepository>(_oauth);
         builder.Services.AddSingleton<IClock>(NodaTime.SystemClock.Instance);
+        builder.Services.AddSingleton<ICurrentUserContext, CurrentUserContext>();
         builder.Services.AddSingleton(Substitute.For<INotificationEmitter>());
         builder.Services.AddSingleton(Substitute.For<IAuditLogService>());
         builder.Services.AddLocalization();
@@ -660,6 +694,12 @@ public sealed class McpEndpointTests : IAsyncDisposable
         [McpServerTool(Name = "whoami", ReadOnly = true), Description("Any member.")]
         public static string Run(RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> context) =>
             context.User!.GetUserId().ToString()!;
+
+        [McpServerTool(Name = "caller", ReadOnly = true), Description("Any member.")]
+        public static string Caller(ICurrentUserContext caller) => caller.UserId.ToString()!;
+
+        [McpServerTool(Name = "denied", ReadOnly = true), Description("Any member.")]
+        public static string Denied() => throw new AccessDeniedException("Not yours.");
 
         [McpServerTool(Name = "echo"), Description("Any member.")]
         public static IReadOnlyList<EchoRow> Echo([Description("What to echo.")] string text) => [new(text, text.Length)];

@@ -32,10 +32,14 @@ internal sealed class CityPlanningApiController(
 
     /// <summary>Settings, all camp polygons, and unmapped seasons.</summary>
     [HttpGet("state")]
-    public async Task<IActionResult> GetState()
+    public async Task<IActionResult> GetState([FromQuery] Guid? eventId = null)
     {
-        var settings = await cityPlanningService.GetSettingsAsync();
-        if (settings is null) return NotFound(); // no active event
+        var activeSettings = await cityPlanningService.GetSettingsAsync();
+        if (activeSettings is null) return NotFound(); // no active event
+        var settings = eventId is { } id
+            ? await cityPlanningService.GetSettingsAsync(id)
+            : activeSettings;
+        if (settings is null) return NotFound();
         var campPolygons = await cityPlanningService.GetCampPolygonsAsync(settings.EventSettingsId);
         var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.EventSettingsId);
 

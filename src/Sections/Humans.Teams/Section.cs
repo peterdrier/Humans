@@ -1,4 +1,4 @@
-using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
