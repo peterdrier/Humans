@@ -23,12 +23,9 @@ internal sealed class ExpensesEmails(
             userEmail, userName, userId,
             localizer["Expenses_Email_Approved_Subject"].Value,
             localizer["Expenses_Email_Approved_Body",
-                WebUtility.HtmlEncode(userName), payable.ToEuro(), WebUtility.HtmlEncode(ibanMasked), AbsoluteUrl($"/Expenses/{reportId}")],
+                WebUtility.HtmlEncode(userName), payable.ToEuro(), WebUtility.HtmlEncode(ibanMasked),
+                $"{_settings.BaseUrl.TrimEnd('/')}/Expenses/{reportId}"],
             "expense_approved", MessageCategory.System));
-
-    /// <summary>Webmail has no Humans origin, so a root-relative link would resolve against the reader's host.</summary>
-    private string AbsoluteUrl(string path) =>
-        $"{_settings.BaseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
 
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {
