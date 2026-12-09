@@ -170,7 +170,7 @@ Missing, unknown or revoked key → 401. Unknown id → 404. Mutations (deletion
 
 ## Architecture
 
-The LLMs section owns model selection through `/LLMs`. Agent requests the default on its first call and reuses the resolved model returned in usage for subsequent tool-loop calls and the assistant transcript. Prompt token counts also use the default; previews link model selection to `/LLMs`. Turns stopped before a model call have no model id. The old `agent_settings.Model` column remains mapped but is no longer read or changed by settings saves.
+The LLMs section owns model selection through `/LLMs`. Agent requests the default on its first call and reuses the resolved model returned in usage for subsequent tool-loop calls and the assistant transcript. Prompt token counts also use the default; previews link model selection to `/LLMs`. Turns stopped before a model call have no model id.
 
 `AgentService` owns stored history lists, member/admin transcript projections, the ownership-checked member conversation view, admin prompt-preview reconstruction and merge-chain GDPR export. Prompt previews keep replay rules aligned with turns, propagate cancellation and tolerate vendor token-count failures. Ownership mismatch still returns null; transcript shapes, export ordering, user-context tail generation and cancellation are unchanged. No DI registration or public contract is added.
 

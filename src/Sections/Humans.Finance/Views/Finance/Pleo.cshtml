@@ -25,6 +25,125 @@
     var difference = Model.Difference;
     var run = Model.Run;
     var canRun = !running && Model.NotConfigured is null;
+
+    Func<PleoTopUpRow, IHtmlContent> topUpDateCell = @<a href="/Pleo/Entries/@item.PleoId">@item.Date.ToDate()</a>;
+    Func<PleoTopUpRow, IHtmlContent> topUpHoldedCell = @<text>
+        @if (item.HoldedEntry is { } n)
+        {
+            <span class="text-success">✓</span> <a href="/Holded/Entries/@n">entry @n</a>
+        }
+        else
+        {
+            <span class="text-danger">✗ no @PleoBooking.SabadellTreasury → @PleoBooking.PleoTreasury transfer of @item.Amount.ToEuro() in Holded</span>
+        }
+    </text>;
+    Func<PleoTopUpRow, IHtmlContent> topUpAmountCell = @<text>@item.Amount.ToEuro()</text>;
+    var topUpsTable = TableModel.For(Model.View.TopUps)
+        .Template("Pleo date", topUpDateCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: t => t.Date)
+        .Template("Amount", topUpAmountCell, o => o.End(), sortBy: t => t.Amount)
+        .Template("Holded", topUpHoldedCell, o => o.Css("pe-3").HeaderCss("pe-3"), sortBy: t => t.HoldedEntry)
+        .RowCss(t => t.HoldedEntry is null ? "table-danger" : "")
+        .Empty("No top-ups.")
+        .Build();
+
+    Func<Humans.Holded.Contracts.HoldedLedgerLineInfo, IHtmlContent> unattributedEntryCell =
+        @<a href="/Holded/Entries/@item.EntryNumber">entry @item.EntryNumber</a>;
+    Func<Humans.Holded.Contracts.HoldedLedgerLineInfo, IHtmlContent> unattributedNetCell = @<text>@((item.Debit - item.Credit).ToEuro())</text>;
+    var unattributedTable = TableModel.For(Model.View.Unattributed.OrderBy(line => line.Date).ThenBy(line => line.EntryNumber).ToList())
+        .Column("Date", l => l.Date.InZone(OrgTimeZone.Zone).Date, o => o.Date().Css("ps-3").HeaderCss("ps-3"))
+        .Template("Entry", unattributedEntryCell, sortBy: l => l.EntryNumber)
+        .Column("Description", l => l.Description ?? "")
+        .Template("Debit − credit", unattributedNetCell, o => o.End().Css("pe-3").HeaderCss("pe-3"), sortBy: l => l.Debit - l.Credit)
+        .Build();
+
+    Func<PleoBookingLine, IHtmlContent> runHoldedCell = @<text>
+        @if (item.HoldedUrl is { } url)
+        {
+            <a href="@url" target="_blank" rel="noopener">@PleoBooking.Number(item.PleoId)</a>
+        }
+        else if (run!.Kind == PleoRunKind.Book)
+        {
+            <span>@PleoBooking.Number(item.PleoId)</span>
+        }
+        @if (item.Outcome == PleoBookingOutcome.Unconfirmed)
+        {
+            <span class="text-warning">check in Holded</span>
+        }
+        @if (item.Error is { } err)
+        {
+            <div class="small @(item.Outcome == PleoBookingOutcome.Failed ? "text-danger" : "text-muted")">@err</div>
+        }
+    </text>;
+    Func<PleoBookingLine, IHtmlContent> runPleoCell = @<a href="/Pleo/Entries/@item.PleoId">Pleo</a>;
+    Func<PleoBookingLine, IHtmlContent> runAmountCell = @<text>@Signed(item.Amount)</text>;
+    var runTable = run is null ? null : TableModel.For(run.Lines)
+        .Column("Date", l => l.Date, o => o.Date())
+        .Column("Merchant", l => l.Merchant ?? "")
+        .Column("Account", l => l.Account)
+        .Template("Amount", runAmountCell, o => o.End(), sortBy: l => l.Amount)
+        .Template("Holded", runHoldedCell, sortBy: l => l.PleoId)
+        .Column("Receipts", l => l.Receipts, o => o.End())
+        .Template("Pleo", runPleoCell, o => o.NoSort())
+        .RowCss(l => l.Outcome == PleoBookingOutcome.Failed ? "table-danger" : l.Outcome == PleoBookingOutcome.Unconfirmed ? "table-warning" : "")
+        .Build();
+
+    Func<PleoReceiptsWaiting, IHtmlContent> waitingDateCell = @<a href="/Pleo/Entries/@item.Row.Entry.Id">@item.Row.Date.ToDate()</a>;
+    Func<PleoReceiptsWaiting, IHtmlContent> waitingPurchaseCell =
+        @<a href="@item.Row.Purchase!.HoldedUrl" target="_blank" rel="noopener">@item.Row.Purchase.Number</a>;
+    Func<PleoReceiptsWaiting, IHtmlContent> waitingAmountCell = @<text>@Signed(item.Row.Amount)</text>;
+    var waitingTable = TableModel.For(Model.View.ReceiptsWaiting)
+        .Template("Date", waitingDateCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: w => w.Row.Date)
+        .Column("Merchant", w => w.Row.Entry.MerchantName ?? "")
+        .Template("Amount", waitingAmountCell, o => o.End(), sortBy: w => w.Row.Amount)
+        .Template("Purchase", waitingPurchaseCell, sortBy: w => w.Row.Purchase!.Number)
+        .Column("Receipts to attach", w => w.ReceiptIds.Count, o => o.End().Css("pe-3").HeaderCss("pe-3"))
+        .Build();
+
+    Func<PleoChangeRow, IHtmlContent> changePleoCell =
+        @<a href="/Pleo/Entries/@item.PleoId">@(item.Entry is { } e ? Day(e.SettledAt) : item.PleoId)</a>;
+    Func<PleoChangeRow, IHtmlContent> changeCorrectionCell = @<text>
+        @foreach (var x in item.Corrections)
+        {
+            <div>Dr @x.Debit / Cr @x.Credit @x.Amount.ToEuro()</div>
+        }
+        @if (item.Corrections.Count == 0)
+        {
+            <span class="text-muted">listed only</span>
+        }
+    </text>;
+    var changesTable = TableModel.For(Model.View.Changes.OrderBy(c => c.PleoId, StringComparer.Ordinal).ToList())
+        .Template("Pleo", changePleoCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: c => c.Entry is { } e ? e.SettledAt : null)
+        .Column("Merchant", c => c.Entry?.MerchantName ?? "")
+        .Column("Holded now", c => string.Join(", ", c.Holded.OrderBy(h => h.Key).Select(h => $"{h.Key} {h.Value.ToEuro()}")))
+        .Column("What changed", c => c.What)
+        .Template("Correction", changeCorrectionCell, o => o.Css("pe-3").HeaderCss("pe-3").NoSort())
+        .RowCss(c => c.Corrections.Count == 0 ? "table-warning" : "")
+        .Build();
+
+    Func<PleoSpendRow, IHtmlContent> refundDateCell = @<a href="/Pleo/Entries/@item.Entry.Id">@item.Date.ToDate()</a>;
+    Func<PleoSpendRow, IHtmlContent> refundOriginCell = @<text>
+        @if (origins.GetValueOrDefault(item.Entry.Id) is { } o)
+        {
+            <a href="/Pleo/Entries/@o.Charge.Id">@Day(o.Charge.SettledAt) @Signed(o.Charge.AmountEur ?? 0m)</a>
+            @if (o.CategoryDiffers)
+            {
+                <span class="text-warning small ms-1">different category</span>
+            }
+        }
+        else
+        {
+            <span class="text-muted">none found</span>
+        }
+    </text>;
+    Func<PleoSpendRow, IHtmlContent> refundAmountCell = @<text>@Signed(item.Amount)</text>;
+    var refundsTable = TableModel.For(refunds)
+        .Template("Date", refundDateCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: r => r.Date)
+        .Column("Merchant", r => r.Entry.MerchantName ?? "")
+        .Template("Amount", refundAmountCell, o => o.End(), sortBy: r => r.Amount)
+        .Column("Account", r => r.Account?.ToString() ?? "—")
+        .Template("Likely original charge", refundOriginCell, o => o.Css("pe-3").HeaderCss("pe-3").NoSort())
+        .RowCss(r => origins.GetValueOrDefault(r.Entry.Id)?.CategoryDiffers == true ? "table-warning" : "")
+        .Build();
 }
 
 @functions {
@@ -67,28 +186,7 @@
 
 <h2 class="h4 mb-3">Top-ups (Sabadell → Pleo)</h2>
 <div class="card mb-4">
-    <table class="table table-sm mb-0">
-        <thead><tr><th class="ps-3">Pleo date</th><th class="text-end">Amount</th><th class="pe-3">Holded</th></tr></thead>
-        <tbody>
-            @foreach (var t in Model.View.TopUps)
-            {
-                <tr class="@(t.HoldedEntry is null ? "table-danger" : "")">
-                    <td class="ps-3"><a href="/Pleo/Entries/@t.PleoId">@t.Date.ToDate()</a></td>
-                    <td class="text-end">@t.Amount.ToEuro()</td>
-                    <td class="pe-3">
-                        @if (t.HoldedEntry is { } n)
-                        {
-                            <span class="text-success">✓</span> <a href="/Holded/Entries/@n">entry @n</a>
-                        }
-                        else
-                        {
-                            <span class="text-danger">✗ no @PleoBooking.SabadellTreasury → @PleoBooking.PleoTreasury transfer of @t.Amount.ToEuro() in Holded</span>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <partial name="_Table" model="topUpsTable" />
     <div class="card-footer small text-muted">Book a missing top-up by categorising the Sabadell line in Holded.</div>
 </div>
 
@@ -96,20 +194,7 @@
 {
     <div class="card border-danger mb-4">
         <div class="card-header text-danger">@PleoBooking.PleoTreasury lines not from Humans, check (@Model.View.Unattributed.Count)</div>
-        <table class="table table-sm mb-0">
-            <thead><tr><th class="ps-3">Date</th><th>Entry</th><th>Description</th><th class="text-end pe-3">Debit − credit</th></tr></thead>
-            <tbody>
-                @foreach (var l in Model.View.Unattributed.OrderBy(line => line.Date).ThenBy(line => line.EntryNumber))
-                {
-                    <tr>
-                        <td class="ps-3">@Day(l.Date)</td>
-                        <td><a href="/Holded/Entries/@l.EntryNumber">entry @l.EntryNumber</a></td>
-                        <td>@l.Description</td>
-                        <td class="text-end pe-3">@((l.Debit - l.Credit).ToEuro())</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <partial name="_Table" model="unattributedTable" />
         <div class="card-footer small text-muted">These name no Pleo id, so they never count as booking a Pleo entry. Anything paid from Pleo goes through Humans only.</div>
     </div>
 }
@@ -234,40 +319,7 @@ else if (Model.NotConfigured is { } why)
             </div>
             @if (run.Lines.Count > 0)
             {
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>Date</th><th>Merchant</th><th>Account</th><th class="text-end">Amount</th><th>Holded</th><th class="text-end">Receipts</th><th>Pleo</th></tr></thead>
-                    <tbody>
-                        @foreach (var l in run.Lines)
-                        {
-                            <tr class="@(l.Outcome == PleoBookingOutcome.Failed ? "table-danger" : l.Outcome == PleoBookingOutcome.Unconfirmed ? "table-warning" : "")">
-                                <td>@l.Date.ToDate()</td>
-                                <td>@l.Merchant</td>
-                                <td>@l.Account</td>
-                                <td class="text-end">@Signed(l.Amount)</td>
-                                <td>
-                                    @if (l.HoldedUrl is { } url)
-                                    {
-                                        <a href="@url" target="_blank" rel="noopener">@PleoBooking.Number(l.PleoId)</a>
-                                    }
-                                    else if (run.Kind == PleoRunKind.Book)
-                                    {
-                                        <span>@PleoBooking.Number(l.PleoId)</span>
-                                    }
-                                    @if (l.Outcome == PleoBookingOutcome.Unconfirmed)
-                                    {
-                                        <span class="text-warning">check in Holded</span>
-                                    }
-                                    @if (l.Error is { } err)
-                                    {
-                                        <div class="small @(l.Outcome == PleoBookingOutcome.Failed ? "text-danger" : "text-muted")">@err</div>
-                                    }
-                                </td>
-                                <td class="text-end">@l.Receipts</td>
-                                <td><a href="/Pleo/Entries/@l.PleoId">Pleo</a></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                <partial name="_Table" model="runTable" />
             }
         </div>
     }
@@ -327,21 +379,7 @@ else if (Model.NotConfigured is { } why)
     <div class="card-header">Receipts waiting (@Model.View.ReceiptsWaiting.Count purchase@(Model.View.ReceiptsWaiting.Count == 1 ? "" : "s"))</div>
     @if (Model.View.ReceiptsWaiting.Count > 0)
     {
-        <table class="table table-sm mb-0">
-            <thead><tr><th class="ps-3">Date</th><th>Merchant</th><th class="text-end">Amount</th><th>Purchase</th><th class="text-end pe-3">Receipts to attach</th></tr></thead>
-            <tbody>
-                @foreach (var w in Model.View.ReceiptsWaiting)
-                {
-                    <tr>
-                        <td class="ps-3"><a href="/Pleo/Entries/@w.Row.Entry.Id">@w.Row.Date.ToDate()</a></td>
-                        <td>@w.Row.Entry.MerchantName</td>
-                        <td class="text-end">@Signed(w.Row.Amount)</td>
-                        <td><a href="@w.Row.Purchase!.HoldedUrl" target="_blank" rel="noopener">@w.Row.Purchase.Number</a></td>
-                        <td class="text-end pe-3">@w.ReceiptIds.Count</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <partial name="_Table" model="waitingTable" />
     }
     <div class="card-body">
         @if (Model.View.UnconfirmedReceipts.Count > 0)
@@ -365,30 +403,7 @@ else if (Model.NotConfigured is { } why)
     <div class="card-header">Changed since booking (@Model.View.Changes.Count)</div>
     @if (Model.View.Changes.Count > 0)
     {
-        <table class="table table-sm mb-0">
-            <thead><tr><th class="ps-3">Pleo</th><th>Merchant</th><th>Holded now</th><th>What changed</th><th class="pe-3">Correction</th></tr></thead>
-            <tbody>
-                @foreach (var c in Model.View.Changes.OrderBy(c => c.PleoId, StringComparer.Ordinal))
-                {
-                    <tr class="@(c.Corrections.Count == 0 ? "table-warning" : "")">
-                        <td class="ps-3"><a href="/Pleo/Entries/@c.PleoId">@(c.Entry is { } e ? Day(e.SettledAt) : c.PleoId)</a></td>
-                        <td>@c.Entry?.MerchantName</td>
-                        <td>@string.Join(", ", c.Holded.OrderBy(h => h.Key).Select(h => $"{h.Key} {h.Value.ToEuro()}"))</td>
-                        <td>@c.What</td>
-                        <td class="pe-3">
-                            @foreach (var x in c.Corrections)
-                            {
-                                <div>Dr @x.Debit / Cr @x.Credit @x.Amount.ToEuro()</div>
-                            }
-                            @if (c.Corrections.Count == 0)
-                            {
-                                <span class="text-muted">listed only</span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <partial name="_Table" model="changesTable" />
     }
     <div class="card-body">
         @if (fixable.Count == 0)
@@ -417,35 +432,7 @@ else if (Model.NotConfigured is { } why)
 {
     <div class="card mb-4">
         <div class="card-header">Refunds (@refunds.Count · @refunds.Sum(r => r.Amount).ToEuro())</div>
-        <table class="table table-sm mb-0">
-            <thead><tr><th class="ps-3">Date</th><th>Merchant</th><th class="text-end">Amount</th><th>Account</th><th class="pe-3">Likely original charge</th></tr></thead>
-            <tbody>
-                @foreach (var r in refunds)
-                {
-                    origins.TryGetValue(r.Entry.Id, out var o);
-                    <tr class="@(o?.CategoryDiffers == true ? "table-warning" : "")">
-                        <td class="ps-3"><a href="/Pleo/Entries/@r.Entry.Id">@r.Date.ToDate()</a></td>
-                        <td>@r.Entry.MerchantName</td>
-                        <td class="text-end">@Signed(r.Amount)</td>
-                        <td>@(r.Account?.ToString() ?? "—")</td>
-                        <td class="pe-3">
-                            @if (o is not null)
-                            {
-                                <a href="/Pleo/Entries/@o.Charge.Id">@Day(o.Charge.SettledAt) @Signed(o.Charge.AmountEur ?? 0m)</a>
-                                @if (o.CategoryDiffers)
-                                {
-                                    <span class="text-warning small ms-1">different category</span>
-                                }
-                            }
-                            else
-                            {
-                                <span class="text-muted">none found</span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <partial name="_Table" model="refundsTable" />
         <div class="card-footer small text-muted">Display only: a refund is booked on its own category, never the original's.</div>
     </div>
 }

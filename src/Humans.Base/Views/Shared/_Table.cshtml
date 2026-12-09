@@ -3,7 +3,9 @@
 @model Humans.Base.Models.Tables.ITableModel
 @{
     var cols = Model.Columns;
-    var clientSort = Model.Mode == TableMode.Client && cols.Any(c => c.ClientSortable);
+    var clientSort = Model.Mode == TableMode.Client && !Model.NoHeader && !Model.Grouped && cols.Any(c => c.ClientSortable);
+    var colspan = cols.Count + (Model.HasDetail ? 1 : 0);
+    var detailIdPrefix = "table-detail-" + Guid.NewGuid().ToString("N");
     var anyFilter = cols.Any(c => c.FilterKind != ColumnFilterKind.None);
     var tableClass = string.IsNullOrEmpty(Model.ExtraCssClass)
         ? "table table-sm table-hover mb-0"
@@ -26,7 +28,7 @@
     // Razor's null-attribute suppression skips data-* attributes, so a row without an
     // href must branch around the attribute entirely — data-href="" would make site.js
     // navigate to "" (page reload) on any row click.
-    async Task RenderCells(object row)
+    async Task RenderCells(object row, string? detailId)
     {
         foreach (var col in cols)
         {
@@ -38,6 +40,19 @@
             {
                 <td class="@col.CellCssClass" data-sort-value="@col.SortValue(row)">@col.Cell(row)</td>
             }
+        }
+        if (Model.HasDetail)
+        {
+            <td class="table-detail-toggle text-end">
+                @if (detailId is not null)
+                {
+                    <button type="button" class="btn btn-sm btn-link text-muted py-0" data-bs-toggle="collapse"
+                            data-bs-target="#@detailId" aria-expanded="false" aria-controls="@detailId"
+                            aria-label="@Localizer["Common_Details"]">
+                        <i class="fa-solid fa-chevron-down role-desc-chevron" aria-hidden="true"></i>
+                    </button>
+                }
+            </td>
         }
     }
 }
@@ -97,18 +112,18 @@
                placeholder="@Model.SearchPlaceholder" aria-label="@Model.SearchPlaceholder" data-table-search />
     }
     <div class="table-responsive">
-        <table id="@Model.Id" class="@tableClass" data-sortable-table="@(clientSort ? "" : null)">
-            <thead>
+        <table id="@Model.Id" class="@tableClass" data-sortable-table="@(clientSort ? "" : null)" @(Model.ActInPlace ? Html.Raw($"data-act-in-place=\"{Html.Encode(Localizer["Common_ActInPlaceUnknown"].Value)}\"") : null)>
+            <thead class="@(Model.NoHeader ? "visually-hidden" : null)">
                 <tr>
                     @foreach (var col in cols)
                     {
-                        if (Model.Mode == TableMode.Client && col.ClientSortable)
+                        if (clientSort && col.ClientSortable)
                         {
                             <th scope="col" class="@col.HeaderCssClass" data-sort data-sort-type="@col.SortType">
                                 @col.Header <span class="sort-indicator" aria-hidden="true"></span>
                             </th>
                         }
-                        else if (Model.Mode == TableMode.Server && col.SortKey is not null)
+                        else if (Model.Mode == TableMode.Server && !Model.NoHeader && col.SortKey is not null)
                         {
                             var isActive = string.Equals(Model.SortBy, col.SortKey, StringComparison.OrdinalIgnoreCase);
                             <th scope="col" class="@col.HeaderCssClass"
@@ -125,8 +140,12 @@
                             <th scope="col" class="@col.HeaderCssClass">@col.Header</th>
                         }
                     }
+                    @if (Model.HasDetail)
+                    {
+                        <td class="table-detail-toggle"></td>
+                    }
                 </tr>
-                @if (Model.Mode == TableMode.Client && anyFilter)
+                @if (Model.Mode == TableMode.Client && anyFilter && !Model.NoHeader)
                 {
                     <tr data-table-filter-row>
                         @for (var i = 0; i < cols.Count; i++)
@@ -151,29 +170,58 @@
                                 }
                             </td>
                         }
+                        @if (Model.HasDetail)
+                        {
+                            <td class="table-detail-toggle"></td>
+                        }
                     </tr>
                 }
             </thead>
             <tbody>
+                @{
+                    var rowIndex = 0;
+                    string? lastGroupKey = null;
+                }
                 @foreach (var row in Model.Rows)
                 {
+                    if (Model.Grouped)
+                    {
+                        var groupKey = Model.GroupKey(row);
+                        if (rowIndex == 0 || !string.Equals(groupKey, lastGroupKey, StringComparison.Ordinal))
+                        {
+                            lastGroupKey = groupKey;
+                            <tr class="table-light" data-table-group>
+                                <th scope="rowgroup" colspan="@colspan">@Model.GroupHeading(row)</th>
+                            </tr>
+                        }
+                    }
+                    var detail = Model.Detail(row);
+                    var detailId = detail is null ? null : $"{detailIdPrefix}-{rowIndex}";
+                    rowIndex++;
                     var rowHref = Model.RowHref(row);
                     if (!string.IsNullOrEmpty(rowHref))
                     {
                         <tr data-href="@rowHref" class="@Model.RowCss(row)" @Model.RowData(row)>
-                            @{ await RenderCells(row); }
+                            @{ await RenderCells(row, detailId); }
                         </tr>
                     }
                     else
                     {
                         <tr class="@Model.RowCss(row)" @Model.RowData(row)>
-                            @{ await RenderCells(row); }
+                            @{ await RenderCells(row, detailId); }
+                        </tr>
+                    }
+                    @* Directly after its row: site.js sorts and filters the pair as one. *@
+                    if (detail is not null)
+                    {
+                        <tr class="collapse" id="@detailId" data-table-detail>
+                            <td colspan="@colspan">@detail</td>
                         </tr>
                     }
                 }
                 @if (Model.RowCount == 0)
                 {
-                    <tr><td colspan="@cols.Count" class="text-muted text-center">@Model.EmptyMessage</td></tr>
+                    <tr><td colspan="@colspan" class="text-muted text-center">@Model.EmptyMessage</td></tr>
                 }
             </tbody>
             @if (Model.FooterRows.Count > 0)

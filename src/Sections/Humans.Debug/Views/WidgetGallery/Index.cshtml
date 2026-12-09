@@ -1074,6 +1074,89 @@ Line two (pre-wrap keeps this break)</p>
                         <partial name="_Table" model="demoTable" />
                     </div>
                 </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table.cshtml · .ActInPlace()</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableModel.cs · src/Humans.Web/wwwroot/js/site.js</span>
+                    </div>
+                    <div class="wg-card-note">
+                        Row POST forms submit in the background. When the action redirects back to this page, only this
+                        table's rows are swapped in: scroll, client sort and filters stay, and the TempData message shows as
+                        a toast. Any other answer (error, other page, no such table) gets a normal full navigation. Give it
+                        <code>.Id(...)</code> where tables render conditionally; row actions must redirect after the POST. The buttons below post to a real
+                        demo action whose state is shared and resets on restart.
+                    </div>
+                    @ParamsBlock(
+                        ("ActInPlace()", "no arguments — opt in per table; without <code>Id(...)</code> the table is matched by position")
+                    )
+                    <div class="wg-card-example">
+                        @{
+                            Func<TableDemoRow, IHtmlContent> approveCell = @<text>
+                                <form asp-action="ApproveTableDemoRow" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="name" value="@item.Name" />
+                                    <button type="submit" class="btn btn-sm @(item.IsApproved ? "btn-outline-secondary" : "btn-outline-primary")">
+                                        @(item.IsApproved ? "Withdraw" : "Approve")
+                                    </button>
+                                </form>
+                            </text>;
+                            var actInPlaceTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.TextFilter())
+                                .Column("Approved", r => r.IsApproved, c => c.BoolIcon())
+                                .Template("", approveCell, c => c.NoSort())
+                                .Id("wg-act-in-place-table")
+                                .ActInPlace()
+                                .Build();
+                        }
+                        <partial name="_Table" model="actInPlaceTable" />
+                    </div>
+                </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table: Detail, GroupBy, NoHeader</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableModel.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        <code>.Detail(template)</code> adds a toggle column; each row's content expands underneath it,
+                        moves with it when sorted and hides with it when filtered; a null template means no toggle.
+                        Its rows link to this section: the toggle never navigates.
+                        <code>.GroupBy(key, heading?)</code> puts a heading row before each run of rows sharing a key
+                        (pass rows ordered by group; grouped tables don't client-sort, the search box still filters).
+                        <code>.NoHeader()</code> hides the header row from sight but not from screen readers.
+                    </div>
+                    <div class="wg-card-example">
+                        @{
+                            Func<TableDemoRow, IHtmlContent> demoDetail =
+                                @<text><div class="small text-muted py-1">Detail for @item.Name: any Razor content, such as a note, a form or a nested table.</div></text>;
+                            var detailTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.TextFilter())
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
+                                .RowHref(_ => "#wg-tables")
+                                .Build();
+                            var groupedTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
+                                .Column("Name", r => r.Name)
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .GroupBy(r => r.Status.ToString())
+                                .SearchBox(placeholder: "Search grouped rows...")
+                                .Build();
+                            var noHeaderTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name)
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .NoHeader()
+                                .Build();
+                        }
+                        <partial name="_Table" model="detailTable" />
+                        <div class="mt-3"><partial name="_Table" model="groupedTable" /></div>
+                        <div class="mt-3"><partial name="_Table" model="noHeaderTable" /></div>
+                    </div>
+                </div>
             </section>
 
         </div>
