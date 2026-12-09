@@ -12,12 +12,13 @@ const pageUrl = 'https://humans.test/Debug/WidgetGallery';
 function page({ response, file = false, method = 'post', prevented = false, freshTable = true, carried = null,
     id = 'demo', position = 0, mine = 1, theirs = 1 } = {}) {
     let submit;
-    const calls = { posts: 0, nativeSubmits: 0, navigations: [], toasts: [], appended: [], focused: null };
+    const calls = { posts: 0, navigations: [], toasts: [], written: null, focused: null };
     const storage = new Map(carried ? [['humans:act-in-place-flash', carried]] : []);
     const tbody = { rows: [], innerHTML: '<tr><td>old</td></tr>', querySelectorAll: () => [] };
     const table = {
         id, tBodies: [tbody],
         deleteTFoot() {}, appendChild() {}, setAttribute() {},
+        getAttribute: name => name === 'data-act-in-place' ? 'Outcome unknown' : null,
         querySelector: () => null,
         closest: () => null,
         focus() { calls.focused = 'table'; },
@@ -27,7 +28,6 @@ function page({ response, file = false, method = 'post', prevented = false, fres
         closest: selector => selector === 'table[data-act-in-place]' ? table : null,
         querySelector: selector => file && selector.includes('file') ? {} : null,
         querySelectorAll: () => [],
-        appendChild: input => calls.appended.push(input),
     };
     const submitter = {
         name: 'decision', value: 'approve', disabled: false,
@@ -40,13 +40,10 @@ function page({ response, file = false, method = 'post', prevented = false, fres
     const mineTables = Array.from({ length: mine }, (_, i) => i === position ? table : {});
     const theirTables = Array.from({ length: theirs }, (_, i) => i === position ? fresh : other(i));
     const actInPlace = selector => selector === 'table[data-act-in-place]:not([id])';
-    function FormElement() {}
-    FormElement.prototype.submit = function () { calls.nativeSubmits++; };
     const context = {
         URL,
         Event: function (type) { this.type = type; },
         FormData: function () { this.append = () => {}; },
-        HTMLFormElement: FormElement,
         DOMParser: function () {
             this.parseFromString = () => ({
                 getElementById: wanted => freshTable && wanted === 'demo' ? fresh : null,
@@ -65,6 +62,9 @@ function page({ response, file = false, method = 'post', prevented = false, fres
             createElement: () => ({}),
             querySelectorAll: selector => actInPlace(selector) ? mineTables : [],
             importNode: node => node,
+            open() { calls.written = ''; },
+            write: html => { calls.written += html; },
+            close() {},
         },
         showToast: (message, type) => calls.toasts.push([message, type]),
         Humans: {
@@ -108,7 +108,7 @@ test('a redirect to another page navigates there and carries the alert over', as
     const ui = page({ response: { url: 'https://humans.test/Elsewhere' } });
     await ui.submit();
     assert.deepEqual(ui.calls.navigations, ['https://humans.test/Elsewhere']);
-    assert.equal(ui.calls.nativeSubmits, 0);
+    assert.equal(ui.calls.posts, 1);
     assert.deepEqual(JSON.parse(ui.storage.get('humans:act-in-place-flash')),
         [{ message: 'Approved Nova.', type: 'success' }]);
 });
@@ -124,17 +124,32 @@ test('an error page after the redirect navigates to it without re-posting', asyn
     const ui = page({ response: { ok: false, status: 500 } });
     await ui.submit();
     assert.deepEqual(ui.calls.navigations, [pageUrl]);
-    assert.equal(ui.calls.nativeSubmits, 0);
+    assert.equal(ui.calls.posts, 1);
 });
 
-test('an answer that did not redirect is re-sent natively with the submitter value', async () => {
-    for (const response of [{ redirected: false, ok: false, status: 400 }, 'network']) {
-        const ui = page({ response });
-        await ui.submit();
-        assert.equal(ui.calls.nativeSubmits, 1);
-        assert.deepEqual(ui.calls.appended.map(input => [input.name, input.value]), [['decision', 'approve']]);
-        assert.deepEqual(ui.calls.navigations, []);
-    }
+test('an answer that did not redirect is rendered as it came, never re-posted', async () => {
+    const ui = page({ response: { redirected: false, ok: false, status: 400, text: async () => '<p>Bad request</p>' } });
+    await ui.submit();
+    assert.equal(ui.calls.posts, 1);
+    assert.equal(ui.calls.written, '<p>Bad request</p>');
+    assert.deepEqual(ui.calls.navigations, []);
+});
+
+test('a network failure reloads the page with an unknown-outcome toast, never re-posting', async () => {
+    const ui = page({ response: 'network' });
+    await ui.submit();
+    assert.equal(ui.calls.posts, 1);
+    assert.deepEqual(ui.calls.navigations, [pageUrl]);
+    assert.deepEqual(JSON.parse(ui.storage.get('humans:act-in-place-flash')),
+        [{ message: 'Outcome unknown', type: 'danger' }]);
+});
+
+test('a non-HTML answer that did not redirect reloads instead of re-posting', async () => {
+    const ui = page({ response: { redirected: false, headers: { get: () => 'application/pdf' } } });
+    await ui.submit();
+    assert.equal(ui.calls.posts, 1);
+    assert.equal(ui.calls.written, null);
+    assert.deepEqual(ui.calls.navigations, [pageUrl]);
 });
 
 test('declined confirms, GET forms and file uploads are left to the browser', async () => {

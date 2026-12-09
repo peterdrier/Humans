@@ -796,9 +796,11 @@ document.addEventListener('click', function (e) {
 // Act-in-place tables (TableModel .ActInPlace()): a POST form inside table[data-act-in-place]
 // posts in the background; when the action redirects back to this page, only that table's rows
 // are swapped in, so scroll, client sort and filters survive, and the layout's TempData alerts
-// show as toasts. Anything else gets a full navigation. Once the POST has run it is never re-sent:
-// the fallback navigates to the response's page and carries its alerts over, since the
-// background request already consumed them.
+// show as toasts. Rule: once the POST is sent it is never sent again, on any path, since a
+// failure can't prove the action didn't run. A redirect elsewhere navigates there (a GET) and
+// carries the alerts over, since the background request already consumed them; an answer that
+// didn't redirect (error page, re-rendered form) is rendered as it came; a network failure or an
+// answer that can't be shown reloads this page and says the outcome is unknown.
 (function () {
     var flashKey = 'humans:act-in-place-flash';
 
@@ -827,18 +829,23 @@ document.addEventListener('click', function (e) {
         window.location.assign(url);
     }
 
-    // The POST never reached a redirect (network error, error page, re-rendered form, file):
-    // send it again the normal way so the browser shows the server's own answer.
-    function submitNatively(form, submitter, action) {
-        if (submitter && submitter.name) {
-            var input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = submitter.name;
-            input.value = submitter.value;
-            form.appendChild(input);
+    function reloadUnknown(table) {
+        navigate(window.location.href, [{ message: table.getAttribute('data-act-in-place'), type: 'danger' }]);
+    }
+
+    // The POST answered without a redirect: show that page as the browser would have. The URL
+    // stays this page's, so a reload is a GET, not a second POST.
+    function renderAnswer(response, table) {
+        var type = response.headers.get('content-type') || '';
+        if (type.indexOf('text/html') < 0) {
+            reloadUnknown(table);
+            return;
         }
-        form.action = action;
-        HTMLFormElement.prototype.submit.call(form);
+        return response.text().then(function (html) {
+            document.open();
+            document.write(html);
+            document.close();
+        });
     }
 
     function readHtml(response) {
@@ -944,10 +951,7 @@ document.addEventListener('click', function (e) {
         }
 
         Humans.postForm(action, data).then(function (response) {
-            if (!response.redirected) {
-                submitNatively(form, submitter, action);
-                return;
-            }
+            if (!response.redirected) return renderAnswer(response, table);
             return readHtml(response).then(function (doc) {
                 var alerts = doc ? alertsIn(doc) : [];
                 var landed = new URL(response.url);
@@ -970,11 +974,8 @@ document.addEventListener('click', function (e) {
                     }
                 });
             });
-        }, function () {
-            submitNatively(form, submitter, action);
         }).catch(function () {
-            // The POST ran but showing its result failed: reload so the page is the truth.
-            navigate(window.location.href, []);
+            reloadUnknown(table);
         });
     });
 })();

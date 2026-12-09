@@ -194,6 +194,9 @@
   <data name="Common_Error" xml:space="preserve">
     <value>Alguna cosa ha anat malament. Si us plau, torna-ho a provar més tard.</value>
   </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>No hem pogut confirmar si ha funcionat, així que s'ha tornat a carregar la pàgina. Comprova l'estat actual.</value>
+  </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Desconegut</value>
   </data>
