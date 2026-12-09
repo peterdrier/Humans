@@ -79,13 +79,13 @@
                     }
                 </text>;
                 var roundsTable = TableModel.For(rounds)
-                    .Column(Localizer["Governance_Votes_RoundColumnHeader"].Value, r => r.Number);
+                    .Column(Localizer["Governance_Votes_RoundColumnHeader"].Value, r => r.Number, c => c.NoSort());
                 foreach (var key in optionKeys)
                 {
-                    roundsTable.Column(OptionLabel(key), r => r.Counts.TryGetValue(key, out var c) ? c.ToString() : "");
+                    roundsTable.Column(OptionLabel(key), r => r.Counts.TryGetValue(key, out var c) ? c.ToString() : "", o => o.NoSort());
                 }
                 roundsTable
-                    .Column(Localizer["Governance_Votes_ExhaustedLabel"].Value, r => r.Exhausted)
+                    .Column(Localizer["Governance_Votes_ExhaustedLabel"].Value, r => r.Exhausted, c => c.NoSort())
                     .Template("", outcomeCell, c => c.NoSort())
                     .RowCss(r => r.WinnerKey is not null ? "table-success" : "");
                 <h6>@Localizer["Governance_Votes_RoundsHeading"]</h6>
@@ -175,9 +175,10 @@
         }
         else
         {
+            Func<AssemblyVotePeekView, IHtmlContent> peekedAtCell = @<text>@item.PeekedAt.ToDateTime(orgZone)</text>;
             var peekTable = TableModel.For(results.Peeks)
                 .Human(Localizer["Governance_Votes_PeekedByHeader"].Value, p => p.AdminUserId)
-                .Column(Localizer["Governance_Votes_PeekedWhenHeader"].Value, p => p.PeekedAt.ToDateTime(orgZone))
+                .Template(Localizer["Governance_Votes_PeekedWhenHeader"].Value, peekedAtCell, sortBy: p => p.PeekedAt)
                 .Build();
             <partial name="_Table" model="peekTable" />
         }

@@ -70,15 +70,15 @@
                 @* Authored order, matching the results page and the authored-order tie-break. *@
                 var optionKeys = Model.Options.OrderBy(o => o.Order).Select(o => o.Key).ToList();
                 var roundsTable = TableModel.For(rounds)
-                    .Column("Round", r => r.Number);
+                    .Column("Round", r => r.Number, o => o.NoSort());
                 foreach (var key in optionKeys)
                 {
-                    roundsTable.Column(Model.LabelFor(key), r => r.Counts.TryGetValue(key, out var c) ? c.ToString() : "—");
+                    roundsTable.Column(Model.LabelFor(key), r => r.Counts.TryGetValue(key, out var c) ? c.ToString() : "—", o => o.NoSort());
                 }
                 roundsTable
-                    .Column("Exhausted", r => r.Exhausted)
-                    .Column("Eliminated", r => r.EliminatedKey is { } e ? Model.LabelFor(e) : "—")
-                    .Column("Winner", r => r.WinnerKey is { } w ? Model.LabelFor(w) : "—");
+                    .Column("Exhausted", r => r.Exhausted, o => o.NoSort())
+                    .Column("Eliminated", r => r.EliminatedKey is { } e ? Model.LabelFor(e) : "—", o => o.NoSort())
+                    .Column("Winner", r => r.WinnerKey is { } w ? Model.LabelFor(w) : "—", o => o.NoSort());
                 <partial name="_Table" model="roundsTable.Build()" />
             }
 

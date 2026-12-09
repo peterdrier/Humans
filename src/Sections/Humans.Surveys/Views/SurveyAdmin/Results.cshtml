@@ -173,9 +173,9 @@ else
 
                         <h4 class="h6">@Localizer["Surveys_Admin_Results_SensitivityHeader"]</h4>
                         var sensitivityTable = TableModel.For(ranked.Methods)
-                            .Column(Localizer["Surveys_Admin_Results_ColumnMethod"].Value, m => Localizer[m.MethodKey].Value, c => c.Css("fw-bold"))
-                            .Column(Localizer["Surveys_Admin_Results_ColumnWinner"].Value, m => m.WinnerLabel ?? Localizer["Surveys_Admin_Results_NoUniqueWinner"].Value)
-                            .Column(Localizer["Surveys_Admin_Results_ColumnNotes"].Value, m => m.TieBreakUsed ? Localizer["Surveys_Admin_Results_TieBreakApplied"].Value : "")
+                            .Column(Localizer["Surveys_Admin_Results_ColumnMethod"].Value, m => Localizer[m.MethodKey].Value, c => c.Css("fw-bold").NoSort())
+                            .Column(Localizer["Surveys_Admin_Results_ColumnWinner"].Value, m => m.WinnerLabel ?? Localizer["Surveys_Admin_Results_NoUniqueWinner"].Value, c => c.NoSort())
+                            .Column(Localizer["Surveys_Admin_Results_ColumnNotes"].Value, m => m.TieBreakUsed ? Localizer["Surveys_Admin_Results_TieBreakApplied"].Value : "", c => c.NoSort())
                             .RowCss(m => m == ranked.CurrentOfficialResult ? "table-primary" : "")
                             .Css("align-middle")
                             .Build();
@@ -188,8 +188,8 @@ else
                             @{
                                 Func<PairwiseContest, IHtmlContent> pairCell = @<text>@ranked.Candidates.First(candidate => candidate.Value == item.First).Label @Localizer["Surveys_Admin_Results_VsSeparator"] @ranked.Candidates.First(candidate => candidate.Value == item.Second).Label</text>;
                                 var pairwiseTable = TableModel.For(ranked.Pairwise)
-                                    .Template(Localizer["Surveys_Admin_Results_ColumnPair"].Value, pairCell)
-                                    .Column(Localizer["Surveys_Admin_Results_ColumnVotes"].Value, c => $"{c.PreferFirst} – {c.PreferSecond}")
+                                    .Template(Localizer["Surveys_Admin_Results_ColumnPair"].Value, pairCell, c => c.NoSort())
+                                    .Column(Localizer["Surveys_Admin_Results_ColumnVotes"].Value, c => $"{c.PreferFirst} – {c.PreferSecond}", o => o.NoSort())
                                     .Build();
                             }
                             <div class="mt-2">
@@ -204,9 +204,10 @@ else
                                 <span class="badge text-bg-warning">@Localizer["Surveys_Admin_Results_NoLongerAvailable"]</span>
                             }
                         </text>;
+                        Func<RankedCandidateResult, IHtmlContent> rejectedCell = @<text>@item.RejectionCount (@Math.Round(item.RejectionPercent)%)</text>;
                         var rejectionsTable = TableModel.For(ranked.Candidates)
                             .Column(Localizer["Surveys_Admin_Results_ColumnOption"].Value, c => c.Label)
-                            .Column(Localizer["Surveys_Admin_Results_ColumnRejected"].Value, c => $"{c.RejectionCount} ({Math.Round(c.RejectionPercent)}%)")
+                            .Template(Localizer["Surveys_Admin_Results_ColumnRejected"].Value, rejectedCell, sortBy: c => c.RejectionCount)
                             .Template(Localizer["Surveys_Admin_Results_ColumnStatus"].Value, rejectionStatusCell)
                             .Build();
                         <div class="mb-3">

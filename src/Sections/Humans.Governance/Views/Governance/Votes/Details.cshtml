@@ -130,10 +130,11 @@ else
                         <div class="small text-muted">@RankingSummary(item.Ranking)</div>
                     }
                 </text>;
+                Func<AssemblyBallotRevisionView, IHtmlContent> historyWhenCell = @<text>@item.RecordedAt.ToDateTime(orgZone)</text>;
                 var historyTable = TableModel.For(ownBallot.History.OrderByDescending(r => r.Revision).ToList())
                     .Column(Localizer["Governance_Votes_HistoryRevisionHeader"].Value, r => r.Revision)
                     .Template(Localizer["Governance_Votes_HistoryChoiceHeader"].Value, historyChoiceCell)
-                    .Column(Localizer["Governance_Votes_HistoryWhenHeader"].Value, r => r.RecordedAt.ToDateTime(orgZone))
+                    .Template(Localizer["Governance_Votes_HistoryWhenHeader"].Value, historyWhenCell, sortBy: r => r.RecordedAt)
                     .Build();
                 <partial name="_Table" model="historyTable" />
             }
