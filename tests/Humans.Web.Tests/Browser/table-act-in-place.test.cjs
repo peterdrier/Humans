@@ -246,3 +246,25 @@ test('a fallback while actions are queued drops them unsent', async () => {
     assert.equal(ui.calls.posts, 1);
     assert.deepEqual(ui.calls.navigations, [pageUrl]);
 });
+
+test('a form acted from a detail row keeps that detail row open after the swap', async () => {
+    const ui = page();
+    const detail = { id: 'table-detail-x-0', classList: new Set() };
+    const toggle = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+    const button = { focus() { ui.calls.focused = 'button'; } };
+    // The swapped-in rows still hold the acted form, inside its (collapsed) detail row.
+    const sameForm = {
+        action: ui.form.action,
+        querySelectorAll: selector => selector.includes('hidden') ? [{ name: 'name', value: 'Nova' }] : [],
+        querySelector: () => button,
+        closest: selector => selector === 'tr[data-table-detail]' ? detail : null,
+    };
+    ui.tbody.querySelectorAll = selector => selector === 'form' ? [sameForm] : [];
+    ui.tbody.querySelector = selector => selector === '[aria-controls="table-detail-x-0"]' ? toggle : null;
+
+    await ui.submit();
+    assert.equal(ui.tbody.innerHTML, '<tr><td>new</td></tr>');
+    assert.ok(detail.classList.has('show'));
+    assert.equal(toggle.attributes['aria-expanded'], 'true');
+    assert.equal(ui.calls.focused, 'button');
+});

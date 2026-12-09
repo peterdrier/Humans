@@ -260,7 +260,13 @@ document.addEventListener('click', function (e) {
                 var activeIndicator = th.querySelector('.sort-indicator');
                 if (activeIndicator) activeIndicator.textContent = nextDirection === 'asc' ? ' ▲' : ' ▼';
 
-                var rows = Array.from(tbody.rows);
+                // A _Table detail row (data-table-detail) is not sorted itself: it follows its row.
+                var rows = Array.from(tbody.rows).filter(function (row) { return !row.hasAttribute('data-table-detail'); });
+                var details = new Map();
+                rows.forEach(function (row) {
+                    var next = row.nextElementSibling;
+                    if (next && next.hasAttribute('data-table-detail')) details.set(row, next);
+                });
                 // Blank cells (a null amount or date) don't make a numeric column sort as text.
                 var comparisonType = sortType === 'auto'
                     ? (rows.every(function (row) {
@@ -276,7 +282,10 @@ document.addEventListener('click', function (e) {
                     return compareValues(aValue, bValue, comparisonType) * directionMultiplier;
                 });
 
-                rows.forEach(function (row) { tbody.appendChild(row); });
+                rows.forEach(function (row) {
+                    tbody.appendChild(row);
+                    if (details.has(row)) tbody.appendChild(details.get(row));
+                });
             }
 
             button.addEventListener('click', sort);
@@ -294,9 +303,17 @@ document.addEventListener('click', function (e) {
         return (value || '').trim().toLowerCase();
     }
 
+    // _Table helper rows: a detail row shows and hides with the row above it; a group
+    // heading hides when every row under it is hidden.
+    function isHelperRow(row) {
+        return row.hasAttribute('data-table-detail') || row.hasAttribute('data-table-group');
+    }
+
     function applyFilters(table, search, filters) {
         var term = norm(search && search.value);
-        Array.from(table.tBodies[0].rows).forEach(function (row) {
+        var rows = Array.from(table.tBodies[0].rows);
+        rows.forEach(function (row) {
+            if (isHelperRow(row)) return;
             var visible = !term || norm(row.textContent).indexOf(term) !== -1;
             filters.forEach(function (filter) {
                 if (!visible) return;
@@ -308,6 +325,20 @@ document.addEventListener('click', function (e) {
             });
             row.style.display = visible ? '' : 'none';
         });
+        var heading = null;
+        var headingVisible = false;
+        rows.forEach(function (row) {
+            if (row.hasAttribute('data-table-detail')) {
+                row.style.display = row.previousElementSibling.style.display;
+            } else if (row.hasAttribute('data-table-group')) {
+                if (heading) heading.style.display = headingVisible ? '' : 'none';
+                heading = row;
+                headingVisible = false;
+            } else if (row.style.display !== 'none') {
+                headingVisible = true;
+            }
+        });
+        if (heading) heading.style.display = headingVisible ? '' : 'none';
     }
 
     document.querySelectorAll('.table-component').forEach(function (root) {
@@ -325,6 +356,7 @@ document.addEventListener('click', function (e) {
             if (exact && input.options.length <= 1) {
                 var seen = new Set();
                 Array.from(table.tBodies[0].rows).forEach(function (row) {
+                    if (isHelperRow(row)) return;
                     var text = (row.cells[col] ? row.cells[col].textContent : '').trim();
                     if (text && text !== '—' && !seen.has(text)) {
                         seen.add(text);
@@ -862,8 +894,18 @@ document.addEventListener('click', function (e) {
         }).join('&');
     }
 
+    // Row positions count only the table's own rows: not _Table detail rows or group headings.
     function visibleRows(tbody) {
-        return Array.prototype.filter.call(tbody.rows, function (row) { return row.style.display !== 'none'; });
+        return Array.prototype.filter.call(tbody.rows, function (row) {
+            return row.style.display !== 'none' && !row.hasAttribute('data-table-detail') && !row.hasAttribute('data-table-group');
+        });
+    }
+
+    // The tbody row a form acts for; a form in a detail row (or a table nested in one) acts for the row above it.
+    function actedRow(tbody, form) {
+        var row = form.closest('tr');
+        while (row && row.parentElement !== tbody) row = row.parentElement.closest('tr');
+        return row && row.hasAttribute('data-table-detail') ? row.previousElementSibling : row;
     }
 
     function tooltips(scope, make) {
@@ -916,6 +958,17 @@ document.addEventListener('click', function (e) {
         if (filter) filter.dispatchEvent(new Event(filter.tagName === 'SELECT' ? 'change' : 'input'));
         else if (search && search.value) search.dispatchEvent(new Event('input'));
 
+        // A form acted from inside a detail row keeps that detail open, so its result shows.
+        var same = Array.prototype.find.call(tbody.querySelectorAll('form'), function (candidate) {
+            return formKey(candidate) === job.key;
+        });
+        var detail = same && same.closest('tr[data-table-detail]');
+        if (detail) {
+            detail.classList.add('show');
+            var toggle = tbody.querySelector('[aria-controls="' + detail.id + '"]');
+            if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+
         // Pending rows stay disabled across the swap.
         Array.prototype.forEach.call(tbody.querySelectorAll('form'), function (candidate) {
             var key = formKey(candidate);
@@ -925,9 +978,6 @@ document.addEventListener('click', function (e) {
         if (!restoreFocus) return true;
 
         // Keyboard users land on the same row's form if it survived, else the row now in its place.
-        var same = Array.prototype.find.call(tbody.querySelectorAll('form'), function (candidate) {
-            return formKey(candidate) === job.key;
-        });
         var rows = visibleRows(tbody);
         var row = rows[Math.min(job.index, rows.length - 1)];
         var target = (same && same.querySelector('button, input[type="submit"]'))
@@ -961,7 +1011,7 @@ document.addEventListener('click', function (e) {
         if (submitter && submitter.name) data.append(submitter.name, submitter.value);
         queue.push({
             key: key,
-            index: Math.max(0, visibleRows(table.tBodies[0]).indexOf(form.closest('tr'))),
+            index: Math.max(0, visibleRows(table.tBodies[0]).indexOf(actedRow(table.tBodies[0], form))),
             action: submitter && submitter.hasAttribute('formaction') ? submitter.formAction : form.action,
             data: data
         });

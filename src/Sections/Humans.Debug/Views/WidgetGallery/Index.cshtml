@@ -1114,6 +1114,49 @@ Line two (pre-wrap keeps this break)</p>
                         <partial name="_Table" model="actInPlaceTable" />
                     </div>
                 </div>
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
+                            <span class="wg-card-name">_Table: Detail, GroupBy, NoHeader</span>
+                            <span class="wg-card-kind kind-pa">Partial</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/Models/Tables/TableModel.cs</span>
+                    </div>
+                    <div class="wg-card-note">
+                        <code>.Detail(template)</code> adds a toggle column; each row's content expands underneath it,
+                        moves with it when sorted and hides with it when filtered; a null template means no toggle.
+                        Its rows link to this section: the toggle never navigates.
+                        <code>.GroupBy(key, heading?)</code> puts a heading row before each run of rows sharing a key
+                        (pass rows ordered by group; grouped tables don't client-sort, the search box still filters).
+                        <code>.NoHeader()</code> hides the header row from sight but not from screen readers.
+                    </div>
+                    <div class="wg-card-example">
+                        @{
+                            Func<TableDemoRow, IHtmlContent> demoDetail =
+                                @<text><div class="small text-muted py-1">Detail for @item.Name: any Razor content, such as a note, a form or a nested table.</div></text>;
+                            var detailTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name, c => c.TextFilter())
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .Detail(r => r.Amount >= 100m ? demoDetail(r) : null)
+                                .RowHref(_ => "#wg-tables")
+                                .Build();
+                            var groupedTable = TableModel.For(Model.SampleTableRows.OrderBy(r => r.Status).ToList())
+                                .Column("Name", r => r.Name)
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .GroupBy(r => r.Status.ToString())
+                                .SearchBox(placeholder: "Search grouped rows...")
+                                .Build();
+                            var noHeaderTable = TableModel.For(Model.SampleTableRows)
+                                .Column("Name", r => r.Name)
+                                .Column("Amount", r => r.Amount, c => c.Currency().End())
+                                .NoHeader()
+                                .Build();
+                        }
+                        <partial name="_Table" model="detailTable" />
+                        <div class="mt-3"><partial name="_Table" model="groupedTable" /></div>
+                        <div class="mt-3"><partial name="_Table" model="noHeaderTable" /></div>
+                    </div>
+                </div>
             </section>
 
         </div>
