@@ -1082,4 +1082,8 @@
   <data name="Governance_Flow_Change" xml:space="preserve"><value>Ändern</value></data>
   <data name="Governance_Flow_DidNotVote" xml:space="preserve"><value>Du hast nicht abgestimmt</value></data>
   <data name="Governance_Flow_ChangeVote" xml:space="preserve"><value>Stimme ändern</value></data>
+  <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Punkt</value></data>
+  <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Deine Stimme</value></data>
+  <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Beteiligung</value></data>
+  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Weitere Abstimmungen</value></data>
 </root>

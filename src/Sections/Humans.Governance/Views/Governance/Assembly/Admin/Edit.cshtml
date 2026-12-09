@@ -10,6 +10,7 @@
     var positions = items.Select((item, index) => (item, index)).ToDictionary(p => p.item.VoteId, p => p.index + 1);
     var drafts = items.Count(i => i.Status == AssemblyVoteStatus.Draft);
     var open = items.Count(i => i.Status == AssemblyVoteStatus.Open);
+    var votingOpened = agenda?.VotingOpenedAt is not null;
 
     Func<GeneralAssemblyAgendaItem, IHtmlContent> titleCell = @<text>
         @if (item.Status == AssemblyVoteStatus.Draft)
@@ -75,9 +76,13 @@
 @if (agenda is not null)
 {
     <div class="alert @(agenda.AnnouncedAt is null ? "alert-warning" : "alert-info")">
-        @if (agenda.AnnouncedAt is { } announcedAt)
+        @if (agenda.AnnouncedAt is { } announcedAt && agenda.VotingOpenedAt is { } openedAt)
         {
-            <text>Announced @announcedAt.ToDateTime(orgZone): members see this agenda. Edits stay allowed and show at once.</text>
+            <text>Announced @announcedAt.ToDateTime(orgZone). Voting opened @openedAt.ToDateTime(orgZone): items that opened can no longer be edited.</text>
+        }
+        else if (agenda.AnnouncedAt is { } announced)
+        {
+            <text>Announced @announced.ToDateTime(orgZone): members see this agenda. Edits stay allowed and show at once.</text>
         }
         else
         {
@@ -97,7 +102,15 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label asp-for="StartsAt" class="form-label small">Starts at (@orgZone.Id local time)</label>
-                    <input asp-for="StartsAt" type="datetime-local" class="form-control form-control-sm" required />
+                    @if (votingOpened)
+                    {
+                        <input asp-for="StartsAt" type="datetime-local" class="form-control form-control-sm" readonly
+                               title="Voting has opened, so the start time can no longer change." />
+                    }
+                    else
+                    {
+                        <input asp-for="StartsAt" type="datetime-local" class="form-control form-control-sm" required />
+                    }
                 </div>
                 <div class="col-md-8">
                     <label asp-for="Location" class="form-label small">Place or meeting link</label>
@@ -142,9 +155,18 @@
     <div class="card mb-3">
         <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
             <span>Agenda</span>
-            <a asp-controller="GovernanceVotesAdmin" asp-action="Create"
-               asp-route-assemblyId="@agenda.Id" asp-route-agendaOrder="@(items.Count + 1)"
-               class="btn btn-outline-primary btn-sm">Add item</a>
+            @if (votingOpened)
+            {
+                <span class="d-inline-block" tabindex="0" title="Voting has opened, so no items can be added.">
+                    <button type="button" class="btn btn-outline-primary btn-sm" disabled>Add item</button>
+                </span>
+            }
+            else
+            {
+                <a asp-controller="GovernanceVotesAdmin" asp-action="Create"
+                   asp-route-assemblyId="@agenda.Id" asp-route-agendaOrder="@(items.Count + 1)"
+                   class="btn btn-outline-primary btn-sm">Add item</a>
+            }
         </div>
         <partial name="_Table" model="table" />
         <div class="card-body small text-muted">
@@ -174,8 +196,17 @@
                     </select>
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-primary btn-sm"
-                            data-confirm="Email this agenda now? Members will see it from this moment on.">Announce</button>
+                    @if (votingOpened)
+                    {
+                        <span class="d-inline-block" tabindex="0" title="Voting has opened: members were told by the voting email, so the agenda is not announced again.">
+                            <button type="button" class="btn btn-primary btn-sm" disabled>Announce</button>
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-primary btn-sm"
+                                data-confirm="Email this agenda now? Members will see it from this moment on.">Announce</button>
+                    }
                 </div>
                 <div class="col-auto">
                     <button type="button" class="btn btn-outline-secondary btn-sm" data-email-preview

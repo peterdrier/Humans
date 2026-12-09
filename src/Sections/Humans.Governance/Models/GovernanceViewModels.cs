@@ -70,3 +70,32 @@ internal sealed class GovernanceBodyViewModel
 internal sealed record GovernanceBodyManageModel(string? GroupPrefix, IReadOnlyList<GovernanceBodyManageFile> Files);
 
 internal sealed record GovernanceBodyManageFile(Guid Id, string Name, string? Url, DrivePermissionLevel Level);
+
+/// <summary>
+/// A vote list grouped by assembly; <paramref name="AssemblyStarts"/> names each assembly in its
+/// group heading.
+/// </summary>
+internal sealed record AssemblyVoteListViewModel(
+    IReadOnlyList<AssemblyVoteListItem> Votes,
+    IReadOnlyDictionary<Guid, Instant> AssemblyStarts)
+{
+    /// <summary>
+    /// Agenda items under their assembly, assemblies by start time, items in agenda order;
+    /// votes outside any assembly last, latest closing first.
+    /// </summary>
+    public static AssemblyVoteListViewModel Grouped(
+        IEnumerable<AssemblyVoteListItem> votes, IEnumerable<GeneralAssemblyListItem> assemblies)
+    {
+        var starts = assemblies.ToDictionary(a => a.Id, a => a.StartsAt);
+        Instant? Start(AssemblyVoteListItem v) =>
+            v.GeneralAssemblyId is { } id && starts.TryGetValue(id, out var start) ? start : null;
+        return new(
+            [.. votes
+                .OrderBy(v => Start(v) is null)
+                .ThenBy(Start)
+                .ThenBy(v => v.GeneralAssemblyId)
+                .ThenBy(v => v.AgendaOrder)
+                .ThenByDescending(v => v.ClosesAt)],
+            starts);
+    }
+}

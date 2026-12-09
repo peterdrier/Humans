@@ -29,7 +29,7 @@ public sealed class AssemblyVotesCardViewComponentTests
     private readonly IGovernanceService _tiers = Substitute.For<IGovernanceService>();
 
     private static readonly GeneralAssemblyAgenda Agenda = new(
-        Guid.NewGuid(), Instant.FromUtc(2026, 12, 16, 18, 0), "Online", null, "", Instant.FromUtc(2026, 12, 1, 0, 0), []);
+        Guid.NewGuid(), Instant.FromUtc(2026, 12, 16, 18, 0), "Online", null, "", Instant.FromUtc(2026, 12, 1, 0, 0), [], null);
 
     private ClaimsPrincipal User => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _userId.ToString())], "test"));
 

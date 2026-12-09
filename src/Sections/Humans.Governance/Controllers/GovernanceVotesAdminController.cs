@@ -30,7 +30,8 @@ internal sealed class GovernanceVotesAdminController(
     public async Task<IActionResult> Index()
     {
         var votes = await voteService.GetAllForAdminAsync();
-        return View("~/Views/Governance/Votes/Admin/Index.cshtml", votes.OrderByDescending(v => v.ClosesAt).ToList());
+        return View("~/Views/Governance/Votes/Admin/Index.cshtml",
+            AssemblyVoteListViewModel.Grouped(votes, await voteService.GetAssembliesAsync()));
     }
 
     /// <summary>The assembly's "Add item" link preselects it and the next agenda position.</summary>
@@ -56,9 +57,12 @@ internal sealed class GovernanceVotesAdminController(
         var (voteId, result) = await voteService.CreateDraftAsync(draft, actorId);
         if (voteId is null)
         {
-            SetError(result == AssemblyVoteActionResult.ChainLocked
-                ? ChainLockedMessage
-                : await voteService.FindDraftProblemAsync(draft) ?? NotSaved);
+            SetError(result switch
+            {
+                AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
+                AssemblyVoteActionResult.WrongState => AgendaLockedMessage,
+                _ => await voteService.FindDraftProblemAsync(draft) ?? NotSaved
+            });
             return await FormAsync(CreateView, model);
         }
 
@@ -110,6 +114,8 @@ internal sealed class GovernanceVotesAdminController(
                 return BackToList(model);
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
+            case AssemblyVoteActionResult.WrongState when draft.GeneralAssemblyId is not null:
+                return await RedisplayEditAsync(voteId, model, AgendaLockedMessage);
             case AssemblyVoteActionResult.WrongState:
                 return await RedisplayEditAsync(voteId, model, "This vote is no longer a draft — content is locked once it opens.");
             case AssemblyVoteActionResult.ChainLocked:
@@ -272,6 +278,9 @@ internal sealed class GovernanceVotesAdminController(
             Options = vote?.Options ?? []
         });
     }
+
+    private const string AgendaLockedMessage =
+        "Voting on that assembly has opened, so no items can be added to its agenda.";
 
     private const string ChainLockedMessage =
         "A ranked item cannot come before a ranked item of this assembly that has already opened or closed: "

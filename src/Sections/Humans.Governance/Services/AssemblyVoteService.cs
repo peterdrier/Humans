@@ -687,6 +687,7 @@ internal sealed class AssemblyVoteService(
     {
         var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         if (!assemblyFound || !IsDraftValid(resolved)) return (null, AssemblyVoteActionResult.Invalid);
+        if (await VotingOpenedAsync(resolved.GeneralAssemblyId, ct)) return (null, AssemblyVoteActionResult.WrongState);
 
         var now = clock.GetCurrentInstant();
         var vote = new AssemblyVote
@@ -724,6 +725,8 @@ internal sealed class AssemblyVoteService(
         if (vote.Status != AssemblyVoteStatus.Draft) return AssemblyVoteActionResult.WrongState;
         var (assemblyFound, resolved) = await ResolveAssemblyAsync(await CompleteCandidatesAsync(draft, ct), ct);
         if (!assemblyFound || !IsDraftValid(resolved)) return AssemblyVoteActionResult.Invalid;
+        if (resolved.GeneralAssemblyId != vote.GeneralAssemblyId && await VotingOpenedAsync(resolved.GeneralAssemblyId, ct))
+            return AssemblyVoteActionResult.WrongState;
 
         ApplyDraft(vote, resolved, clock.GetCurrentInstant());
         var (place, _) = ChainPlace(vote, await repository.GetAllAsync(ct), opening: false);
@@ -2100,13 +2103,40 @@ internal sealed class AssemblyVoteService(
     {
         var votes = await repository.GetAllAsync(ct);
         var culture = CultureInfo.CurrentUICulture.Name;
+        var voters = await VotersByAssemblyAsync(votes, ct);
 
         return (await repository.GetAssembliesAsync(ct))
             .Select(a => new GeneralAssemblyListItem(
                 a.Id, a.StartsAt, a.Location, SafeInfoUrl(a.Location),
                 a.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
-                a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id)))
+                a.AnnouncedAt, votes.Count(v => v.GeneralAssemblyId == a.Id),
+                votes.Where(v => v.GeneralAssemblyId == a.Id).Min(v => v.OpenedAt),
+                voters.GetValueOrDefault(a.Id)))
             .ToList();
+    }
+
+    /// <summary>
+    /// People with a ballot on at least one item of each assembly. An erased member's roster row
+    /// has no user id left, so it counts on its own.
+    /// </summary>
+    private async Task<Dictionary<Guid, int>> VotersByAssemblyAsync(
+        IReadOnlyList<AssemblyVote> votes, CancellationToken ct)
+    {
+        var voters = new Dictionary<Guid, HashSet<Guid>>();
+        foreach (var vote in votes.Where(v => v.GeneralAssemblyId is not null && v.OpenedAt is not null))
+        {
+            var ballotRosters = (await repository.GetBallotsAsync(vote.Id, ct)).Select(b => b.RosterId).ToHashSet();
+            if (ballotRosters.Count == 0) continue;
+
+            var people = voters.TryGetValue(vote.GeneralAssemblyId!.Value, out var set)
+                ? set : voters[vote.GeneralAssemblyId.Value] = [];
+            foreach (var row in await repository.GetRosterAsync(vote.Id, ct))
+            {
+                if (ballotRosters.Contains(row.Id)) people.Add(row.UserId ?? row.Id);
+            }
+        }
+
+        return voters.ToDictionary(p => p.Key, p => p.Value.Count);
     }
 
     public async Task<GeneralAssemblyAgenda?> GetAgendaAsync(
@@ -2170,6 +2200,9 @@ internal sealed class AssemblyVoteService(
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return AssemblyVoteActionResult.NotFound;
         if (!IsAssemblyDraftValid(draft)) return AssemblyVoteActionResult.Invalid;
+        // Open items keep the date they opened under, so the start time is fixed from then on.
+        if (draft.StartsAt != assembly.StartsAt && await VotingOpenedAsync(assemblyId, ct))
+            return AssemblyVoteActionResult.WrongState;
 
         ApplyAssemblyDraft(assembly, draft, clock.GetCurrentInstant());
         if (!await repository.UpdateAssemblyAsync(assembly, AssemblyDateOf(assembly), ItemClosesAt(assembly), ct))
@@ -2239,6 +2272,8 @@ internal sealed class AssemblyVoteService(
 
         var assembly = await FindAssemblyAsync(assemblyId, ct);
         if (assembly is null) return (AssemblyVoteActionResult.NotFound, 0);
+        // The voting-opened email has replaced the announcement by then.
+        if (await VotingOpenedAsync(assemblyId, ct)) return (AssemblyVoteActionResult.WrongState, 0);
 
         // Stamped before the mail goes out, so the agenda link in it already opens for members.
         if (assembly.AnnouncedAt is null)
@@ -2471,6 +2506,11 @@ internal sealed class AssemblyVoteService(
         return recipients;
     }
 
+    /// <summary>True once any item of the assembly has opened: from then its agenda and start time are fixed.</summary>
+    private async Task<bool> VotingOpenedAsync(Guid? assemblyId, CancellationToken ct) =>
+        assemblyId is { } id
+        && (await repository.GetAllAsync(ct)).Any(v => v.GeneralAssemblyId == id && v.OpenedAt is not null);
+
     private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) =>
         (await repository.GetAssembliesAsync(ct)).FirstOrDefault(a => a.Id == assemblyId);
 
@@ -2481,7 +2521,8 @@ internal sealed class AssemblyVoteService(
         if (assembly.AnnouncedAt is null && !viewerIsBoardOrAdmin) return null;
 
         var culture = CultureInfo.CurrentUICulture.Name;
-        var items = AgendaVotes(await SettleAllAsync(ct), assembly.Id)
+        var votes = AgendaVotes(await SettleAllAsync(ct), assembly.Id);
+        var items = votes
             .Select(v => new GeneralAssemblyAgendaItem(
                 v.Id,
                 v.AgendaOrder,
@@ -2507,7 +2548,8 @@ internal sealed class AssemblyVoteService(
             SafeInfoUrl(assembly.Location),
             assembly.Intro.Resolve(culture, CultureCatalog.DefaultCultureCode),
             assembly.AnnouncedAt,
-            items);
+            items,
+            votes.Min(v => v.OpenedAt));
     }
 
     private static List<AssemblyVote> AgendaVotes(IEnumerable<AssemblyVote> votes, Guid assemblyId) =>

@@ -8,7 +8,9 @@
             a => Url.Action("Edit", new { assemblyId = a.Id }), o => o.NoSort())
         .Column("Place", a => a.Location)
         .Column("Announced", a => a.AnnouncedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
+        .Column("Voting opened", a => a.VotingOpenedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
         .Column("Agenda items", a => a.ItemCount)
+        .Column("Voters", a => a.Voters)
         .Empty("No assemblies yet.")
         .Build();
 }

@@ -10,7 +10,6 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
-using NodaTime;
 
 namespace Humans.Governance.Controllers;
 
@@ -32,14 +31,8 @@ internal sealed class GovernanceVotesController(
         if (GetCurrentUserId() is not { } userId) return Challenge();
 
         var votes = await voteService.GetVotesForMemberAsync(userId);
-        var startsAt = (await voteService.GetAssembliesAsync()).ToDictionary(a => a.Id, a => a.StartsAt);
-        // Agenda items all share one backstop ClosesAt, so they sort by their meeting instead.
-        Instant When(AssemblyVoteListItem v) =>
-            v.GeneralAssemblyId is { } id && startsAt.TryGetValue(id, out var start) ? start : v.ClosesAt;
-
-        var open = votes.Where(v => v.Status == AssemblyVoteStatus.Open).OrderBy(When).ThenBy(v => v.AgendaOrder);
-        var rest = votes.Where(v => v.Status != AssemblyVoteStatus.Open).OrderByDescending(When).ThenBy(v => v.AgendaOrder);
-        return View("~/Views/Governance/Votes/Index.cshtml", (IReadOnlyList<AssemblyVoteListItem>)[.. open, .. rest]);
+        return View("~/Views/Governance/Votes/Index.cshtml",
+            AssemblyVoteListViewModel.Grouped(votes, await voteService.GetAssembliesAsync()));
     }
 
     [HttpGet("{voteId:guid}")]

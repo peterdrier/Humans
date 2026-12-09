@@ -83,6 +83,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var votes = Substitute.For<IAssemblyVoteService>();
         votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>()).Returns([closed, early, late]);
         votes.GetAllForAdminAsync(Arg.Any<CancellationToken>()).Returns([early, closed, late]);
+        votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns([]);
         var context = new ControllerContext
         {
             HttpContext = new DefaultHttpContext
@@ -98,7 +99,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             { ControllerContext = context };
             var view = (await controller.Index())
                 .Should().BeOfType<ViewResult>().Subject;
-            ordered = view.Model.Should().BeAssignableTo<IReadOnlyList<AssemblyVoteListItem>>().Subject;
+            ordered = view.Model.Should().BeOfType<AssemblyVoteListViewModel>().Subject.Votes;
         }
         else
         {
@@ -108,10 +109,9 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             { ControllerContext = context };
             var view = (await controller.Index())
                 .Should().BeOfType<ViewResult>().Subject;
-            ordered = view.Model.Should().BeAssignableTo<IReadOnlyList<AssemblyVoteListItem>>().Subject;
+            ordered = view.Model.Should().BeOfType<AssemblyVoteListViewModel>().Subject.Votes;
         }
-        ordered.Select(v => v.Id).Should().Equal(admin
-            ? [closed.Id, late.Id, early.Id] : new[] { early.Id, late.Id, closed.Id });
+        ordered.Select(v => v.Id).Should().Equal(closed.Id, late.Id, early.Id);
     }
 
 
