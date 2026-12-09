@@ -5,6 +5,7 @@ Made by an AI? The next line names who asked for the work and links the session 
 - Codex cloud: the task URL, https://chatgpt.com/codex/tasks/task_…
 - No session URL (local CLI): drop the link, keep the name.
 <name> is the person who asked, not the model. Never leave a placeholder in. Not made by an AI? Delete the line.
+Delete every <!-- --> comment in this template, this one included, before opening the PR: they end up in the squash commit message.
 -->
 _Requested by **<name>** · [session](<link>)_
 
