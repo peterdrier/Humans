@@ -126,16 +126,13 @@ internal sealed class AssemblyVoteDraftFormViewModel
     /// <summary>RankedChoice options only; ignored for a YesNo vote (fixed Yes/No/Abstain).</summary>
     public List<AssemblyVoteDraftOptionFormRow> Options { get; set; } = [];
 
-    /// <summary>The General Assembly whose agenda this vote is an item of; null for a standalone vote.</summary>
+    /// <summary>The General Assembly whose agenda this vote is an item of. Every vote has one.</summary>
     public Guid? GeneralAssemblyId { get; set; }
 
     public int? AgendaOrder { get; set; }
 
     /// <summary>The agenda-item form's one choice; when posted it decides <see cref="Kind"/> and <see cref="RequiredMajority"/>.</summary>
     public AgendaItemType? ItemType { get; set; }
-
-    /// <summary>Shows the reduced agenda-item form: everything about "when" comes from the assembly.</summary>
-    public bool IsAgendaItem => GeneralAssemblyId is not null;
 
     /// <summary>RankedChoice only: how many people the vote elects; blank means one.</summary>
     public int? Seats { get; set; }
@@ -274,6 +271,10 @@ internal sealed class AssemblyVoteDraftOptionFormRow
 internal sealed class AssemblyVotePeekViewModel
 {
     public Guid VoteId { get; init; }
+
+    /// <summary>The assembly whose page the "Back" link returns to.</summary>
+    public Guid? AssemblyId { get; init; }
+
     public required AssemblyVoteResult Result { get; init; }
 
     /// <summary>Who the live count elects on a ranked vote, after the earlier items of its assembly.</summary>
