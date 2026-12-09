@@ -27,58 +27,49 @@
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>@Localizer["Preapprovals_Program"]</th>
-                    <th>@SharedLocalizer["Common_Amount"]</th>
-                    <th>@SharedLocalizer["Common_Status"]</th>
-                    <th>@Localizer["Preapprovals_ClaimBy"]</th>
-                    <td></td>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var g in Model.Active)
-                {
-                    <tr>
-                        <td>
-                            <a asp-action="Program" asp-route-programId="@g.ProgramId" class="text-decoration-none">@g.ProgramName</a>
-                            @if (g.Label is not null)
-                            {
-                                <div class="small text-muted">@g.Label</div>
-                            }
-                        </td>
-                        <td>@g.MaxAmount.ToEuro()</td>
-                        <td><status-badge value="@g.Status" localizer="@Localizer" /></td>
-                        <td class="@DeadlineClass(g)">
-                            @g.ClaimBy.ToDate()
-                            @if (g.DeadlinePassed(Model.Today))
-                            {
-                                <div class="small">@Localizer["Preapprovals_DeadlinePassed"]</div>
-                            }
-                            else if (g.Status == GrantStatus.Open)
-                            {
-                                <div class="small">@Localizer["Preapprovals_DaysLeft", g.DaysLeft(Model.Today)]</div>
-                            }
-                        </td>
-                        <td class="text-end">
-                            @if (g.IsClaimable(Model.Today))
-                            {
-                                <a href="/Expenses/New?grant=@g.Id" class="btn btn-sm btn-primary">
-                                    <i class="fa-solid fa-receipt me-1"></i>@Localizer["Preapprovals_FileExpense"]
-                                </a>
-                            }
-                            else if (g.Status == GrantStatus.Claimed && g.ExpenseReportId is { } reportId)
-                            {
-                                <a href="/Expenses/@reportId" class="btn btn-sm btn-outline-secondary">@Localizer["Preapprovals_ViewReport"]</a>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    Func<GrantInfo, IHtmlContent> programCell = @<text>
+        <a asp-action="Program" asp-route-programId="@item.ProgramId" class="text-decoration-none">@item.ProgramName</a>
+        @if (item.Label is not null)
+        {
+            <div class="small text-muted">@item.Label</div>
+        }
+    </text>;
+    Func<GrantInfo, IHtmlContent> amountCell = @<text>@item.MaxAmount.ToEuro()</text>;
+    Func<GrantInfo, IHtmlContent> statusCell = @<text><status-badge value="@item.Status" localizer="@Localizer" /></text>;
+    Func<GrantInfo, IHtmlContent> claimByCell = @<text>
+        <div class="@DeadlineClass(item)">
+            @item.ClaimBy.ToDate()
+            @if (item.DeadlinePassed(Model.Today))
+            {
+                <div class="small">@Localizer["Preapprovals_DeadlinePassed"]</div>
+            }
+            else if (item.Status == GrantStatus.Open)
+            {
+                <div class="small">@Localizer["Preapprovals_DaysLeft", item.DaysLeft(Model.Today)]</div>
+            }
+        </div>
+    </text>;
+    Func<GrantInfo, IHtmlContent> actionsCell = @<text>
+        @if (item.IsClaimable(Model.Today))
+        {
+            <a href="/Expenses/New?grant=@item.Id" class="btn btn-sm btn-primary">
+                <i class="fa-solid fa-receipt me-1"></i>@Localizer["Preapprovals_FileExpense"]
+            </a>
+        }
+        else if (item.Status == GrantStatus.Claimed && item.ExpenseReportId is { } reportId)
+        {
+            <a href="/Expenses/@reportId" class="btn btn-sm btn-outline-secondary">@Localizer["Preapprovals_ViewReport"]</a>
+        }
+    </text>;
+    var activeTable = TableModel.For(Model.Active.ToList())
+        .Template(Localizer["Preapprovals_Program"].Value, programCell, sortBy: r => r.ProgramName)
+        .Template(SharedLocalizer["Common_Amount"].Value, amountCell, sortBy: r => r.MaxAmount)
+        .Template(SharedLocalizer["Common_Status"].Value, statusCell)
+        .Template(Localizer["Preapprovals_ClaimBy"].Value, claimByCell, sortBy: r => r.ClaimBy)
+        .Template("", actionsCell, c => c.NoSort().Css("text-end"))
+        .Css("align-middle")
+        .Build();
+    <partial name="_Table" model="activeTable" />
 }
 
 @if (Model.OpenPrograms.Count > 0)
