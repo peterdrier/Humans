@@ -957,3 +957,22 @@ src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEv
 # Approval: Peter, 2026-12-06, decision card in the "Questions for Peter 2026-12-06" project
 # thread: drop User.ProfilePictureUrl (peterdrier/Humans#2802).
 src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureUrl.cs:DropColumn(name=ProfilePictureUrl,table=users)#1
+
+# Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
+# Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),
+# which moved Agent turns to the LLMs default model (set on /LLMs) and removed the settings form's
+# model picker. The repo history starts at a squashed root (b1a815b91), so the pickaxe reaches back
+# only that far; every hit after it is #2901 and #2931, both readers since removed. The value is a
+# model id with no member data. Down() re-adds the column with the old seed value.
+# Approval: Peter, 2026-12-08, "Yes, drop all three" on the Questions for Peter 2026-12-08 project thread card (peterdrier/Humans#2957).
+src/Sections/Humans.Agent/Data/Migrations/20261208031915_DropAgentSettingsModel.cs:DropColumn(name=Model,table=agent_settings)#1
+
+# Shifts: the GlobalVolunteerCap and ReminderLeadTimeHours columns on shift_event_settings.
+# Evidence: the Shifts dead-weight removal (peterdrier/Humans#2387) took both off the event settings
+# form, DTO and save path; since then no code reads or writes either (pickaxe for
+# 'GlobalVolunteerCap =' and 'ReminderLeadTimeHours =' finds only the squashed root b1a815b91).
+# Reminders stay off by decision (nobodies-collective/Humans#852), so nothing will read the lead
+# time. Down() re-adds both (lead time defaults to 0, cap empty).
+# Approval: Peter, 2026-12-08, "Yes, drop all three" on the Questions for Peter 2026-12-08 project thread card (peterdrier/Humans#2957).
+src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadColumns.cs:DropColumn(name=GlobalVolunteerCap,table=shift_event_settings)#1
+src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadColumns.cs:DropColumn(name=ReminderLeadTimeHours,table=shift_event_settings)#1

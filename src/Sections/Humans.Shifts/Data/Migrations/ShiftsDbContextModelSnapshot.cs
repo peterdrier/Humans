@@ -32,14 +32,8 @@ namespace Humans.Shifts.Data.Migrations
                     b.Property<Instant>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int?>("GlobalVolunteerCap")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("IsShiftBrowsingOpen")
                         .HasColumnType("boolean");
-
-                    b.Property<int>("ReminderLeadTimeHours")
-                        .HasColumnType("integer");
 
                     b.Property<int?>("SubPeriodFinishingWeekendStart")
                         .HasColumnType("integer");
