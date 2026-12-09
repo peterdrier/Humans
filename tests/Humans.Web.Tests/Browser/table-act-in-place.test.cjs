@@ -10,7 +10,7 @@ const script = site.slice(site.indexOf('// Act-in-place tables'), site.indexOf('
 const pageUrl = 'https://humans.test/Debug/WidgetGallery';
 
 function page({ response, file = false, method = 'post', prevented = false, freshTable = true, carried = null,
-    id = 'demo', position = 0, mine = 1, theirs = 1, hash = '' } = {}) {
+    id = 'demo', position = 0, mine = 1, theirs = 1, hash = '', server = false } = {}) {
     let submit;
     const calls = { posts: 0, navigations: [], reloads: 0, toasts: [], written: null, focused: null };
     const storage = new Map(carried ? [['humans:act-in-place-flash', carried]] : []);
@@ -23,16 +23,22 @@ function page({ response, file = false, method = 'post', prevented = false, fres
         closest: () => null,
         focus() { calls.focused = 'table'; },
     };
-    const form = {
-        method, target: '', action: `${pageUrl}/TableDemo/Approve`,
+    const makeForm = rowName => ({
+        method, target: '', action: `${pageUrl}/TableDemo/Approve`, rowName,
         closest: selector => selector === 'table[data-act-in-place]' ? table : null,
         querySelector: selector => file && selector.includes('file') ? {} : null,
-        querySelectorAll: () => [],
-    };
-    const submitter = {
+        querySelectorAll: selector => selector.includes('hidden') ? [{ name: 'name', value: rowName }] : [],
+    });
+    const makeSubmitter = () => ({
         name: 'decision', value: 'approve', disabled: false,
         getAttribute: () => null, hasAttribute: () => false,
-    };
+    });
+    const form = makeForm('Nova');
+    const submitter = makeSubmitter();
+    // server: a stateful toggle endpoint; each POST waits until the test releases it, and its
+    // answer lists the approved rows at the moment the server handled it.
+    const approved = new Set();
+    const pending = [];
     const alerts = [{ textContent: ' Approved Nova. ', classList: { contains: () => false } }];
     const fresh = { tagName: 'TABLE', tBodies: [{ innerHTML: '<tr><td>new</td></tr>' }], tFoot: null };
     const other = n => ({ tagName: 'TABLE', tBodies: [{ innerHTML: `<tr><td>other ${n}</td></tr>` }], tFoot: null });
@@ -43,10 +49,11 @@ function page({ response, file = false, method = 'post', prevented = false, fres
     const context = {
         URL,
         Event: function (type) { this.type = type; },
-        FormData: function () { this.append = () => {}; },
+        FormData: function (f) { this.rowName = f.rowName; this.append = () => {}; },
         DOMParser: function () {
-            this.parseFromString = () => ({
-                getElementById: wanted => freshTable && wanted === 'demo' ? fresh : null,
+            this.parseFromString = html => ({
+                getElementById: wanted => !freshTable || wanted !== 'demo' ? null
+                    : server ? { ...fresh, tBodies: [{ innerHTML: html }] } : fresh,
                 querySelectorAll: selector => actInPlace(selector) ? theirTables : alerts,
             });
         },
@@ -70,8 +77,15 @@ function page({ response, file = false, method = 'post', prevented = false, fres
         },
         showToast: (message, type) => calls.toasts.push([message, type]),
         Humans: {
-            postForm: async () => {
+            postForm: async (_, data) => {
                 calls.posts++;
+                if (server) {
+                    await new Promise(done => pending.push(done));
+                    approved.has(data.rowName) ? approved.delete(data.rowName) : approved.add(data.rowName);
+                    const html = `approved:${[...approved].sort().join(',')}`;
+                    return { ok: true, redirected: true, url: pageUrl,
+                        headers: { get: () => 'text/html' }, text: async () => html };
+                }
                 if (response === 'network') throw new TypeError('offline');
                 return {
                     ok: true, redirected: true, url: pageUrl,
@@ -84,14 +98,19 @@ function page({ response, file = false, method = 'post', prevented = false, fres
     };
     vm.createContext(context);
     vm.runInContext(script, context);
+    const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(done => setImmediate(done)); };
+    const fire = async (target, by) => {
+        const event = { target, submitter: by, defaultPrevented: prevented, preventDefault() { this.defaultPrevented = true; } };
+        submit(event);
+        await settle();
+        return event;
+    };
     return {
         calls, form, submitter, tbody, storage,
-        submit: async () => {
-            const event = { target: form, submitter, defaultPrevented: prevented, preventDefault() { this.defaultPrevented = true; } };
-            submit(event);
-            for (let i = 0; i < 5; i++) await new Promise(done => setImmediate(done));
-            return event;
-        },
+        submit: () => fire(form, submitter),
+        submitRow: rowName => fire(makeForm(rowName), makeSubmitter()),
+        release: async () => { pending.shift()(); await settle(); },
+        pendingCount: () => pending.length,
     };
 }
 
@@ -103,7 +122,6 @@ test('a redirect back to the same page swaps the rows in place and toasts the al
     assert.deepEqual(ui.calls.toasts, [['Approved Nova.', 'success']]);
     assert.deepEqual(ui.calls.navigations, []);
     assert.equal(ui.calls.focused, 'table');
-    assert.equal(ui.submitter.disabled, false);
 });
 
 test('a redirect to another page navigates there and carries the alert over', async () => {
@@ -193,4 +211,38 @@ test('recovery on a URL with a fragment truly reloads instead of jumping to the 
         assert.deepEqual(ui.calls.navigations, [pageUrl]);
         assert.equal(ui.calls.posts, 1);
     }
+});
+
+test('two quick submits on different rows run one at a time and both take effect once', async () => {
+    const ui = page({ server: true });
+    await ui.submitRow('Nova');
+    await ui.submitRow('Dusty');
+    assert.equal(ui.calls.posts, 1);
+    await ui.release();
+    assert.equal(ui.tbody.innerHTML, 'approved:Nova');
+    assert.equal(ui.calls.posts, 2);
+    await ui.release();
+    assert.equal(ui.tbody.innerHTML, 'approved:Dusty,Nova');
+    assert.equal(ui.calls.posts, 2);
+    assert.equal(ui.pendingCount(), 0);
+});
+
+test('a second submit of a row already waiting is not queued again', async () => {
+    const ui = page({ server: true });
+    await ui.submitRow('Nova');
+    await ui.submitRow('Dusty');
+    await ui.submitRow('Dusty');
+    await ui.release();
+    await ui.release();
+    assert.equal(ui.calls.posts, 2);
+    assert.equal(ui.tbody.innerHTML, 'approved:Dusty,Nova');
+});
+
+test('a fallback while actions are queued drops them unsent', async () => {
+    const ui = page({ server: true, freshTable: false });
+    await ui.submitRow('Nova');
+    await ui.submitRow('Dusty');
+    await ui.release();
+    assert.equal(ui.calls.posts, 1);
+    assert.deepEqual(ui.calls.navigations, [pageUrl]);
 });

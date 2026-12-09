@@ -886,13 +886,17 @@ document.addEventListener('click', function (e) {
     }
 
     // Swaps the fresh rows (and footer) into the table; false when the response has no such table.
-    function swapRows(table, doc, form) {
+    // job.key/job.index say which row acted, captured at submit time (its form may be gone by now).
+    function swapRows(table, doc, job) {
         var fresh = freshTable(table, doc);
         var tbody = table.tBodies[0];
         if (!fresh || fresh.tagName !== 'TABLE' || !fresh.tBodies[0] || !tbody) return false;
 
-        var key = formKey(form);
-        var index = Math.max(0, visibleRows(tbody).indexOf(form.closest('tr')));
+        // Only move focus if the swap would destroy it, and only on the last queued swap, so a
+        // user already acting on another row (or typing in a filter) isn't pulled back.
+        var active = document.activeElement;
+        var restoreFocus = (!active || active === document.body || tbody.contains(active))
+            && table._actInPlaceQueue.length === 0;
         tooltips(tbody, false);
         tbody.innerHTML = fresh.tBodies[0].innerHTML;
         table.deleteTFoot();
@@ -912,12 +916,20 @@ document.addEventListener('click', function (e) {
         if (filter) filter.dispatchEvent(new Event(filter.tagName === 'SELECT' ? 'change' : 'input'));
         else if (search && search.value) search.dispatchEvent(new Event('input'));
 
+        // Pending rows stay disabled across the swap.
+        Array.prototype.forEach.call(tbody.querySelectorAll('form'), function (candidate) {
+            var key = formKey(candidate);
+            if (!table._actInPlaceQueue.some(function (queued) { return queued.key === key; })) return;
+            candidate.querySelectorAll('button, input[type="submit"]').forEach(function (b) { b.disabled = true; });
+        });
+        if (!restoreFocus) return true;
+
         // Keyboard users land on the same row's form if it survived, else the row now in its place.
         var same = Array.prototype.find.call(tbody.querySelectorAll('form'), function (candidate) {
-            return formKey(candidate) === key;
+            return formKey(candidate) === job.key;
         });
         var rows = visibleRows(tbody);
-        var row = rows[Math.min(index, rows.length - 1)];
+        var row = rows[Math.min(job.index, rows.length - 1)];
         var target = (same && same.querySelector('button, input[type="submit"]'))
             || (row && row.querySelector('a, button, input, select, textarea'));
         if (!target) {
@@ -940,19 +952,33 @@ document.addEventListener('click', function (e) {
         if (method !== 'post' || target || form.querySelector('input[type="file"]')) return;
 
         e.preventDefault();
-        if (form._actInPlaceBusy) return;
-        form._actInPlaceBusy = true;
+        var key = formKey(form);
+        var queue = table._actInPlaceQueue || (table._actInPlaceQueue = []);
+        var queued = table._actInPlaceCurrent === key || queue.some(function (job) { return job.key === key; });
+        if (queued) return;
         if (submitter) submitter.disabled = true;
-        var action = submitter && submitter.hasAttribute('formaction') ? submitter.formAction : form.action;
         var data = new FormData(form);
         if (submitter && submitter.name) data.append(submitter.name, submitter.value);
+        queue.push({
+            key: key,
+            index: Math.max(0, visibleRows(table.tBodies[0]).indexOf(form.closest('tr'))),
+            action: submitter && submitter.hasAttribute('formaction') ? submitter.formAction : form.action,
+            data: data
+        });
+        if (!table._actInPlaceCurrent) runNext(table);
+    });
 
-        function release() {
-            form._actInPlaceBusy = false;
-            if (submitter) submitter.disabled = false;
-        }
+    // One action at a time per table: every answer replaces the whole tbody, so a later submit
+    // waits its turn instead of racing an older snapshot over a newer one. Once a fallback
+    // leaves the page, the queued actions are dropped unsent; the reloaded page shows the truth.
+    function runNext(table) {
+        var job = table._actInPlaceQueue.shift();
+        table._actInPlaceCurrent = job ? job.key : null;
+        if (job) send(table, job);
+    }
 
-        Humans.postForm(action, data).then(function (response) {
+    function send(table, job) {
+        Humans.postForm(job.action, job.data).then(function (response) {
             if (!response.redirected) return renderAnswer(response, table);
             return readHtml(response).then(function (doc) {
                 var alerts = doc ? alertsIn(doc) : [];
@@ -968,9 +994,9 @@ document.addEventListener('click', function (e) {
                         return r.redirected ? null : readHtml(r);
                     });
                 return current.then(function (viewed) {
-                    if (viewed && swapRows(table, viewed, form)) {
+                    if (viewed && swapRows(table, viewed, job)) {
                         showAlerts(alerts);
-                        release();
+                        runNext(table);
                     } else {
                         navigate(window.location.href, alerts);
                     }
@@ -979,7 +1005,7 @@ document.addEventListener('click', function (e) {
         }).catch(function () {
             reloadUnknown(table);
         });
-    });
+    }
 })();
 
 // Ties each validation message (asp-validation-for) to its field, so a screen reader reads the error when the
