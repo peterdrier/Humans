@@ -128,11 +128,10 @@ Every other top-nav link is contributed by its section through `ISectionNav` and
 | View | Line | Check | Controls |
 |---|---|---|---|
 | `Team/Index.cshtml` (`src/Sections/Humans.Teams`) | 14 | `(await AuthService.AuthorizeAsync(User, TeamsPolicies.Read)).Succeeded` | "Summary" + "Sync Status" toolbar buttons on the Teams landing page |
-| `Team/Summary.cshtml` | 19 | `authorize-policy="TeamsPolicies.Manage"` | "Create Team" button (matches `TeamController.CreateTeam`) |
-| `Team/Summary.cshtml` | 47 | `authorize-policy="TeamsPolicies.Read"` | Actions column header |
+| `Team/Summary.cshtml` | 22 | `authorize-policy="TeamsPolicies.Manage"` | "Create Team" button (matches `TeamController.CreateTeam`) |
+| `Team/Summary.cshtml` | 6 | `(await AuthService.AuthorizeAsync(User, TeamsPolicies.Read)).Succeeded` | Actions column (header and cells) |
 | `Shared/Components/TeamAdminRowShifts/Default.cshtml` (`src/Sections/Humans.Shifts`) | 5 | `(await AuthService.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded` | Pending-shift-signup badge link on the admin team row |
-| `Team/_AdminTeamRow.cshtml` | 81 | `authorize-policy="TeamsPolicies.Read"` | Actions column cell (Edit button) |
-| `Team/_AdminTeamRow.cshtml` | 88, 95 | `authorize-policy="AdminOnly"` | Deactivate and erase-members forms (match `TeamController.DeleteTeam` and `EraseMembers`) |
+| `Team/Summary.cshtml` | 116, 123 | `authorize-policy="AdminOnly"` | Deactivate and erase-members forms (match `TeamController.DeleteTeam` and `EraseMembers`) |
 | `Team/EditTeam.cshtml` | 59, 108 | `authorize-policy="TeamsPolicies.Manage"` | Group-reactivation confirmation and the Save button (Board reads the form) |
 | `Team/EditTeam.cshtml` | 95 | `authorize-policy="AdminOnly"` | "Sensitive team" checkbox |
 | `Team/Details.cshtml` | 323 | `(await AuthService.AuthorizeAsync(User, TeamsPolicies.Manage)).Succeeded` | Drives `canOpenStore` flag (OR'd with coordinator-of-active-top-level-department) for the "Open store" button |
@@ -220,7 +219,7 @@ Controllers and views express the same rule by referencing the same constant —
 | Location | Check | Risk |
 |---|---|---|
 | `CampAdmin/Index.cshtml` — "Delete Camp" | `authorize-policy="AdminOnly"` in view | Delete action has `[Authorize(Policy = PolicyNames.AdminOnly)]` — **OK, narrower than class-level CampsPolicies.Manage**. |
-| `Team/Summary.cshtml` / `_AdminTeamRow.cshtml` — Create/Edit links, Deactivate form | `authorize-policy="TeamsPolicies.Manage"` on Create, `TeamsPolicies.Read` on the Edit column, `authorize-policy="AdminOnly"` on the Deactivate form | Match `TeamController.CreateTeam` (`TeamsPolicies.Manage`), `EditTeam` GET (`TeamsPolicies.Read`) and `DeleteTeam` (`AdminOnly`) — **OK**. |
+| `Team/Summary.cshtml` — Create/Edit links, Deactivate form | `authorize-policy="TeamsPolicies.Manage"` on Create, `TeamsPolicies.Read` on the Edit column, `authorize-policy="AdminOnly"` on the Deactivate form | Match `TeamController.CreateTeam` (`TeamsPolicies.Manage`), `EditTeam` GET (`TeamsPolicies.Read`) and `DeleteTeam` (`AdminOnly`) — **OK**. |
 | `Ticket/_TicketNav.cshtml` — Backfill / Settings links | `authorize-policy="AdminOnly"` in view | Targets `Shifts/Settings` / Ticket admin actions which have `[Authorize(Policy = PolicyNames.AdminOnly)]` — **OK**. |
 
 ### Server-Only (protected endpoint, no visible UI gating)
