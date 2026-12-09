@@ -57,7 +57,6 @@ internal sealed class GateService(
             : null;
 
         var outcome = GateAdmissionRules.Evaluate(new GateScanContext(
-            Found: true,
             IsVoid: ticket.IsVoid,
             AlreadyAdmittedLocally: priorAdmit is not null,
             CheckedInAtVendor: ticket.CheckedInAtVendor,

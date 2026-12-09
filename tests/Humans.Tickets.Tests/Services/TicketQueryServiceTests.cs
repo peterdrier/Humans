@@ -294,6 +294,13 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             TicketQueryService.TicketOrders, TicketQueryService.TicketAttendeeMatches);
         var json = System.Text.Json.JsonSerializer.Serialize(slices);
         json.Should().Contain("buyer@example.org").And.Contain("holder@example.org").And.NotContain("other@example.org");
+        var exported = System.Text.Json.JsonSerializer.SerializeToElement(
+            slices.ToDictionary(slice => slice.SectionName, slice => slice.Data, StringComparer.Ordinal));
+        var order = exported.GetProperty(TicketQueryService.TicketOrders)[0];
+        order.GetProperty("PaymentStatus").GetString().Should().Be("Paid");
+        order.GetProperty("PurchasedAt").GetString().Should().Be("2026-03-01T10:00:00Z");
+        exported.GetProperty(TicketQueryService.TicketAttendeeMatches)[0]
+            .GetProperty("Status").GetString().Should().Be("Valid");
     }
 
     [HumansFact]
@@ -900,15 +907,15 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         }
         await SaveAllAsync();
 
-        var paged = new List<Guid>();
+        var paged = new List<string>();
         for (var page = 1; page <= ids.Length; page++)
         {
             var result = await _service.GetOrdersPageAsync(
                 null, "amount", false, page, 1, null, null, null);
-            paged.Add(result.Rows.Single().Id);
+            paged.Add(result.Rows.Single().VendorOrderId);
         }
 
-        paged.Should().Equal(ids.Order());
+        paged.Should().Equal(ids.Order().Select(id => $"ord_{id}"));
     }
 
     [HumansFact]
@@ -921,15 +928,15 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         TicketsDb.TicketOrders.Add(order);
         await SaveAllAsync();
 
-        var paged = new List<Guid>();
+        var paged = new List<string>();
         for (var page = 1; page <= 3; page++)
         {
             var result = await _service.GetAttendeesPageAsync(
                 null, "price", false, page, 1, null, null, null, null);
-            paged.Add(result.Rows.Single().Id);
+            paged.Add(result.Rows.Single().AttendeeName);
         }
 
-        paged.Should().Equal(order.Attendees.Select(a => a.Id).Order());
+        paged.Should().Equal(order.Attendees.OrderBy(a => a.Id).Select(a => a.AttendeeName));
     }
 
     [HumansFact]

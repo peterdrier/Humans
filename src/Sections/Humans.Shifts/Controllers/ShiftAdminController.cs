@@ -768,12 +768,10 @@ internal sealed class ShiftAdminController(
         return RedirectToAction(nameof(Index), new { slug });
     }
 
-    private async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentManagementAsync(string slug)
-    {
-        return await ResolveDepartmentAccessAsync(
+    private Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentManagementAsync(string slug) =>
+        ResolveDepartmentAccessAsync(
             slug,
             (team, userId) => CanManageDepartmentAsync(userId, team));
-    }
 
     [HttpGet("Tags/Search")]
     public async Task<IActionResult> SearchTags(string slug, string? q)
@@ -802,12 +800,10 @@ internal sealed class ShiftAdminController(
         return Json(new { tag.Id, tag.Name });
     }
 
-    private async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentApprovalAsync(string slug)
-    {
-        return await ResolveDepartmentAccessAsync(
+    private Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentApprovalAsync(string slug) =>
+        ResolveDepartmentAccessAsync(
             slug,
             (team, userId) => CanApproveDepartmentAsync(userId, team));
-    }
 
     private async Task<RotaInfo?> GetRotaForTeamAsync(Guid rotaId, Guid teamId)
     {

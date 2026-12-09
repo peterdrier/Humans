@@ -62,6 +62,7 @@
   <data name="Common_Filter" xml:space="preserve"><value>Filteren</value></data>
   <data name="Common_FilterColumn" xml:space="preserve"><value>{0} filteren</value></data>
   <data name="Common_All" xml:space="preserve"><value>Alle</value></data>
+  <data name="Common_Details" xml:space="preserve"><value>Details</value></data>
   <data name="SectionHelp_Title" xml:space="preserve"><value>Hulp bij dit onderdeel</value></data>
   <data name="SectionHelp_Guide" xml:space="preserve"><value>Handleiding</value></data>
   <data name="SectionHelp_Glossary" xml:space="preserve"><value>Woordenlijst</value></data>
@@ -193,6 +194,9 @@
   </data>
   <data name="Common_Error" xml:space="preserve">
     <value>Er is iets misgegaan. Probeer het later opnieuw.</value>
+  </data>
+  <data name="Common_ActInPlaceUnknown" xml:space="preserve">
+    <value>We konden niet bevestigen of dat gelukt is, dus de pagina is opnieuw geladen. Controleer de huidige stand.</value>
   </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Onbekend</value>

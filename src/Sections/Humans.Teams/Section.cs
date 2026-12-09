@@ -1,4 +1,4 @@
-using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -116,7 +116,8 @@ public sealed class Section :
         services.AddScoped<TeamsEmails>();
         services.AddScoped<IEmailPreviewContributor, TeamsEmailPreviews>();
 
-        services.AddScoped<ISystemTeamSync, SystemTeamSyncJob>();
+        services.AddScoped<SystemTeamSyncJob>();
+        services.AddScoped<ISystemTeamSync>(sp => sp.GetRequiredService<SystemTeamSyncJob>());
 
 
         services.AddSingleton<TeamsMetricsService>();
@@ -208,9 +209,9 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        // ISystemTeamSync returns a report, so it can't implement IRecurringJob. Disable it without a redeploy by setting
-        // its service mode to "None" in Admin/SyncSettings.
-        yield return new RecurringJobDescriptor("teams-system-sync", typeof(ISystemTeamSync), "0 * * * *",
+        // The job class, not ISystemTeamSync: that interface returns a report, so only the class carries IRecurringJob.
+        // Disable it without a redeploy by setting its service mode to "None" in Admin/SyncSettings.
+        yield return new RecurringJobDescriptor("teams-system-sync", typeof(SystemTeamSyncJob), "0 * * * *",
             "Puts the right people in the system teams (Volunteers, leads and so on) and their Google groups and drives.");
     }
 

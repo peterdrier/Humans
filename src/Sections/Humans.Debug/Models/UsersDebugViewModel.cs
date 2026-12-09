@@ -9,14 +9,12 @@ internal sealed record UsersDebugViewModel(
     int TotalCount,
     int Page,
     int PageSize,
-    string Sort,
-    string Dir)
+    string SortBy,
+    bool SortDesc)
 {
     public int TotalPages => PageSize > 0
         ? (int)Math.Ceiling((double)TotalCount / PageSize)
         : 0;
-
-    public bool IsAsc => string.Equals(Dir, "asc", StringComparison.OrdinalIgnoreCase);
 }
 
 internal sealed record UserDebugRow(

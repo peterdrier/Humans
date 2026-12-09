@@ -9,13 +9,14 @@ using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Humans.Store.Services.Dtos;
+using Humans.Store.Domain;
 using Microsoft.AspNetCore.Authorization;
 using NodaTime;
 
 namespace Humans.Store.Authorization;
 
 /// <summary>
-/// Store admins pass first, except billing on team orders, RecordFinancePayment (Admin/FinanceAdmin) and DeletePayment (Admin).
+/// Store admins pass first, except billing on team orders, finance payment methods (Admin/FinanceAdmin) and DeletePayment (Admin).
 /// The TeamsAdmin path is additive: one who is also a camp lead still gets camp rights through the lead path.
 /// Non-admin line edits are denied past the product's OrderableUntil (an <see cref="OrderLineContext"/> resource).
 /// </summary>
@@ -43,7 +44,10 @@ internal sealed class OrderAuthorizationHandler(
                 // Even admins can't Pay or EditCounterparty a team order: it has no billing.
                 if (resource.IsTeamOrder && IsTeamBillingBlocked(req))
                     continue;
-                if (req == OrderOperationRequirement.RecordFinancePayment && !FinanceRoles.IsFinanceAdmin(context.User))
+                var needsFinance = req == OrderOperationRequirement.RecordFinancePayment
+                    || (req == OrderOperationRequirement.RecordPayment
+                        && resource.PaymentMethod is PaymentMethod.Refund or PaymentMethod.BankTransfer or PaymentMethod.WriteOff);
+                if (needsFinance && !FinanceRoles.IsFinanceAdmin(context.User))
                     continue;
                 if (req == OrderOperationRequirement.DeletePayment && !RoleChecks.IsAdmin(context.User))
                     continue;
@@ -118,6 +122,13 @@ internal sealed class OrderAuthorizationHandler(
                     create.TeamId,
                     State: null);
                 return true;
+            case OrderPaymentContext payment:
+                resource = new StoreOrderAuthorizationResource(
+                    payment.Order.CampSeasonId,
+                    payment.Order.TeamId,
+                    payment.Order.State,
+                    PaymentMethod: payment.Method);
+                return true;
             case OrderLineContext line:
                 resource = new StoreOrderAuthorizationResource(
                     line.Order.CampSeasonId,
@@ -175,7 +186,8 @@ internal sealed class OrderAuthorizationHandler(
         Guid? CampSeasonId,
         Guid? TeamId,
         OrderState? State,
-        LocalDate? ProductOrderableUntil = null)
+        LocalDate? ProductOrderableUntil = null,
+        PaymentMethod? PaymentMethod = null)
     {
         public bool IsTeamOrder => TeamId is not null;
     }

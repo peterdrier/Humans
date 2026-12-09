@@ -131,7 +131,7 @@ internal sealed class StripeMirrorService(
 
     /// <summary>A refund or dispute names no buyer; it takes one from a row on the same PaymentIntent, so searching a
     /// name finds the whole story.</summary>
-    internal static List<StripeBalanceTransaction> FillFromSiblings(IReadOnlyList<StripeBalanceTransaction> rows)
+    internal static IReadOnlyList<StripeBalanceTransaction> FillFromSiblings(IReadOnlyList<StripeBalanceTransaction> rows)
     {
         var byIntent = rows
             .Where(t => !string.IsNullOrWhiteSpace(t.PaymentIntentId))
@@ -146,7 +146,7 @@ internal sealed class StripeMirrorService(
             if (string.IsNullOrWhiteSpace(t.CustomerName)) t.CustomerName = sibling.Name;
             if (string.IsNullOrWhiteSpace(t.CustomerEmail)) t.CustomerEmail = sibling.Email;
         }
-        return rows.DistinctBy(t => t.Id, StringComparer.Ordinal).ToList();
+        return rows;
     }
 
     // ── Reads ────────────────────────────────────────────────────────────────

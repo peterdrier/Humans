@@ -630,7 +630,7 @@ internal sealed class CachingCampService(
         var years = new HashSet<int>();
         years.Add(settings.PublicYear);
         foreach (var y in settings.OpenSeasons) years.Add(y);
-        years.Add(SystemClockYear());
+        years.Add(clock.GetCurrentInstant().InUtc().Year);
 
         var campIds = new HashSet<Guid>();
         foreach (var year in years)
@@ -652,8 +652,6 @@ internal sealed class CachingCampService(
 
         _warmYears = years;
     }
-
-    private int SystemClockYear() => clock.GetCurrentInstant().InUtc().Year;
 
     /// <summary>Drop the dict; next read triggers a fresh <see cref="WarmAllAsync"/>.</summary>
     private void RefreshAll()

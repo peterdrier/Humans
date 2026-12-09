@@ -10,8 +10,6 @@ internal sealed class HoldedExpenseOutboxJob(
 {
     private const int BatchSize = 100;
 
-    public async Task ExecuteAsync(CancellationToken cancellationToken = default)
-    {
-        await expenses.DrainHoldedOutboxAsync(BatchSize, cancellationToken);
-    }
+    public Task ExecuteAsync(CancellationToken cancellationToken = default) =>
+        expenses.DrainHoldedOutboxAsync(BatchSize, cancellationToken);
 }

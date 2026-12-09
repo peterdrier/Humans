@@ -7,9 +7,23 @@ const vm = require('node:vm');
 const site = readFileSync(resolve(__dirname, '../../../src/Humans.Web/wwwroot/js/site.js'), 'utf8');
 const script = site.slice(site.indexOf('// Declarative client-side table filtering'), site.indexOf('// Timezone detection'));
 
-test('dropdown filters retain labels that match object properties and filter their rows', () => {
-    const labels = ['Operations', 'constructor', 'constructor', 'toString', '__proto__', '', '—'];
-    const rows = labels.map(text => ({ cells: [{ textContent: text }], textContent: text, style: {} }));
+// A tbody row as site.js reads it; siblings() links rows to their neighbours, as the DOM does.
+function row(text, attributes = []) {
+    return { cells: [{ dataset: {}, textContent: text }], textContent: text, style: {},
+        hasAttribute: name => attributes.includes(name) };
+}
+
+function siblings(rows) {
+    for (const r of rows) {
+        Object.defineProperties(r, {
+            nextElementSibling: { get: () => rows[rows.indexOf(r) + 1] ?? null },
+            previousElementSibling: { get: () => rows[rows.indexOf(r) - 1] ?? null },
+        });
+    }
+    return rows;
+}
+
+function selectFilter(rows) {
     const input = {
         tagName: 'SELECT', dataset: { filterCol: '0' }, options: [{ value: '', textContent: 'All' }],
         value: '',
@@ -26,6 +40,13 @@ test('dropdown filters retain labels that match object properties and filter the
     };
     vm.createContext(context);
     vm.runInContext(script, context);
+    return input;
+}
+
+test('dropdown filters retain labels that match object properties and filter their rows', () => {
+    const labels = ['Operations', 'constructor', 'constructor', 'toString', '__proto__', '', '—'];
+    const rows = siblings(labels.map(text => row(text)));
+    const input = selectFilter(rows);
 
     assert.deepEqual(input.options.map(option => option.value),
         ['', 'Operations', 'constructor', 'toString', '__proto__']);
@@ -35,9 +56,22 @@ test('dropdown filters retain labels that match object properties and filter the
         ['constructor', 'constructor']);
 });
 
+test('filtering hides detail rows with their row and headings whose rows are all hidden', () => {
+    const rows = siblings([
+        row('Group A', ['data-table-group']), row('Alpha'), row('Alpha note', ['data-table-detail']),
+        row('Group B', ['data-table-group']), row('Beta'),
+    ]);
+    const input = selectFilter(rows);
+
+    assert.deepEqual(input.options.map(option => option.value), ['', 'Alpha', 'Beta']);
+    input.value = 'Beta';
+    input.change();
+    assert.deepEqual(rows.filter(r => r.style.display !== 'none').map(r => r.textContent), ['Group B', 'Beta']);
+});
+
 function sortValues(values, sortType = 'auto', nestedValues = []) {
-    const rows = values.map(textContent => ({ cells: [{ dataset: {}, textContent }] }));
-    const nestedRows = nestedValues.map(textContent => ({ cells: [{ dataset: {}, textContent }] }));
+    const rows = siblings(values.map(value => typeof value === 'string' ? row(value) : value));
+    const nestedRows = siblings(nestedValues.map(textContent => row(textContent)));
     const nestedBody = { rows: nestedRows };
     const tbody = {
         rows,
@@ -171,4 +205,10 @@ test('sorting outer rows preserves table rows inside Markdown descriptions', () 
     assert.deepEqual(result.ascending, ['Alpha', 'Zulu']);
     assert.deepEqual(result.descending, ['Zulu', 'Alpha']);
     assert.deepEqual(result.nested, ['Item', 'Value', 'A', '1']);
+});
+
+test('sorting keeps each detail row directly under its row', () => {
+    const result = sortValues(['Zulu', row('Zulu note', ['data-table-detail']), 'Alpha']);
+    assert.deepEqual(result.ascending, ['Alpha', 'Zulu', 'Zulu note']);
+    assert.deepEqual(result.descending, ['Zulu', 'Zulu note', 'Alpha']);
 });

@@ -378,6 +378,31 @@ public class AuditLogServiceTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetForUserAsync_ActionFilter_ExcludesActorOnlyRows()
+    {
+        var userId = Guid.NewGuid();
+        var source = Guid.NewGuid();
+        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(WithMergedIds(userId, source)));
+        var now = _clock.GetCurrentInstant();
+        SeedAuditLogEntry(TestActions.RoleAssigned, "User", userId, now - Duration.FromHours(4));
+        var subject = SeedAuditLogEntry(TestActions.RoleAssigned, "User", source, now - Duration.FromHours(3));
+        var profile = SeedAuditLogEntry(TestActions.RoleAssigned, "Profile", source, now - Duration.FromHours(2));
+        var target = SeedAuditLogEntry(TestActions.RoleAssigned, "ExpenseReport", Guid.NewGuid(),
+            now - Duration.FromHours(1), targetId: source);
+        SeedAuditLogEntry(TestActions.RoleAssigned, "User", Guid.NewGuid(), now, actorUserId: userId);
+        SeedAuditLogEntry(TestActions.RoleAssigned, "Profile", Guid.NewGuid(), now, actorUserId: source);
+        SeedAuditLogEntry(TestActions.RoleAssigned, "ExpenseReport", Guid.NewGuid(), now, actorUserId: userId);
+        SeedAuditLogEntry(TestActions.RoleEnded, "User", userId, now);
+        await _dbContext.SaveChangesAsync();
+        var viewer = new AuditViewerService(_service, Registry, []);
+
+        var entries = await viewer.GetForUserAsync(userId, 3, [TestActions.RoleAssigned.Name]);
+
+        entries.Select(e => e.Id).Should().Equal(target.Id, profile.Id, subject.Id);
+    }
+
+    [HumansFact]
     public async Task GetFilteredEntriesAsync_IncludeRelated_AddsRelatedRows()
     {
         var orderId = Guid.NewGuid();

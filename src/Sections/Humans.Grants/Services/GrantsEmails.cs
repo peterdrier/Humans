@@ -21,15 +21,15 @@ internal sealed class GrantsEmails(
         using (new CultureScope(request.Culture, logger))
         {
             var greeting = string.IsNullOrEmpty(request.RecipientName)
-                ? L("Grants_Email_Greeting_Generic")
-                : localizer["Grants_Email_Greeting_Named", Encode(request.RecipientName)];
+                ? localizer["Grants_Email_Greeting_Generic"].Value
+                : localizer["Grants_Email_Greeting_Named", WebUtility.HtmlEncode(request.RecipientName)];
             // Subjects are plain text, bodies are HTML: two forms of the same name.
             var program = request.ProgramName;
-            var programHtml = Encode(request.ProgramName);
-            var entitles = Encode(request.Entitles);
+            var programHtml = WebUtility.HtmlEncode(request.ProgramName);
+            var entitles = WebUtility.HtmlEncode(request.Entitles);
             var url = $"{_settings.BaseUrl.TrimEnd('/')}/{GrantService.ProfileUrl.TrimStart('/')}";
             var expiry = request.ExpiresOn is { } expires ? localizer["Grants_Email_ExpiresLine", expires.ToDate()] : "";
-            var reason = string.IsNullOrEmpty(request.Reason) ? "" : localizer["Grants_Email_ReasonLine", Encode(request.Reason)];
+            var reason = string.IsNullOrEmpty(request.Reason) ? "" : localizer["Grants_Email_ReasonLine", WebUtility.HtmlEncode(request.Reason)];
 
             var (subject, body, templateName) = request.Kind switch
             {
@@ -48,8 +48,4 @@ internal sealed class GrantsEmails(
                 templateName, MessageCategory.System, Culture: CultureInfo.CurrentUICulture.Name);
         }
     }
-
-    private string L(string key) => localizer[key].Value;
-
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
 }

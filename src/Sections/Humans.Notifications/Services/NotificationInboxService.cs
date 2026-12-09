@@ -99,12 +99,10 @@ internal sealed class NotificationInboxService(
         CancellationToken ct = default) =>
         repo.MarkReadAsync(notificationId, userId, clock.GetCurrentInstant(), ct);
 
-    public async Task MarkAllReadAsync(
+    public Task MarkAllReadAsync(
         Guid userId,
-        CancellationToken ct = default)
-    {
-        await repo.MarkAllReadAsync(userId, clock.GetCurrentInstant(), ct);
-    }
+        CancellationToken ct = default) =>
+        repo.MarkAllReadAsync(userId, clock.GetCurrentInstant(), ct);
 
     public async Task BulkResolveAsync(
         List<Guid> notificationIds, Guid userId,
@@ -127,20 +125,16 @@ internal sealed class NotificationInboxService(
         CancellationToken ct = default) =>
         repo.ClickThroughAsync(notificationId, userId, clock.GetCurrentInstant(), ct);
 
-    public async Task ResolveBySourceAsync(
+    public Task ResolveBySourceAsync(
         Guid userId, NotificationSourceDefinition source,
-        CancellationToken ct = default, string? sourceKey = null)
-    {
-        await repo.ResolveBySourceAsync(userId, source.Name, clock.GetCurrentInstant(), ct, sourceKey);
-    }
+        CancellationToken ct = default, string? sourceKey = null) =>
+        repo.ResolveBySourceAsync(userId, source.Name, clock.GetCurrentInstant(), ct, sourceKey);
 
-    public async Task ResolveBySourceKeyAsync(
+    public Task ResolveBySourceKeyAsync(
         NotificationSourceDefinition source, string sourceKey, Guid? resolvedByUserId,
-        CancellationToken ct = default)
-    {
-        await repo.ResolveBySourceKeyAsync(
+        CancellationToken ct = default) =>
+        repo.ResolveBySourceKeyAsync(
             source.Name, sourceKey, clock.GetCurrentInstant(), resolvedByUserId, ct);
-    }
 
     public Task<(int Actionable, int Informational)> GetUnreadBadgeCountsAsync(
         Guid userId, CancellationToken ct = default) =>

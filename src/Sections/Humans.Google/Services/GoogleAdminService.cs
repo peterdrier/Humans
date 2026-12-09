@@ -125,12 +125,14 @@ internal sealed class GoogleAdminService(
     {
         try
         {
+            // Resolved first: a failed lookup must not hide a suspension Google already made.
+            var linkedUserId = await TryFindLinkedUserIdAsync(email, ct);
             await workspaceUserService.SuspendAccountAsync(email, ct);
 
             // Audit after Google succeeds: the Workspace call is the business save here.
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountSuspended,
-                "WorkspaceAccount", Guid.Empty,
+                "WorkspaceAccount", linkedUserId ?? Guid.Empty,
                 omitEmailFromAudit
                     ? $"Suspended @{NobodiesTeamDomain} account under GDPR erasure"
                     : $"Suspended @{NobodiesTeamDomain} account: {email}",
@@ -153,12 +155,14 @@ internal sealed class GoogleAdminService(
     {
         try
         {
+            // Resolved first: a failed lookup must not hide a reactivation Google already made.
+            var linkedUserId = await TryFindLinkedUserIdAsync(email, ct);
             await workspaceUserService.ReactivateAccountAsync(email, ct);
 
             // Audit after Google succeeds: the Workspace call is the business save here.
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountReactivated,
-                "WorkspaceAccount", Guid.Empty,
+                "WorkspaceAccount", linkedUserId ?? Guid.Empty,
                 $"Reactivated @{NobodiesTeamDomain} account: {email}",
                 actorUserId);
 
@@ -592,7 +596,7 @@ internal sealed class GoogleAdminService(
             {
                 await auditLogService.LogAsync(
                     GoogleAuditActions.WorkspaceAccountResetBlockedFor2Sv,
-                    "WorkspaceAccount", Guid.Empty,
+                    "WorkspaceAccount", await TryFindLinkedUserIdAsync(email, ct) ?? Guid.Empty,
                     $"Refused Reset+2FA for @{NobodiesTeamDomain} account {email}: already enrolled in 2-Step Verification",
                     actorUserId);
             }

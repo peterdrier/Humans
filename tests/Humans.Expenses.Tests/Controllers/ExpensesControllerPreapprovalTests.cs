@@ -62,16 +62,13 @@ public sealed class ExpensesControllerPreapprovalTests
     [HumansFact]
     public async Task Review_Candidates_AreAuthorizedInActiveYear()
     {
-        var archived = Guid.NewGuid();
-        _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = _actorId }, [], [], null) with { MergedUserIds = [archived] });
         var categoryId = Guid.NewGuid();
         var yearId = Guid.NewGuid();
         var groupId = Guid.NewGuid();
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2026", "Year", BudgetYearStatus.Active, false,
             [new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
                 [new BudgetCategoryDetail(categoryId, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
-        var own = ReviewRow(null) with { SubmitterUserId = archived };
+        var own = ReviewRow(null) with { SubmitterUserId = _actorId };
         var current = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = categoryId };
         var old = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = Guid.NewGuid() };
         var grant = Grant("Program", Today.PlusDays(10), GrantStatus.Claimed);

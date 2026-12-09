@@ -615,7 +615,7 @@ public class HoldedClientReadTests
     [HumansTheory]
     [Xunit.InlineData(0L)]
     [Xunit.InlineData(36L)]
-    public async Task GetUsage_Reading_ParsesPeriodWithUsage(long count)
+    public async Task GetUsage_Reading_ReturnsCount(long count)
     {
         var json = $$"""
         {"type":"automation_token","period":"2026-08","usage":{{count}},"limit":2000000,
@@ -626,8 +626,7 @@ public class HoldedClientReadTests
 
         var usage = await client.GetUsageAsync();
 
-        usage.Period.Should().Be("2026-08");
-        usage.Usage.Should().Be(count);
+        usage.Should().Be(count);
     }
 
     [HumansTheory]

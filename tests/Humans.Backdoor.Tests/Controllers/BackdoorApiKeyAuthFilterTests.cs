@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Filters;
 using Humans.Backdoor.Services;
+using Humans.Base.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -90,6 +91,49 @@ public class BackdoorApiKeyAuthFilterTests
         ctx.Result.Should().BeNull();
         ctx.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier).Should().Be(ownerId.ToString());
         ctx.HttpContext.User.Identity!.AuthenticationType.Should().Be(BackdoorApiKeyHandler.SchemeName);
+    }
+
+    [HumansFact]
+    public async Task OnAuthorization_ValidKey_CallerContextReadsOwner()
+    {
+        var ownerId = Guid.NewGuid();
+        _keys.ResolveOwnerAsync("right-key", Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(ownerId, []));
+        var ctx = MakeContext(headerKey: "right-key");
+
+        await Filter().OnAuthorizationAsync(ctx);
+
+        new CurrentUserContext(new HttpContextAccessor { HttpContext = ctx.HttpContext }).UserId.Should().Be(ownerId);
+    }
+
+    [HumansFact]
+    public async Task OnAuthorization_ScopeCheck_SeesOwnerAsPrincipal()
+    {
+        var ownerId = Guid.NewGuid();
+        _keys.ResolveOwnerAsync("right-key", Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(ownerId, []));
+        var ctx = MakeContext(headerKey: "right-key");
+        string? callerAtCheck = null;
+        _keys.AdmitsAsync(ownerId, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            callerAtCheck = ctx.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return true;
+        });
+
+        await Filter().OnAuthorizationAsync(ctx);
+
+        callerAtCheck.Should().Be(ownerId.ToString());
+    }
+
+    [HumansFact]
+    public async Task OnAuthorization_OwnerOutsideScope_LeavesRequestAnonymous()
+    {
+        var ownerId = Guid.NewGuid();
+        _keys.ResolveOwnerAsync("right-key", Arg.Any<CancellationToken>()).Returns(new BackdoorKeyOwner(ownerId, []));
+        _keys.AdmitsAsync(ownerId, BackdoorScope.AdminAndBoard, Arg.Any<CancellationToken>()).Returns(false);
+        var ctx = MakeContext(headerKey: "right-key");
+
+        await Filter().OnAuthorizationAsync(ctx);
+
+        ctx.HttpContext.User.Identity!.IsAuthenticated.Should().BeFalse();
     }
 
     private BackdoorApiKeyAuthFilter Filter() => new(_keys);

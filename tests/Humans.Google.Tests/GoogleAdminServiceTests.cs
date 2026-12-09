@@ -470,6 +470,40 @@ public class GoogleAdminServiceTests
     }
 
     [HumansFact]
+    public async Task SuspendAccountAsync_LinkedAccount_AuditsHumanAsSubject()
+    {
+        var linkedUserId = Guid.NewGuid();
+        _userEmailService.MatchByEmailsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([
+                new UserEmailMatch(
+                    "test@nobodies.team", linkedUserId,
+                    IsPrimary: false, IsVerified: true,
+                    UpdatedAt: Instant.FromUtc(2026, 10, 2, 0, 0))
+            ]);
+
+        await _service.SuspendAccountAsync("test@nobodies.team", _actorUserId);
+
+        await _auditLogService.Received(1).LogAsync(
+            GoogleAuditActions.WorkspaceAccountSuspended,
+            "WorkspaceAccount", linkedUserId,
+            Arg.Any<string>(), _actorUserId,
+            Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task SuspendAccountAsync_LinkedUserLookupFails_DoesNotSuspend()
+    {
+        _userEmailService.MatchByEmailsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("user_emails query failed"));
+
+        var result = await _service.SuspendAccountAsync("test@nobodies.team", _actorUserId);
+
+        result.Success.Should().BeFalse();
+        await _workspaceUserService.DidNotReceive()
+            .SuspendAccountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task SuspendAccountAsync_OmitEmailFromAudit_AuditsWithoutTheAddress()
     {
         // The GDPR erasure path sets this: the audit log survives erasure, so an

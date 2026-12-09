@@ -32,6 +32,7 @@ internal sealed class TeamService(
     IAuditLogService auditLogService,
     INotificationEmitter notificationService,
     IAdminAuthorizationService adminAuthorization,
+    IPermissionService permissions,
     IServiceProvider serviceProvider,
     IClock clock,
     ILogger<TeamService> logger) : ITeamManagementService, ITeamSeeding, IGoogleGroupMembershipSource, IUserMerge, IEarlyEntryProvider
@@ -48,9 +49,9 @@ internal sealed class TeamService(
         return TeamSlugResolver.Find(teamsById, slug);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsAsync(
+    public Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsAsync(
         CancellationToken cancellationToken = default) =>
-        await LoadTeamsByIdAsync(cancellationToken);
+        LoadTeamsByIdAsync(cancellationToken);
 
     // Served from CachingTeamService's snapshot: reaching the inner service means a DI mistake.
     public Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
@@ -358,16 +359,14 @@ internal sealed class TeamService(
         return await repo.ApplyMemberRoleChangesAsync(changes, cancellationToken);
     }
 
-    public async Task<bool> ApplySystemTeamMembershipDeltaAsync(
+    public Task<bool> ApplySystemTeamMembershipDeltaAsync(
         Guid teamId,
         IReadOnlyCollection<Guid> userIdsToAdd,
         IReadOnlyCollection<Guid> userIdsToRemove,
         Instant now,
-        CancellationToken cancellationToken = default)
-    {
-        return await repo.ApplySystemTeamMembershipDeltaAsync(
+        CancellationToken cancellationToken = default) =>
+        repo.ApplySystemTeamMembershipDeltaAsync(
             teamId, userIdsToAdd, userIdsToRemove, now, cancellationToken);
-    }
 
     /// <summary>
     /// The Asociados, Colaboradores and Board teams. Governance owns these bodies and claims their Google group and
@@ -2242,8 +2241,6 @@ internal sealed class TeamService(
 
     private IRoleWrite RoleWrite => serviceProvider.GetRequiredService<IRoleWrite>();
 
-    // Lazy: the permission service reads this section's cached holdings, so an eager one would close a DI cycle.
-    private IPermissionService Permissions => serviceProvider.GetRequiredService<IPermissionService>();
 
     // Lazy: Users depends on Teams during service resolution.
 
@@ -2403,13 +2400,11 @@ internal sealed class TeamService(
                     assignment.SlotIndex,
                     assignment.TeamMember?.UserId))
                 .ToList());
-    internal async Task<bool> CanUserApproveRequestsForTeamAsync(
+    internal Task<bool> CanUserApproveRequestsForTeamAsync(
         Guid teamId,
         Guid userId,
-        CancellationToken cancellationToken = default)
-    {
-        return await Permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(teamId), cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(teamId), cancellationToken);
 
     public async Task<bool> IsUserCoordinatorOfTeamAsync(
         Guid teamId,

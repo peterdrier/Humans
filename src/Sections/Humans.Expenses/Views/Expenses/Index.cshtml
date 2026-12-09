@@ -30,30 +30,32 @@
     @* Pre-approvals the member may file against today; each row leads to a pre-filled new form. *@
     <div class="card mb-4 border-primary">
         <div class="card-header bg-primary-subtle"><strong><i class="fa-solid fa-stamp me-1"></i>@Localizer["Expenses_Preapprovals_OpenTitle"]</strong></div>
-        <table class="table table-sm table-hover mb-0 align-middle">
-            <tbody>
-            @foreach (var g in Model.OpenGrants)
-            {
-                var daysLeft = Period.DaysBetween(Model.Today, g.ClaimBy);
-                <tr>
-                    <td>
-                        @g.ProgramName
-                        @if (g.Label is not null)
-                        {
-                            <div class="small text-muted">@g.Label</div>
-                        }
-                    </td>
-                    <td class="text-nowrap">@Localizer["Expenses_Preapprovals_UpTo", g.MaxAmount.ToEuro()]</td>
-                    <td class="text-nowrap @(daysLeft <= 7 ? "text-danger fw-bold" : "")">@Localizer["Expenses_Preapprovals_ClaimBy", g.ClaimBy.ToDate()]</td>
-                    <td class="text-end">
-                        <a asp-action="New" asp-route-grant="@g.Id" class="btn btn-sm btn-primary">
-                            <i class="fa-solid fa-receipt me-1"></i>@Localizer["Expenses_Preapprovals_FileExpense"]
-                        </a>
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
+        @{
+            Func<GrantOption, IHtmlContent> grantProgramCell = @<text>
+                @item.ProgramName
+                @if (item.Label is not null)
+                {
+                    <div class="small text-muted">@item.Label</div>
+                }
+            </text>;
+            Func<GrantOption, IHtmlContent> grantMaxCell = @<text>@Localizer["Expenses_Preapprovals_UpTo", item.MaxAmount.ToEuro()]</text>;
+            Func<GrantOption, IHtmlContent> grantClaimByCell =
+                @<span class="@(Period.DaysBetween(Model.Today, item.ClaimBy) <= 7 ? "text-danger fw-bold" : "")">@Localizer["Expenses_Preapprovals_ClaimBy", item.ClaimBy.ToDate()]</span>;
+            Func<GrantOption, IHtmlContent> grantActionCell = @<text>
+                <a asp-action="New" asp-route-grant="@item.Id" class="btn btn-sm btn-primary">
+                    <i class="fa-solid fa-receipt me-1"></i>@Localizer["Expenses_Preapprovals_FileExpense"]
+                </a>
+            </text>;
+            var grantsTable = TableModel.For(Model.OpenGrants)
+                .Template(Localizer["Expenses_Preapprovals_Column"].Value, grantProgramCell)
+                .Template(SharedLocalizer["Common_Amount"].Value, grantMaxCell, c => c.Css("text-nowrap"))
+                .Template(SharedLocalizer["Common_Date"].Value, grantClaimByCell, c => c.Css("text-nowrap"))
+                .Template("", grantActionCell, c => c.End())
+                .NoHeader()
+                .Css("align-middle")
+                .Build();
+        }
+        <partial name="_Table" model="grantsTable" />
     </div>
 }
 
@@ -69,25 +71,16 @@
         </div>
         @if (acct.Lines.Count > 0)
         {
-            <table class="table table-sm table-hover mb-0 align-middle">
-                <thead><tr>
-                    <th>@SharedLocalizer["Common_Date"]</th>
-                    <th>@Localizer["Expenses_LedgerColItem"]</th>
-                    <th class="text-end">@SharedLocalizer["Common_Amount"]</th>
-                </tr></thead>
-                <tbody>
-                @foreach (var l in acct.Lines)
-                {
-                    // Credit = owed to the member (in, +); debit = paid/settled (out, −).
-                    var net = l.Credit - l.Debit;
-                    <tr>
-                        <td class="text-nowrap">@l.Date.ToDateTimeUtc().ToInvariantDate()</td>
-                        <td>@l.Description</td>
-                        <td class="text-end @(net < 0 ? "text-success" : "")">@net.ToEuro()</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            // Credit = owed to the member (in, +); debit = paid/settled (out, −).
+            Func<CreditorLedgerLine, IHtmlContent> amountCell =
+                @<text><span class="@(item.Credit - item.Debit < 0 ? "text-success" : "")">@((item.Credit - item.Debit).ToEuro())</span></text>;
+            var ledgerTable = TableModel.For(acct.Lines)
+                .Template(SharedLocalizer["Common_Date"].Value, l => new HtmlContentBuilder().Append(l.Date.ToDateTimeUtc().ToInvariantDate()), c => c.Css("text-nowrap"), sortBy: l => l.Date)
+                .Column(Localizer["Expenses_LedgerColItem"].Value, l => l.Description ?? "")
+                .Template(SharedLocalizer["Common_Amount"].Value, amountCell, c => c.End(), sortBy: l => l.Credit - l.Debit)
+                .Css("align-middle")
+                .Build();
+            <partial name="_Table" model="ledgerTable" />
         }
     </div>
 }

@@ -4,7 +4,6 @@ namespace Humans.Expenses.Services;
 
 /// <summary>
 /// The three questions Expenses asks of pre-approvals, answered from the one list Preapprovals publishes.
-/// <c>personIds</c> is every id the person has held, so a grant under a since-merged id is still theirs.
 /// </summary>
 internal static class PreapprovalGrantQueries
 {
@@ -29,9 +28,9 @@ internal static class PreapprovalGrantQueries
 
     /// <summary>The grants this person may file an expense against today.</summary>
     internal static async Task<IReadOnlyList<GrantOption>> ListClaimableAsync(
-        IPreapprovalService preapprovals, IReadOnlyCollection<Guid> personIds, CancellationToken ct = default) =>
+        IPreapprovalService preapprovals, Guid personId, CancellationToken ct = default) =>
         (await preapprovals.GetGrantsAsync(ct))
-            .Where(g => g.ClaimableToday && personIds.Contains(g.HolderUserId))
+            .Where(g => g.ClaimableToday && g.HolderUserId == personId)
             .ToList();
 
     /// <summary>
@@ -39,9 +38,9 @@ internal static class PreapprovalGrantQueries
     /// reach every program by role, which this does not count.
     /// </summary>
     internal static async Task<IReadOnlySet<Guid>> ListManagedGrantIdsAsync(
-        IPreapprovalService preapprovals, IReadOnlyCollection<Guid> personIds, CancellationToken ct = default) =>
+        IPreapprovalService preapprovals, Guid personId, CancellationToken ct = default) =>
         (await preapprovals.GetGrantsAsync(ct))
-            .Where(g => g.ManagerUserIds.Any(personIds.Contains))
+            .Where(g => g.ManagerUserIds.Contains(personId))
             .Select(g => g.Id)
             .ToHashSet();
 }

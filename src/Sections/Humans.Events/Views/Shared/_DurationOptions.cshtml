@@ -1,0 +1,11 @@
+@model (int Minutes, int Maximum)
+@for (var minutes = 15; minutes <= 480; minutes += 15)
+{
+    var label = EventDurationFormatter.Format(minutes, Localizer);
+    <option value="@minutes" selected="@(minutes == Model.Minutes ? "selected" : null)">@label</option>
+}
+@if (Model.Minutes >= 15 && Model.Minutes <= Model.Maximum
+    && (Model.Minutes > 480 || Model.Minutes % 15 != 0))
+{
+    <option value="@Model.Minutes" selected>@EventDurationFormatter.Format(Model.Minutes, Localizer)</option>
+}
