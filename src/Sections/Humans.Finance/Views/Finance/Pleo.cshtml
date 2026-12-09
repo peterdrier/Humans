@@ -329,18 +329,18 @@ else if (Model.NotConfigured is { } why)
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">Ready, by Holded account (@Model.ReadyByAccount.Count account@(Model.ReadyByAccount.Count == 1 ? "" : "s"))</div>
-            <table class="table table-sm mb-0">
-                <tbody>
-                    @foreach (var a in Model.ReadyByAccount.OrderBy(account => account.AccountNum))
-                    {
-                        <tr>
-                            <td class="ps-3"><a href="/Holded/Accounts/@a.AccountNum">@a.AccountNum</a> <span class="text-muted">@a.Name</span></td>
-                            <td class="text-end">@a.Count</td>
-                            <td class="text-end pe-3">@a.Total.ToEuro()</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            @{
+                Func<PleoAccountTotalVm, IHtmlContent> readyAccountCell =
+                    @<text><a href="/Holded/Accounts/@item.AccountNum">@item.AccountNum</a> <span class="text-muted">@item.Name</span></text>;
+                var readyTable = TableModel.For(Model.ReadyByAccount.OrderBy(account => account.AccountNum).ToList())
+                    .Template("Account", readyAccountCell, c => c.Css("ps-3"))
+                    .Column("Entries", a => a.Count, c => c.End())
+                    .Column("Total", a => a.Total.ToEuro(), c => c.End().Css("pe-3"))
+                    .NoHeader()
+                    .Empty("No account ready.")
+                    .Build();
+            }
+            <partial name="_Table" model="readyTable" />
         </div>
     </div>
     <div class="col-lg-6">
@@ -354,19 +354,15 @@ else if (Model.NotConfigured is { } why)
                         <summary>@label — @rows.Count@(rows.Count > 0 ? " · " + rows.Sum(r => r.Amount).ToEuro() : "")</summary>
                         @if (rows.Count > 0)
                         {
-                            <table class="table table-sm mb-0 mt-2">
-                                <tbody>
-                                    @foreach (var r in rows)
-                                    {
-                                        <tr>
-                                            <td>@r.Date.ToDate()</td>
-                                            <td>@r.Entry.MerchantName</td>
-                                            <td class="text-end">@Signed(r.Amount)</td>
-                                            <td><a href="/Pleo/Entries/@r.Entry.Id">open in Pleo</a></td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
+                            var notReadyTable = TableModel.For(rows)
+                                .Column("Date", r => r.Date.ToDate())
+                                .Column("Merchant", r => r.Entry.MerchantName ?? "")
+                                .Column("Amount", r => Signed(r.Amount), c => c.End())
+                                .Link("Entry", _ => "open in Pleo", r => $"/Pleo/Entries/{r.Entry.Id}")
+                                .NoHeader()
+                                .Css("mt-2")
+                                .Build();
+                            <partial name="_Table" model="notReadyTable" />
                         }
                     </details>
                 }
