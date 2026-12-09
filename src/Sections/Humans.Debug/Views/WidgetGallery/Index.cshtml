@@ -1085,12 +1085,12 @@ Line two (pre-wrap keeps this break)</p>
                     <div class="wg-card-note">
                         Row POST forms submit in the background. When the action redirects back to this page, only this
                         table's rows are swapped in: scroll, client sort and filters stay, and the TempData message shows as
-                        a toast. Any other answer (error, other page, no such table) gets a normal full navigation. Needs
-                        <code>.Id(...)</code>; row actions must redirect after the POST. The buttons below post to a real
+                        a toast. Any other answer (error, other page, no such table) gets a normal full navigation. Give it
+                        <code>.Id(...)</code> where tables render conditionally; row actions must redirect after the POST. The buttons below post to a real
                         demo action whose state is shared and resets on restart.
                     </div>
                     @ParamsBlock(
-                        ("ActInPlace()", "no arguments — opt in per table; <code>Build()</code> throws without <code>Id(...)</code>")
+                        ("ActInPlace()", "no arguments — opt in per table; without <code>Id(...)</code> the table is matched by position")
                     )
                     <div class="wg-card-example">
                         @{

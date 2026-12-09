@@ -9,13 +9,14 @@ const script = site.slice(site.indexOf('// Act-in-place tables'), site.indexOf('
 
 const pageUrl = 'https://humans.test/Debug/WidgetGallery';
 
-function page({ response, file = false, method = 'post', prevented = false, freshTable = true, carried = null } = {}) {
+function page({ response, file = false, method = 'post', prevented = false, freshTable = true, carried = null,
+    id = 'demo', position = 0, mine = 1, theirs = 1 } = {}) {
     let submit;
     const calls = { posts: 0, nativeSubmits: 0, navigations: [], toasts: [], appended: [], focused: null };
     const storage = new Map(carried ? [['humans:act-in-place-flash', carried]] : []);
     const tbody = { rows: [], innerHTML: '<tr><td>old</td></tr>', querySelectorAll: () => [] };
     const table = {
-        id: 'demo', tBodies: [tbody],
+        id, tBodies: [tbody],
         deleteTFoot() {}, appendChild() {}, setAttribute() {},
         querySelector: () => null,
         closest: () => null,
@@ -34,6 +35,11 @@ function page({ response, file = false, method = 'post', prevented = false, fres
     };
     const alerts = [{ textContent: ' Approved Nova. ', classList: { contains: () => false } }];
     const fresh = { tagName: 'TABLE', tBodies: [{ innerHTML: '<tr><td>new</td></tr>' }], tFoot: null };
+    const other = n => ({ tagName: 'TABLE', tBodies: [{ innerHTML: `<tr><td>other ${n}</td></tr>` }], tFoot: null });
+    // Id-less act-in-place tables: this one sits at `position` among `mine`; the response has `theirs`.
+    const mineTables = Array.from({ length: mine }, (_, i) => i === position ? table : {});
+    const theirTables = Array.from({ length: theirs }, (_, i) => i === position ? fresh : other(i));
+    const actInPlace = selector => selector === 'table[data-act-in-place]:not([id])';
     function FormElement() {}
     FormElement.prototype.submit = function () { calls.nativeSubmits++; };
     const context = {
@@ -43,8 +49,8 @@ function page({ response, file = false, method = 'post', prevented = false, fres
         HTMLFormElement: FormElement,
         DOMParser: function () {
             this.parseFromString = () => ({
-                getElementById: id => freshTable && id === 'demo' ? fresh : null,
-                querySelectorAll: () => alerts,
+                getElementById: wanted => freshTable && wanted === 'demo' ? fresh : null,
+                querySelectorAll: selector => actInPlace(selector) ? theirTables : alerts,
             });
         },
         sessionStorage: {
@@ -57,6 +63,7 @@ function page({ response, file = false, method = 'post', prevented = false, fres
         document: {
             addEventListener: (_, handler) => { submit = handler; },
             createElement: () => ({}),
+            querySelectorAll: selector => actInPlace(selector) ? mineTables : [],
             importNode: node => node,
         },
         showToast: (message, type) => calls.toasts.push([message, type]),
@@ -143,4 +150,18 @@ test('alerts carried over a fallback navigation show once on the next page', () 
     const ui = page({ carried: JSON.stringify([{ message: 'No demo row called x.', type: 'danger' }]) });
     assert.deepEqual(ui.calls.toasts, [['No demo row called x.', 'danger']]);
     assert.equal(ui.storage.size, 0);
+});
+
+test('a table without an id swaps with the table at the same position in the response', async () => {
+    const ui = page({ id: '', position: 1, mine: 3, theirs: 3 });
+    await ui.submit();
+    assert.equal(ui.tbody.innerHTML, '<tr><td>new</td></tr>');
+    assert.deepEqual(ui.calls.navigations, []);
+});
+
+test('a table without an id navigates when the response has a different number of tables', async () => {
+    const ui = page({ id: '', position: 0, mine: 2, theirs: 1 });
+    await ui.submit();
+    assert.equal(ui.tbody.innerHTML, '<tr><td>old</td></tr>');
+    assert.deepEqual(ui.calls.navigations, [pageUrl]);
 });

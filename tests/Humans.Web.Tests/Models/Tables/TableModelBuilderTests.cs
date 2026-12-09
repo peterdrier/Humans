@@ -143,10 +143,11 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
-    public void ActInPlace_WithoutId_Throws()
+    public void ActInPlace_WithoutId_Builds()
     {
-        var build = () => TableModel.For(Rows).Column("Name", r => r.Name).ActInPlace().Build();
+        var table = TableModel.For(Rows).Column("Name", r => r.Name).ActInPlace().Build();
 
-        build.Should().Throw<InvalidOperationException>();
+        table.ActInPlace.Should().BeTrue();
+        table.Id.Should().BeNull();
     }
 }

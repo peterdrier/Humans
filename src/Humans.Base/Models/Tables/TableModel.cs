@@ -104,7 +104,9 @@ public sealed class TableModelBuilder<TRow> where TRow : class
 
     /// <summary>
     /// POST forms in the rows submit in the background; when the action redirects back to this
-    /// page, only this table is swapped in, so scroll, sort and filters survive. Needs <see cref="Id"/>.
+    /// page, only this table is swapped in, so scroll, sort and filters survive. Without
+    /// <see cref="Id"/> the table is matched by its position among the page's act-in-place tables;
+    /// give it an id where tables render conditionally.
     /// </summary>
     public TableModelBuilder<TRow> ActInPlace() { _actInPlace = true; return this; }
 
@@ -146,9 +148,7 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         return this;
     }
 
-    public ITableModel Build() => _actInPlace && string.IsNullOrEmpty(_id)
-        ? throw new InvalidOperationException("ActInPlace() needs Id(...): the swap finds the table by id.")
-        : new BuiltTableModel(this);
+    public ITableModel Build() => new BuiltTableModel(this);
 
     private sealed class BuiltTableModel(TableModelBuilder<TRow> b) : ITableModel
     {

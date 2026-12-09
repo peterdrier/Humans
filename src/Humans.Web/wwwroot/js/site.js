@@ -865,9 +865,20 @@ document.addEventListener('click', function (e) {
         });
     }
 
+    // A table with an id matches only by id; one without matches by position among the id-less
+    // act-in-place tables, and only when both pages have the same number of them.
+    function freshTable(table, doc) {
+        if (table.id) return doc.getElementById(table.id);
+        var selector = 'table[data-act-in-place]:not([id])';
+        var mine = document.querySelectorAll(selector);
+        var theirs = doc.querySelectorAll(selector);
+        if (mine.length !== theirs.length) return null;
+        return theirs[Array.prototype.indexOf.call(mine, table)] || null;
+    }
+
     // Swaps the fresh rows (and footer) into the table; false when the response has no such table.
     function swapRows(table, doc, form) {
-        var fresh = doc.getElementById(table.id);
+        var fresh = freshTable(table, doc);
         var tbody = table.tBodies[0];
         if (!fresh || fresh.tagName !== 'TABLE' || !fresh.tBodies[0] || !tbody) return false;
 
@@ -911,7 +922,7 @@ document.addEventListener('click', function (e) {
     document.addEventListener('submit', function (e) {
         var form = e.target;
         var table = form.closest('table[data-act-in-place]');
-        if (e.defaultPrevented || !table || !table.id) return;
+        if (e.defaultPrevented || !table) return;
         var submitter = e.submitter || null;
         // A submitter's formaction/formmethod/formtarget override the form's; the IDL getters
         // don't fall back to the form, so read the attributes.
