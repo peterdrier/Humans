@@ -34,19 +34,19 @@ It is slower than it needs to be for a careful human. That is the point. Do not 
 This takes three PRs, each proven before the next:
 
 1. **Move.** Add the new place. Register the copy into it. Code reads the new place and falls back to the old one.
-2. **Retire.** Once production reports the copy done (`GET /api/data-migrations`), delete the fallback. A SQL copy stays registered and is marked `Retired`; a code migration is not retired before a checkpoint (below).
-3. **Drop.** Remove the old place, under the rules for removing something. The SQL copy names that migration as its `Before`.
+2. **Retire.** Once production reports the copy done (`GET /api/data-migrations`), delete the fallback. A handover stays registered and is marked `Retired`; a code migration is not retired before a checkpoint (below).
+3. **Drop.** Remove the old place, under the rules for removing something. The handover names that migration as its `Before`.
 
-Write the copy as a **SQL copy** whenever plain SQL can express it: a `SqlCopy` registered by the section that owns the new place (`ISectionSqlCopies`). It carries a query for the rows still to move, the statements that move them, the migrations it runs after and the drop it runs before. Only when the move needs the app's own code is it a **code migration** (`ISectionDataMigrations`).
+Write the copy as a **handover** whenever plain SQL can express it: a `Handover` registered by the section that owns the new place (`ISectionHandovers`). It carries a query for the rows still to move, the statements that move them, the migrations it runs after and the drop it runs before. Only when the move needs the app's own code is it a **code migration** (`ISectionDataMigrations`).
 
 ## Other deployments
 
 Other groups run Humans from this code. Nobody presses our button on their database, so "production reports done" says nothing about them. Their databases change only through what start-up does by itself:
 
-- Start-up applies each section's migrations one at a time and **holds a drop that a retired SQL copy names as its `Before`** until that copy has run.
+- Start-up applies each section's migrations one at a time and **holds a drop that a retired handover names as its `Before`** until that handover has run.
 - It then runs the copy: the same statements our button ran, in one transaction, with one audit entry per changed row. This is the one allowed exception to "nothing changes data unseen" ([`no-data-backfills`](../../memory/process/no-data-backfills.md)). On our own deployments the button already ran it, so it finds nothing to do.
 - If a migration or a copy fails, or the chain cannot move, start-up **stops** and the app serves only a fixed "Humans is stopped" page (the reason is in the server log, on the `Start-up halted` line), the one exception to [`no-startup-guards`](../../memory/architecture/no-startup-guards.md). It never retries in the background. The snapshot taken before the first change is what you restore.
-- A build check (`SqlCopyRegistrationTests`) fails when a later migration changes a table a copy touches without the copy being moved along with it, and an agent hook blocks raw data SQL written anywhere but a repository or a copy.
+- A build check (`HandoverRegistrationTests`) fails when a later migration changes a table a handover touches without the handover being moved along with it, and an agent hook blocks raw data SQL written anywhere but a repository or a handover.
 
 Not built yet: code migrations running at start-up, and checkpoints. Until they are, no code migration is retired and nothing it reads is dropped. The design: [data migrations that reach every deployment](../superpowers/specs/2026-11-29-data-migrations-for-other-deployments-design.md).
 

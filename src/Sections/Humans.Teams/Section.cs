@@ -42,7 +42,7 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionDataMigrations,
-    ISectionSqlCopies,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionNav,
@@ -125,7 +125,7 @@ public sealed class Section :
         services.AddHostedService(sp => sp.GetRequiredService<TeamsMetricsService>());
     }
 
-    IEnumerable<SqlCopy> ISectionSqlCopies.SqlCopies() => GovernanceBodyCopies.All;
+    IEnumerable<Handover> ISectionHandovers.Handovers() => GovernanceBodyHandovers.All;
 
     internal const string MoveRolesKey = "teams.move-roles";
 

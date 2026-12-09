@@ -13,7 +13,7 @@
 # It also blocks raw data-mutating SQL anywhere else in src/: an ExecuteSql* or
 # SqlQuery* call with UPDATE/INSERT/DELETE in a *.cs file that is not a
 # repository. A repository is where a section writes its own rows; data moved
-# between old and new places goes through a registered SqlCopy, whose statements
+# between old and new places goes through a registered Handover, whose statements
 # are shown on /Debug/DataMigrations before anything runs
 # (docs/architecture/database-changes.md).
 #
@@ -44,7 +44,7 @@ is_data_migration() {
     && printf '%s' "$1" | grep -qiE '\b(UPDATE|INSERT|DELETE)\b'
 }
 
-RAW_GUIDANCE='Raw data-mutating SQL belongs in the owning section'"'"'s repository. To move or fix existing rows, register a SqlCopy (ISectionSqlCopies) so every row shows on /Debug/DataMigrations before an admin applies it — see docs/architecture/database-changes.md. Never a one-off SQL call from a service, job, controller or start-up code.'
+RAW_GUIDANCE='Raw data-mutating SQL belongs in the owning section'"'"'s repository. To move or fix existing rows, register a Handover (ISectionHandovers) so every row shows on /Debug/DataMigrations before an admin applies it — see docs/architecture/database-changes.md. Never a one-off SQL call from a service, job, controller or start-up code.'
 
 # True for a src/ C# file that is neither a migration nor a repository.
 is_plain_source() {

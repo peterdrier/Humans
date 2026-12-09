@@ -7,10 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Teams.Data;
 
 /// <summary>
-/// Winds down the Asociados, Colaboradores and Board teams now that Governance runs those bodies. SQL copies, so a
+/// Winds down the Asociados, Colaboradores and Board teams now that Governance runs those bodies. Handovers, so a
 /// deployment that never pressed the button still gets them before the team rows are deleted.
 /// </summary>
-internal static class GovernanceBodyCopies
+internal static class GovernanceBodyHandovers
 {
     internal const string RetireKey = "teams.retire-governance-bodies";
     internal const string RemoveRolesKey = "teams.remove-governance-body-roles";
@@ -20,7 +20,7 @@ internal static class GovernanceBodyCopies
 
     private static readonly MigrationStep Baseline = new("Teams", "20260811151411_BaselineTeams");
 
-    internal static readonly IReadOnlyList<SqlCopy> All =
+    internal static readonly IReadOnlyList<Handover> All =
     [
         new(RetireKey, "Teams",
             "Deactivate the Asociados, Colaboradores and Board teams, ending their memberships, now that Governance runs those bodies",

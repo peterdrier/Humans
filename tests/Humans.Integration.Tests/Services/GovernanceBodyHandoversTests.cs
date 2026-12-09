@@ -9,15 +9,15 @@ using Xunit;
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// The three governance SQL copies against the real tables, run the way the Apply button runs them. Start-up runs the
+/// The three governance handovers against the real tables, run the way the Apply button runs them. Start-up runs the
 /// same statements on other deployments, where nobody sees them fail.
 /// </summary>
-public class GovernanceBodyCopiesTests(HumansTestDatabase database) : IntegrationTestBase(database)
+public class GovernanceBodyHandoversTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     private static readonly Guid Member = Guid.NewGuid();
 
     [HumansFact(Timeout = 180000)]
-    public async Task BodyLinksCopy_TeamWithGroupFiles_CopiesOnce()
+    public async Task BodyLinksHandover_TeamWithGroupFiles_CopiesOnce()
     {
         TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
         await ExecuteAsync($"""
@@ -36,7 +36,7 @@ public class GovernanceBodyCopiesTests(HumansTestDatabase database) : Integratio
         (await ScalarAsync("""SELECT "GoogleGroupPrefix" FROM governance_body_links WHERE "Body" = 'Board'""")).Should().Be("board");
         (await ScalarAsync("""SELECT string_agg("GoogleId" || ':' || "PermissionLevel", ',') FROM governance_body_files"""))
             .Should().Be("folder:ContentManager");
-        // Start-up already ran the retired copy once on the fresh database: three entries of its own.
+        // Start-up already ran the retired handover once on the fresh database: three entries of its own.
         (await ScalarAsync("""SELECT count(*)::text FROM audit_log_entries WHERE "Action" = 'GovernanceBodyLinksCopied'"""))
             .Should().Be("6");
 
@@ -46,7 +46,7 @@ public class GovernanceBodyCopiesTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 180000)]
-    public async Task RetireCopy_ActiveTeamWithMember_EndsMembership()
+    public async Task RetireHandover_ActiveTeamWithMember_EndsMembership()
     {
         TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
         await SeedBoardMemberAsync();
@@ -63,7 +63,7 @@ public class GovernanceBodyCopiesTests(HumansTestDatabase database) : Integratio
     }
 
     [HumansFact(Timeout = 180000)]
-    public async Task RemoveRolesCopy_FilledSlot_DeletesRole()
+    public async Task RemoveRolesHandover_FilledSlot_DeletesRole()
     {
         TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
         await SeedBoardMemberAsync();
@@ -99,15 +99,15 @@ public class GovernanceBodyCopiesTests(HumansTestDatabase database) : Integratio
         var ct = TestContext.Current.CancellationToken;
         var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
-        var migration = scope.ServiceProvider.GetServices<ISectionSqlCopies>()
-            .SelectMany(s => s.SqlCopies())
+        var migration = scope.ServiceProvider.GetServices<ISectionHandovers>()
+            .SelectMany(s => s.Handovers())
             .Single(c => string.Equals(c.Key, key, StringComparison.Ordinal))
             .AsDataMigration();
 
         var pending = (await migration.Status(scope.ServiceProvider, ct)).Pending;
         var changed = await migration.Apply(scope.ServiceProvider, admin, ct);
         if (pending > 0)
-            (await migration.Status(scope.ServiceProvider, ct)).Pending.Should().Be(0, "an applied copy has nothing left");
+            (await migration.Status(scope.ServiceProvider, ct)).Pending.Should().Be(0, "an applied handover has nothing left");
         return changed;
     }
 

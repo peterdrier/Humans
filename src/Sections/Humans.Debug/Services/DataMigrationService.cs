@@ -11,19 +11,19 @@ internal sealed record DataMigrationReport(DataMigration Migration, DataMigratio
 /// </summary>
 internal sealed class DataMigrationService(
     IEnumerable<ISectionDataMigrations> contributions,
-    IEnumerable<ISectionSqlCopies> sqlCopies,
+    IEnumerable<ISectionHandovers> handovers,
     IServiceProvider services,
     IAuditLogService audit,
     ILogger<DataMigrationService> logger)
 {
     /// <summary>
-    /// The sections’ contributed migration definitions, and their SQL copies until each is retired: from then on
-    /// start-up runs a copy and the button is gone.
+    /// The sections’ contributed migration definitions, and their handovers until each is retired: from then on
+    /// start-up runs a handover and the button is gone.
     /// </summary>
     public IReadOnlyList<DataMigration> All() =>
     [
         .. contributions.SelectMany(c => c.Migrations()),
-        .. sqlCopies.SelectMany(c => c.SqlCopies()).Where(copy => !copy.Retired).Select(copy => copy.AsDataMigration()),
+        .. handovers.SelectMany(c => c.Handovers()).Where(handover => !handover.Retired).Select(handover => handover.AsDataMigration()),
     ];
 
     public async Task<IReadOnlyList<DataMigrationReport>> GetReportsAsync(CancellationToken ct = default)

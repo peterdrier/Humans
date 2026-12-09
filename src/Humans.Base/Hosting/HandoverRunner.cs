@@ -8,27 +8,27 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Base.Hosting;
 
-/// <summary>One row a <see cref="SqlCopy"/> statement changed, as the audit entry it becomes.</summary>
-internal sealed record SqlCopyChange(
+/// <summary>One row a <see cref="Handover"/> statement changed, as the audit entry it becomes.</summary>
+internal sealed record HandoverChange(
     AuditActionDefinition Action, string SubjectType, Guid SubjectId, string Description,
     string? TargetType, Guid? TargetId);
 
-/// <summary>Runs a <see cref="SqlCopy"/>'s SQL on a section context's connection. All sections share one database.</summary>
-internal static class SqlCopyRunner
+/// <summary>Runs a <see cref="Handover"/>'s SQL on a section context's connection. All sections share one database.</summary>
+internal static class HandoverRunner
 {
-    public static async Task<bool> HasPendingAsync(DbContext db, SqlCopy copy, CancellationToken ct) =>
-        (await ReadPendingAsync(db, copy, ct)).Pending > 0;
+    public static async Task<bool> HasPendingAsync(DbContext db, Handover handover, CancellationToken ct) =>
+        (await ReadPendingAsync(db, handover, ct)).Pending > 0;
 
     /// <summary>Every pending row, for the data migrations page.</summary>
     public static Task<DataMigrationStatus> ReadPendingAsync(
-        IServiceProvider services, SqlCopy copy, CancellationToken ct) =>
-        ReadPendingAsync(DatabaseOf(services), copy, ct);
+        IServiceProvider services, Handover handover, CancellationToken ct) =>
+        ReadPendingAsync(DatabaseOf(services), handover, ct);
 
-    /// <summary>The button: the copy for the acting admin, one audit entry per changed row, then the section's reload.</summary>
+    /// <summary>The button: the handover for the acting admin, one audit entry per changed row, then the section's reload.</summary>
     public static async Task<int> ApplyAsync(
-        IServiceProvider services, SqlCopy copy, Guid actorUserId, CancellationToken ct)
+        IServiceProvider services, Handover handover, Guid actorUserId, CancellationToken ct)
     {
-        var changes = await RunAsync(DatabaseOf(services), copy, ct);
+        var changes = await RunAsync(DatabaseOf(services), handover, ct);
         var audit = services.GetRequiredService<IAuditLogService>();
         foreach (var change in changes)
         {
@@ -37,9 +37,9 @@ internal static class SqlCopyRunner
                 change.TargetId, change.TargetType);
         }
 
-        if (copy.Reload is not null)
+        if (handover.Reload is not null)
         {
-            await copy.Reload(services, ct);
+            await handover.Reload(services, ct);
         }
 
         return changes.Count;
@@ -50,7 +50,7 @@ internal static class SqlCopyRunner
             services.GetServices<SectionDbContextRegistration>().First().ContextType);
 
     private static async Task<DataMigrationStatus> ReadPendingAsync(
-        DbContext db, SqlCopy copy, CancellationToken ct)
+        DbContext db, Handover handover, CancellationToken ct)
     {
         await db.Database.OpenConnectionAsync(ct);
         try
@@ -58,7 +58,7 @@ internal static class SqlCopyRunner
             var command = db.Database.GetDbConnection().CreateCommand();
             await using (command.ConfigureAwait(false))
             {
-                command.CommandText = copy.PendingSql;
+                command.CommandText = handover.PendingSql;
                 var reader = await command.ExecuteReaderAsync(ct);
                 await using (reader.ConfigureAwait(false))
                 {
@@ -81,14 +81,14 @@ internal static class SqlCopyRunner
         }
     }
 
-    /// <summary>Runs every statement in one transaction: all of the copy lands, or none of it.</summary>
-    public static async Task<IReadOnlyList<SqlCopyChange>> RunAsync(DbContext db, SqlCopy copy, CancellationToken ct)
+    /// <summary>Runs every statement in one transaction: all of the handover lands, or none of it.</summary>
+    public static async Task<IReadOnlyList<HandoverChange>> RunAsync(DbContext db, Handover handover, CancellationToken ct)
     {
-        var changes = new List<SqlCopyChange>();
+        var changes = new List<HandoverChange>();
         var transaction = await db.Database.BeginTransactionAsync(ct);
         await using (transaction.ConfigureAwait(false))
         {
-            foreach (var statement in copy.Statements)
+            foreach (var statement in handover.Statements)
             {
                 var command = db.Database.GetDbConnection().CreateCommand();
                 await using (command.ConfigureAwait(false))
@@ -100,7 +100,7 @@ internal static class SqlCopyRunner
                     {
                         while (await reader.ReadAsync(ct))
                         {
-                            changes.Add(ReadChange(copy, reader));
+                            changes.Add(ReadChange(handover, reader));
                         }
                     }
                 }
@@ -112,13 +112,13 @@ internal static class SqlCopyRunner
         return changes;
     }
 
-    private static SqlCopyChange ReadChange(SqlCopy copy, DbDataReader reader)
+    private static HandoverChange ReadChange(Handover handover, DbDataReader reader)
     {
         var actionName = reader.GetString(reader.GetOrdinal("action"));
-        var action = copy.Actions.FirstOrDefault(a => string.Equals(a.Name, actionName, StringComparison.Ordinal))
+        var action = handover.Actions.FirstOrDefault(a => string.Equals(a.Name, actionName, StringComparison.Ordinal))
             ?? throw new InvalidOperationException(
-                $"SQL copy {copy.Key} returned the audit action '{actionName}', which it does not declare.");
-        return new SqlCopyChange(
+                $"handover {handover.Key} returned the audit action '{actionName}', which it does not declare.");
+        return new HandoverChange(
             action,
             reader.GetString(reader.GetOrdinal("subject_type")),
             reader.GetGuid(reader.GetOrdinal("subject_id")),

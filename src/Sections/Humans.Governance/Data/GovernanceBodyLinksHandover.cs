@@ -4,10 +4,10 @@ using Humans.Governance.Services;
 namespace Humans.Governance.Data;
 
 /// <summary>
-/// Copies each body's Google group and files from its old system team, once per body, never over a stored row. A SQL
-/// copy, so a deployment that never pressed the button still gets it before the team rows are deleted.
+/// Copies each body's Google group and files from its old system team, once per body, never over a stored row. A
+/// handover, so a deployment that never pressed the button still gets it before the team rows are deleted.
 /// </summary>
-internal static class GovernanceBodyLinksCopy
+internal static class GovernanceBodyLinksHandover
 {
     internal const string Key = "governance.body-links-from-teams";
 
@@ -15,7 +15,7 @@ internal static class GovernanceBodyLinksCopy
         GovernanceBodyLinksService.AuditIds.Select(b => $"('{b.Key}', '{b.Value}'::uuid)"))
         + ") AS b(body, team_id)";
 
-    internal static readonly SqlCopy FromTeams = new(
+    internal static readonly Handover FromTeams = new(
         Key, "Governance",
         "Copy the Asociados, Colaboradores and Board teams' Google group address and Google files onto Governance's bodies",
         "The Google links of the three governance system teams, when those teams are deleted",

@@ -12,11 +12,11 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 namespace Humans.Web.Tests.Architecture;
 
 /// <summary>
-/// A SQL copy runs unseen on other deployments, against whatever the migrations have made of its tables by then.
+/// A handover runs unseen on other deployments, against whatever the migrations have made of its tables by then.
 /// These rules fail the build when a registration and the migration chains disagree
 /// (<c>docs/architecture/database-changes.md</c>).
 /// </summary>
-public class SqlCopyRegistrationTests
+public class HandoverRegistrationTests
 {
     /// <summary>One migration in a section's chain, with the tables it creates, removes, renames or rewrites.</summary>
     internal sealed record ChainStep(string Section, string Migration, IReadOnlyList<string> Tables);
@@ -38,36 +38,36 @@ public class SqlCopyRegistrationTests
     public void Registrations_AgainstTheMigrations_Agree()
     {
         var sections = SectionDiscoveryExtensions.ShippedSections().Select(s => s.Section).ToList();
-        var copies = sections.OfType<ISectionSqlCopies>().SelectMany(s => s.SqlCopies()).ToList();
+        var handovers = sections.OfType<ISectionHandovers>().SelectMany(s => s.Handovers()).ToList();
         var dataMigrationKeys = sections.OfType<ISectionDataMigrations>()
             .SelectMany(s => s.Migrations()).Select(m => m.Key).ToList();
 
-        Violations(copies, dataMigrationKeys, ShippedChains()).Should().BeEmpty();
+        Violations(handovers, dataMigrationKeys, ShippedChains()).Should().BeEmpty();
     }
 
     [HumansFact]
-    public void Violations_CopyInStep_ReportsNothing() =>
-        Violations([Copy()], ["users.other"], Chains).Should().BeEmpty();
+    public void Violations_HandoverInStep_ReportsNothing() =>
+        Violations([Sample()], ["users.other"], Chains).Should().BeEmpty();
 
     [HumansFact]
     public void Violations_KeyUsedTwice_Reports() =>
-        Violations([Copy()], ["new.move"], Chains).Should().ContainSingle()
+        Violations([Sample()], ["new.move"], Chains).Should().ContainSingle()
             .Which.Should().Contain("used by more than one");
 
     [HumansFact]
     public void Violations_UnknownMigration_Reports() =>
-        Violations([Copy() with { Before = new MigrationStep("Old", "3_Gone") }], [], Chains)
+        Violations([Sample() with { Before = new MigrationStep("Old", "3_Gone") }], [], Chains)
             .Should().Contain(v => v.Contains("Old/3_Gone, which does not exist"));
 
     [HumansFact]
-    public void Violations_UnknownAfterCopy_Reports() =>
-        Violations([Copy() with { AfterCopy = "new.first" }], [], Chains)
+    public void Violations_UnknownAfterHandover_Reports() =>
+        Violations([Sample() with { AfterHandover = "new.first" }], [], Chains)
             .Should().ContainSingle().Which.Should().Contain("new.first, which is not registered");
 
     [HumansFact]
-    public void Violations_TableChangedAfterTheCopy_Reports() =>
+    public void Violations_TableChangedAfterTheHandover_Reports() =>
         Violations(
-                [Copy()],
+                [Sample()],
                 [],
                 [.. Chains, new ChainStep("New", "2_RenameColumn", ["new_things"])])
             .Should().ContainSingle().Which.Should().Contain("New/2_RenameColumn changes new_things");
@@ -75,7 +75,7 @@ public class SqlCopyRegistrationTests
     [HumansFact]
     public void Violations_TableChangedPastTheDrop_ReportsNothing() =>
         Violations(
-                [Copy()],
+                [Sample()],
                 [],
                 [.. Chains, new ChainStep("Old", "3_Later", ["old_things"])])
             .Should().BeEmpty();
@@ -87,7 +87,7 @@ public class SqlCopyRegistrationTests
         new("Old", "2_Drop", ["old_things"]),
     ];
 
-    private static SqlCopy Copy() => new(
+    private static Handover Sample() => new(
         "new.move", "New", "Move", "old_things",
         "WITH left_over AS (SELECT id FROM old_things) SELECT id FROM left_over",
         ["INSERT INTO new_things SELECT id FROM old_things RETURNING 'Moved' AS action"],
@@ -98,30 +98,30 @@ public class SqlCopyRegistrationTests
     };
 
     internal static IReadOnlyList<string> Violations(
-        IReadOnlyList<SqlCopy> copies, IReadOnlyCollection<string> dataMigrationKeys, IReadOnlyList<ChainStep> chains)
+        IReadOnlyList<Handover> handovers, IReadOnlyCollection<string> dataMigrationKeys, IReadOnlyList<ChainStep> chains)
     {
         var found = new List<string>();
 
-        found.AddRange(copies.Select(c => c.Key).Concat(dataMigrationKeys)
+        found.AddRange(handovers.Select(c => c.Key).Concat(dataMigrationKeys)
             .GroupBy(k => k, StringComparer.Ordinal).Where(g => g.Count() > 1)
-            .Select(g => $"Key {g.Key} is used by more than one copy or data migration."));
+            .Select(g => $"Key {g.Key} is used by more than one handover or data migration."));
 
-        foreach (var copy in copies)
+        foreach (var handover in handovers)
         {
-            var named = copy.Before is null ? copy.After : [.. copy.After, copy.Before];
+            var named = handover.Before is null ? handover.After : [.. handover.After, handover.Before];
             found.AddRange(named
                 .Where(step => !chains.Any(c => Same(c, step)))
-                .Select(step => $"{copy.Key} names migration {step.Section}/{step.Migration}, which does not exist."));
+                .Select(step => $"{handover.Key} names migration {step.Section}/{step.Migration}, which does not exist."));
 
-            if (copy.AfterCopy is { } first && !copies.Any(c => string.Equals(c.Key, first, StringComparison.Ordinal)))
-                found.Add($"{copy.Key} runs after copy {first}, which is not registered.");
+            if (handover.AfterHandover is { } first && !handovers.Any(c => string.Equals(c.Key, first, StringComparison.Ordinal)))
+                found.Add($"{handover.Key} runs after handover {first}, which is not registered.");
 
-            var tables = TablesIn([copy.PendingSql, .. copy.Statements]);
+            var tables = TablesIn([handover.PendingSql, .. handover.Statements]);
             found.AddRange(chains
-                .Where(step => step.Tables.Any(tables.Contains) && RunsUnseenBy(copy, step))
+                .Where(step => step.Tables.Any(tables.Contains) && RunsUnseenBy(handover, step))
                 .Select(step =>
-                    $"{copy.Key}: migration {step.Section}/{step.Migration} changes "
-                    + $"{string.Join(", ", step.Tables.Where(tables.Contains))} after the copy's place in the chain. "
+                    $"{handover.Key}: migration {step.Section}/{step.Migration} changes "
+                    + $"{string.Join(", ", step.Tables.Where(tables.Contains))} after the handover's place in the chain. "
                     + "Check the statements still work, then name that migration in After."));
         }
 
@@ -129,16 +129,16 @@ public class SqlCopyRegistrationTests
     }
 
     /// <summary>
-    /// True when the copy can run on a database where <paramref name="step"/> is applied without having said so: the
-    /// step is later than the copy's After in that section, and is neither the Before nor past it.
+    /// True when the handover can run on a database where <paramref name="step"/> is applied without having said so: the
+    /// step is later than the handover's After in that section, and is neither the Before nor past it.
     /// </summary>
-    private static bool RunsUnseenBy(SqlCopy copy, ChainStep step)
+    private static bool RunsUnseenBy(Handover handover, ChainStep step)
     {
-        if (copy.Before is { } before && string.Equals(before.Section, step.Section, StringComparison.Ordinal)
+        if (handover.Before is { } before && string.Equals(before.Section, step.Section, StringComparison.Ordinal)
             && string.CompareOrdinal(step.Migration, before.Migration) >= 0)
             return false;
 
-        var after = copy.After.FirstOrDefault(a => string.Equals(a.Section, step.Section, StringComparison.Ordinal));
+        var after = handover.After.FirstOrDefault(a => string.Equals(a.Section, step.Section, StringComparison.Ordinal));
         return after is null || string.CompareOrdinal(step.Migration, after.Migration) > 0;
     }
 

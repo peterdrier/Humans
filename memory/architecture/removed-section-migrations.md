@@ -15,5 +15,5 @@ context owns nothing and there is nothing to break.
 delete the project in a follow-up. Before deleting, move any stored names the stability tests still require
 (audit actions to Audit's `RetiredAuditActions`, notification sources to Notifications'
 `RetiredNotificationSources`). Remove the section's `NoDestructiveMigrationOps` baseline lines with it.
-A section that a registered SQL copy still reads or writes (its SQL, `After`, `Before`) is not deleted before the next checkpoint: another deployment may not have run the copy yet ([database-changes.md](../../docs/architecture/database-changes.md)).
+A section that a registered handover still reads or writes (its SQL, `After`, `Before`) is not deleted before the next checkpoint: another deployment may not have run the handover yet ([database-changes.md](../../docs/architecture/database-changes.md)).
 Migrations of a living section stay immutable: [[no-hand-edited-migrations]].

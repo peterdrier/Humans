@@ -15,15 +15,15 @@ namespace Humans.Base.Hosting;
 /// the database without leaving a recoverable point behind.
 /// </summary>
 /// <remarks>
-/// A retired <see cref="SqlCopy"/> runs here too, between the migrations it names: a section stops in front of the
-/// drop a copy has to run before, the copy runs, and the section goes on. Once the database has changed, any failure
+/// A retired <see cref="Handover"/> runs here too, between the migrations it names: a section stops in front of the
+/// drop a handover has to run before, the handover runs, and the section goes on. Once the database has changed, any failure
 /// is a <see cref="StartupHaltException"/>: the app must not run on a half-updated database.
 /// </remarks>
 internal sealed class DatabaseMigrationHostedService(
     IServiceScopeFactory scopeFactory,
     ILoggerFactory loggerFactory,
     IEnumerable<SectionDbContextRegistration> sectionContexts,
-    IEnumerable<ISectionSqlCopies> sqlCopies,
+    IEnumerable<ISectionHandovers> handoverSections,
     IConfiguration configuration,
     IHostEnvironment environment)
     : IHostedLifecycleService
@@ -37,10 +37,10 @@ internal sealed class DatabaseMigrationHostedService(
             .Select(section => (
                 section, Context: (DbContext)scope.ServiceProvider.GetRequiredService(section.ContextType)))
             .ToList();
-        var copies = sqlCopies
-            .SelectMany(contribution => contribution.SqlCopies())
-            .Where(copy => copy.Retired)
-            .OrderBy(copy => copy.Key, StringComparer.Ordinal)
+        var handovers = handoverSections
+            .SelectMany(contribution => contribution.Handovers())
+            .Where(handover => handover.Retired)
+            .OrderBy(handover => handover.Key, StringComparer.Ordinal)
             .ToList();
         var snapshot = CreateSnapshot();
 
@@ -55,33 +55,33 @@ internal sealed class DatabaseMigrationHostedService(
             // must clear, not just the context that happens to trigger the dump.
             var contexts = sectionContextInstances.Select(instance => instance.Context).ToList();
             var pendingFrontier = await CollectPendingFrontierAsync(contexts, cancellationToken);
-            pendingFrontier.AddRange(await CollectPendingCopiesAsync(contexts, copies, cancellationToken));
+            pendingFrontier.AddRange(await CollectPendingHandoversAsync(contexts, handovers, cancellationToken));
             beforeChange = ct => snapshot.EnsureCapturedAsync(pendingFrontier, ct);
         }
 
         await RunChainsAsync(
-            sectionContextInstances, copies, _logger, beforeChange,
+            sectionContextInstances, handovers, _logger, beforeChange,
             scope.ServiceProvider.GetRequiredService<IAuditLogService>, cancellationToken);
 
-        // Reached only if every context migrated and every copy ran, so this is what tells the next boot that the
+        // Reached only if every context migrated and every handover ran, so this is what tells the next boot that the
         // snapshot above is history rather than the rollback point for an unfinished deploy.
         snapshot?.MarkMigrationsComplete();
     }
 
     /// <summary>
-    /// Brings every section up to date around the copies: sections advance in order, each stopping in front of a
-    /// drop a waiting copy names as its <see cref="SqlCopy.Before"/>; every copy whose <see cref="SqlCopy.After"/>
+    /// Brings every section up to date around the handovers: sections advance in order, each stopping in front of a
+    /// drop a waiting handover names as its <see cref="Handover.Before"/>; every handover whose <see cref="Handover.After"/>
     /// migrations are in then runs; repeat until nothing is left. A round that moves nothing halts.
     /// </summary>
     /// <param name="sections">The section contexts, in the order they migrate.</param>
-    /// <param name="copies">The retired copies, in the order they run when several are ready.</param>
-    /// <param name="logger">Records what was applied, held and copied.</param>
+    /// <param name="handovers">The retired handovers, in the order they run when several are ready.</param>
+    /// <param name="logger">Records what was applied, held and handed over.</param>
     /// <param name="beforeChange">Invoked before anything changes the database. One snapshot per boot.</param>
-    /// <param name="audit">Resolved only once a copy changed rows: the Audit tables must be up to date by then.</param>
+    /// <param name="audit">Resolved only once a handover changed rows: the Audit tables must be up to date by then.</param>
     /// <param name="ct">Cancels the update.</param>
     internal static async Task RunChainsAsync(
         IReadOnlyList<(SectionDbContextRegistration Section, DbContext Context)> sections,
-        IReadOnlyList<SqlCopy> copies,
+        IReadOnlyList<Handover> handovers,
         ILogger logger,
         Func<CancellationToken, Task> beforeChange,
         Func<IAuditLogService> audit,
@@ -89,7 +89,7 @@ internal sealed class DatabaseMigrationHostedService(
     {
         var applied = new HashSet<MigrationStep>();
         var unfinished = sections.ToList();
-        var waiting = copies.ToList();
+        var waiting = handovers.ToList();
         var changed = false;
 
         // A section that fails on its second migration never reports its first, so the hook is the only signal.
@@ -108,8 +108,8 @@ internal sealed class DatabaseMigrationHostedService(
                 {
                     var name = SectionMigrationsHistory.NameFor(context.GetType());
                     var held = waiting
-                        .Where(copy => string.Equals(copy.Before?.Section, name, StringComparison.Ordinal))
-                        .Select(copy => copy.Before!.Migration)
+                        .Where(handover => string.Equals(handover.Before?.Section, name, StringComparison.Ordinal))
+                        .Select(handover => handover.Before!.Migration)
                         .ToHashSet(StringComparer.Ordinal);
                     var result = await SectionMigrationRunner.MigrateAsync(
                         context, section.SentinelTable, logger, BeforeChangeAsync, ct, held);
@@ -122,25 +122,25 @@ internal sealed class DatabaseMigrationHostedService(
                 }
 
                 left = waiting.Count;
-                foreach (var copy in waiting.ToList())
+                foreach (var handover in waiting.ToList())
                 {
-                    // The drop is in: what the copy reads is gone, so it never runs again.
-                    var dropped = copy.Before is { } before && applied.Contains(before);
+                    // The drop is in: what the handover reads is gone, so it never runs again.
+                    var dropped = handover.Before is { } before && applied.Contains(before);
                     if (!dropped)
                     {
-                        if (!copy.After.All(applied.Contains)
-                            || waiting.Any(other => string.Equals(other.Key, copy.AfterCopy, StringComparison.Ordinal)))
+                        if (!handover.After.All(applied.Contains)
+                            || waiting.Any(other => string.Equals(other.Key, handover.AfterHandover, StringComparison.Ordinal)))
                         {
                             continue;
                         }
 
-                        await RunCopyAsync(sections[0].Context, copy, logger, BeforeChangeAsync, audit, ct);
+                        await RunHandoverAsync(sections[0].Context, handover, logger, BeforeChangeAsync, audit, ct);
                     }
 
-                    waiting.Remove(copy);
+                    waiting.Remove(handover);
                 }
 
-                // A section only stops for a waiting copy, so a round that finishes no copy can never move again.
+                // A section only stops for a waiting handover, so a round that finishes no handover can never move again.
                 if (left > 0 && waiting.Count == left)
                 {
                     throw new StartupHaltException(DescribeStuck(waiting, applied));
@@ -155,10 +155,10 @@ internal sealed class DatabaseMigrationHostedService(
         }
     }
 
-    /// <summary>Runs one ready copy if it has rows to move, and writes its audit entries.</summary>
-    private static async Task RunCopyAsync(
+    /// <summary>Runs one ready handover if it has rows to move, and writes its audit entries.</summary>
+    private static async Task RunHandoverAsync(
         DbContext db,
-        SqlCopy copy,
+        Handover handover,
         ILogger logger,
         Func<CancellationToken, Task> beforeChange,
         Func<IAuditLogService> audit,
@@ -167,12 +167,12 @@ internal sealed class DatabaseMigrationHostedService(
         bool pending;
         try
         {
-            pending = await SqlCopyRunner.HasPendingAsync(db, copy, ct);
+            pending = await HandoverRunner.HasPendingAsync(db, handover, ct);
         }
         catch (Exception ex)
         {
             throw new StartupHaltException(
-                $"The data copy {copy.Key} could not read what it has left to move: {ex.Message}", ex);
+                $"The handover {handover.Key} could not read what it has left to move: {ex.Message}", ex);
         }
 
         if (!pending)
@@ -182,46 +182,46 @@ internal sealed class DatabaseMigrationHostedService(
 
         await beforeChange(ct);
 
-        IReadOnlyList<SqlCopyChange> changes;
+        IReadOnlyList<HandoverChange> changes;
         try
         {
-            changes = await SqlCopyRunner.RunAsync(db, copy, ct);
+            changes = await HandoverRunner.RunAsync(db, handover, ct);
         }
         catch (Exception ex)
         {
-            throw new StartupHaltException($"The data copy {copy.Key} failed and changed nothing: {ex.Message}", ex);
+            throw new StartupHaltException($"The handover {handover.Key} failed and changed nothing: {ex.Message}", ex);
         }
 
         // Warning level, like the migration breadcrumbs: on our own deployments the button ran first, so rows moved
         // here mean a database we believed done was not.
-        logger.LogWarning("Data copy {Key} ran at start-up: {Rows} row(s) changed", copy.Key, changes.Count);
+        logger.LogWarning("Handover {Key} ran at start-up: {Rows} row(s) changed", handover.Key, changes.Count);
         foreach (var change in changes)
         {
             await audit().LogAsync(
-                change.Action, change.SubjectType, change.SubjectId, change.Description, jobName: copy.Key,
+                change.Action, change.SubjectType, change.SubjectId, change.Description, jobName: handover.Key,
                 change.TargetId, change.TargetType);
         }
     }
 
-    /// <summary>What each waiting copy is waiting for, for the halt page.</summary>
-    private static string DescribeStuck(IReadOnlyList<SqlCopy> waiting, HashSet<MigrationStep> applied)
+    /// <summary>What each waiting handover is waiting for, for the halt page.</summary>
+    private static string DescribeStuck(IReadOnlyList<Handover> waiting, HashSet<MigrationStep> applied)
     {
-        var reasons = waiting.Select(copy =>
-            copy.After.FirstOrDefault(step => !applied.Contains(step)) is { } missing
-                ? $"The data copy {copy.Key} waits for migration {missing.Migration} in {missing.Section}, which cannot be applied yet."
-                : $"The data copy {copy.Key} waits for the data copy {copy.AfterCopy}.");
+        var reasons = waiting.Select(handover =>
+            handover.After.FirstOrDefault(step => !applied.Contains(step)) is { } missing
+                ? $"The handover {handover.Key} waits for migration {missing.Migration} in {missing.Section}, which cannot be applied yet."
+                : $"The handover {handover.Key} waits for the handover {handover.AfterHandover}.");
         return "Updating the database is stuck. " + string.Join(' ', reasons);
     }
 
     /// <summary>
-    /// The copies that may still have work, as <c>copy:key</c> frontier entries: one that cannot be judged yet because
+    /// The handovers that may still have work, as <c>handover:key</c> frontier entries: one that cannot be judged yet because
     /// its tables are not all there, and one that has rows to move. A dry read.
     /// </summary>
-    internal static async Task<List<string>> CollectPendingCopiesAsync(
-        IReadOnlyList<DbContext> sectionContexts, IReadOnlyList<SqlCopy> copies, CancellationToken cancellationToken)
+    internal static async Task<List<string>> CollectPendingHandoversAsync(
+        IReadOnlyList<DbContext> sectionContexts, IReadOnlyList<Handover> handovers, CancellationToken cancellationToken)
     {
         var pending = new List<string>();
-        if (copies.Count == 0)
+        if (handovers.Count == 0)
         {
             return pending;
         }
@@ -238,17 +238,17 @@ internal sealed class DatabaseMigrationHostedService(
             }
         }
 
-        foreach (var copy in copies)
+        foreach (var handover in handovers)
         {
-            if (copy.Before is { } before && applied.Contains(before))
+            if (handover.Before is { } before && applied.Contains(before))
             {
                 continue;
             }
 
-            if (!copy.After.All(applied.Contains)
-                || await SqlCopyRunner.HasPendingAsync(sectionContexts[0], copy, cancellationToken))
+            if (!handover.After.All(applied.Contains)
+                || await HandoverRunner.HasPendingAsync(sectionContexts[0], handover, cancellationToken))
             {
-                pending.Add($"copy:{copy.Key}");
+                pending.Add($"handover:{handover.Key}");
             }
         }
 
