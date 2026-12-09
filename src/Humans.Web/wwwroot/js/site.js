@@ -793,6 +793,181 @@ document.addEventListener('click', function (e) {
     });
 })();
 
+// Act-in-place tables (TableModel .ActInPlace()): a POST form inside table[data-act-in-place]
+// posts in the background; when the action redirects back to this page, only that table's rows
+// are swapped in, so scroll, client sort and filters survive, and the layout's TempData alerts
+// show as toasts. Anything else gets a full navigation. Once the POST has run it is never re-sent:
+// the fallback navigates to the response's page and carries its alerts over, since the
+// background request already consumed them.
+(function () {
+    var flashKey = 'humans:act-in-place-flash';
+
+    function alertsIn(doc) {
+        return Array.prototype.map.call(doc.querySelectorAll('[data-temp-data-alert]'), function (alert) {
+            return { message: alert.textContent.trim(), type: alert.classList.contains('alert-danger') ? 'danger' : 'success' };
+        });
+    }
+
+    function showAlerts(alerts) {
+        alerts.forEach(function (alert) { showToast(alert.message, alert.type); });
+    }
+
+    try {
+        var carried = sessionStorage.getItem(flashKey);
+        if (carried) {
+            sessionStorage.removeItem(flashKey);
+            showAlerts(JSON.parse(carried));
+        }
+    } catch (_) { /* storage blocked: nothing was carried */ }
+
+    function navigate(url, alerts) {
+        try {
+            if (alerts.length) sessionStorage.setItem(flashKey, JSON.stringify(alerts));
+        } catch (_) { /* storage blocked: the page still shows the action's result */ }
+        window.location.assign(url);
+    }
+
+    // The POST never reached a redirect (network error, error page, re-rendered form, file):
+    // send it again the normal way so the browser shows the server's own answer.
+    function submitNatively(form, submitter, action) {
+        if (submitter && submitter.name) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = submitter.name;
+            input.value = submitter.value;
+            form.appendChild(input);
+        }
+        form.action = action;
+        HTMLFormElement.prototype.submit.call(form);
+    }
+
+    function readHtml(response) {
+        var type = response.headers.get('content-type') || '';
+        if (!response.ok || type.indexOf('text/html') < 0) return Promise.resolve(null);
+        return response.text().then(function (html) { return new DOMParser().parseFromString(html, 'text/html'); });
+    }
+
+    function formKey(form) {
+        return form.action + '?' + Array.prototype.map.call(form.querySelectorAll('input[type="hidden"]'), function (input) {
+            return input.name === '__RequestVerificationToken' ? '' : input.name + '=' + input.value;
+        }).join('&');
+    }
+
+    function visibleRows(tbody) {
+        return Array.prototype.filter.call(tbody.rows, function (row) { return row.style.display !== 'none'; });
+    }
+
+    function tooltips(scope, make) {
+        if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+        scope.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+            if (make) new bootstrap.Tooltip(el);
+            else if (bootstrap.Tooltip.getInstance(el)) bootstrap.Tooltip.getInstance(el).dispose();
+        });
+    }
+
+    // Swaps the fresh rows (and footer) into the table; false when the response has no such table.
+    function swapRows(table, doc, form) {
+        var fresh = doc.getElementById(table.id);
+        var tbody = table.tBodies[0];
+        if (!fresh || fresh.tagName !== 'TABLE' || !fresh.tBodies[0] || !tbody) return false;
+
+        var key = formKey(form);
+        var index = Math.max(0, visibleRows(tbody).indexOf(form.closest('tr')));
+        tooltips(tbody, false);
+        tbody.innerHTML = fresh.tBodies[0].innerHTML;
+        table.deleteTFoot();
+        if (fresh.tFoot) table.appendChild(document.importNode(fresh.tFoot, true));
+        tooltips(tbody, true);
+
+        // Re-apply the client sort (one click on the active header, pre-flipped) and filters.
+        var sorted = table.querySelector('th[data-sort-dir]');
+        var sortButton = sorted && sorted.querySelector('.sortable-table-button');
+        if (sortButton) {
+            sorted.setAttribute('data-sort-dir', sorted.getAttribute('data-sort-dir') === 'asc' ? 'desc' : 'asc');
+            sortButton.click();
+        }
+        var root = table.closest('.table-component') || table;
+        var filter = root.querySelector('[data-filter-col]');
+        var search = root.querySelector('input[data-table-search]');
+        if (filter) filter.dispatchEvent(new Event(filter.tagName === 'SELECT' ? 'change' : 'input'));
+        else if (search && search.value) search.dispatchEvent(new Event('input'));
+
+        // Keyboard users land on the same row's form if it survived, else the row now in its place.
+        var same = Array.prototype.find.call(tbody.querySelectorAll('form'), function (candidate) {
+            return formKey(candidate) === key;
+        });
+        var rows = visibleRows(tbody);
+        var row = rows[Math.min(index, rows.length - 1)];
+        var target = (same && same.querySelector('button, input[type="submit"]'))
+            || (row && row.querySelector('a, button, input, select, textarea'));
+        if (!target) {
+            table.setAttribute('tabindex', '-1');
+            target = table;
+        }
+        target.focus({ preventScroll: true });
+        return true;
+    }
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        var table = form.closest('table[data-act-in-place]');
+        if (e.defaultPrevented || !table || !table.id) return;
+        var submitter = e.submitter || null;
+        // A submitter's formaction/formmethod/formtarget override the form's; the IDL getters
+        // don't fall back to the form, so read the attributes.
+        var method = ((submitter && submitter.getAttribute('formmethod')) || form.method).toLowerCase();
+        var target = (submitter && submitter.getAttribute('formtarget')) || form.target;
+        if (method !== 'post' || target || form.querySelector('input[type="file"]')) return;
+
+        e.preventDefault();
+        if (form._actInPlaceBusy) return;
+        form._actInPlaceBusy = true;
+        if (submitter) submitter.disabled = true;
+        var action = submitter && submitter.hasAttribute('formaction') ? submitter.formAction : form.action;
+        var data = new FormData(form);
+        if (submitter && submitter.name) data.append(submitter.name, submitter.value);
+
+        function release() {
+            form._actInPlaceBusy = false;
+            if (submitter) submitter.disabled = false;
+        }
+
+        Humans.postForm(action, data).then(function (response) {
+            if (!response.redirected) {
+                submitNatively(form, submitter, action);
+                return;
+            }
+            return readHtml(response).then(function (doc) {
+                var alerts = doc ? alertsIn(doc) : [];
+                var landed = new URL(response.url);
+                if (!doc || landed.pathname !== window.location.pathname) {
+                    navigate(response.url, alerts);
+                    return;
+                }
+                // Same page, other query (a redirect that drops sort/filter): re-read the page as viewed.
+                var current = landed.search === window.location.search
+                    ? Promise.resolve(doc)
+                    : fetch(window.location.href, { credentials: 'same-origin' }).then(function (r) {
+                        return r.redirected ? null : readHtml(r);
+                    });
+                return current.then(function (viewed) {
+                    if (viewed && swapRows(table, viewed, form)) {
+                        showAlerts(alerts);
+                        release();
+                    } else {
+                        navigate(window.location.href, alerts);
+                    }
+                });
+            });
+        }, function () {
+            submitNatively(form, submitter, action);
+        }).catch(function () {
+            // The POST ran but showing its result failed: reload so the page is the truth.
+            navigate(window.location.href, []);
+        });
+    });
+})();
+
 // Ties each validation message (asp-validation-for) to its field, so a screen reader reads the error when the
 // field gets focus, and marks fields the server rejected as invalid. jQuery Validate keeps aria-invalid current
 // client-side once it runs.

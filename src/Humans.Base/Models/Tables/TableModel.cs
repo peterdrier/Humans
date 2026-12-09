@@ -19,6 +19,7 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     private string _emptyMessage = "No results";
     private string? _id;
     private string? _extraCssClass;
+    private bool _actInPlace;
     private bool _hasSearchBox;
     private string _searchParamName = "search";
     private string? _searchValue;
@@ -101,6 +102,12 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     public TableModelBuilder<TRow> Id(string id) { _id = id; return this; }
     public TableModelBuilder<TRow> Css(string cssClass) { _extraCssClass = cssClass; return this; }
 
+    /// <summary>
+    /// POST forms in the rows submit in the background; when the action redirects back to this
+    /// page, only this table is swapped in, so scroll, sort and filters survive. Needs <see cref="Id"/>.
+    /// </summary>
+    public TableModelBuilder<TRow> ActInPlace() { _actInPlace = true; return this; }
+
     public TableModelBuilder<TRow> SearchBox(
         string paramName = "search", string? value = null, string placeholder = "Search...")
     {
@@ -139,7 +146,9 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         return this;
     }
 
-    public ITableModel Build() => new BuiltTableModel(this);
+    public ITableModel Build() => _actInPlace && string.IsNullOrEmpty(_id)
+        ? throw new InvalidOperationException("ActInPlace() needs Id(...): the swap finds the table by id.")
+        : new BuiltTableModel(this);
 
     private sealed class BuiltTableModel(TableModelBuilder<TRow> b) : ITableModel
     {
@@ -150,6 +159,7 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         public string EmptyMessage { get; } = b._emptyMessage;
         public string? Id { get; } = b._id;
         public string? ExtraCssClass { get; } = b._extraCssClass;
+        public bool ActInPlace { get; } = b._actInPlace;
         public bool HasSearchBox { get; } = b._hasSearchBox;
         public string SearchParamName { get; } = b._searchParamName;
         public string? SearchValue { get; } = b._searchValue;
