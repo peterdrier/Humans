@@ -111,7 +111,7 @@
         var syncTable = TableModel.For(o.SyncStates)
             .Column("Kind", s => s.Kind)
             .Template("Status", statusCell, sortBy: s => s.Status)
-            .Template("Last run", s => new HtmlContentBuilder().Append(Stamp(s.LastSyncAt)), c => c.Css("text-nowrap"), sortBy: s => s.LastSyncAt)
+            .Template("Last run", s => new HtmlContentBuilder().Append(Stamp(s.LastSyncAt)), c => c.Css("text-nowrap"), sortBy: s => s.LastSyncAt ?? Instant.MinValue)
             .Template("Count", s => new HtmlContentBuilder().Append(N(s.LastCount)), c => c.End(), sortBy: s => s.LastCount)
             .Column("Last error", s => s.LastError ?? "", c => c.Css("small text-muted"))
             .Empty("Never synced.")

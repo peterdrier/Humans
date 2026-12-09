@@ -71,16 +71,16 @@
                     new { Label = "7d", U = report.Usage7Days },
                     new { Label = "30d", U = report.Usage30Days },
                 })
-                .Column("Window", r => r.Label, o => o.Css("fw-bold"))
-                .Column("Conversations", r => r.U.ConversationCount, o => o.End())
-                .Column("Messages", r => r.U.MessageCount, o => o.End())
-                .Column("Unique users", r => r.U.UniqueUserCount, o => o.End())
-                .Template("Prompt tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.PromptTokens)), o => o.End(), sortBy: r => r.U.PromptTokens)
-                .Template("Output tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.OutputTokens)), o => o.End(), sortBy: r => r.U.OutputTokens)
-                .Template("Cached tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.CachedTokens)), o => o.End(), sortBy: r => r.U.CachedTokens)
-                .Template("Cache hit", r => new HtmlContentBuilder().Append(Pct(r.U.CacheHitRatio)), o => o.End(), sortBy: r => r.U.CacheHitRatio)
-                .Template("Avg turn", r => new HtmlContentBuilder().Append($"{r.U.AverageTurnMs} ms"), o => o.End(), sortBy: r => r.U.AverageTurnMs)
-                .Template("P95 turn", r => new HtmlContentBuilder().Append($"{r.U.P95TurnMs} ms"), o => o.End(), sortBy: r => r.U.P95TurnMs)
+                .Column("Window", r => r.Label, o => o.Css("fw-bold").NoSort())
+                .Column("Conversations", r => r.U.ConversationCount, o => o.End().NoSort())
+                .Column("Messages", r => r.U.MessageCount, o => o.End().NoSort())
+                .Column("Unique users", r => r.U.UniqueUserCount, o => o.End().NoSort())
+                .Template("Prompt tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.PromptTokens)), o => o.End().NoSort())
+                .Template("Output tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.OutputTokens)), o => o.End().NoSort())
+                .Template("Cached tokens", r => new HtmlContentBuilder().Append(Tokens(r.U.CachedTokens)), o => o.End().NoSort())
+                .Template("Cache hit", r => new HtmlContentBuilder().Append(Pct(r.U.CacheHitRatio)), o => o.End().NoSort())
+                .Template("Avg turn", r => new HtmlContentBuilder().Append($"{r.U.AverageTurnMs} ms"), o => o.End().NoSort())
+                .Template("P95 turn", r => new HtmlContentBuilder().Append($"{r.U.P95TurnMs} ms"), o => o.End().NoSort())
                 .Build();
         }
         <partial name="_Table" model="usageTable" />
@@ -98,11 +98,11 @@
                     new { Label = "30d", S = report.Spend30Days },
                     new { Label = "MTD", S = report.SpendMtd },
                 })
-                .Column("Window", r => r.Label, o => o.Css("fw-bold"))
-                .Template("Input", r => new HtmlContentBuilder().Append(Usd(r.S.InputUsd)), o => o.End(), sortBy: r => r.S.InputUsd)
-                .Template("Output", r => new HtmlContentBuilder().Append(Usd(r.S.OutputUsd)), o => o.End(), sortBy: r => r.S.OutputUsd)
-                .Template("Cache read", r => new HtmlContentBuilder().Append(Usd(r.S.CacheReadUsd)), o => o.End(), sortBy: r => r.S.CacheReadUsd)
-                .Template("Total", r => new HtmlContentBuilder().Append(Usd(r.S.TotalUsd)), o => o.End().Css("fw-semibold"), sortBy: r => r.S.TotalUsd)
+                .Column("Window", r => r.Label, o => o.Css("fw-bold").NoSort())
+                .Template("Input", r => new HtmlContentBuilder().Append(Usd(r.S.InputUsd)), o => o.End().NoSort())
+                .Template("Output", r => new HtmlContentBuilder().Append(Usd(r.S.OutputUsd)), o => o.End().NoSort())
+                .Template("Cache read", r => new HtmlContentBuilder().Append(Usd(r.S.CacheReadUsd)), o => o.End().NoSort())
+                .Template("Total", r => new HtmlContentBuilder().Append(Usd(r.S.TotalUsd)), o => o.End().Css("fw-semibold").NoSort())
                 .Build();
         }
         <partial name="_Table" model="spendTable" />

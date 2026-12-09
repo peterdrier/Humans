@@ -58,7 +58,7 @@
         .Template("Amount", p => new HtmlContentBuilder().Append(StripeMoneyFormat.Show(p.Amount, p.Currency)), o => o.Css("text-nowrap").End(), sortBy: p => p.Amount)
         .Template("Status", statusCell, o => o.Css("small"), sortBy: p => p.Status)
         .Column("Kind", p => p.Automatic ? "automatic" : "manual", o => o.Css("small"))
-        .Template("Linked rows", linkedRowsCell, o => o.End(), sortBy: p => p.Automatic ? p.LinkedCount : (int?)null)
+        .Template("Linked rows", linkedRowsCell, o => o.End(), sortBy: p => p.Automatic ? p.LinkedCount : -1)
         .Template("Linked net", linkedNetCell, o => o.Css("text-nowrap").End(), sortBy: p => p.Automatic ? p.LinkedNet : (decimal?)null)
         .Css("align-middle")
         .Build();
