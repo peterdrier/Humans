@@ -379,10 +379,22 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         var camp = new CampInfo(campId, "camp", "", "", false, 0, [currentSeason, selectedSeason]);
         _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([camp]);
         CityPlanningDb.CityPlanningSettings.AddRange(
-            new CityPlanningSettings { Year = 2026, EventSettingsId = Event2026,
-                LimitZoneGeoJson = "active boundary", OfficialZonesGeoJson = "active zones", PlacementOverride = true },
-            new CityPlanningSettings { Year = 2025, EventSettingsId = selectedEvent,
-                LimitZoneGeoJson = "selected boundary", OfficialZonesGeoJson = "selected zones", PlacementOverride = false });
+            new CityPlanningSettings
+            {
+                Year = 2026,
+                EventSettingsId = Event2026,
+                LimitZoneGeoJson = "active boundary",
+                OfficialZonesGeoJson = "active zones",
+                PlacementOverride = true
+            },
+            new CityPlanningSettings
+            {
+                Year = 2025,
+                EventSettingsId = selectedEvent,
+                LimitZoneGeoJson = "selected boundary",
+                OfficialZonesGeoJson = "selected zones",
+                PlacementOverride = false
+            });
         CityPlanningDb.CampPolygons.AddRange(
             new CampPolygon { CampSeasonId = currentSeason.Id, GeoJson = Square },
             new CampPolygon { CampSeasonId = selectedSeason.Id, GeoJson = Square });
