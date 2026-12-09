@@ -26,6 +26,73 @@
             new TableFooterCell(""),
             new TableFooterCell(Model.ByDiscountCampaign.Sum(d => d.TotalDiscount).ToString("N2", ui), "text-end"))
         .Build();
+    var weeklyTable = TableModel.For(Model.WeeklySales)
+        .Column("Week", w => w.WeekLabel)
+        .Column("Orders", w => w.OrderCount, o => o.Number().End())
+        .Column("Tickets Sold", w => w.TicketsSold, o => o.Number().End())
+        .Column($"Gross Revenue ({currency})", w => w.GrossRevenue, o => o.Currency().End())
+        .Column($"Donations ({currency})", w => w.Donations, o => o.Currency().End())
+        .Column($"VIP Donations ({currency})", w => w.VipDonations, o => o.Currency().End())
+        .Column($"VAT ({currency})", w => w.VatAmount, o => o.Currency().End())
+        .Column($"Net ({currency})", w => w.NetTicketRevenue, o => o.Currency().End())
+        .Footer(new TableFooterCell("Total"),
+            new TableFooterCell(Model.WeeklySales.Sum(w => w.OrderCount).ToString("N0", ui), "text-end"),
+            new TableFooterCell(Model.WeeklySales.Sum(w => w.TicketsSold).ToString("N0", ui), "text-end"),
+            new TableFooterCell(Model.WeeklySales.Sum(w => w.GrossRevenue).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.WeeklySales.Sum(w => w.Donations).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.WeeklySales.Sum(w => w.VipDonations).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.WeeklySales.Sum(w => w.VatAmount).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.WeeklySales.Sum(w => w.NetTicketRevenue).ToString("N2", ui), "text-end"))
+        .Build();
+    var monthlyTotal = MonthlySalesAggregate.Total(Model.MonthlySales);
+    var monthlyTable = TableModel.For(Model.MonthlySales)
+        .Column("Month", m => m.MonthLabel)
+        .Column("Orders", m => m.OrderCount, o => o.Number().End())
+        .Column("Tickets", m => m.TicketsSold, o => o.Number().End())
+        .Column($"Gross ({currency})", m => m.GrossRevenue, o => o.Currency().End())
+        .Column("Donations", m => m.Donations, o => o.Currency().End())
+        .Column("VIP Donations", m => m.VipDonations, o => o.Currency().End())
+        .Column("Ticket Income incl VAT", m => m.TicketIncomeInclVat, o => o.Currency().End())
+        .Column("VAT 10%", m => m.VatAmount, o => o.Currency().End())
+        .Column("Ticket Income ex VAT", m => m.TicketIncomeExVat, o => o.Currency().End())
+        .Column("Stripe Fees", m => m.StripeFees, o => o.Currency().End())
+        .Column("TT Fees", m => m.ApplicationFees, o => o.Currency().End())
+        .Column("Stripe Fee VAT", m => m.FeeTax, o => o.Currency().End())
+        .Column("Withheld Tax", m => m.WithheldTax, o => o.Currency().End())
+        .Column("Refunded Gross", m => m.RefundedGross, o => o.Currency().End())
+        .Footer(new TableFooterCell("Total"),
+            new TableFooterCell(monthlyTotal.OrderCount.ToString("N0", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.TicketsSold.ToString("N0", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.GrossRevenue.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.Donations.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.VipDonations.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.TicketIncomeInclVat.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.VatAmount.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.TicketIncomeExVat.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.StripeFees.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.ApplicationFees.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.FeeTax.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.WithheldTax.ToString("N2", ui), "text-end"),
+            new TableFooterCell(monthlyTotal.RefundedGross.ToString("N2", ui), "text-end"))
+        .Build();
+    var quarterlyTable = TableModel.For(Model.QuarterlySales)
+        .Column("Quarter", q => q.QuarterLabel)
+        .Column("Orders", q => q.OrderCount, o => o.Number().End())
+        .Column("Tickets Sold", q => q.TicketsSold, o => o.Number().End())
+        .Column($"Gross Revenue ({currency})", q => q.GrossRevenue, o => o.Currency().End())
+        .Column($"Donations ({currency})", q => q.Donations, o => o.Currency().End())
+        .Column($"VIP Donations ({currency})", q => q.VipDonations, o => o.Currency().End())
+        .Column($"VAT ({currency})", q => q.VatAmount, o => o.Currency().End())
+        .Column($"Net Revenue ({currency})", q => q.NetTicketRevenue, o => o.Currency().End())
+        .Footer(new TableFooterCell("Total"),
+            new TableFooterCell(Model.QuarterlySales.Sum(q => q.OrderCount).ToString("N0", ui), "text-end"),
+            new TableFooterCell(Model.QuarterlySales.Sum(q => q.TicketsSold).ToString("N0", ui), "text-end"),
+            new TableFooterCell(Model.QuarterlySales.Sum(q => q.GrossRevenue).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.QuarterlySales.Sum(q => q.Donations).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.QuarterlySales.Sum(q => q.VipDonations).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.QuarterlySales.Sum(q => q.VatAmount).ToString("N2", ui), "text-end"),
+            new TableFooterCell(Model.QuarterlySales.Sum(q => q.NetTicketRevenue).ToString("N2", ui), "text-end"))
+        .Build();
 }
 
 <div class="container-fluid px-4">
@@ -42,54 +109,7 @@
         <div class="card-body p-0">
             @if (Model.WeeklySales.Count > 0)
             {
-                <table class="table table-sm table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>Week</th>
-                            <th class="text-end">Orders</th>
-                            <th class="text-end">Tickets Sold</th>
-                            <th class="text-end">Gross Revenue (@currency)</th>
-                            <th class="text-end">Donations (@currency)</th>
-                            <th class="text-end">VIP Donations (@currency)</th>
-                            <th class="text-end">VAT (@currency)</th>
-                            <th class="text-end">Net (@currency)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var week in Model.WeeklySales)
-                        {
-                            <tr>
-                                <td>@week.WeekLabel</td>
-                                <td class="text-end">@week.OrderCount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@week.TicketsSold.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@week.GrossRevenue.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@week.Donations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@week.VipDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@week.VatAmount.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@week.NetTicketRevenue.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            </tr>
-                        }
-                    </tbody>
-                    <tfoot>
-                        @{
-                            var weeklyTotalGross = Model.WeeklySales.Sum(w => w.GrossRevenue);
-                            var weeklyTotalDonations = Model.WeeklySales.Sum(w => w.Donations);
-                            var weeklyTotalVipDonations = Model.WeeklySales.Sum(w => w.VipDonations);
-                            var weeklyTotalVat = Model.WeeklySales.Sum(w => w.VatAmount);
-                            var weeklyTotalNet = Model.WeeklySales.Sum(w => w.NetTicketRevenue);
-                        }
-                        <tr class="fw-bold">
-                            <td>Total</td>
-                            <td class="text-end">@Model.WeeklySales.Sum(w => w.OrderCount).ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@Model.WeeklySales.Sum(w => w.TicketsSold).ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@weeklyTotalGross.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@weeklyTotalDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@weeklyTotalVipDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@weeklyTotalVat.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@weeklyTotalNet.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                <partial name="_Table" model="weeklyTable" />
             }
             else
             {
@@ -115,68 +135,7 @@
         <div class="card-body p-0">
             @if (Model.MonthlySales.Count > 0)
             {
-                <table class="table table-sm table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>Month</th>
-                            <th class="text-end">Orders</th>
-                            <th class="text-end">Tickets</th>
-                            <th class="text-end">Gross (@currency)</th>
-                            <th class="text-end">Donations</th>
-                            <th class="text-end">VIP Donations</th>
-                            <th class="text-end">Ticket Income incl VAT</th>
-                            <th class="text-end">VAT 10%</th>
-                            <th class="text-end">Ticket Income ex VAT</th>
-                            <th class="text-end">Stripe Fees</th>
-                            <th class="text-end">TT Fees</th>
-                            <th class="text-end">Stripe Fee VAT</th>
-                            <th class="text-end">Withheld Tax</th>
-                            <th class="text-end">Refunded Gross</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var m in Model.MonthlySales)
-                        {
-                            <tr>
-                                <td>@m.MonthLabel</td>
-                                <td class="text-end">@m.OrderCount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.TicketsSold.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.GrossRevenue.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.Donations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.VipDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.TicketIncomeInclVat.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.VatAmount.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.TicketIncomeExVat.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.StripeFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.ApplicationFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.FeeTax.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.WithheldTax.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@m.RefundedGross.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            </tr>
-                        }
-                    </tbody>
-                    <tfoot>
-                        @{
-                            var monthlyTotal = MonthlySalesAggregate.Total(Model.MonthlySales);
-                        }
-                        <tr class="fw-bold">
-                            <td>Total</td>
-                            <td class="text-end">@monthlyTotal.OrderCount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.TicketsSold.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.GrossRevenue.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.Donations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.VipDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.TicketIncomeInclVat.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.VatAmount.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.TicketIncomeExVat.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.StripeFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.ApplicationFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.FeeTax.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.WithheldTax.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@monthlyTotal.RefundedGross.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                <partial name="_Table" model="monthlyTable" />
                 <div class="px-3 py-2">
                     <small class="text-muted">
                         <i class="fa-solid fa-circle-info"></i>
@@ -201,54 +160,7 @@
         <div class="card-body p-0">
             @if (Model.QuarterlySales.Count > 0)
             {
-                <table class="table table-sm table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>Quarter</th>
-                            <th class="text-end">Orders</th>
-                            <th class="text-end">Tickets Sold</th>
-                            <th class="text-end">Gross Revenue (@currency)</th>
-                            <th class="text-end">Donations (@currency)</th>
-                            <th class="text-end">VIP Donations (@currency)</th>
-                            <th class="text-end">VAT (@currency)</th>
-                            <th class="text-end">Net Revenue (@currency)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var q in Model.QuarterlySales)
-                        {
-                            <tr>
-                                <td>@q.QuarterLabel</td>
-                                <td class="text-end">@q.OrderCount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@q.TicketsSold.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@q.GrossRevenue.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@q.Donations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@q.VipDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@q.VatAmount.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                                <td class="text-end">@q.NetTicketRevenue.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            </tr>
-                        }
-                    </tbody>
-                    <tfoot>
-                        @{
-                            var totalGross = Model.QuarterlySales.Sum(q => q.GrossRevenue);
-                            var totalDonations = Model.QuarterlySales.Sum(q => q.Donations);
-                            var totalVipDonations = Model.QuarterlySales.Sum(q => q.VipDonations);
-                            var totalVat = Model.QuarterlySales.Sum(q => q.VatAmount);
-                            var totalNet = Model.QuarterlySales.Sum(q => q.NetTicketRevenue);
-                        }
-                        <tr class="fw-bold">
-                            <td>Total</td>
-                            <td class="text-end">@Model.QuarterlySales.Sum(q => q.OrderCount).ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@Model.QuarterlySales.Sum(q => q.TicketsSold).ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@totalGross.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@totalDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@totalVipDonations.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@totalVat.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                            <td class="text-end">@totalNet.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                <partial name="_Table" model="quarterlyTable" />
                 <div class="px-3 py-2">
                     <small class="text-muted">
                         <i class="fa-solid fa-circle-info"></i>

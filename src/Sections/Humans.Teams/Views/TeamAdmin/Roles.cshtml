@@ -155,62 +155,53 @@
                     </div>
                 </form>
 
-                <table class="table table-sm mb-0">
-                    <thead>
-                        <tr>
-                            <th>Slot</th>
-                            <th>Priority</th>
-                            <th>Assigned To</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var slot in role.Slots)
+                @{
+                    Func<TeamRoleSlotViewModel, IHtmlContent> priorityCell = @<status-badge value="@item.Priority" />;
+                    Func<TeamRoleSlotViewModel, IHtmlContent> assignedCell = @<text>
+                        @if (item.IsFilled && item.AssignedUserId.HasValue)
                         {
-                            <tr>
-                                <td>@(slot.SlotIndex + 1)</td>
-                                <td><status-badge value="@slot.Priority" /></td>
-                                <td>
-                                    @if (slot.IsFilled && slot.AssignedUserId.HasValue)
-                                    {
-                                        <vc:human user-id="@slot.AssignedUserId.Value" />
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted fst-italic">Open</span>
-                                    }
-                                </td>
-                                <td>
-                                    @if (slot.IsFilled)
-                                    {
-                                        <form asp-controller="TeamAdmin" asp-action="UnassignRole" asp-route-slug="@Model.Slug"
-                                              asp-route-roleId="@role.Id" asp-route-memberId="@slot.TeamMemberId" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-warning">Unassign</button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <form asp-controller="TeamAdmin" asp-action="AssignRole" asp-route-slug="@Model.Slug"
-                                              asp-route-roleId="@role.Id" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <div class="input-group input-group-sm" style="max-width: 300px; display: inline-flex !important;">
-                                                <select name="UserId" class="form-select form-select-sm" required>
-                                                    <option value="">Select human...</option>
-                                                    @foreach (var member in Model.MemberOptions.Where(m => !role.AssignedUserIds.Contains(m.UserId)))
-                                                    {
-                                                        <option value="@member.UserId">@member.BurnerName</option>
-                                                    }
-                                                </select>
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">Assign</button>
-                                            </div>
-                                        </form>
-                                    }
-                                </td>
-                            </tr>
+                            <vc:human user-id="@item.AssignedUserId.Value" />
                         }
-                    </tbody>
-                </table>
+                        else
+                        {
+                            <span class="text-muted fst-italic">Open</span>
+                        }
+                    </text>;
+                    Func<TeamRoleSlotViewModel, IHtmlContent> actionsCell = @<text>
+                        @if (item.IsFilled)
+                        {
+                            <form asp-controller="TeamAdmin" asp-action="UnassignRole" asp-route-slug="@Model.Slug"
+                                  asp-route-roleId="@role.Id" asp-route-memberId="@item.TeamMemberId" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-warning">Unassign</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-controller="TeamAdmin" asp-action="AssignRole" asp-route-slug="@Model.Slug"
+                                  asp-route-roleId="@role.Id" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <div class="input-group input-group-sm" style="max-width: 300px; display: inline-flex !important;">
+                                    <select name="UserId" class="form-select form-select-sm" required>
+                                        <option value="">Select human...</option>
+                                        @foreach (var member in Model.MemberOptions.Where(m => !role.AssignedUserIds.Contains(m.UserId)))
+                                        {
+                                            <option value="@member.UserId">@member.BurnerName</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Assign</button>
+                                </div>
+                            </form>
+                        }
+                    </text>;
+                    var slotsTable = TableModel.For(role.Slots)
+                        .Column("Slot", s => s.SlotIndex + 1)
+                        .Template("Priority", priorityCell, sortBy: s => s.Priority)
+                        .Template("Assigned To", assignedCell)
+                        .Template("Actions", actionsCell, c => c.NoSort())
+                        .Build();
+                }
+                <partial name="_Table" model="slotsTable" />
             </div>
         </div>
     }
