@@ -196,7 +196,7 @@
                     </text>;
                     var slotsTable = TableModel.For(role.Slots)
                         .Column("Slot", s => s.SlotIndex + 1)
-                        .Template("Priority", priorityCell, sortBy: s => s.Priority)
+                        .Template("Priority", priorityCell, sortBy: s => (int)s.Priority)
                         .Template("Assigned To", assignedCell)
                         .Template("Actions", actionsCell, c => c.NoSort())
                         .Build();

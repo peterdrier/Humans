@@ -26,8 +26,10 @@
             new TableFooterCell(""),
             new TableFooterCell(Model.ByDiscountCampaign.Sum(d => d.TotalDiscount).ToString("N2", ui), "text-end"))
         .Build();
+    Func<WeeklySalesAggregate, IHtmlContent> weekCell = @<text>@item.WeekLabel</text>;
+    Func<QuarterlySalesAggregate, IHtmlContent> quarterCell = @<text>@item.QuarterLabel</text>;
     var weeklyTable = TableModel.For(Model.WeeklySales)
-        .Column("Week", w => w.WeekLabel)
+        .Template("Week", weekCell, sortBy: w => w.WeekStart)
         .Column("Orders", w => w.OrderCount, o => o.Number().End())
         .Column("Tickets Sold", w => w.TicketsSold, o => o.Number().End())
         .Column($"Gross Revenue ({currency})", w => w.GrossRevenue, o => o.Currency().End())
@@ -76,7 +78,7 @@
             new TableFooterCell(monthlyTotal.RefundedGross.ToString("N2", ui), "text-end"))
         .Build();
     var quarterlyTable = TableModel.For(Model.QuarterlySales)
-        .Column("Quarter", q => q.QuarterLabel)
+        .Template("Quarter", quarterCell, sortBy: q => q.Year * 10 + q.Quarter)
         .Column("Orders", q => q.OrderCount, o => o.Number().End())
         .Column("Tickets Sold", q => q.TicketsSold, o => o.Number().End())
         .Column($"Gross Revenue ({currency})", q => q.GrossRevenue, o => o.Currency().End())
