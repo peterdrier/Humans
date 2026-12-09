@@ -144,7 +144,7 @@ The container entity CRUD for barrio leads is served by `ContainerController` at
 
 | Route | Action |
 |-------|--------|
-| `GET /api/city-planning/state` | Map state: settings + all polygons + unmapped seasons |
+| `GET /api/city-planning/state?eventId={eventId}` | Map state: settings + all polygons + unmapped seasons for the selected event; omitted id uses the active event |
 | `PUT /api/city-planning/camp-polygons/{campSeasonId}` | Save or update a polygon |
 | `GET /api/city-planning/camp-polygons/{campSeasonId}/history` | Version history (newest first) |
 | `POST /api/city-planning/camp-polygons/{campSeasonId}/restore/{historyId}` | Restore historical version (map admin only; 404 when the history id is not the season's) |
@@ -193,6 +193,7 @@ Broadcasts `CampPolygonUpdated(campSeasonId, geoJson, areaSqm, soundZone, campNa
 - The schedule's days must run open ≤ close ≤ changeable-until, within 366 days of gate opening, and a changeable-until day needs a closing day; anything else is refused without a write or an audit entry.
 - Camp leads can only place, annotate or clear their camp's container placements when container placement is open; container CRUD is not phase-gated. City-planning team members and CampsAdmin are exempt.
 - City planning's current event is the active event. With no active event there is no current event: the map pages (index, barrio map, container map), the admin page and the state API answer 404, the `/Settings#city-planning` tab says so in place of the placement cards, the Camps details page shows placement as closed, and a settings write throws.
+- The container map requests base state for its route's event: boundary, official zones and barrio polygons belong to the same event as its containers. Overview, barrio editing and import continue to use the active event. The state API requires an active event and returns 404 for an unknown selected event.
 - Settings reads are side-effect free: `GetSettingsAsync` and `GetLegacyRegistrationInfoAsync` never write. An event with no row reads as the defaults (closed, no dates, no zones) without exposing storage identity; the row is created by the first admin write (`MutateSettingsAsync`, write paths only).
 - Barrio add controls refresh from loaded and broadcast placement state. The admin dropdown removes already mapped camps and hides when empty; an idle toolbar then hides, while active edit controls stay visible. The member add button retains its placement-open and own-season gates.
 - After connecting or reconnecting, the barrio map reloads placements through the existing state endpoint to recover missed updates. Broadcasts received during that refresh take precedence over its snapshot; a newer refresh supersedes an older request. Only placement data and its map source/add controls refresh, preserving active drafts and previews. A failed refresh retains the current placements and shows localized reload guidance.
