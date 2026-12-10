@@ -460,7 +460,7 @@ Caller cancellation still propagates.
 
 ## Daily Rhythm (design §13)
 
-One Hangfire job (`workgroups-rhythm`, 06:00 daily), calling
+One Cron job (`workgroups-rhythm`, 06:00 daily), calling
 `IWorkgroupService.RunDailyRhythmAsync`. **It never registers, closes, or refuses
 anything — every action here is a notice, a flag, or a record; a human still has to act.**
 

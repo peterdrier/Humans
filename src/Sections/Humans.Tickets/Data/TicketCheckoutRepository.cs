@@ -169,6 +169,9 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
     public async Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().Where(t => t.TicketingSettingsId == settingsId).ToListAsync(ct), ct);
 
+    public async Task<IReadOnlyList<TicketCheckoutTicket>> GetJoinInvitationsDueAsync(Instant now, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().Where(t => t.JoinInvitationDueAt <= now).ToListAsync(ct), ct);
+
     public Task AddOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) =>
         InsertAsync(offer, ct);
 

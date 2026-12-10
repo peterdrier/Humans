@@ -35,7 +35,6 @@
       the build with NU1010 under Central Package Management. IMemoryCache arrives through the
       framework reference Sdk.Razor already adds.
     -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

@@ -19,7 +19,7 @@ Membership management system for Nobodies Collective, a Spanish nonprofit organi
 - .NET 10 SDK
 - PostgreSQL with EF Core
 - ASP.NET Core Identity with Google OAuth and email magic links
-- Hangfire for background jobs
+- Cron (the app's own section) for background jobs
 - NodaTime for date/time handling
 - Stateless for state machine
 - OpenTelemetry + Serilog for observability
@@ -141,7 +141,7 @@ Defaults live in `src/Humans.Web/appsettings.json`; override them with user secr
 | `/health/live` | Liveness probe |
 | `/health/ready` | Readiness probe |
 | `/metrics` | Prometheus metrics |
-| `/hangfire` | Hangfire dashboard (Admin; read-only for Board) |
+| `/Cron` | Scheduled jobs and their runs (Admin; read-only for Board) |
 | `/api/version` | Build metadata and commit info |
 | `/api/camps/{year}` | Public camp (barrio) listing for a year |
 

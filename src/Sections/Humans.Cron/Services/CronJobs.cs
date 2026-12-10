@@ -10,10 +10,7 @@ internal enum CronJobState
     /// <summary>Cron runs it on its schedule.</summary>
     Scheduled,
 
-    /// <summary>Hangfire still runs it.</summary>
-    Hangfire,
-
-    /// <summary>Contributed with no schedule: it never runs on its own.</summary>
+    /// <summary>Contributed with no schedule: it runs only when started.</summary>
     Off,
 
     /// <summary>Cron should run it but cannot: the reason is in <see cref="CronJob.Problem"/>.</summary>
@@ -46,13 +43,15 @@ internal sealed record CronTiming(CronCadence Cadence, string? Every, IReadOnlyL
 }
 
 /// <summary>
-/// One contributed job as Cron sees it. <see cref="Schedule"/> is parsed for jobs Hangfire still runs too, so the
-/// agenda views show them.
+/// One contributed job as Cron sees it.
 /// </summary>
 internal sealed record CronJob(
     string Id, string Section, Type JobType, string Cron, CronExpression? Schedule, CronJobState State, string? Problem,
     string Description)
 {
+    /// <summary>Whether Cron can run it by itself, on its schedule or from Run now. Other jobs run only when their section passes the work.</summary>
+    public bool IsRecurring => typeof(IRecurringJob).IsAssignableFrom(JobType);
+
     /// <summary>The first time the schedule falls due after <paramref name="after"/>, or null when it never does.</summary>
     public Instant? NextAfter(Instant after) =>
         Schedule?.GetNextOccurrence(after.ToDateTimeUtc()) is { } next ? Instant.FromDateTimeUtc(next) : null;
@@ -109,7 +108,7 @@ internal sealed class CronJobs
 
     public CronJob? Find(string id) => All.FirstOrDefault(j => string.Equals(j.Id, id, StringComparison.Ordinal));
 
-    /// <summary>A job Cron can start by hand: it runs here, scheduled or switched off.</summary>
+    /// <summary>A job that can run now: scheduled or with no schedule.</summary>
     public CronJob? FindRunnable(string id) =>
         Find(id) is { State: CronJobState.Scheduled or CronJobState.Off } job ? job : null;
 
@@ -119,12 +118,10 @@ internal sealed class CronJobs
         CronJob Job(CronJobState state, string? problem = null) =>
             new(d.Id, section, d.JobType, d.Cron, schedule, state, problem, d.Description);
 
-        if (!CronJobIds.All.Contains(d.Id))
-            return Job(CronJobState.Hangfire);
-        if (!typeof(IRecurringJob).IsAssignableFrom(d.JobType))
-            return Job(CronJobState.Broken, $"{d.JobType.Name} does not implement IRecurringJob.");
         if (string.IsNullOrWhiteSpace(d.Cron))
             return Job(CronJobState.Off);
+        if (!typeof(IRecurringJob).IsAssignableFrom(d.JobType))
+            return Job(CronJobState.Broken, $"{d.JobType.Name} does not implement IRecurringJob.");
         return schedule is null ? Job(CronJobState.Broken, $"'{d.Cron}' is not a cron expression.") : Job(CronJobState.Scheduled);
     }
 

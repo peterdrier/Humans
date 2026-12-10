@@ -24,7 +24,7 @@ Out of scope: moving the framework (`Microsoft.*`, EF Core, Npgsql) to a new maj
    - the notes show a breaking change you can't fully fix this run;
    - ownership, license, or maintainers changed, or the package is deprecated;
    - it's a major bump that needs a design call.
-4. **Move coupled packages together.** Hangfire.Core + Hangfire.AspNetCore (exact pin); AngleSharp + HtmlSanitizer; the `Microsoft.AspNetCore.*` / `Microsoft.EntityFrameworkCore.*` / `Microsoft.Extensions.*` 10.0.x band as one; Npgsql EF providers with each other. Comments in `Directory.Packages.props` name any other pins.
+4. **Move coupled packages together.** AngleSharp + HtmlSanitizer; the `Microsoft.AspNetCore.*` / `Microsoft.EntityFrameworkCore.*` / `Microsoft.Extensions.*` 10.0.x band as one; Npgsql EF providers with each other. Comments in `Directory.Packages.props` name any other pins.
 5. **Apply and fix.** One commit per package or coupled group, then a separate commit for any code it needed. Fix the code properly: new analyzer warnings get fixed, never suppressed ([`no-analyzer-suppressions`](../../memory/process/no-analyzer-suppressions.md)); API changes get ported (see the CsvHelper 34 port, `563a6a6ba`). If an EF Core or Npgsql bump changes a model snapshot, stop on that package and hold it back; never hand-edit migrations.
 6. **Verify.** `dotnet build Humans.slnx -v quiet` and `dotnet test Humans.slnx -v quiet`, plus `dotnet format whitespace Humans.slnx --verify-no-changes`. For npm, `npx tsc --noEmit` in `tests/e2e`. A package that can't go green is reverted and held back, not forced.
 7. **Open one PR** to `origin/main`, titled `chore(deps): weekly upgrades YYYY-MM-DD`, with:

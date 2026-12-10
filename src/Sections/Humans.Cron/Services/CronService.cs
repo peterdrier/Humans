@@ -28,7 +28,7 @@ internal sealed class CronService(
 
     public async Task<RunNowResult> RunNowAsync(string jobId, Guid actorUserId, CancellationToken ct = default)
     {
-        if (jobs.FindRunnable(jobId) is not { } job)
+        if (jobs.FindRunnable(jobId) is not { IsRecurring: true } job)
             return RunNowResult.NotFound;
         if (runner.TryStart(job, CronRunTrigger.RunNow) is not { } runId)
             return RunNowResult.AlreadyRunning;
@@ -100,6 +100,7 @@ internal sealed class CronService(
         job.Id, job.Section, job.Cron, job.State, job.Problem,
         job.State == CronJobState.Scheduled && runner.SchedulerEnabled ? job.NextAfter(now) : null,
         runner.IsRunning(job.Id),
+        job.IsRecurring,
         last is null ? null : ToRunRow(last),
         job.Description,
         job.Timing(now, orgTimeZone.Zone));

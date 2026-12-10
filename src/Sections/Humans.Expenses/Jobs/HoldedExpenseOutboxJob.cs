@@ -1,10 +1,8 @@
-using Hangfire;
 using Humans.Base.Interfaces;
 using Humans.Expenses.Services;
 
 namespace Humans.Expenses.Jobs;
 
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class HoldedExpenseOutboxJob(
     IExpenseReportBackgroundProcessor expenses) : IRecurringJob
 {

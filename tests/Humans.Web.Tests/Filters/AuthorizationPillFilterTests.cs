@@ -79,7 +79,7 @@ public class AuthorizationPillFilterTests : IDisposable
 
     [HumansFact]
     public async Task Pill_AdminOnly_ShowsAdmin() =>
-        (await PillTextAsync("Humans.Debug.Controllers.DebugController", "ClearHangfireLocks")).Should().Be("Admin only");
+        (await PillTextAsync("Humans.Debug.Controllers.DebugController", "ResetDbStats")).Should().Be("Admin only");
 
     [HumansFact]
     public async Task Pill_MemberWidePolicy_IsHidden() =>

@@ -1,10 +1,8 @@
-using Hangfire;
 using Humans.Base.Interfaces;
 using Humans.Tickets.Services.Checkout;
 
 namespace Humans.Tickets.Jobs;
 
-[DisableConcurrentExecution(timeoutInSeconds: 240)]
 internal sealed class TicketCheckoutReconcileJob(
     ITicketCheckoutService checkout,
     ILogger<TicketCheckoutReconcileJob> logger) : IRecurringJob

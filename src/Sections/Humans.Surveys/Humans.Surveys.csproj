@@ -33,9 +33,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Jobs/SendSurveyReminderJob.cs — [DisableConcurrentExecution] and IRecurringJob.
-         Package, not project, so no cycle is possible. -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

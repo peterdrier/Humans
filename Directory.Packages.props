@@ -40,14 +40,6 @@
     <PackageVersion Include="NodaTime.Serialization.SystemTextJson" Version="1.4.0" />
     <!-- State Machine -->
     <PackageVersion Include="Stateless" Version="5.21.0" />
-    <!-- Background Jobs.
-         Hangfire.Core and Hangfire.AspNetCore must move in lockstep: AspNetCore
-         pulls Hangfire.NetCore, which constrains Hangfire.Core to an *exact*
-         version. Bumping Core alone fails restore with NU1608. -->
-    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
-    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
-    <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
-    <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
     <!-- Cron: parses the cron expressions the Cron section schedules on. MIT. -->
     <PackageVersion Include="Cronos" Version="0.13.0" />
     <!-- Email -->
@@ -101,7 +93,6 @@
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.Extensions" Version="10.0.15" />
     <!-- Health Checks -->
     <PackageVersion Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
-    <PackageVersion Include="AspNetCore.HealthChecks.Hangfire" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.Uris" Version="9.0.0" />
     <!-- Analyzers -->
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />

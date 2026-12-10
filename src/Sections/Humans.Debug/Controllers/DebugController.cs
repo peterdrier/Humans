@@ -80,21 +80,6 @@ internal sealed class DebugController(
         return View(vm);
     }
 
-    [HttpGet("Maintenance")]
-    public IActionResult Maintenance() => View();
-
-    [HttpPost("Maintenance/ClearHangfireLocks")]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClearHangfireLocks()
-    {
-        var deleted = await databaseDiagnostics.ClearHangfireLocksAsync();
-
-        logger.LogWarning("Admin cleared {Count} stale Hangfire locks", deleted);
-        SetSuccess($"Cleared {deleted} Hangfire lock(s). Restart the app to re-register recurring jobs.");
-        return RedirectToAction(nameof(Maintenance));
-    }
-
     [HttpGet("Configuration")]
     public IActionResult Configuration()
     {

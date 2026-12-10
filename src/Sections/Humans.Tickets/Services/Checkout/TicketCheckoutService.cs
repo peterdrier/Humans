@@ -1438,6 +1438,20 @@ internal sealed partial class TicketCheckoutService(
         return TimelineAsync(orderId, kind, detail.Truncate(MaxReasonLength), actorUserId, ct);
     }
 
+    public Task<IReadOnlyList<TicketCheckoutTicket>> GetJoinInvitationsDueAsync(CancellationToken ct = default) =>
+        repository.GetJoinInvitationsDueAsync(clock.GetCurrentInstant(), ct);
+
+    public async Task SetJoinInvitationDueAsync(IReadOnlyCollection<Guid> ticketIds, Instant? dueAt, CancellationToken ct = default)
+    {
+        foreach (var id in ticketIds)
+        {
+            if (await repository.GetTicketAsync(id, ct) is not { } ticket)
+                continue;
+            ticket.JoinInvitationDueAt = dueAt;
+            await repository.UpdateTicketAsync(ticket, ct);
+        }
+    }
+
     public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForHolderAsync(Guid userId, CancellationToken ct = default) =>
         repository.GetTicketsForHolderAsync(userId, ct);
 
