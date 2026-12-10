@@ -62,7 +62,7 @@ None — Search owns no tables. It is a read-only fan-out over the contributed c
 | Any authenticated human | Full `/Search`: a text query returns the public-visibility surface across every enabled category; a GUID query resolves a searchable entity past those filters (see Invariants). No active profile required — the nav item and the page gate on authentication only. |
 | Admin / any admin role | Same surface — Search has no privileged mode (nobodies-collective/Humans#693) |
 | Anonymous | Cannot reach `/Search` — `[Authorize]` redirects to sign-in |
-| MCP caller (any signed-in key or connection) | The `search` tool (`Mcp/SearchTool.cs`): the same search, ordered as the page orders it, returned as category, name, id and score only |
+| MCP caller (any signed-in key or connection) | The `search` tool (`Mcp/SearchTool.cs`): the same search, ordered as the page orders it, returned as category, name and id only |
 
 ## Invariants
 

@@ -102,7 +102,7 @@ Two controllers and two MCP tools serve this section:
 
 - `IssuesController` (`/Issues`, `/Issues/New`, `/Issues/{id}`, `/Issues/{id}/Screenshot`, `/Issues/{id}/Comments`, `/Issues/{id}/Status`, `/Issues/{id}/Assignee`, `/Issues/{id}/Section`, `/Issues/{id}/GitHubIssue`) — cookie-authenticated humans.
 - `BackdoorIssuesController` (`/api/backdoor/issues/*`, including `GET /api/backdoor/issues/{id}/screenshot`, the target of the payload's `ScreenshotUrl`) — API-key authenticated; the key resolves to its owner, who becomes the request principal. Used by Claude Code agents and external integrations.
-- MCP tools `issues` and `issue` (`Mcp/IssuesTool.cs`, any signed-in member, read-only) call `IIssueTriage` with the caller's own id and roles, so they reach exactly what the caller's Issues pages reach. Burner names only, no emails.
+- MCP tools `issues` and `issue` (`Mcp/IssuesTool.cs`, any signed-in member, read-only) call `IIssueTriage` with the caller's own id and roles, so they reach exactly what the caller's Issues pages reach. `issues` lists unfinished issues unless a status or `includeClosed` is given, 20 by default. Burner names only, no emails.
 
 Member submission required-field and length errors use shared translations in all supported cultures, for both the form and widget validation response. Existing input limits are unchanged.
 
