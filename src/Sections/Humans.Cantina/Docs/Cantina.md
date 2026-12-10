@@ -55,10 +55,6 @@ Context: `CantinaDbContext` (history table `__EFMigrationsHistory_Cantina`).
 
 `weekStartOffset` is the day-offset of the week's Monday relative to `EventSettingsInfo.GateOpeningDate`. When omitted, the service resolves the week containing today in the event's timezone, off the active event it has already loaded. With no active event the offset is `0` and the page renders its empty state. `/Cantina/Roster/Day` resolves `dayOffset` the same way. Roster dates use Settings' validated timezone accessor; an unknown stored timezone fails lookup rather than selecting Madrid.
 
-All six roster, reveal and CSV actions reject malformed offset binding with HTTP 400 and a Warning before loading a roster, recording a disclosure or setting a reveal token. Omitted offsets still select the current period. Reveal and CSV actions retain their account preflight before this validation, so missing actors remain Unauthorized.
-
-Numeric offsets must also fit the requested day or full seven-day window within the supported ISO calendar, and leave room for integer navigation and arrival arithmetic even without an active event. The roster service returns no roster for an invalid window before cohort or dietary reads and before disclosure audit; all six actions map that refusal to HTTP 400. Valid empty windows, negative build offsets and current-period defaults retain their existing behavior.
-
 ### CSV layout
 
 The weekly CSV starts with a week/date summary, followed by a blank separator and one row per human under `Name,ArrivesOn,NoShift,Dietary,Allergies,AllergyOther,Intolerances,IntoleranceOther`. Arrival and no-shift dates use invariant ISO dates; list values are joined within one CSV cell. `CantinaRosterCsvWriter` owns the serialization.
