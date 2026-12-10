@@ -62,8 +62,13 @@ public sealed class CreditorLinkCheckTests
     {
         _bindings.Add(new HoldedCreditorContact
         {
-            Id = Guid.NewGuid(), UserId = userId, HoldedContactId = contactId, SupplierAccountNum = accountNum,
-            Source = CreditorContactSource.Auto, CreatedAt = Now, UpdatedAt = Now,
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            HoldedContactId = contactId,
+            SupplierAccountNum = accountNum,
+            Source = CreditorContactSource.Auto,
+            CreatedAt = Now,
+            UpdatedAt = Now,
         });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(_bindings.ToList());
     }
