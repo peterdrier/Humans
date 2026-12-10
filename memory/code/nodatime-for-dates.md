@@ -1,25 +1,26 @@
 ---
-name: NodaTime for all dates/times — server-side always UTC
-description: Use NodaTime types (`Instant`/`LocalDate`/`ZonedDateTime`), not `DateTime`/`DateOnly`/`TimeOnly` — server-side is ALWAYS UTC; convert to local only at display.
+name: NodaTime for all dates/times; server-side always UTC
+description: Fields, properties, parameters and returns use NodaTime, never DateTime/DateTimeOffset/DateOnly/TimeOnly (HUM0048); a library's DateTime is converted at the edge.
 ---
 
-**Prefer NodaTime for internal time handling:**
-- Use NodaTime types (`Instant`, `LocalDate`, `ZonedDateTime`) instead of `DateTime`/`DateOnly`/`TimeOnly`
+**Store and expose NodaTime.** A field, property, parameter or return type is `Instant`, `LocalDate`,
+`LocalDateTime`, `LocalTime` or `YearMonth`, never `DateTime`, `DateTimeOffset`, `DateOnly` or `TimeOnly`.
+View models and the shared format helpers (`DateFormattingExtensions`, `DateTimeDisplayExtensions`) included.
+HUM0048 enforces it, with no baseline.
 
-**Server-side ALWAYS uses UTC:**
-- Use NodaTime `Instant` or `SystemClock.Instance.GetCurrentInstant()` for current time
-- Store all dates/times in UTC (database, JSON, APIs)
-- Never store or transmit local timezones from server
-- All server-side calculations and comparisons in UTC
+**Where a library needs the BCL type, convert at the edge.** Allowed:
+- a local, converted on the spot (`Instant.FromDateTimeOffset(ex.Reset)`);
+- a member implementing or overriding a library member outside Humans (OpenIddict stores, `JsonConverter<DateTime>`);
+- an expression-bodied member whose body converts to or from NodaTime, e.g.
+  `public DateTime StartsAtUtc => StartsAt.ToDateTimeUtc();`.
 
-**Client-side translates to local time at display:**
-- Convert UTC to user's local timezone only at the final display step
-- Never send local times back to server — convert to UTC first
+A JSON wire record reads dates with `[NodaTimeDefaultJsonConverter]` (NodaTime.Serialization.SystemTextJson).
+MVC JSON has no NodaTime converter, so an API response hands out `.ToIso8601()` or `.ToDateTimeUtc()`.
 
-**Web/view-model exception:**
-- `DateTime` is allowed in web-layer view models and Razor views **only after** a NodaTime value has been explicitly converted for display (e.g. via `.ToDateTimeUtc()`)
-- Do not introduce `DateTime` into domain logic, persistence models, APIs, or service boundaries when NodaTime can be used instead
+**Server-side is UTC.** Current time is `IClock`/`SystemClock.Instance.GetCurrentInstant()`; stored and compared
+values are `Instant`. Local dates and times (`LocalDate`, `LocalDateTime`) are for things that are local by nature,
+like an event's wall-clock start in the event's zone (`Event:TimeZoneId`). Convert to the member's zone only to display.
 
-**Why:** NodaTime provides safer time handling. Prevents timezone bugs, ensures consistent server behavior across deployments, simplifies testing.
+**Why:** one time model means no `DateTimeKind` guessing, no double conversions, and the zone is always explicit.
 
 **Related:** [`time-parsing-standardization`](time-parsing-standardization.md), [`datetime-format-single-home`](../architecture/datetime-format-single-home.md).

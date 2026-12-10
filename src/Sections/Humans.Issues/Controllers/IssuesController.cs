@@ -431,9 +431,9 @@ internal sealed class IssuesController(
             AssigneeUserId = i.AssigneeUserId,
             GitHubIssueNumber = i.GitHubIssueNumber,
             DueDate = i.DueDate,
-            CreatedAt = i.CreatedAt.ToDateTimeUtc(),
-            UpdatedAt = i.UpdatedAt.ToDateTimeUtc(),
-            ResolvedAt = i.ResolvedAt?.ToDateTimeUtc(),
+            CreatedAt = i.CreatedAt,
+            UpdatedAt = i.UpdatedAt,
+            ResolvedAt = i.ResolvedAt,
             ResolvedByUserId = i.ResolvedByUserId,
             IsHandler = isHandler,
             IsReporter = isReporter,
@@ -442,7 +442,7 @@ internal sealed class IssuesController(
                 IssueCommentEvent c => new IssueThreadEventViewModel
                 {
                     Type = "comment",
-                    At = c.At.ToDateTimeUtc(),
+                    At = c.At,
                     ActorUserId = c.ActorUserId,
                     Content = c.Content,
                     ActorIsReporter = c.ActorIsReporter
@@ -450,7 +450,7 @@ internal sealed class IssuesController(
                 IssueAuditEvent a => new IssueThreadEventViewModel
                 {
                     Type = "audit",
-                    At = a.At.ToDateTimeUtc(),
+                    At = a.At,
                     ActorUserId = a.ActorUserId,
                     Description = a.Description
                 },

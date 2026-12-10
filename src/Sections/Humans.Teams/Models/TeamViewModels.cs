@@ -30,7 +30,7 @@ internal sealed class TeamDetailViewModel
     public bool RequiresApproval { get; set; }
     public bool IsSystemTeam { get; set; }
     public SystemTeamType? SystemTeamType { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public Instant CreatedAt { get; set; }
 
     public TeamPageTeamLink? ParentTeam { get; init; }
     public IReadOnlyList<TeamPageTeamLink> ChildTeams { get; init; } = [];
@@ -42,7 +42,7 @@ internal sealed class TeamDetailViewModel
     public bool ShowCoordinatorsOnPublicPage { get; set; }
     public string? PageContentHtml { get; set; }
     public List<CallToAction>? CallsToAction { get; set; }
-    public DateTime? PageContentUpdatedAt { get; set; }
+    public Instant? PageContentUpdatedAt { get; set; }
     public Guid? PageContentUpdatedByUserId { get; set; }
 
     public bool IsAuthenticated { get; set; }
@@ -74,7 +74,7 @@ internal sealed class TeamDetailViewModel
 internal sealed class TeamMemberViewModel
 {
     public Guid UserId { get; set; }
-    public DateTime JoinedAt { get; set; }
+    public Instant JoinedAt { get; set; }
     public bool IsCoordinator { get; set; }
 
     public string? NobodiesTeamEmail { get; set; }
@@ -95,7 +95,7 @@ internal sealed class MyTeamMembershipViewModel
     public string TeamSlug { get; set; } = string.Empty;
     public bool IsSystemTeam { get; set; }
     public bool IsCoordinator { get; set; }
-    public DateTime JoinedAt { get; set; }
+    public Instant JoinedAt { get; set; }
     public bool CanLeave { get; set; }
     public int PendingRequestCount { get; set; }
 }
@@ -403,7 +403,7 @@ internal sealed class AdminTeamViewModel
     public string? GoogleGroupEmail { get; set; }
     public int DriveResourceCount { get; set; }
     public int RoleSlotCount { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public Instant CreatedAt { get; set; }
     public bool IsChildTeam { get; set; }
     public bool IsHidden { get; set; }
 }

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NodaTime;
 using NodaTime.Text;
 
-namespace Humans.Web.ModelBinders;
+namespace Humans.Base.ModelBinding;
 
 /// <summary>
 /// Binds NodaTime <see cref="LocalDateTime"/> from <c>&lt;input type="datetime-local"&gt;</c> and

@@ -52,8 +52,8 @@ public sealed class EventsModerationControllerTests
         var candidate = row.DuplicateCandidates.Should().ContainSingle().Subject;
         candidate.Title.Should().Be(other.Title);
         candidate.StartAt.Should().Be(hasSettings
-            ? start.InZone(DateTimeZoneProviders.Tzdb[settings.TimeZoneId]).ToDateTimeUnspecified()
-            : start.ToDateTimeUtc());
+            ? start.InZone(DateTimeZoneProviders.Tzdb[settings.TimeZoneId]).LocalDateTime
+            : start.InUtc().LocalDateTime);
     }
 
     [HumansFact]
@@ -106,7 +106,7 @@ public sealed class EventsModerationControllerTests
         {
             Title = "Changed",
             VenueId = Guid.NewGuid(),
-            StartDate = new DateOnly(2026, 8, 1),
+            StartDate = new LocalDate(2026, 8, 1),
             IsRecurring = true,
             RecurrenceDays = "0,3"
         };
@@ -326,8 +326,8 @@ public sealed class EventsModerationControllerTests
         {
             var result = await controller.Edit(entry.Id);
             var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminEventFormViewModel>().Subject;
-            model.StartDate.Should().Be(new DateOnly(2025, 8, 1));
-            model.StartTime.Should().Be(new TimeOnly(10, 30));
+            model.StartDate.Should().Be(new LocalDate(2025, 8, 1));
+            model.StartTime.Should().Be(new LocalTime(10, 30));
             model.TimeZoneId.Should().Be(original.TimeZoneId);
             model.EventDays.Should().HaveCount(7);
             if (campEvent) model.CampName.Should().Be("old-camp");
@@ -340,8 +340,8 @@ public sealed class EventsModerationControllerTests
                 Description = "Description",
                 CategoryId = entry.CategoryId,
                 VenueId = entry.GuideSharedVenueId,
-                StartDate = new DateOnly(2025, 8, 1),
-                StartTime = new TimeOnly(10, 30),
+                StartDate = new LocalDate(2025, 8, 1),
+                StartTime = new LocalTime(10, 30),
                 DurationMinutes = 60,
                 IsRecurring = true,
                 RecurrenceDays = "0,6"

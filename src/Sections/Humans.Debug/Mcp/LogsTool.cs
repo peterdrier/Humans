@@ -39,7 +39,7 @@ internal sealed class LogsTool(InMemoryLogSink sink)
             .Take(Math.Clamp(limit, 1, MaxGroups));
 
         return new LogsResult(
-            Instant.FromDateTimeOffset(sink.StartedAt).ToIso8601(),
+            sink.StartedAt.ToIso8601(),
             lifetime.GetValueOrDefault(LogEventLevel.Warning),
             lifetime.GetValueOrDefault(LogEventLevel.Error) + lifetime.GetValueOrDefault(LogEventLevel.Fatal),
             [.. groups.Select(g => new LogGroup(

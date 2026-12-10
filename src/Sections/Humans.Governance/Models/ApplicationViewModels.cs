@@ -1,6 +1,7 @@
 using Humans.Governance.Domain;
 using Humans.Governance.Contracts;
 using Humans.Governance.Services.Dtos;
+using NodaTime;
 
 namespace Humans.Governance.Models;
 
@@ -20,7 +21,7 @@ internal abstract class ApplicationDetailViewModelBase
     public string? SignificantContribution { get; set; }
     public string? RoleUnderstanding { get; set; }
     public MembershipTier MembershipTier { get; set; }
-    public DateTime SubmittedAt { get; set; }
+    public Instant SubmittedAt { get; set; }
     public Guid? ReviewedByUserId { get; set; }
     public string? DecisionNote { get; set; }
     public IReadOnlyList<ApplicationStateHistoryDto> History { get; set; } = [];
@@ -28,7 +29,7 @@ internal abstract class ApplicationDetailViewModelBase
 
 internal sealed class ApplicationDetailViewModel : ApplicationDetailViewModelBase
 {
-    public DateTime? ResolvedAt { get; set; }
+    public Instant? ResolvedAt { get; set; }
     public bool CanWithdraw { get; set; }
 }
 

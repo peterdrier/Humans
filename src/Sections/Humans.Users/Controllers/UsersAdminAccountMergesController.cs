@@ -116,8 +116,8 @@ internal sealed class UsersAdminAccountMergesController(
         Email = user.Email,
         PreferredLanguage = user.PreferredLanguage,
         MembershipStatus = user.IsSuspended ? "Suspended" : user.State == UserState.Active ? "Active" : "Pending",
-        LastSignIn = user.LastSignInAt?.ToDateTimeUtc(),
-        MemberSince = user.CreatedAt.ToDateTimeUtc(),
+        LastSignIn = user.LastSignInAt,
+        MemberSince = user.CreatedAt,
         HasProfile = user.Profile is not null
     };
 

@@ -146,8 +146,8 @@ internal sealed class DuplicateAccountService(
         MembershipStatus = info.Profile is null ? null
             : info.IsSuspended ? "Suspended"
             : info.State == UserState.Active ? "Active" : "Pending",
-        LastSignIn = info.LastSignInAt?.ToDateTimeUtc(),
-        CreatedAt = info.CreatedAt.ToDateTimeUtc(),
+        LastSignIn = info.LastSignInAt,
+        CreatedAt = info.CreatedAt,
         HasProfile = info.Profile is not null
     };
 }

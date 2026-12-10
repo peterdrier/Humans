@@ -38,7 +38,7 @@ public sealed class GovernanceViewTests
     {
         using var culture = new CultureScope("en");
         var model = new MemberTermStatusViewModel(MembershipTier.Colaborador,
-            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), !expired, expired, pending);
+            new LocalDate(2026, 1, 1), !expired, expired, pending);
         var html = await RenderAsync("/Views/Shared/Components/MemberTermStatus/Default.cshtml", model, Substitute.For<IUserService>());
         var message = new ResourceManager(typeof(SharedResource))
             .GetString("Dashboard_TierApplicationPending", CultureInfo.CurrentUICulture)!;

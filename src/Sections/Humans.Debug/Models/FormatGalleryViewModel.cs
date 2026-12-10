@@ -69,7 +69,7 @@ internal static class FormatGalleryModelBuilder
 
         return new FormatGalleryViewModel(
             SampleUtc: SampleInstant.ToIso8601(),
-            SampleLocal: local.ToDateTimeUnspecified().ToInvariantTimestamp(),
+            SampleLocal: local.ToInvariantTimestamp(),
             SampleZone: SampleZone.Id,
             CultureSensitive: formatters.Where(c => !string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal)).ToList(),
             CultureStable: formatters.Where(c => string.Equals(c.EsOutput, c.EnOutput, StringComparison.Ordinal)).ToList(),

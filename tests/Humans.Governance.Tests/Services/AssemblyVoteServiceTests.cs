@@ -1,3 +1,4 @@
+using Humans.Base.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Base.Extensions;
 using AwesomeAssertions;
@@ -995,14 +996,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             RequiredMajority = majority,
             IndicativeAudience = audience,
             BallotDisclosure = disclosure,
-            ClosesAt = new DateTime(2026, 9, 2, 15, 0, 0),
+            ClosesAt = new LocalDateTime(2026, 9, 2, 15, 0),
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
                 new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }]
         };
         var voteId = edit ? (await _fx.Service.CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone), actor)).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
         var registrations = new ServiceCollection().AddLogging();
-        registrations.AddControllers();
+        registrations.AddControllers(options => options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()));
         using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext
         {
@@ -1052,7 +1053,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", model);
         model.Title.Should().ContainKey("en").WhoseValue.Should().Be("Changed");
         model.OfficialText.Should().ContainKey("es").WhoseValue.Should().Be("Moción");
-        model.ClosesAt.Should().Be(new DateTime(2026, 9, 2, 15, 0, 0));
+        model.ClosesAt.Should().Be(new LocalDateTime(2026, 9, 2, 15, 0));
         if (omitted.Length == 0) controller.ModelState.IsValid.Should().BeTrue();
         _fx.Audit.ClearReceivedCalls();
 

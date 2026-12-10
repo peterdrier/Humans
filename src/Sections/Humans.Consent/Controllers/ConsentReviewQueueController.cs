@@ -63,7 +63,7 @@ internal sealed class ConsentReviewQueueController(
             LastName = profile.LastName,
             ConsentCheckStatus = profile.ConsentCheckStatus,
             ConsentCheckNotes = profile.ConsentCheckNotes,
-            ProfileCreatedAt = profile.CreatedAt.ToDateTimeUtc(),
+            ProfileCreatedAt = profile.CreatedAt,
             ConsentCount = consentCount,
             RequiredConsentCount = requiredConsentCount
         };
@@ -189,7 +189,7 @@ internal sealed class ConsentReviewQueueController(
             UserId = info.Id,
             LegalName = info.FullName,
             Email = info.Email ?? string.Empty,
-            ProfileCreatedAt = info.Profile!.CreatedAt.ToDateTimeUtc(),
+            ProfileCreatedAt = info.Profile!.CreatedAt,
             ConsentCount = progress?.SignedCount ?? 0,
             RequiredConsentCount = progress?.RequiredCount ?? 0
         };

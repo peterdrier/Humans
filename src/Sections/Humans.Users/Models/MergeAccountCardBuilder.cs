@@ -61,8 +61,8 @@ internal sealed class MergeAccountCardBuilder(
             SignIns = info.AllVerifiedEmails
                 .Select(e => googleAddresses.Contains(e) ? $"{e} (Google)" : e)
                 .ToList(),
-            Created = info.CreatedAt.ToDateTimeUtc(),
-            LastSignIn = info.LastSignInAt?.ToDateTimeUtc(),
+            Created = info.CreatedAt,
+            LastSignIn = info.LastSignInAt,
         };
     }
 }

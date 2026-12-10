@@ -5,7 +5,6 @@ using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
-using NodaTime;
 
 namespace Humans.Notifications.Mcp;
 
@@ -37,7 +36,7 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
                 .OrderByDescending(s => s.Count)],
             [.. rows.OrderByDescending(n => n.CreatedAt)
                 .Take(Math.Clamp(limit, 0, MaxItems))
-                .Select(n => new Item(Instant.FromDateTimeUtc(n.CreatedAt).ToIso8601(), n.Source, n.Title, n.ActionUrl, n.Priority.ToString()))],
+                .Select(n => new Item(n.CreatedAt.ToIso8601(), n.Source, n.Title, n.ActionUrl, n.Priority.ToString()))],
             source is not null ? null : [.. snapshot.Meters.OrderByDescending(m => m.Priority).Select(m => new Counter(m.Title, m.Count, m.ActionUrl))]);
     }
 }

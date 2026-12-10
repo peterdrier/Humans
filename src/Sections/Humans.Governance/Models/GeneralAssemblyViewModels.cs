@@ -16,7 +16,7 @@ internal sealed class GeneralAssemblyFormViewModel
 
     /// <summary>Posted as org-zone local time; converted to an <see cref="Instant"/> in <see cref="ToDraft"/>.</summary>
     [BindRequired]
-    public DateTime StartsAt { get; set; }
+    public LocalDateTime StartsAt { get; set; }
 
     public string Location { get; set; } = string.Empty;
 
@@ -33,14 +33,14 @@ internal sealed class GeneralAssemblyFormViewModel
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
     public GeneralAssemblyDraft ToDraft(DateTimeZone orgZone) =>
-        new(LocalDateTime.FromDateTime(StartsAt).InZoneLeniently(orgZone).ToInstant(), Location, Intro);
+        new(StartsAt.InZoneLeniently(orgZone).ToInstant(), Location, Intro);
 
     public static GeneralAssemblyFormViewModel FromDraft(Guid assemblyId, GeneralAssemblyDraft draft, DateTimeZone orgZone)
     {
         return new GeneralAssemblyFormViewModel
         {
             AssemblyId = assemblyId,
-            StartsAt = draft.StartsAt.InZone(orgZone).ToDateTimeUnspecified(),
+            StartsAt = draft.StartsAt.InZone(orgZone).LocalDateTime,
             Location = draft.Location,
             Intro = new Dictionary<string, string>(draft.Intro, StringComparer.OrdinalIgnoreCase)
         };

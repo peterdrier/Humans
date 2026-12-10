@@ -83,7 +83,7 @@
                     }
                 </text>;
                 Func<AdminLegalDocumentVersionDetail, IHtmlContent> effectiveCell =
-                    @<text>@item.EffectiveFrom.ToDateTimeUtc().ToDateTime()</text>;
+                    @<text>@item.EffectiveFrom.ToDateTime()</text>;
                 Func<AdminLegalDocumentVersionDetail, IHtmlContent> summaryCell = @<text>
                     <form asp-controller="AdminLegalDocuments" asp-action="UpdateVersionSummary" asp-route-id="@Model.Id" asp-route-versionId="@item.Id" method="post" class="d-flex gap-2">
                         @Html.AntiForgeryToken()

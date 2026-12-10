@@ -37,7 +37,7 @@ internal sealed class MemberTermStatusViewComponent(
 
         return View(new MemberTermStatusViewModel(
             tier,
-            expiresAt?.AtMidnight().InUtc().ToDateTimeUtc(),
+            expiresAt,
             expiresSoon,
             expired,
             hasPendingApplication));
@@ -48,7 +48,7 @@ internal sealed class MemberTermStatusViewComponent(
 
 internal sealed record MemberTermStatusViewModel(
     MembershipTier MembershipTier,
-    DateTime? TermExpiresAt,
+    LocalDate? TermExpiresAt,
     bool TermExpiresSoon,
     bool TermExpired,
     bool HasPendingApplication);

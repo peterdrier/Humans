@@ -38,9 +38,9 @@ internal sealed class ProfileShiftsViewComponent(
             return new NoShowHistoryItem(
                 s.ShiftLabel,
                 teamNames.GetValueOrDefault(s.TeamId, ""),
-                s.ShiftStart.InZone(zone).ToDateTimeUnspecified().ToMonthDayTime(),
+                s.ShiftStart.InZone(zone).LocalDateTime.ToMonthDayTime(),
                 s.ReviewedByUserId,
-                s.ReviewedAt?.InZone(zone).ToDateTimeUnspecified().ToMonthDayTime());
+                s.ReviewedAt?.InZone(zone).LocalDateTime.ToMonthDayTime());
         }).ToList();
 
         return View(new ProfileShiftsViewModel(userId, history));

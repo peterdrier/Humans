@@ -114,7 +114,7 @@ internal sealed class AdminLegalDocumentsController(
             GitHubFolderPath = document.GitHubFolderPath,
             Teams = await GetTeamSelectItems(),
             CurrentVersion = document.CurrentVersion,
-            LastSyncedAt = document.LastSyncedAt != default ? document.LastSyncedAt.ToDateTimeUtc() : null,
+            LastSyncedAt = document.LastSyncedAt != default ? document.LastSyncedAt : null,
             VersionCount = document.Versions.Count,
             Versions = document.Versions
                 .OrderByDescending(v => v.EffectiveFrom)

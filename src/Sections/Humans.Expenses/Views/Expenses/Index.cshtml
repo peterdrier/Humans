@@ -75,7 +75,7 @@
             Func<CreditorLedgerLine, IHtmlContent> amountCell =
                 @<text><span class="@(item.Credit - item.Debit < 0 ? "text-success" : "")">@((item.Credit - item.Debit).ToEuro())</span></text>;
             var ledgerTable = TableModel.For(acct.Lines)
-                .Template(SharedLocalizer["Common_Date"].Value, l => new HtmlContentBuilder().Append(l.Date.ToDateTimeUtc().ToInvariantDate()), c => c.Css("text-nowrap"), sortBy: l => l.Date)
+                .Template(SharedLocalizer["Common_Date"].Value, l => new HtmlContentBuilder().Append(l.Date.InUtc().Date.ToInvariantDate()), c => c.Css("text-nowrap"), sortBy: l => l.Date)
                 .Column(Localizer["Expenses_LedgerColItem"].Value, l => l.Description ?? "")
                 .Template(SharedLocalizer["Common_Amount"].Value, amountCell, c => c.End(), sortBy: l => l.Credit - l.Debit)
                 .Css("align-middle")

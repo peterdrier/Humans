@@ -55,7 +55,7 @@ internal sealed class UsersController(
         return View(new BirthdayCalendarViewModel
         {
             CurrentMonth = currentMonth,
-            CurrentMonthName = new DateTime(2000, currentMonth, 1).ToMonthName(),
+            CurrentMonthName = new LocalDate(2000, currentMonth, 1).ToMonthName(),
             Birthdays = people.Select(u => new BirthdayEntryViewModel
             {
                 UserId = u.Id,

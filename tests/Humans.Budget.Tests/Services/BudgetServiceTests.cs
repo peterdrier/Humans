@@ -381,8 +381,8 @@ public sealed class BudgetServiceTests
         var result = await controller.UpdateTicketingProjection(groupId, new TicketingProjectionUpdateForm
         {
             BudgetYearId = yearId,
-            StartDate = new DateTime(2026, 4, 1),
-            EventDate = new DateTime(2026, 4, 7),
+            StartDate = new LocalDate(2026, 4, 1),
+            EventDate = new LocalDate(2026, 4, 7),
             InitialSalesCount = 10,
             DailySalesRate = 5m,
             AverageTicketPrice = 120m,

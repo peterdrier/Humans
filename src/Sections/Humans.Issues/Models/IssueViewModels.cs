@@ -103,9 +103,9 @@ internal sealed class IssueDetailViewModel
     public int? GitHubIssueNumber { get; set; }
     public LocalDate? DueDate { get; set; }
 
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-    public DateTime? ResolvedAt { get; set; }
+    public Instant CreatedAt { get; set; }
+    public Instant UpdatedAt { get; set; }
+    public Instant? ResolvedAt { get; set; }
     public Guid? ResolvedByUserId { get; set; }
 
     public bool IsHandler { get; set; }
@@ -121,7 +121,7 @@ internal sealed class IssueThreadEventViewModel
 {
     /// <summary>"comment" or "audit".</summary>
     public string Type { get; set; } = string.Empty;
-    public DateTime At { get; set; }
+    public Instant At { get; set; }
     public Guid? ActorUserId { get; set; }
 
     public string? Content { get; set; }
