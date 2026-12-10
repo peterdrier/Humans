@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
+using Humans.Finance.Jobs;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
@@ -29,6 +30,7 @@ internal sealed class FinanceController(
     PleoBooking pleoBooking,
     PleoBookingRunner pleoRunner,
     SepaBookingRunner sepaRunner,
+    ICronRunNow cron,
     ILogger<FinanceController> logger) : HumansControllerBase(userService)
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
@@ -165,7 +167,8 @@ internal sealed class FinanceController(
                 r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
                     b.UserId,
                     names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
-                    b.Source.ToString())).ToList(),
+                    b.Source.ToString(),
+                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null)).ToList(),
                 r.IbanMasked,
                 r.OpenDocumentCount,
                 r.PendingPayoutFileName,
@@ -540,6 +543,18 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
 
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return Redirect(returnUrl);
+        return RedirectToAction(nameof(Creditors));
+    }
+
+    /// <summary>Runs the nightly creditor link check now, off the request.</summary>
+    [HttpPost("Creditors/LinkCheck")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public IActionResult RunCreditorLinkCheck()
+    {
+        if (GetCurrentUserId() is null) return Challenge();
+        cron.Run<CreditorLinkCheckJob>(CreditorLinkCheckJob.JobId, (job, ct) => job.ExecuteAsync(ct));
+        SetSuccess("Link check started. Reload in a minute to see what it flagged; updates and drift are in the audit log.");
         return RedirectToAction(nameof(Creditors));
     }
 

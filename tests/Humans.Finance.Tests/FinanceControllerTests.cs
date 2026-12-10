@@ -57,6 +57,7 @@ public class FinanceControllerTests
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
     private readonly IExpenseReportService _expenses = Substitute.For<IExpenseReportService>();
     private readonly IHoldedService _holdedLedger = TestContacts.Holded();
+    private readonly Humans.Base.Interfaces.ICronRunNow _cron = Substitute.For<Humans.Base.Interfaces.ICronRunNow>();
 
     public FinanceControllerTests()
     {
@@ -80,7 +81,7 @@ public class FinanceControllerTests
                 Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
                 Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
                 SystemClock.Instance),
-            TestPleo.Booking(), TestPleo.Runner(), SepaRunner,
+            TestPleo.Booking(), TestPleo.Runner(), SepaRunner, _cron,
             NullLogger<FinanceController>.Instance)
         {
             ControllerContext = new()
@@ -153,6 +154,27 @@ public class FinanceControllerTests
 
         release.SetResult(new SepaBookingResult(false, "Holded refused the payment"));
         SepaRunner.Run!.Result!.Message.Should().Be("Holded refused the payment");
+    }
+
+    [HumansFact]
+    public async Task RunCreditorLinkCheck_StartsJobOffRequest()
+    {
+        var result = MakeControllerWithHttpContext(Ana).RunCreditorLinkCheck();
+
+        result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(FinanceController.Creditors));
+        _cron.Received(1).Run(Jobs.CreditorLinkCheckJob.JobId,
+            Arg.Any<Func<Jobs.CreditorLinkCheckJob, CancellationToken, Task>>());
+        await _connector.DidNotReceiveWithAnyArgs().CheckCreditorLinksAsync(default);
+    }
+
+    [HumansFact]
+    public void RunCreditorLinkCheck_NoUser_StartsNothing()
+    {
+        var controller = MakeControllerWithHttpContext(Ana);
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+
+        controller.RunCreditorLinkCheck().Should().BeOfType<ChallengeResult>();
+        _cron.DidNotReceiveWithAnyArgs().Run<Jobs.CreditorLinkCheckJob>(default!, default!);
     }
 
     [HumansFact]

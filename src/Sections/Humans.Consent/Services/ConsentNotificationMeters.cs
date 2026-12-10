@@ -42,8 +42,8 @@ internal sealed class ConsentNotificationMeters(
                 Priority = 10,
             });
         }
-
-        if (isBoard)
+        // Same queue and count as the reviewer meter: someone who is both sees it once.
+        else if (isBoard)
         {
             meters.Add(new NotificationMeter
             {

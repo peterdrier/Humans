@@ -319,13 +319,38 @@ and nothing goes to Consent.
   (unreadable or invalid), the event is unavailable to buy (`Tickets_Buy_TermsUnavailable`).
 - The order keeps `TermsFolder` and `TermsVersion`; its `TermsAccepted` timeline entry links that exact version on GitHub.
 
+## Reports and other sections
+
+Checkout's orders reach every `ITicketService.GetTicketOrdersAsync` reader (Budget actuals, Finance cash flow and
+overview, Shifts, MailerLite and survey cohorts, Users segmentation) and Tickets' own dashboard, sales aggregates,
+accountant recap and Who Hasn't Bought, beside the Ticket Tailor mirror and never twice:
+
+- An order counts once it took money or is taking it: Paid, or Processing (read as Pending). Open, failed, expired and
+  cancelled orders never do, as Ticket Tailor only ever held completed orders.
+- Its event is its ticketing settings' Settings event: `VendorEventId` holds that id, so a budget year selects it by
+  leaving `PlatformEventId` blank while it is the active event, or by setting it to the Settings event id. It is current
+  while that event is the active one. Once the active event has ticketing settings, no Ticket Tailor order is current.
+- Money is net of what went back: `TotalAmount` is the total less refunds and chargebacks. A refunded order stays Paid
+  while anything is left (donations are never refunded) and reads Refunded once nothing is. Refunds and chargebacks come
+  off the ticket lines first. The fee is the platform's recorded fee (`StripeFee`); checkout records no application fee
+  and no fee VAT, so Budget reads its fee VAT as unknown.
+- Sales aggregates and the accountant recap split a paid order like a Ticket Tailor one: what stayed is gross revenue
+  (its donation lines as donations, the ticket lines' VAT scaled to what stayed, held tickets counted), what went back is
+  refunded gross, and the fee counts once, with what went back only when nothing stayed. The VIP remainder is a donation
+  line, so the VIP column stays zero.
+- Attendees are the issued tickets: Valid while held, Void once resold or voided, never CheckedIn (Gate's scan row is the
+  admission record). Scanner's `/Scanner/Tickets` card and the early-entry team lookup resolve their barcodes through
+  `FindCurrentEventAttendeeByBarcodeAsync`. Gate skips checkout orders in that list and reads them through
+  `ITicketGateLookup`, which knows resale and entry holders.
+- They are read live on every read; the Ticket Tailor slice alone is cached.
+- `GetUserTicketHoldingsAsync` stays Ticket Tailor only: holder views count checkout tickets on their own.
+
 ## Integrated ticket views and Gate
 
 Humans-issued tickets already appear in private holder views and Gate's name search/admission flow. [Ticket delivery](ticket-delivery.md) owns the member-facing card/QR journey; [Gate](../../../Humans.Gate/Docs/Gate.md) owns its arrivals report and admission/undo rules. `IGateAdmissions` gives Tickets the live admitted-code read used to refuse resale of used tickets. These are shipped integrations, distinct from Scanner's inspection page.
 
 ## Not yet
 
-- Scanner inspection of Humans-issued tickets: Scanner still inspects the TicketTailor mirror; this is separate from Gate admission.
 - Telling the team about a chargeback: an email to the ticketing team when one opens, with a link to the order, and a
   daily reminder while it stays open. Today it is only recorded (`ChargedBackMinor`) and flagged on the order and in the
   audit log. Tickets are never voided automatically on a chargeback (Peter, 2026-11-22); see "Chargebacks" above.
@@ -335,8 +360,8 @@ Humans-issued tickets already appear in private holder views and Gate's name sea
   cost, with a thank-you for a cheap method (Peter, 2026-11-22).
 - Telling the holder who bought their resold ticket: only if the buyer opts in at checkout (off by default), and then by
   burner name, never legal name (Peter, 2026-11-22).
-- Participation: a ticket issued here does not yet mark its holder Ticketed for the event year, so 2027 buyers would read
-  as not having bought on "Who Hasn't Bought", shift planning and mailing cohorts.
+- Participation: a ticket issued here does not yet mark its holder Ticketed for the event year. Who Hasn't Bought, shift
+  planning and mailing cohorts read the orders directly (see "Reports and other sections"); participation readers do not.
 - Moving a paid child ticket to another adult: refund and reissue for now; a reattach action only if a real case needs it.
 - Payment-method-dependent prices: not planned. One price for every method until the lawyer says a surcharge is allowed.
 - Renaming a ticket to another person moves its order line, so the order is no longer the previous holder's and erasing them

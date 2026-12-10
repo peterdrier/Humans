@@ -46,7 +46,7 @@ internal sealed class SurveyInvitationDelivery(
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new SendResult(0, 0, 0, "Survey not found.");
-        if (survey.Status != SurveyStatus.Open)
+        if (SurveyWizardFlow.EffectiveStatus(survey.Status, survey.ClosesAt, clock.GetCurrentInstant()) != SurveyStatus.Open)
             return new SendResult(0, 0, 0, "Invitations can only be sent for an Open survey.");
         var audienceError = SurveyDefinitionValidation.AudienceConfigurationError(
             survey.AudienceType, survey.AudienceTeamId, survey.AudienceLoggedInSince, requireAudience: true);

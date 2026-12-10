@@ -237,27 +237,69 @@ public sealed class StripeMirrorClientTests
     [HumansTheory]
     [Xunit.InlineData(1)]
     [Xunit.InlineData(2)]
-    public async Task Fetch_RateLimitedPage_RetriesOnce(int rateLimited)
+    [Xunit.InlineData(3)]
+    public async Task Fetch_RateLimitedPage_RetriesUpToThreeTimes(int rateLimited)
     {
-        using var limited = new HttpResponseMessage();
-        limited.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
-        using var ok = new HttpResponseMessage();
-        var left = rateLimited;
-        _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var request = call.Arg<StripeRequest>();
-            _requests.Add(request);
-            return request.Uri.AbsolutePath.EndsWith("/payouts", StringComparison.Ordinal) && left-- > 0
-                ? new StripeResponse(HttpStatusCode.TooManyRequests, limited.Headers,
-                    """{"error":{"type":"invalid_request_error","message":"Request rate limit exceeded."}}""")
-                : new StripeResponse(HttpStatusCode.OK, ok.Headers, Route(request));
-        });
+        RateLimitPayouts(rateLimited, TimeSpan.Zero);
+        var account = new StripeMirrorAccount { Name = "Buses", Id = "acct_b", ApiKey = "sk_org_test" };
+
+        (await new StripeMirrorClient(_http).FetchAsync(account)).Payouts.Should().HaveCount(2);
+    }
+
+    [HumansFact]
+    public async Task Fetch_FourthRateLimit_Throws()
+    {
+        RateLimitPayouts(4, TimeSpan.Zero);
         var account = new StripeMirrorAccount { Name = "Buses", Id = "acct_b", ApiKey = "sk_org_test" };
 
         var fetch = () => new StripeMirrorClient(_http).FetchAsync(account);
 
-        if (rateLimited == 1) (await fetch()).Payouts.Should().HaveCount(2);
-        else await fetch.Should().ThrowAsync<StripeException>().Where(e => e.HttpStatusCode == HttpStatusCode.TooManyRequests);
+        await fetch.Should().ThrowAsync<StripeException>().Where(e => e.HttpStatusCode == HttpStatusCode.TooManyRequests);
+        _requests.Count(r => r.Uri.AbsolutePath.EndsWith("/payouts", StringComparison.Ordinal)).Should().Be(4);
+    }
+
+    [HumansFact]
+    public async Task Fetch_CancelledDuringRateLimitWait_StopsRetrying()
+    {
+        using var cts = new CancellationTokenSource();
+        RateLimitPayouts(1, TimeSpan.FromSeconds(60), cts.Cancel);
+        var account = new StripeMirrorAccount { Name = "Buses", Id = "acct_b", ApiKey = "sk_org_test" };
+
+        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account, cts.Token);
+
+        await fetch.Should().ThrowAsync<OperationCanceledException>();
+        _requests.Count(r => r.Uri.AbsolutePath.EndsWith("/payouts", StringComparison.Ordinal)).Should().Be(1);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(0, null, 2)]
+    [Xunit.InlineData(1, null, 4)]
+    [Xunit.InlineData(2, null, 8)]
+    [Xunit.InlineData(0, 5, 5)]
+    [Xunit.InlineData(2, 300, 60)]
+    public void RateLimitWait_PrefersRetryAfterElseDoubles(int retry, int? retryAfterSeconds, int expectedSeconds) =>
+        StripeMirrorClient.RateLimitWait(retry, retryAfterSeconds is { } s ? TimeSpan.FromSeconds(s) : null)
+            .Should().Be(TimeSpan.FromSeconds(expectedSeconds));
+
+    /// <summary>The first <paramref name="times"/> payout pages answer 429; <paramref name="onLimit"/> runs on each.</summary>
+    private void RateLimitPayouts(int times, TimeSpan retryAfter, Action? onLimit = null)
+    {
+        using var limited = new HttpResponseMessage();
+        limited.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(retryAfter);
+        var limitedHeaders = limited.Headers;
+        using var ok = new HttpResponseMessage();
+        var okHeaders = ok.Headers;
+        var left = times;
+        _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var request = call.Arg<StripeRequest>();
+            _requests.Add(request);
+            if (!request.Uri.AbsolutePath.EndsWith("/payouts", StringComparison.Ordinal) || left-- <= 0)
+                return new StripeResponse(HttpStatusCode.OK, okHeaders, Route(request));
+            onLimit?.Invoke();
+            return new StripeResponse(HttpStatusCode.TooManyRequests, limitedHeaders,
+                """{"error":{"type":"invalid_request_error","message":"Request rate limit exceeded."}}""");
+        });
     }
 
     [HumansTheory]

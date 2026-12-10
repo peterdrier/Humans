@@ -40,7 +40,7 @@ public class HoldedDuplicateTests
 
     private Service MakeService(ILogger<Service>? logger = null) => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
-        _audit, Substitute.For<IUserService>(),
+        _audit, Substitute.For<IAuditViewerService>(), Substitute.For<IUserService>(),
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),

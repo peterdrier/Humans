@@ -48,6 +48,9 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
         existing.AudienceTeamId = survey.AudienceTeamId;
         existing.AudienceLoggedInSince = survey.AudienceLoggedInSince;
         existing.PublicSlug = survey.PublicSlug;
+        existing.OwnerKind = survey.OwnerKind;
+        existing.OwnerId = survey.OwnerId;
+        existing.ShareResults = survey.ShareResults;
         existing.UpdatedAt = survey.UpdatedAt;
 
         ReconcileQuestions(ctx, existing, survey);
@@ -55,24 +58,19 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<SurveyStatus?> GetStatusAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Surveys
-            .AsNoTracking()
-            .Where(s => s.Id == id)
-            .Select(s => (SurveyStatus?)s.Status)
-            .FirstOrDefaultAsync(ct), ct);
-
     public async Task<bool> HasSavedAnswersAsync(Guid surveyId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.SurveyAnswers
             .AsNoTracking()
             .AnyAsync(answer => answer.Response.SurveyId == surveyId, ct), ct);
 
-    public async Task SetStatusAsync(Guid id, SurveyStatus status, Instant updatedAt, CancellationToken ct = default)
+    public async Task SetStatusAsync(
+        Guid id, SurveyStatus status, Instant? closesAt, Instant updatedAt, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var survey = await ctx.Surveys.FirstOrDefaultAsync(s => s.Id == id, ct);
         if (survey is null) return;
         survey.Status = status;
+        survey.ClosesAt = closesAt;
         survey.UpdatedAt = updatedAt;
         await ctx.SaveChangesAsync(ct);
     }

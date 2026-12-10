@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Constants;
+using Humans.Permissions.Contracts;
+using Humans.Base.Authorization;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Domain;
@@ -36,13 +38,14 @@ public sealed class SurveyAuthorizationHandlerTests
     }
 
     private readonly SurveyAuthorizationHandler _handler;
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
 
     public SurveyAuthorizationHandlerTests()
     {
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new SurveyAuthorizationHandler(users);
+        _handler = new SurveyAuthorizationHandler(users, new SurveyAccess(_permissions, []));
     }
 
     private static readonly Guid AuthorId = Guid.NewGuid();
@@ -72,6 +75,7 @@ public sealed class SurveyAuthorizationHandlerTests
                 ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
         });
         using var services = new ServiceCollection().AddSingleton(users)
+            .AddSingleton(new SurveyAccess(Substitute.For<IPermissionService>(), []))
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
             { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
         var handler = ActivatorUtilities.CreateInstance<SurveyAuthorizationHandler>(services);
@@ -231,6 +235,69 @@ public sealed class SurveyAuthorizationHandlerTests
     }
 
     [HumansFact]
+    public async Task Edit_GroupMemberDraft_IsAllowed()
+    {
+        var group = Guid.NewGuid();
+        HoldOnGroup(OtherUserId, SurveysPermissions.Run, group);
+
+        var result = await EvaluateAsync(
+            CreateUser(OtherUserId), Detail(SurveyStatus.Draft, AuthorId, group), SurveyOperation.Edit);
+
+        result.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task Edit_MakerOutsideGroup_IsDenied()
+    {
+        // The group owns the survey: its maker has no access of their own once it is made for a group.
+        var result = await EvaluateAsync(
+            CreateUser(AuthorId), Detail(SurveyStatus.Draft, AuthorId, Guid.NewGuid()), SurveyOperation.Edit);
+
+        result.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task ViewResults_GroupResultsHolderClosed_IsAllowed()
+    {
+        var group = Guid.NewGuid();
+        HoldOnGroup(OtherUserId, SurveysPermissions.Results, group);
+
+        var result = await EvaluateAsync(
+            CreateUser(OtherUserId), Detail(SurveyStatus.Closed, AuthorId, group), SurveyOperation.ViewResults);
+
+        result.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task ViewResults_GroupMemberWithoutResults_IsDenied()
+    {
+        var group = Guid.NewGuid();
+        HoldOnGroup(OtherUserId, SurveysPermissions.Run, group);
+
+        var result = await EvaluateAsync(
+            CreateUser(OtherUserId), Detail(SurveyStatus.Closed, AuthorId, group), SurveyOperation.ViewResults);
+
+        result.Should().BeFalse();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(SurveyStatus.Closed, true, true)]
+    [Xunit.InlineData(SurveyStatus.Open, true, false)]
+    [Xunit.InlineData(SurveyStatus.Closed, false, false)]
+    public async Task ViewSharedResults_SharedClosedSurvey_IsAllowed(SurveyStatus status, bool shared, bool expected)
+    {
+        var detail = new SurveyDetail(Guid.NewGuid(), status, EmptyEditable() with { ShareResults = shared }, AuthorId);
+
+        var result = await EvaluateAsync(CreateUser(OtherUserId), detail, SurveyOperation.ViewSharedResults);
+
+        result.Should().Be(expected);
+    }
+
+    private void HoldOnGroup(Guid userId, string key, Guid groupId) =>
+        _permissions.HasAsync(userId, key, new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+    [HumansFact]
     public async Task Operations_Unauthenticated_AreDenied()
     {
         var unauthenticated = new ClaimsPrincipal(new ClaimsIdentity());
@@ -246,8 +313,8 @@ public sealed class SurveyAuthorizationHandlerTests
         return context.HasSucceeded;
     }
 
-    private static SurveyDetail Detail(SurveyStatus status, Guid createdByUserId) =>
-        new(Guid.NewGuid(), status, EmptyEditable(), createdByUserId);
+    private static SurveyDetail Detail(SurveyStatus status, Guid createdByUserId, Guid? madeFor = null) =>
+        new(Guid.NewGuid(), status, EmptyEditable() with { MadeForId = madeFor }, createdByUserId);
 
     private static SurveyEditInput EmptyEditable() =>
         new(

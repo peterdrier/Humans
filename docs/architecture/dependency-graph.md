@@ -272,6 +272,7 @@ graph LR
     Surveys --> Google
     Surveys --> Governance
     Surveys --> LLMs
+    Surveys --> Permissions
     Surveys --> Shifts
     Surveys -.-> Teams
     Surveys -.-> Tickets
@@ -326,6 +327,7 @@ graph LR
     Workgroups --> Email
     Workgroups --> Google
     Workgroups --> Holded
+    Workgroups --> Permissions
     Workgroups --> Settings
     Workgroups --> Surveys
     Workgroups -.-> Finance

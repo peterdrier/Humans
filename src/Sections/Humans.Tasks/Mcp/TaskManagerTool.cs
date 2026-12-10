@@ -33,7 +33,7 @@ internal enum TaskManageAction
 internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
 {
     [McpServerTool(Name = "task_manage", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Manage tasks. team..hidden: add/edit; empty clears, omitted keeps.")]
+    [Description("Manage tasks. On add/edit, empty clears a field, omitted keeps it.")]
     public async Task<object> ManageAsync(
         RequestContext<CallToolRequestParams> context,
         TaskManageAction action,
@@ -44,7 +44,7 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
         string? title = null,
         string? description = null,
         [Description("Name, id or none.")] string? @event = null,
-        [Description("yyyy-MM-dd; ~ first counts from gate opening.")] string? start = null,
+        [Description("yyyy-MM-dd; ~ first: from gate opening.")] string? start = null,
         string? due = null,
         SlotPriority? priority = null,
         int? slots = null,

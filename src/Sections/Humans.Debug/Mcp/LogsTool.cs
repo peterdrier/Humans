@@ -34,7 +34,7 @@ internal sealed class LogsTool(InMemoryLogSink sink)
         var groups = sink.GetEvents(int.MaxValue, errorsOnly ? LogEventLevel.Error : null)
             .Where(e => string.IsNullOrWhiteSpace(search) || Matches(e, search))
             .GroupBy(e => (e.Level, e.MessageTemplate.Text, Error: e.Exception?.GetType().FullName))
-            .Select(g => (Newest: g.First(), Count: g.Count()))
+            .Select(g => (Newest: g.First(), Oldest: g.Last(), Count: g.Count()))
             .OrderByDescending(g => g.Newest.Timestamp)
             .Take(Math.Clamp(limit, 1, MaxGroups));
 
@@ -45,6 +45,7 @@ internal sealed class LogsTool(InMemoryLogSink sink)
             [.. groups.Select(g => new LogGroup(
                 g.Newest.Level.ToString(),
                 g.Count,
+                Instant.FromDateTimeOffset(g.Oldest.Timestamp).ToIso8601(),
                 Instant.FromDateTimeOffset(g.Newest.Timestamp).ToIso8601(),
                 Cut(g.Newest.RenderMessage()),
                 g.Newest.Exception is { } ex ? Cut($"{ex.GetType().Name}: {ex.Message}") : null,
@@ -65,4 +66,4 @@ internal sealed class LogsTool(InMemoryLogSink sink)
 internal sealed record LogsResult(string Since, long Warnings, long Errors, IReadOnlyList<LogGroup> Groups);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record LogGroup(string Level, int Count, string Last, string Message, string? Error, string? Stack);
+internal sealed record LogGroup(string Level, int Count, string First, string Last, string Message, string? Error, string? Stack);

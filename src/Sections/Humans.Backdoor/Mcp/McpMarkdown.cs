@@ -6,7 +6,7 @@ namespace Humans.Backdoor.Mcp;
 
 /// <summary>
 /// Turns a tool's JSON result into Markdown, which costs an agent a fraction of the tokens: a list of records becomes a
-/// table, one record <c>key: value</c> lines with a table after them for each list of records it holds. Text that is
+/// table, one record <c>key: value</c> lines (empty fields left out) with a table after them for each list of records it holds. Text that is
 /// not a JSON object or list passes through, so section tools keep returning typed records.
 /// </summary>
 internal static class McpMarkdown
@@ -21,7 +21,7 @@ internal static class McpMarkdown
     public static string Render(string text)
     {
         if (string.Equals(text, "null", StringComparison.Ordinal))
-            return string.Empty;
+            return "Not found.";
         if (text.TrimStart() is not ['{' or '[', ..])
             return text;
 
@@ -52,7 +52,9 @@ internal static class McpMarkdown
     private static string List(JsonElement list)
     {
         var items = list.EnumerateArray().ToList();
-        if (items.Count > 0 && items.All(i => i.ValueKind == JsonValueKind.Object))
+        if (items.Count == 0)
+            return "None found.";
+        if (items.All(i => i.ValueKind == JsonValueKind.Object))
             return RecordTable(items);
         return string.Join('\n', items.Select(i => "- " + Value(i)));
     }
@@ -63,10 +65,14 @@ internal static class McpMarkdown
         var tables = new List<string>();
         foreach (var property in record.EnumerateObject())
         {
+            if (property.Value.ValueKind == JsonValueKind.Null)
+                continue;
             if (property.Value.ValueKind == JsonValueKind.Array
                 && property.Value.EnumerateArray().Any()
                 && property.Value.EnumerateArray().All(i => i.ValueKind == JsonValueKind.Object))
                 tables.Add($"**{property.Name}**\n\n{RecordTable([.. property.Value.EnumerateArray()])}");
+            else if (property.Value.ValueKind == JsonValueKind.Array && !property.Value.EnumerateArray().Any())
+                lines.Add($"{property.Name}: none");
             else
                 lines.Add($"{property.Name}: {Value(property.Value).Replace("\n", "\n  ", StringComparison.Ordinal)}");
         }

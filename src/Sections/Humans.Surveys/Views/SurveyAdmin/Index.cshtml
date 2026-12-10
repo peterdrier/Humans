@@ -2,10 +2,11 @@
 
 @{
     ViewData["Title"] = Localizer["Surveys_Admin_Index_Title"].Value;
-    Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var viewerId);
 
     bool CanEdit(SurveyAdminSummary s) =>
-        Model.ManagesEverySurvey || (s.Status == SurveyStatus.Draft && s.CreatedByUserId == viewerId);
+        Model.ManagesEverySurvey || (s.Status == SurveyStatus.Draft && s.CanRun);
+    bool CanReadResults(SurveyAdminSummary s) =>
+        Model.SeesEverySurvey || (s.Status == SurveyStatus.Closed && (s.CanReadResults || s.ShareResults));
     int Rate(SurveyAdminSummary s) =>
         s.InvitedCount > 0 ? (int)Math.Round(100.0 * s.ResponseCount / s.InvitedCount) : 0;
 
@@ -14,7 +15,7 @@
         @if (CanEdit(item))
         {
             @* Same gate as the Edit button: past Draft this destination
-               is a 403 for an author, and always for Board (SurveyAuthorizationHandler). *@
+               is a 403 for who runs it, and always for Board (SurveyAuthorizationHandler). *@
             <a asp-controller="SurveyAdmin" asp-action="Edit" asp-route-id="@item.Id">@title</a>
         }
         else
@@ -44,14 +45,16 @@
         }
     </text>;
     Func<SurveyAdminSummary, IHtmlContent> actionsCell = @<text>
-        @* No role gate: the service scopes this list to the viewer's own
-           surveys unless they see every survey, so every row is one they may rehearse. *@
-        <partial name="_SurveyPreviewMenu" model="@item.Id" />
+        @* A closed survey that shares its results is listed to everyone, so rehearsal needs its own gate. *@
+        @if (Model.SeesEverySurvey || item.CanRun)
+        {
+            <partial name="_SurveyPreviewMenu" model="@item.Id" />
+        }
         @if (CanEdit(item))
         {
             <a asp-controller="SurveyAdmin" asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">@Localizer["Surveys_Admin_Index_Edit"]</a>
         }
-        @if (item.Status == SurveyStatus.Draft && item.CreatedByUserId == viewerId)
+        @if (item.Status == SurveyStatus.Draft && item.CanRun)
         {
             <a asp-controller="SurveyAdmin" asp-action="Check" asp-route-id="@item.Id" class="btn btn-outline-success btn-sm">@Localizer["Surveys_Admin_Index_SubmitForApproval"]</a>
         }
@@ -59,7 +62,7 @@
         {
             <a asp-controller="SurveyAdmin" asp-action="Send" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm">@Localizer["Surveys_Admin_Index_Send"]</a>
         }
-        @if (Model.SeesEverySurvey || item.Status == SurveyStatus.Closed)
+        @if (CanReadResults(item))
         {
             <a asp-controller="SurveyAdmin" asp-action="Results" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm">@Localizer["Surveys_Admin_Index_Results"]</a>
         }
@@ -71,6 +74,7 @@
         surveysBuilder.Human(Localizer["Surveys_Admin_Index_ColumnAuthor"], s => s.CreatedByUserId, configure: o => o.Css("small text-muted"));
     }
     var surveysTable = surveysBuilder
+        .Column(Localizer["Surveys_Admin_Index_ColumnMadeFor"], s => s.MadeFor, o => o.Css("small"))
         .Template(Localizer["Surveys_Admin_Index_ColumnStatus"], statusCell, sortBy: s => s.Status)
         .Column(Localizer["Surveys_Admin_Index_ColumnInvited"], s => s.InvitedCount, o => o.Number().End())
         .Column(Localizer["Surveys_Admin_Index_ColumnResponses"], s => s.ResponseCount, o => o.Number().End())

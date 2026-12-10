@@ -7,7 +7,7 @@ using ModelContextProtocol.Server;
 namespace Humans.Search.Mcp;
 
 /// <summary>
-/// <c>/Search</c> for agents. A hit carries only its name, id and score, never the match field or snippet: whatever mode
+/// <c>/Search</c> for agents. A hit carries only its name and id, never the match field or snippet: whatever mode
 /// the search runs in, a person leaves as burner name and id, so no contact, legal or health data is exportable.
 /// </summary>
 [McpServerToolType]
@@ -26,9 +26,9 @@ internal sealed class SearchTool(ISearchService search)
             .OrderBy(b => b.Weight).ThenBy(b => b.Key, StringComparer.Ordinal)
             .SelectMany(b => b.Hits
                 .OrderByDescending(h => h.Score).ThenBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)
-                .Select(h => new SearchToolHit(b.Key, h.SortKey, h.Key, h.Score)))];
+                .Select(h => new SearchToolHit(b.Key, h.SortKey, h.Key)))];
     }
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record SearchToolHit(string Category, string Name, Guid Id, int Score);
+internal sealed record SearchToolHit(string Category, string Name, Guid Id);

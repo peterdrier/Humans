@@ -427,11 +427,13 @@
         @if (Model.IsMember)
         {
             <h2 class="h5">@Localizer["Workgroups_Surveys"]</h2>
-            <form method="post" asp-action="LinkSurvey" asp-route-slug="@w.Slug" class="d-flex gap-2 mb-4">
-                <input name="surveyId" class="form-control form-control-sm" placeholder="@Localizer["Workgroups_SurveyIdPlaceholder"]" />
-                <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">@Localizer["Workgroups_LinkSurvey"]</button>
+            <div class="d-flex gap-2 mb-4">
+                @if (Model.CanDoMemberWork)
+                {
+                    <a href="/Survey/Admin/Create?madeFor=@w.Id" class="btn btn-sm btn-outline-primary text-nowrap">@Localizer["Workgroups_NewSurvey"]</a>
+                }
                 <a href="/Survey/Admin" class="btn btn-sm btn-link text-nowrap">@Localizer["Workgroups_MySurveys"]</a>
-            </form>
+            </div>
         }
 
         <div class="d-flex justify-content-between align-items-center">

@@ -43,7 +43,7 @@ public class CreditorMergeTests
 
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, new Repository(_factory), Substitute.For<IBudgetService>(), TestContacts.Holded(), _write,
-        Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(Now), _audit, _users,
+        Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(Now), _audit, Substitute.For<IAuditViewerService>(), _users,
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>(
             "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),

@@ -97,6 +97,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Finance.Controllers.FinanceController"), null, FinancePolicies.Read },
         { SectionType("Humans.Finance.Controllers.FinanceController"), "SupplierRecon", FinancePolicies.Read },
         { SectionType("Humans.Finance.Controllers.FinanceController"), "StripeRecon", FinancePolicies.Read },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), "RunCreditorLinkCheck", FinancePolicies.Manage },
         { SectionType("Humans.Finance.Controllers.PaymentDetailsAdminController"), null, "AdminOnly" },
     };
 

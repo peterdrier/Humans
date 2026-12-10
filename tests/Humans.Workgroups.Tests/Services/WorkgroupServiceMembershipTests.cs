@@ -632,45 +632,6 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task LinkSurvey_ASurveyTheMemberAuthored_WritesTheEntry()
-    {
-        var workgroup = await SeedWorkgroupAsync();
-        var author = SeedUser("Author");
-        var surveyId = SeedSurvey(author);
-
-        await NewService().LinkSurveyAsync(workgroup.Id, author, surveyId);
-
-        await using var ctx = OpenContext();
-        var entry = await ctx.LogEntries.SingleAsync(
-            e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.SurveySubmitted);
-        entry.SurveyId.Should().Be(surveyId);
-    }
-
-    [HumansFact]
-    public async Task LinkSurvey_SomebodyElsesSurvey_ReturnsARefusal()
-    {
-        var workgroup = await SeedWorkgroupAsync();
-        var author = SeedUser("Author");
-        var member = SeedUser("Member");
-        var surveyId = SeedSurvey(author);
-
-        var act = () => NewService().LinkSurveyAsync(workgroup.Id, member, surveyId);
-
-        (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.SurveyNotYours);
-    }
-
-    [HumansFact]
-    public async Task LinkSurvey_UnknownSurveyId_IsRefused()
-    {
-        var workgroup = await SeedWorkgroupAsync();
-        var member = SeedUser("Member");
-
-        var act = () => NewService().LinkSurveyAsync(workgroup.Id, member, Guid.NewGuid());
-
-        (await act()).Refusal!.Key.Should().Be(WorkgroupErrorKeys.SurveyNotYours);
-    }
-
-    [HumansFact]
     public async Task EditingALogEntry_IsAudited()
     {
         var workgroup = await SeedWorkgroupAsync();

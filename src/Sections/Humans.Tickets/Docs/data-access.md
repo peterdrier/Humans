@@ -111,7 +111,7 @@ vendor. `TicketAttendeeInfo` in the cached orders projection carries
 
 | Cache | Type | Read | Write | Invalidate |
 |-------|------|------|-------|------------|
-| `TrackedCache<Guid, TicketOrderInfo>` (`Tickets.Orders`, warmed on startup) | Per-Entity | yes | yes (warm + lazy) | own write pass-throughs: clear-all on sync, contact-import apply, GDPR erasure, merge fold |
+| `TrackedCache<Guid, TicketOrderInfo>` (`Tickets.Orders`, warmed on startup; Ticket Tailor orders only, checkout's merged in live on read) | Per-Entity | yes | yes (warm + lazy) | own write pass-throughs: clear-all on sync, contact-import apply, GDPR erasure, merge fold |
 | `TrackedCache<Guid, CachedUserTicketHoldings>` (`Tickets.UserHoldings`, lazy, 5-min freshness inside value) | Per-User | yes | yes (lazy load) | own write pass-throughs: both users on merge fold; clear-all on the rest |
 
 Implements `ITicketManagement`, `ITicketService`, `ITicketSyncService`,
