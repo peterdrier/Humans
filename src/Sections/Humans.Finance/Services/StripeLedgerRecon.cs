@@ -110,7 +110,8 @@ internal static class StripeLedgerRecon
 
         var state = line is not null ? StripePayoutBankState.Matched
             : feed is null ? StripePayoutBankState.NoFeed
-            : feedFrom is null || p.ArrivalDate.PlusDays(PayoutMatchDays) < feedFrom ? StripePayoutBankState.BeforeFeed
+            // An empty synced window proves no coverage boundary: the lines may simply be missing.
+            : p.ArrivalDate.PlusDays(PayoutMatchDays) < feedFrom ? StripePayoutBankState.BeforeFeed
             : StripePayoutBankState.NotOnFeed;
 
         return new StripeReconPayoutVm(

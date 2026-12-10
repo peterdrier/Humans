@@ -4,10 +4,12 @@ using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
+using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Data;
 using Humans.Finance.Jobs;
+using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Finance.ViewComponents;
 using Humans.Gdpr.Contracts;
@@ -42,6 +44,15 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [SupplierDocPayment.Paid] = "bg-success",
+            [SupplierDocPayment.PartlyPaid] = "bg-warning text-dark",
+            [SupplierDocPayment.Unpaid] = "bg-secondary",
+            [SupplierDocPayment.Draft] = "bg-info text-dark",
+            [SupplierDocPayment.Unknown] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, FinanceAuditActions>();
         services.AddSectionDbContext<FinanceDbContext>(sentinelTable: "holded_category_map");
 

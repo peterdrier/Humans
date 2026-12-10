@@ -145,6 +145,16 @@ public class StripeLedgerReconTests
     }
 
     [HumansFact]
+    public void Build_EmptySyncedFeed_PayoutNotOnFeed()
+    {
+        var activity = new StripeAccountActivity("acct_s", 0m, [], [Payout("po_1", 10m, new LocalDate(2026, 1, 10))]);
+
+        var payout = Build([], activity, 0m, []).Single().Payouts.Single();
+
+        payout.BankState.Should().Be(StripePayoutBankState.NotOnFeed);
+    }
+
+    [HumansFact]
     public void Build_TwinPayouts_BankLineClaimedOnce()
     {
         var day = new LocalDate(2026, 7, 1);

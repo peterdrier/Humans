@@ -14,7 +14,7 @@
             <span class="badge bg-warning text-dark ms-1">quote</span>
         }</text>;
     Func<SupplierDocVm, IHtmlContent> totalCell = @<text>@item.Total.ToEuro()</text>;
-    Func<SupplierDocVm, IHtmlContent> paymentCell = @<text><span class="badge @PaymentBadge(item.Payment).Css">@PaymentBadge(item.Payment).Label</span></text>;
+    Func<SupplierDocVm, IHtmlContent> paymentCell = @<text><status-badge value="@item.Payment" /></text>;
     Func<SupplierDocVm, IHtmlContent> groupHeading = @<text>
         @{ var g = groups[groupOf[item.Id]]; }
         @g.Amount.ToEuro() × @g.Docs.Count
@@ -92,17 +92,6 @@
         .Build();
 }
 
-@functions {
-    private static (string Css, string Label) PaymentBadge(SupplierDocPayment payment) => payment switch
-    {
-        SupplierDocPayment.Paid => ("bg-success", "paid"),
-        SupplierDocPayment.PartlyPaid => ("bg-warning text-dark", "partly paid"),
-        SupplierDocPayment.Unpaid => ("bg-secondary", "pending"),
-        SupplierDocPayment.Draft => ("bg-light text-dark", "draft"),
-        _ => ("bg-light text-dark", "unknown"),
-    };
-}
-
 <page-header title="Supplier Reconciliation">
     <a asp-action="HoldedUnmatched" class="btn btn-outline-secondary">
         <i class="fa-solid fa-question me-1"></i>Unmatched docs
@@ -131,14 +120,12 @@
     </span>
 </div>
 
-<div class="card mb-4">
-    <div class="card-body d-flex flex-wrap gap-2">
-        <span class="badge @(groups.Count > 0 ? "bg-danger" : "bg-light text-dark")">@groups.Count possible duplicate group@(groups.Count == 1 ? "" : "s")</span>
-        <span class="badge @(groups.Any(g => g.PaidVsPending) ? "bg-danger" : "bg-light text-dark")">@groups.Count(g => g.PaidVsPending) paid vs pending</span>
-        <span class="badge @(Model.Proformas.Count > 0 ? "bg-warning text-dark" : "bg-light text-dark")">@Model.Proformas.Count quote@(Model.Proformas.Count == 1 ? "" : "s") booked as purchase</span>
-        <span class="badge @(Model.MissingInvoices > 0 ? "bg-danger" : "bg-light text-dark")">@Model.MissingInvoices payment@(Model.MissingInvoices == 1 ? "" : "s") with no open doc</span>
-        <span class="badge bg-light text-dark">@review.Count bank line@(review.Count == 1 ? "" : "s") to review · @paired.Count paired elsewhere</span>
-    </div>
+<div class="stats mb-4" style="--stats-cols: 5">
+    <partial name="_StatTile" model='new StatTileViewModel("Possible duplicate groups", groups.Count.ToString(invariant), Severity: groups.Count > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Paid vs pending", groups.Count(g => g.PaidVsPending).ToString(invariant), Severity: groups.Any(g => g.PaidVsPending) ? TileSeverity.Critical : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Quotes booked as purchases", Model.Proformas.Count.ToString(invariant), Severity: Model.Proformas.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Payments with no open doc", Model.MissingInvoices.ToString(invariant), Severity: Model.MissingInvoices > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Bank lines to review", review.Count.ToString(invariant), Subline: $"{paired.Count.ToString(invariant)} paired elsewhere")' />
 </div>
 
 <h2 class="h4">Possible duplicate documents</h2>
