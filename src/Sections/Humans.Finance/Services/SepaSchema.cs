@@ -25,7 +25,9 @@ internal static class SepaSchema
         settings.ValidationEventHandler += (_, e) => problems.Add(e.Message);
 
         using var reader = XmlReader.Create(new StringReader(xml), settings);
-        while (reader.Read()) { }
+        while (reader.Read())
+        {
+        }
 
         if (problems.Count > 0)
             throw new SepaPaymentFileException(

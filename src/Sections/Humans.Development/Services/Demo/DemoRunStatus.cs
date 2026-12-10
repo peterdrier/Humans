@@ -10,7 +10,10 @@ internal sealed class DemoRunStatus
 
     public IReadOnlyList<string> Lines
     {
-        get { lock (_gate) return _lines; }
+        get
+        {
+            lock (_gate) return _lines;
+        }
     }
 
     /// <summary>False when a run is already going.</summary>

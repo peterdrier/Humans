@@ -14,21 +14,26 @@ internal enum TicketReconIssue
 {
     /// <summary>Humans opened it on the platform, which no longer lists it.</summary>
     MissingAtPlatform,
+
     /// <summary>The platform holds it, and it is no Humans order on this platform.</summary>
     ExtraAtPlatform,
+
     /// <summary>A second platform order for the same Humans order.</summary>
     Duplicate,
+
     /// <summary>
     /// The platform holds an order for it that Humans never recorded: a create whose answer was lost, or one beside the
     /// recorded one the platform no longer lists.
     /// </summary>
     NotRecorded,
+
     /// <summary>Paid on one side and not the other.</summary>
     PaidMismatch,
     TotalMismatch,
     RefundMismatch,
     ChargebackMismatch,
     TicketCountMismatch,
+
     /// <summary>Paid, but Humans has not issued one ticket per ticket line.</summary>
     TicketsNotIssued,
 }
@@ -36,43 +41,44 @@ internal enum TicketReconIssue
 /// <summary>The words the reconciliation page and the ticketing team's alert use for each difference.</summary>
 internal static class TicketReconLabels
 {
-    public static string Label(this TicketReconIssue issue) => issue switch
-    {
-        TicketReconIssue.MissingAtPlatform => "missing at platform",
-        TicketReconIssue.ExtraAtPlatform => "extra at platform",
-        TicketReconIssue.Duplicate => "duplicate",
-        TicketReconIssue.NotRecorded => "platform order not recorded in Humans",
-        TicketReconIssue.PaidMismatch => "paid on one side only",
-        TicketReconIssue.TotalMismatch => "total differs",
-        TicketReconIssue.RefundMismatch => "refunded differs",
-        TicketReconIssue.ChargebackMismatch => "chargeback differs",
-        TicketReconIssue.TicketCountMismatch => "ticket count differs",
-        TicketReconIssue.TicketsNotIssued => "tickets not issued",
-        _ => issue.ToString(),
-    };
+    public static string Label(this TicketReconIssue issue) =>
+        issue switch
+        {
+            TicketReconIssue.MissingAtPlatform => "missing at platform",
+            TicketReconIssue.ExtraAtPlatform => "extra at platform",
+            TicketReconIssue.Duplicate => "duplicate",
+            TicketReconIssue.NotRecorded => "platform order not recorded in Humans",
+            TicketReconIssue.PaidMismatch => "paid on one side only",
+            TicketReconIssue.TotalMismatch => "total differs",
+            TicketReconIssue.RefundMismatch => "refunded differs",
+            TicketReconIssue.ChargebackMismatch => "chargeback differs",
+            TicketReconIssue.TicketCountMismatch => "ticket count differs",
+            TicketReconIssue.TicketsNotIssued => "tickets not issued",
+            _ => issue.ToString(),
+        };
 
-    public static string Label(this TicketPaymentIssue issue) => issue switch
-    {
-        TicketPaymentIssue.NoOrder => "no Humans order",
-        TicketPaymentIssue.NotPaidInHumans => "order not paid in Humans",
-        TicketPaymentIssue.AmountMismatch => "amount differs from the order",
-        TicketPaymentIssue.FeeMismatch => "fee differs from Humans'",
-        _ => issue.ToString(),
-    };
+    public static string Label(this TicketPaymentIssue issue) =>
+        issue switch
+        {
+            TicketPaymentIssue.NoOrder => "no Humans order",
+            TicketPaymentIssue.NotPaidInHumans => "order not paid in Humans",
+            TicketPaymentIssue.AmountMismatch => "amount differs from the order",
+            TicketPaymentIssue.FeeMismatch => "fee differs from Humans'",
+            _ => issue.ToString(),
+        };
 
-    public static string Label(this TicketPayoutIssue issue) => issue switch
-    {
-        TicketPayoutIssue.ContentsMismatch => "amount differs from its contents",
-        TicketPayoutIssue.Failed => "failed",
-        _ => issue.ToString(),
-    };
+    public static string Label(this TicketPayoutIssue issue) =>
+        issue switch
+        {
+            TicketPayoutIssue.ContentsMismatch => "amount differs from its contents",
+            TicketPayoutIssue.Failed => "failed",
+            _ => issue.ToString(),
+        };
 
-    public static string Eur(long minor) =>
-        (minor / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " €";
+    public static string Eur(long minor) => (minor / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " €";
 
     /// <summary>"total differs 2, duplicate 1": each label with how often it occurs.</summary>
-    public static string Counted(IEnumerable<string> labels) =>
-        string.Join(", ", labels.GroupBy(l => l, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}"));
+    public static string Counted(IEnumerable<string> labels) => string.Join(", ", labels.GroupBy(l => l, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}"));
 }
 
 /// <summary>One order as both sides see it; either side may be missing.</summary>

@@ -112,18 +112,18 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Camps");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("del Barrio");   // Camps_Index_BarrioGuide
-        html.Should().Contain("Buscar");       // Camps_Index_SearchLabel
+        html.Should().Contain("del Barrio"); // Camps_Index_BarrioGuide
+        html.Should().Contain("Buscar"); // Camps_Index_SearchLabel
         html.Should().NotContain("Barrio Guide 2026");
         html.Should().NotContain("Camp_");
         html.Should().NotContain("Camps_");

@@ -120,8 +120,7 @@ internal sealed class ShiftsDemoStory(
             yield return (teamKey, RotaPeriod.Event, rate);
     }
 
-    private async Task<ShiftAdminRota?> FindAsync(Guid rotaId, CancellationToken ct) =>
-        (await rotaRows.GetRotaRowsAsync([rotaId], ct)).SingleOrDefault();
+    private async Task<ShiftAdminRota?> FindAsync(Guid rotaId, CancellationToken ct) => (await rotaRows.GetRotaRowsAsync([rotaId], ct)).SingleOrDefault();
 
     /// <summary>
     /// Creates the rota on the planned id, then adds shifts if it has none and signups to shifts that have none, so a
@@ -232,6 +231,5 @@ internal sealed class ShiftsDemoStory(
     }
 
     // string.GetHashCode changes per process; this doesn't, so a rerun draws the same shape.
-    private static int StableSeed(string key) =>
-        key.Aggregate(17, (hash, c) => unchecked(hash * 31 + c)) & int.MaxValue;
+    private static int StableSeed(string key) => key.Aggregate(17, (hash, c) => unchecked(hash * 31 + c)) & int.MaxValue;
 }

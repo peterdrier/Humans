@@ -24,8 +24,7 @@ public sealed class Section :
         services.AddScoped<IGuideRoleResolver, GuideRoleResolver>();
     }
 
-    IEnumerable<SectionAnnotation> ISectionAnnotations.Annotations() =>
-        GuideFiles.Sections.Select(stem => new SectionAnnotation(stem, "Guide page", $"/Guide/{stem}"));
+    IEnumerable<SectionAnnotation> ISectionAnnotations.Annotations() => GuideFiles.Sections.Select(stem => new SectionAnnotation(stem, "Guide page", $"/Guide/{stem}"));
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
@@ -36,5 +35,4 @@ public sealed class Section :
         configuration.GetOptionalSetting(registry, "Guide:CacheTtlHours", "Guide");
         configuration.GetOptionalSetting(registry, "Guide:AccessToken", "Guide", isSensitive: true);
     }
-
 }

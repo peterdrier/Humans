@@ -15,11 +15,9 @@ internal static class ErasedAddressFingerprint
     /// Trimmed and lowercased; for Gmail also googlemail → gmail, no dots and no +tag. Other domains keep their +tag,
     /// which can be a different mailbox there.
     /// </summary>
-    public static string Normalize(string email) =>
-        EmailNormalization.CanonicalizeGmailAlias(EmailNormalization.NormalizeForComparison(email.Trim()));
+    public static string Normalize(string email) => EmailNormalization.CanonicalizeGmailAlias(EmailNormalization.NormalizeForComparison(email.Trim()));
 
-    public static byte[] Compute(string email) =>
-        SHA256.HashData(Encoding.UTF8.GetBytes(Prefix + Normalize(email)));
+    public static byte[] Compute(string email) => SHA256.HashData(Encoding.UTF8.GetBytes(Prefix + Normalize(email)));
 
     /// <summary>
     /// The association's own mailboxes are reissued, and the .local tombstone and merge addresses are not real.

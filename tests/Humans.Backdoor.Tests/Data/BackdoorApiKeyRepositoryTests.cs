@@ -93,18 +93,18 @@ public sealed class BackdoorApiKeyRepositoryTests : IDisposable
             .Should().BeFalse();
 
         var rows = await _db.ApiKeys.AsNoTracking().ToListAsync();
-        rows.Should().ContainSingle().Which.Should().Match<BackdoorApiKey>(
-            key => key.Id == revoked.Id && key.RevokedAt == firstRevokedAt && key.RevokedByUserId == firstRevokedBy);
+        rows.Should().ContainSingle().Which.Should().Match<BackdoorApiKey>(key => key.Id == revoked.Id && key.RevokedAt == firstRevokedAt && key.RevokedByUserId == firstRevokedBy);
     }
 
-    private static BackdoorApiKey Key(string suffix) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = Guid.NewGuid(),
-        KeyHash = suffix,
-        DisplayPrefix = suffix,
-        Label = suffix,
-        CreatedAt = Instant.FromUtc(2026, 9, 21, 5, 0),
-        CreatedByUserId = Guid.NewGuid()
-    };
+    private static BackdoorApiKey Key(string suffix) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            KeyHash = suffix,
+            DisplayPrefix = suffix,
+            Label = suffix,
+            CreatedAt = Instant.FromUtc(2026, 9, 21, 5, 0),
+            CreatedByUserId = Guid.NewGuid()
+        };
 }

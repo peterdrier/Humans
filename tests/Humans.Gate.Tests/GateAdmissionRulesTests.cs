@@ -23,7 +23,8 @@ public class GateAdmissionRulesTests
         Instant? now = null,
         bool matched = true,
         LocalDate? earliest = null,
-        bool cutoffSet = true) => new(
+        bool cutoffSet = true) =>
+        new(
             IsVoid: isVoid,
             AlreadyAdmittedLocally: admittedLocally,
             CheckedInAtVendor: checkedInAtVendor,
@@ -34,8 +35,7 @@ public class GateAdmissionRulesTests
             Today: Today);
 
     [HumansFact]
-    public void Void_IsInvalid() =>
-        GateAdmissionRules.Evaluate(Valid(isVoid: true)).Should().Be(GatePreCheckOutcome.Invalid);
+    public void Void_IsInvalid() => GateAdmissionRules.Evaluate(Valid(isVoid: true)).Should().Be(GatePreCheckOutcome.Invalid);
 
     [HumansFact]
     public void Invalid_BeatsDuplicate()
@@ -46,12 +46,10 @@ public class GateAdmissionRulesTests
     }
 
     [HumansFact]
-    public void AlreadyAdmittedLocally_IsDuplicate() =>
-        GateAdmissionRules.Evaluate(Valid(admittedLocally: true)).Should().Be(GatePreCheckOutcome.Duplicate);
+    public void AlreadyAdmittedLocally_IsDuplicate() => GateAdmissionRules.Evaluate(Valid(admittedLocally: true)).Should().Be(GatePreCheckOutcome.Duplicate);
 
     [HumansFact]
-    public void CheckedInAtVendor_IsDuplicate() =>
-        GateAdmissionRules.Evaluate(Valid(checkedInAtVendor: true)).Should().Be(GatePreCheckOutcome.Duplicate);
+    public void CheckedInAtVendor_IsDuplicate() => GateAdmissionRules.Evaluate(Valid(checkedInAtVendor: true)).Should().Be(GatePreCheckOutcome.Duplicate);
 
     [HumansFact]
     public void Duplicate_BeatsEarlyEntryChecks()

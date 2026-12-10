@@ -140,12 +140,13 @@ internal sealed class GovernanceController(
         var stored = (await bodyLinks.GetAllAsync()).SingleOrDefault(l => l.Body == body);
         return new GovernanceBodyManageModel(
             stored?.GoogleGroupPrefix,
-            [.. (stored?.Files ?? []).OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(f => new GovernanceBodyManageFile(f.Id, f.Name, f.Url, f.PermissionLevel))]);
+            [
+                .. (stored?.Files ?? []).OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(f => new GovernanceBodyManageFile(f.Id, f.Name, f.Url, f.PermissionLevel))
+            ]);
     }
 
-    private async Task<bool> MayManageLinksAsync() =>
-        (await authorization.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded;
+    private async Task<bool> MayManageLinksAsync() => (await authorization.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded;
 
     [HttpPost("Board/Add")]
     [ValidateAntiForgeryToken]
@@ -201,10 +202,11 @@ internal sealed class GovernanceController(
 
     private static List<Guid> OrderByOffice(
         IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, BoardPosition> positions, IReadOnlyDictionary<Guid, UserInfo> infos) =>
-        [.. ids
+    [
+        .. ids
             .OrderBy(id => positions.TryGetValue(id, out var p) ? (int)p : int.MaxValue)
-            .ThenBy(id => infos.TryGetValue(id, out var info) ? info.BurnerName : string.Empty, StringComparer.CurrentCultureIgnoreCase)];
+            .ThenBy(id => infos.TryGetValue(id, out var info) ? info.BurnerName : string.Empty, StringComparer.CurrentCultureIgnoreCase)
+    ];
 
-    private async Task<bool> MayManageBoardAsync() =>
-        (await authorization.AuthorizeAsync(User, RoleNames.Board, PolicyNames.SystemRoleManage)).Succeeded;
+    private async Task<bool> MayManageBoardAsync() => (await authorization.AuthorizeAsync(User, RoleNames.Board, PolicyNames.SystemRoleManage)).Succeeded;
 }

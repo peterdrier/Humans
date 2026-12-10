@@ -44,7 +44,8 @@ internal interface ICalendarService : IApplicationService
     Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null);
 
     /// <summary>Returns false for a missing series or invalid occurrence override; dependency faults propagate.</summary>
-    Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null);
+    Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default,
+        LocalDate? originalDate = null);
 }
 
 internal sealed record CalendarEventMutationResult(
@@ -58,8 +59,7 @@ internal sealed record CalendarEventMutationResult(
 
     public static CalendarEventMutationResult Missing(string message) => new(false, true, null, null, message);
 
-    public static CalendarEventMutationResult ValidationFailed(string memberName, string message) =>
-        new(false, false, null, memberName, message);
+    public static CalendarEventMutationResult ValidationFailed(string memberName, string message) => new(false, false, null, memberName, message);
 
     public static CalendarEventMutationResult Failed(string message) => new(false, false, null, null, message);
 }

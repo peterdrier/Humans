@@ -22,10 +22,8 @@ public sealed class TeamSlugResolverTests
     [Xunit.InlineData("Sound-Camp")]
     [Xunit.InlineData("sound")]
     [Xunit.InlineData("SOUND")]
-    public void Find_matches_slug_or_custom_slug_whatever_the_case(string slug) =>
-        TeamSlugResolver.Find(TeamsById, slug).Should().BeSameAs(Team);
+    public void Find_matches_slug_or_custom_slug_whatever_the_case(string slug) => TeamSlugResolver.Find(TeamsById, slug).Should().BeSameAs(Team);
 
     [HumansFact]
-    public void Find_returns_null_for_an_unknown_slug() =>
-        TeamSlugResolver.Find(TeamsById, "lights").Should().BeNull();
+    public void Find_returns_null_for_an_unknown_slug() => TeamSlugResolver.Find(TeamsById, "lights").Should().BeNull();
 }

@@ -11,9 +11,11 @@ internal sealed class ProfileEditorService(
 {
     /// <summary>Refusal key for a CV payload with no entries and no "no prior experience" tick.</summary>
     internal const string BurnerCvRequiredErrorKey = "Users_Profile_BurnerCVRequired";
+
     internal const string InvalidLocationErrorKey = "Users_Profile_InvalidLocation";
 
     private const int MaxProfilePictureUploadBytes = 20 * 1024 * 1024;
+
     private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "image/jpeg",
@@ -23,6 +25,7 @@ internal sealed class ProfileEditorService(
         "image/heif",
         "image/avif"
     };
+
     private static readonly Dictionary<string, string> HeifExtensionToContentType = new(StringComparer.OrdinalIgnoreCase)
     {
         [".heic"] = "image/heic",
@@ -40,8 +43,7 @@ internal sealed class ProfileEditorService(
         return locks;
     }
 
-    private static TrackedLock LockFor(Guid userId) =>
-        UserLocks[(uint)userId.GetHashCode() % (uint)UserLocks.Length];
+    private static TrackedLock LockFor(Guid userId) => UserLocks[(uint)userId.GetHashCode() % (uint)UserLocks.Length];
 
     public async Task<ProfileEditResult> SaveProfileAsync(
         Guid userId,

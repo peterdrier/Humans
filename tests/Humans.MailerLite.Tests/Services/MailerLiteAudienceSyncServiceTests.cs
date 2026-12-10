@@ -429,8 +429,8 @@ public class MailerLiteAudienceSyncServiceTests
             "MailerLiteAudience",
             state.Id,
             Arg.Is<string>(d => !d.StartsWith('{')
-                             && d.Contains("Humans - A", StringComparison.Ordinal)
-                             && d.Contains("1 newly assigned", StringComparison.Ordinal)),
+                && d.Contains("Humans - A", StringComparison.Ordinal)
+                && d.Contains("1 newly assigned", StringComparison.Ordinal)),
             Arg.Any<string>(),
             Arg.Any<Guid?>(),
             Arg.Any<string?>());
@@ -474,9 +474,10 @@ public class MailerLiteAudienceSyncServiceTests
         after.Single().LastSyncAt.Should().Be(SyncedAt);
     }
 
-    private MailerLiteAudienceSyncService NewService(params IMailerLiteAudience[] audiences) => new(
-        _ml, _emails, _audit, _repository, new FakeClock(SyncedAt), audiences,
-        NullLogger<MailerLiteAudienceSyncService>.Instance);
+    private MailerLiteAudienceSyncService NewService(params IMailerLiteAudience[] audiences) =>
+        new(
+            _ml, _emails, _audit, _repository, new FakeClock(SyncedAt), audiences,
+            NullLogger<MailerLiteAudienceSyncService>.Instance);
 
     private static IMailerLiteAudience NewAudience(
         string key, string groupName, IEnumerable<Guid> members)
@@ -505,15 +506,13 @@ public class MailerLiteAudienceSyncServiceTests
             .Returns(new Dictionary<Guid, string>());
     }
 
-    private void SetupGroups(params MailerLiteGroup[] groups)
-        => _ml.ListGroupsAsync(Arg.Any<CancellationToken>()).Returns(groups);
+    private void SetupGroups(params MailerLiteGroup[] groups) => _ml.ListGroupsAsync(Arg.Any<CancellationToken>()).Returns(groups);
 
-    private void SetupSubscribers(params MailerLiteSubscriber[] subscribers)
-        => _ml.ListSubscribersAsync(Arg.Any<CancellationToken>())
-              .Returns(subscribers.ToAsyncEnumerable());
+    private void SetupSubscribers(params MailerLiteSubscriber[] subscribers) =>
+        _ml.ListSubscribersAsync(Arg.Any<CancellationToken>())
+            .Returns(subscribers.ToAsyncEnumerable());
 
-    private static MailerLiteGroup Group(string id, string name) =>
-        new(id, name, 0, 0, 0, 0, 0);
+    private static MailerLiteGroup Group(string id, string name) => new(id, name, 0, 0, 0, 0, 0);
 
     private static MailerLiteSubscriber Subscriber(
         string id, string email, string status, string[]? inGroups = null) =>

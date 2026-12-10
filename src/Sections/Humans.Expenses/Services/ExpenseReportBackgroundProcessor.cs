@@ -324,7 +324,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
 
     private async Task<int?> MirroredAccountNumAsync(string contactId, CancellationToken ct) =>
         (await holded.GetContactsAsync(ct)).Contacts
-            .FirstOrDefault(c => string.Equals(c.Id, contactId, StringComparison.Ordinal))?.SupplierAccountNum;
+        .FirstOrDefault(c => string.Equals(c.Id, contactId, StringComparison.Ordinal))?.SupplierAccountNum;
 
     /// <summary>What a per-line push writes as the document's description; Finance matches on it.</summary>
     internal static string DocDescription(string lineDescription) => $"ER: {lineDescription}";
@@ -479,6 +479,5 @@ internal sealed class ExpenseReportBackgroundProcessor(
         await repo.MarkAttachmentPushedAsync(line.Attachment.Id, now, ct);
     }
 
-    private static string Euro(decimal amount) =>
-        $"€{amount.ToString("0.00", CultureInfo.InvariantCulture)}";
+    private static string Euro(decimal amount) => $"€{amount.ToString("0.00", CultureInfo.InvariantCulture)}";
 }

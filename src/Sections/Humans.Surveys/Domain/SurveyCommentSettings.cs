@@ -18,17 +18,16 @@ internal sealed class SurveyCommentSettings : IEquatable<SurveyCommentSettings>
     public IReadOnlyList<string> OptionValues { get; }
 
     /// <summary>True when the comment box shows for <paramref name="selected"/>.</summary>
-    public bool IsTriggeredBy(IReadOnlyCollection<string> selected)
-        => selected.Count > 0
-            && (OptionValues.Count == 0 || selected.Any(value => OptionValues.Contains(value, StringComparer.Ordinal)));
+    public bool IsTriggeredBy(IReadOnlyCollection<string> selected) =>
+        selected.Count > 0
+        && (OptionValues.Count == 0 || selected.Any(value => OptionValues.Contains(value, StringComparer.Ordinal)));
 
-    public bool Equals(SurveyCommentSettings? other)
-        => other is not null
-            && Prompt.Equals(other.Prompt)
-            && OptionValues.SequenceEqual(other.OptionValues, StringComparer.Ordinal);
+    public bool Equals(SurveyCommentSettings? other) =>
+        other is not null
+        && Prompt.Equals(other.Prompt)
+        && OptionValues.SequenceEqual(other.OptionValues, StringComparer.Ordinal);
 
     public override bool Equals(object? obj) => Equals(obj as SurveyCommentSettings);
 
-    public override int GetHashCode()
-        => OptionValues.Aggregate(Prompt.GetHashCode(), (hash, value) => HashCode.Combine(hash, StringComparer.Ordinal.GetHashCode(value)));
+    public override int GetHashCode() => OptionValues.Aggregate(Prompt.GetHashCode(), (hash, value) => HashCode.Combine(hash, StringComparer.Ordinal.GetHashCode(value)));
 }

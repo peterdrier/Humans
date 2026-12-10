@@ -97,7 +97,7 @@ public sealed class EventTests
 
     [HumansTheory]
     [InlineData((int)EventStatus.Draft, false, true)]
-    [InlineData((int)EventStatus.Draft, true, false)]   // camp events have no Draft stage
+    [InlineData((int)EventStatus.Draft, true, false)] // camp events have no Draft stage
     [InlineData((int)EventStatus.Pending, false, true)]
     [InlineData((int)EventStatus.Pending, true, true)]
     [InlineData((int)EventStatus.Rejected, false, true)]
@@ -115,7 +115,7 @@ public sealed class EventTests
 
     [HumansTheory]
     [InlineData((int)EventStatus.Draft, false, true)]
-    [InlineData((int)EventStatus.Draft, true, false)]   // camp events have no Draft stage
+    [InlineData((int)EventStatus.Draft, true, false)] // camp events have no Draft stage
     [InlineData((int)EventStatus.Pending, false, true)]
     [InlineData((int)EventStatus.Pending, true, true)]
     [InlineData((int)EventStatus.Approved, false, true)]
@@ -144,12 +144,10 @@ public sealed class EventTests
 
     // Keep the internal moderation-action type out of public test signatures.
     [HumansFact]
-    public void ApplyModerationAction_ApprovedFromPending_BecomesApproved() =>
-        AssertModerationTransition(EventModerationActionType.Approved, EventStatus.Approved);
+    public void ApplyModerationAction_ApprovedFromPending_BecomesApproved() => AssertModerationTransition(EventModerationActionType.Approved, EventStatus.Approved);
 
     [HumansFact]
-    public void ApplyModerationAction_RejectedFromPending_BecomesRejected() =>
-        AssertModerationTransition(EventModerationActionType.Rejected, EventStatus.Rejected);
+    public void ApplyModerationAction_RejectedFromPending_BecomesRejected() => AssertModerationTransition(EventModerationActionType.Rejected, EventStatus.Rejected);
 
     [HumansFact]
     public void ApplyModerationAction_ResubmitRequestedFromPending_BecomesResubmitRequested() =>

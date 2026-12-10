@@ -5,33 +5,32 @@ namespace Humans.Analyzers.Tests;
 public sealed class ConcurrencyTokenAnalyzerTests
 {
     private const string EfStub = """
-        namespace Microsoft.EntityFrameworkCore.Metadata.Builders
-        {
-            public class PropertyBuilder
-            {
-                public PropertyBuilder IsConcurrencyToken() => this;
-                public PropertyBuilder IsRowVersion() => this;
-            }
-        }
-        """;
+                                  namespace Microsoft.EntityFrameworkCore.Metadata.Builders
+                                  {
+                                      public class PropertyBuilder
+                                      {
+                                          public PropertyBuilder IsConcurrencyToken() => this;
+                                          public PropertyBuilder IsRowVersion() => this;
+                                      }
+                                  }
+                                  """;
 
-    private static bool IsHum0007(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, ConcurrencyTokenAnalyzer.DiagnosticId, StringComparison.Ordinal);
+    private static bool IsHum0007(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, ConcurrencyTokenAnalyzer.DiagnosticId, StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_IsConcurrencyToken_Fires()
     {
         var source = EfStub + """
 
-            namespace Humans.Infrastructure.Data.Configurations.Users
-            {
-                public class UserConfiguration
-                {
-                    public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder builder) =>
-                        builder.IsConcurrencyToken();
-                }
-            }
-            """;
+                              namespace Humans.Infrastructure.Data.Configurations.Users
+                              {
+                                  public class UserConfiguration
+                                  {
+                                      public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder builder) =>
+                                          builder.IsConcurrencyToken();
+                                  }
+                              }
+                              """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new ConcurrencyTokenAnalyzer(),
@@ -46,15 +45,15 @@ public sealed class ConcurrencyTokenAnalyzerTests
     {
         var source = EfStub + """
 
-            namespace Humans.Infrastructure.Data.Configurations.Users
-            {
-                public class UserConfiguration
-                {
-                    public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder builder) =>
-                        builder.IsRowVersion();
-                }
-            }
-            """;
+                              namespace Humans.Infrastructure.Data.Configurations.Users
+                              {
+                                  public class UserConfiguration
+                                  {
+                                      public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder builder) =>
+                                          builder.IsRowVersion();
+                                  }
+                              }
+                              """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new ConcurrencyTokenAnalyzer(),
@@ -68,17 +67,17 @@ public sealed class ConcurrencyTokenAnalyzerTests
     public async Task Analyze_ConcurrencyCheckAttribute_Fires()
     {
         var source = """
-            using System.ComponentModel.DataAnnotations;
+                     using System.ComponentModel.DataAnnotations;
 
-            namespace Humans.Domain.Entities
-            {
-                public class User
-                {
-                    [ConcurrencyCheck]
-                    public string Name { get; set; } = "";
-                }
-            }
-            """;
+                     namespace Humans.Domain.Entities
+                     {
+                         public class User
+                         {
+                             [ConcurrencyCheck]
+                             public string Name { get; set; } = "";
+                         }
+                     }
+                     """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new ConcurrencyTokenAnalyzer(),
@@ -92,17 +91,17 @@ public sealed class ConcurrencyTokenAnalyzerTests
     public async Task Analyze_TimestampAttribute_Fires()
     {
         var source = """
-            using System.ComponentModel.DataAnnotations;
+                     using System.ComponentModel.DataAnnotations;
 
-            namespace Humans.Domain.Entities
-            {
-                public class User
-                {
-                    [Timestamp]
-                    public byte[] Version { get; set; } = [];
-                }
-            }
-            """;
+                     namespace Humans.Domain.Entities
+                     {
+                         public class User
+                         {
+                             [Timestamp]
+                             public byte[] Version { get; set; } = [];
+                         }
+                     }
+                     """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new ConcurrencyTokenAnalyzer(),
@@ -117,15 +116,15 @@ public sealed class ConcurrencyTokenAnalyzerTests
     {
         var source = EfStub + """
 
-            namespace Humans.Infrastructure.Migrations
-            {
-                public class ExistingSnapshot
-                {
-                    public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder builder) =>
-                        builder.IsConcurrencyToken();
-                }
-            }
-            """;
+                              namespace Humans.Infrastructure.Migrations
+                              {
+                                  public class ExistingSnapshot
+                                  {
+                                      public void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder builder) =>
+                                          builder.IsConcurrencyToken();
+                                  }
+                              }
+                              """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new ConcurrencyTokenAnalyzer(),
@@ -139,19 +138,19 @@ public sealed class ConcurrencyTokenAnalyzerTests
     public async Task Analyze_SameNamedNonEfMethod_IsSilent()
     {
         var source = """
-            namespace Humans.Infrastructure.Services
-            {
-                public class LocalBuilder
-                {
-                    public void IsConcurrencyToken() { }
-                }
+                     namespace Humans.Infrastructure.Services
+                     {
+                         public class LocalBuilder
+                         {
+                             public void IsConcurrencyToken() { }
+                         }
 
-                public class Caller
-                {
-                    public void Configure(LocalBuilder builder) => builder.IsConcurrencyToken();
-                }
-            }
-            """;
+                         public class Caller
+                         {
+                             public void Configure(LocalBuilder builder) => builder.IsConcurrencyToken();
+                         }
+                     }
+                     """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new ConcurrencyTokenAnalyzer(),

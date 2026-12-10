@@ -53,8 +53,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         ])
     ];
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.UserMenu, typeof(SettingsUserMenuViewComponent), Weight: 10)];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.UserMenu, typeof(SettingsUserMenuViewComponent), Weight: 10)];
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [

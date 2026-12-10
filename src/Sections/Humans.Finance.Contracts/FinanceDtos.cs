@@ -18,7 +18,6 @@ public sealed record UnmatchedDocRow(
     public LocalDate Date { get; init; }
 }
 
-
 /// <summary><c>Created</c> is true when this call created the account.</summary>
 public sealed record ExpenseAccountRef(int AccountNum, string AccountId, string Name, bool Created);
 

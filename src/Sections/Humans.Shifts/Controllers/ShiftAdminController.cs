@@ -35,7 +35,6 @@ internal sealed class ShiftAdminController(
     ILogger<ShiftAdminController> logger,
     IStringLocalizer<ShiftsResource> localizer) : HumansTeamControllerBase(userService, teamService, authorizationService)
 {
-
     [HttpGet("")]
     public async Task<IActionResult> Index(string slug, bool incompleteOnboarding = false)
     {
@@ -841,11 +840,9 @@ internal sealed class ShiftAdminController(
             .ToList();
     }
 
-    private Task<bool> CanManageDepartmentAsync(Guid userId, TeamInfo team) =>
-        permissions.HasAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, team.Id));
+    private Task<bool> CanManageDepartmentAsync(Guid userId, TeamInfo team) => permissions.HasAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, team.Id));
 
-    private Task<bool> CanApproveDepartmentAsync(Guid userId, TeamInfo team) =>
-        permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id));
+    private Task<bool> CanApproveDepartmentAsync(Guid userId, TeamInfo team) => permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id));
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]

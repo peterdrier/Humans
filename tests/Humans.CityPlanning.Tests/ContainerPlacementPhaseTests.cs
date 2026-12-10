@@ -5,7 +5,6 @@ using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Teams.Contracts;
 using Humans.CityPlanning.Services;
-
 using Humans.CityPlanning.Data;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;

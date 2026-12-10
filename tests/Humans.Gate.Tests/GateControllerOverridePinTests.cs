@@ -52,8 +52,7 @@ public class GateControllerOverridePinTests
         c.Decision(Barcode, idConfirmed: false, childWithAdult: child, overrideEarly: overrideEarly,
             supervisorPin: pin, laneId: null);
 
-    private static GateScanCardViewModel CardOf(IActionResult result) =>
-        Assert.IsType<GateScanCardViewModel>(Assert.IsType<PartialViewResult>(result).Model);
+    private static GateScanCardViewModel CardOf(IActionResult result) => Assert.IsType<GateScanCardViewModel>(Assert.IsType<PartialViewResult>(result).Model);
 
     [HumansTheory]
     [InlineData(null, null, true)]

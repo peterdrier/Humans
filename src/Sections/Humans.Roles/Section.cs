@@ -28,11 +28,9 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             "fa-solid fa-user-tag"),
     ];
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Nav_Roles", Controller: "Roles", Action: "Index", Weight: 21)];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Nav_Roles", Controller: "Roles", Action: "Index", Weight: 21)];
 
-    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
-        [AdminGroup([AdminLink<RolesController>("Roles", nameof(RolesController.Admin), "fa-solid fa-user-tag", RolesPolicies.Read)])];
+    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() => [AdminGroup([AdminLink<RolesController>("Roles", nameof(RolesController.Admin), "fa-solid fa-user-tag", RolesPolicies.Read)])];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options) =>
         options.AddPolicy(RolesPolicies.Read, policy => policy.RequireRole(RolesSystemRoles.RolesAdmin, RoleNames.Board, RoleNames.Admin));

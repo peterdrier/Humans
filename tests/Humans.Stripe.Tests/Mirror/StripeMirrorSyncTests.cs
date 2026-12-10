@@ -36,7 +36,8 @@ public sealed class StripeMirrorSyncTests
     }
 
     private static StripeBalanceTransaction Txn(string id, string account, long net, string category = "charge",
-        string? name = null, string? email = null, string? pi = null, string? metadata = null) => new()
+        string? name = null, string? email = null, string? pi = null, string? metadata = null) =>
+        new()
         {
             Id = id,
             AccountId = account,
@@ -378,8 +379,9 @@ public sealed class StripeMirrorSyncTests
         (await _repo.GetSyncStatesAsync()).Single().SyncStatus.Should().Be(StripeSyncStatus.Idle);
     }
 
-    private static UserEmailInfo Email(string address, bool verified) => new(Guid.NewGuid(), address, verified, false,
-        null, null, null, null, Instant.MinValue, Instant.MinValue);
+    private static UserEmailInfo Email(string address, bool verified) =>
+        new(Guid.NewGuid(), address, verified, false,
+            null, null, null, null, Instant.MinValue, Instant.MinValue);
 
     [HumansFact]
     public async Task Export_UnverifiedEmail_IsExcluded()

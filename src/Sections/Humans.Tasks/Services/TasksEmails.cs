@@ -43,8 +43,7 @@ internal sealed class TasksEmails(
     private string Greeting(string recipientName) => localizer["Tasks_Email_Greeting", WebUtility.HtmlEncode(recipientName)].Value;
 
     /// <summary>Nothing when the manager gave no reason.</summary>
-    private string ReasonLine(string? reason) =>
-        string.IsNullOrWhiteSpace(reason) ? string.Empty : localizer["Tasks_Email_ReasonLine", WebUtility.HtmlEncode(reason)].Value;
+    private string ReasonLine(string? reason) => string.IsNullOrWhiteSpace(reason) ? string.Empty : localizer["Tasks_Email_ReasonLine", WebUtility.HtmlEncode(reason)].Value;
 
     private string TaskUrl(TaskAnswerEmail request) => $"{_settings.BaseUrl}/Tasks/{request.TaskId}";
 

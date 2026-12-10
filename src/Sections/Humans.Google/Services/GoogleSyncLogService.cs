@@ -107,18 +107,21 @@ internal sealed class GoogleSyncLogService(
         var entries = await repo.GetAllByUserIdsContributorAsync(
             await UserIdsWithMergedSourcesAsync(userId, ct), ct);
         var views = await ToViewsAsync(entries, ct);
-        return [new UserDataSlice(GoogleSyncLog, views.Select(view => new
-        {
-            view.Action,
-            OccurredAt = view.OccurredAt.ToIso8601(),
-            view.Description,
-            view.ResourceName,
-            view.UserEmail,
-            view.Role,
-            view.Source,
-            view.Success,
-            view.ErrorMessage
-        }).ToList())];
+        return
+        [
+            new UserDataSlice(GoogleSyncLog, views.Select(view => new
+            {
+                view.Action,
+                OccurredAt = view.OccurredAt.ToIso8601(),
+                view.Description,
+                view.ResourceName,
+                view.UserEmail,
+                view.Role,
+                view.Source,
+                view.Success,
+                view.ErrorMessage
+            }).ToList())
+        ];
     }
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
@@ -173,15 +176,13 @@ internal sealed class GoogleSyncLogService(
 
     public string Label => "Google sync log entries";
 
-    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
-        repo.DeleteBeforeAsync(cutoff, ct);
+    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) => repo.DeleteBeforeAsync(cutoff, ct);
 
     /// <summary>
     /// Every id the human behind <paramref name="userId"/> has held, from the resolved
     /// record, so a merged human keeps their whole trail whichever of their ids is asked with.
     /// </summary>
-    private async Task<IReadOnlyList<Guid>> UserIdsWithMergedSourcesAsync(Guid userId, CancellationToken ct) =>
-        (await userService.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId];
+    private async Task<IReadOnlyList<Guid>> UserIdsWithMergedSourcesAsync(Guid userId, CancellationToken ct) => (await userService.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId];
 
     private async Task<IReadOnlyList<GoogleSyncLogView>> ToViewsAsync(
         IReadOnlyList<GoogleSyncLogEntry> entries, CancellationToken ct)

@@ -85,8 +85,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
                 || o.State == TicketCheckoutOrderState.Processing)
             .ToListAsync(ct), ct);
 
-    public Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default) =>
-        InsertAsync(order, ct);
+    public Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default) => InsertAsync(order, ct);
 
     public async Task UpdateOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default)
     {
@@ -103,8 +102,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
             .Where(r => r.OrderId == orderId)
             .ToListAsync(ct), ct);
 
-    public Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default) =>
-        InsertAsync(refund, ct);
+    public Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default) => InsertAsync(refund, ct);
 
     public async Task UpdateRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
     {
@@ -113,8 +111,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    public Task AddOrderEventAsync(TicketCheckoutOrderEvent orderEvent, CancellationToken ct = default) =>
-        InsertAsync(orderEvent, ct);
+    public Task AddOrderEventAsync(TicketCheckoutOrderEvent orderEvent, CancellationToken ct = default) => InsertAsync(orderEvent, ct);
 
     public async Task<IReadOnlyList<TicketCheckoutOrderEvent>> GetOrderEventsAsync(Guid orderId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketCheckoutOrderEvents.AsNoTracking()
@@ -169,8 +166,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
     public async Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketCheckoutTickets.AsNoTracking().Where(t => t.TicketingSettingsId == settingsId).ToListAsync(ct), ct);
 
-    public Task AddOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) =>
-        InsertAsync(offer, ct);
+    public Task AddOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) => InsertAsync(offer, ct);
 
     public async Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default)
     {
@@ -195,8 +191,7 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
     public async Task<IReadOnlyList<TicketResaleOffer>> GetOffersForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.TicketResaleOffers.AsNoTracking().Where(o => o.TicketingSettingsId == settingsId).ToListAsync(ct), ct);
 
-    public Task AddCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default) =>
-        InsertAsync(request, ct);
+    public Task AddCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default) => InsertAsync(request, ct);
 
     public async Task UpdateCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default)
     {
@@ -224,9 +219,9 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var addresses = new HashSet<string>(emails, StringComparer.OrdinalIgnoreCase);
+
         // A line or ticket without an account (a companion the team issued by email) is theirs by its email alone.
-        bool Theirs(Guid? holder, string? email) =>
-            holder == userId || (holder is null && email is not null && addresses.Contains(email));
+        bool Theirs(Guid? holder, string? email) => holder == userId || (holder is null && email is not null && addresses.Contains(email));
         var held = (await ctx.TicketCheckoutTickets.Where(t => t.HolderUserId == userId || (t.HolderUserId == null && t.HolderEmail != null))
                 .ToListAsync(ct))
             .Where(t => Theirs(t.HolderUserId, t.HolderEmail))
@@ -269,8 +264,8 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
             changed++;
         }
         foreach (var offer in (await ctx.TicketResaleOffers.ToListAsync(ct))
-                     .Where(o => o.Invites.Count > 0
-                                 && (o.HolderUserId == userId || o.Invites.Any(i => addresses.Contains(i.Email)))))
+                 .Where(o => o.Invites.Count > 0
+                     && (o.HolderUserId == userId || o.Invites.Any(i => addresses.Contains(i.Email)))))
         {
             offer.Invites = offer.HolderUserId == userId ? [] : offer.Invites.Where(i => !addresses.Contains(i.Email)).ToList();
             ctx.TicketResaleOffers.Update(offer);
@@ -324,22 +319,23 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    private static TicketCheckoutOrderLine CopyLine(TicketCheckoutOrderLine l) => new()
-    {
-        Kind = l.Kind,
-        Description = l.Description,
-        AmountMinor = l.AmountMinor,
-        VatRate = l.VatRate,
-        HolderName = l.HolderName,
-        HolderEmail = l.HolderEmail,
-        HolderUserId = l.HolderUserId,
-        HolderKind = l.HolderKind,
-        ParentLineIndex = l.ParentLineIndex,
-        WaveName = l.WaveName,
-        ClassProgramId = l.ClassProgramId,
-        ClassLabel = l.ClassLabel,
-        DiscountsMinor = l.DiscountsMinor,
-        ResaleOfferId = l.ResaleOfferId,
-        DonationPurpose = l.DonationPurpose,
-    };
+    private static TicketCheckoutOrderLine CopyLine(TicketCheckoutOrderLine l) =>
+        new()
+        {
+            Kind = l.Kind,
+            Description = l.Description,
+            AmountMinor = l.AmountMinor,
+            VatRate = l.VatRate,
+            HolderName = l.HolderName,
+            HolderEmail = l.HolderEmail,
+            HolderUserId = l.HolderUserId,
+            HolderKind = l.HolderKind,
+            ParentLineIndex = l.ParentLineIndex,
+            WaveName = l.WaveName,
+            ClassProgramId = l.ClassProgramId,
+            ClassLabel = l.ClassLabel,
+            DiscountsMinor = l.DiscountsMinor,
+            ResaleOfferId = l.ResaleOfferId,
+            DonationPurpose = l.DonationPurpose,
+        };
 }

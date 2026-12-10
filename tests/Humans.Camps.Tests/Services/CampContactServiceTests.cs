@@ -165,9 +165,9 @@ public class CampContactServiceTests : IDisposable
                 [spanishLead] = UserInfo.Create(new User { Id = spanishLead, PreferredLanguage = "es" }, [], [], null)
             });
         _notificationEmitter.SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
-            Arg.Any<NotificationPriority>(), Arg.Any<string>(),
-            Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(spanishLead)), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                Arg.Any<NotificationPriority>(), Arg.Any<string>(),
+                Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(spanishLead)), Arg.Any<string?>(),
+                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new IOException("Delivery failed"));
 
         var result = await _service.SendFacilitatedMessageAsync(

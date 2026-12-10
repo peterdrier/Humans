@@ -49,10 +49,12 @@ public class FinanceControllerTests
     private SepaBookingRunner? _sepaRunner;
 
     /// <summary>Resolves <see cref="_connector"/> in its run scope, as the app resolves the real service.</summary>
-    private SepaBookingRunner SepaRunner => _sepaRunner ??= new(
-        new ServiceCollection().AddSingleton(_connector).BuildServiceProvider()
-            .GetRequiredService<IServiceScopeFactory>(),
-        SystemClock.Instance, NullLogger<SepaBookingRunner>.Instance);
+    private SepaBookingRunner SepaRunner =>
+        _sepaRunner ??= new(
+            new ServiceCollection().AddSingleton(_connector).BuildServiceProvider()
+                .GetRequiredService<IServiceScopeFactory>(),
+            SystemClock.Instance, NullLogger<SepaBookingRunner>.Instance);
+
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
     private readonly IExpenseReportService _expenses = Substitute.For<IExpenseReportService>();
@@ -76,7 +78,8 @@ public class FinanceControllerTests
         new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
             new CashFlowService(_budget, Substitute.For<ITicketService>()),
             new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
-                new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
+                new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(),
+                Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
                 Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
                 Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
                 SystemClock.Instance),
@@ -354,8 +357,7 @@ public class FinanceControllerTests
         }
     }
 
-    private static CreditorContactBinding Bound(Guid userId, int? num) =>
-        new(userId, $"contact-{userId:N}"[..12], num, CreditorContactSource.Auto);
+    private static CreditorContactBinding Bound(Guid userId, int? num) => new(userId, $"contact-{userId:N}"[..12], num, CreditorContactSource.Auto);
 
     private static CreditorAccountRow Row(
         int num, string name, decimal? balance, params CreditorContactBinding[] bindings) =>
@@ -465,11 +467,11 @@ public class FinanceControllerTests
 
         var page = PageOf(await MakeController().Creditors(sort: null, dir: null));
 
-        page.Accounts[0].Balance.Should().Be(120m);   // org owes Ada
-        page.Accounts[1].Balance.Should().Be(-40m);   // Bo owes the org
+        page.Accounts[0].Balance.Should().Be(120m); // org owes Ada
+        page.Accounts[1].Balance.Should().Be(-40m); // Bo owes the org
         page.Accounts[1].NotPayableReason.Should().Be("nothing owed");
         page.Accounts[1].IsPayable.Should().BeFalse();
-        page.Accounts[2].Balance.Should().BeNull();   // no cached lines — not zero
+        page.Accounts[2].Balance.Should().BeNull(); // no cached lines — not zero
     }
 
     [HumansTheory]
@@ -505,9 +507,11 @@ public class FinanceControllerTests
     public async Task Creditors_NamesEveryBoundMember_IncludingACollision()
     {
         NameThem((Ana, "Ana"), (Bo, "Bo"));
-        Accounts([Row(40000002, "shared", -1m,
-            Bound(Bo, 40000002) with { CreatedAt = Instant.FromUtc(2026, 2, 1, 0, 0) },
-            Bound(Ana, 40000002) with { CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0) })]);
+        Accounts([
+            Row(40000002, "shared", -1m,
+                Bound(Bo, 40000002) with { CreatedAt = Instant.FromUtc(2026, 2, 1, 0, 0) },
+                Bound(Ana, 40000002) with { CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0) })
+        ]);
 
         var page = PageOf(await MakeController().Creditors(sort: null, dir: null));
 
@@ -592,7 +596,7 @@ public class FinanceControllerTests
         selected.Should().Equal(40000004);
         controller.ModelState.IsValid.Should().BeFalse();
         _connector.GenerateSepaPayoutAsync(Arg.Any<IReadOnlyList<SepaPayoutSelection>>(),
-            Arg.Any<decimal>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+                Arg.Any<decimal>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new SepaPayoutResult("f.xml", "<xml/>", null));
 
         var result = await controller.GenerateSepa(selected,
@@ -717,22 +721,25 @@ public class FinanceControllerTests
     {
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>())
             .Returns(new CreditorLedger(40000002, 0m, 0m, []));
-        ExpenseReportDto ReportBookedTo(int? bookedTo, int days) => new()
-        {
-            Id = Guid.NewGuid(),
-            SubmitterUserId = Ana,
-            HoldedAccountNumber = 0,
-            BudgetCategoryId = null,
-            BudgetYearId = null,
-            Status = ExpenseReportStatus.Approved,
-            PayeeName = "Ana",
-            PayeeIban = "",
-            Total = 10m,
-            HoldedSupplierAccountNum = bookedTo,
-            CreatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
-            UpdatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
-            Lines = [],
-        };
+
+        ExpenseReportDto ReportBookedTo(int? bookedTo, int days) =>
+            new()
+            {
+                Id = Guid.NewGuid(),
+                SubmitterUserId = Ana,
+                HoldedAccountNumber = 0,
+                BudgetCategoryId = null,
+                BudgetYearId = null,
+                Status = ExpenseReportStatus.Approved,
+                PayeeName = "Ana",
+                PayeeIban = "",
+                Total = 10m,
+                HoldedSupplierAccountNum = bookedTo,
+                CreatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
+                UpdatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
+                Lines = [],
+            };
+
         var booked = ReportBookedTo(40000002, 1);
         var unbooked = ReportBookedTo(null, 2);
         var elsewhere = ReportBookedTo(40000009, 3);
@@ -770,12 +777,12 @@ public class FinanceControllerTests
         var day = Instant.FromUtc(2026, 3, 1, 0, 0);
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>()).Returns(
             new CreditorLedger(40000002, 0m, 0m,
-            [
-                Ledger(entry: 1, line: 1, day) with { Type = "purchase", Description = "Tent pegs" },
-                Ledger(entry: 2, line: 1, day) with { Type = "payment", Description = "Tent pegs", Credit = 0m, Debit = 1m },
-                Ledger(entry: 3, line: 1, day) with { Type = "payment", Description = "Tent pegs" },
-            ],
-            new CreditorContactInfo("Ana López", null, null, null, null, null, null, null)));
+                [
+                    Ledger(entry: 1, line: 1, day) with { Type = "purchase", Description = "Tent pegs" },
+                    Ledger(entry: 2, line: 1, day) with { Type = "payment", Description = "Tent pegs", Credit = 0m, Debit = 1m },
+                    Ledger(entry: 3, line: 1, day) with { Type = "payment", Description = "Tent pegs" },
+                ],
+                new CreditorContactInfo("Ana López", null, null, null, null, null, null, null)));
 
         var model = (await MakeControllerWithHttpContext(Ana).CreditorStatement(40000002))
             .Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<CreditorStatementVm>().Subject;
@@ -792,13 +799,13 @@ public class FinanceControllerTests
         var day2 = Instant.FromUtc(2026, 3, 1, 23, 0);
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>()).Returns(
             new CreditorLedger(40000002, 0m, 0m,
-            [
-                Ledger(entry: 1, line: 1, day1) with { Type = "purchase", Credit = 30m, RunningBalance = 30m },
-                Ledger(entry: 2, line: 1, day1) with { Type = "purchase", Credit = 20m, RunningBalance = 50m },
-                Ledger(entry: 3, line: 1, day2) with { Type = "payment", Credit = 0m, Debit = 30m, RunningBalance = 20m },
-                Ledger(entry: 4, line: 1, day2) with { Type = "payment", Credit = 0m, Debit = 20m, RunningBalance = 0m },
-            ],
-            new CreditorContactInfo("Ana López", null, null, null, null, null, null, null)));
+                [
+                    Ledger(entry: 1, line: 1, day1) with { Type = "purchase", Credit = 30m, RunningBalance = 30m },
+                    Ledger(entry: 2, line: 1, day1) with { Type = "purchase", Credit = 20m, RunningBalance = 50m },
+                    Ledger(entry: 3, line: 1, day2) with { Type = "payment", Credit = 0m, Debit = 30m, RunningBalance = 20m },
+                    Ledger(entry: 4, line: 1, day2) with { Type = "payment", Credit = 0m, Debit = 20m, RunningBalance = 0m },
+                ],
+                new CreditorContactInfo("Ana López", null, null, null, null, null, null, null)));
 
         var model = (await MakeControllerWithHttpContext(Ana).CreditorStatement(40000002))
             .Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<CreditorStatementVm>().Subject;
@@ -812,9 +819,12 @@ public class FinanceControllerTests
     {
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>())
             .Returns(new CreditorLedger(40000002, 0m, 0m, []));
-        SepaPayoutTransferRow TransferTo(int account, int day) => new(
-            Guid.NewGuid(), Guid.NewGuid(), $"f{day}.xml", Instant.FromUtc(2026, 3, day, 9, 0), Ana, Ana, account,
-            null, "Ana", "ES**1234", 10m, null, null, null, null, null, null, null);
+
+        SepaPayoutTransferRow TransferTo(int account, int day) =>
+            new(
+                Guid.NewGuid(), Guid.NewGuid(), $"f{day}.xml", Instant.FromUtc(2026, 3, day, 9, 0), Ana, Ana, account,
+                null, "Ana", "ES**1234", 10m, null, null, null, null, null, null, null);
+
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>())
             .Returns(([TransferTo(40000002, 1), TransferTo(40000003, 5), TransferTo(40000002, 9)], null));
 
@@ -844,23 +854,24 @@ public class FinanceControllerTests
             Instant.FromUtc(2026, 3, 9, 0, 0), Instant.FromUtc(2026, 3, 1, 0, 0));
     }
 
-    private static ExpenseReportDto Report(int? supplierAccountNum, Instant approvedAt) => new()
-    {
-        Id = Guid.NewGuid(),
-        SubmitterUserId = Ana,
-        HoldedAccountNumber = 0,
-        BudgetCategoryId = null,
-        BudgetYearId = null,
-        Status = ExpenseReportStatus.Approved,
-        PayeeName = "Ana",
-        PayeeIban = "",
-        Total = 10m,
-        ApprovedAt = approvedAt,
-        HoldedSupplierAccountNum = supplierAccountNum,
-        CreatedAt = approvedAt,
-        UpdatedAt = approvedAt,
-        Lines = [],
-    };
+    private static ExpenseReportDto Report(int? supplierAccountNum, Instant approvedAt) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            SubmitterUserId = Ana,
+            HoldedAccountNumber = 0,
+            BudgetCategoryId = null,
+            BudgetYearId = null,
+            Status = ExpenseReportStatus.Approved,
+            PayeeName = "Ana",
+            PayeeIban = "",
+            Total = 10m,
+            ApprovedAt = approvedAt,
+            HoldedSupplierAccountNum = supplierAccountNum,
+            CreatedAt = approvedAt,
+            UpdatedAt = approvedAt,
+            Lines = [],
+        };
 
     [HumansFact]
     public async Task Sepa_Files_GroupedNewestFirst()
@@ -1101,10 +1112,12 @@ public class FinanceControllerTests
         object model = applied
             ? new HoldedDuplicateApplyResult([
                 new(Ana, "Legal contact", 40000002, 1m, 1m, [], [], []),
-                new(Bo, "Other contact", 40000003, 0m, 0m, [], [], [])], null, null)
+                new(Bo, "Other contact", 40000003, 0m, 0m, [], [], [])
+            ], null, null)
             : new HoldedDuplicatesVm([
                 new(Ana, "Legal contact", "c1", 40000002, [], []),
-                new(Bo, "Other contact", "c2", 40000003, [], [])], [], null);
+                new(Bo, "Other contact", "c2", 40000003, [], [])
+            ], [], null);
 
         var html = await RenderAsync(applied ? "HoldedDuplicatesApplied" : "HoldedDuplicates", model);
 
@@ -1122,8 +1135,11 @@ public class FinanceControllerTests
         var generatedBy = Guid.NewGuid();
         var bookedBy = Guid.NewGuid();
         var withdrawnBy = Guid.NewGuid();
-        foreach (var (id, name) in new[] { (Ana, "Member <b>&"), (generatedBy, "Generator <b>&"),
-                     (bookedBy, "Booker <b>&"), (withdrawnBy, "Withdrawer <b>&") })
+        foreach (var (id, name) in new[]
+                 {
+                     (Ana, "Member <b>&"), (generatedBy, "Generator <b>&"),
+                     (bookedBy, "Booker <b>&"), (withdrawnBy, "Withdrawer <b>&")
+                 })
             _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(id, name));
         var fileId = Guid.NewGuid();
         var booked = Transfer(fileId, "f.xml", Stamp(1), generatedBy, Ana, 40000002) with
@@ -1141,7 +1157,8 @@ public class FinanceControllerTests
         };
         var model = new SepaPayoutsPageVm([
             new(fileId, "f.xml", Stamp(1), generatedBy,
-                [new(booked, "Confirmation name"), new(withdrawn, "Confirmation name")], null)], null, [], null, null, 3);
+                [new(booked, "Confirmation name"), new(withdrawn, "Confirmation name")], null)
+        ], null, [], null, null, 3);
 
         var html = await RenderAsync("Sepa", model);
 
@@ -1158,8 +1175,10 @@ public class FinanceControllerTests
         var generatedBy = Guid.NewGuid();
         var fileId = Guid.NewGuid();
         var unbooked = Transfer(fileId, "f.xml", Stamp(1), generatedBy, Ana, 40000002);
-        SepaPayoutsPageVm SepaPageWith(SepaPayoutTransferRow row) => new(
-            [new(fileId, "f.xml", Stamp(1), generatedBy, [new(row, "Ana")], null)], null, [], null, null, 3);
+
+        SepaPayoutsPageVm SepaPageWith(SepaPayoutTransferRow row) =>
+            new(
+                [new(fileId, "f.xml", Stamp(1), generatedBy, [new(row, "Ana")], null)], null, [], null, null, 3);
 
         var plain = await RenderAsync("Sepa", SepaPageWith(unbooked));
         var partial = await RenderAsync("Sepa", SepaPageWith(unbooked with { HoldedPaymentRefs = "pay-1,pay-2" }));
@@ -1174,7 +1193,8 @@ public class FinanceControllerTests
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Ana, "Current <b>&"));
         _users.GetUserInfoAsync(Bo, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Bo, "Unresolved <b>&"));
         var model = new CreditorsPageVm([
-            new(40000002, "Legal account", 12m, [new(Ana, "Confirmation name", "Auto")])],
+                new(40000002, "Legal account", 12m, [new(Ana, "Confirmation name", "Auto")])
+            ],
             [new(Bo, "Other confirmation", "Auto")], "member", "asc", new(100m, null));
 
         var html = await RenderAsync("Creditors", model);
@@ -1269,32 +1289,34 @@ public class FinanceControllerTests
         result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<SepaPayoutsPageVm>().Subject;
 
-    private static CreditorLedgerLine Ledger(int entry, int line, Instant date) => new()
-    {
-        EntryNumber = entry,
-        Line = line,
-        Date = date,
-        AccountNum = 40000002,
-        Debit = 0m,
-        Credit = 1m,
-    };
+    private static CreditorLedgerLine Ledger(int entry, int line, Instant date) =>
+        new()
+        {
+            EntryNumber = entry,
+            Line = line,
+            Date = date,
+            AccountNum = 40000002,
+            Debit = 0m,
+            Credit = 1m,
+        };
 
-    private static UserInfo MakeUserInfo(Guid id, string burnerName) => new(
-        Id: id,
-        BurnerName: burnerName,
-        IsGdprAnonymized: false,
-        PreferredLanguage: "en",
-        CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-        LastSignInAt: null,
-        DeletionRequestedAt: null,
-        DeletionScheduledFor: null,
-        DeletionEligibleAfter: null,
-        ContactSource: null,
-        ExternalSourceId: null,
-        MergedToUserId: null,
-        MergedAt: null,
-        IdentityEmailColumn: null,
-        UserEmails: [],
-        ExternalLogins: [],
-        Profile: null);
+    private static UserInfo MakeUserInfo(Guid id, string burnerName) =>
+        new(
+            Id: id,
+            BurnerName: burnerName,
+            IsGdprAnonymized: false,
+            PreferredLanguage: "en",
+            CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
+            LastSignInAt: null,
+            DeletionRequestedAt: null,
+            DeletionScheduledFor: null,
+            DeletionEligibleAfter: null,
+            ContactSource: null,
+            ExternalSourceId: null,
+            MergedToUserId: null,
+            MergedAt: null,
+            IdentityEmailColumn: null,
+            UserEmails: [],
+            ExternalLogins: [],
+            Profile: null);
 }

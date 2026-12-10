@@ -31,16 +31,13 @@ public class OrderDtoStateTests
     }
 
     [HumansFact]
-    public void State_EmptyOpenOrder_IsDeletable() =>
-        Order().IsDeletable.Should().BeTrue();
+    public void State_EmptyOpenOrder_IsDeletable() => Order().IsDeletable.Should().BeTrue();
 
     [HumansFact]
-    public void State_NonzeroBalance_IsNotDeletable() =>
-        Order(balance: 12.1m).IsDeletable.Should().BeFalse();
+    public void State_NonzeroBalance_IsNotDeletable() => Order(balance: 12.1m).IsDeletable.Should().BeFalse();
 
     [HumansFact]
-    public void State_OrderWithPayment_IsNotDeletable() =>
-        Order(payments: 1).IsDeletable.Should().BeFalse();
+    public void State_OrderWithPayment_IsNotDeletable() => Order(payments: 1).IsDeletable.Should().BeFalse();
 
     [HumansFact]
     public void State_InvoicedOrder_IsLocked()
@@ -52,10 +49,8 @@ public class OrderDtoStateTests
     }
 
     [HumansFact]
-    public void State_OpenOrderWithLines_IsIssuable() =>
-        Order(lines: 1).IsInvoiceIssuable.Should().BeTrue();
+    public void State_OpenOrderWithLines_IsIssuable() => Order(lines: 1).IsInvoiceIssuable.Should().BeTrue();
 
     [HumansFact]
-    public void State_OpenOrderWithoutLines_IsNotIssuable() =>
-        Order().IsInvoiceIssuable.Should().BeFalse();
+    public void State_OpenOrderWithoutLines_IsNotIssuable() => Order().IsInvoiceIssuable.Should().BeFalse();
 }

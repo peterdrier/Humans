@@ -14,7 +14,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return await ctx.Camps
             .AsNoTracking()
             .Include(b => b.Seasons)
-                .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
+            .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
             .Include(b => b.HistoricalNames)
             .Include(b => b.Images)
             .FirstOrDefaultAsync(b => b.Slug == normalizedSlug, ct);
@@ -27,7 +27,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return await ctx.Camps
             .AsNoTracking()
             .Include(b => b.Seasons)
-                .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
+            .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
             .Include(b => b.HistoricalNames)
             .Include(b => b.Images)
             .FirstOrDefaultAsync(b => b.Id == campId, ct);
@@ -42,7 +42,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         var query = ctx.Camps
             .AsNoTracking()
             .Include(c => c.Seasons.Where(s => s.Year == year))
-                .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
+            .ThenInclude(s => s.Members.Where(m => m.Status != CampMemberStatus.Removed))
             .Include(c => c.Images)
             .Include(c => c.HistoricalNames)
             .Where(c => c.Seasons.Any(s => s.Year == year));
@@ -55,8 +55,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return await query.ToListAsync(ct);
     }
 
-    public async Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Camps.AnyAsync(b => b.Slug == slug, ct), ct);
+    public async Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) => await RunAsync(ctx => ctx.Camps.AnyAsync(b => b.Slug == slug, ct), ct);
 
     public async Task CreateCampAsync(
         Camp camp,
@@ -210,8 +209,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .AnyAsync(s => s.CampId == campId && approvedStatuses.Contains(s.Status), ct);
     }
 
-    public async Task AddSeasonAsync(CampSeason season, CancellationToken ct = default) =>
-        await InsertAsync(season, ct);
+    public async Task AddSeasonAsync(CampSeason season, CancellationToken ct = default) => await InsertAsync(season, ct);
 
     public async Task<int> SetNameLockDateForEventAsync(
         Guid eventSettingsId, LocalDate lockDate, CancellationToken ct = default)
@@ -489,8 +487,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         // multiple Removed rows alongside one non-Removed row per (season, user).
         var existing = await ctx.CampMembers.FirstOrDefaultAsync(
             m => m.CampSeasonId == campSeasonId
-                 && m.UserId == userId
-                 && m.Status != CampMemberStatus.Removed,
+                && m.UserId == userId
+                && m.Status != CampMemberStatus.Removed,
             ct);
 
         if (existing is not null)
@@ -599,7 +597,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         await using var ctx = await CreateDbContextAsync(cancellationToken);
         return await ctx.CampMembers
             .CountAsync(m => m.CampSeasonId == campSeasonId && m.HasEarlyEntry,
-                        cancellationToken);
+                cancellationToken);
     }
 
     public async Task<(int OldValue, int NewValue, Guid CampId)?> SetCampSeasonEeSlotCountAsync(
@@ -673,8 +671,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return names.Exists(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    public async Task AddDefinitionAsync(CampRoleDefinition definition, CancellationToken ct = default) =>
-        await InsertAsync(definition, ct);
+    public async Task AddDefinitionAsync(CampRoleDefinition definition, CancellationToken ct = default) => await InsertAsync(definition, ct);
 
     public async Task<bool> UpdateDefinitionAsync(Guid id, Action<CampRoleDefinition> mutate, CancellationToken ct = default)
     {
@@ -705,8 +702,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
     public async Task<bool> AssignmentExistsAsync(Guid campSeasonId, Guid definitionId, Guid campMemberId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
             .AnyAsync(a => a.CampSeasonId == campSeasonId
-                        && a.CampRoleDefinitionId == definitionId
-                        && a.CampMemberId == campMemberId, ct), ct);
+                && a.CampRoleDefinitionId == definitionId
+                && a.CampMemberId == campMemberId, ct), ct);
 
     public async Task<(bool Assigned, CampMemberInsertResult? Membership)> AddAssignmentAsync(
         CampRoleAssignment assignment, CancellationToken ct = default, Guid? addUserId = null)
@@ -734,7 +731,9 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             return (true, membership);
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_camp_role_assignments_unique" })
+        {
+            SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_camp_role_assignments_unique"
+        })
         {
             // Unique-index race on (CampSeasonId, CampRoleDefinitionId, CampMemberId) —
             // caller treats false as "already holds role".
@@ -815,8 +814,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Include(a => a.CampSeason)
             .Include(a => a.Definition)
             .Where(a => yearList.Contains(a.CampSeason.Year)
-                     && a.Definition.DeactivatedAt == null
-                     && a.CampMember.Status == CampMemberStatus.Active)
+                && a.Definition.DeactivatedAt == null
+                && a.CampMember.Status == CampMemberStatus.Active)
             .ToListAsync(ct);
     }
 

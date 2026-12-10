@@ -63,7 +63,7 @@ public sealed class PiiRedactionEnricher : ILogEventEnricher
     private static bool IsRequestPathProperty(string propertyName)
     {
         return propertyName.Equals("RequestPath", StringComparison.OrdinalIgnoreCase) ||
-               propertyName.Equals("Path", StringComparison.OrdinalIgnoreCase);
+            propertyName.Equals("Path", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ public sealed class PiiRedactionEnricher : ILogEventEnricher
             return true;
 
         return propertyName.Contains("password", StringComparison.OrdinalIgnoreCase) ||
-               propertyName.Contains("secret", StringComparison.OrdinalIgnoreCase);
+            propertyName.Contains("secret", StringComparison.OrdinalIgnoreCase);
     }
 
 

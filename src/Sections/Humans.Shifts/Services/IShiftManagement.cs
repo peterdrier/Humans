@@ -1,13 +1,10 @@
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Contracts;
-
 using NodaTime;
-
 using Humans.Shifts.Models;
 
 namespace Humans.Shifts.Services;
-
 
 /// <summary>
 /// The section's own surface; the cross-section members are on <see cref="IShiftService"/>,
@@ -113,7 +110,8 @@ internal interface IShiftManagement
     /// <summary>
     /// Teams with at least one pending signup. A non-null <paramref name="period"/> counts only that period's signups.
     /// </summary>
-    Task<IReadOnlyList<CoordinatorActivityRow>> GetCoordinatorActivityAsync(Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null, CancellationToken ct = default);
+    Task<IReadOnlyList<CoordinatorActivityRow>> GetCoordinatorActivityAsync(Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null,
+        CancellationToken ct = default);
 
     /// <summary>Only the signups series is scoped to <paramref name="period"/>; ticket sales and logins aren't.</summary>
     Task<IReadOnlyList<DashboardTrendPoint>> GetDashboardTrendsAsync(
@@ -160,11 +158,12 @@ internal sealed record DepartmentCoveragePie(
     decimal FilledHours)
 {
     /// <summary>Clamped here as well as by the service, so the disc fill is always 0..100.</summary>
-    public int FillPercent => RequestedHours > 0
-        ? Math.Clamp(
-            (int)Math.Round(FilledHours / RequestedHours * 100m, MidpointRounding.AwayFromZero),
-            0, 100)
-        : 0;
+    public int FillPercent =>
+        RequestedHours > 0
+            ? Math.Clamp(
+                (int)Math.Round(FilledHours / RequestedHours * 100m, MidpointRounding.AwayFromZero),
+                0, 100)
+            : 0;
 }
 
 /// <summary>Edit of a rota's header fields; null <see cref="TagIds"/> leaves tags alone.</summary>

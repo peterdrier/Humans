@@ -101,12 +101,12 @@ public class ShiftGoogleGroupSourceTests
         _rotaRows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>()).Returns(rows);
     }
 
-    private static TeamInfo Team(string slug, string? prefix = null, TeamInfo? parent = null) => new(
-        Guid.NewGuid(), slug, null, slug, true, false, SystemTeamType.None, false, false, false, false,
-        Instant.FromUtc(2026, 1, 1, 0, 0), [], ParentTeamId: parent?.Id, GoogleGroupPrefix: prefix);
+    private static TeamInfo Team(string slug, string? prefix = null, TeamInfo? parent = null) =>
+        new(
+            Guid.NewGuid(), slug, null, slug, true, false, SystemTeamType.None, false, false, false, false,
+            Instant.FromUtc(2026, 1, 1, 0, 0), [], ParentTeamId: parent?.Id, GoogleGroupPrefix: prefix);
 
-    private static ShiftAdminSignup Signup(Guid userId, SignupStatus status) =>
-        new(Guid.NewGuid(), userId, null, status, Instant.FromUtc(2026, 6, 1, 0, 0));
+    private static ShiftAdminSignup Signup(Guid userId, SignupStatus status) => new(Guid.NewGuid(), userId, null, status, Instant.FromUtc(2026, 6, 1, 0, 0));
 
     private static ShiftAdminRota Row(Guid eventId, TeamInfo team, params ShiftAdminSignup[] signups)
     {

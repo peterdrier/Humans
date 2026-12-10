@@ -33,6 +33,5 @@ public sealed class Section : SectionBase, ISectionConfiguration, ISectionAdminN
         registry.RegisterEnvironmentVariable("HIEVENTS_WEBHOOK_SECRET", "Hi.Events", isSensitive: true);
     }
 
-    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
-        [TicketsPlatformAdminNav.Group("Hi.Events", HiEventsPlatform.PlatformKey, "fa-solid fa-calendar-check")];
+    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() => [TicketsPlatformAdminNav.Group("Hi.Events", HiEventsPlatform.PlatformKey, "fa-solid fa-calendar-check")];
 }

@@ -119,8 +119,14 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
             audit, Substitute.For<IEmailService>(), TestUsersEmails.Create(), Clock,
             Substitute.For<IHostEnvironment>(), NullLogger<AccountDeletionService>.Instance);
         Func<Task> erase = expiry
-            ? async () => { await service.AnonymizeExpiredAccountAsync(survivor.Id, cancellation.Token); }
-        : async () => { await service.PurgeAsync(survivor.Id, ct: cancellation.Token); };
+            ? async () =>
+            {
+                await service.AnonymizeExpiredAccountAsync(survivor.Id, cancellation.Token);
+            }
+        : async () =>
+        {
+            await service.PurgeAsync(survivor.Id, ct: cancellation.Token);
+        };
 
         (await erase.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 

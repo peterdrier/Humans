@@ -24,9 +24,10 @@ public class UserPartsTests
     private readonly ICampaignManagement _campaigns = Substitute.For<ICampaignManagement>();
     private readonly Guid _userId = Guid.NewGuid();
 
-    private CampaignGrantSummary Grant(string title) => new(
-        Guid.NewGuid(), title, "CODE-" + title, _userId,
-        Instant.FromUtc(2026, 1, 1, 0, 0), null);
+    private CampaignGrantSummary Grant(string title) =>
+        new(
+            Guid.NewGuid(), title, "CODE-" + title, _userId,
+            Instant.FromUtc(2026, 1, 1, 0, 0), null);
 
     [HumansFact]
     public void Parts_Profile_GetsMyCodes()
@@ -118,8 +119,7 @@ public class UserPartsTests
         await _campaigns.DidNotReceive().GetAllGrantsForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    private MyCodesViewComponent BuildMyCodes(Guid viewerId) =>
-        new(_campaigns) { ViewComponentContext = Context(viewerId) };
+    private MyCodesViewComponent BuildMyCodes(Guid viewerId) => new(_campaigns) { ViewComponentContext = Context(viewerId) };
 
     private CampaignCodesViewComponent BuildCampaignCodes(bool authorized)
     {

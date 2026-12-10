@@ -12,9 +12,10 @@ public sealed class PreapprovalGrantQueriesTests
     private readonly IPreapprovalService _preapprovals = Substitute.For<IPreapprovalService>();
 
     private static GrantOption Grant(Guid holder, IReadOnlyList<Guid> managers, bool claimable,
-        GrantStatus status = GrantStatus.Open) => new(
-        Guid.NewGuid(), holder, managers, "Program", null, 100m, 62900500, "acc-grant",
-        new LocalDate(2026, 12, 31), status, claimable);
+        GrantStatus status = GrantStatus.Open) =>
+        new(
+            Guid.NewGuid(), holder, managers, "Program", null, 100m, 62900500, "acc-grant",
+            new LocalDate(2026, 12, 31), status, claimable);
 
     [HumansFact]
     public async Task ListClaimable_OtherGrants_AreLeftOut()

@@ -179,10 +179,14 @@ public class ICalFeedServiceTests
         contributor.GetCalendarItemsForUserAsync(userId, Arg.Any<CancellationToken>()).Returns(async _ =>
         {
             await Task.Yield();
-            return [
+            return
+            [
                 MakeItem("later@humans.nobodies.team", "Events", Instant.FromUtc(2026, 7, 3, 8, 0)),
                 MakeItem("shift-1@humans.nobodies.team", "Shifts", Instant.FromUtc(2026, 7, 2, 8, 0))
-                    with { Summary = $"Owner language {CultureInfo.CurrentUICulture.Name}" },
+                    with
+                    {
+                        Summary = $"Owner language {CultureInfo.CurrentUICulture.Name}"
+                    },
             ];
         });
         var service = CreateService(contributor);
@@ -240,7 +244,10 @@ public class ICalFeedServiceTests
         var rule = $"FREQ=DAILY;UNTIL={cutoff}";
         var item = MakeItem("finite@humans.nobodies.team", "Workgroups", Instant.FromUtc(2026, 3, 1, 17, 0))
             with
-        { RecurrenceRule = rule, RecurrenceTimezone = "Europe/Madrid" };
+        {
+            RecurrenceRule = rule,
+            RecurrenceTimezone = "Europe/Madrid"
+        };
 
         var ics = await CreateService(new FakeContributor(item)).GetFeedIcsAsync(userId, token);
 
@@ -321,7 +328,6 @@ public class ICalFeedServiceTests
             return Task.FromResult<IReadOnlyList<CalendarFeedItem>>(_items);
         }
 
-        public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
+        public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) => Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
     }
 }

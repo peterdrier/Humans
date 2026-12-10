@@ -36,7 +36,10 @@ public sealed class LegalDocumentSyncRunnerTests
             : new OperationCanceledException(kind is SyncJobFailureKind.Shutdown ? shutdown.Token : new CancellationToken(true));
         var runner = Substitute.For<ILegalDocumentSyncRunner>();
         runner.SyncAsync(shutdown.Token).Returns(async _ =>
-        { if (kind is SyncJobFailureKind.Shutdown) await shutdown.CancelAsync(); throw failure; });
+        {
+            if (kind is SyncJobFailureKind.Shutdown) await shutdown.CancelAsync();
+            throw failure;
+        });
         var logger = new CapturingLogger<SyncLegalDocumentsJob>();
         var job = new SyncLegalDocumentsJob(runner, logger, new FakeClock(Instant.FromUtc(2026, 10, 2, 4, 0)));
 
@@ -89,7 +92,10 @@ public sealed class LegalDocumentSyncRunnerTests
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
         });
         run.Documents.CompleteReConsentBatchAsync(run.BatchId, Arg.Any<CancellationToken>()).Returns(call =>
-        { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
+        {
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+            return Task.CompletedTask;
+        });
 
         await run.Runner.SyncAsync(shutdown.Token);
 
@@ -150,6 +156,7 @@ public sealed class LegalDocumentSyncRunnerTests
         public LegalDocument Document { get; } = MakeDocument("Required", true);
         public Guid BatchId => Document.CurrentVersion!.PendingReConsentBatchId!.Value;
         public LegalDocumentSyncRunner Runner { get; }
+
         public SyncRun(bool singleRecipient = false)
         {
             Sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(Array.Empty<LegalDocument>());
@@ -158,8 +165,13 @@ public sealed class LegalDocumentSyncRunnerTests
             var recipients = Enumerable.Range(0, singleRecipient ? 1 : 2).Select(_ =>
             {
                 var user = new User { Id = Guid.NewGuid(), State = UserState.Active, BurnerName = "Member" };
-                return UserInfo.Create(user, [new UserEmail { Id = Guid.NewGuid(), UserId = user.Id,
-                    Email = $"{user.Id:N}@example.com", IsPrimary = true, IsVerified = true }], [], UserFixtures.Profile());
+                return UserInfo.Create(user, [
+                    new UserEmail
+                    {
+                        Id = Guid.NewGuid(), UserId = user.Id,
+                        Email = $"{user.Id:N}@example.com", IsPrimary = true, IsVerified = true
+                    }
+                ], [], UserFixtures.Profile());
             }).ToList();
             Teams.GetTeamAsync(Document.TeamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
                 Document.TeamId, "Own", null, "own", true, false, SystemTeamType.None, false, false, false, false, default,
@@ -273,12 +285,13 @@ public sealed class LegalDocumentSyncRunnerTests
         if (mode is "legacy") document.CurrentVersion.PendingReConsentBatchId = null;
         if (mode is "inactive") document.IsActive = false;
         if (mode is "optional") document.IsRequired = false;
-        if (mode is "superseded") document.Versions.Add(new DocumentVersion
-        {
-            Id = Guid.NewGuid(),
-            LegalDocumentId = document.Id,
-            EffectiveFrom = document.CurrentVersion.EffectiveFrom + Duration.FromDays(1)
-        });
+        if (mode is "superseded")
+            document.Versions.Add(new DocumentVersion
+            {
+                Id = Guid.NewGuid(),
+                LegalDocumentId = document.Id,
+                EffectiveFrom = document.CurrentVersion.EffectiveFrom + Duration.FromDays(1)
+            });
         var sync = Substitute.For<ILegalDocumentSyncManagement>();
         sync.SyncAllDocumentsAsync(Arg.Any<CancellationToken>(), Arg.Any<ICollection<Exception>?>()).Returns(Array.Empty<LegalDocument>());
         var documents = Substitute.For<ILegalDocumentRepository>();
@@ -302,7 +315,8 @@ public sealed class LegalDocumentSyncRunnerTests
     private static LegalDocument MakeDocument(string name, bool required)
     {
         var document = new LegalDocument { Id = Guid.NewGuid(), TeamId = Guid.NewGuid(), Name = name, IsRequired = required };
-        document.Versions.Add(new DocumentVersion { Id = Guid.NewGuid(), LegalDocumentId = document.Id, EffectiveFrom = Instant.FromUtc(2026, 10, 2, 1, 0), PendingReConsentBatchId = required ? Guid.NewGuid() : null });
+        document.Versions.Add(new DocumentVersion
+        { Id = Guid.NewGuid(), LegalDocumentId = document.Id, EffectiveFrom = Instant.FromUtc(2026, 10, 2, 1, 0), PendingReConsentBatchId = required ? Guid.NewGuid() : null });
         return document;
     }
 }

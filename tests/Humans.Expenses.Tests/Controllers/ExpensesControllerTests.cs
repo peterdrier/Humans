@@ -160,7 +160,8 @@ public sealed class ExpensesControllerTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, actorId.ToString()),
-                new Claim(ClaimTypes.Role, FinanceRoles.FinanceAdmin)], "test"))
+                new Claim(ClaimTypes.Role, FinanceRoles.FinanceAdmin)
+            ], "test"))
         };
         var localizer = Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -318,21 +319,23 @@ public sealed class ExpensesControllerTests
         var reports = Substitute.For<IExpenseReportManagement>();
         var review = Substitute.For<IExpenseReview>();
         reports.GetForSubmitterAsync(actorId, Arg.Any<CancellationToken>()).Returns([]);
-        review.GetCoordinatorQueueAsync(actorId, Arg.Any<CancellationToken>()).Returns([new ExpenseReportDto
-        {
-            Id = Guid.NewGuid(),
-            SubmitterUserId = Guid.NewGuid(),
-            BudgetCategoryId = Guid.NewGuid(),
-            BudgetYearId = Guid.NewGuid(),
-            HoldedAccountNumber = 0,
-            Status = ExpenseReportStatus.Submitted,
-            PayeeName = "Submitter",
-            PayeeIban = "",
-            Total = 0,
-            CreatedAt = default,
-            UpdatedAt = default,
-            Lines = []
-        }]);
+        review.GetCoordinatorQueueAsync(actorId, Arg.Any<CancellationToken>()).Returns([
+            new ExpenseReportDto
+            {
+                Id = Guid.NewGuid(),
+                SubmitterUserId = Guid.NewGuid(),
+                BudgetCategoryId = Guid.NewGuid(),
+                BudgetYearId = Guid.NewGuid(),
+                HoldedAccountNumber = 0,
+                Status = ExpenseReportStatus.Submitted,
+                PayeeName = "Submitter",
+                PayeeIban = "",
+                Total = 0,
+                CreatedAt = default,
+                UpdatedAt = default,
+                Lines = []
+            }
+        ]);
         var budget = Substitute.For<IBudgetService>();
         _permissions.GetOwnersAsync(actorId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
         var context = new DefaultHttpContext
@@ -390,8 +393,10 @@ public sealed class ExpensesControllerTests
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>())
             .Returns(new BudgetYearDetail(Guid.NewGuid(), "2026", "Current", BudgetYearStatus.Active, false, []));
         budget.GetYearByIdAsync(yearId, Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2025", "Old", BudgetYearStatus.Closed, false,
-            [new BudgetGroupDetail(groupId, yearId, "Old group", 0, false, false, false, null,
-                [new BudgetCategoryDetail(categoryId, "Old category", 0, ExpenditureType.OpEx, null, 0, [])])]));
+        [
+            new BudgetGroupDetail(groupId, yearId, "Old group", 0, false, false, false, null,
+                [new BudgetCategoryDetail(categoryId, "Old category", 0, ExpenditureType.OpEx, null, 0, [])])
+        ]));
         _permissions.GetOwnersAsync(actorId, ExpensesPermissions.Endorse, Arg.Any<CancellationToken>()).Returns([]);
         var localizer = Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));

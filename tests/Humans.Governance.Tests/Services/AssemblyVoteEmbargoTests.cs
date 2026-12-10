@@ -106,7 +106,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         recorded.Should().BeFalse(
             "nothing was logged, so the caller must not render a page claiming a peek was recorded");
         (await _fx.Db.AssemblyVotePeeks
-            .CountAsync(p => p.VoteId == vote.Id))
+                .CountAsync(p => p.VoteId == vote.Id))
             .Should().Be(0);
     }
 

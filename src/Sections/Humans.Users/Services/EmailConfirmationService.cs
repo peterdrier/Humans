@@ -75,8 +75,7 @@ internal sealed class EmailConfirmationService(
     public static string CreateToken(IDataProtectionProvider dataProtection, Guid askingUserId, Guid emailId) =>
         Protector(dataProtection).Protect($"{askingUserId:N}:{emailId:N}", LinkLifetime);
 
-    private static ITimeLimitedDataProtector Protector(IDataProtectionProvider dataProtection) =>
-        dataProtection.CreateProtector("Users.EmailConfirmation").ToTimeLimitedDataProtector();
+    private static ITimeLimitedDataProtector Protector(IDataProtectionProvider dataProtection) => dataProtection.CreateProtector("Users.EmailConfirmation").ToTimeLimitedDataProtector();
 
     public async Task<EmailConfirmation> ReadAsync(
         string? token, Guid signedInUserId, CancellationToken ct = default)
@@ -201,8 +200,7 @@ internal sealed class EmailConfirmationService(
         }
     }
 
-    private static bool BlocksMerge(UserInfo user) =>
-        user.State is UserState.Rejected or UserState.AdminSuspended or UserState.DeletePending;
+    private static bool BlocksMerge(UserInfo user) => user.State is UserState.Rejected or UserState.AdminSuspended or UserState.DeletePending;
 
     private (Guid AskingUserId, Guid EmailId)? ParseToken(string? token)
     {
@@ -213,8 +211,8 @@ internal sealed class EmailConfirmationService(
             return parts.Length == 2
                 && Guid.TryParseExact(parts[0], "N", out var userId)
                 && Guid.TryParseExact(parts[1], "N", out var emailId)
-                ? (userId, emailId)
-                : null;
+                    ? (userId, emailId)
+                    : null;
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {

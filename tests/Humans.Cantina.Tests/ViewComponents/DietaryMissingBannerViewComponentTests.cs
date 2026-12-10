@@ -36,8 +36,8 @@ public class DietaryMissingBannerViewComponentTests
                 : new DietaryProfileInfo(userId, dietary, [], null, [], null, declined));
 
     [HumansTheory]
-    [InlineData(false)]  // nothing on file
-    [InlineData(true)]   // a row with no preference and no opt-out (e.g. allergies only)
+    [InlineData(false)] // nothing on file
+    [InlineData(true)] // a row with no preference and no opt-out (e.g. allergies only)
     public async Task Invoke_SignupWithoutPreference_Renders(bool rowWithoutPreference)
     {
         var userId = Guid.NewGuid();
@@ -51,9 +51,9 @@ public class DietaryMissingBannerViewComponentTests
     }
 
     [HumansTheory]
-    [InlineData(true, "Vegan", false)]  // answered
-    [InlineData(true, null, true)]      // opted out via "I don't want to answer"
-    [InlineData(false, null, false)]    // no qualifying signup
+    [InlineData(true, "Vegan", false)] // answered
+    [InlineData(true, null, true)] // opted out via "I don't want to answer"
+    [InlineData(false, null, false)] // no qualifying signup
     [InlineData(false, "Vegan", false)] // neither
     public async Task DoesNotRender_WhenGateMissed(bool hasQualifying, string? dietary, bool declined)
     {
@@ -64,7 +64,7 @@ public class DietaryMissingBannerViewComponentTests
         var result = await _sut.InvokeAsync(userId);
 
         result.Should().BeOfType<ContentViewComponentResult>()
-              .Which.Content.Should().BeEmpty();
+            .Which.Content.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -72,12 +72,11 @@ public class DietaryMissingBannerViewComponentTests
     {
         var userId = Guid.NewGuid();
         _shiftMgmt.HasQualifyingCantinaSignupAsync(userId, Arg.Any<CancellationToken>())
-                  .Returns<Task<bool>>(_ => throw new InvalidOperationException("transient DB error"));
+            .Returns<Task<bool>>(_ => throw new InvalidOperationException("transient DB error"));
 
         var result = await _sut.InvokeAsync(userId);
 
         result.Should().BeOfType<ContentViewComponentResult>()
-              .Which.Content.Should().BeEmpty();
+            .Which.Content.Should().BeEmpty();
     }
-
 }

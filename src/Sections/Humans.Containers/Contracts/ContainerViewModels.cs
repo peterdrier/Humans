@@ -17,13 +17,14 @@ public class ContainerFormModel
     /// <summary>Ids of gallery images to delete; <see cref="Guid.Empty"/> is the legacy single image.</summary>
     public List<Guid> RemoveImageIds { get; set; } = [];
 
-    public ContainerData ToContainerData(Guid campId) => new(
-        CampId: campId,
-        Name: Name,
-        Description: Description,
-        NewImages: Images
-            .Where(f => f.Length > 0)
-            .Select(f => new ContainerImageUpload(f.OpenReadStream(), f.ContentType, f.FileName, f.Length))
-            .ToList(),
-        RemoveImageIds: RemoveImageIds);
+    public ContainerData ToContainerData(Guid campId) =>
+        new(
+            CampId: campId,
+            Name: Name,
+            Description: Description,
+            NewImages: Images
+                .Where(f => f.Length > 0)
+                .Select(f => new ContainerImageUpload(f.OpenReadStream(), f.ContentType, f.FileName, f.Length))
+                .ToList(),
+            RemoveImageIds: RemoveImageIds);
 }

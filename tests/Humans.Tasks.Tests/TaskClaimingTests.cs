@@ -30,8 +30,7 @@ public sealed class TaskClaimingTests
     private readonly Guid _sam = Guid.NewGuid();
     private readonly Guid _robin = Guid.NewGuid();
 
-    private Task<TaskResult> ClaimAsync(Guid taskId, Guid? who = null) =>
-        _kit.Service.ClaimAsync(taskId, who ?? _sam);
+    private Task<TaskResult> ClaimAsync(Guid taskId, Guid? who = null) => _kit.Service.ClaimAsync(taskId, who ?? _sam);
 
     private Task AuditedAsync(AuditActionDefinition action, Guid taskId, Guid actor, Guid subject, string contains) =>
         _kit.Audit.Received(1).LogAsync(
@@ -130,8 +129,7 @@ public sealed class TaskClaimingTests
     }
 
     [HumansFact]
-    public async Task Claim_OnATaskThatIsGone_IsRefused() =>
-        (await ClaimAsync(Guid.NewGuid())).Refusal.Should().Be("Tasks_Refusal_NoTask");
+    public async Task Claim_OnATaskThatIsGone_IsRefused() => (await ClaimAsync(Guid.NewGuid())).Refusal.Should().Be("Tasks_Refusal_NoTask");
 
     [HumansFact]
     public async Task Claim_ConcurrentClaims_BothLand()

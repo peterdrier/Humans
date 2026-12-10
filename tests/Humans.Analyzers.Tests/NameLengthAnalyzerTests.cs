@@ -6,16 +6,16 @@ namespace Humans.Analyzers.Tests;
 public class NameLengthAnalyzerTests
 {
     private const string Stubs = """
-        namespace Xunit
-        {
-            public class FactAttribute : System.Attribute { }
-            public class TheoryAttribute : FactAttribute { }
-        }
-        namespace Microsoft.AspNetCore.Mvc
-        {
-            public abstract class ControllerBase { }
-        }
-        """;
+                                 namespace Xunit
+                                 {
+                                     public class FactAttribute : System.Attribute { }
+                                     public class TheoryAttribute : FactAttribute { }
+                                 }
+                                 namespace Microsoft.AspNetCore.Mvc
+                                 {
+                                     public abstract class ControllerBase { }
+                                 }
+                                 """;
 
     private static async Task<string[]> RunAsync(string members, string baseline = "")
     {
@@ -26,8 +26,7 @@ public class NameLengthAnalyzerTests
         return diagnostics.Select(d => d.Id).ToArray();
     }
 
-    private static string Method(string name, string attribute = "") =>
-        $"public class Service {{ {attribute} public void {name}() {{ }} }}";
+    private static string Method(string name, string attribute = "") => $"public class Service {{ {attribute} public void {name}() {{ }} }}";
 
     [HumansTheory]
     [InlineData("RemoveAsync", false)]
@@ -60,12 +59,12 @@ public class NameLengthAnalyzerTests
     public async Task MethodName_ChosenElsewhere_IsExempt()
     {
         const string members = """
-            public interface IService { void AddMemberAndAssignRole(); }
-            public class Service : IService { public void AddMemberAndAssignRole() { } }
-            public abstract class Base { public abstract void SaveAndClose(); }
-            public class Derived : Base { public override void SaveAndClose() { } }
-            public class HomeController : Microsoft.AspNetCore.Mvc.ControllerBase { public void SaveAndClose() { } }
-            """;
+                               public interface IService { void AddMemberAndAssignRole(); }
+                               public class Service : IService { public void AddMemberAndAssignRole() { } }
+                               public abstract class Base { public abstract void SaveAndClose(); }
+                               public class Derived : Base { public override void SaveAndClose() { } }
+                               public class HomeController : Microsoft.AspNetCore.Mvc.ControllerBase { public void SaveAndClose() { } }
+                               """;
 
         // The interface and the abstract declaration are reported once each; nothing that repeats them is.
         (await RunAsync(members)).Should().HaveCount(2);

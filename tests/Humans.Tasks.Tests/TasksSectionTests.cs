@@ -27,8 +27,7 @@ public sealed class TasksSectionTests
     }
 
     [HumansFact]
-    public void TasksAdmin_IsDeclaredAsASystemRole() =>
-        ((ISectionRoles)_section).Roles.Should().ContainSingle().Which.Name.Should().Be(TasksSystemRoles.TasksAdmin);
+    public void TasksAdmin_IsDeclaredAsASystemRole() => ((ISectionRoles)_section).Roles.Should().ContainSingle().Which.Name.Should().Be(TasksSystemRoles.TasksAdmin);
 
     [HumansTheory]
     [InlineData(RoleNames.Admin, true)]

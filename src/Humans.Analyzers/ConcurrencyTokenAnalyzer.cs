@@ -28,8 +28,8 @@ public sealed class ConcurrencyTokenAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Humans does not use EF concurrency tokens, row versions, [ConcurrencyCheck], or [Timestamp] " +
-            "in live source. Historical EF migration snapshots are excluded.");
+        "Humans does not use EF concurrency tokens, row versions, [ConcurrencyCheck], or [Timestamp] " +
+        "in live source. Historical EF migration snapshots are excluded.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

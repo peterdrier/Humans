@@ -164,7 +164,9 @@ public class HumanViewComponentTests
         // UseEndpoints is what hands the mapped routes to LinkGenerator; the host is never started.
         app.UseRouting();
         app.MapControllers();
-        app.UseEndpoints(_ => { });
+        app.UseEndpoints(_ =>
+        {
+        });
         return app;
     }
 }

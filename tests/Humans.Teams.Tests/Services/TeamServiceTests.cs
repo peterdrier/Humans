@@ -197,7 +197,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         TeamsDb.ChangeTracker.Clear();
         var info = (await _userService.GetUserInfoAsync(survivor.Id))!
             with
-        { MergedUserIds = [archived.Id] };
+        {
+            MergedUserIds = [archived.Id]
+        };
         _userService.GetUserInfoAsync(survivor.Id, Arg.Any<CancellationToken>()).Returns(info);
         _userService.GetUserInfoAsync(archived.Id, Arg.Any<CancellationToken>()).Returns(info);
 
@@ -1350,9 +1352,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
             await seed.SaveChangesAsync();
         }
         var provider = new ServiceLocatorBuilder().Build();
-        TeamService NewService() => new(repository, AuditLog, Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock,
-            NullLogger<TeamService>.Instance);
+
+        TeamService NewService() =>
+            new(repository, AuditLog, Notifier,
+                AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), provider, Clock,
+                NullLogger<TeamService>.Instance);
+
         var userId = Guid.NewGuid();
         var first = NewService().JoinTeamAsync(team.Id, userId, "Pick me", CancellationToken.None);
         Task<TeamMembershipMutationResult> second;
@@ -1611,6 +1616,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         if (action is not "request")
             AuditLog.WhenForAnyArgs(x => x.LogAsync(null!, default!, default, default!, default(Guid)))
                 .Do(_ => aborted.Cancel());
+
         async ValueTask<UserInfo?> LookupUserAsync(CancellationToken ct)
         {
             if (action is "request")
@@ -1618,6 +1624,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             ct.ThrowIfCancellationRequested();
             return info;
         }
+
         _userService.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>())
             .Returns(call => LookupUserAsync(call.Arg<CancellationToken>()));
         _userService.GetUserInfosAsync(
@@ -1654,8 +1661,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         ClearAllTrackers();
         if (action is "request" or "reject")
         {
-            var stored = await TeamsDb.TeamJoinRequests.AsNoTracking().SingleAsync(
-                r => r.UserId == user.Id);
+            var stored = await TeamsDb.TeamJoinRequests.AsNoTracking().SingleAsync(r => r.UserId == user.Id);
             stored.Status.Should().Be(action is "request" ? TeamJoinRequestStatus.Pending : TeamJoinRequestStatus.Rejected);
         }
         else
@@ -2021,7 +2027,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await _service.JoinTeamAsync(team.Id, requester.Id, null);
 
         var calls = Notifier.ReceivedCalls().Where(call => call.GetArguments()[0] is NotificationSourceDefinition
-            && ((IReadOnlyList<Guid>)call.GetArguments()[4]!).Any(id => id != requester.Id))
+                && ((IReadOnlyList<Guid>)call.GetArguments()[4]!).Any(id => id != requester.Id))
             .Select(call => call.GetArguments()).ToList();
         calls.Should().HaveCount(2);
         var english = calls.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(failing.Id));
@@ -2065,8 +2071,11 @@ public sealed class TeamServiceTests : TeamsTestHarness
             .Select(call => call.GetArguments()).ToList();
         (string Title, string? Body)[] expected = action switch
         {
-            "approve" => [($"You've been added to {name}", null),
-                ($"Your request to join {name} has been approved", $"Welcome to {name}!")],
+            "approve" =>
+            [
+                ($"You've been added to {name}", null),
+                ($"Your request to join {name} has been approved", $"Welcome to {name}!")
+            ],
             "reject" => [($"Your request to join {name} was not approved", $"Your request to join {name} was not approved.")],
             "remove" => [($"You were removed from {name}", null)],
             "request" => [($"New join request for {name}", $"Requester has requested to join {name}.")],
@@ -2174,8 +2183,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var stored = await TeamsDb.TeamJoinRequests.AsNoTracking().SingleAsync(r => r.Id == request.Id);
         stored.Status.Should().Be(TeamJoinRequestStatus.Approved);
         stored.ReviewedByUserId.Should().Be(coordinator.Id);
-        (await TeamsDb.TeamMembers.AsNoTracking().AnyAsync(
-            tm => tm.TeamId == team.Id && tm.UserId == requester.Id && tm.LeftAt == null)).Should().BeTrue();
+        (await TeamsDb.TeamMembers.AsNoTracking().AnyAsync(tm => tm.TeamId == team.Id && tm.UserId == requester.Id && tm.LeftAt == null)).Should().BeTrue();
         await AuditLog.Received(1).LogAsync(
             TeamsAuditActions.TeamJoinRequestApproved, nameof(Team), team.Id,
             Arg.Any<string>(), coordinator.Id,

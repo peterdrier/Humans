@@ -108,12 +108,12 @@ internal sealed class AccountDeletionService(
             if (!string.IsNullOrWhiteSpace(notificationEmail))
             {
                 await emailService.SendAsync(emailMessages.AccountDeletionRequested(
-                    userId,
-                    notificationEmail,
-                    user.BurnerName,
-                    effectiveDeletionDate,
-                    user.PreferredLanguage.IsSupportedCultureCode()
-                        ? user.PreferredLanguage : CultureCatalog.DefaultCultureCode),
+                        userId,
+                        notificationEmail,
+                        user.BurnerName,
+                        effectiveDeletionDate,
+                        user.PreferredLanguage.IsSupportedCultureCode()
+                            ? user.PreferredLanguage : CultureCatalog.DefaultCultureCode),
                     CancellationToken.None);
             }
             else

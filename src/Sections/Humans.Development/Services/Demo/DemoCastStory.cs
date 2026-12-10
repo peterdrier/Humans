@@ -113,7 +113,7 @@ internal sealed class DemoCastStory(
             return userId;
 
         var request = DevPersonaSeeder.BuildPersonaProfileRequest(
-            burnerName, firstName, lastName, bio: "Invented member of the demo world.") with
+                burnerName, firstName, lastName, bio: "Invented member of the demo world.") with
         {
             City = place.City,
             CountryCode = place.CountryCode,

@@ -38,10 +38,10 @@ internal static class TableOwnershipRule
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Each section owns its tables and a table must exist in exactly one repository (peters-hard-rules.md). " +
-            "When more than one repository references an application DbContext's DbSet — read or write — the table is shared " +
-            "across the repository (and usually the section) boundary, bypassing the owning section's service and its " +
-            "cache (design-rules.md, *Section caching pattern*). Route foreign access through the owning section's application service.",
+        "Each section owns its tables and a table must exist in exactly one repository (peters-hard-rules.md). " +
+        "When more than one repository references an application DbContext's DbSet — read or write — the table is shared " +
+        "across the repository (and usually the section) boundary, bypassing the owning section's service and its " +
+        "cache (design-rules.md, *Section caching pattern*). Route foreign access through the owning section's application service.",
         // Reported from a CompilationEndAction: the N>1 count is only known once
         // every repository's DbSet references across the compilation are collected.
         customTags: [WellKnownDiagnosticTags.CompilationEnd]);
@@ -247,8 +247,7 @@ internal static class TableOwnershipRule
         return operation;
     }
 
-    private static string SymbolKey(ITypeSymbol type) =>
-        type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    private static string SymbolKey(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     private readonly struct TableAccess(string table, INamedTypeSymbol repository, Location location)
     {

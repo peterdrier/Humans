@@ -66,23 +66,26 @@ public class ShiftsSearchResultViewComponentTests
         await _teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    private ShiftsSearchResultViewComponent CreateComponent() => new(_shifts, _teams)
-    {
-        ViewComponentContext = new ViewComponentContext
+    private ShiftsSearchResultViewComponent CreateComponent() =>
+        new(_shifts, _teams)
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
-        }
-    };
+            ViewComponentContext = new ViewComponentContext
+            {
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() }
+            }
+        };
 
-    private static RotaInfo Rota(Guid rotaId, Guid teamId, string name) => new(
-        rotaId, EventSettingsId: Guid.NewGuid(), teamId, name,
-        Description: null, PracticalInfo: null,
-        ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event,
-        IsVisibleToVolunteers: true, Tags: []);
+    private static RotaInfo Rota(Guid rotaId, Guid teamId, string name) =>
+        new(
+            rotaId, EventSettingsId: Guid.NewGuid(), teamId, name,
+            Description: null, PracticalInfo: null,
+            ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event,
+            IsVisibleToVolunteers: true, Tags: []);
 
-    private static TeamInfo Team(Guid teamId, string name) => new(
-        teamId, name, null, name.ToLowerInvariant(),
-        IsActive: true, IsSystemTeam: false, SystemTeamType: Base.Enums.SystemTeamType.None,
-        RequiresApproval: false, IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false,
-        CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0), Members: []);
+    private static TeamInfo Team(Guid teamId, string name) =>
+        new(
+            teamId, name, null, name.ToLowerInvariant(),
+            IsActive: true, IsSystemTeam: false, SystemTeamType: Base.Enums.SystemTeamType.None,
+            RequiresApproval: false, IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false,
+            CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0), Members: []);
 }

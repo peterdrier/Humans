@@ -27,8 +27,8 @@ public class MergeAsyncOrderedTests(HumansTestDatabase database)
         var runTag = Guid.NewGuid().ToString("N");
         var (sourceId, targetId) = await Factory.SeedMergeFixtureAsync(b =>
         {
-            b.WithTargetEmail($"keep-{runTag}@example.com", verified: true, isPrimary: true);   // survivor
-            b.WithSourceEmail($"dupe-{runTag}@example.com", verified: true, isPrimary: true);   // archived
+            b.WithTargetEmail($"keep-{runTag}@example.com", verified: true, isPrimary: true); // survivor
+            b.WithSourceEmail($"dupe-{runTag}@example.com", verified: true, isPrimary: true); // archived
             b.WithSourceSystemRole($"role-{runTag}");
         });
         var survivorId = targetId;

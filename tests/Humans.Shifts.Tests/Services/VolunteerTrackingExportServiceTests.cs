@@ -15,7 +15,9 @@ namespace Humans.Shifts.Tests.Services;
 public sealed class VolunteerTrackingExportServiceTests
 {
     private static readonly Guid ActorId = Guid.NewGuid();
+
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+
     // Fixed test event: Elsewhere 2026 in Europe/Madrid, with stable IDs for assertions.
     private static readonly Guid EventId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static readonly Guid TeamA = Guid.Parse("11111111-0000-0000-0000-000000000000");
@@ -48,7 +50,7 @@ public sealed class VolunteerTrackingExportServiceTests
     {
         var repo = Substitute.For<IShiftManagementRepository>();
         repo.GetConfirmedShiftsInRangeAsync(
-            Arg.Any<Guid>(), Arg.Any<IEventSettingsInfo>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+                Arg.Any<Guid>(), Arg.Any<IEventSettingsInfo>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(shifts);
 
         var shiftMgmt = Substitute.For<IShiftManagement>();
@@ -66,23 +68,24 @@ public sealed class VolunteerTrackingExportServiceTests
         return (repo, shiftMgmt, burnSettings, users);
     }
 
-    private static BurnSettingsInfo TestBurnSettings() => new(
-        Id: EventId,
-        EventName: "Burn",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: Day1,
-        BuildStartOffset: 1,
-        EventEndOffset: 10,
-        StrikeEndOffset: 11,
-        FirstCrewStartOffset: 0,
-        SetupWeekStartOffset: 0,
-        PreEventWeekStartOffset: 0,
-        FinishingWeekendStartOffset: 0,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null,
-        IsShiftBrowsingOpen: true);
+    private static BurnSettingsInfo TestBurnSettings() =>
+        new(
+            Id: EventId,
+            EventName: "Burn",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: Day1,
+            BuildStartOffset: 1,
+            EventEndOffset: 10,
+            StrikeEndOffset: 11,
+            FirstCrewStartOffset: 0,
+            SetupWeekStartOffset: 0,
+            PreEventWeekStartOffset: 0,
+            FinishingWeekendStartOffset: 0,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null,
+            IsShiftBrowsingOpen: true);
 
     private static UserInfo MakeUserInfo(Guid userId, string burnerName) =>
         UserInfoFactory.Create(
@@ -230,9 +233,9 @@ public sealed class VolunteerTrackingExportServiceTests
 
         model.Groups.Should().HaveCount(1);
         var cells = model.Groups[0].Humans[0].Cells;
-        cells[1].Kind.Should().Be(CellKind.Arrival);          // Day2
-        cells[2].Kind.Should().Be(CellKind.Worked);           // Day3 — TeamA
-        cells[3].Kind.Should().Be(CellKind.Empty);            // Day4 — TeamB excluded
+        cells[1].Kind.Should().Be(CellKind.Arrival); // Day2
+        cells[2].Kind.Should().Be(CellKind.Worked); // Day3 — TeamA
+        cells[3].Kind.Should().Be(CellKind.Empty); // Day4 — TeamB excluded
     }
 
     [HumansFact]
@@ -285,8 +288,11 @@ public sealed class VolunteerTrackingExportServiceTests
     {
         var day = new LocalDate(2026, 10, 25);
         // Both endpoints display 02:30 in Madrid; the shift still lasts one real hour.
-        var shifts = new[] { new ConfirmedShiftRow(Alice, TeamA,
-            Instant.FromUtc(2026, 10, 25, 0, 30), Instant.FromUtc(2026, 10, 25, 1, 30)) };
+        var shifts = new[]
+        {
+            new ConfirmedShiftRow(Alice, TeamA,
+                Instant.FromUtc(2026, 10, 25, 0, 30), Instant.FromUtc(2026, 10, 25, 1, 30))
+        };
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks(shifts,
             departments: [(TeamA, "TeamA")],
             playaNames: new Dictionary<Guid, string> { [Alice] = "Alice" });
@@ -358,8 +364,8 @@ public sealed class VolunteerTrackingExportServiceTests
         var shifts = new[]
         {
             ShiftRow(Alice, TeamA, Day1.PlusDays(2), 9, 17),
-            ShiftRow(Bob,   TeamA, Day1.PlusDays(2), 9, 17),
-            ShiftRow(Bob,   TeamA, Day1.PlusDays(3), 9, 17),
+            ShiftRow(Bob, TeamA, Day1.PlusDays(2), 9, 17),
+            ShiftRow(Bob, TeamA, Day1.PlusDays(3), 9, 17),
             ShiftRow(Carol, TeamB, Day1.PlusDays(2), 9, 17),
             ShiftRow(Carol, TeamB, Day1.PlusDays(3), 9, 17),
             ShiftRow(Carol, TeamB, Day1.PlusDays(4), 9, 17),
@@ -394,7 +400,7 @@ public sealed class VolunteerTrackingExportServiceTests
         // The workbook must receive their actual dates, independent of alphabetical order.
         var shifts = new[]
         {
-            ShiftRow(Zara,  TeamA, Day1.PlusDays(1), 9, 17),
+            ShiftRow(Zara, TeamA, Day1.PlusDays(1), 9, 17),
             ShiftRow(Alice, TeamA, Day1.PlusDays(3), 9, 17),
         };
         var (repo, shiftMgmt, burnSettings, users) = BuildMocks(

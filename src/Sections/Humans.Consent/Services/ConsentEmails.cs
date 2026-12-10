@@ -18,8 +18,8 @@ internal sealed class ConsentEmails(
 {
     private readonly EmailSettings _settings = settings.Value;
 
-    public EmailMessage ReConsentsRequired(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, string? culture = null)
-        => Localized(culture, () =>
+    public EmailMessage ReConsentsRequired(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, string? culture = null) =>
+        Localized(culture, () =>
         {
             var subject = documentNames.Count == 1
                 ? localizer["Consent_Email_ReConsentRequired_Subject_Single", documentNames[0]]
@@ -31,8 +31,8 @@ internal sealed class ConsentEmails(
                 "reconsents_required");
         });
 
-    public EmailMessage ReConsentReminder(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, int daysRemaining, string? culture = null)
-        => Localized(culture, () =>
+    public EmailMessage ReConsentReminder(Guid userId, string userEmail, string userName, IReadOnlyList<string> documentNames, int daysRemaining, string? culture = null) =>
+        Localized(culture, () =>
         {
             var docsHtml = string.Join('\n', documentNames.Select(d => $"<li>{WebUtility.HtmlEncode(d)}</li>"));
             return new EmailMessage(userEmail, userName, userId,

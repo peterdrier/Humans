@@ -56,9 +56,10 @@ public sealed class BoxOfficePlatformTests
         new(Options.Create(new BoxOfficeSettings { SecretKey = secretKey, WebhookSecret = webhookSecret }),
             _stripe, new FakeClock(Now), NullLogger<BoxOfficePlatform>.Instance, _http);
 
-    private static PlatformOrderRequest Order(Instant expiresAt, params PlatformOrderLine[] lines) => new(
-        Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
-        new Uri("https://humans.example/Tickets/Buy/Order/x"));
+    private static PlatformOrderRequest Order(Instant expiresAt, params PlatformOrderLine[] lines) =>
+        new(
+            Guid.NewGuid(), null, "Ana García", "ana@example.com", "EUR", "es-ES", lines, expiresAt,
+            new Uri("https://humans.example/Tickets/Buy/Order/x"));
 
     /// <summary>A real <c>Stripe-Signature</c> header, so the parse runs Stripe.NET's own verification.</summary>
     private static string Sign(string payload)
@@ -69,8 +70,7 @@ public sealed class BoxOfficePlatformTests
         return $"t={ts},v1={Convert.ToHexString(hash).ToLowerInvariant()}";
     }
 
-    private static string Event(string type, string dataObject) =>
-        $$$"""{"id":"evt_1","object":"event","type":"{{{type}}}","data":{"object":{{{dataObject}}}}}""";
+    private static string Event(string type, string dataObject) => $$$"""{"id":"evt_1","object":"event","type":"{{{type}}}","data":{"object":{{{dataObject}}}}}""";
 
     private void Respond(params string[] bodies)
     {
@@ -80,25 +80,26 @@ public sealed class BoxOfficePlatformTests
             .Returns(responses[0], responses.Skip(1).ToArray());
     }
 
-    private static string Session(string status, string paymentStatus, string charge = "null", string intent = "succeeded") => $$$"""
-        {"id":"cs_test_1","object":"checkout.session","status":"{{{status}}}","payment_status":"{{{paymentStatus}}}",
-         "url":"https://checkout.stripe.com/c/pay/cs_test_1","client_reference_id":"order-1",
-         "payment_intent":{"id":"pi_1","object":"payment_intent","status":"{{{intent}}}","latest_charge":{{{charge}}}}}
-        """;
+    private static string Session(string status, string paymentStatus, string charge = "null", string intent = "succeeded") =>
+        $$$"""
+           {"id":"cs_test_1","object":"checkout.session","status":"{{{status}}}","payment_status":"{{{paymentStatus}}}",
+            "url":"https://checkout.stripe.com/c/pay/cs_test_1","client_reference_id":"order-1",
+            "payment_intent":{"id":"pi_1","object":"payment_intent","status":"{{{intent}}}","latest_charge":{{{charge}}}}}
+           """;
 
-    private static string RefundList(params string[] refunds) =>
-        $$"""{"object":"list","url":"/v1/refunds","has_more":false,"data":[{{string.Join(',', refunds)}}]}""";
+    private static string RefundList(params string[] refunds) => $$"""{"object":"list","url":"/v1/refunds","has_more":false,"data":[{{string.Join(',', refunds)}}]}""";
 
-    private static string Refund(string id, string status, long amount, Guid? refundId = null) => $$$"""
-        {"id":"{{{id}}}","object":"refund","status":"{{{status}}}","amount":{{{amount}}},"currency":"eur",
-         "payment_intent":"pi_1","metadata":{{{(refundId is { } rid ? $"{{\"humans_ticket_refund_id\":\"{rid}\"}}" : "{}")}}}}
-        """;
+    private static string Refund(string id, string status, long amount, Guid? refundId = null) =>
+        $$$"""
+           {"id":"{{{id}}}","object":"refund","status":"{{{status}}}","amount":{{{amount}}},"currency":"eur",
+            "payment_intent":"pi_1","metadata":{{{(refundId is { } rid ? $"{{\"humans_ticket_refund_id\":\"{rid}\"}}" : "{}")}}}}
+           """;
 
     private const string PaidCharge = """
-        {"id":"ch_1","object":"charge","paid":true,"amount":25000,"amount_refunded":5000,"created":1799582400,
-         "payment_method_details":{"type":"ideal"},
-         "balance_transaction":{"id":"txn_1","object":"balance_transaction","fee":29,"currency":"eur"}}
-        """;
+                                      {"id":"ch_1","object":"charge","paid":true,"amount":25000,"amount_refunded":5000,"created":1799582400,
+                                       "payment_method_details":{"type":"ideal"},
+                                       "balance_transaction":{"id":"txn_1","object":"balance_transaction","fee":29,"currency":"eur"}}
+                                      """;
 
     [HumansFact]
     public void IsConfigured_NoKey_IsFalse()
@@ -165,14 +166,14 @@ public sealed class BoxOfficePlatformTests
         var orderId = Guid.NewGuid();
         Respond(
             """
-            {"object":"list","url":"/v1/checkout/sessions","has_more":false,"data":[
-             {"id":"cs_1","object":"checkout.session","status":"complete","payment_status":"paid","amount_total":30000,"created":1799582400,
-              "metadata":{"humans_ticket_order_id":"ORDER_ID","humans_ticket_count":"2"},"payment_intent":{"id":"pi_1","object":"payment_intent","status":"succeeded",
-              "latest_charge":{"id":"ch_1","object":"charge","paid":true,"amount":30000,"amount_refunded":0,"created":1799582400}}},
-             {"id":"cs_2","object":"checkout.session","status":"complete","payment_status":"paid","amount_total":25000,"created":1799586000,
-              "metadata":{},"payment_intent":{"id":"pi_2","object":"payment_intent","status":"succeeded",
-              "latest_charge":{"id":"ch_2","object":"charge","paid":true,"amount":25000,"amount_refunded":5000,"created":1799586000}}}]}
-            """.Replace("ORDER_ID", orderId.ToString(), StringComparison.Ordinal),
+                {"object":"list","url":"/v1/checkout/sessions","has_more":false,"data":[
+                 {"id":"cs_1","object":"checkout.session","status":"complete","payment_status":"paid","amount_total":30000,"created":1799582400,
+                  "metadata":{"humans_ticket_order_id":"ORDER_ID","humans_ticket_count":"2"},"payment_intent":{"id":"pi_1","object":"payment_intent","status":"succeeded",
+                  "latest_charge":{"id":"ch_1","object":"charge","paid":true,"amount":30000,"amount_refunded":0,"created":1799582400}}},
+                 {"id":"cs_2","object":"checkout.session","status":"complete","payment_status":"paid","amount_total":25000,"created":1799586000,
+                  "metadata":{},"payment_intent":{"id":"pi_2","object":"payment_intent","status":"succeeded",
+                  "latest_charge":{"id":"ch_2","object":"charge","paid":true,"amount":25000,"amount_refunded":5000,"created":1799586000}}}]}
+                """.Replace("ORDER_ID", orderId.ToString(), StringComparison.Ordinal),
             RefundList(Refund("re_1", "succeeded", 5000)));
 
         var orders = await Platform().ListOrdersAsync(null, Now - Duration.FromDays(30), Now);
@@ -375,8 +376,11 @@ public sealed class BoxOfficePlatformTests
         var paidHere = Guid.NewGuid();
         var refundedLater = Guid.NewGuid();
         var from = Now - Duration.FromDays(1);
-        StripeLedgerPayment Payment(Guid orderId) => new("pi_" + orderId, null,
-            new Dictionary<string, string>(StringComparer.Ordinal) { ["humans_ticket_order_id"] = orderId.ToString() });
+
+        StripeLedgerPayment Payment(Guid orderId) =>
+            new("pi_" + orderId, null,
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["humans_ticket_order_id"] = orderId.ToString() });
+
         _stripe.GetAccountLedgerAsync("Tickets", from, Now).Returns(new StripeAccountLedger(
             [
                 new("txn_c", Now, "charge", 30000, 450, null, Payment(paidHere)),

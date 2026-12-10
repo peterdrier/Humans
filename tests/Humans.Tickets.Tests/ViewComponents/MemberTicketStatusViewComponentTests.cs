@@ -26,10 +26,11 @@ public sealed class MemberTicketStatusViewComponentTests
 
     private static readonly Guid EventId = Guid.NewGuid();
 
-    private static EventSettingsInfo Event(bool isOffSeason) => new(
-        EventId, "Test Event", 2026, "UTC", new LocalDate(2026, 7, 1),
-        -14, 6, 9, new Dictionary<int, int>(), null, null,
-        IsOffSeason: isOffSeason);
+    private static EventSettingsInfo Event(bool isOffSeason) =>
+        new(
+            EventId, "Test Event", 2026, "UTC", new LocalDate(2026, 7, 1),
+            -14, 6, 9, new Dictionary<int, int>(), null, null,
+            IsOffSeason: isOffSeason);
 
     private MemberTicketStatusViewComponent BuildSut(
         TicketVendorSettings? vendor = null, TicketingSettings? sale = null, int heldCount = 0,
@@ -101,8 +102,7 @@ public sealed class MemberTicketStatusViewComponentTests
         model.HasTicket.Should().BeFalse();
     }
 
-    private static TicketingSettings Sale(TicketSalesMode mode) =>
-        new() { Id = Guid.NewGuid(), EventSettingsId = EventId, PlatformKey = "boxoffice", Mode = mode };
+    private static TicketingSettings Sale(TicketSalesMode mode) => new() { Id = Guid.NewGuid(), EventSettingsId = EventId, PlatformKey = "boxoffice", Mode = mode };
 
     [HumansFact]
     public async Task InvokeAsync_OffSeasonSaleOpen_OffersBuyPage()

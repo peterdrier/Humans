@@ -21,8 +21,8 @@ internal static class GoogleCredentialLoader
                     "Set GoogleWorkspace:ServiceAccountKeyPath or GoogleWorkspace:ServiceAccountKeyJson.");
 
         var credential = (await CredentialFactory
-            .FromStreamAsync<ServiceAccountCredential>(stream, ct)
-            .ConfigureAwait(false))
+                .FromStreamAsync<ServiceAccountCredential>(stream, ct)
+                .ConfigureAwait(false))
             .ToGoogleCredential();
         return credential.CreateScoped(scopes);
     }

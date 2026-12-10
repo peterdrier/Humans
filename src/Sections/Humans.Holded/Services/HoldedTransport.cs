@@ -28,8 +28,7 @@ internal sealed class HoldedTransport(
 
     protected override string ApiName => "Holded";
 
-    protected override Exception Transient(string message, Exception? inner = null) =>
-        inner is null ? new HoldedTransientException(message) : new HoldedTransientException(message, inner);
+    protected override Exception Transient(string message, Exception? inner = null) => inner is null ? new HoldedTransientException(message) : new HoldedTransientException(message, inner);
 
     protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>
         status is { } code ? new HoldedPermanentException((int)code, body, message) : new HoldedPermanentException(message);
@@ -38,8 +37,7 @@ internal sealed class HoldedTransport(
         request.Headers.Authorization = Authorization
             ?? throw new HoldedPermanentException("HOLDED_API_KEY_V2 must be nonblank and valid in an HTTP authorization header.");
 
-    protected override void OnResponse(HttpRequestMessage request, HttpResponseMessage response, string caller) =>
-        RecordCall(caller, request.Method.Method, response);
+    protected override void OnResponse(HttpRequestMessage request, HttpResponseMessage response, string caller) => RecordCall(caller, request.Method.Method, response);
 
     protected override Exception Failure(HttpResponseMessage response, string body, string caller)
     {
@@ -113,7 +111,7 @@ internal sealed class HoldedTransport(
             return (items, next);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             // A malformed successful body would escape as a raw JsonException, which no caller handles: /Finance/Sepa
             // would fail instead of warning and the SEPA sweep would abort. Normalized here, where every paged
@@ -206,8 +204,8 @@ internal sealed class HoldedTransport(
     {
         int? rateLimitRemaining = resp.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining)
             && int.TryParse(remaining.FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : null;
+                ? parsed
+                : null;
         var rateLimitWindow = resp.Headers.TryGetValues("X-RateLimit-Window", out var window)
             ? window.FirstOrDefault()
             : null;

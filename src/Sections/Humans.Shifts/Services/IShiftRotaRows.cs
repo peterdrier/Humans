@@ -23,7 +23,9 @@ internal static class ShiftRotaRowsQueries
     {
         var excludeAdminOnly = query.Flags.HasFlag(ShiftEventQueryFlags.ExcludeAdminOnly);
         var excludeHidden = query.Flags.HasFlag(ShiftEventQueryFlags.ExcludeHiddenRotas);
-        return [.. (await rows.GetRotaRowsAsync(ct: ct))
+        return
+        [
+            .. (await rows.GetRotaRowsAsync(ct: ct))
             .Where(r => r.Rota.EventSettingsId == query.EventSettingsId
                 && (!excludeHidden || r.Rota.IsVisibleToVolunteers)
                 && (query.TeamIds is not { Count: > 0 } || query.TeamIds.Contains(r.Rota.TeamId)))
@@ -31,7 +33,8 @@ internal static class ShiftRotaRowsQueries
                 .Where(s => (!excludeAdminOnly || !s.Shift.AdminOnly)
                     && (query.MinDayOffset is not { } min || s.Shift.DayOffset >= min)
                     && (query.MaxDayOffset is not { } max || s.Shift.DayOffset <= max))
-                .Select(s => new EventShift(s.Shift, r.Rota, s.Signups)))];
+                .Select(s => new EventShift(s.Shift, r.Rota, s.Signups)))
+        ];
     }
 
     /// <summary>Pending signups per rota team; a multi-day block counts once.</summary>

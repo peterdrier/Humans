@@ -229,7 +229,7 @@ public class BackdoorSurveysControllerTests
         var result = await _sut.Responses(
             id, null, "2026-03-01T00:00:00Z", 100, null, null);
 
-        Items(result).Should().HaveCount(1);   // only the June row survives the March cutoff
+        Items(result).Should().HaveCount(1); // only the June row survives the March cutoff
     }
 
     [HumansFact]
@@ -274,15 +274,17 @@ public class BackdoorSurveysControllerTests
         _surveys.GetResponseExportAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new SurveyResponseExport(
             id, "T", "en",
             [Choice(questionId, "Pick", ("a", "Apple"), ("b", "Banana"))],
-            [Row(ResponseAnonymity.Anonymous, Submitted, null, null,
-                new SurveyExportAnswer(questionId, ["a", "b"], ["Apple", "Banana"], null, null))]));
+            [
+                Row(ResponseAnonymity.Anonymous, Submitted, null, null,
+                    new SurveyExportAnswer(questionId, ["a", "b"], ["Apple", "Banana"], null, null))
+            ]));
 
         var result = await _sut.Responses(id, null, null, 100, null, "md");
 
         var content = result.Should().BeOfType<ContentResult>().Subject;
         content.ContentType.Should().StartWith("text/markdown");
         content.Content.Should().Contain("| Pick |");
-        content.Content.Should().Contain("a\\|b");   // pipe escaped for the MD table
+        content.Content.Should().Contain("a\\|b"); // pipe escaped for the MD table
     }
 
     [HumansFact]

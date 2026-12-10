@@ -162,6 +162,7 @@ internal sealed class UserEmailService(
         foreach (var listener in removalListeners)
             await listener.AddressRemovedAsync(userId, email, cancellationToken);
     }
+
     /// <inheritdoc />
     public async Task AddProvisionedEmailAsync(
         Guid userId, string email, CancellationToken cancellationToken = default)
@@ -277,7 +278,7 @@ internal sealed class UserEmailService(
         {
             var logins = await userManager.GetLoginsAsync(user);
             if (!logins.Any(l => string.Equals(l.LoginProvider, provider, StringComparison.Ordinal)
-                && string.Equals(l.ProviderKey, providerKey, StringComparison.Ordinal)))
+                    && string.Equals(l.ProviderKey, providerKey, StringComparison.Ordinal)))
                 return new(false, "Users_EmailGrid_UnlinkLoginNotFound");
         }
 
@@ -326,8 +327,7 @@ internal sealed class UserEmailService(
             : auditLogService.LogAsync(action, AuditSubjectTypes.User, userId, description, nameof(UserEmailService),
                 targetId: emailId, targetType: AuditSubjectTypes.UserEmail);
 
-    internal static bool CanUnlink(int verifiedEmailCount, bool removesVerifiedEmail) =>
-        verifiedEmailCount - (removesVerifiedEmail ? 1 : 0) >= 1;
+    internal static bool CanUnlink(int verifiedEmailCount, bool removesVerifiedEmail) => verifiedEmailCount - (removesVerifiedEmail ? 1 : 0) >= 1;
 
     internal static string ShortProviderKeyHash(string providerKey)
     {
@@ -364,7 +364,7 @@ internal sealed class UserEmailService(
             e.Visibility,
             IsPendingVerification: !e.IsVerified && e.VerificationSentAt.HasValue,
             CanUnlink: !string.IsNullOrEmpty(e.Provider) && !string.IsNullOrEmpty(e.ProviderKey)
-                && UserEmailService.CanUnlink(verifiedCount, e.IsVerified)
+            && UserEmailService.CanUnlink(verifiedCount, e.IsVerified)
         )).ToList();
     }
 
@@ -438,9 +438,9 @@ internal sealed class UserEmailService(
         return infos
             .SelectMany(i => i.UserEmails
                 .Where(e => (!verifiedOnly || e.IsVerified) &&
-                            (aliased
-                                ? EmailNormalization.EmailsMatch(e.Email, email)
-                                : string.Equals(e.Email, email, StringComparison.OrdinalIgnoreCase)))
+                    (aliased
+                        ? EmailNormalization.EmailsMatch(e.Email, email)
+                        : string.Equals(e.Email, email, StringComparison.OrdinalIgnoreCase)))
                 .Select(e => ToSnapshot(i.Id, e)))
             .ToList();
     }
@@ -491,6 +491,7 @@ internal sealed class UserEmailService(
                 r.Email, r.UserId, r.IsPrimary, r.IsVerified, r.UpdatedAt))
             .ToList();
     }
+
     public async Task<IReadOnlyList<UserEmailFlagViolation>> GetEmailFlagViolationsAsync(
         CancellationToken cancellationToken = default)
     {

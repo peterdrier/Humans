@@ -23,11 +23,9 @@ internal sealed partial class TeamResourceService(
     IClock clock,
     ILogger<TeamResourceService> logger) : ITeamResourceManagement
 {
-    public Task MarkResourceSyncedAsync(Guid resourceId, Instant now, CancellationToken ct = default)
-        => repository.MarkSyncedAsync(resourceId, now, ct);
+    public Task MarkResourceSyncedAsync(Guid resourceId, Instant now, CancellationToken ct = default) => repository.MarkSyncedAsync(resourceId, now, ct);
 
-    public Task RecordResourceErrorAsync(Guid resourceId, string errorMessage, CancellationToken ct = default)
-        => repository.SetErrorMessageManyAsync([resourceId], errorMessage, ct);
+    public Task RecordResourceErrorAsync(Guid resourceId, string errorMessage, CancellationToken ct = default) => repository.SetErrorMessageManyAsync([resourceId], errorMessage, ct);
 
     private async Task<LinkResourceResult> LinkDriveFolderAsync(
         Guid teamId,
@@ -174,7 +172,7 @@ internal sealed partial class TeamResourceService(
         }
 
         duplicate = await repository.FindActiveByGoogleIdAsync(
-            teamId, lookup.Group.NumericId, GoogleResourceType.Group, ct)
+                teamId, lookup.Group.NumericId, GoogleResourceType.Group, ct)
             ?? await repository.FindActiveGroupByEmailAsync(teamId, lookup.Group.NormalizedEmail, ct);
         if (duplicate is not null)
         {
@@ -409,8 +407,7 @@ internal sealed partial class TeamResourceService(
         return false;
     }
 
-    public Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default)
-        => googleClient.GetServiceAccountEmailAsync(ct);
+    public Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default) => googleClient.GetServiceAccountEmailAsync(ct);
 
     public async Task<DriveLinkLookup> LookUpDriveLinkAsync(string url, CancellationToken ct = default)
     {
@@ -599,8 +596,7 @@ internal sealed partial class TeamResourceService(
         return result;
     }
 
-    public Task<IReadOnlyDictionary<Guid, int>> GetActiveResourceCountsByTeamAsync(CancellationToken ct = default)
-        => repository.GetActiveResourceCountsByTeamAsync(ct);
+    public Task<IReadOnlyDictionary<Guid, int>> GetActiveResourceCountsByTeamAsync(CancellationToken ct = default) => repository.GetActiveResourceCountsByTeamAsync(ct);
 
     public async Task<IReadOnlyList<GoogleResourceSnapshot>> GetActiveDriveFoldersAsync(CancellationToken ct = default)
     {
@@ -608,13 +604,12 @@ internal sealed partial class TeamResourceService(
         return resources.Select(ToSnapshot).ToList();
     }
 
-    public Task<int> GetResourceCountAsync(CancellationToken ct = default)
-        => repository.GetCountAsync(ct);
+    public Task<int> GetResourceCountAsync(CancellationToken ct = default) => repository.GetCountAsync(ct);
 
     public Task<IReadOnlyDictionary<Guid, string>> GetResourceNamesByIdsAsync(
         IReadOnlyCollection<Guid> resourceIds,
-        CancellationToken ct = default)
-        => repository.GetNamesByIdsAsync(resourceIds, ct);
+        CancellationToken ct = default) =>
+        repository.GetNamesByIdsAsync(resourceIds, ct);
 
     public async Task<GoogleResourceSnapshot?> GetResourceByIdAsync(Guid resourceId, CancellationToken ct = default)
     {

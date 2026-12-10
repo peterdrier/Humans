@@ -93,8 +93,17 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         return this;
     }
 
-    public TableModelBuilder<TRow> RowHref(Func<TRow, string?> href) { _rowHref = href; return this; }
-    public TableModelBuilder<TRow> RowCss(Func<TRow, string?> css) { _rowCss = css; return this; }
+    public TableModelBuilder<TRow> RowHref(Func<TRow, string?> href)
+    {
+        _rowHref = href;
+        return this;
+    }
+
+    public TableModelBuilder<TRow> RowCss(Func<TRow, string?> css)
+    {
+        _rowCss = css;
+        return this;
+    }
 
     /// <summary>Adds a <c>data-{name}</c> attribute to every row; call once per attribute.</summary>
     public TableModelBuilder<TRow> RowData(string name, Func<TRow, string?> value)
@@ -107,7 +116,11 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     /// Hides the header row visually; screen readers still get the column headers. Column sorting and
     /// the client filter row need a visible header, so they are dropped; a search box still works.
     /// </summary>
-    public TableModelBuilder<TRow> NoHeader() { _noHeader = true; return this; }
+    public TableModelBuilder<TRow> NoHeader()
+    {
+        _noHeader = true;
+        return this;
+    }
 
     /// <summary>
     /// Expandable per-row content (a Razor template, like <see cref="Template"/>), shown in a full-width
@@ -133,9 +146,24 @@ public sealed class TableModelBuilder<TRow> where TRow : class
         _groupHeading = heading;
         return this;
     }
-    public TableModelBuilder<TRow> Empty(string message) { _emptyMessage = message; return this; }
-    public TableModelBuilder<TRow> Id(string id) { _id = id; return this; }
-    public TableModelBuilder<TRow> Css(string cssClass) { _extraCssClass = cssClass; return this; }
+
+    public TableModelBuilder<TRow> Empty(string message)
+    {
+        _emptyMessage = message;
+        return this;
+    }
+
+    public TableModelBuilder<TRow> Id(string id)
+    {
+        _id = id;
+        return this;
+    }
+
+    public TableModelBuilder<TRow> Css(string cssClass)
+    {
+        _extraCssClass = cssClass;
+        return this;
+    }
 
     /// <summary>
     /// POST forms in the rows submit in the background; when the action redirects back to this
@@ -143,7 +171,11 @@ public sealed class TableModelBuilder<TRow> where TRow : class
     /// <see cref="Id"/> the table is matched by its position among the page's act-in-place tables;
     /// give it an id where tables render conditionally.
     /// </summary>
-    public TableModelBuilder<TRow> ActInPlace() { _actInPlace = true; return this; }
+    public TableModelBuilder<TRow> ActInPlace()
+    {
+        _actInPlace = true;
+        return this;
+    }
 
     public TableModelBuilder<TRow> SearchBox(
         string paramName = "search", string? value = null, string placeholder = "Search...")

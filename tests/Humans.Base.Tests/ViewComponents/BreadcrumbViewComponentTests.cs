@@ -24,12 +24,15 @@ public class BreadcrumbViewComponentTests
         };
         var result = sut.Invoke(trail is null ? null : new HtmlString(trail)) as ViewViewComponentResult;
         var model = (BreadcrumbViewModel)result!.ViewData!.Model!;
-        return [.. model.Items.Select(i =>
-        {
-            using var writer = new StringWriter();
-            i.WriteTo(writer, System.Text.Encodings.Web.HtmlEncoder.Default);
-            return writer.ToString();
-        })];
+        return
+        [
+            .. model.Items.Select(i =>
+            {
+                using var writer = new StringWriter();
+                i.WriteTo(writer, System.Text.Encodings.Web.HtmlEncoder.Default);
+                return writer.ToString();
+            })
+        ];
     }
 
     [HumansFact]
@@ -43,10 +46,10 @@ public class BreadcrumbViewComponentTests
     public void Invoke_TopLevelElements_AreItemsInOrder()
     {
         Items("""
-            <a href="/teams">Teams</a>
-            <a href="/teams/fire">Fire</a>
-            <span>Edit</span>
-            """)
+              <a href="/teams">Teams</a>
+              <a href="/teams/fire">Fire</a>
+              <span>Edit</span>
+              """)
             .Should().Equal("<a href=\"/teams\">Teams</a>", "<a href=\"/teams/fire\">Fire</a>", "Edit");
     }
 

@@ -9,7 +9,6 @@ using Humans.Email.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
-
 using Humans.Teams.Contracts;
 
 namespace Humans.Onboarding.Services;

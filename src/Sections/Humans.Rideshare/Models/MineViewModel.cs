@@ -23,8 +23,7 @@ internal sealed record MineViewModel(
         var tripsById = snapshot.Trips.ToDictionary(t => t.Id);
         var requestsById = snapshot.Requests.ToDictionary(r => r.Id);
 
-        RequestView? RequestOf(InterestView i) =>
-            i.RequestId is { } rid && requestsById.TryGetValue(rid, out var r) ? r : null;
+        RequestView? RequestOf(InterestView i) => i.RequestId is { } rid && requestsById.TryGetValue(rid, out var r) ? r : null;
 
         var offers = snapshot.Trips
             .Where(t => t.UserId == me)

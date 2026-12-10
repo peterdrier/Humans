@@ -48,8 +48,7 @@ internal sealed class IssueSectionRouting
     public IReadOnlyList<string> AllKnownSections { get; }
 
     /// <summary>Roles besides Admin. Empty for a null or unclaimed section (Admin-only fallback).</summary>
-    public IReadOnlyList<string> RolesFor(string? section) =>
-        section is not null && _roles.TryGetValue(section, out var roles) ? roles : [];
+    public IReadOnlyList<string> RolesFor(string? section) => section is not null && _roles.TryGetValue(section, out var roles) ? roles : [];
 
     /// <summary>
     /// The one statement of the handle rule (mutate, or comment as a non-reporter), read by both the service and
@@ -78,6 +77,5 @@ internal sealed class IssueSectionRouting
     /// Null when the value routes to no queue. Case-insensitive in, because it comes from a form post; canonical out,
     /// because <see cref="RolesFor"/> and the stored column are ordinal.
     /// </summary>
-    public string? Resolve(string? section) =>
-        section is not null && _canonical.TryGetValue(section, out var canonical) ? canonical : null;
+    public string? Resolve(string? section) => section is not null && _canonical.TryGetValue(section, out var canonical) ? canonical : null;
 }

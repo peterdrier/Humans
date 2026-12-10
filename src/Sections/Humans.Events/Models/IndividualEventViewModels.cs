@@ -142,6 +142,7 @@ internal sealed class ScheduleItemViewModel
 
     /// <summary>Null = whole-event favourite.</summary>
     public int? FavouriteDayOffset { get; set; }
+
     public bool HasConflict { get; set; }
 }
 
@@ -182,6 +183,7 @@ internal sealed class BrowseEventItem
 
     /// <summary>This card's day for recurring events, else null (whole event).</summary>
     public int? FavouriteDayOffset { get; set; }
+
     public bool IsFavourited { get; set; }
     public Guid? SubmitterUserId { get; set; }
     public string? Host { get; set; }

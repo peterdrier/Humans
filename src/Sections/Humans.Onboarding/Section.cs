@@ -41,6 +41,5 @@ public sealed class Section :
 
     IReadOnlyList<string> IIssueQueueOwner.OwningRoles => [ConsentRoles.ConsentAdmin, UsersRoles.UsersAdmin];
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.AboveContent, typeof(OnboardingProgressBannerViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.AboveContent, typeof(OnboardingProgressBannerViewComponent))];
 }

@@ -31,6 +31,7 @@ internal interface IPreapprovalManagement : IPreapprovalService, IPreapprovalWri
 
     /// <summary>Approve an application. <paramref name="amount"/> may lower a per-grant request; refused on fixed programs.</summary>
     Task<PreapprovalMutationResult> ApproveAsync(Guid programId, Guid grantId, decimal? amount, Guid actorUserId, CancellationToken ct = default);
+
     Task<PreapprovalMutationResult> DeclineAsync(Guid programId, Guid grantId, string? note, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>Open or Claimed → Revoked. The amount and any report id are kept.</summary>

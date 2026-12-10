@@ -22,8 +22,7 @@ internal sealed class CityPlanningController(
     IAuthorizationService authorizationService,
     ILogger<CityPlanningController> logger) : HumansControllerBase(userService)
 {
-    private async Task<bool> IsMapAdminAsync() =>
-        (await authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)).Succeeded;
+    private async Task<bool> IsMapAdminAsync() => (await authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)).Succeeded;
 
     private async Task<(IActionResult? Error, Guid UserId)> RequireMapAdminAsync()
     {
@@ -156,8 +155,7 @@ internal sealed class CityPlanningController(
     [HttpPost("BarrioMap/Admin/UploadLimitZone")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(11 * 1024 * 1024)] // 10 MB GeoJSON plus multipart overhead; service enforces the file cap.
-    public Task<IActionResult> UploadLimitZone(IFormFile? file) =>
-        UploadGeoJsonAsync(file, "Limit zone", (f, userId) => cityPlanningService.UpdateLimitZoneFromUploadAsync(f, userId));
+    public Task<IActionResult> UploadLimitZone(IFormFile? file) => UploadGeoJsonAsync(file, "Limit zone", (f, userId) => cityPlanningService.UpdateLimitZoneFromUploadAsync(f, userId));
 
     [HttpPost("BarrioMap/Admin/UploadOfficialZones")]
     [ValidateAntiForgeryToken]
@@ -166,22 +164,18 @@ internal sealed class CityPlanningController(
         UploadGeoJsonAsync(file, "Official zones", (f, userId) => cityPlanningService.UpdateOfficialZonesFromUploadAsync(f, userId));
 
     [HttpGet("BarrioMap/Admin/DownloadLimitZone")]
-    public Task<IActionResult> DownloadLimitZone() =>
-        DownloadGeoJsonAsync(s => s.LimitZoneGeoJson, "limit-zone");
+    public Task<IActionResult> DownloadLimitZone() => DownloadGeoJsonAsync(s => s.LimitZoneGeoJson, "limit-zone");
 
     [HttpGet("BarrioMap/Admin/DownloadOfficialZones")]
-    public Task<IActionResult> DownloadOfficialZones() =>
-        DownloadGeoJsonAsync(s => s.OfficialZonesGeoJson, "official-zones");
+    public Task<IActionResult> DownloadOfficialZones() => DownloadGeoJsonAsync(s => s.OfficialZonesGeoJson, "official-zones");
 
     [HttpPost("BarrioMap/Admin/DeleteLimitZone")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> DeleteLimitZone() =>
-        DeleteAdminResourceAsync("Limit zone", userId => cityPlanningService.DeleteLimitZoneAsync(userId));
+    public Task<IActionResult> DeleteLimitZone() => DeleteAdminResourceAsync("Limit zone", userId => cityPlanningService.DeleteLimitZoneAsync(userId));
 
     [HttpPost("BarrioMap/Admin/DeleteOfficialZones")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> DeleteOfficialZones() =>
-        DeleteAdminResourceAsync("Official zones", userId => cityPlanningService.DeleteOfficialZonesAsync(userId));
+    public Task<IActionResult> DeleteOfficialZones() => DeleteAdminResourceAsync("Official zones", userId => cityPlanningService.DeleteOfficialZonesAsync(userId));
 
     [HttpPost("BarrioMap/Admin/UpdatePlacementSchedule")]
     [ValidateAntiForgeryToken]
@@ -211,14 +205,15 @@ internal sealed class CityPlanningController(
         return Redirect("/Settings#city-planning");
     }
 
-    private static string PlacementScheduleErrorMessage(string? errorKey) => errorKey switch
-    {
-        "OutOfRange" => $"Schedule days must be within {CityPlanningService.MaxPlacementOffsetDays} days of gate opening.",
-        "ClosesBeforeOpens" => "The closing day must not come before the opening day.",
-        "ChangeableWithoutClose" => "Set a closing day before a changeable-until day.",
-        "ChangeableBeforeCloses" => "The changeable-until day must not come before the closing day.",
-        _ => "Invalid placement schedule.",
-    };
+    private static string PlacementScheduleErrorMessage(string? errorKey) =>
+        errorKey switch
+        {
+            "OutOfRange" => $"Schedule days must be within {CityPlanningService.MaxPlacementOffsetDays} days of gate opening.",
+            "ClosesBeforeOpens" => "The closing day must not come before the opening day.",
+            "ChangeableWithoutClose" => "Set a closing day before a changeable-until day.",
+            "ChangeableBeforeCloses" => "The changeable-until day must not come before the closing day.",
+            _ => "Invalid placement schedule.",
+        };
 
     /// <summary>File read, size limit and JSON validation belong to the service's *FromUploadAsync method.</summary>
     private async Task<IActionResult> UploadGeoJsonAsync(
@@ -240,12 +235,13 @@ internal sealed class CityPlanningController(
         return RedirectToAction(nameof(Admin));
     }
 
-    private static string UploadErrorMessage(string? errorKey) => errorKey switch
-    {
-        "MissingFile" => "Please select a GeoJSON file to upload.",
-        "FileTooLarge" => "File too large. Maximum size is 10 MB.",
-        _ => "Invalid GeoJSON file. Please upload a valid JSON file.",
-    };
+    private static string UploadErrorMessage(string? errorKey) =>
+        errorKey switch
+        {
+            "MissingFile" => "Please select a GeoJSON file to upload.",
+            "FileTooLarge" => "File too large. Maximum size is 10 MB.",
+            _ => "Invalid GeoJSON file. Please upload a valid JSON file.",
+        };
 
     private async Task<IActionResult> DownloadGeoJsonAsync(
         Func<CityPlanningSettingsDto, string?> selector,

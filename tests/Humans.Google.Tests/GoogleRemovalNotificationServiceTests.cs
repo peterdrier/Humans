@@ -63,8 +63,8 @@ public sealed class GoogleRemovalNotificationServiceTests
         _userEmailService.FindByAddressAsync("old@nobodies.team", false, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(userId, "old@nobodies.team")]);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
@@ -111,8 +111,8 @@ public sealed class GoogleRemovalNotificationServiceTests
         _userEmailService.FindByAddressAsync("old@nobodies.team", false, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(userId, "old@nobodies.team")]);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
 
@@ -156,8 +156,8 @@ public sealed class GoogleRemovalNotificationServiceTests
         _userEmailService.FindByAddressAsync("primary@nobodies.team", false, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(userId, "primary@nobodies.team")]);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
 
@@ -200,8 +200,8 @@ public sealed class GoogleRemovalNotificationServiceTests
         _userEmailService.FindByAddressAsync("only@nobodies.team", false, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(userId, "only@nobodies.team")]);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
 
@@ -236,8 +236,8 @@ public sealed class GoogleRemovalNotificationServiceTests
         _userEmailService.FindByAddressAsync("dee@nobodies.team", false, true, Arg.Any<CancellationToken>())
             .Returns([UserEmailFixtures.Row(userId, "dee@nobodies.team")]);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user, user.UserEmails.ToList()) }));
 

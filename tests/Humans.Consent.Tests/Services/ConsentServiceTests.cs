@@ -21,6 +21,7 @@ namespace Humans.Consent.Tests.Services;
 public sealed class ConsentServiceTests : ConsentTestHarness
 {
     private readonly ConsentService _service;
+
     // The real decorator over _service: the inner submit evicts it before its membership check.
     private readonly CachingConsentService _cache;
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
@@ -119,14 +120,15 @@ public sealed class ConsentServiceTests : ConsentTestHarness
             NullLogger<ConsentService>.Instance);
     }
 
-    private void MemberOf(Guid userId, params Guid[] teamIds) =>
-        _memberships.AddRange(teamIds.Select(teamId => (userId, teamId)));
+    private void MemberOf(Guid userId, params Guid[] teamIds) => _memberships.AddRange(teamIds.Select(teamId => (userId, teamId)));
 
     private void RequireForVolunteers(Guid versionId) =>
         _legalDocumentSyncService
             .GetRequiredDocumentVersionsForTeamAsync(SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
-            .Returns([new RequiredDocumentVersionSnapshot(
-                versionId, "Doc", 7, Clock.GetCurrentInstant())]);
+            .Returns([
+                new RequiredDocumentVersionSnapshot(
+                    versionId, "Doc", 7, Clock.GetCurrentInstant())
+            ]);
 
     private async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> ResolveUserInfosAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken ct)
@@ -140,20 +142,21 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         return infos;
     }
 
-    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") => UserInfo.Create(
-        user: new User
-        {
-            Id = userId,
-            BurnerName = burnerName,
-            FirstName = firstName,
-            LastName = lastName,
-            PreferredLanguage = "en",
-            CreatedAt = profile.CreatedAt,
-            State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile);
+    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") =>
+        UserInfo.Create(
+            user: new User
+            {
+                Id = userId,
+                BurnerName = burnerName,
+                FirstName = firstName,
+                LastName = lastName,
+                PreferredLanguage = "en",
+                CreatedAt = profile.CreatedAt,
+                State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile);
 
     [HumansFact]
     public async Task GetRequiredConsentRowsForUserAsync_FutureOnly_IsSkipped()
@@ -242,8 +245,10 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var userId = Guid.NewGuid();
         var sourceId = Guid.NewGuid();
         var info = WrapInUserInfo(userId, UserFixtures.Profile(
-            createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last") with
-        { MergedUserIds = [sourceId] };
+                createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last") with
+        {
+            MergedUserIds = [sourceId]
+        };
         foreach (var id in info.AllUserIds)
             _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(info);
         var versionId = Guid.NewGuid();
@@ -286,8 +291,10 @@ public sealed class ConsentServiceTests : ConsentTestHarness
         var userId = Guid.NewGuid();
         var requestedId = archivedId ? Guid.NewGuid() : userId;
         var info = WrapInUserInfo(userId, UserFixtures.Profile(
-            createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last") with
-        { MergedUserIds = archivedId ? [requestedId] : [] };
+                createdAt: Clock.GetCurrentInstant()), burnerName: "Burner", firstName: "First", lastName: "Last") with
+        {
+            MergedUserIds = archivedId ? [requestedId] : []
+        };
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(info);
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(info);
         var versionId = Guid.NewGuid();

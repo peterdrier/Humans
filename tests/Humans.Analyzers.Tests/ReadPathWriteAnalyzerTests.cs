@@ -9,66 +9,66 @@ public class ReadPathWriteAnalyzerTests
     // Stubs mirror the production shapes the analyzer matches by name: the MVC
     // verb attributes and base types, [ExternalWrite], and an I*Write interface.
     private const string Stubs = """
-        namespace Microsoft.AspNetCore.Mvc
-        {
-            public abstract class ControllerBase { }
-            public abstract class ViewComponent { }
+                                 namespace Microsoft.AspNetCore.Mvc
+                                 {
+                                     public abstract class ControllerBase { }
+                                     public abstract class ViewComponent { }
 
-            public sealed class HttpGetAttribute : System.Attribute { }
-            public sealed class HttpHeadAttribute : System.Attribute { }
-            public sealed class HttpPostAttribute : System.Attribute { }
-            public sealed class NonActionAttribute : System.Attribute { }
+                                     public sealed class HttpGetAttribute : System.Attribute { }
+                                     public sealed class HttpHeadAttribute : System.Attribute { }
+                                     public sealed class HttpPostAttribute : System.Attribute { }
+                                     public sealed class NonActionAttribute : System.Attribute { }
 
-            public sealed class AcceptVerbsAttribute : System.Attribute
-            {
-                public AcceptVerbsAttribute(string method) { }
-                public AcceptVerbsAttribute(params string[] methods) { }
-            }
-        }
+                                     public sealed class AcceptVerbsAttribute : System.Attribute
+                                     {
+                                         public AcceptVerbsAttribute(string method) { }
+                                         public AcceptVerbsAttribute(params string[] methods) { }
+                                     }
+                                 }
 
-        namespace Humans.Base.Attributes
-        {
-            [System.AttributeUsage(System.AttributeTargets.Method)]
-            public sealed class ExternalWriteAttribute : System.Attribute { }
-        }
+                                 namespace Humans.Base.Attributes
+                                 {
+                                     [System.AttributeUsage(System.AttributeTargets.Method)]
+                                     public sealed class ExternalWriteAttribute : System.Attribute { }
+                                 }
 
-        namespace Humans.Things.Contracts
-        {
-            public interface IThingService
-            {
-                System.Threading.Tasks.Task GetAsync();
+                                 namespace Humans.Things.Contracts
+                                 {
+                                     public interface IThingService
+                                     {
+                                         System.Threading.Tasks.Task GetAsync();
 
-                [Humans.Base.Attributes.ExternalWrite]
-                System.Threading.Tasks.Task PushAsync();
-            }
+                                         [Humans.Base.Attributes.ExternalWrite]
+                                         System.Threading.Tasks.Task PushAsync();
+                                     }
 
-            public interface IThingWrite
-            {
-                System.Threading.Tasks.Task SaveAsync();
-            }
+                                     public interface IThingWrite
+                                     {
+                                         System.Threading.Tasks.Task SaveAsync();
+                                     }
 
-            public interface IThingManagement : IThingService, IThingWrite { }
-        }
-        """;
+                                     public interface IThingManagement : IThingService, IThingWrite { }
+                                 }
+                                 """;
 
-    private static bool IsHum0038(Diagnostic d) =>
-        string.Equals(d.Id, ReadPathWriteAnalyzer.DiagnosticId, StringComparison.Ordinal);
+    private static bool IsHum0038(Diagnostic d) => string.Equals(d.Id, ReadPathWriteAnalyzer.DiagnosticId, StringComparison.Ordinal);
 
     private static Task<System.Collections.Immutable.ImmutableArray<Diagnostic>> RunAsync(string source) =>
         AnalyzerTestHarness.RunAsync(new ReadPathWriteAnalyzer(), "Humans.Things", Stubs + source);
 
-    private static string Controller(string body) => $$"""
+    private static string Controller(string body) =>
+        $$"""
 
-        namespace Humans.Things.Controllers
-        {
-            public sealed class ThingController : Microsoft.AspNetCore.Mvc.ControllerBase
-            {
-                private readonly Humans.Things.Contracts.IThingManagement _things = null!;
+          namespace Humans.Things.Controllers
+          {
+              public sealed class ThingController : Microsoft.AspNetCore.Mvc.ControllerBase
+              {
+                  private readonly Humans.Things.Contracts.IThingManagement _things = null!;
 
-        {{body}}
-            }
-        }
-        """;
+          {{body}}
+              }
+          }
+          """;
 
     [HumansTheory]
     [InlineData("[Microsoft.AspNetCore.Mvc.HttpGet]")]
@@ -82,9 +82,9 @@ public class ReadPathWriteAnalyzerTests
     public async Task Analyze_GetCallsWriteMember_Fires(string verbs)
     {
         var diagnostics = await RunAsync(Controller($$"""
-                    {{verbs}}
-                    public System.Threading.Tasks.Task Index() => _things.SaveAsync();
-            """));
+                                                              {{verbs}}
+                                                              public System.Threading.Tasks.Task Index() => _things.SaveAsync();
+                                                      """));
 
         var diagnostic = diagnostics.Should().ContainSingle(d => IsHum0038(d)).Subject;
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
@@ -95,9 +95,9 @@ public class ReadPathWriteAnalyzerTests
     public async Task Analyze_GetCallsExternalWrite_Fires()
     {
         var diagnostics = await RunAsync(Controller("""
-                    [Microsoft.AspNetCore.Mvc.HttpGet]
-                    public System.Threading.Tasks.Task Index() => _things.PushAsync();
-            """));
+                                                            [Microsoft.AspNetCore.Mvc.HttpGet]
+                                                            public System.Threading.Tasks.Task Index() => _things.PushAsync();
+                                                    """));
 
         diagnostics.Should().ContainSingle(d => IsHum0038(d));
     }
@@ -106,10 +106,10 @@ public class ReadPathWriteAnalyzerTests
     public async Task Analyze_LambdaInGetAction_Fires()
     {
         var diagnostics = await RunAsync(Controller("""
-                    [Microsoft.AspNetCore.Mvc.HttpGet]
-                    public System.Threading.Tasks.Task Index() =>
-                        System.Threading.Tasks.Task.Run(() => _things.SaveAsync());
-            """));
+                                                            [Microsoft.AspNetCore.Mvc.HttpGet]
+                                                            public System.Threading.Tasks.Task Index() =>
+                                                                System.Threading.Tasks.Task.Run(() => _things.SaveAsync());
+                                                    """));
 
         diagnostics.Should().ContainSingle(d => IsHum0038(d));
     }
@@ -119,16 +119,16 @@ public class ReadPathWriteAnalyzerTests
     {
         var diagnostics = await RunAsync("""
 
-            namespace Humans.Things.ViewComponents
-            {
-                public sealed class ThingViewComponent : Microsoft.AspNetCore.Mvc.ViewComponent
-                {
-                    private readonly Humans.Things.Contracts.IThingWrite _write = null!;
+                                         namespace Humans.Things.ViewComponents
+                                         {
+                                             public sealed class ThingViewComponent : Microsoft.AspNetCore.Mvc.ViewComponent
+                                             {
+                                                 private readonly Humans.Things.Contracts.IThingWrite _write = null!;
 
-                    public System.Threading.Tasks.Task InvokeAsync() => _write.SaveAsync();
-                }
-            }
-            """);
+                                                 public System.Threading.Tasks.Task InvokeAsync() => _write.SaveAsync();
+                                             }
+                                         }
+                                         """);
 
         diagnostics.Should().ContainSingle(d => IsHum0038(d));
     }
@@ -138,25 +138,25 @@ public class ReadPathWriteAnalyzerTests
     {
         var diagnostics = await RunAsync("""
 
-            namespace Humans.Things.Services
-            {
-                public sealed class ThingWriter : Humans.Things.Contracts.IThingWrite
-                {
-                    public System.Threading.Tasks.Task SaveAsync() => System.Threading.Tasks.Task.CompletedTask;
-                }
-            }
+                                         namespace Humans.Things.Services
+                                         {
+                                             public sealed class ThingWriter : Humans.Things.Contracts.IThingWrite
+                                             {
+                                                 public System.Threading.Tasks.Task SaveAsync() => System.Threading.Tasks.Task.CompletedTask;
+                                             }
+                                         }
 
-            namespace Humans.Things.Controllers
-            {
-                public sealed class ThingController : Microsoft.AspNetCore.Mvc.ControllerBase
-                {
-                    private readonly Humans.Things.Services.ThingWriter _writer = null!;
+                                         namespace Humans.Things.Controllers
+                                         {
+                                             public sealed class ThingController : Microsoft.AspNetCore.Mvc.ControllerBase
+                                             {
+                                                 private readonly Humans.Things.Services.ThingWriter _writer = null!;
 
-                    [Microsoft.AspNetCore.Mvc.HttpGet]
-                    public System.Threading.Tasks.Task Index() => _writer.SaveAsync();
-                }
-            }
-            """);
+                                                 [Microsoft.AspNetCore.Mvc.HttpGet]
+                                                 public System.Threading.Tasks.Task Index() => _writer.SaveAsync();
+                                             }
+                                         }
+                                         """);
 
         diagnostics.Should().ContainSingle(d => IsHum0038(d));
     }
@@ -168,9 +168,9 @@ public class ReadPathWriteAnalyzerTests
     public async Task Analyze_PostAction_IsSilent(string verbs)
     {
         var diagnostics = await RunAsync(Controller($$"""
-                    {{verbs}}
-                    public System.Threading.Tasks.Task Save() => _things.SaveAsync();
-            """));
+                                                              {{verbs}}
+                                                              public System.Threading.Tasks.Task Save() => _things.SaveAsync();
+                                                      """));
 
         diagnostics.Should().NotContain(d => IsHum0038(d));
     }
@@ -179,9 +179,9 @@ public class ReadPathWriteAnalyzerTests
     public async Task Analyze_ReadInGetAction_IsSilent()
     {
         var diagnostics = await RunAsync(Controller("""
-                    [Microsoft.AspNetCore.Mvc.HttpGet]
-                    public System.Threading.Tasks.Task Index() => _things.GetAsync();
-            """));
+                                                            [Microsoft.AspNetCore.Mvc.HttpGet]
+                                                            public System.Threading.Tasks.Task Index() => _things.GetAsync();
+                                                    """));
 
         diagnostics.Should().NotContain(d => IsHum0038(d));
     }
@@ -190,11 +190,11 @@ public class ReadPathWriteAnalyzerTests
     public async Task Analyze_PrivateHelperOrNonAction_IsSilent()
     {
         var diagnostics = await RunAsync(Controller("""
-                    private System.Threading.Tasks.Task Helper() => _things.SaveAsync();
+                                                            private System.Threading.Tasks.Task Helper() => _things.SaveAsync();
 
-                    [Microsoft.AspNetCore.Mvc.NonAction]
-                    public System.Threading.Tasks.Task NotAnAction() => _things.SaveAsync();
-            """));
+                                                            [Microsoft.AspNetCore.Mvc.NonAction]
+                                                            public System.Threading.Tasks.Task NotAnAction() => _things.SaveAsync();
+                                                    """));
 
         diagnostics.Should().NotContain(d => IsHum0038(d));
     }

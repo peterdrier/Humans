@@ -75,9 +75,7 @@ public class NotificationMeterProviderTests
         meters.Should().ContainSingle(m => m.Title == "Healthy section");
     }
 
-    private static NotificationMeter Meter(string title, int priority) =>
-        new() { Title = title, Count = 1, ActionUrl = "/", Audience = "viewer", Priority = priority };
+    private static NotificationMeter Meter(string title, int priority) => new() { Title = title, Count = 1, ActionUrl = "/", Audience = "viewer", Priority = priority };
 
-    private static ClaimsPrincipal CreatePrincipalWithId(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], authenticationType: "Test"));
+    private static ClaimsPrincipal CreatePrincipalWithId(Guid userId) => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], authenticationType: "Test"));
 }

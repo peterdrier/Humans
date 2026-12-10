@@ -6,8 +6,8 @@ using AwesomeAssertions;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Integration.Tests.Repositories.Shifts;
 
 /// <summary>

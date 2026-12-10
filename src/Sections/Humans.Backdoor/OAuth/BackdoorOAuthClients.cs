@@ -25,8 +25,7 @@ internal static class BackdoorOAuthClients
 
     public static readonly IReadOnlyList<BackdoorOAuthClient> All = [ClaudeTypedId];
 
-    public static BackdoorOAuthClient? Find(string? clientId) =>
-        All.FirstOrDefault(c => string.Equals(c.ClientId, clientId, StringComparison.Ordinal));
+    public static BackdoorOAuthClient? Find(string? clientId) => All.FirstOrDefault(c => string.Equals(c.ClientId, clientId, StringComparison.Ordinal));
 
     /// <summary>
     /// What to call a client on screen: a known client's name, else the host of its metadata address. Never the name a

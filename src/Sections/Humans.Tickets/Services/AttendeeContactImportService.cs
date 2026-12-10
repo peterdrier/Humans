@@ -345,8 +345,7 @@ internal sealed class AttendeeContactImportService(
             ObservedNames: names);
     }
 
-    private static string? ResolveDisplayName(TicketAttendee a) =>
-        string.IsNullOrWhiteSpace(a.AttendeeName) ? null : a.AttendeeName.Trim();
+    private static string? ResolveDisplayName(TicketAttendee a) => string.IsNullOrWhiteSpace(a.AttendeeName) ? null : a.AttendeeName.Trim();
 
     private sealed class AttendeeImportApplyState
     {

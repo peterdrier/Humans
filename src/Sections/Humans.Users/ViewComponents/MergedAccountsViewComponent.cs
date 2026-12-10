@@ -28,11 +28,12 @@ public sealed class MergedAccountsViewComponent(IUserService userService) : View
             .Where(u => wanted.Contains(u.Id))
             .ToDictionary(u => u.Id);
 
-        MergedAccountViewModel Row(Guid id) => new()
-        {
-            UserId = id,
-            MergedAt = rows.TryGetValue(id, out var at) ? at.MergedAt?.ToDateTimeUtc() : null,
-        };
+        MergedAccountViewModel Row(Guid id) =>
+            new()
+            {
+                UserId = id,
+                MergedAt = rows.TryGetValue(id, out var at) ? at.MergedAt?.ToDateTimeUtc() : null,
+            };
 
         return View("Default", new MergedAccountsViewModel
         {

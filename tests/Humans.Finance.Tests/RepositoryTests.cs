@@ -130,13 +130,15 @@ public class RepositoryTests
                 Checksum = "abc",
                 Xml = "<x/>",
             },
-            [new SepaPayoutTransfer
-            {
-                Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 40000004,
-                HoldedContactId = "c1",
-                CreditorName = "Ana Ruiz", Iban = "ES7921000813610123456789",
-                IbanMasked = "ES79****789", Amount = 30m,
-            }]);
+            [
+                new SepaPayoutTransfer
+                {
+                    Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 40000004,
+                    HoldedContactId = "c1",
+                    CreditorName = "Ana Ruiz", Iban = "ES7921000813610123456789",
+                    IbanMasked = "ES79****789", Amount = 30m,
+                }
+            ]);
 
         // A run that posted and then stopped records what landed; the booking then overwrites it
         // with the full list.
@@ -181,13 +183,15 @@ public class RepositoryTests
                 Checksum = "abc",
                 Xml = "<x/>",
             },
-            [new SepaPayoutTransfer
-            {
-                Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 40000004,
-                HoldedContactId = "c1",
-                CreditorName = "Ana Ruiz", Iban = "ES7921000813610123456789",
-                IbanMasked = "ES79****789", Amount = 30m,
-            }]);
+            [
+                new SepaPayoutTransfer
+                {
+                    Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 40000004,
+                    HoldedContactId = "c1",
+                    CreditorName = "Ana Ruiz", Iban = "ES7921000813610123456789",
+                    IbanMasked = "ES79****789", Amount = 30m,
+                }
+            ]);
         await repo.SaveSepaTransferBookingAsync(transferId, Now, actor, "mv-1", null, null);
 
         var reconciledAt = Now.Plus(Duration.FromHours(3));
@@ -218,13 +222,15 @@ public class RepositoryTests
                 Checksum = "abc",
                 Xml = "<x/>",
             },
-            [new SepaPayoutTransfer
-            {
-                Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 40000004,
-                HoldedContactId = "c1",
-                CreditorName = "Ana Ruiz", Iban = "ES7921000813610123456789",
-                IbanMasked = "ES79****789", Amount = 30m,
-            }]);
+            [
+                new SepaPayoutTransfer
+                {
+                    Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 40000004,
+                    HoldedContactId = "c1",
+                    CreditorName = "Ana Ruiz", Iban = "ES7921000813610123456789",
+                    IbanMasked = "ES79****789", Amount = 30m,
+                }
+            ]);
 
         var unbooked = (await repo.GetSepaPayoutTransferRowsAsync()).Should().ContainSingle().Subject;
         unbooked.HoldedBankMovementId.Should().BeNull();
@@ -256,13 +262,15 @@ public class RepositoryTests
                 Checksum = "abc",
                 Xml = "<x/>",
             },
-            [new SepaPayoutTransfer
-            {
-                Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 41000060,
-                HoldedContactId = "c1",
-                CreditorName = "Paul Vivien", Iban = "ES7921000813610123456789",
-                IbanMasked = "ES79****789", Amount = 4800m,
-            }]);
+            [
+                new SepaPayoutTransfer
+                {
+                    Id = transferId, FileId = fileId, UserId = userId, SupplierAccountNum = 41000060,
+                    HoldedContactId = "c1",
+                    CreditorName = "Paul Vivien", Iban = "ES7921000813610123456789",
+                    IbanMasked = "ES79****789", Amount = 4800m,
+                }
+            ]);
 
         var fresh = (await repo.GetSepaPayoutTransferRowsAsync()).Should().ContainSingle().Subject;
         fresh.IsWithdrawn.Should().BeFalse();
@@ -321,7 +329,8 @@ public class RepositoryTests
 
     private static HoldedCreditorContact Binding(
         Guid userId, string contactId, int? accountNum,
-        CreditorContactSource source = CreditorContactSource.Auto) => new()
+        CreditorContactSource source = CreditorContactSource.Auto) =>
+        new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,

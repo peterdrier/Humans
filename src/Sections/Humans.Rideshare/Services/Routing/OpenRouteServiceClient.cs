@@ -110,8 +110,7 @@ internal sealed class OpenRouteServiceClient(
 
     // Genuine caller cancellation propagates; everything else (transport, timeout,
     // malformed or unexpected JSON) is the provider being unavailable.
-    private static bool IsProviderFailure(Exception ex, CancellationToken ct) =>
-        ex is not OperationCanceledException || !ct.IsCancellationRequested;
+    private static bool IsProviderFailure(Exception ex, CancellationToken ct) => ex is not OperationCanceledException || !ct.IsCancellationRequested;
 
     private static bool IsExpectedProviderFailure(Exception ex) =>
         ex is HttpRequestException or IOException or OperationCanceledException or JsonException

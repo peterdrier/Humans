@@ -31,8 +31,8 @@ public class MemberDataControllerTests
         shared[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(ControllerTestHost.Info(_userId));
         return new MemberDataController(
-            _users, _gdpr, _deletion, new FakeClock(Instant.FromUtc(2026, 10, 3, 0, 0)),
-            NullLogger<MemberDataController>.Instance, localizer, shared)
+                _users, _gdpr, _deletion, new FakeClock(Instant.FromUtc(2026, 10, 3, 0, 0)),
+                NullLogger<MemberDataController>.Instance, localizer, shared)
             .Wire(signedIn ? _userId : null);
     }
 

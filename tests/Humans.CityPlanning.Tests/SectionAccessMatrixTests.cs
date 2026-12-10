@@ -11,8 +11,7 @@ namespace Humans.CityPlanning.Tests;
 /// </summary>
 public class SectionAccessMatrixTests
 {
-    private static AccessMatrixData Matrix(string key) =>
-        ((ISectionAccessMatrix)new Section()).AccessMatrices.Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
+    private static AccessMatrixData Matrix(string key) => ((ISectionAccessMatrix)new Section()).AccessMatrices.Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
 
     [HumansFact]
     public void AccessMatrix_ThreeMaps_AreInOrder()

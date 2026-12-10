@@ -34,7 +34,8 @@ public class AgentServiceTests
             client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
                 new LLMStreamEvent(null, null, new LLMUsage(100, 20, 0, 0, "end_turn")));
             await foreach (var token in service.AskAsync(new AgentTurnRequest(conversationId, userId, "Question", "en")))
-                if (token.Finalizer is { } final) conversationId = final.ConversationId;
+                if (token.Finalizer is { } final)
+                    conversationId = final.ConversationId;
             client.LastRequest!.Model.Should().BeNull();
         }
 
@@ -95,7 +96,9 @@ public class AgentServiceTests
             client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
                 new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
             await foreach (var _ in service.AskAsync(new AgentTurnRequest(
-                Guid.Empty, ownerId, ownerId == userId ? "My question" : "Other person's secret", "es"))) { }
+                               Guid.Empty, ownerId, ownerId == userId ? "My question" : "Other person's secret", "es")))
+            {
+            }
         }
 
         var slices = await service.ContributeForUserAsync(userId, CancellationToken.None);
@@ -126,17 +129,21 @@ public class AgentServiceTests
         users.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = survivorId, BurnerName = "Survivor" }, [], [], null)
                 with
-            { MergedUserIds = [sourceId] });
+            {
+                MergedUserIds = [sourceId]
+            });
         var (service, client) = await BuildServiceAsync(settings => settings.Enabled = true, users: users);
         foreach (var (ownerId, question) in new[]
-        {
-            (survivorId, "Survivor question"), (sourceId, "Before merge question"), (strangerId, "Other person's secret")
-        })
+                 {
+                     (survivorId, "Survivor question"), (sourceId, "Before merge question"), (strangerId, "Other person's secret")
+                 })
         {
             client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
                 new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
             await foreach (var _ in service.AskAsync(new AgentTurnRequest(Guid.Empty, ownerId, question, "es"),
-                CancellationToken.None)) { }
+                               CancellationToken.None))
+            {
+            }
         }
 
         var slices = await service.ContributeForUserAsync(requestedId, CancellationToken.None);
@@ -154,7 +161,7 @@ public class AgentServiceTests
         var (svc, _) = await BuildServiceAsync(s => s.Enabled = true);
         var tokens = new List<AgentTurnToken>();
         await foreach (var token in svc.AskAsync(new AgentTurnRequest(
-            ConversationId: Guid.Empty, UserId: Guid.NewGuid(), Message: "hurt myself", Locale: locale)))
+                           ConversationId: Guid.Empty, UserId: Guid.NewGuid(), Message: "hurt myself", Locale: locale)))
             tokens.Add(token);
 
         var resources = new System.Resources.ResourceManager(typeof(AgentResource));
@@ -180,7 +187,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(new AgentTurnRequest(
-            ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
+                           ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
         {
             tokens.Add(t);
         }
@@ -198,6 +205,7 @@ public class AgentServiceTests
     {
         var userId = Guid.NewGuid();
         var store = new AgentRateLimitStore();
+
         void Configure(AgentSettings settings)
         {
             settings.Enabled = true;
@@ -205,6 +213,7 @@ public class AgentServiceTests
             if (cap == 1) settings.HourlyMessageCap = 1;
             if (cap == 2) settings.DailyTokenCap = 1;
         }
+
         var (first, firstClient) = await BuildServiceAsync(Configure, rateLimitStore: store);
         var (second, secondClient) = await BuildServiceAsync(Configure, rateLimitStore: store);
         foreach (var client in new[] { firstClient, secondClient })
@@ -216,7 +225,9 @@ public class AgentServiceTests
         (await active.MoveNextAsync()).Should().BeTrue();
         var pending = ReadSecondAsync();
         var secondReachedProviderBeforeFirstFinished = secondClient.LastRequest is not null;
-        while (await active.MoveNextAsync()) { }
+        while (await active.MoveNextAsync())
+        {
+        }
         var secondResult = await pending;
 
         secondReachedProviderBeforeFirstFinished.Should().BeFalse();
@@ -227,7 +238,7 @@ public class AgentServiceTests
         {
             var result = new List<AgentTurnToken>();
             await foreach (var token in second.AskAsync(
-                new AgentTurnRequest(Guid.Empty, userId, "Second", "en")))
+                               new AgentTurnRequest(Guid.Empty, userId, "Second", "en")))
                 result.Add(token);
             return result;
         }
@@ -252,17 +263,25 @@ public class AgentServiceTests
 
         using var waitingCancellation = new CancellationTokenSource();
         await using var cancelled = second.AskAsync(
-            new AgentTurnRequest(Guid.Empty, userId, "Cancelled", "en"), waitingCancellation.Token)
+                new AgentTurnRequest(Guid.Empty, userId, "Cancelled", "en"), waitingCancellation.Token)
             .GetAsyncEnumerator(waitingCancellation.Token);
         var waiting = cancelled.MoveNextAsync().AsTask();
         await waitingCancellation.CancelAsync();
         var waitWasCancelled = false;
-        try { await waiting; }
-        catch (OperationCanceledException) { waitWasCancelled = true; }
+        try
+        {
+            await waiting;
+        }
+        catch (OperationCanceledException)
+        {
+            waitWasCancelled = true;
+        }
         waitWasCancelled.Should().BeTrue();
 
         await foreach (var _ in second.AskAsync(
-            new AgentTurnRequest(Guid.Empty, Guid.NewGuid(), "Independent", "en"))) { }
+                           new AgentTurnRequest(Guid.Empty, Guid.NewGuid(), "Independent", "en")))
+        {
+        }
 
         await using var next = second.AskAsync(new AgentTurnRequest(Guid.Empty, userId, "Next", "en"))
             .GetAsyncEnumerator();
@@ -272,7 +291,9 @@ public class AgentServiceTests
         (await nextToken).Should().BeTrue();
         nextStartedBeforeDisposal.Should().BeFalse();
         next.Current.TextDelta.Should().Be("Next answer");
-        while (await next.MoveNextAsync()) { }
+        while (await next.MoveNextAsync())
+        {
+        }
         store.Get(userId, new LocalDate(2026, 4, 21), 12).MessagesToday.Should().Be(2);
     }
 
@@ -288,7 +309,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
         {
             tokens.Add(t);
         }
@@ -311,7 +332,7 @@ public class AgentServiceTests
 
         Guid? conversationId = null;
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What's Volunteers?", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What's Volunteers?", Locale: "es")))
         {
             if (t.Finalizer is { } f) conversationId = f.ConversationId;
         }
@@ -323,7 +344,7 @@ public class AgentServiceTests
             new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         await foreach (var _ in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: conversationId.Value, UserId: userId, Message: "Can I join?", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: conversationId.Value, UserId: userId, Message: "Can I join?", Locale: "es")))
         {
         }
 
@@ -351,7 +372,7 @@ public class AgentServiceTests
         // Conversation may have been retention-purged or deleted in another tab —
         // a stale id from the client must not 500 the SSE stream.
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.NewGuid(), UserId: userId, Message: "hi", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.NewGuid(), UserId: userId, Message: "hi", Locale: "es")))
         {
             if (t.Finalizer is { } f) finalConversationId = f.ConversationId;
         }
@@ -371,7 +392,7 @@ public class AgentServiceTests
             new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
         Guid victimConversation = Guid.Empty;
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: victimId, Message: "Hello", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: victimId, Message: "Hello", Locale: "es")))
         {
             if (t.Finalizer is { } f) victimConversation = f.ConversationId;
         }
@@ -380,7 +401,7 @@ public class AgentServiceTests
         var ask = async () =>
         {
             await foreach (var _ in svc.AskAsync(
-                new AgentTurnRequest(ConversationId: victimConversation, UserId: attackerId, Message: "hurt myself", Locale: "es")))
+                               new AgentTurnRequest(ConversationId: victimConversation, UserId: attackerId, Message: "hurt myself", Locale: "es")))
             {
             }
         };
@@ -416,7 +437,7 @@ public class AgentServiceTests
         // it must either not exist or not belong to the attacker.
         var spoofedId = Guid.NewGuid();
         await foreach (var _ in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: spoofedId, UserId: attackerId, Message: "hi", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: spoofedId, UserId: attackerId, Message: "hi", Locale: "es")))
         {
         }
 
@@ -498,7 +519,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
         {
             tokens.Add(t);
         }
@@ -561,7 +582,7 @@ public class AgentServiceTests
 
         Guid handoffConversationId = Guid.Empty;
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es")))
         {
             if (t.Finalizer is { } f) handoffConversationId = f.ConversationId;
         }
@@ -597,7 +618,7 @@ public class AgentServiceTests
             new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "end_turn")));
 
         await foreach (var _ in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es")))
         {
         }
 
@@ -639,7 +660,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
         {
             tokens.Add(t);
         }
@@ -699,7 +720,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es")))
         {
             tokens.Add(t);
         }
@@ -737,7 +758,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hello?", Locale: "en")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hello?", Locale: "en")))
         {
             tokens.Add(t);
         }
@@ -777,7 +798,7 @@ public class AgentServiceTests
             new LLMStreamEvent(null, null, new LLMUsage(40, 10, 0, 0, "end_turn")));
 
         await foreach (var _ in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: Guid.NewGuid(), Message: "What are teams?", Locale: "en")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: Guid.NewGuid(), Message: "What are teams?", Locale: "en")))
         {
         }
 
@@ -814,7 +835,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
         {
             tokens.Add(t);
         }
@@ -875,7 +896,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var token in service.AskAsync(new AgentTurnRequest(
-            Guid.Empty, userId, "What are teams?", "es")))
+                           Guid.Empty, userId, "What are teams?", "es")))
             tokens.Add(token);
 
         var finalizer = tokens.Last().Finalizer!;
@@ -927,7 +948,7 @@ public class AgentServiceTests
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
         {
             tokens.Add(t);
         }
@@ -1004,8 +1025,8 @@ public class AgentServiceTests
             new LLMStreamEvent(null, null, new LLMUsage(40, 10, 0, 0, "tool_use")));
 
         await foreach (var _ in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es"),
-            cts.Token))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "the camps page is broken", Locale: "es"),
+                           cts.Token))
         {
             // Drain; the assertions below read the persisted transcript.
         }
@@ -1046,8 +1067,8 @@ public class AgentServiceTests
         // `break` disposes the async enumerator — exactly what the controller's `await foreach`
         // does when the response write throws on a dead connection.
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es"),
-            cancellation.Token))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es"),
+                           cancellation.Token))
         {
             if (t.TextDelta is not null)
             {
@@ -1062,7 +1083,7 @@ public class AgentServiceTests
         messages.Should().Contain(m => m.Role == AgentRole.User,
             "the user message is persisted before the turn starts streaming");
         var failure = messages.Should().ContainSingle(m => m.Role == AgentRole.Assistant,
-            "an abandoned turn must leave exactly one assistant trace — no reply, and no duplicate")
+                "an abandoned turn must leave exactly one assistant trace — no reply, and no duplicate")
             .Subject;
         failure.Outcome.Should().Be(AgentTurnOutcome.Failed,
             "the trace surfaces through the admin unanswered filter");
@@ -1089,7 +1110,7 @@ public class AgentServiceTests
             new LLMStreamEvent(null, null, new LLMUsage(40, 10, 5, 3, "end_turn")));
 
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "What are teams?", Locale: "es")))
         {
             if (t.Finalizer is not null)
                 break;
@@ -1125,7 +1146,7 @@ public class AgentServiceTests
 
         // The capped user trips the rate limit — PersistOutcomeAsync writes Outcome.
         await foreach (var _ in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
         {
         }
 
@@ -1148,7 +1169,7 @@ public class AgentServiceTests
 
         var conversationId = Guid.Empty;
         await foreach (var t in svc.AskAsync(
-            new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
+                           new AgentTurnRequest(ConversationId: Guid.Empty, UserId: userId, Message: "hi", Locale: "es")))
         {
             if (t.Finalizer is { } f) conversationId = f.ConversationId;
         }
@@ -1218,7 +1239,7 @@ public class AgentServiceTests
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (eventData.Context!.ChangeTracker.Entries<AgentMessage>().Any(entry =>
-                entry.State == EntityState.Added && entry.Entity.Role == AgentRole.Assistant
+                    entry.State == EntityState.Added && entry.Entity.Role == AgentRole.Assistant
                     && entry.Entity.Outcome is null or AgentTurnOutcome.Failed))
                 throw Failure;
             return base.SavingChangesAsync(eventData, result, cancellationToken);

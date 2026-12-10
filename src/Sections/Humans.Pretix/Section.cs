@@ -35,6 +35,5 @@ public sealed class Section : SectionBase, ISectionConfiguration, ISectionAdminN
         registry.RegisterEnvironmentVariable("PRETIX_WEBHOOK_SECRET", "Pretix", isSensitive: true);
     }
 
-    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
-        [TicketsPlatformAdminNav.Group("pretix", PretixPlatform.PlatformKey, "fa-solid fa-store")];
+    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() => [TicketsPlatformAdminNav.Group("pretix", PretixPlatform.PlatformKey, "fa-solid fa-store")];
 }

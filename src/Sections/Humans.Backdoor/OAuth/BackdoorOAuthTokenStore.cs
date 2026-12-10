@@ -17,8 +17,7 @@ namespace Humans.Backdoor.OAuth;
 internal sealed class BackdoorOAuthTokenStore(IBackdoorOAuthRepository repository, IClock clock)
     : IOpenIddictTokenStore<BackdoorOAuthToken>
 {
-    public async ValueTask<long> CountAsync(CancellationToken cancellationToken) =>
-        (await repository.GetTokensAsync(cancellationToken)).Count;
+    public async ValueTask<long> CountAsync(CancellationToken cancellationToken) => (await repository.GetTokensAsync(cancellationToken)).Count;
 
     public async ValueTask<long> CountAsync<TResult>(
         Func<IQueryable<BackdoorOAuthToken>, IQueryable<TResult>> query, CancellationToken cancellationToken) =>
@@ -30,16 +29,15 @@ internal sealed class BackdoorOAuthTokenStore(IBackdoorOAuthRepository repositor
         await repository.AddTokenAsync(token, cancellationToken);
     }
 
-    public async ValueTask DeleteAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        await repository.DeleteTokensAsync([token.Id], cancellationToken);
+    public async ValueTask DeleteAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => await repository.DeleteTokensAsync([token.Id], cancellationToken);
 
     public IAsyncEnumerable<BackdoorOAuthToken> FindAsync(
         string? subject, string? client, string? status, string? type, CancellationToken cancellationToken) =>
         WhereAsync(t =>
-            (subject is null || Same(FormatId(t.UserId), subject))
-            && (client is null || Same(t.ClientId, client))
-            && (status is null || Same(t.Status, status))
-            && (type is null || Same(t.Type, type)),
+                (subject is null || Same(FormatId(t.UserId), subject))
+                && (client is null || Same(t.ClientId, client))
+                && (status is null || Same(t.Status, status))
+                && (type is null || Same(t.Type, type)),
             cancellationToken);
 
     public IAsyncEnumerable<BackdoorOAuthToken> FindByApplicationIdAsync(string identifier, CancellationToken cancellationToken) =>
@@ -57,50 +55,38 @@ internal sealed class BackdoorOAuthTokenStore(IBackdoorOAuthRepository repositor
     public IAsyncEnumerable<BackdoorOAuthToken> FindBySubjectAsync(string subject, CancellationToken cancellationToken) =>
         WhereAsync(t => Same(FormatId(t.UserId), subject), cancellationToken);
 
-    public ValueTask<string?> GetApplicationIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.ClientId);
+    public ValueTask<string?> GetApplicationIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.ClientId);
 
     public async ValueTask<TResult?> GetAsync<TState, TResult>(
         Func<IQueryable<BackdoorOAuthToken>, TState, IQueryable<TResult>> query, TState state,
         CancellationToken cancellationToken) =>
         query((await repository.GetTokensAsync(cancellationToken)).AsQueryable(), state).FirstOrDefault();
 
-    public ValueTask<string?> GetAuthorizationIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(FormatId(token.ConnectionId));
+    public ValueTask<string?> GetAuthorizationIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(FormatId(token.ConnectionId));
 
-    public ValueTask<DateTimeOffset?> GetCreationDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.CreatedAt?.ToDateTimeOffset());
+    public ValueTask<DateTimeOffset?> GetCreationDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.CreatedAt?.ToDateTimeOffset());
 
-    public ValueTask<DateTimeOffset?> GetExpirationDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.ExpiresAt?.ToDateTimeOffset());
+    public ValueTask<DateTimeOffset?> GetExpirationDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.ExpiresAt?.ToDateTimeOffset());
 
-    public ValueTask<string?> GetIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(FormatId(token.Id));
+    public ValueTask<string?> GetIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(FormatId(token.Id));
 
-    public ValueTask<string?> GetPayloadAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.Payload);
+    public ValueTask<string?> GetPayloadAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.Payload);
 
     public ValueTask<ImmutableDictionary<string, JsonElement>> GetPropertiesAsync(
         BackdoorOAuthToken token, CancellationToken cancellationToken) =>
         new(ReadProperties(token.Properties));
 
-    public ValueTask<DateTimeOffset?> GetRedemptionDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.RedeemedAt?.ToDateTimeOffset());
+    public ValueTask<DateTimeOffset?> GetRedemptionDateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.RedeemedAt?.ToDateTimeOffset());
 
-    public ValueTask<string?> GetReferenceIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.ReferenceId);
+    public ValueTask<string?> GetReferenceIdAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.ReferenceId);
 
-    public ValueTask<string?> GetStatusAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.Status);
+    public ValueTask<string?> GetStatusAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.Status);
 
-    public ValueTask<string?> GetSubjectAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(FormatId(token.UserId));
+    public ValueTask<string?> GetSubjectAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(FormatId(token.UserId));
 
-    public ValueTask<string?> GetTypeAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        new(token.Type);
+    public ValueTask<string?> GetTypeAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => new(token.Type);
 
-    public ValueTask<BackdoorOAuthToken> InstantiateAsync(CancellationToken cancellationToken) =>
-        new(new BackdoorOAuthToken());
+    public ValueTask<BackdoorOAuthToken> InstantiateAsync(CancellationToken cancellationToken) => new(new BackdoorOAuthToken());
 
     public async IAsyncEnumerable<BackdoorOAuthToken> ListAsync(
         int? count, int? offset, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -142,10 +128,10 @@ internal sealed class BackdoorOAuthTokenStore(IBackdoorOAuthRepository repositor
     public async ValueTask<long> RevokeAsync(
         string? subject, string? client, string? status, string? type, CancellationToken cancellationToken) =>
         await RevokeWhereAsync(t =>
-            (subject is null || Same(FormatId(t.UserId), subject))
-            && (client is null || Same(t.ClientId, client))
-            && (status is null || Same(t.Status, status))
-            && (type is null || Same(t.Type, type)),
+                (subject is null || Same(FormatId(t.UserId), subject))
+                && (client is null || Same(t.ClientId, client))
+                && (status is null || Same(t.Status, status))
+                && (type is null || Same(t.Type, type)),
             cancellationToken);
 
     public async ValueTask<long> RevokeByApplicationIdAsync(string identifier, CancellationToken cancellationToken = default) =>
@@ -224,8 +210,7 @@ internal sealed class BackdoorOAuthTokenStore(IBackdoorOAuthRepository repositor
         return default;
     }
 
-    public async ValueTask UpdateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) =>
-        await repository.UpdateTokenAsync(token, cancellationToken);
+    public async ValueTask UpdateAsync(BackdoorOAuthToken token, CancellationToken cancellationToken) => await repository.UpdateTokenAsync(token, cancellationToken);
 
     private async IAsyncEnumerable<BackdoorOAuthToken> WhereAsync(
         Func<BackdoorOAuthToken, bool> predicate, [EnumeratorCancellation] CancellationToken cancellationToken)

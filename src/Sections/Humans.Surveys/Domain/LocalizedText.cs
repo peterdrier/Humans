@@ -5,8 +5,7 @@ internal sealed class LocalizedText : IEquatable<LocalizedText>
 {
     private readonly Dictionary<string, string> _values;
 
-    public LocalizedText(IDictionary<string, string> values)
-        => _values = new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase);
+    public LocalizedText(IDictionary<string, string> values) => _values = new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase);
 
     public static LocalizedText Empty { get; } = new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
 
@@ -17,7 +16,9 @@ internal sealed class LocalizedText : IEquatable<LocalizedText>
     {
         if (_values.TryGetValue(culture, out var v) && !string.IsNullOrEmpty(v)) return v;
         if (_values.TryGetValue(defaultCulture, out var d) && !string.IsNullOrEmpty(d)) return d;
-        foreach (var s in _values.Values) if (!string.IsNullOrEmpty(s)) return s;
+        foreach (var s in _values.Values)
+            if (!string.IsNullOrEmpty(s))
+                return s;
         return string.Empty;
     }
 
@@ -37,8 +38,8 @@ internal sealed class LocalizedText : IEquatable<LocalizedText>
 
     public override int GetHashCode() =>
         _values.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase)
-               .Aggregate(0, (h, kv) => HashCode.Combine(
-                   h,
-                   StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key),
-                   StringComparer.Ordinal.GetHashCode(kv.Value)));
+            .Aggregate(0, (h, kv) => HashCode.Combine(
+                h,
+                StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key),
+                StringComparer.Ordinal.GetHashCode(kv.Value)));
 }

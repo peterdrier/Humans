@@ -38,7 +38,11 @@ public sealed class GoogleDriveAccessSyncServiceTests
         _resources.GetRejectedDriveIdsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => _rejectedFolders.ToHashSet(StringComparer.Ordinal));
         _resources.RejectDriveResourceAsync(Arg.Any<string>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(call => { _rejectedFolders.Add(call.Arg<string>()); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                _rejectedFolders.Add(call.Arg<string>());
+                return Task.CompletedTask;
+            });
         _resources.ClearDriveRejectionAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => Task.FromResult(_rejectedFolders.Remove(call.Arg<string>())));
 
@@ -175,11 +179,23 @@ public sealed class GoogleDriveAccessSyncServiceTests
         });
         var failure = new OperationCanceledException("Detached Drive call stopped");
         _drivePermissions.CreatePermissionAsync("folder-1", "alice@nobodies.team", "writer", CancellationToken.None)
-            .Returns(async Task<DrivePermissionMutationResult> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<DrivePermissionMutationResult> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         _drivePermissions.UpdatePermissionAsync("folder-1", "perm", "reader", CancellationToken.None)
-            .Returns(async Task<GoogleClientError?> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<GoogleClientError?> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         _drivePermissions.DeletePermissionAsync("folder-1", "perm", CancellationToken.None)
-            .Returns(async Task<DrivePermissionDeleteResult> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<DrivePermissionDeleteResult> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var diff = await service.ReconcileOneAsync("folder-1", SyncAction.Execute, shutdown.Token);
 
@@ -207,7 +223,11 @@ public sealed class GoogleDriveAccessSyncServiceTests
         StubFolder("folder-1");
         var failure = new OperationCanceledException("Status write stopped");
         _resources.MarkSyncedManyAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), CancellationToken.None)
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => service.ReconcileOneAsync("folder-1", SyncAction.Execute, shutdown.Token));
 
@@ -307,13 +327,25 @@ public sealed class GoogleDriveAccessSyncServiceTests
 
         if (string.Equals(mutation, "create", StringComparison.Ordinal))
             _drivePermissions.CreatePermissionAsync("folder-1", "alice@nobodies.team", "writer", Arg.Any<CancellationToken>())
-                .Returns(_ => { cancellation.Cancel(); return new DrivePermissionMutationResult(DrivePermissionCreateOutcome.Created, null); });
+                .Returns(_ =>
+                {
+                    cancellation.Cancel();
+                    return new DrivePermissionMutationResult(DrivePermissionCreateOutcome.Created, null);
+                });
         else if (string.Equals(mutation, "update", StringComparison.Ordinal))
             _drivePermissions.UpdatePermissionAsync("folder-1", "perm-1", "reader", Arg.Any<CancellationToken>())
-                .Returns(_ => { cancellation.Cancel(); return (GoogleClientError?)null; });
+                .Returns(_ =>
+                {
+                    cancellation.Cancel();
+                    return (GoogleClientError?)null;
+                });
         else
             _drivePermissions.DeletePermissionAsync("folder-1", "perm-1", Arg.Any<CancellationToken>())
-                .Returns(_ => { cancellation.Cancel(); return new DrivePermissionDeleteResult(DrivePermissionDeleteOutcome.Deleted, null); });
+                .Returns(_ =>
+                {
+                    cancellation.Cancel();
+                    return new DrivePermissionDeleteResult(DrivePermissionDeleteOutcome.Deleted, null);
+                });
 
         await service.ReconcileOneAsync("folder-1", SyncAction.Execute, ct);
 
@@ -1399,10 +1431,10 @@ public sealed class GoogleDriveAccessSyncServiceTests
         // Drive may retain equal direct/inherited components or return only inheritance.
         // Neither representation should trigger another update or an impossible delete.
         foreach (var permission in new[]
-        {
-            MixedPermission(inheritedRole, inheritedRole),
-            new DrivePermission("perm-1", "user", inheritedRole, "alice@nobodies.team", HasInheritedComponent: true),
-        })
+                 {
+                     MixedPermission(inheritedRole, inheritedRole),
+                     new DrivePermission("perm-1", "user", inheritedRole, "alice@nobodies.team", HasInheritedComponent: true),
+                 })
         {
             StubFolder("folder-1", permission);
             var settled = await service.ReconcileOneAsync("folder-1", SyncAction.Execute);
@@ -1608,37 +1640,39 @@ public sealed class GoogleDriveAccessSyncServiceTests
             GoogleSyncSource.ManualSync, success: false, errorMessage: Arg.Any<string?>(), userId: userId, ct: CancellationToken.None);
     }
 
-    private GoogleDriveAccessSyncService CreateService(params IGoogleDriveAccessSource[] sources) => new(
-        sources,
-        _drivePermissions,
-        _userService,
-        _identities,
-        _userEmailService,
-        _syncSettingsService,
-        _googleSyncLog,
-        _googleSyncLogViewer,
-        _removalNotifications,
-        _resources,
-        Substitute.For<ITeamService>(),
-        Substitute.For<ITeamResourceManagement>(),
-        _clock,
-        _logger)
-    {
-        Delay = (backoff, _) =>
+    private GoogleDriveAccessSyncService CreateService(params IGoogleDriveAccessSource[] sources) =>
+        new(
+            sources,
+            _drivePermissions,
+            _userService,
+            _identities,
+            _userEmailService,
+            _syncSettingsService,
+            _googleSyncLog,
+            _googleSyncLogViewer,
+            _removalNotifications,
+            _resources,
+            Substitute.For<ITeamService>(),
+            Substitute.For<ITeamResourceManagement>(),
+            _clock,
+            _logger)
         {
-            _delays.Add(backoff);
-            return Task.CompletedTask;
-        }
-    };
+            Delay = (backoff, _) =>
+            {
+                _delays.Add(backoff);
+                return Task.CompletedTask;
+            }
+        };
 
     private readonly List<TimeSpan> _delays = [];
 
     private readonly Dictionary<Guid, UserInfo> _usersById = new();
 
     /// <summary>Every Drive call except the path walk, which reads metadata for display and never mutates.</summary>
-    private IEnumerable<NSubstitute.Core.ICall> DriveWrites() => _drivePermissions.ReceivedCalls()
-        .Where(c => c.GetMethodInfo().Name is not (nameof(IGoogleDrivePermissionsClient.GetFileAsync)
-            or nameof(IGoogleDrivePermissionsClient.GetSharedDriveAsync)));
+    private IEnumerable<NSubstitute.Core.ICall> DriveWrites() =>
+        _drivePermissions.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name is not (nameof(IGoogleDrivePermissionsClient.GetFileAsync)
+                or nameof(IGoogleDrivePermissionsClient.GetSharedDriveAsync)));
 
     private void StubUsers(params (Guid UserId, string DisplayName, string Email)[] users)
     {
@@ -1665,7 +1699,6 @@ public sealed class GoogleDriveAccessSyncServiceTests
                     .ToDictionary(kv => kv.Key, kv => kv.Value);
                 return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(dict);
             });
-
     }
 
     /// <summary>Answers <paramref name="requestedId"/> with the survivor's record and the
@@ -1681,8 +1714,11 @@ public sealed class GoogleDriveAccessSyncServiceTests
             if (_usersById.TryGetValue(id, out var user))
                 _usersById[id] = user with
                 {
-                    UserEmails = [new UserEmailInfo(Guid.NewGuid(), email, true, false,
-                        null, null, null, null, _now, _now)]
+                    UserEmails =
+                    [
+                        new UserEmailInfo(Guid.NewGuid(), email, true, false,
+                            null, null, null, null, _now, _now)
+                    ]
                 };
 
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -1694,7 +1730,6 @@ public sealed class GoogleDriveAccessSyncServiceTests
                     .ToDictionary(kv => kv.Key, kv => kv.Value);
                 return new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(dict);
             });
-
     }
 
     private void StubFolder(string folderId, params DrivePermission[] currentPermissions)
@@ -1709,7 +1744,8 @@ public sealed class GoogleDriveAccessSyncServiceTests
         private readonly string? _resourceName;
 
         public StaticSource(string folderId, string resourceName, params (Guid UserId, DrivePermissionLevel Level)[] access)
-            : this(folderId, access) => _resourceName = resourceName;
+            : this(folderId, access) =>
+            _resourceName = resourceName;
 
         public Task<Dictionary<string, GoogleDriveAccessClaim>> GetExpectedAccessAsync(
             string? folderId2 = null,
@@ -1729,8 +1765,8 @@ public sealed class GoogleDriveAccessSyncServiceTests
     {
         public Task<Dictionary<string, GoogleDriveAccessClaim>> GetExpectedAccessAsync(
             string? folderId = null,
-            CancellationToken ct = default)
-            => throw new InvalidOperationException("boom");
+            CancellationToken ct = default) =>
+            throw new InvalidOperationException("boom");
     }
 
     private sealed class RecordingLogger<T> : ILogger<T>
@@ -1738,8 +1774,8 @@ public sealed class GoogleDriveAccessSyncServiceTests
         public List<string> Messages { get; } = [];
 
         public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull
-            => null;
+            where TState : notnull =>
+            null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 

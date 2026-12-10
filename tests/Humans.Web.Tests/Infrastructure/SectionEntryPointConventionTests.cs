@@ -27,14 +27,14 @@ public sealed class SectionEntryPointConventionTests
         var disagreements = candidates
             .Where(a => discovered.Contains(a) != DeclaresEntryPoint(a))
             .Select(a => $"{a.GetName().Name}: discovery={discovered.Contains(a)}, "
-                         + $"analyzer={DeclaresEntryPoint(a)}")
+                + $"analyzer={DeclaresEntryPoint(a)}")
             .Order(StringComparer.Ordinal)
             .ToList();
 
         disagreements.Should().BeEmpty(
             because: "a section is one for both or neither — see the class remarks for how the "
-                     + "two disagree, and note that deleting an entry point outright leaves both "
-                     + "false and is caught by the section's render tests instead");
+            + "two disagree, and note that deleting an entry point outright leaves both "
+            + "false and is caught by the section's render tests instead");
     }
 
     /// <summary>Mirrors <c>AssemblyScope.IsSection</c>, internals included.</summary>
@@ -44,10 +44,12 @@ public sealed class SectionEntryPointConventionTests
         && typeof(ISection).IsAssignableFrom(entryPoint);
 
     private static IReadOnlyList<Assembly> HumansAssemblies() =>
-        [.. DependencyContext.Default?.RuntimeLibraries
+    [
+        .. DependencyContext.Default?.RuntimeLibraries
             .Where(l => l.Name.StartsWith("Humans.", StringComparison.Ordinal))
             .Select(l => TryLoad(l.Name))
-            .OfType<Assembly>() ?? []];
+            .OfType<Assembly>() ?? []
+    ];
 
     private static Assembly? TryLoad(string name)
     {

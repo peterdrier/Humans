@@ -14,10 +14,11 @@ namespace Humans.Events.Tests.Services;
 /// </summary>
 public sealed class EventsEmailsTests
 {
-    private static EventsEmails Create() => new(
-        new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)),
-        NullLogger<EventsEmails>.Instance);
+    private static EventsEmails Create() =>
+        new(
+            new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
+                Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)),
+            NullLogger<EventsEmails>.Instance);
 
     [HumansFact]
     public void EventLifecycle_PicksTemplateFromStatus()

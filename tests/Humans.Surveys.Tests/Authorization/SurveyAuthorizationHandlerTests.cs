@@ -87,8 +87,10 @@ public sealed class SurveyAuthorizationHandlerTests
         var ownerId = account == OwnershipAccount.Stranger ? Guid.NewGuid() : survivorId;
         var requirement = new SurveyOperationRequirement(op);
         var user = account == OwnershipAccount.Missing
-            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString()),
-                new Claim(ClaimTypes.Role, RoleNames.Admin)], "test")) : CreateUser(cookieId);
+            ? new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim(ClaimTypes.NameIdentifier, cookieId.ToString()),
+                new Claim(ClaimTypes.Role, RoleNames.Admin)
+            ], "test")) : CreateUser(cookieId);
         var context = new AuthorizationHandlerContext([requirement], user, Detail(status, ownerId));
         await handler.HandleAsync(context);
         context.HasSucceeded.Should().Be(account == OwnershipAccount.Merged);
@@ -246,8 +248,7 @@ public sealed class SurveyAuthorizationHandlerTests
         return context.HasSucceeded;
     }
 
-    private static SurveyDetail Detail(SurveyStatus status, Guid createdByUserId) =>
-        new(Guid.NewGuid(), status, EmptyEditable(), createdByUserId);
+    private static SurveyDetail Detail(SurveyStatus status, Guid createdByUserId) => new(Guid.NewGuid(), status, EmptyEditable(), createdByUserId);
 
     private static SurveyEditInput EmptyEditable() =>
         new(
@@ -255,8 +256,7 @@ public sealed class SurveyAuthorizationHandlerTests
             LocalizedText.Empty, LocalizedText.Empty,
             "en", false, null, null, null, null, null, null, []);
 
-    private static ClaimsPrincipal CreateUser(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
+    private static ClaimsPrincipal CreateUser(Guid userId) => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
 
     private static ClaimsPrincipal CreateUserWithRole(string role) =>
         new(new ClaimsIdentity(

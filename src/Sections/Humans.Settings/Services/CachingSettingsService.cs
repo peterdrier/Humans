@@ -19,17 +19,15 @@ internal sealed class CachingSettingsService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingSettingsService> logger)
     : TrackedCache<int, SettingsSnapshot>("Settings.Events", warmOnStartup: true, logger),
-      ISettingsWriteService, IEventSettingsSeeding, IOrgTimeZone
+        ISettingsWriteService, IEventSettingsSeeding, IOrgTimeZone
 {
     public const string InnerServiceKey = "settings-inner";
 
     private const int SnapshotKey = 0;
 
-    public async Task<string?> GetValueAsync(string key, CancellationToken cancellationToken = default) =>
-        (await GetSnapshotAsync(cancellationToken)).Values.GetValueOrDefault(key);
+    public async Task<string?> GetValueAsync(string key, CancellationToken cancellationToken = default) => (await GetSnapshotAsync(cancellationToken)).Values.GetValueOrDefault(key);
 
-    public async Task<IReadOnlyDictionary<string, string>> GetAllValuesAsync(CancellationToken cancellationToken = default) =>
-        (await GetSnapshotAsync(cancellationToken)).Values;
+    public async Task<IReadOnlyDictionary<string, string>> GetAllValuesAsync(CancellationToken cancellationToken = default) => (await GetSnapshotAsync(cancellationToken)).Values;
 
     public Task SetValueAsync(string key, string value, CancellationToken cancellationToken = default) =>
         WithInnerAsync(async inner =>
@@ -38,14 +36,11 @@ internal sealed class CachingSettingsService(
             return true;
         });
 
-    public async Task<string> GetTimeZoneIdAsync(CancellationToken cancellationToken = default) =>
-        (await GetSnapshotAsync(cancellationToken)).TimeZoneId;
+    public async Task<string> GetTimeZoneIdAsync(CancellationToken cancellationToken = default) => (await GetSnapshotAsync(cancellationToken)).TimeZoneId;
 
-    public async Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default) =>
-        RetentionPeriod.Parse(await GetValueAsync(RetentionPeriod.Key, cancellationToken));
+    public async Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default) => RetentionPeriod.Parse(await GetValueAsync(RetentionPeriod.Key, cancellationToken));
 
-    public EventSettingsInfo? GetActiveEventSettings() =>
-        CurrentSnapshot().Events.FirstOrDefault(e => e.Status == EventSettingsStatus.Active);
+    public EventSettingsInfo? GetActiveEventSettings() => CurrentSnapshot().Events.FirstOrDefault(e => e.Status == EventSettingsStatus.Active);
 
     /// <summary>The id is validated on save, so the UTC fallback only covers a hand-edited row.</summary>
     public DateTimeZone Zone => DateTimeZoneProviders.Tzdb.GetZoneOrNull(CurrentSnapshot().TimeZoneId) ?? DateTimeZone.Utc;
@@ -84,8 +79,7 @@ internal sealed class CachingSettingsService(
     /// <summary>Called by every save before it notifies listeners, so the plain reads never see an empty cache.</summary>
     public Task ReloadAsync() => ReplaceAsync(SnapshotKey, CancellationToken.None);
 
-    protected override async Task WarmAllAsync(Action<int, SettingsSnapshot> publish, CancellationToken ct) =>
-        publish(SnapshotKey, (await LoadRowAsync(SnapshotKey, ct))!);
+    protected override async Task WarmAllAsync(Action<int, SettingsSnapshot> publish, CancellationToken ct) => publish(SnapshotKey, (await LoadRowAsync(SnapshotKey, ct))!);
 
     protected override async ValueTask<SettingsSnapshot?> LoadRowAsync(int key, CancellationToken ct) =>
         await WithInnerAsync(async inner => new SettingsSnapshot(

@@ -163,8 +163,8 @@ internal sealed class AgentController(
     private async Task WriteSse(AgentTurnToken token)
     {
         string eventName = token.TextDelta is not null ? "text"
-                         : token.Handoff is not null ? "handoff"
-                         : "final";
+            : token.Handoff is not null ? "handoff"
+            : "final";
         var payload = JsonSerializer.Serialize(token, JsonOpts);
         await Response.WriteAsync(
             string.Create(CultureInfo.InvariantCulture, $"event: {eventName}\ndata: {payload}\n\n"));

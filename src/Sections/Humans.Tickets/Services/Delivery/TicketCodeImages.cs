@@ -17,8 +17,7 @@ internal sealed class TicketCodeImages(IDataProtectionProvider dataProtection, I
 
     private readonly IDataProtector _protector = dataProtection.CreateProtector(ProtectorPurpose);
 
-    public Uri ImageUrl(string barcode) =>
-        new($"{settings.Value.BaseUrl.TrimEnd('/')}{RoutePrefix}{_protector.Protect(barcode)}");
+    public Uri ImageUrl(string barcode) => new($"{settings.Value.BaseUrl.TrimEnd('/')}{RoutePrefix}{_protector.Protect(barcode)}");
 
     /// <summary>Null for a token Humans did not mint.</summary>
     public string? BarcodeFor(string token)

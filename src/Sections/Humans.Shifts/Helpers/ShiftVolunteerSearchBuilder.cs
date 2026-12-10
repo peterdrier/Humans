@@ -7,7 +7,6 @@ using Humans.Shifts.Services.Dtos;
 
 namespace Humans.Shifts.Helpers;
 
-
 internal enum VolunteerSearchBuildStatus
 {
     Success,
@@ -25,8 +24,7 @@ internal sealed record VolunteerSearchBuildResult(
     internal static VolunteerSearchBuildResult NotFound { get; } =
         new(VolunteerSearchBuildStatus.NotFound, []);
 
-    internal static VolunteerSearchBuildResult Success(IReadOnlyList<VolunteerSearchResult> results) =>
-        new(VolunteerSearchBuildStatus.Success, results);
+    internal static VolunteerSearchBuildResult Success(IReadOnlyList<VolunteerSearchResult> results) => new(VolunteerSearchBuildStatus.Success, results);
 }
 
 internal sealed class ShiftVolunteerSearchBuilder(

@@ -164,9 +164,9 @@ internal sealed class AccountMergeService(
         {
             // One transaction, or a dangling PendingEmailId blocks a future Accept.
             using (var scope = new TransactionScope(
-                TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-                TransactionScopeAsyncFlowOption.Enabled))
+                       TransactionScopeOption.Required,
+                       new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                       TransactionScopeAsyncFlowOption.Enabled))
             {
                 await userRepository.RemoveUserEmailByIdAsync(request.PendingEmailId, ct);
 
@@ -230,6 +230,5 @@ internal sealed class AccountMergeService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        mergeRepository.ScrubPiiForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => mergeRepository.ScrubPiiForUserAsync(userId, ct);
 }

@@ -23,26 +23,28 @@ public static class HumansCsv
     /// Malformed quoting throws <see cref="CsvFormatException"/> rather than being guessed at.
     /// Call sites adjust it with <c>with</c> (e.g. <c>CommentPrefix</c>).
     /// </summary>
-    public static CsvReaderOptions ReadConfig() => new()
-    {
-        Separator = null,
-        NormalizeHeaderName = header => header.Trim().ToLowerInvariant(),
-        TrimWhitespace = true,
-        MalformedData = CsvMalformedDataHandling.Throw,
-    };
+    public static CsvReaderOptions ReadConfig() =>
+        new()
+        {
+            Separator = null,
+            NormalizeHeaderName = header => header.Trim().ToLowerInvariant(),
+            TrimWhitespace = true,
+            MalformedData = CsvMalformedDataHandling.Throw,
+        };
 
     /// <summary>
     /// Writing defaults for exports: invariant culture, RFC 4180 CRLF, OWASP CSV-injection escaping
     /// (CsvHelper's default set includes <c>\t</c> and <c>\r</c>), and quoting of any field holding CR or LF.
     /// Field counts may vary between records: several exports write titled sections and summary rows.
     /// </summary>
-    public static CsvWriterOptions WriteConfig() => new()
-    {
-        NewLine = "\r\n",
-        Injection = CsvInjection.Escape,
-        InjectionEscape = '\'',
-        ValidateFieldCount = false,
-    };
+    public static CsvWriterOptions WriteConfig() =>
+        new()
+        {
+            NewLine = "\r\n",
+            Injection = CsvInjection.Escape,
+            InjectionEscape = '\'',
+            ValidateFieldCount = false,
+        };
 
     /// <summary>
     /// Builds a UTF-8 (BOM) CSV byte payload — the standard body for a

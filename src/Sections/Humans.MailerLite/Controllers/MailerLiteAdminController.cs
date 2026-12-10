@@ -148,12 +148,13 @@ internal sealed class MailerLiteAdminController(
         return View("~/Views/MailerLite/Admin/Debug.cshtml", vm);
     }
 
-    private static DebugSortColumn ParseSort(string raw) => raw?.ToLowerInvariant() switch
-    {
-        "email" => DebugSortColumn.Email,
-        "since" => DebugSortColumn.InMlSince,
-        _ => DebugSortColumn.Name,
-    };
+    private static DebugSortColumn ParseSort(string raw) =>
+        raw?.ToLowerInvariant() switch
+        {
+            "email" => DebugSortColumn.Email,
+            "since" => DebugSortColumn.InMlSince,
+            _ => DebugSortColumn.Name,
+        };
 
     [HttpPost("Audiences/{key}/Sync")]
     [ValidateAntiForgeryToken]
@@ -229,14 +230,15 @@ internal sealed class MailerLiteAdminController(
         return RedirectToAction(nameof(Index));
     }
 
-    private static string FormatMailerLiteError(HttpRequestException ex) => ex.StatusCode switch
-    {
-        HttpStatusCode.Unauthorized => "MailerLite rejected the API key (401). Check MAILERLITE_API_KEY on /Debug/Configuration.",
-        HttpStatusCode.Forbidden => "MailerLite API key lacks required permissions (403).",
-        HttpStatusCode.TooManyRequests => "MailerLite rate limit hit (429). Try again shortly.",
-        null => $"MailerLite call failed before getting a response: {ex.Message}",
-        _ => $"MailerLite API returned {(int)ex.StatusCode} {ex.StatusCode}.",
-    };
+    private static string FormatMailerLiteError(HttpRequestException ex) =>
+        ex.StatusCode switch
+        {
+            HttpStatusCode.Unauthorized => "MailerLite rejected the API key (401). Check MAILERLITE_API_KEY on /Debug/Configuration.",
+            HttpStatusCode.Forbidden => "MailerLite API key lacks required permissions (403).",
+            HttpStatusCode.TooManyRequests => "MailerLite rate limit hit (429). Try again shortly.",
+            null => $"MailerLite call failed before getting a response: {ex.Message}",
+            _ => $"MailerLite API returned {(int)ex.StatusCode} {ex.StatusCode}.",
+        };
 
     [HttpPost("Import/Commit")]
     [ValidateAntiForgeryToken]

@@ -69,9 +69,9 @@ public sealed class ExpiresOnAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description:
-            "[ExpiresOn(date)] sets a hard deadline. References emit a warning " +
-            "before the date and an error on/after the date. Migrate callers " +
-            "before the deadline.");
+        "[ExpiresOn(date)] sets a hard deadline. References emit a warning " +
+        "before the date and an error on/after the date. Migrate callers " +
+        "before the deadline.");
 
     private static readonly LocalizableString DeclarationTitle =
         "Declaration past its expiration deadline";
@@ -86,9 +86,9 @@ public sealed class ExpiresOnAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description:
-            "After the [ExpiresOn] date, the decorated symbol itself becomes a " +
-            "warning for graceDays (default 7), then an error. Delete the symbol " +
-            "during the grace period.");
+        "After the [ExpiresOn] date, the decorated symbol itself becomes a " +
+        "warning for graceDays (default 7), then an error. Delete the symbol " +
+        "during the grace period.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [UsageRule, DeclarationRule];
 
@@ -228,16 +228,17 @@ public sealed class ExpiresOnAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static ISymbol? ResolveTarget(IOperation operation) => operation switch
-    {
-        IInvocationOperation inv => inv.TargetMethod,
-        IPropertyReferenceOperation prop => prop.Property,
-        IFieldReferenceOperation field => field.Field,
-        IMethodReferenceOperation methodRef => methodRef.Method,
-        IEventReferenceOperation evt => evt.Event,
-        IObjectCreationOperation ctor => ctor.Constructor,
-        _ => null,
-    };
+    private static ISymbol? ResolveTarget(IOperation operation) =>
+        operation switch
+        {
+            IInvocationOperation inv => inv.TargetMethod,
+            IPropertyReferenceOperation prop => prop.Property,
+            IFieldReferenceOperation field => field.Field,
+            IMethodReferenceOperation methodRef => methodRef.Method,
+            IEventReferenceOperation evt => evt.Event,
+            IObjectCreationOperation ctor => ctor.Constructor,
+            _ => null,
+        };
 
     private static AttributeData? FindAttribute(ISymbol symbol, INamedTypeSymbol attributeType)
     {
@@ -304,9 +305,7 @@ public sealed class ExpiresOnAnalyzer : DiagnosticAnalyzer
         return true;
     }
 
-    private static string Format(DateTime date) =>
-        date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private static string Format(DateTime date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    private static string FormatReason(string? reason) =>
-        string.IsNullOrWhiteSpace(reason) ? string.Empty : $" Reason: {reason}";
+    private static string FormatReason(string? reason) => string.IsNullOrWhiteSpace(reason) ? string.Empty : $" Reason: {reason}";
 }

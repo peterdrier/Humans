@@ -39,7 +39,7 @@ public class ShiftsPermissionSwitchTests(HumansTestDatabase database) : Integrat
             foreach (var team in activeTeams)
             {
                 var before = coordinated.Contains(team.Id)
-                             || (team.ParentTeamId is { } parentId && coordinated.Contains(parentId));
+                    || (team.ParentTeamId is { } parentId && coordinated.Contains(parentId));
                 var owner = new Owner(TeamOwner.Kind, team.Id);
 
                 (await permissions.HasAsync(userId, ShiftsPermissions.Manage, owner))

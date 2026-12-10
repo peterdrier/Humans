@@ -1,4 +1,3 @@
-
 namespace Humans.Consent.Services;
 
 /// <summary>One user's cached consented version ids.</summary>

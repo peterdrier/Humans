@@ -31,15 +31,15 @@ internal sealed class UsersController(
 
         var people = (await _userService.GetAllUserInfosAsync())
             .Where(u => u.IsProfileBrowsable
-                        && u.Profile is { BirthdayDay: not null }
-                        && u.Profile.BirthdayMonth == currentMonth)
+                && u.Profile is { BirthdayDay: not null }
+                && u.Profile.BirthdayMonth == currentMonth)
             .OrderBy(u => u.Profile!.BirthdayDay)
             .ToList();
 
         var ids = people.Select(u => u.Id).ToHashSet();
         var teamsByUser = new Dictionary<Guid, List<string>>();
         foreach (var team in (await teamService.GetTeamsAsync()).Values
-            .Where(t => t.IsActive && t.SystemTeamType == SystemTeamType.None && !t.IsHidden))
+                 .Where(t => t.IsActive && t.SystemTeamType == SystemTeamType.None && !t.IsHidden))
         {
             foreach (var member in team.Members.Where(m => ids.Contains(m.UserId)))
             {

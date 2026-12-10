@@ -16,21 +16,22 @@ public class StubGoogleGroupProvisioningClientTests
     private readonly StubGoogleGroupProvisioningClient _client =
         new(NullLogger<StubGoogleGroupProvisioningClient>.Instance);
 
-    private static GroupSettingsExpected BuildExpected() => new(
-        WhoCanJoin: "INVITED_CAN_JOIN",
-        WhoCanViewMembership: "ALL_MEMBERS_CAN_VIEW",
-        WhoCanContactOwner: "ALL_IN_DOMAIN_CAN_CONTACT",
-        WhoCanPostMessage: "ALL_IN_DOMAIN_CAN_POST",
-        WhoCanViewGroup: "ALL_MEMBERS_CAN_VIEW",
-        WhoCanModerateMembers: "OWNERS_AND_MANAGERS",
-        AllowExternalMembers: false,
-        IsArchived: true,
-        MembersCanPostAsTheGroup: true,
-        IncludeInGlobalAddressList: true,
-        AllowWebPosting: true,
-        MessageModerationLevel: "MODERATE_NONE",
-        SpamModerationLevel: "MODERATE",
-        EnableCollaborativeInbox: true);
+    private static GroupSettingsExpected BuildExpected() =>
+        new(
+            WhoCanJoin: "INVITED_CAN_JOIN",
+            WhoCanViewMembership: "ALL_MEMBERS_CAN_VIEW",
+            WhoCanContactOwner: "ALL_IN_DOMAIN_CAN_CONTACT",
+            WhoCanPostMessage: "ALL_IN_DOMAIN_CAN_POST",
+            WhoCanViewGroup: "ALL_MEMBERS_CAN_VIEW",
+            WhoCanModerateMembers: "OWNERS_AND_MANAGERS",
+            AllowExternalMembers: false,
+            IsArchived: true,
+            MembersCanPostAsTheGroup: true,
+            IncludeInGlobalAddressList: true,
+            AllowWebPosting: true,
+            MessageModerationLevel: "MODERATE_NONE",
+            SpamModerationLevel: "MODERATE",
+            EnableCollaborativeInbox: true);
 
     [HumansFact]
     public async Task CreateGroupAsync_NewGroup_ReturnsNumericId()

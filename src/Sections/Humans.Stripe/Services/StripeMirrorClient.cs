@@ -59,6 +59,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
             throw new InvalidOperationException($"Stripe mirror account {account.Name} has no API key.");
 
         var client = new StripeClient(account.ApiKey, httpClient: httpClient);
+
         // The org key reaches each account through Stripe-Context; an account's own key needs none. The SDK always
         // sends its pinned Stripe-Version (ApiVersion.Current), which an org key requires.
         RequestOptions Request() => account.UsesOrgKey ? new RequestOptions { StripeContext = account.Id } : new RequestOptions();
@@ -85,7 +86,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
                      .OrderBy(p => string.Equals(p.Status, "paid", StringComparison.Ordinal)))
         {
             var ids = await AllPagesAsync(after => transactionService.ListAsync(
-                new BalanceTransactionListOptions { Payout = payout.Id, Limit = PageLimit, StartingAfter = after }, Request(), ct),
+                    new BalanceTransactionListOptions { Payout = payout.Id, Limit = PageLimit, StartingAfter = after }, Request(), ct),
                 t => t.Id, $"payout {payout.Id} transactions", ct);
             foreach (var t in ids) payoutOf[t.Id] = payout.Id;
         }
@@ -189,12 +190,13 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
             ? value
             : throw new InvalidOperationException($"Stripe {what}: {field} is missing.");
 
-    private static string Describe(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.String => $"'{value.GetString()}'",
-        JsonValueKind.Number => value.GetRawText(),
-        _ => value.ValueKind.ToString().ToLowerInvariant(),
-    };
+    private static string Describe(JsonElement value) =>
+        value.ValueKind switch
+        {
+            JsonValueKind.String => $"'{value.GetString()}'",
+            JsonValueKind.Number => value.GetRawText(),
+            _ => value.ValueKind.ToString().ToLowerInvariant(),
+        };
 
     internal static StripeBalanceTransaction ToTransaction(string accountId, BalanceTransaction t, string? payoutId)
     {
@@ -244,13 +246,13 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
 
     private static string? NonBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
-    private static string? Meta(Dictionary<string, string>? metadata, string key) =>
-        metadata is not null && metadata.TryGetValue(key, out var v) ? NonBlank(v) : null;
+    private static string? Meta(Dictionary<string, string>? metadata, string key) => metadata is not null && metadata.TryGetValue(key, out var v) ? NonBlank(v) : null;
 
 
     private static List<StripeBalance> ToBalances(string accountId, Balance balance)
     {
         var rows = new Dictionary<string, StripeBalance>(StringComparer.Ordinal);
+
         StripeBalance Row(string currency)
         {
             var key = currency.ToUpperInvariant();
@@ -258,6 +260,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
                 rows[key] = row = new StripeBalance { AccountId = accountId, Currency = key };
             return row;
         }
+
         // SDK amounts default to zero when absent; validate the raw buckets before accepting wallet totals.
         using var body = JsonDocument.Parse(balance.StripeResponse.Content);
         foreach (var bucket in new[] { "available", "pending" })

@@ -19,7 +19,6 @@ internal sealed class HangfireGoogleDriveAccessSyncScheduler(
             return;
         }
 
-        backgroundJobs.Enqueue<IGoogleDriveSync>(
-            sync => sync.ReconcileOneAsync(folderId, SyncAction.Execute, CancellationToken.None, GoogleSyncSource.ManualSync));
+        backgroundJobs.Enqueue<IGoogleDriveSync>(sync => sync.ReconcileOneAsync(folderId, SyncAction.Execute, CancellationToken.None, GoogleSyncSource.ManualSync));
     }
 }

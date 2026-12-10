@@ -1,4 +1,5 @@
 using Humans.Google.Contracts;
+
 namespace Humans.Google.Services.Workspace;
 
 /// <summary>Prefixes the input with the target language, so fake output is unmistakable.</summary>

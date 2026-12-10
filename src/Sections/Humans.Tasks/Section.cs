@@ -30,8 +30,7 @@ namespace Humans.Tasks;
 public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies, ISectionPermissions,
     ISectionThingsToDo, ISectionChrome, ITeamTasksPart
 {
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(ViewComponents.TasksGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(ViewComponents.TasksGalleryViewComponent))];
 
     Type ITeamTasksPart.Card => typeof(ViewComponents.TeamTasksCardViewComponent);
 
@@ -48,8 +47,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             [TeamOwner.Kind], TopLevelOnly: false, AdminRoles: [TasksSystemRoles.TasksAdmin], typeof(TasksResource)),
     ];
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Nav_Tasks", Controller: "Tasks", Action: "Index", Weight: 22)];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Nav_Tasks", Controller: "Tasks", Action: "Index", Weight: 22)];
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
         [AdminGroup([AdminLink<TasksAdminController>("Tasks", nameof(TasksAdminController.Index), "fa-solid fa-list-check", TasksPolicies.Read)])];
@@ -81,7 +79,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddSingleton<IAuditActionContributor, TasksAuditActions>();
         services.AddSectionDbContext<TasksDbContext>(sentinelTable: "task_items");
 
-        services.AddSingleton<ITaskRepository, TaskRepository>();   // IDbContextFactory => Singleton-safe
+        services.AddSingleton<ITaskRepository, TaskRepository>(); // IDbContextFactory => Singleton-safe
 
         services.AddDemoStory<TasksDemoStory>(configuration);
 

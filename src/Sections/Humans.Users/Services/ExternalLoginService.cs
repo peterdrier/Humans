@@ -31,7 +31,7 @@ internal sealed class ExternalLoginService(
         if (attempt.ProviderSignInLockedOut)
         {
             return await TryRelinkLockedOutAsync(attempt, ct)
-                   ?? new ExternalLoginCompletionResult(ExternalLoginOutcome.LockedOut);
+                ?? new ExternalLoginCompletionResult(ExternalLoginOutcome.LockedOut);
         }
 
         if (string.IsNullOrEmpty(attempt.Email))
@@ -41,7 +41,7 @@ internal sealed class ExternalLoginService(
         }
 
         return await TryLinkByVerifiedEmailAsync(attempt, ct)
-               ?? await CreateUserAsync(attempt, ct);
+            ?? await CreateUserAsync(attempt, ct);
     }
 
     private async Task<ExternalLoginCompletionResult> CompleteKnownLoginAsync(
@@ -117,7 +117,7 @@ internal sealed class ExternalLoginService(
         // moves an address between accounts; they merge by adding the address and confirming the mailed link.
         if (!string.IsNullOrEmpty(attempt.Email)
             && (await userEmailService.FindByAddressAsync(attempt.Email, aliased: true, verifiedOnly: true, ct))
-                .Any(e => e.UserId != currentUser.Id))
+            .Any(e => e.UserId != currentUser.Id))
         {
             logger.LogWarning(
                 "Refused to link {Provider} login to authenticated user {UserId}: its address is confirmed on another account",

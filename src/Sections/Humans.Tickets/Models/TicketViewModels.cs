@@ -61,11 +61,15 @@ internal sealed class ParticipationBackfillViewModel
 {
     public Guid EventSettingsId { get; set; }
     public string? CsvData { get; set; }
+
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     public IReadOnlyList<Humans.Settings.Contracts.EventSettingsInfo> Events { get; set; } = [];
+
     public bool Confirmed { get; set; }
+
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     public bool IsPreview { get; set; }
+
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     public int PreviewCount { get; set; }
 }

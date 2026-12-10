@@ -8,9 +8,7 @@ namespace Humans.Agent.Data;
 
 internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentRepository
 {
-
-    public Task<AgentSettings?> GetSettingsAsync(CancellationToken cancellationToken) =>
-        db.AgentSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, cancellationToken);
+    public Task<AgentSettings?> GetSettingsAsync(CancellationToken cancellationToken) => db.AgentSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, cancellationToken);
 
     public async Task<AgentSettings> UpdateSettingsAsync(
         Action<AgentSettings> mutator, Instant updatedAt, CancellationToken cancellationToken)

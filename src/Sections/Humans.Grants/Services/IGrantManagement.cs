@@ -19,6 +19,7 @@ internal interface IGrantManagement : IGrantWrite
 
     /// <summary>The program's year follows the chosen event, which must exist and not be deleted.</summary>
     Task<GrantMutationResult<Guid>> CreateProgramAsync(ProgramSave save, Guid actorUserId, CancellationToken ct = default);
+
     Task<GrantMutationResult> UpdateProgramAsync(Guid programId, ProgramSave save, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>

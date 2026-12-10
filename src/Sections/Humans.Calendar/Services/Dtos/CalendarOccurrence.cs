@@ -27,8 +27,7 @@ internal sealed record CalendarOccurrence(
 {
     public const string CalendarSource = "Calendar";
 
-    internal LocalDate StartLocalDate(DateTimeZone zone) =>
-        StartDate ?? OccurrenceStartUtc!.Value.InZone(zone).Date;
+    internal LocalDate StartLocalDate(DateTimeZone zone) => StartDate ?? OccurrenceStartUtc!.Value.InZone(zone).Date;
 
     internal LocalDate EndLocalDate(DateTimeZone zone)
     {
@@ -66,8 +65,7 @@ internal sealed record CalendarOccurrence(
     }
 
     /// <summary>True for an item from an <c>ICalendarFeedContributor</c>, not Calendar's own events.</summary>
-    internal bool IsCommunityContribution() =>
-        !string.Equals(Source, CalendarOccurrence.CalendarSource, StringComparison.Ordinal);
+    internal bool IsCommunityContribution() => !string.Equals(Source, CalendarOccurrence.CalendarSource, StringComparison.Ordinal);
 }
 
 internal enum OccurrenceTimeLabel

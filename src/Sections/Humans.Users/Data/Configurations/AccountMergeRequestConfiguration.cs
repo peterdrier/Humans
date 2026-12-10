@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 namespace Humans.Users.Data.Configurations;
 
 internal sealed class AccountMergeRequestConfiguration : IEntityTypeConfiguration<AccountMergeRequest>

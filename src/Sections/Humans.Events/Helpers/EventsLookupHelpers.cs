@@ -45,7 +45,8 @@ internal static class EventsLookupHelpers
     /// <summary>The record's event when supplied, otherwise the guide's; null when the guide is not configured.</summary>
     public static Task<EventSettingsInfo?> LoadBurnSettingsAsync(
         ISettingsService settings, EventGuideSettingsView? guideSettings, CancellationToken ct = default,
-        Guid? eventSettingsId = null) => guideSettings is null
+        Guid? eventSettingsId = null) =>
+        guideSettings is null
             ? Task.FromResult<EventSettingsInfo?>(null)
             : settings.GetEventSettingsByIdAsync(eventSettingsId ?? guideSettings.EventSettingsId, ct);
 

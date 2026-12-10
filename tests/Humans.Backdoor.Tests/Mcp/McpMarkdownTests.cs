@@ -26,13 +26,11 @@ public sealed class McpMarkdownTests
             .Should().Be("| text |\n| --- |\n| a\\|b<br>c |");
 
     [HumansFact]
-    public void Render_MultilineValue_IndentsContinuation() =>
-        McpMarkdown.Render("""{"description":"one\ntwo"}""").Should().Be("description: one\n  two");
+    public void Render_MultilineValue_IndentsContinuation() => McpMarkdown.Render("""{"description":"one\ntwo"}""").Should().Be("description: one\n  two");
 
     [HumansFact]
     public void Render_Null_IsEmpty() => McpMarkdown.Render("null").Should().BeEmpty();
 
     [HumansFact]
-    public void Render_PlainText_PassesThrough() =>
-        McpMarkdown.Render("[draft] all good.").Should().Be("[draft] all good.");
+    public void Render_PlainText_PassesThrough() => McpMarkdown.Render("[draft] all good.").Should().Be("[draft] all good.");
 }

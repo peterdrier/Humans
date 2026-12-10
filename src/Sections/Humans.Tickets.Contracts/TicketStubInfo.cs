@@ -12,6 +12,5 @@ public sealed record TicketStubInfo(
     /// The one mapper for a holder's own stubs, so the EE pill can't differ between surfaces.
     /// <paramref name="holderEarlyEntry"/> is the viewer's EE, never the attendee's.
     /// </summary>
-    public static TicketStubInfo From(UserTicketHoldingRow row, LocalDate? holderEarlyEntry) =>
-        new(row.AttendeeName, row.AttendeeEmail, row.Status, holderEarlyEntry);
+    public static TicketStubInfo From(UserTicketHoldingRow row, LocalDate? holderEarlyEntry) => new(row.AttendeeName, row.AttendeeEmail, row.Status, holderEarlyEntry);
 }

@@ -7,6 +7,7 @@ namespace Humans.Teams.Contracts;
 public interface ISystemTeamSync
 {
     Task<SyncReport> ExecuteAsync(CancellationToken cancellationToken = default);
+
     Task SyncMembershipForUserAsync(
         Guid userId,
         SystemTeamType teamType,

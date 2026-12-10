@@ -52,7 +52,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task GetOrCreateSyncState_CalledTwice_ReturnsSameRow()
     {
-
         var created = await _repo.GetOrCreateSyncStateAsync(HoldedSyncKind.Ledger);
         created.Kind.Should().Be(HoldedSyncKind.Ledger);
         created.SyncStatus.Should().Be(HoldedSyncStatus.Idle);
@@ -76,7 +75,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_MissingLines_AreDeleted()
     {
-
         var a = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m);
         var b = Line(2, 1, 40000004, Instant.FromUtc(2026, 6, 6, 0, 0), credit: 200m);
         var c = Line(3, 1, 40000004, Instant.FromUtc(2026, 1, 9, 0, 0), credit: 300m);
@@ -96,7 +94,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_AccountScope_LeavesOtherAccounts()
     {
-
         var mine = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m);
         var theirs = Line(2, 1, 57200001, Instant.FromUtc(2026, 6, 6, 0, 0), debit: 200m);
         await SeedAsync(mine, theirs);
@@ -111,7 +108,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_EmptyFetch_ClearsWindow()
     {
-
         var inside = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), debit: 23m);
         var outside = Line(2, 1, 40000004, Instant.FromUtc(2026, 1, 9, 0, 0), credit: 300m);
         await SeedAsync(inside, outside);
@@ -126,7 +122,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_ReclassifiedLine_MovesAccount()
     {
-
         await SeedAsync(Line(1, 1, 62900000, Instant.FromUtc(2026, 6, 5, 0, 0), debit: 40m));
 
         var reclassified = Line(1, 1, 62900128, Instant.FromUtc(2026, 6, 5, 0, 0), debit: 40m);
@@ -140,7 +135,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task ReplaceLedgerWindow_RepeatedLine_StoresOne()
     {
-
         var first = Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m);
         var repeat = Line(1, 1, 40000004, first.Date, credit: 100m);
         await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [first, repeat], Now);
@@ -152,7 +146,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task HasAnyLedgerLines_ColdCache_IsFalse()
     {
-
         (await _repo.HasAnyLedgerLinesAsync()).Should().BeFalse();
 
         await SeedAsync(Line(1, 1, 40000004, Instant.FromUtc(2026, 6, 5, 0, 0), credit: 100m));
@@ -165,7 +158,6 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task UpsertAccounts_ExistingAccount_ReplacesTotals()
     {
-
         await _repo.UpsertAccountsAsync(
             [
                 new HoldedAccount { Number = 40000004, HoldedId = "h1", Name = "Peter D", Balance = -53203m },
@@ -189,18 +181,17 @@ public sealed class HoldedRepositoryTests
     [HumansFact]
     public async Task AddApiCalls_Saved_RoundTrip()
     {
-
         await _repo.AddApiCallsAsync([]);
         (await _repo.GetApiCallsAsync()).Should().BeEmpty();
 
         await _repo.AddApiCallsAsync(
-            [
-                new HoldedApiCall
-                {
-                    Id = Guid.NewGuid(), CalledAt = Now, Endpoint = "ListLedgerEntriesAsync",
-                    Method = "GET", StatusCode = 200, RateLimitRemaining = 42, RateLimitWindow = "minute",
-                },
-            ]);
+        [
+            new HoldedApiCall
+            {
+                Id = Guid.NewGuid(), CalledAt = Now, Endpoint = "ListLedgerEntriesAsync",
+                Method = "GET", StatusCode = 200, RateLimitRemaining = 42, RateLimitWindow = "minute",
+            },
+        ]);
 
         var calls = await _repo.GetApiCallsAsync();
         calls.Should().ContainSingle();

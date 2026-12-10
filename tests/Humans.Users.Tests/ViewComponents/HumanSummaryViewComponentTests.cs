@@ -56,13 +56,18 @@ public sealed class HumanSummaryViewComponentTests
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(info);
         var teams = Substitute.For<ITeamService>();
+
         TeamInfo Team(string name, bool hidden = false, bool active = true, SystemTeamType system = SystemTeamType.None) =>
             new(Guid.NewGuid(), name, null, name, active, system != SystemTeamType.None, system,
                 false, false, hidden, false, at,
                 [new TeamMemberInfo(Guid.NewGuid(), userId, "Sparkle", null, TeamMemberRole.Member, at)]);
+
         teams.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            new[] { Team("Zulu"), Team("Hidden", hidden: true), Team("Alpha"),
-                Team("Inactive", active: false), Team("Volunteers", system: SystemTeamType.Volunteers) }
+            new[]
+                {
+                    Team("Zulu"), Team("Hidden", hidden: true), Team("Alpha"),
+                    Team("Inactive", active: false), Team("Volunteers", system: SystemTeamType.Volunteers)
+                }
                 .Select(t => new UserTeamMembershipInfo(t.Id, t.Name, t.Members[0].Role)
                 {
                     IsActive = t.IsActive,
@@ -206,5 +211,4 @@ public sealed class HumanSummaryViewComponentTests
         await result.View!.RenderAsync(context);
         return writer.ToString();
     }
-
 }

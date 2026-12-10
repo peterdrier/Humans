@@ -10,7 +10,8 @@ internal sealed class EmailMessageFactory(
     IStringLocalizer<EmailResource> localizer,
     ILogger<EmailMessageFactory> logger) : IEmailMessageFactory
 {
-    public EmailMessage FacilitatedMessage(Guid? recipientUserId, string recipientEmail, string recipientName, string senderName, string messageText, bool includeContactInfo, string? senderEmail, string? culture = null, string? replyTo = null)
+    public EmailMessage FacilitatedMessage(Guid? recipientUserId, string recipientEmail, string recipientName, string senderName, string messageText, bool includeContactInfo,
+        string? senderEmail, string? culture = null, string? replyTo = null)
     {
         using (new CultureScope(culture, logger))
         {

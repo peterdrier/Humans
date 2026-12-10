@@ -25,8 +25,9 @@ internal sealed class AdminProgramViewModel
     public required bool CanManage { get; init; }
 
 
-    public IEnumerable<GrantInfo> Grants => Program.Grants
-        .OrderBy(g => g.State(Today)).ThenByDescending(g => g.IssuedAt);
+    public IEnumerable<GrantInfo> Grants =>
+        Program.Grants
+            .OrderBy(g => g.State(Today)).ThenByDescending(g => g.IssuedAt);
 }
 
 /// <summary>Managers arrive as a list of ids from the people picker.</summary>
@@ -62,21 +63,23 @@ internal sealed class ProgramFormViewModel
     /// <summary>For rendering only: the events a program can be for, newest first.</summary>
     public IReadOnlyList<EventSettingsInfo> Events { get; set; } = [];
 
-    public ProgramSave ToSave() => new(
-        Name, Entitles, Description, EventSettingsId, IssuedBy, SourceKey, GrantsExpireOn, Status,
-        ManagerUserIds.Distinct().ToList());
+    public ProgramSave ToSave() =>
+        new(
+            Name, Entitles, Description, EventSettingsId, IssuedBy, SourceKey, GrantsExpireOn, Status,
+            ManagerUserIds.Distinct().ToList());
 
-    public static ProgramFormViewModel From(ProgramInfo p) => new()
-    {
-        Id = p.Id,
-        Name = p.Name,
-        Entitles = p.Entitles,
-        Description = p.Description,
-        EventSettingsId = p.EventSettingsId,
-        IssuedBy = p.IssuedBy,
-        SourceKey = p.SourceKey,
-        GrantsExpireOn = p.GrantsExpireOn,
-        Status = p.Status,
-        ManagerUserIds = p.ManagerUserIds.ToList()
-    };
+    public static ProgramFormViewModel From(ProgramInfo p) =>
+        new()
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Entitles = p.Entitles,
+            Description = p.Description,
+            EventSettingsId = p.EventSettingsId,
+            IssuedBy = p.IssuedBy,
+            SourceKey = p.SourceKey,
+            GrantsExpireOn = p.GrantsExpireOn,
+            Status = p.Status,
+            ManagerUserIds = p.ManagerUserIds.ToList()
+        };
 }

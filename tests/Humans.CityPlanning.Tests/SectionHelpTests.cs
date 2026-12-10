@@ -9,8 +9,7 @@ namespace Humans.CityPlanning.Tests;
 /// </summary>
 public class SectionHelpTests
 {
-    private static SectionHelpEntry Entry(string key) =>
-        ((ISectionHelp)new Section()).HelpEntries.Single(e => string.Equals(e.Key, key, StringComparison.Ordinal));
+    private static SectionHelpEntry Entry(string key) => ((ISectionHelp)new Section()).HelpEntries.Single(e => string.Equals(e.Key, key, StringComparison.Ordinal));
 
     [HumansFact]
     public void Help_Entries_AreInCorpusOrder()
@@ -26,7 +25,8 @@ public class SectionHelpTests
         var entry = Entry("ContainerMap");
 
         entry.Guide.Should().StartWith("## Container Placement Map");
-        entry.Guide.Should().EndWith("- **Everyone else** — cannot open this page; see placed containers as a layer on the City overview map instead", "the file's trailing newline is framing, not content");
+        entry.Guide.Should().EndWith("- **Everyone else** — cannot open this page; see placed containers as a layer on the City overview map instead",
+            "the file's trailing newline is framing, not content");
         entry.Glossary.Should().StartWith("## Container Placement Glossary");
         entry.Glossary.Should().Contain("| **Container** | A 20 ft shipping container represented as a pentagon on the map (rectangle body + triangular door end). |");
     }

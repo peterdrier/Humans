@@ -72,37 +72,39 @@ internal sealed class OfferFormViewModel
     public bool IsEdit => Id.HasValue;
 
     /// <summary>Blank form for a new offer, pre-filled from the profile's coarse location and the year's window.</summary>
-    public static OfferFormViewModel ForNew(UserInfo user, RideshareDirection direction, SettingsView? settings, LocalDate today) => new()
-    {
-        Direction = direction,
-        MemberPlaceLabel = user.Profile?.City ?? string.Empty,
-        Latitude = user.Profile?.Latitude,
-        Longitude = user.Profile?.Longitude,
-        DepartureDate = BoardViewModel.DefaultDate(settings, direction, today).ToInvariantDate(),
-        LuggageCapacity = LuggageSize.Moderate,
-        CostSharing = CostSharing.ShareFuel,
-    };
+    public static OfferFormViewModel ForNew(UserInfo user, RideshareDirection direction, SettingsView? settings, LocalDate today) =>
+        new()
+        {
+            Direction = direction,
+            MemberPlaceLabel = user.Profile?.City ?? string.Empty,
+            Latitude = user.Profile?.Latitude,
+            Longitude = user.Profile?.Longitude,
+            DepartureDate = BoardViewModel.DefaultDate(settings, direction, today).ToInvariantDate(),
+            LuggageCapacity = LuggageSize.Moderate,
+            CostSharing = CostSharing.ShareFuel,
+        };
 
-    public static OfferFormViewModel FromTrip(TripView trip) => new()
-    {
-        Id = trip.Id,
-        Direction = trip.Direction,
-        MemberPlaceLabel = trip.MemberPlaceLabel,
-        Latitude = trip.MemberLatitude,
-        Longitude = trip.MemberLongitude,
-        WaypointLabels = string.Join('\n', trip.Waypoints.Select(w => w.Label)),
-        DepartureDate = trip.DepartureDate.ToInvariantDate(),
-        ExpectedDurationDays = trip.ExpectedDurationDays,
-        OvernightPlan = trip.OvernightPlan,
-        VehicleType = trip.VehicleType,
-        SeatsOffered = trip.SeatsOffered,
-        LuggageCapacity = trip.LuggageCapacity,
-        CapacityNote = trip.CapacityNote,
-        Restrictions = trip.Restrictions,
-        WillingToDetour = trip.WillingToDetour,
-        CostSharing = trip.CostSharing,
-        CostNote = trip.CostNote,
-    };
+    public static OfferFormViewModel FromTrip(TripView trip) =>
+        new()
+        {
+            Id = trip.Id,
+            Direction = trip.Direction,
+            MemberPlaceLabel = trip.MemberPlaceLabel,
+            Latitude = trip.MemberLatitude,
+            Longitude = trip.MemberLongitude,
+            WaypointLabels = string.Join('\n', trip.Waypoints.Select(w => w.Label)),
+            DepartureDate = trip.DepartureDate.ToInvariantDate(),
+            ExpectedDurationDays = trip.ExpectedDurationDays,
+            OvernightPlan = trip.OvernightPlan,
+            VehicleType = trip.VehicleType,
+            SeatsOffered = trip.SeatsOffered,
+            LuggageCapacity = trip.LuggageCapacity,
+            CapacityNote = trip.CapacityNote,
+            Restrictions = trip.Restrictions,
+            WillingToDetour = trip.WillingToDetour,
+            CostSharing = trip.CostSharing,
+            CostNote = trip.CostNote,
+        };
 
     /// <summary>Null when the departure date does not parse — the caller adds the model error.</summary>
     public TripSave? ToSave()

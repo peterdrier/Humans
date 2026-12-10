@@ -51,10 +51,12 @@ public class TeamControllerPageContentTests
     public async Task Summary_OrdersAllParentsAndChildren_AndInheritsParentBuckets()
     {
         var teams = Substitute.For<ITeamManagementService>();
+
         AdminTeamSummary Row(string name, Guid? parentId = null, bool hidden = false, bool system = false) =>
             new(Guid.NewGuid(), name, name, true, false, system,
                 system ? nameof(SystemTeamType.Volunteers) : null, 0, 0, null, 0, 0,
                 Instant.FromUtc(2026, 1, 1, 0, 0), parentId, hidden);
+
         var alpha = Row("Alpha");
         var zulu = Row("Zulu");
         var hidden = Row("Hidden", hidden: true);
@@ -85,9 +87,11 @@ public class TeamControllerPageContentTests
         using var services = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
         var teams = Substitute.For<ITeamManagementService>();
         var pages = Substitute.For<ITeamPageService>();
+
         TeamRosterSlotSummary Slot(string team, string role, int number, SlotPriority priority) =>
             new(team, team.ToLowerInvariant(), role, null, Guid.NewGuid(), number,
                 priority.ToString(), nameof(RolePeriod.Event), false, null, IsPublic: true);
+
         pages.GetRosterAsync("Important", "Open", "Event", Arg.Any<CancellationToken>()).Returns(new[]
         {
             Slot("Beta", "Lead", 1, SlotPriority.Important),
@@ -177,7 +181,8 @@ public class TeamControllerPageContentTests
         };
         Exception failure = editCase switch
         {
-            "create-database" or "edit-database" => new Microsoft.EntityFrameworkCore.DbUpdateException("Database unavailable", new Exception("CustomSlug is mentioned but is not a unique violation")),
+            "create-database" or "edit-database" => new Microsoft.EntityFrameworkCore.DbUpdateException("Database unavailable",
+                new Exception("CustomSlug is mentioned but is not a unique violation")),
             "create-dependency" or "edit-dependency" => new InvalidOperationException(reason),
             "delete" when unexpected => new InvalidOperationException("Private dependency failure"),
             _ => unexpected ? new IOException("Database unavailable") : new InvalidOperationException(reason)
@@ -213,12 +218,14 @@ public class TeamControllerPageContentTests
         TeamFormViewModelBase model = string.Equals(action, "create", StringComparison.Ordinal)
             ? new CreateTeamViewModel { Name = "Alpha" }
             : new EditTeamViewModel { Id = teamId, Name = "Alpha", IsActive = true };
-        Task<IActionResult> MutateAsync() => action switch
-        {
-            "create" => controller.CreateTeam((CreateTeamViewModel)model),
-            "edit" => controller.EditTeam(teamId, (EditTeamViewModel)model),
-            _ => controller.DeleteTeam(teamId)
-        };
+
+        Task<IActionResult> MutateAsync() =>
+            action switch
+            {
+                "create" => controller.CreateTeam((CreateTeamViewModel)model),
+                "edit" => controller.EditTeam(teamId, (EditTeamViewModel)model),
+                _ => controller.DeleteTeam(teamId)
+            };
 
         if (unexpected)
         {
@@ -542,12 +549,13 @@ public class TeamControllerPageContentTests
                 Url = Substitute.For<IUrlHelper>()
             };
 
-            Task<IActionResult> ActAsync() => action switch
-            {
-                "Join" => controller.Join(team.Slug, new JoinTeamViewModel { TeamId = team.Id }),
-                "Leave" => controller.Leave(team.Slug),
-                _ => controller.WithdrawRequest(Guid.NewGuid())
-            };
+            Task<IActionResult> ActAsync() =>
+                action switch
+                {
+                    "Join" => controller.Join(team.Slug, new JoinTeamViewModel { TeamId = team.Id }),
+                    "Leave" => controller.Leave(team.Slug),
+                    _ => controller.WithdrawRequest(Guid.NewGuid())
+                };
 
             if (unknown)
             {
@@ -790,12 +798,12 @@ public class TeamControllerPageContentTests
     public async Task Details_RendersPageContentWithSharedMarkdownProtections()
     {
         const string markdown = """
-            <p style="background-image:url(https://tracker.example/pixel)">Hello</p>
-            <img src="http://insecure.example/pixel" />
-            <img src="https://secure.example/photo" />
+                                <p style="background-image:url(https://tracker.example/pixel)">Hello</p>
+                                <img src="http://insecure.example/pixel" />
+                                <img src="https://secure.example/photo" />
 
-            - [x] Complete
-            """;
+                                - [x] Complete
+                                """;
         var team = new TeamPageTeamSummary(
             Guid.NewGuid(), "Test", null, "test", true, false, false,
             SystemTeamType.None, Instant.FromUtc(2026, 1, 1, 0, 0), false,
@@ -823,6 +831,4 @@ public class TeamControllerPageContentTests
         model.PageContentHtml.Should().Contain("https://secure.example/photo");
         model.PageContentHtml.Should().Contain("type=\"checkbox\"").And.Contain("checked").And.Contain("disabled");
     }
-
-
 }

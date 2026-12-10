@@ -31,8 +31,10 @@ public class AccountControllerOAuthReconcileTests
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
     private readonly ISignInLinkService _signInLinkService = Substitute.For<ISignInLinkService>();
     private readonly IUserManagement _userService = Substitute.For<IUserManagement>();
+
     private readonly IStringLocalizer<Base.SharedResource> _localizer =
         Substitute.For<IStringLocalizer<Base.SharedResource>>();
+
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 5, 11, 12, 0));
     private readonly Web.Services.SignInMethodCounter _signInMethods = new();
     private readonly IAuthenticationSchemeProvider _schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
@@ -525,9 +527,9 @@ public class AccountControllerOAuthReconcileTests
 
         Guid createdUserId = Guid.Empty;
         _userEmailService.ReconcileOAuthIdentityAsync(
-            Arg.Do<Guid>(id => createdUserId = id),
-            Provider, ProviderKey, newEmail,
-            claimEmailVerified: true, Arg.Any<CancellationToken>())
+                Arg.Do<Guid>(id => createdUserId = id),
+                Provider, ProviderKey, newEmail,
+                claimEmailVerified: true, Arg.Any<CancellationToken>())
             .Returns(new OAuthReconcileResult(
                 ReconcileOutcome.NewRowCreated, null, Guid.NewGuid(),
                 null, null, null));

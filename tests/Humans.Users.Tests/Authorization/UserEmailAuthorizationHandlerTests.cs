@@ -44,14 +44,15 @@ public sealed class UserEmailAuthorizationHandlerTests
         allowed.Should().Be(accountExists && targetIsSurvivor);
     }
 
-    public static TheoryData<string?, bool> UserEmailAuthorizationCases => new()
-    {
-        { null, true },
-        { RoleNames.Admin, true },
-        { UsersRoles.UsersAdmin, true },
-        { RoleNames.Board, false },
-        { "SomeOtherRole", false },
-    };
+    public static TheoryData<string?, bool> UserEmailAuthorizationCases =>
+        new()
+        {
+            { null, true },
+            { RoleNames.Admin, true },
+            { UsersRoles.UsersAdmin, true },
+            { RoleNames.Board, false },
+            { "SomeOtherRole", false },
+        };
 
     [HumansTheory]
     [MemberData(nameof(UserEmailAuthorizationCases))]

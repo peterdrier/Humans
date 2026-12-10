@@ -71,7 +71,7 @@ internal sealed class HoldedClient : IHoldedClient
             id = JsonNode.Parse(body)?["id"]?.GetValue<string>();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             _logger.LogWarning(
                 "Holded accepted a ledger entry (debit {Debit}, credit {Credit}, {Amount}) but its response could not be parsed: {Reason}",
@@ -101,7 +101,7 @@ internal sealed class HoldedClient : IHoldedClient
             }).ToList();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException("Holded expense accounts could not be read.", ex);
         }
@@ -125,7 +125,7 @@ internal sealed class HoldedClient : IHoldedClient
             return id;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException(
                 "Holded create-account response could not be read.", ex);
@@ -162,7 +162,7 @@ internal sealed class HoldedClient : IHoldedClient
             }).ToList();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException or UnparsableValueException)
+                                       or FormatException or OverflowException or UnparsableValueException)
         {
             // Fails the whole page rather than skipping the line: balances are summed from these, so a dropped
             // line reads as a settled entry that never happened.
@@ -193,7 +193,7 @@ internal sealed class HoldedClient : IHoldedClient
             }).ToList();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException("Holded accounting-accounts could not be read.", ex);
         }
@@ -215,7 +215,7 @@ internal sealed class HoldedClient : IHoldedClient
                 ?? throw new HoldedPermanentException("Holded usage is missing required field 'usage'.");
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException("Holded usage could not be read.", ex);
         }
@@ -258,7 +258,7 @@ internal sealed class HoldedClient : IHoldedClient
             throw new HoldedPermanentException("Holded returned no contact identity after accepting creation.");
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException(
                 "Holded create-contact response could not be read.", ex);
@@ -278,7 +278,7 @@ internal sealed class HoldedClient : IHoldedClient
             return ParseContact(node, contactId);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             // The bad value belongs to the stored contact, so retrying can't help. Permanent, so callers that handle
             // the typed exceptions degrade; a raw parse failure would abort ExpenseReportBackgroundProcessor's whole outbox batch.
@@ -315,7 +315,7 @@ internal sealed class HoldedClient : IHoldedClient
             items = await _transport.GetPagedAsync("/api/v2/contacts?limit=200", pageSafetyCap, ct);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException("Holded contacts could not be read.", ex);
         }
@@ -328,7 +328,7 @@ internal sealed class HoldedClient : IHoldedClient
                 contacts.Add(ParseContact(n));
             }
             catch (Exception ex) when (ex is JsonException or InvalidOperationException
-                or FormatException or OverflowException or HoldedPermanentException)
+                                           or FormatException or OverflowException or HoldedPermanentException)
             {
                 throw new HoldedPermanentException("Holded contacts contain an unreadable contact.", ex);
             }
@@ -339,20 +339,21 @@ internal sealed class HoldedClient : IHoldedClient
 
     /// <summary>Holded sends an absent sub-record as an empty array, and the string indexer throws on anything but an
     /// object, so every nested read goes through <see cref="Prop"/>.</summary>
-    private static HoldedContactDto ParseContact(JsonNode node, string? fallbackId = null) => new()
-    {
-        Id = ReadRequiredString(Prop(node, "id") ?? JsonValue.Create(fallbackId), "id"),
-        Name = Prop(node, "name")?.GetValue<string>(),
-        SupplierAccountNum = ReadInt(Prop(Prop(node, "supplier_record"), "num")),
-        ClientAccountNum = ReadInt(Prop(Prop(node, "client_record"), "num")),
-        TradeName = Prop(node, "trade_name")?.GetValue<string>(),
-        Email = Prop(node, "email")?.GetValue<string>(),
-        Phone = Prop(node, "phone")?.GetValue<string>(),
-        Mobile = Prop(node, "mobile")?.GetValue<string>(),
-        Iban = Prop(node, "iban")?.GetValue<string>(),
-        TaxCode = Prop(node, "code")?.GetValue<string>(),
-        Address = FormatAddress(Prop(node, "bill_address")),
-    };
+    private static HoldedContactDto ParseContact(JsonNode node, string? fallbackId = null) =>
+        new()
+        {
+            Id = ReadRequiredString(Prop(node, "id") ?? JsonValue.Create(fallbackId), "id"),
+            Name = Prop(node, "name")?.GetValue<string>(),
+            SupplierAccountNum = ReadInt(Prop(Prop(node, "supplier_record"), "num")),
+            ClientAccountNum = ReadInt(Prop(Prop(node, "client_record"), "num")),
+            TradeName = Prop(node, "trade_name")?.GetValue<string>(),
+            Email = Prop(node, "email")?.GetValue<string>(),
+            Phone = Prop(node, "phone")?.GetValue<string>(),
+            Mobile = Prop(node, "mobile")?.GetValue<string>(),
+            Iban = Prop(node, "iban")?.GetValue<string>(),
+            TaxCode = Prop(node, "code")?.GetValue<string>(),
+            Address = FormatAddress(Prop(node, "bill_address")),
+        };
 
     /// <summary>Null when the address is absent or empty.</summary>
     private static string? FormatAddress(JsonNode? billAddress)
@@ -402,7 +403,7 @@ internal sealed class HoldedClient : IHoldedClient
             return id;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException(
                 "Holded create-purchase response could not be read.", ex);
@@ -446,7 +447,7 @@ internal sealed class HoldedClient : IHoldedClient
             };
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException or UnparsableValueException)
+                                       or FormatException or OverflowException or UnparsableValueException)
         {
             // A value of an unexpected type belongs to the stored document, so retrying can't help.
             // UnparsableValueException covers ParseApprovedAt on a malformed timestamp.
@@ -455,8 +456,7 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
-    public Task ApprovePurchaseDocumentAsync(string documentId, CancellationToken ct = default) =>
-        ApproveDocumentAsync("purchases", documentId, ct);
+    public Task ApprovePurchaseDocumentAsync(string documentId, CancellationToken ct = default) => ApproveDocumentAsync("purchases", documentId, ct);
 
     private async Task ApproveDocumentAsync(string segment, string documentId, CancellationToken ct)
     {
@@ -471,7 +471,7 @@ internal sealed class HoldedClient : IHoldedClient
         // Already approved. A retried push re-approves what an earlier attempt approved; without this the retry
         // writes the whole push off.
         catch (HoldedPermanentException ex) when (ex.StatusCode == 400
-            && ex.ResponseBody?.Contains("Document already approved", StringComparison.Ordinal) == true)
+                                                  && ex.ResponseBody?.Contains("Document already approved", StringComparison.Ordinal) == true)
         {
             _logger.LogWarning("Holded {Segment} document {DocumentId} was already approved — treated as success",
                 segment, documentId);
@@ -506,7 +506,7 @@ internal sealed class HoldedClient : IHoldedClient
             }).ToList();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             // The bad value belongs to the stored document, so retrying can't help, and a raw parse throw would
             // escape the client's typed exceptions. Fails the whole list rather than skipping the doc: these totals
@@ -515,8 +515,7 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
-    private Instant ParseIsoDate(string s) =>
-        LocalDatePattern.Iso.Parse(s).Value.AtStartOfDayInZone(Zone).ToInstant();
+    private Instant ParseIsoDate(string s) => LocalDatePattern.Iso.Parse(s).Value.AtStartOfDayInZone(Zone).ToInstant();
 
     /// <summary>Offset-less ISO (e.g. "2024-01-15T13:00:00"), read as org-zone local time like every other Holded
     /// date-time.</summary>
@@ -525,39 +524,43 @@ internal sealed class HoldedClient : IHoldedClient
             ? null
             : LocalDateTimePattern.GeneralIso.Parse(s).Value.InZoneLeniently(Zone).ToInstant();
 
-    private HoldedPurchaseDocListItemDto ParsePurchaseDoc(JsonNode? n) => new()
-    {
-        Id = ReadRequiredString(Prop(n, "id"), "id"),
-        DocNumber = Prop(n, "document_number")?.GetValue<string>() ?? "",
-        ContactId = Prop(n, "contact_id")?.GetValue<string>(),
-        ContactName = Prop(n, "contact_name")?.GetValue<string>() ?? "",
-        Description = Prop(n, "description")?.GetValue<string>(),
-        Date = ParseIsoDate(Prop(n, "date")?.GetValue<string>() ?? ""),
-        Subtotal = ReadDecimalV2(Prop(n, "subtotal")),
-        Tax = ReadDecimalV2(Prop(n, "tax")),
-        // Total feeds the budget actuals; an absent field must fail the page, not upsert 0.00.
-        Total = ReadRequiredDecimalV2(Prop(n, "total"), "total"),
-        // Approved documents must not disappear from the live open-document list as fabricated paid balances.
-        // Drafts can omit this field; absent stays unknown rather than reading as fully paid.
-        PaymentsPending = Prop(n, "draft")?.GetValue<bool>() == false
-            ? ReadRequiredDecimalV2(Prop(n, "payments_pending"), "payments_pending")
-            : Prop(n, "payments_pending") is { } pending ? ReadDecimalV2(pending) : null,
-        IsDraft = Prop(n, "draft")?.GetValue<bool>(),
-        Currency = Prop(n, "currency")?.GetValue<string>() ?? "eur",
-        Tags = ReadTags(Prop(n, "tags")),
-        Lines = Arr(Prop(n, "lines")).Select(p => new HoldedPurchaseLineDto
+    private HoldedPurchaseDocListItemDto ParsePurchaseDoc(JsonNode? n) =>
+        new()
         {
-            AccountId = Prop(p, "account")?.GetValue<string>(),
-            Tags = ReadTags(Prop(p, "tags")),
-        }).ToList(),
-    };
+            Id = ReadRequiredString(Prop(n, "id"), "id"),
+            DocNumber = Prop(n, "document_number")?.GetValue<string>() ?? "",
+            ContactId = Prop(n, "contact_id")?.GetValue<string>(),
+            ContactName = Prop(n, "contact_name")?.GetValue<string>() ?? "",
+            Description = Prop(n, "description")?.GetValue<string>(),
+            Date = ParseIsoDate(Prop(n, "date")?.GetValue<string>() ?? ""),
+            Subtotal = ReadDecimalV2(Prop(n, "subtotal")),
+            Tax = ReadDecimalV2(Prop(n, "tax")),
+            // Total feeds the budget actuals; an absent field must fail the page, not upsert 0.00.
+            Total = ReadRequiredDecimalV2(Prop(n, "total"), "total"),
+            // Approved documents must not disappear from the live open-document list as fabricated paid balances.
+            // Drafts can omit this field; absent stays unknown rather than reading as fully paid.
+            PaymentsPending = Prop(n, "draft")?.GetValue<bool>() == false
+                ? ReadRequiredDecimalV2(Prop(n, "payments_pending"), "payments_pending")
+                : Prop(n, "payments_pending") is { } pending
+                    ? ReadDecimalV2(pending)
+                    : null,
+            IsDraft = Prop(n, "draft")?.GetValue<bool>(),
+            Currency = Prop(n, "currency")?.GetValue<string>() ?? "eur",
+            Tags = ReadTags(Prop(n, "tags")),
+            Lines = Arr(Prop(n, "lines")).Select(p => new HoldedPurchaseLineDto
+            {
+                AccountId = Prop(p, "account")?.GetValue<string>(),
+                Tags = ReadTags(Prop(p, "tags")),
+            }).ToList(),
+        };
 
-    private static string SalesSegment(HoldedSalesDocumentKind kind) => kind switch
-    {
-        HoldedSalesDocumentKind.Invoice => "invoices",
-        HoldedSalesDocumentKind.SalesReceipt => "sales-receipts",
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown Holded sales-document kind."),
-    };
+    private static string SalesSegment(HoldedSalesDocumentKind kind) =>
+        kind switch
+        {
+            HoldedSalesDocumentKind.Invoice => "invoices",
+            HoldedSalesDocumentKind.SalesReceipt => "sales-receipts",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown Holded sales-document kind."),
+        };
 
     public async Task<string> CreateSalesDocumentAsync(
         HoldedSalesDocumentKind kind, HoldedSalesDocumentInput input, CancellationToken ct = default)
@@ -577,7 +580,7 @@ internal sealed class HoldedClient : IHoldedClient
             return id;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             throw new HoldedPermanentException(
                 "Holded create-sales-document response could not be read.", ex);
@@ -603,7 +606,7 @@ internal sealed class HoldedClient : IHoldedClient
                 .ToList();
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             // The bad value belongs to the stored document, so a retry can't help.
             throw new HoldedPermanentException(
@@ -639,7 +642,7 @@ internal sealed class HoldedClient : IHoldedClient
             };
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             // The doc is already created and approved, so a retry would duplicate it: permanent.
             throw new HoldedPermanentException(
@@ -714,29 +717,30 @@ internal sealed class HoldedClient : IHoldedClient
 
     private static decimal? ReadOptionalDecimal(JsonNode? node) =>
         node is JsonValue v && v.TryGetValue<string>(out var s)
-            && decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var d)
+        && decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var d)
             ? d
             : null;
 
-    private object BuildSalesDocumentPayload(HoldedSalesDocumentInput input) => new
-    {
-        contact_id = input.ContactId,
-        contact_name = input.ContactName,
-        date = LocalDatePattern.Iso.Format(input.Date.InZone(Zone).Date),
-        description = input.Description,
-        notes = input.Notes,
-        tags = input.Tags,
-        currency = "EUR",
-        discount = input.DiscountPercent,
-        items = input.Lines.Select(l => new
+    private object BuildSalesDocumentPayload(HoldedSalesDocumentInput input) =>
+        new
         {
-            name = l.Name,
-            units = l.Units,
-            price = l.Price,
-            taxes = l.Taxes,
-            account = l.AccountId,
-        }).ToList(),
-    };
+            contact_id = input.ContactId,
+            contact_name = input.ContactName,
+            date = LocalDatePattern.Iso.Format(input.Date.InZone(Zone).Date),
+            description = input.Description,
+            notes = input.Notes,
+            tags = input.Tags,
+            currency = "EUR",
+            discount = input.DiscountPercent,
+            items = input.Lines.Select(l => new
+            {
+                name = l.Name,
+                units = l.Units,
+                price = l.Price,
+                taxes = l.Taxes,
+                account = l.AccountId,
+            }).ToList(),
+        };
 
     public async Task<IReadOnlyList<HoldedBankMovementDto>> ListBankMovementsAsync(
         string treasuryAccountId, LocalDate from, LocalDate to, CancellationToken ct = default,
@@ -762,7 +766,7 @@ internal sealed class HoldedClient : IHoldedClient
                     date = ParseBankMovementDate(n);
                 }
                 catch (Exception ex) when (ex is HoldedPermanentException or InvalidOperationException
-                    or FormatException)
+                                               or FormatException)
                 {
                     // A line with no readable date can't be placed in the window. Skipping is safe only if it can
                     // never be a SEPA candidate: Finance's rival checks count every pending outgoing line, so dropping
@@ -812,7 +816,7 @@ internal sealed class HoldedClient : IHoldedClient
             return movements;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or FormatException or OverflowException or UnparsableValueException)
+                                       or FormatException or OverflowException or UnparsableValueException)
         {
             // A manufactured line would book against a movement that doesn't exist, so an unreadable
             // id/amount/status fails the page.
@@ -888,7 +892,6 @@ internal sealed class HoldedClient : IHoldedClient
     /// offset). Booking is what Holded stamps on the reconciled payment and entry, so it is the date; value is the
     /// fallback. The date part is taken as given, never shifted to the org zone: a midnight-UTC Sabadell line would move
     /// a day. Throws <c>HoldedPermanentException</c> when neither parses.</summary>
-
     private static LocalDate ParseBankMovementDate(JsonNode line)
     {
         var s = Prop(line, "booking_date")?.GetValue<string>();

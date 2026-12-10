@@ -110,18 +110,18 @@ internal sealed class CatalogService(
             return CatalogSaveResult.Failure(nameof(request.EventSettingsId), "Choose an event.");
 
         var dto = new ProductDto(
-            request.Id ?? Guid.Empty,
-            selected.Event.Year,
-            request.Name ?? string.Empty,
-            request.Description ?? string.Empty,
-            request.UnitPriceEur,
-            request.VatRatePercent,
-            request.DepositAmountEur,
-            parseResult.Value,
-            request.IsActive,
-            request.HoldedRevenueAccountNum,
-            request.HoldedExpenseAccountNum,
-            request.HoldedTransferAccountNum)
+                request.Id ?? Guid.Empty,
+                selected.Event.Year,
+                request.Name ?? string.Empty,
+                request.Description ?? string.Empty,
+                request.UnitPriceEur,
+                request.VatRatePercent,
+                request.DepositAmountEur,
+                parseResult.Value,
+                request.IsActive,
+                request.HoldedRevenueAccountNum,
+                request.HoldedExpenseAccountNum,
+                request.HoldedTransferAccountNum)
         { EventSettingsId = selected.Event.Id };
 
         try
@@ -205,8 +205,7 @@ internal sealed class CatalogService(
     public async Task<ProductAccountChoices> GetAccountChoicesAsync(CancellationToken ct = default)
     {
         var chart = (await holded.GetChartAsync(ct)).Where(a => !a.Archived).ToList();
-        IReadOnlyList<AccountChoice> Block(int from, int to) =>
-            chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name)).ToList();
+        IReadOnlyList<AccountChoice> Block(int from, int to) => chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name)).ToList();
         return new ProductAccountChoices(
             Block(IncomeBlockStart, IncomeBlockEnd),
             Block(CostBlockStart, CostBlockEnd),
@@ -288,7 +287,7 @@ internal sealed class CatalogService(
             await audit.LogAsync(
                 StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, product.Id,
                 $"Set accounts on store product '{product.Name}': income {Show(row.Income)}, cost {Show(row.Cost)}, "
-                    + $"dept transfers {Show(row.TeamUsage)}",
+                + $"dept transfers {Show(row.TeamUsage)}",
                 actorUserId);
         }
         return AdminMutationResult.Success;
@@ -320,7 +319,7 @@ internal sealed class CatalogService(
 
     internal static ProductDto MapProduct(Product p) =>
         new(p.Id, p.Year, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
-            p.DepositAmountEur, p.OrderableUntil, p.IsActive, p.HoldedRevenueAccountNum,
-            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum)
+                p.DepositAmountEur, p.OrderableUntil, p.IsActive, p.HoldedRevenueAccountNum,
+                p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum)
         { EventSettingsId = p.EventSettingsId };
 }

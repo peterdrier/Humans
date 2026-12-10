@@ -5,8 +5,7 @@ namespace Humans.Google.Services;
 internal sealed class GoogleSyncOutboxService(IGoogleSyncOutboxRepository repository)
     : IGoogleSyncOutboxService
 {
-    public Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken cancellationToken = default) =>
-        repository.AddAsync(outboxEvent, cancellationToken);
+    public Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken cancellationToken = default) => repository.AddAsync(outboxEvent, cancellationToken);
 
     public Task AddRangeAsync(
         IReadOnlyCollection<GoogleSyncOutboxEvent> outboxEvents,

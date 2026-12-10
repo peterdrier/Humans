@@ -54,13 +54,14 @@ public class CampsSearchResultViewComponentTests
         await _camps.DidNotReceive().GetSettingsAsync(Arg.Any<CancellationToken>());
     }
 
-    private CampsSearchResultViewComponent CreateComponent() => new(_camps)
-    {
-        ViewComponentContext = new ViewComponentContext
+    private CampsSearchResultViewComponent CreateComponent() =>
+        new(_camps)
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
-        },
-    };
+            ViewComponentContext = new ViewComponentContext
+            {
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
+            },
+        };
 
     private void StubSettings(int publicYear) =>
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>())

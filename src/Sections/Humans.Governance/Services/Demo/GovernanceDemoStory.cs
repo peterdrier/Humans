@@ -35,12 +35,12 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
             AssemblyKey,
             async (id, token) => await votes.GetAssemblyDraftAsync(id, token) is not null,
             async (_, token) => await votes.CreateAssemblyAsync(
-                new GeneralAssemblyDraft(startsAt, "https://meet.example.org/nobodies-general-assembly", new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["en"] = "The call opens at 17:45. First call at 18:00, second call at 18:30.",
-                    ["es"] = "La llamada se abre a las 17:45. Primera convocatoria a las 18:00, segunda a las 18:30.",
-                }),
-                world.ActorUserId, token)
+                    new GeneralAssemblyDraft(startsAt, "https://meet.example.org/nobodies-general-assembly", new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        ["en"] = "The call opens at 17:45. First call at 18:00, second call at 18:30.",
+                        ["es"] = "La llamada se abre a las 17:45. Primera convocatoria a las 18:00, segunda a las 18:30.",
+                    }),
+                    world.ActorUserId, token)
                 ?? throw new InvalidOperationException("Could not make the demo General Assembly."),
             ct);
 
@@ -59,11 +59,11 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
                 ItemKeyPrefix + item.Slug,
                 async (id, token) => await votes.GetDraftAsync(id, token) is not null,
                 async (_, token) => (await votes.CreateDraftAsync(
-                    new AssemblyVoteDraft(
-                        item.Title, item.Text, "en", null, item.Kind, item.Majority,
-                        IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
-                        startsAt.Plus(Duration.FromHours(3)), item.Options, assemblyId, order, item.Seats),
-                    world.ActorUserId, token)).VoteId
+                        new AssemblyVoteDraft(
+                            item.Title, item.Text, "en", null, item.Kind, item.Majority,
+                            IndicativeAudience.None, BallotDisclosure.BoardOnly, null,
+                            startsAt.Plus(Duration.FromHours(3)), item.Options, assemblyId, order, item.Seats),
+                        world.ActorUserId, token)).VoteId
                     ?? throw new InvalidOperationException($"Could not make the demo agenda item '{item.Slug}'."),
                 ct);
         }
@@ -114,15 +114,16 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
                 "Modificar el artículo 12 para que las asambleas puedan celebrarse en línea. El texto completo está en la propuesta enlazada.")),
     ];
 
-    private static Dictionary<string, string> Text(string en, string es) =>
-        new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["es"] = es };
+    private static Dictionary<string, string> Text(string en, string es) => new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["es"] = es };
 
     /// <summary>Same key in two items = same person: the chain leaves an earlier winner out.</summary>
     private static IReadOnlyList<AssemblyVoteDraftOption> Candidates(
         IReadOnlyDictionary<string, Guid> people, params string[] keys) =>
-        [.. keys.Select((key, i) => new AssemblyVoteDraftOption(
+    [
+        .. keys.Select((key, i) => new AssemblyVoteDraftOption(
             key, i, Text(Names[key], Names[key]), people.TryGetValue(key, out var id) ? id : null,
-            string.Equals(key, "carla", StringComparison.Ordinal) ? "https://example.org/candidates/carla" : null))];
+            string.Equals(key, "carla", StringComparison.Ordinal) ? "https://example.org/candidates/carla" : null))
+    ];
 
     private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
     {

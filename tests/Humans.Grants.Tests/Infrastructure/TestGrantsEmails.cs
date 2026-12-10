@@ -42,8 +42,9 @@ internal static class TestGrantsEmails
         return New(new StringLocalizer<GrantsResource>(factory));
     }
 
-    private static GrantsEmails New(IStringLocalizer<GrantsResource> localizer) => new(
-        Options.Create(new EmailSettings { BaseUrl = BaseUrl }),
-        localizer,
-        NullLogger<GrantsEmails>.Instance);
+    private static GrantsEmails New(IStringLocalizer<GrantsResource> localizer) =>
+        new(
+            Options.Create(new EmailSettings { BaseUrl = BaseUrl }),
+            localizer,
+            NullLogger<GrantsEmails>.Instance);
 }

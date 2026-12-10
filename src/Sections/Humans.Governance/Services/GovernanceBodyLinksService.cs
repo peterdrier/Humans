@@ -33,8 +33,7 @@ internal sealed class GovernanceBodyLinksService(
         [GovernanceBody.Board] = Guid.Parse("00000000-0000-0000-0001-000000000003"),
     };
 
-    public Task<IReadOnlyList<GovernanceBodyLinks>> GetAllAsync(CancellationToken ct = default) =>
-        repository.GetAllAsync(ct);
+    public Task<IReadOnlyList<GovernanceBodyLinks>> GetAllAsync(CancellationToken ct = default) => repository.GetAllAsync(ct);
 
     /// <summary>Sets or, with a blank value, clears the body's group. Takes the full address or the part before the @.</summary>
     public async Task<GovernanceBodyLinkResult> SetGroupAsync(

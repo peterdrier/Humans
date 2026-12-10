@@ -98,8 +98,7 @@ internal sealed class AuditViewerService(
             Kept: entry.Kept);
     }
 
-    private static string? NameOf(Guid? id, IReadOnlyDictionary<Guid, EntityName> names) =>
-        id.HasValue && names.TryGetValue(id.Value, out var entry) ? entry.DisplayName : null;
+    private static string? NameOf(Guid? id, IReadOnlyDictionary<Guid, EntityName> names) => id.HasValue && names.TryGetValue(id.Value, out var entry) ? entry.DisplayName : null;
 
     private static IReadOnlyCollection<Guid> CollectIds(IReadOnlyList<AuditLogEntrySnapshot> entries)
     {

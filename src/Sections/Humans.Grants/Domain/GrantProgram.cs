@@ -6,19 +6,27 @@ internal sealed class GrantProgram
 {
     public Guid Id { get; init; }
     public string Name { get; set; } = "";
+
     /// <summary>Shown verbatim in the notice and on the profile.</summary>
     public string Entitles { get; set; } = "";
+
     /// <summary>Never shown to members.</summary>
     public string? Description { get; set; }
+
     /// <summary>The event's year, kept beside the event for display and sorting.</summary>
     public int Year { get; set; }
+
     /// <summary>Null for legacy orphan programs; their year never infers an event.</summary>
     public Guid? EventSettingsId { get; set; }
+
     public GrantIssuer IssuedBy { get; set; }
+
     /// <summary>Set only when <see cref="IssuedBy"/> is Source.</summary>
     public string? SourceKey { get; set; }
+
     /// <summary>Default for every grant without its own expiry.</summary>
     public LocalDate? GrantsExpireOn { get; set; }
+
     public GrantProgramStatus Status { get; set; }
     public Guid CreatedByUserId { get; set; }
     public Instant CreatedAt { get; init; }

@@ -2,8 +2,8 @@ using Humans.Shifts.Domain;
 using AwesomeAssertions;
 using NodaTime;
 using NodaTime.Testing;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Tests.Domain;
 
 public class ShiftSignupTests
@@ -11,25 +11,27 @@ public class ShiftSignupTests
     private static readonly Instant Now = Instant.FromUtc(2026, 7, 6, 12, 0);
     private static readonly FakeClock Clock = new(Now);
 
-    private static ShiftSignup CreatePendingSignup() => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = Guid.NewGuid(),
-        ShiftId = Guid.NewGuid(),
-        Status = SignupStatus.Pending,
-        CreatedAt = Now,
-        UpdatedAt = Now
-    };
+    private static ShiftSignup CreatePendingSignup() =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            ShiftId = Guid.NewGuid(),
+            Status = SignupStatus.Pending,
+            CreatedAt = Now,
+            UpdatedAt = Now
+        };
 
-    private static ShiftSignup CreateConfirmedSignup() => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = Guid.NewGuid(),
-        ShiftId = Guid.NewGuid(),
-        Status = SignupStatus.Confirmed,
-        CreatedAt = Now,
-        UpdatedAt = Now
-    };
+    private static ShiftSignup CreateConfirmedSignup() =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            ShiftId = Guid.NewGuid(),
+            Status = SignupStatus.Confirmed,
+            CreatedAt = Now,
+            UpdatedAt = Now
+        };
 
     [HumansFact]
     public void Confirm_FromPending_SetsConfirmedWithReviewer()

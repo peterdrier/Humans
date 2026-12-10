@@ -38,10 +38,11 @@ internal sealed class InvariantFormHtmlGenerator(
                 htmlAttributes)
             : base.GenerateTextBox(viewContext, modelExplorer, expression, value, format, htmlAttributes);
 
-    private static object Invariant(object value, string? format) => value switch
-    {
-        IFormattable formattable when string.IsNullOrEmpty(format) => formattable.ToString(null, CultureInfo.InvariantCulture),
-        IFormattable => string.Format(CultureInfo.InvariantCulture, format, value),
-        _ => value,
-    };
+    private static object Invariant(object value, string? format) =>
+        value switch
+        {
+            IFormattable formattable when string.IsNullOrEmpty(format) => formattable.ToString(null, CultureInfo.InvariantCulture),
+            IFormattable => string.Format(CultureInfo.InvariantCulture, format, value),
+            _ => value,
+        };
 }

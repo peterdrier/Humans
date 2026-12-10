@@ -1,5 +1,4 @@
 using Humans.Google.Services.Workspace;
-
 using Humans.Google.Contracts;
 
 namespace Humans.Google.Services;
@@ -7,21 +6,22 @@ namespace Humans.Google.Services;
 /// <summary>Applied on provisioning and checked for drift.</summary>
 internal static class GroupSettingsPolicy
 {
-    public static GroupSettingsExpected BuildExpected(GoogleWorkspaceGroupOptions groupOptions) => new(
-        WhoCanJoin: groupOptions.WhoCanJoin,
-        WhoCanViewMembership: groupOptions.WhoCanViewMembership,
-        WhoCanContactOwner: groupOptions.WhoCanContactOwner,
-        WhoCanPostMessage: groupOptions.WhoCanPostMessage,
-        WhoCanViewGroup: groupOptions.WhoCanViewGroup,
-        WhoCanModerateMembers: groupOptions.WhoCanModerateMembers,
-        AllowExternalMembers: groupOptions.AllowExternalMembers,
-        IsArchived: true,
-        MembersCanPostAsTheGroup: true,
-        IncludeInGlobalAddressList: true,
-        AllowWebPosting: true,
-        MessageModerationLevel: "MODERATE_NONE",
-        SpamModerationLevel: "MODERATE",
-        EnableCollaborativeInbox: true);
+    public static GroupSettingsExpected BuildExpected(GoogleWorkspaceGroupOptions groupOptions) =>
+        new(
+            WhoCanJoin: groupOptions.WhoCanJoin,
+            WhoCanViewMembership: groupOptions.WhoCanViewMembership,
+            WhoCanContactOwner: groupOptions.WhoCanContactOwner,
+            WhoCanPostMessage: groupOptions.WhoCanPostMessage,
+            WhoCanViewGroup: groupOptions.WhoCanViewGroup,
+            WhoCanModerateMembers: groupOptions.WhoCanModerateMembers,
+            AllowExternalMembers: groupOptions.AllowExternalMembers,
+            IsArchived: true,
+            MembersCanPostAsTheGroup: true,
+            IncludeInGlobalAddressList: true,
+            AllowWebPosting: true,
+            MessageModerationLevel: "MODERATE_NONE",
+            SpamModerationLevel: "MODERATE",
+            EnableCollaborativeInbox: true);
 
     internal static Dictionary<string, string> BuildExpectedSettingsDictionary(GoogleWorkspaceGroupOptions groupOptions)
     {
@@ -45,28 +45,32 @@ internal static class GroupSettingsPolicy
         };
     }
 
-    internal static Dictionary<string, string?> SnapshotToEnforcedDict(GroupSettingsSnapshot s) => new(StringComparer.Ordinal)
-    {
-        ["WhoCanJoin"] = s.WhoCanJoin,
-        ["WhoCanViewMembership"] = s.WhoCanViewMembership,
-        ["WhoCanContactOwner"] = s.WhoCanContactOwner,
-        ["WhoCanPostMessage"] = s.WhoCanPostMessage,
-        ["WhoCanViewGroup"] = s.WhoCanViewGroup,
-        ["WhoCanModerateMembers"] = s.WhoCanModerateMembers,
-        ["AllowExternalMembers"] = s.AllowExternalMembers,
-        ["IsArchived"] = s.IsArchived,
-        ["MembersCanPostAsTheGroup"] = s.MembersCanPostAsTheGroup,
-        ["IncludeInGlobalAddressList"] = s.IncludeInGlobalAddressList,
-        ["AllowWebPosting"] = s.AllowWebPosting,
-        ["MessageModerationLevel"] = s.MessageModerationLevel,
-        ["SpamModerationLevel"] = s.SpamModerationLevel,
-        ["EnableCollaborativeInbox"] = s.EnableCollaborativeInbox
-    };
+    internal static Dictionary<string, string?> SnapshotToEnforcedDict(GroupSettingsSnapshot s) =>
+        new(StringComparer.Ordinal)
+        {
+            ["WhoCanJoin"] = s.WhoCanJoin,
+            ["WhoCanViewMembership"] = s.WhoCanViewMembership,
+            ["WhoCanContactOwner"] = s.WhoCanContactOwner,
+            ["WhoCanPostMessage"] = s.WhoCanPostMessage,
+            ["WhoCanViewGroup"] = s.WhoCanViewGroup,
+            ["WhoCanModerateMembers"] = s.WhoCanModerateMembers,
+            ["AllowExternalMembers"] = s.AllowExternalMembers,
+            ["IsArchived"] = s.IsArchived,
+            ["MembersCanPostAsTheGroup"] = s.MembersCanPostAsTheGroup,
+            ["IncludeInGlobalAddressList"] = s.IncludeInGlobalAddressList,
+            ["AllowWebPosting"] = s.AllowWebPosting,
+            ["MessageModerationLevel"] = s.MessageModerationLevel,
+            ["SpamModerationLevel"] = s.SpamModerationLevel,
+            ["EnableCollaborativeInbox"] = s.EnableCollaborativeInbox
+        };
 
     /// <summary>Includes deprecated settings, which stay visible to admins.</summary>
     internal static void PopulateActualSettings(Dictionary<string, string> dict, GroupSettingsSnapshot s)
     {
-        void Add(string key, string? val) { if (val is not null) dict[key] = val; }
+        void Add(string key, string? val)
+        {
+            if (val is not null) dict[key] = val;
+        }
 
         foreach (var (key, value) in SnapshotToEnforcedDict(s))
             Add(key, value);

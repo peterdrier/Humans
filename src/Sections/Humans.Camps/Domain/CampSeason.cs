@@ -18,6 +18,7 @@ internal sealed class CampSeason
     /// their year does not confer event ownership.
     /// </summary>
     public Guid? EventSettingsId { get; set; }
+
     public string Name { get; set; } = string.Empty;
     public LocalDate? NameLockDate { get; set; }
     public Instant? NameLockedAt { get; set; }
@@ -26,12 +27,14 @@ internal sealed class CampSeason
 
     [MarkdownContent]
     public string BlurbLong { get; set; } = string.Empty;
+
     public string BlurbShort { get; set; } = string.Empty;
     public string Languages { get; set; } = string.Empty;
 
     public YesNoMaybe AcceptingMembers { get; set; }
     public YesNoMaybe KidsWelcome { get; set; }
     public KidsVisitingPolicy KidsVisiting { get; set; }
+
     [MarkdownContent]
     public string? KidsAreaDescription { get; set; }
 
@@ -60,11 +63,9 @@ internal sealed class CampSeason
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
 
-    public CampSeason CreatePendingRenewal(Guid id, int year, Instant now) =>
-        CreateRenewal(id, year, CampSeasonStatus.Pending, now);
+    public CampSeason CreatePendingRenewal(Guid id, int year, Instant now) => CreateRenewal(id, year, CampSeasonStatus.Pending, now);
 
-    public CampSeason CreateApprovedRenewal(Guid id, int year, Instant now) =>
-        CreateRenewal(id, year, CampSeasonStatus.Active, now);
+    public CampSeason CreateApprovedRenewal(Guid id, int year, Instant now) => CreateRenewal(id, year, CampSeasonStatus.Active, now);
 
     private CampSeason CreateRenewal(Guid id, int year, CampSeasonStatus status, Instant now) =>
         new()
@@ -156,6 +157,5 @@ internal sealed class CampSeason
         }
     }
 
-    private InvalidOperationException InvalidTransition(string verb) =>
-        new($"Cannot {verb} a season with status {Status}.");
+    private InvalidOperationException InvalidTransition(string verb) => new($"Cannot {verb} a season with status {Status}.");
 }

@@ -15,7 +15,6 @@ internal sealed class PreapprovalsEmailPreviews(PreapprovalsEmails emails) : IEm
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-
         return
         [
             .. Enum.GetValues<PreapprovalNoticeKind>().Select(kind => new EmailPreviewSample(

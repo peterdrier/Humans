@@ -19,7 +19,7 @@ internal sealed class CachingShiftService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingShiftService> logger)
     : TrackedCache<Guid, ShiftAdminRota>("Shifts.Rota", warmOnStartup: true, logger),
-    IShiftRotaRows, IShiftManagement, IShiftSignupService, IShiftRowView, IShiftView, IUserMerge, IUserDataContributor
+        IShiftRotaRows, IShiftManagement, IShiftSignupService, IShiftRowView, IShiftView, IUserMerge, IUserDataContributor
 {
     /// <summary>DI key for the undecorated inner services.</summary>
     public const string InnerServiceKey = "shift-inner";
@@ -37,7 +37,8 @@ internal sealed class CachingShiftService(
         if (rotaIds is null) return [.. Values];
         var rows = new List<ShiftAdminRota>(rotaIds.Count);
         foreach (var id in rotaIds)
-            if (TryGet(id, out var row)) rows.Add(row);
+            if (TryGet(id, out var row))
+                rows.Add(row);
         return rows;
     }
 
@@ -96,17 +97,13 @@ internal sealed class CachingShiftService(
 
     private static IEnumerable<Guid>? AllRotas() => null;
 
-    private IEnumerable<Guid> RotaOfShift(Guid shiftId) =>
-        RotasWhere(r => r.Shifts.Any(s => s.Shift.Id == shiftId));
+    private IEnumerable<Guid> RotaOfShift(Guid shiftId) => RotasWhere(r => r.Shifts.Any(s => s.Shift.Id == shiftId));
 
-    private IEnumerable<Guid> RotaOfSignup(Guid signupId) =>
-        RotasWhere(r => r.Shifts.Any(s => s.Signups.Any(x => x.Id == signupId)));
+    private IEnumerable<Guid> RotaOfSignup(Guid signupId) => RotasWhere(r => r.Shifts.Any(s => s.Signups.Any(x => x.Id == signupId)));
 
-    private IEnumerable<Guid> RotaOfBlock(Guid blockId) =>
-        RotasWhere(r => r.Shifts.Any(s => s.Signups.Any(x => (x.SignupBlockId ?? x.Id) == blockId)));
+    private IEnumerable<Guid> RotaOfBlock(Guid blockId) => RotasWhere(r => r.Shifts.Any(s => s.Signups.Any(x => (x.SignupBlockId ?? x.Id) == blockId)));
 
-    private IEnumerable<Guid> RotasWhere(Func<ShiftAdminRota, bool> match) =>
-        Values.Where(match).Select(r => r.Rota.Id);
+    private IEnumerable<Guid> RotasWhere(Func<ShiftAdminRota, bool> match) => Values.Where(match).Select(r => r.Rota.Id);
 
     // ── Rota and shift writes ───────────────────────────────────────────
 
@@ -118,29 +115,22 @@ internal sealed class CachingShiftService(
             () => created is { } id ? [id] : AllRotas());
     }
 
-    public Task CreateRotaAsync(Rota rota, IReadOnlyList<Guid>? tagIds = null) =>
-        WriteAsync(() => MgmtAsync(m => m.CreateRotaAsync(rota, tagIds)), () => [rota.Id]);
+    public Task CreateRotaAsync(Rota rota, IReadOnlyList<Guid>? tagIds = null) => WriteAsync(() => MgmtAsync(m => m.CreateRotaAsync(rota, tagIds)), () => [rota.Id]);
 
-    public Task<bool> UpdateRotaAsync(UpdateRotaInput input) =>
-        WriteAsync(() => MgmtAsync(m => m.UpdateRotaAsync(input)), () => [input.RotaId]);
+    public Task<bool> UpdateRotaAsync(UpdateRotaInput input) => WriteAsync(() => MgmtAsync(m => m.UpdateRotaAsync(input)), () => [input.RotaId]);
 
-    public Task<RotaMoveResult> MoveRotaToTeamAsync(MoveRotaInput input) =>
-        WriteAsync(() => MgmtAsync(m => m.MoveRotaToTeamAsync(input)), () => [input.RotaId]);
+    public Task<RotaMoveResult> MoveRotaToTeamAsync(MoveRotaInput input) => WriteAsync(() => MgmtAsync(m => m.MoveRotaToTeamAsync(input)), () => [input.RotaId]);
 
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) =>
-        WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId, actorUserId)), () => [rotaId]);
+    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) => WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId, actorUserId)), () => [rotaId]);
 
     public Task<ShiftGenerationResult> CreateBuildStrikeShiftsAsync(ConfigureBuildStrikeStaffingInput input) =>
         WriteAsync(() => MgmtAsync(m => m.CreateBuildStrikeShiftsAsync(input)), () => [input.RotaId]);
 
-    public Task<ShiftGenerationResult> GenerateEventShiftsAsync(GenerateEventShiftsInput input) =>
-        WriteAsync(() => MgmtAsync(m => m.GenerateEventShiftsAsync(input)), () => [input.RotaId]);
+    public Task<ShiftGenerationResult> GenerateEventShiftsAsync(GenerateEventShiftsInput input) => WriteAsync(() => MgmtAsync(m => m.GenerateEventShiftsAsync(input)), () => [input.RotaId]);
 
-    public Task<ShiftMutationResult> CreateShiftAsync(CreateShiftInput input) =>
-        WriteAsync(() => MgmtAsync(m => m.CreateShiftAsync(input)), () => [input.RotaId]);
+    public Task<ShiftMutationResult> CreateShiftAsync(CreateShiftInput input) => WriteAsync(() => MgmtAsync(m => m.CreateShiftAsync(input)), () => [input.RotaId]);
 
-    public Task<ShiftMutationResult> UpdateShiftAsync(UpdateShiftInput input) =>
-        WriteAsync(() => MgmtAsync(m => m.UpdateShiftAsync(input)), () => RotaOfShift(input.ShiftId));
+    public Task<ShiftMutationResult> UpdateShiftAsync(UpdateShiftInput input) => WriteAsync(() => MgmtAsync(m => m.UpdateShiftAsync(input)), () => RotaOfShift(input.ShiftId));
 
     public Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId, Guid actorUserId) =>
         WriteAsync(() => MgmtAsync(m => m.DeleteShiftAsync(shiftId, actorUserId)), () => RotaOfShift(shiftId));
@@ -174,8 +164,7 @@ internal sealed class CachingShiftService(
             () => SignupsAsync(s => s.ToggleDayAsync(userId, shiftId, eventSettingsId, privileged, ct)),
             () => RotaOfShift(shiftId));
 
-    public Task<SignupResult> ApproveAsync(Guid signupId, Guid reviewerUserId) =>
-        WriteAsync(() => SignupsAsync(s => s.ApproveAsync(signupId, reviewerUserId)), () => RotaOfSignup(signupId));
+    public Task<SignupResult> ApproveAsync(Guid signupId, Guid reviewerUserId) => WriteAsync(() => SignupsAsync(s => s.ApproveAsync(signupId, reviewerUserId)), () => RotaOfSignup(signupId));
 
     public Task<SignupResult> RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reviewerUserId, reason)), () => RotaOfSignup(signupId));
@@ -209,8 +198,7 @@ internal sealed class CachingShiftService(
         Guid userId, string reason, CancellationToken ct = default) =>
         WriteAsync(() => SignupsAsync(s => s.CancelActiveSignupsForUserAsync(userId, reason, ct)), AllRotas);
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        WriteAsync(() => WithInnerAsync<ShiftSignupService>(s => s.EraseForUserAsync(userId, ct)), AllRotas);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => WriteAsync(() => WithInnerAsync<ShiftSignupService>(s => s.EraseForUserAsync(userId, ct)), AllRotas);
 
     // Merge also rewrites reviewer and enroller ids, so every rota can change.
     public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
@@ -227,22 +215,17 @@ internal sealed class CachingShiftService(
         Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods, Guid actorUserId) =>
         MgmtAsync(m => m.SaveKnobsAsync(eventSettingsId, isShiftBrowsingOpen, subPeriods, actorUserId));
 
-    public Task SetShiftBrowsingOpenAsync(Guid eventSettingsId, bool isOpen) =>
-        MgmtAsync(m => m.SetShiftBrowsingOpenAsync(eventSettingsId, isOpen));
+    public Task SetShiftBrowsingOpenAsync(Guid eventSettingsId, bool isOpen) => MgmtAsync(m => m.SetShiftBrowsingOpenAsync(eventSettingsId, isOpen));
 
-    public Task UpdateShiftProfileAsync(ShiftVolunteerProfileInfo profile) =>
-        MgmtAsync(m => m.UpdateShiftProfileAsync(profile));
+    public Task UpdateShiftProfileAsync(ShiftVolunteerProfileInfo profile) => MgmtAsync(m => m.UpdateShiftProfileAsync(profile));
 
-    public Task<bool> SetVolunteerTagPreferencesAsync(Guid userId, IReadOnlyList<Guid> tagIds) =>
-        MgmtAsync(m => m.SetVolunteerTagPreferencesAsync(userId, tagIds));
+    public Task<bool> SetVolunteerTagPreferencesAsync(Guid userId, IReadOnlyList<Guid> tagIds) => MgmtAsync(m => m.SetVolunteerTagPreferencesAsync(userId, tagIds));
 
-    public Task<ShiftTagSummary> GetOrCreateTagAsync(string name) =>
-        MgmtAsync(m => m.GetOrCreateTagAsync(name));
+    public Task<ShiftTagSummary> GetOrCreateTagAsync(string name) => MgmtAsync(m => m.GetOrCreateTagAsync(name));
 
     // ── User views ──────────────────────────────────────────────────────
 
-    public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) =>
-        (await GetUsersAsync([userId], ct))[userId];
+    public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) => (await GetUsersAsync([userId], ct))[userId];
 
     public async ValueTask<IReadOnlyDictionary<Guid, ShiftUserView>> GetUsersAsync(
         IEnumerable<Guid> userIds, CancellationToken ct = default)
@@ -252,8 +235,7 @@ internal sealed class CachingShiftService(
     }
 
     // Explicit: these differ from the IShiftRowView members only in return type.
-    async ValueTask<ShiftUserSummary> IShiftView.GetUserAsync(Guid userId, CancellationToken ct) =>
-        (await GetUserAsync(userId, ct)).ToSummary();
+    async ValueTask<ShiftUserSummary> IShiftView.GetUserAsync(Guid userId, CancellationToken ct) => (await GetUserAsync(userId, ct)).ToSummary();
 
     async ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>> IShiftView.GetUsersAsync(
         IEnumerable<Guid> userIds, CancellationToken ct) =>
@@ -261,38 +243,31 @@ internal sealed class CachingShiftService(
 
     // ── Reads, passed through until each moves onto the rows ────────────
 
-    public Task<bool> CanApproveSignupsAsync(Guid userId, Guid departmentTeamId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.CanApproveSignupsAsync(userId, departmentTeamId, ct));
+    public Task<bool> CanApproveSignupsAsync(Guid userId, Guid departmentTeamId, CancellationToken ct = default) => MgmtAsync(m => m.CanApproveSignupsAsync(userId, departmentTeamId, ct));
 
-    public Task<bool> CanManageOrApproveAnyShiftsAsync(Guid userId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.CanManageOrApproveAnyShiftsAsync(userId, ct));
+    public Task<bool> CanManageOrApproveAnyShiftsAsync(Guid userId, CancellationToken ct = default) => MgmtAsync(m => m.CanManageOrApproveAnyShiftsAsync(userId, ct));
 
     public Task<IReadOnlyList<RotaSearchHit>> SearchAsync(
         string query, int max, CancellationToken cancellationToken = default) =>
         MgmtAsync(m => m.SearchAsync(query, max, cancellationToken));
 
-    public Task<RotaInfo?> GetRotaAsync(Guid rotaId, CancellationToken cancellationToken = default) =>
-        MgmtAsync(m => m.GetRotaAsync(rotaId, cancellationToken));
+    public Task<RotaInfo?> GetRotaAsync(Guid rotaId, CancellationToken cancellationToken = default) => MgmtAsync(m => m.GetRotaAsync(rotaId, cancellationToken));
 
-    public Task<IReadOnlyList<UrgentShiftInfo>> GetBrowseShiftsAsync(ShiftBrowseQuery query, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetBrowseShiftsAsync(query, ct));
+    public Task<IReadOnlyList<UrgentShiftInfo>> GetBrowseShiftsAsync(ShiftBrowseQuery query, CancellationToken ct = default) => MgmtAsync(m => m.GetBrowseShiftsAsync(query, ct));
 
     public Task<ShiftsSummaryData?> GetShiftsSummaryAsync(
         Guid eventSettingsId, IReadOnlyCollection<Guid> teamIds, CancellationToken ct = default) =>
         MgmtAsync(m => m.GetShiftsSummaryAsync(eventSettingsId, teamIds, ct));
 
-    public Task<bool> HasQualifyingCantinaSignupAsync(Guid userId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.HasQualifyingCantinaSignupAsync(userId, ct));
+    public Task<bool> HasQualifyingCantinaSignupAsync(Guid userId, CancellationToken ct = default) => MgmtAsync(m => m.HasQualifyingCantinaSignupAsync(userId, ct));
 
     public Task<IReadOnlyList<Guid>> GetOnSiteUserIdsAsync(
         Guid eventSettingsId, int dayOffset, CancellationToken ct = default) =>
         MgmtAsync(m => m.GetOnSiteUserIdsAsync(eventSettingsId, dayOffset, ct));
 
-    public Task<ShiftVolunteerProfileInfo?> GetShiftProfileAsync(Guid userId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetShiftProfileAsync(userId, ct));
+    public Task<ShiftVolunteerProfileInfo?> GetShiftProfileAsync(Guid userId, CancellationToken ct = default) => MgmtAsync(m => m.GetShiftProfileAsync(userId, ct));
 
-    public Task<IReadOnlyList<ShiftTagSummary>> GetTagsAsync(string? query = null, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetTagsAsync(query, ct));
+    public Task<IReadOnlyList<ShiftTagSummary>> GetTagsAsync(string? query = null, CancellationToken ct = default) => MgmtAsync(m => m.GetTagsAsync(query, ct));
 
     public Task<IReadOnlyList<UrgentShiftInfo>> GetUrgentShiftsAsync(
         Guid eventSettingsId, int? limit = null, Guid? departmentId = null,
@@ -310,22 +285,19 @@ internal sealed class CachingShiftService(
         Guid eventSettingsId, CancellationToken ct = default) =>
         MgmtAsync(m => m.GetDepartmentsWithRotasAsync(eventSettingsId, ct));
 
-    public Task<(int Filled, int Total, double Ratio)> GetOverallCoverageAsync(CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetOverallCoverageAsync(ct));
+    public Task<(int Filled, int Total, double Ratio)> GetOverallCoverageAsync(CancellationToken ct = default) => MgmtAsync(m => m.GetOverallCoverageAsync(ct));
 
     public Task<IReadOnlyList<ShiftAdminRota>> GetRotasByDepartmentAsync(
         Guid teamId, Guid eventSettingsId, CancellationToken ct = default) =>
         MgmtAsync(m => m.GetRotasByDepartmentAsync(teamId, eventSettingsId, ct));
 
-    public Task<ShiftEventKnobs?> GetKnobsAsync(Guid eventSettingsId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetKnobsAsync(eventSettingsId, ct));
+    public Task<ShiftEventKnobs?> GetKnobsAsync(Guid eventSettingsId, CancellationToken ct = default) => MgmtAsync(m => m.GetKnobsAsync(eventSettingsId, ct));
 
     public Task<ShiftSummary?> BuildSummaryAsync(
         BurnSettingsInfo activeEvent, string? teamSlug = null, Guid? rotaId = null, CancellationToken ct = default) =>
         MgmtAsync(m => m.BuildSummaryAsync(activeEvent, teamSlug, rotaId, ct));
 
-    public Task<ShiftWithRota?> GetShiftByIdAsync(Guid shiftId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetShiftByIdAsync(shiftId, ct));
+    public Task<ShiftWithRota?> GetShiftByIdAsync(Guid shiftId, CancellationToken ct = default) => MgmtAsync(m => m.GetShiftByIdAsync(shiftId, ct));
 
     public Task<IReadOnlyList<DepartmentCoveragePie>> GetDepartmentCoveragePiesAsync(
         Guid eventSettingsId, LocalDate? fromDate = null, LocalDate? toDate = null, CancellationToken ct = default) =>
@@ -356,11 +328,9 @@ internal sealed class CachingShiftService(
         Guid eventSettingsId, ShiftPeriod? period, BuildSubPeriod? subPeriod = null, CancellationToken ct = default) =>
         MgmtAsync(m => m.GetCoverageHeatmapAsync(eventSettingsId, period, subPeriod, ct));
 
-    public Task<PostEventStats?> GetPostEventStatsAsync(Guid eventSettingsId, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetPostEventStatsAsync(eventSettingsId, ct));
+    public Task<PostEventStats?> GetPostEventStatsAsync(Guid eventSettingsId, CancellationToken ct = default) => MgmtAsync(m => m.GetPostEventStatsAsync(eventSettingsId, ct));
 
-    public Task<IReadOnlyList<NoShowHistoryEntry>> GetNoShowHistoryAsync(Guid userId, CancellationToken ct = default) =>
-        SignupsAsync(s => s.GetNoShowHistoryAsync(userId, ct));
+    public Task<IReadOnlyList<NoShowHistoryEntry>> GetNoShowHistoryAsync(Guid userId, CancellationToken ct = default) => SignupsAsync(s => s.GetNoShowHistoryAsync(userId, ct));
 
     public Task<IReadOnlyList<ShiftSignupSummary>> GetByUserAsync(
         Guid userId, Guid? eventSettingsId = null, CancellationToken ct = default) =>

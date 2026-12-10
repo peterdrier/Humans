@@ -65,12 +65,21 @@ public class NoDestructiveMigrationOpsRule
         foreach (var raw in File.ReadAllLines(path))
         {
             var line = raw.Trim();
-            if (line.Length == 0) { block.Clear(); afterLocator = false; continue; }
+            if (line.Length == 0)
+            {
+                block.Clear();
+                afterLocator = false;
+                continue;
+            }
             if (line.StartsWith('#'))
             {
                 // A comment run starting directly under a locator is a NEW block — reset so
                 // its entries cannot combine with the previous group's Approval:/Evidence:.
-                if (afterLocator) { block.Clear(); afterLocator = false; }
+                if (afterLocator)
+                {
+                    block.Clear();
+                    afterLocator = false;
+                }
                 block.Add(line);
                 continue;
             }
@@ -95,11 +104,11 @@ public class NoDestructiveMigrationOpsRule
 
         unapproved.Should().BeEmpty(
             because: "every locator in {0} needs the comment block above it to carry an "
-                   + "'Approval:' line (Peter's per-case written approval) plus an 'Evidence:' "
-                   + "line, or a 'Pre-existing:' line for drops that shipped before this rule, "
-                   + "and that block must name the dropped column and table exactly — an entry "
-                   + "cannot borrow a neighbouring group's approval. See memory/architecture/"
-                   + "destructive-drops-need-approval.md. Uncovered: {1}",
+            + "'Approval:' line (Peter's per-case written approval) plus an 'Evidence:' "
+            + "line, or a 'Pre-existing:' line for drops that shipped before this rule, "
+            + "and that block must name the dropped column and table exactly — an entry "
+            + "cannot borrow a neighbouring group's approval. See memory/architecture/"
+            + "destructive-drops-need-approval.md. Uncovered: {1}",
             BaselinePath, string.Join(", ", unapproved));
     }
 

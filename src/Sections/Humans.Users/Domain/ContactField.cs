@@ -1,5 +1,4 @@
 using NodaTime;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Users.Domain;
@@ -26,7 +25,8 @@ internal sealed class ContactField
 
     public Instant UpdatedAt { get; set; }
 
-    public string DisplayLabel => FieldType == ContactFieldType.Other
-        ? CustomLabel ?? "Other"
-        : FieldType.ToString();
+    public string DisplayLabel =>
+        FieldType == ContactFieldType.Other
+            ? CustomLabel ?? "Other"
+            : FieldType.ToString();
 }

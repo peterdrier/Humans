@@ -63,8 +63,7 @@ internal partial class GitHubTicketRulesSource : ITicketRulesSource
             _client.Credentials = new Credentials(_settings.AccessToken);
     }
 
-    public Uri Permalink(string folder, string version) =>
-        new($"https://github.com/{_settings.Owner}/{_settings.Repository}/tree/{version}/{folder}");
+    public Uri Permalink(string folder, string version) => new($"https://github.com/{_settings.Owner}/{_settings.Repository}/tree/{version}/{folder}");
 
     public async Task<TicketRulesRead> GetAsync(string folder, bool refresh = false, CancellationToken ct = default)
     {

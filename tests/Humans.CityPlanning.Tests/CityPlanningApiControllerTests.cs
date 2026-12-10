@@ -60,8 +60,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             .Returns(UserInfo.Create(new User { Id = _userId }, [], [], profile: null));
         _campService.GetCampSeasonByIdAsync(_campSeasonId, Arg.Any<CancellationToken>())
             .Returns(new CampSeasonInfo(_campSeasonId, Guid.NewGuid(), 2026, null, "Camp", "", "",
-                [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-                0, null, null, null, 0, null, null)
+                    [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
+                    0, null, null, null, 0, null, null)
             { EventSettingsId = Event2026 });
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new CampSettingsInfo(2026, []));
@@ -141,8 +141,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         {
             var campId = Guid.NewGuid();
             var season = new CampSeasonInfo(Guid.NewGuid(), campId, index == 3 ? 2025 : 2026,
-                null, "Camp", "", "", [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No,
-                AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
+                    null, "Camp", "", "", [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No,
+                    AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
             { LeadUserIds = isLead && index != 2 ? [_userId] : [], EventSettingsId = index == 3 ? EventIdOf(2025) : Event2026 };
             return new CampInfo(campId, $"camp-{index}", "", "", false, 0, [season]);
         }).ToArray();
@@ -441,7 +441,6 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task SaveCampPolygon_MayNotEdit_IsForbidden()
     {
-
         var result = await CreateController().SaveCampPolygon(
             _campSeasonId, new SaveCampPolygonRequest(Square, 10));
 
@@ -453,7 +452,6 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task SaveCampPolygon_Saved_BroadcastsShape()
     {
-
         var result = await CreateController(CampsRoles.CampsAdmin).SaveCampPolygon(
             _campSeasonId, new SaveCampPolygonRequest(Square, 10));
 

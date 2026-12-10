@@ -26,7 +26,8 @@ internal sealed class RegisterViewModel
     public static RegisterViewModel Build(
         IReadOnlyList<WorkgroupInfo> register,
         Guid currentUserId,
-        Instant now) => new()
+        Instant now) =>
+        new()
         {
             Now = now,
             CurrentUserId = currentUserId,
@@ -62,12 +63,12 @@ internal sealed class WorkgroupBudgetFormViewModel : IValidatableObject
 
     private bool IsLink => string.Equals(AccountMode, "link", StringComparison.Ordinal);
 
-    public decimal? ParsedAmount =>
-        decimal.TryParse(Amount, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount) ? amount : null;
+    public decimal? ParsedAmount => decimal.TryParse(Amount, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount) ? amount : null;
 
-    public WorkgroupBudgetSave ToSave() => new(
-        HasBudget ? ParsedAmount : null,
-        IsLink ? ExistingAccountNum : null);
+    public WorkgroupBudgetSave ToSave() =>
+        new(
+            HasBudget ? ParsedAmount : null,
+            IsLink ? ExistingAccountNum : null);
 
     // A ticked box with no amount would clear the budget, and "link" with no account would create one: both are
     // incomplete submissions, not their silent fallbacks.
@@ -118,11 +119,9 @@ internal sealed class WorkgroupPageViewModel
     /// <summary>Dates a one-off meeting falls on; a series uses the zone it repeats in.</summary>
     public DateTimeZone OrganisationZone { get; init; } = DateTimeZone.Utc;
 
-    public LocalDate MeetingDate(WorkgroupMeetingInfo occurrence) =>
-        occurrence.StartUtc.InZone(CalendarEventForm.TryResolveZone(occurrence.RecurrenceTimezone) ?? OrganisationZone).Date;
+    public LocalDate MeetingDate(WorkgroupMeetingInfo occurrence) => occurrence.StartUtc.InZone(CalendarEventForm.TryResolveZone(occurrence.RecurrenceTimezone) ?? OrganisationZone).Date;
 
-    public string DisplayName(Guid? userId) =>
-        userId is { } id && People.TryGetValue(id, out var info) ? info.BurnerName : "—";
+    public string DisplayName(Guid? userId) => userId is { } id && People.TryGetValue(id, out var info) ? info.BurnerName : "—";
 }
 
 internal sealed class WorkgroupFormViewModel
@@ -160,26 +159,29 @@ internal sealed class WorkgroupFormViewModel
 
     public Guid? SecondCoordinatorUserId { get; set; }
 
-    public static WorkgroupFormViewModel FromWorkgroup(WorkgroupInfo w) => new()
-    {
-        Id = w.Id,
-        Slug = w.Slug,
-        Name = w.Name,
-        Purpose = w.Purpose,
-        Deliverable = w.Deliverable,
-        DeliverableKind = w.DeliverableKind,
-        Audience = w.Audience,
-        TargetDate = w.TargetDate,
-        DiscordChannelUrl = w.DiscordChannelUrl,
-        IsSensitive = w.IsSensitive
-    };
+    public static WorkgroupFormViewModel FromWorkgroup(WorkgroupInfo w) =>
+        new()
+        {
+            Id = w.Id,
+            Slug = w.Slug,
+            Name = w.Name,
+            Purpose = w.Purpose,
+            Deliverable = w.Deliverable,
+            DeliverableKind = w.DeliverableKind,
+            Audience = w.Audience,
+            TargetDate = w.TargetDate,
+            DiscordChannelUrl = w.DiscordChannelUrl,
+            IsSensitive = w.IsSensitive
+        };
 
-    public WorkgroupApplication ToApplication() => new(
-        Name, Purpose, Deliverable, DeliverableKind, Audience, TargetDate, DiscordChannelUrl,
-        SecondCoordinatorUserId, IsSensitive);
+    public WorkgroupApplication ToApplication() =>
+        new(
+            Name, Purpose, Deliverable, DeliverableKind, Audience, TargetDate, DiscordChannelUrl,
+            SecondCoordinatorUserId, IsSensitive);
 
-    public WorkgroupRegisterEdit ToEdit() => new(
-        Name, Purpose, Deliverable, DeliverableKind, Audience, TargetDate, DiscordChannelUrl, IsSensitive);
+    public WorkgroupRegisterEdit ToEdit() =>
+        new(
+            Name, Purpose, Deliverable, DeliverableKind, Audience, TargetDate, DiscordChannelUrl, IsSensitive);
 }
 
 /// <summary>The shared calendar form's fields plus the meeting's own Public flag. Notes after it are log entries.</summary>
@@ -279,25 +281,27 @@ internal sealed class LogEntryFormViewModel
     [Required(ErrorMessage = "Validation_Required")]
     public string Body { get; set; } = string.Empty;
 
-    public static LogEntryFormViewModel FromEntry(string slug, WorkgroupLogEntryInfo e) => new()
-    {
-        Id = e.Id,
-        Slug = slug,
-        Kind = e.Kind,
-        OccurredOn = e.OccurredOn,
-        Title = e.Title,
-        Body = e.Body ?? string.Empty,
-        MeetingId = e.MeetingId
-    };
+    public static LogEntryFormViewModel FromEntry(string slug, WorkgroupLogEntryInfo e) =>
+        new()
+        {
+            Id = e.Id,
+            Slug = slug,
+            Kind = e.Kind,
+            OccurredOn = e.OccurredOn,
+            Title = e.Title,
+            Body = e.Body ?? string.Empty,
+            MeetingId = e.MeetingId
+        };
 
-    public static LogEntryFormViewModel ForMeetingNotes(string slug, WorkgroupMeetingInfo meeting, LocalDate occurredOn) => new()
-    {
-        Slug = slug,
-        Kind = WorkgroupLogKind.MeetingNotes,
-        OccurredOn = occurredOn,
-        Title = meeting.Title,
-        MeetingId = meeting.Id
-    };
+    public static LogEntryFormViewModel ForMeetingNotes(string slug, WorkgroupMeetingInfo meeting, LocalDate occurredOn) =>
+        new()
+        {
+            Slug = slug,
+            Kind = WorkgroupLogKind.MeetingNotes,
+            OccurredOn = occurredOn,
+            Title = meeting.Title,
+            MeetingId = meeting.Id
+        };
 
     public WorkgroupLogEntrySave ToSave() => new(Kind, OccurredOn, Title, Body, MeetingId);
 }
@@ -318,14 +322,15 @@ internal sealed class DocumentFormViewModel
     /// <summary>Markdown, sanitized on render.</summary>
     public string Body { get; set; } = string.Empty;
 
-    public static DocumentFormViewModel FromDocument(string slug, WorkgroupDocumentInfo d) => new()
-    {
-        Id = d.Id,
-        Slug = slug,
-        Title = d.Title,
-        Kind = d.Kind,
-        Body = d.Body
-    };
+    public static DocumentFormViewModel FromDocument(string slug, WorkgroupDocumentInfo d) =>
+        new()
+        {
+            Id = d.Id,
+            Slug = slug,
+            Title = d.Title,
+            Kind = d.Kind,
+            Body = d.Body
+        };
 
     public WorkgroupDocumentSave ToSave() => new(Title, Kind, Body);
 }
@@ -349,7 +354,6 @@ internal sealed class DocumentPageViewModel
     public bool IsOpenForComment => Document.IsOpenForComment(Now);
 
     public bool CanSeeHidden => IsMember || CanAdminister;
-
 }
 
 internal sealed class AdminQueueViewModel
@@ -360,19 +364,20 @@ internal sealed class AdminQueueViewModel
 
     public required string? RootDriveFolderId { get; init; }
 
-    public IEnumerable<WorkgroupInfo> Pending => Register
-        .Where(w => w.Status is WorkgroupStatus.Applied or WorkgroupStatus.Referred)
-        .OrderBy(w => w.AppliedAt);
+    public IEnumerable<WorkgroupInfo> Pending =>
+        Register
+            .Where(w => w.Status is WorkgroupStatus.Applied or WorkgroupStatus.Referred)
+            .OrderBy(w => w.AppliedAt);
 
-    public IEnumerable<WorkgroupInfo> Active => Register
-        .Where(w => w.Status == WorkgroupStatus.Active)
-        .OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase);
+    public IEnumerable<WorkgroupInfo> Active =>
+        Register
+            .Where(w => w.Status == WorkgroupStatus.Active)
+            .OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase);
 
     public IEnumerable<(WorkgroupInfo Workgroup, WorkgroupDocumentInfo Document)> AwaitingDisposition =>
         Register
             .SelectMany(w => w.AwaitingDisposition().Select(d => (Workgroup: w, Document: d)))
             .OrderBy(x => x.Document.DeliveredAt);
-
 }
 
 internal sealed class RegisterExistingViewModel

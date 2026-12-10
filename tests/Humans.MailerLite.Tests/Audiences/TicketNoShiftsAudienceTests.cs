@@ -120,13 +120,16 @@ public class TicketNoShiftsAudienceTests
             PurchasedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
             MatchedUserId: null,
             IsCurrentEvent: true,
-            Attendees: [new TicketAttendeeInfo(
-                Id: Guid.NewGuid(),
-                AttendeeName: null,
-                AttendeeEmail: null,
-                TicketTypeName: null,
-                Status: TicketAttendeeStatus.Valid,
-                MatchedUserId: userId)])).ToList();
+            Attendees:
+            [
+                new TicketAttendeeInfo(
+                    Id: Guid.NewGuid(),
+                    AttendeeName: null,
+                    AttendeeEmail: null,
+                    TicketTypeName: null,
+                    Status: TicketAttendeeStatus.Valid,
+                    MatchedUserId: userId)
+            ])).ToList();
 
     private static ShiftUserSummary ViewWithShift() =>
         ShiftFixtures.UserSummary(

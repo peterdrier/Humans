@@ -8,13 +8,14 @@ namespace Humans.Users.Tests;
 
 public class UserInfoTests
 {
-    private static User MinimalUser(Guid? id = null) => new()
-    {
-        Id = id ?? Guid.NewGuid(),
-        DisplayName = "Test",
-        PreferredLanguage = "en",
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static User MinimalUser(Guid? id = null) =>
+        new()
+        {
+            Id = id ?? Guid.NewGuid(),
+            DisplayName = "Test",
+            PreferredLanguage = "en",
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 
     [HumansTheory]
     [InlineData(UserState.Active, true, true, false)]
@@ -267,11 +268,12 @@ public class UserInfoTests
         info.IsActive.Should().BeFalse();
     }
 
-    private static Profile NamedProfile(Guid userId) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static Profile NamedProfile(Guid userId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 }

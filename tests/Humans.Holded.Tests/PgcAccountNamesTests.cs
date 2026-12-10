@@ -110,13 +110,11 @@ public sealed class PgcAccountNamesTests
     [Xunit.InlineData(57200000, "BANCOS E INSTITUCIONES DE CREDITO C/C VISTA, EUROS", "Banks, current accounts, euros")]
     [Xunit.InlineData(12900000, "Excendente del ejercicio", "Surplus for the year")] // Holded's own misspelling
     [Xunit.InlineData(47200021, "Hacienda Pública, IVA soportado 21%", "Input VAT 21%")]
-    public void StandardNames_Spanish_Translate(int number, string holded, string english) =>
-        PgcAccountNames.EnglishName(number, holded).Should().Be(english);
+    public void StandardNames_Spanish_Translate(int number, string holded, string english) => PgcAccountNames.EnglishName(number, holded).Should().Be(english);
 
     [HumansTheory]
     [Xunit.InlineData(57200001, "Banco Sabadell")]
     [Xunit.InlineData(41000012, "Acreedores por prestaciones de servicios")]
     [Xunit.InlineData(62900000, "Otros servicios")]
-    public void ChosenNames_Translation_KeepsThem(int number, string holded) =>
-        PgcAccountNames.EnglishName(number, holded).Should().BeNull();
+    public void ChosenNames_Translation_KeepsThem(int number, string holded) => PgcAccountNames.EnglishName(number, holded).Should().BeNull();
 }

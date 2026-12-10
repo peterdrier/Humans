@@ -101,8 +101,7 @@ public class GlobalSearchSectionRenderTests(HumansTestDatabase database) : Integ
         var counter = new DbCommandCounter();
         // Replace the factory outright: Program.cs's UseSerilog swaps ILoggerFactory and drops added providers. Scoped to
         // this host, so a parallel test can't bleed into the count.
-        await using var counted = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
-            services => services.AddSingleton<ILoggerFactory>(new LoggerFactory([counter]))));
+        await using var counted = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<ILoggerFactory>(new LoggerFactory([counter]))));
         var client = counted.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         // Dev login against this host directly: the factory helper resolves the id through the other host's caches,
         // which never saw it.

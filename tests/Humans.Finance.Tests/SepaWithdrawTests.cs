@@ -37,12 +37,13 @@ public class SepaWithdrawTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
 
-    private Service MakeService() => new(
-        FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
-        Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(FixedNow),
-        _audit, _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
-        new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
+    private Service MakeService() =>
+        new(
+            FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
+            Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(FixedNow),
+            _audit, _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
+            new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
+            Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
 
     public SepaWithdrawTests()
     {
@@ -100,17 +101,17 @@ public class SepaWithdrawTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferWithdrawn, nameof(SepaPayoutTransfer), TransferId,
             Arg.Is<string>(d => d.Contains("WITHDRAWN", StringComparison.Ordinal)
-                                && d.Contains("ES79****789", StringComparison.Ordinal)
-                                && d.Contains("nobodies-20261018-m929be69.xml", StringComparison.Ordinal)
-                                && !d.Contains("ES7921000813610123456789", StringComparison.Ordinal)),
+                && d.Contains("ES79****789", StringComparison.Ordinal)
+                && d.Contains("nobodies-20261018-m929be69.xml", StringComparison.Ordinal)
+                && !d.Contains("ES7921000813610123456789", StringComparison.Ordinal)),
             Actor, UserId, nameof(User));
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.RecipientEmail == "paul@example.org"
-                                      && m.TemplateName == "sepa_payout_withdrawn"
-                                      && m.Subject == "Finance_Email_SepaPayoutWithdrawn_Subject#fr"
-                                      && m.HtmlBody.Contains("Paul", StringComparison.Ordinal)
-                                      && m.HtmlBody.Contains("ES79****789", StringComparison.Ordinal)
-                                      && m.HtmlBody.Contains("Announced: 18/10/2026", StringComparison.Ordinal)),
+                && m.TemplateName == "sepa_payout_withdrawn"
+                && m.Subject == "Finance_Email_SepaPayoutWithdrawn_Subject#fr"
+                && m.HtmlBody.Contains("Paul", StringComparison.Ordinal)
+                && m.HtmlBody.Contains("ES79****789", StringComparison.Ordinal)
+                && m.HtmlBody.Contains("Announced: 18/10/2026", StringComparison.Ordinal)),
             Arg.Any<CancellationToken>());
     }
 

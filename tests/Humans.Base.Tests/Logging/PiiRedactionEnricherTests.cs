@@ -78,16 +78,16 @@ public class PiiRedactionEnricherTests
         ((ScalarValue)logEvent.Properties[propertyName]).Value.Should().Be(expected);
     }
 
-    private static LogEvent CreateLogEvent(string propertyName, object? propertyValue) => new(
-        timestamp: DateTimeOffset.UtcNow,
-        level: LogEventLevel.Information,
-        exception: null,
-        messageTemplate: new MessageTemplate("test", []),
-        properties: [new LogEventProperty(propertyName, new ScalarValue(propertyValue))]);
+    private static LogEvent CreateLogEvent(string propertyName, object? propertyValue) =>
+        new(
+            timestamp: DateTimeOffset.UtcNow,
+            level: LogEventLevel.Information,
+            exception: null,
+            messageTemplate: new MessageTemplate("test", []),
+            properties: [new LogEventProperty(propertyName, new ScalarValue(propertyValue))]);
 
     private sealed class SimplePropertyFactory : ILogEventPropertyFactory
     {
-        public LogEventProperty CreateProperty(string name, object? value, bool destructureObjects = false)
-            => new(name, new ScalarValue(value));
+        public LogEventProperty CreateProperty(string name, object? value, bool destructureObjects = false) => new(name, new ScalarValue(value));
     }
 }

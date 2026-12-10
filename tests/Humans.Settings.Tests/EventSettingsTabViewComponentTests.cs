@@ -24,19 +24,20 @@ public sealed class EventSettingsTabViewComponentTests
     private readonly ISettingsWriteService _settings = Substitute.For<ISettingsWriteService>();
     private readonly IAuthorizationService _authorization = Substitute.For<IAuthorizationService>();
 
-    private static EventSettingsInfo MakeInfo() => new(
-        Id: Guid.NewGuid(),
-        EventName: "Nowhere 2026",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(2026, 7, 9),
-        BuildStartOffset: -25,
-        EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null,
-        Status: EventSettingsStatus.Active);
+    private static EventSettingsInfo MakeInfo() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Nowhere 2026",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(2026, 7, 9),
+            BuildStartOffset: -25,
+            EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null,
+            Status: EventSettingsStatus.Active);
 
     private async Task<EventSettingsTabViewModel> InvokeAsAsync(
         bool authorized, string? eventQuery = null, EventSettingsInfo? active = null, EventSettingsViewModel? rejected = null)

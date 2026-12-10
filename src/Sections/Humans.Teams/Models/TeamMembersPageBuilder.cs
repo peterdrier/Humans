@@ -84,31 +84,31 @@ internal sealed class TeamMembersPageBuilder(
         return viewModel;
     }
 
-    private static ResourceAccessViewModel MapResourceAccess(GoogleResourceSnapshot r) => new()
-    {
-        Name = r.Name,
-        ResourceType = r.ResourceType switch
+    private static ResourceAccessViewModel MapResourceAccess(GoogleResourceSnapshot r) =>
+        new()
         {
-            GoogleResourceType.DriveFolder => "Drive Folder",
-            GoogleResourceType.SharedDrive => "Shared Drive",
-            GoogleResourceType.DriveFile => "Drive File",
-            GoogleResourceType.Group => "Google Group",
-            _ => r.ResourceType.ToString()
-        },
-        PermissionLevel = r.ResourceType == GoogleResourceType.Group
-            ? null
-            : r.DrivePermissionLevel != DrivePermissionLevel.None
-                ? r.DrivePermissionLevel.ToString()
-                : null,
-        Url = r.Url,
-        IconClass = r.ResourceType switch
-        {
-            GoogleResourceType.DriveFolder => "fa-solid fa-folder",
-            GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
-            GoogleResourceType.DriveFile => "fa-solid fa-file",
-            GoogleResourceType.Group => "fa-solid fa-users",
-            _ => "fa-solid fa-link"
-        }
-    };
-
+            Name = r.Name,
+            ResourceType = r.ResourceType switch
+            {
+                GoogleResourceType.DriveFolder => "Drive Folder",
+                GoogleResourceType.SharedDrive => "Shared Drive",
+                GoogleResourceType.DriveFile => "Drive File",
+                GoogleResourceType.Group => "Google Group",
+                _ => r.ResourceType.ToString()
+            },
+            PermissionLevel = r.ResourceType == GoogleResourceType.Group
+                ? null
+                : r.DrivePermissionLevel != DrivePermissionLevel.None
+                    ? r.DrivePermissionLevel.ToString()
+                    : null,
+            Url = r.Url,
+            IconClass = r.ResourceType switch
+            {
+                GoogleResourceType.DriveFolder => "fa-solid fa-folder",
+                GoogleResourceType.SharedDrive => "fa-solid fa-hard-drive",
+                GoogleResourceType.DriveFile => "fa-solid fa-file",
+                GoogleResourceType.Group => "fa-solid fa-users",
+                _ => "fa-solid fa-link"
+            }
+        };
 }

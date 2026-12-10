@@ -169,7 +169,11 @@ public class GoogleResourceReconciliationJobTests : IDisposable
     {
         using var shutdown = new CancellationTokenSource();
         _googleDriveSync.ReconcileAllAsync(SyncAction.Execute, shutdown.Token)
-            .Returns(async _ => { await shutdown.CancelAsync(); return new SyncPreviewResult(); });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                return new SyncPreviewResult();
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => _job.ExecuteAsync(shutdown.Token));
 
@@ -184,7 +188,11 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         var failure = new OperationCanceledException(shutdown.Token);
         _googleDriveSync.ReconcileAllAsync(SyncAction.Execute, shutdown.Token).ThrowsAsync(new IOException("Drive failed"));
         _googleGroupSync.ReconcileAllAsync(SyncAction.Execute, shutdown.Token)
-            .Returns(async Task<SyncPreviewResult> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<SyncPreviewResult> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => _job.ExecuteAsync(shutdown.Token));
 
@@ -202,11 +210,19 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         _googleDriveSync.ReconcileAllAsync(SyncAction.Execute, shutdown.Token).ThrowsAsync(new IOException("Drive failed"));
         _googleSyncService.EnforceInheritedAccessRestrictionsAsync(shutdown.Token).Returns(1);
         _googleSyncService.CheckGroupSettingsAsync(shutdown.Token)
-            .Returns(async _ => { await shutdown.CancelAsync(); return new GroupSettingsDriftResult(); });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                return new GroupSettingsDriftResult();
+            });
         _notifications.SendToRoleAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
                 Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
                 Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            });
 
         await _job.ExecuteAsync(shutdown.Token);
 
@@ -291,7 +307,11 @@ public class GoogleResourceReconciliationJobTests : IDisposable
             Reports = [Drift("fixed@example.org"), Drift("next@example.org")]
         });
         _googleSyncService.RemediateGroupSettingsAsync("fixed@example.org", shutdown.Token)
-            .Returns(async _ => { await shutdown.CancelAsync(); return GroupSettingsRemediationResult.Success(); });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                return GroupSettingsRemediationResult.Success();
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => _job.ExecuteAsync(shutdown.Token));
 
@@ -302,9 +322,10 @@ public class GoogleResourceReconciliationJobTests : IDisposable
         drift.GetArguments()[^1].Should().Be(CancellationToken.None);
     }
 
-    private static GroupSettingsDriftReport Drift(string email) => new()
-    {
-        GroupEmail = email,
-        Drifts = [new GroupSettingDrift("setting", "expected", "actual")]
-    };
+    private static GroupSettingsDriftReport Drift(string email) =>
+        new()
+        {
+            GroupEmail = email,
+            Drifts = [new GroupSettingDrift("setting", "expected", "actual")]
+        };
 }

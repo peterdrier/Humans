@@ -38,13 +38,14 @@ public class HoldedDuplicateTests
     private readonly IExpenseHoldedBookingService _expenses = Substitute.For<IExpenseHoldedBookingService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
 
-    private Service MakeService(ILogger<Service>? logger = null) => new(
-        FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
-        _audit, Substitute.For<IUserService>(),
-        Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
-        Options.Create(new SepaOptions()),
-        new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), logger ?? NullLogger<Service>.Instance);
+    private Service MakeService(ILogger<Service>? logger = null) =>
+        new(
+            FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
+            _audit, Substitute.For<IUserService>(),
+            Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
+            Options.Create(new SepaOptions()),
+            new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
+            Substitute.For<IPaymentDetailsManagement>(), logger ?? NullLogger<Service>.Instance);
 
     public HoldedDuplicateTests()
     {
@@ -64,16 +65,16 @@ public class HoldedDuplicateTests
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(_ => TestPurchaseMirror.Of(docs,
             id => _notes.TryGetValue(id, out var n) ? n : $"Expense report {ReportId}"));
 
-    private static HoldedContactDto Contact(string id, int account, string name = "Catherine Morgaine Ryan") =>
-        new() { Id = id, Name = name, SupplierAccountNum = account };
+    private static HoldedContactDto Contact(string id, int account, string name = "Catherine Morgaine Ryan") => new() { Id = id, Name = name, SupplierAccountNum = account };
 
-    private static HoldedCreditorContact Binding(string contactId, Guid? userId = null) => new()
-    {
-        UserId = userId ?? UserId,
-        HoldedContactId = contactId,
-        SupplierAccountNum = Account,
-        Source = CreditorContactSource.Auto,
-    };
+    private static HoldedCreditorContact Binding(string contactId, Guid? userId = null) =>
+        new()
+        {
+            UserId = userId ?? UserId,
+            HoldedContactId = contactId,
+            SupplierAccountNum = Account,
+            Source = CreditorContactSource.Auto,
+        };
 
     private static ExpenseHoldedBooking Booking(
         string docId, decimal amount = 120m, string description = "ER: Train to Madrid", Guid? user = null, string contactId = "c1",
@@ -83,8 +84,10 @@ public class HoldedDuplicateTests
     /// <summary>A list item, as the v2 purchase list returns it: never any notes.</summary>
     private static HoldedPurchaseDocInfo Doc(
         string id, decimal total = 120m, string description = "ER: Train to Madrid", string contactId = "c1",
-        decimal? pending = null, bool? draft = false) => new HoldedPurchaseDocInfo(
-            id, id, "Catherine Morgaine Ryan", contactId, description, FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, draft == false, null, [], null, "", pending ?? total);
+        decimal? pending = null, bool? draft = false) =>
+        new HoldedPurchaseDocInfo(
+            id, id, "Catherine Morgaine Ryan", contactId, description, FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, draft == false, null, [], null, "",
+            pending ?? total);
 
     private static readonly IReadOnlyDictionary<Guid, IReadOnlySet<string>> NoExtraContacts =
         new Dictionary<Guid, IReadOnlySet<string>>();
@@ -476,6 +479,5 @@ public class HoldedDuplicateTests
         await _holded.DidNotReceive().SyncLedgerAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
-    private static HoldedChartAccountInfo Account_(int number, decimal balance) =>
-        new(number, "Creditor", null, false, balance);
+    private static HoldedChartAccountInfo Account_(int number, decimal balance) => new(number, "Creditor", null, false, balance);
 }

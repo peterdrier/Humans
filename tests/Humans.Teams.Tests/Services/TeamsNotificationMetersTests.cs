@@ -17,8 +17,7 @@ public sealed class TeamsNotificationMetersTests : IDisposable
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly TeamsNotificationMeters _sut;
 
-    public TeamsNotificationMetersTests() =>
-        _sut = new TeamsNotificationMeters(_teams, _localization.GetRequiredService<IStringLocalizer<TeamsResource>>());
+    public TeamsNotificationMetersTests() => _sut = new TeamsNotificationMeters(_teams, _localization.GetRequiredService<IStringLocalizer<TeamsResource>>());
 
     public void Dispose() => _localization.Dispose();
 
@@ -49,8 +48,7 @@ public sealed class TeamsNotificationMetersTests : IDisposable
         await _teams.DidNotReceiveWithAnyArgs().GetTeamsAsync();
     }
 
-    private static ClaimsPrincipal Viewer(string role) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
+    private static ClaimsPrincipal Viewer(string role) => new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
 
     private static IReadOnlyDictionary<Guid, TeamInfo> Teams(params int[] pending) =>
         pending.Select(count => new TeamInfo(

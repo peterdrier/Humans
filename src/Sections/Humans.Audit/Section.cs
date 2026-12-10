@@ -39,8 +39,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
         }
     ];
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(AuditLogGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(AuditLogGalleryViewComponent))];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {

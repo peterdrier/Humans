@@ -23,8 +23,7 @@ internal sealed class ShiftViewService : IShiftRowView
         _rotaRows = rotaRows;
     }
 
-    public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) =>
-        (await GetUsersAsync([userId], ct).ConfigureAwait(false))[userId];
+    public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) => (await GetUsersAsync([userId], ct).ConfigureAwait(false))[userId];
 
     /// <summary>
     /// One query per table for all ids; signups come from the cached rota rows. Every requested id gets a view, empty when it has no rows, never absent.
@@ -82,5 +81,4 @@ internal sealed class ShiftViewService : IShiftRowView
         }
         return result;
     }
-
 }

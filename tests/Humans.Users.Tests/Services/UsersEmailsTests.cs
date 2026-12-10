@@ -122,8 +122,7 @@ public sealed class UsersEmailsTests
         samples.Select(s => s.Id).Should().OnlyHaveUniqueItems();
     }
 
-    private static UsersEmailPreviews Previews(UsersEmails emails) =>
-        new(emails, Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }));
+    private static UsersEmailPreviews Previews(UsersEmails emails) => new(emails, Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }));
 
     /// <summary>
     /// Every template the builder can produce, found by reflection rather than listed, so a

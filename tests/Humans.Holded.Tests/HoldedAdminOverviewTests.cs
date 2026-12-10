@@ -49,18 +49,20 @@ public sealed class HoldedAdminOverviewTests
         return page.Groups.SelectMany(group => group.Accounts).ToList();
     }
 
-    private static HoldedApiCall Call(Instant at, string endpoint) => new()
-    {
-        Id = Guid.NewGuid(),
-        CalledAt = at,
-        Endpoint = endpoint,
-        Method = "GET",
-        StatusCode = 200,
-    };
+    private static HoldedApiCall Call(Instant at, string endpoint) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            CalledAt = at,
+            Endpoint = endpoint,
+            Method = "GET",
+            StatusCode = 200,
+        };
 
     private static HoldedAccount Account(
         int number, decimal balance, bool archived = false,
-        decimal? debit = null, decimal? credit = null) => new()
+        decimal? debit = null, decimal? credit = null) =>
+        new()
         {
             Number = number,
             HoldedId = $"id-{number}",
@@ -76,7 +78,8 @@ public sealed class HoldedAdminOverviewTests
         };
 
     private static HoldedLedgerLine Line(int entry, int account, decimal debit = 0m, decimal credit = 0m,
-        int line = 1, Instant? date = null) => new()
+        int line = 1, Instant? date = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             EntryNumber = entry,
@@ -117,7 +120,6 @@ public sealed class HoldedAdminOverviewTests
         calls[1].Total.Should().Be(3);
         calls[1].ByEndpoint["ListLedgerEntriesAsync"].Should().Be(2);
         calls[1].ByEndpoint["GetUsageAsync"].Should().Be(1);
-
     }
 
     [HumansFact]
@@ -139,9 +141,9 @@ public sealed class HoldedAdminOverviewTests
     {
         await _repo.UpsertAccountsAsync(
         [
-            Account(55500001, 0m, debit: 5_000m, credit: 5_000m),   // posted to, back to zero
-            Account(62900140, 0m),                                  // never posted to
-            Account(62900141, 10m),                                 // posted to, drifted
+            Account(55500001, 0m, debit: 5_000m, credit: 5_000m), // posted to, back to zero
+            Account(62900140, 0m), // never posted to
+            Account(62900141, 10m), // posted to, drifted
         ], FixedNow);
 
         var byNumber = (await ChartRowsAsync()).ToDictionary(a => a.Number);
@@ -174,7 +176,8 @@ public sealed class HoldedAdminOverviewTests
             "Receivables and payables",
             "Financial accounts",
             "Purchases and expenses",
-            "Sales and income"]);
+            "Sales and income"
+        ]);
     }
 
     [HumansFact]
@@ -182,10 +185,10 @@ public sealed class HoldedAdminOverviewTests
     {
         await _repo.UpsertAccountsAsync(
         [
-            Account(40000004, -53_203.00m),      // matches the cached lines
-            Account(57200001, 418_840.54m),      // the standing Sabadell mismatch
-            Account(62900140, 0m),               // no lines, no balance — reconciled by definition
-            Account(62900141, 10m),              // no lines but a balance — drifted
+            Account(40000004, -53_203.00m), // matches the cached lines
+            Account(57200001, 418_840.54m), // the standing Sabadell mismatch
+            Account(62900140, 0m), // no lines, no balance — reconciled by definition
+            Account(62900141, 10m), // no lines but a balance — drifted
         ], FixedNow);
         await SeedLinesAsync(
             Line(1, 40000004, credit: 53_203.00m),
@@ -216,7 +219,6 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Usage_RefreshFails_KeepsLastReading()
     {
-
         (await _service.GetSummaryAsync()).Usage.Should().BeNull();
         (await _service.RefreshUsageAsync()).Should().BeTrue();
         _client.GetUsageAsync(Arg.Any<CancellationToken>())
@@ -356,14 +358,14 @@ public sealed class HoldedAdminOverviewTests
     {
         await SeedLinesAsync(
             // 57200001 (bank, group 5): raw sign carries straight through.
-            Line(1, 57200001, debit: 50_000m, line: 1),   // money arrives
-            Line(2, 57200001, credit: 62_000m, line: 1),  // paid to Red Cross
-                                                          // 75900001 (bus sales, group 7): raw sign flips.
-            Line(3, 75900001, credit: 5m, line: 1),       // ticket sold
-            Line(4, 75900001, debit: 5m, line: 1),        // ticket refunded
-                                                          // 62900200 (629x rental, group 6): raw sign flips.
-            Line(5, 62900200, debit: 123m, line: 1),      // truck rented
-            Line(6, 62900200, credit: 50m, line: 1));     // deposit returned
+            Line(1, 57200001, debit: 50_000m, line: 1), // money arrives
+            Line(2, 57200001, credit: 62_000m, line: 1), // paid to Red Cross
+                                                         // 75900001 (bus sales, group 7): raw sign flips.
+            Line(3, 75900001, credit: 5m, line: 1), // ticket sold
+            Line(4, 75900001, debit: 5m, line: 1), // ticket refunded
+                                                   // 62900200 (629x rental, group 6): raw sign flips.
+            Line(5, 62900200, debit: 123m, line: 1), // truck rented
+            Line(6, 62900200, credit: 50m, line: 1)); // deposit returned
 
         var bank = await _service.GetAccountStatementAsync(57200001);
         bank!.Lines.Select(l => (l.EntryNumber, l.Amount)).Should().BeEquivalentTo([(1, 50_000m), (2, -62_000m)]);

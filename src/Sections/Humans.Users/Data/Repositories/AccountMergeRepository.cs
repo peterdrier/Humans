@@ -34,8 +34,8 @@ internal sealed class AccountMergeRepository(IDbContextFactory<UsersDbContext> f
 
         var rows = await ctx.AccountMergeRequests
             .Where(amr => amr.TargetUserId == userId
-                       || amr.SourceUserId == userId
-                       || amr.ResolvedByUserId == userId)
+                || amr.SourceUserId == userId
+                || amr.ResolvedByUserId == userId)
             .ToListAsync(ct);
         if (rows.Count == 0) return 0;
 

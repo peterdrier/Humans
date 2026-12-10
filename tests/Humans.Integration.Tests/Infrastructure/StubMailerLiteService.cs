@@ -38,11 +38,11 @@ internal sealed class StubMailerLiteService : IMailerLiteService
         return Task.FromResult(new MailerLiteAccountSummary(_subscribers.Count, 0, 0, 0, 0));
     }
 
-    public Task<IReadOnlyList<MailerLiteGroup>> ListGroupsAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<MailerLiteGroup>>(_groups);
+    public Task<IReadOnlyList<MailerLiteGroup>> ListGroupsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<MailerLiteGroup>>(_groups);
 
     public async IAsyncEnumerable<MailerLiteSubscriber> ListSubscribersAsync(
-        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+        [System.Runtime.CompilerServices.EnumeratorCancellation]
+        CancellationToken ct = default)
     {
         foreach (var s in _subscribers)
         {
@@ -66,11 +66,9 @@ internal sealed class StubMailerLiteService : IMailerLiteService
         return Task.FromResult(group);
     }
 
-    public Task AssignSubscriberToGroupAsync(string subscriberId, string groupId, CancellationToken ct = default) =>
-        Task.CompletedTask;
+    public Task AssignSubscriberToGroupAsync(string subscriberId, string groupId, CancellationToken ct = default) => Task.CompletedTask;
 
-    public Task UnassignSubscriberFromGroupAsync(string subscriberId, string groupId, CancellationToken ct = default) =>
-        Task.CompletedTask;
+    public Task UnassignSubscriberFromGroupAsync(string subscriberId, string groupId, CancellationToken ct = default) => Task.CompletedTask;
 
     public Task<BulkImportResult> BulkImportSubscribersToGroupAsync(
         string groupId, IReadOnlyList<string> emails, CancellationToken ct = default) =>

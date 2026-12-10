@@ -24,7 +24,6 @@ public sealed class DatabaseIsolationTests(HumansTestDatabase database) : Integr
     [InlineData(2)]
     public async Task Database_EachTest_StartsEmpty(int caseNumber)
     {
-
         using (var scope = Factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TeamsDbContext>();

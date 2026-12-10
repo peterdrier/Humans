@@ -47,5 +47,4 @@ public sealed class NotificationBellViewComponentTests
         badge.InformationalUnreadCount.Should().Be(account == AccountScenario.Merged ? 3 : 0);
         if (account != AccountScenario.Merged) inbox.ReceivedCalls().Should().BeEmpty();
     }
-
 }

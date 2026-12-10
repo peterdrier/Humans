@@ -4,12 +4,13 @@ internal sealed record AttendeeImportPlan(
     IReadOnlyList<AttendeeImportDecision> Decisions,
     int TotalUnmatched)
 {
-    public AttendeeImportPlanCounts Counts => new(
-        AttachVerified: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.AttachVerified),
-        AmbiguousEmailMatches: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.AmbiguousEmailMatches),
-        DeleteUnverifiedThenCreate: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.DeleteUnverifiedThenCreate),
-        CreateNewUser: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.CreateNewUser),
-        SkipNoEmail: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.SkipNoEmail));
+    public AttendeeImportPlanCounts Counts =>
+        new(
+            AttachVerified: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.AttachVerified),
+            AmbiguousEmailMatches: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.AmbiguousEmailMatches),
+            DeleteUnverifiedThenCreate: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.DeleteUnverifiedThenCreate),
+            CreateNewUser: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.CreateNewUser),
+            SkipNoEmail: Decisions.Count(d => d.Outcome == AttendeeImportOutcome.SkipNoEmail));
 }
 
 internal sealed record AttendeeImportPlanCounts(

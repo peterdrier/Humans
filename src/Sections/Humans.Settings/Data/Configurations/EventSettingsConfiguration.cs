@@ -56,6 +56,5 @@ internal sealed class EventSettingsConfiguration : IEntityTypeConfiguration<Even
     }
 
     // Dictionary equality ignores insertion order; combine entry hashes commutatively.
-    private static int DictionaryHash(Dictionary<int, int> v) =>
-        v.Aggregate(0, (hash, kv) => hash ^ HashCode.Combine(kv.Key, kv.Value));
+    private static int DictionaryHash(Dictionary<int, int> v) => v.Aggregate(0, (hash, kv) => hash ^ HashCode.Combine(kv.Key, kv.Value));
 }

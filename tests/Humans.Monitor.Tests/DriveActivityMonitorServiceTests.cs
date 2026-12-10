@@ -87,7 +87,11 @@ public class DriveActivityMonitorServiceTests
         SeedActivity(resource.GoogleId, BuildPermissionChangeEvent("intruder@example.com", "reader", "intruder@example.com"));
         var failure = new OperationCanceledException("Checkpoint storage stopped");
         _settingsStore.SetValueAsync(SettingKeys.DriveActivityMonitorLastRunAt, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         var logger = new CapturingLogger<DriveActivityMonitorJob>();
         var job = new DriveActivityMonitorJob(_service, logger, _clock);
 
@@ -496,7 +500,7 @@ public class DriveActivityMonitorServiceTests
             .Returns(_ => ThrowingEnumerableAsync());
 
         var act = async () => await _service.CheckForAnomalousActivityAsync(
-);
+        );
 
         (await act.Should().ThrowAsync<InvalidOperationException>())
             .WithInnerException<InvalidOperationException>().WithMessage("boom");
@@ -519,7 +523,7 @@ public class DriveActivityMonitorServiceTests
             .Returns(_ => YieldThenThrowEnumerableAsync(streamed));
 
         var act = async () => await _service.CheckForAnomalousActivityAsync(
-);
+        );
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _auditLog.Received(1).LogAsync(
@@ -635,8 +639,7 @@ public class DriveActivityMonitorServiceTests
             Arg.Any<CancellationToken>());
     }
 
-    private static string MarkerValue(Instant instant) =>
-        NodaTime.Text.InstantPattern.General.Format(instant);
+    private static string MarkerValue(Instant instant) => NodaTime.Text.InstantPattern.General.Format(instant);
 
     private void SeedResources(params GoogleResourceSnapshot[] resources)
     {
@@ -649,13 +652,14 @@ public class DriveActivityMonitorServiceTests
             .Returns(_ => StreamAsync(events));
     }
 
-    private static GoogleResourceSnapshot BuildResource(string name) => new(
-        Guid.NewGuid(),
-        Guid.NewGuid(),
-        $"gid-{Guid.NewGuid():N}",
-        name,
-        GoogleResourceType.DriveFolder,
-        Url: null);
+    private static GoogleResourceSnapshot BuildResource(string name) =>
+        new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            $"gid-{Guid.NewGuid():N}",
+            name,
+            GoogleResourceType.DriveFolder,
+            Url: null);
 
     private UserInfo BuildUserInfo(string email, params UserExternalLoginInfo[] externalLogins) =>
         new(

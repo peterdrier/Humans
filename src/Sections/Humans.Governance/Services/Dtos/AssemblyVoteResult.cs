@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-
 using NodaTime;
 
 namespace Humans.Governance.Services.Dtos;
@@ -94,7 +93,6 @@ internal sealed record InstantRunoffRound(
     string? EliminatedKey,
     string? WinnerKey);
 
-
 /// <summary>
 /// One counting note, stored structurally so the members' results page can render it in the
 /// viewer's culture. Storing the English sentence instead would freeze it into
@@ -111,13 +109,14 @@ internal sealed record AssemblyVoteNote(AssemblyVoteNoteKind Kind, int Round, in
     /// so a rename or a missing culture is caught by the resx parity tests rather than
     /// surfacing as a raw key on a results page.
     /// </summary>
-    public string ResourceKey => Kind switch
-    {
-        AssemblyVoteNoteKind.NoMajority => "Governance_Votes_Note_NoMajority",
-        AssemblyVoteNoteKind.DecidingRoundLevel => "Governance_Votes_Note_DecidingRoundLevel",
-        AssemblyVoteNoteKind.TieBrokenByPreviousRound => "Governance_Votes_Note_TieBrokenByPreviousRound",
-        _ => "Governance_Votes_Note_TieBrokenByAuthoredOrder"
-    };
+    public string ResourceKey =>
+        Kind switch
+        {
+            AssemblyVoteNoteKind.NoMajority => "Governance_Votes_Note_NoMajority",
+            AssemblyVoteNoteKind.DecidingRoundLevel => "Governance_Votes_Note_DecidingRoundLevel",
+            AssemblyVoteNoteKind.TieBrokenByPreviousRound => "Governance_Votes_Note_TieBrokenByPreviousRound",
+            _ => "Governance_Votes_Note_TieBrokenByAuthoredOrder"
+        };
 }
 
 /// <summary>The counting notes an instant-runoff result (stored before ranked pairs) can carry.</summary>

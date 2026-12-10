@@ -1,7 +1,7 @@
 using Humans.Base.Attributes;
 using NodaTime;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Domain;
 
 /// <summary>Belongs to a department (parent team) and an event.</summary>

@@ -94,9 +94,9 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Consent");
 
-        html.Should().Contain("Agreements");            // Consent_Index_Title
-        html.Should().Contain("Consent History");       // Consent_History
-        html.Should().Contain("About Consent");         // Consent_AboutTitle
+        html.Should().Contain("Agreements"); // Consent_Index_Title
+        html.Should().Contain("Consent History"); // Consent_History
+        html.Should().Contain("About Consent"); // Consent_AboutTitle
         // Nav_Consents stays in SharedResource (the login partial renders it too), through a second localizer.
         html.Should().NotContain("Nav_Consents");
     }
@@ -117,8 +117,8 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
         html.Should().Contain(EnglishBody);
         // The checkbox copy and the ResourceManager-driven JSON come from ConsentResource; a marker left on
         // SharedResource renders the raw key here only.
-        html.Should().Contain("I have read and understood this document");   // Consent_Review_ConsentCheckbox
-        html.Should().Contain("Give Consent");                               // Consent_Review_GiveConsent
+        html.Should().Contain("I have read and understood this document"); // Consent_Review_ConsentCheckbox
+        html.Should().Contain("Give Consent"); // Consent_Review_GiveConsent
     }
 
     [HumansFact(Timeout = 120000)]
@@ -143,7 +143,6 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 120000)]
     public async Task StatutesPages_Render_ReturnOk()
     {
-
         // /Legal is anonymous and reads GitHub; with nothing fetched the tabs render their empty message.
         var statutes = await Client.GetAsync("/Legal");
         statutes.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -173,10 +172,10 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Consent");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -184,8 +183,8 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Consent (es)");
 
-        html.Should().Contain("Acuerdos");                      // Consent_Index_Title
-        html.Should().Contain("Historial de consentimientos");  // Consent_History
+        html.Should().Contain("Acuerdos"); // Consent_Index_Title
+        html.Should().Contain("Historial de consentimientos"); // Consent_History
         html.Should().NotContain("About Consent");
     }
 
@@ -195,7 +194,7 @@ public class ConsentPageRenderTests(HumansTestDatabase database) : IntegrationTe
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

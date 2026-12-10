@@ -14,5 +14,4 @@ internal interface IShiftRowView
     /// <summary>Unknown users yield an empty entry.</summary>
     ValueTask<IReadOnlyDictionary<Guid, ShiftUserView>> GetUsersAsync(
         IEnumerable<Guid> userIds, CancellationToken ct = default);
-
 }

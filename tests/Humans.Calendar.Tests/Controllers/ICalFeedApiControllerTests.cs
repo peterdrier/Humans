@@ -56,5 +56,4 @@ public class ICalFeedApiControllerTests
         result.Should().BeOfType<StatusCodeResult>()
             .Which.StatusCode.Should().Be(500);
     }
-
 }

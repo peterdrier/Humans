@@ -10,13 +10,11 @@ internal static class StripeLedger
     public const string RiskReserve = "risk_reserved_funds";
     public const string MinimumBalanceHold = "payout_minimum_balance_hold";
 
-    public static bool IsRiskReserve(StripeBalanceTransaction t) =>
-        string.Equals(t.ReportingCategory, RiskReserve, StringComparison.Ordinal);
+    public static bool IsRiskReserve(StripeBalanceTransaction t) => string.Equals(t.ReportingCategory, RiskReserve, StringComparison.Ordinal);
 
     /// <summary>Stripe keeps a payout minimum back by a hold and a release in the same second around each payout: the
     /// hold leaves the amount out of the payout, the release returns it to the available balance.</summary>
-    public static bool IsMinimumBalanceHold(StripeBalanceTransaction t) =>
-        string.Equals(t.ReportingCategory, MinimumBalanceHold, StringComparison.Ordinal);
+    public static bool IsMinimumBalanceHold(StripeBalanceTransaction t) => string.Equals(t.ReportingCategory, MinimumBalanceHold, StringComparison.Ordinal);
 
     /// <summary>Stripe stamps daily availability at 00:00 UTC, so the UTC date is the day it lands.</summary>
     public static LocalDate AvailableDate(StripeBalanceTransaction t) => t.AvailableOn.InUtc().Date;
@@ -40,6 +38,5 @@ internal static class StripeLedger
     }
 
     /// <summary>Held at the end of <paramref name="date"/>: the last point on or before it.</summary>
-    public static long HeldOn(IReadOnlyList<HeldPoint> curve, LocalDate date) =>
-        curve.LastOrDefault(p => p.Date <= date)?.Held ?? 0;
+    public static long HeldOn(IReadOnlyList<HeldPoint> curve, LocalDate date) => curve.LastOrDefault(p => p.Date <= date)?.Held ?? 0;
 }

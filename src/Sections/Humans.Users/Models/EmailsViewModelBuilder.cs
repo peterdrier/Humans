@@ -39,8 +39,7 @@ internal sealed class EmailsViewModelBuilder(
         foreach (var emailLock in emailLocks)
             lockedEmails.AddRange(await emailLock.GetLockedAddressesAsync(user.Id, ct));
 
-        bool RowIsTicketLinked(string address) =>
-            lockedEmails.Any(locked => Base.Helpers.EmailNormalization.EmailsMatch(address, locked));
+        bool RowIsTicketLinked(string address) => lockedEmails.Any(locked => Base.Helpers.EmailNormalization.EmailsMatch(address, locked));
 
         bool RowHasOrphanProviderTag(string? provider, string? providerKey) =>
             isAdminContext
@@ -85,8 +84,8 @@ internal sealed class EmailsViewModelBuilder(
             WorkspaceLockedEmailId = workspaceLockedEmail?.Id,
             LegacyIdentityEmailColumn = isAdminContext
                 && viewerIsAdmin
-                ? user.IdentityEmailColumn
-                : null,
+                    ? user.IdentityEmailColumn
+                    : null,
             TargetUserInfo = isAdminContext
                 && viewerIsAdmin
                     ? info

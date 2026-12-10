@@ -22,7 +22,6 @@ namespace Humans.Tickets.Tests.Controllers;
 /// <summary>Exercises ticket administration, audited exports and CSV output.</summary>
 public class TicketControllerTests
 {
-
     public enum AuditedAction
     {
         ParticipationBackfill,
@@ -83,16 +82,19 @@ public class TicketControllerTests
         var later = earlier.Plus(Duration.FromDays(1));
         var aggregates = new TicketSalesAggregates
         {
-            WeeklySales = [
+            WeeklySales =
+            [
                 new() { WeekStart = new LocalDate(2026, 1, 5), WeekLabel = "Later" },
                 new() { WeekStart = new LocalDate(2025, 12, 29), WeekLabel = "Earlier" },
             ],
-            QuarterlySales = [
+            QuarterlySales =
+            [
                 new() { Year = 2026, Quarter = 2 },
                 new() { Year = 2025, Quarter = 4 },
                 new() { Year = 2026, Quarter = 1 },
             ],
-            MonthlySales = [
+            MonthlySales =
+            [
                 new() { MonthLabel = "2026-02", GrossRevenue = 20m },
                 new() { MonthLabel = "2025-12", GrossRevenue = 5m },
                 new() { MonthLabel = "2026-01", GrossRevenue = 10m },
@@ -325,5 +327,4 @@ public class TicketControllerTests
         var positions = names.Select(n => csv.IndexOf(n, StringComparison.Ordinal)).ToList();
         positions.Should().OnlyContain(p => p >= 0).And.BeInAscendingOrder();
     }
-
 }

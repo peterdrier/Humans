@@ -14,7 +14,8 @@ internal interface ITeamResourceManagement : ITeamResourceService
     Task<GoogleResourceSnapshot?> GetResourceByIdAsync(Guid resourceId, CancellationToken ct = default);
 
     /// <summary>The item must be on a Shared Drive shared with the service account as Editor.</summary>
-    Task<LinkResourceResult> LinkDriveResourceAsync(Guid teamId, string url, DrivePermissionLevel permissionLevel = DrivePermissionLevel.Contributor, Guid? actorUserId = null, CancellationToken ct = default);
+    Task<LinkResourceResult> LinkDriveResourceAsync(Guid teamId, string url, DrivePermissionLevel permissionLevel = DrivePermissionLevel.Contributor, Guid? actorUserId = null,
+        CancellationToken ct = default);
 
     /// <summary>The service account must be a Group Manager.</summary>
     Task<LinkResourceResult> LinkGroupAsync(Guid teamId, string groupEmail, Guid? actorUserId = null, CancellationToken ct = default);

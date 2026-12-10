@@ -25,12 +25,12 @@ public sealed class ContainerValidationLocalizationTests
         var validator = services.GetRequiredService<IObjectModelValidator>();
         var shared = services.GetRequiredService<IStringLocalizer<SharedResource>>();
         foreach (var (model, field, key, arguments) in new (ContainerFormModel, string, string, object[])[]
-        {
-            (new() { Name = "" }, "Name", "Validation_Required", ["Name"]),
-            (new() { Name = "<container>" }, "Name", "Validation_InvalidCharacters", ["Name", "[^<>$]*"]),
-            (new() { Name = new string('x', 257) }, "Name", "Validation_MaxLength", ["Name", 256]),
-            (new() { Name = "Container", Description = new string('x', 2001) }, "Description", "Validation_MaxLength", ["Description", 2000])
-        })
+                 {
+                     (new() { Name = "" }, "Name", "Validation_Required", ["Name"]),
+                     (new() { Name = "<container>" }, "Name", "Validation_InvalidCharacters", ["Name", "[^<>$]*"]),
+                     (new() { Name = new string('x', 257) }, "Name", "Validation_MaxLength", ["Name", 256]),
+                     (new() { Name = "Container", Description = new string('x', 2001) }, "Description", "Validation_MaxLength", ["Description", 2000])
+                 })
         {
             var context = new ActionContext { HttpContext = http };
             validator.Validate(context, null, "", model);

@@ -322,9 +322,10 @@ internal sealed class ExpensesController(
         if (errorResult is not null) return errorResult;
 
         // Where the submitter came from, and returns to on a validation error.
-        IActionResult BackToForm() => input.ParentLineId is { } parent
-            ? RedirectToAction(nameof(LineProofs), new { id, lineId = parent })
-            : RedirectToAction(nameof(NewLine), new { id, type = input.LineType });
+        IActionResult BackToForm() =>
+            input.ParentLineId is { } parent
+                ? RedirectToAction(nameof(LineProofs), new { id, lineId = parent })
+                : RedirectToAction(nameof(NewLine), new { id, type = input.LineType });
 
         if (!ModelState.IsValid)
         {
@@ -389,8 +390,7 @@ internal sealed class ExpensesController(
         var (allowed, canEditLines) = await ResolveLinePageAccessAsync(report, userId);
         if (!allowed) return Forbid();
 
-        var invoiceLine = report.Lines.FirstOrDefault(
-            l => l.Id == lineId && l.LineType == ExpenseLineType.Invoice);
+        var invoiceLine = report.Lines.FirstOrDefault(l => l.Id == lineId && l.LineType == ExpenseLineType.Invoice);
         if (invoiceLine is null) return NotFound();
 
         return View(new ExpenseLineProofsViewModel
@@ -566,14 +566,12 @@ internal sealed class ExpensesController(
     }
 
     [HttpGet("Attachment/{attachmentId:guid}")]
-    public Task<IActionResult> Attachment(Guid attachmentId)
-        => StreamAttachmentAsync(attachmentId, inline: false);
+    public Task<IActionResult> Attachment(Guid attachmentId) => StreamAttachmentAsync(attachmentId, inline: false);
 
     /// <summary>Rendered in the tab (images and PDFs) so a reviewer can check receipts without saving them. Other types
     /// fall back to download.</summary>
     [HttpGet("Attachment/{attachmentId:guid}/View")]
-    public Task<IActionResult> AttachmentView(Guid attachmentId)
-        => StreamAttachmentAsync(attachmentId, inline: true);
+    public Task<IActionResult> AttachmentView(Guid attachmentId) => StreamAttachmentAsync(attachmentId, inline: true);
 
     private async Task<IActionResult> StreamAttachmentAsync(Guid attachmentId, bool inline)
     {
@@ -821,8 +819,7 @@ internal sealed class ExpensesController(
         (await authService.AuthorizeAsync(User, report,
             new ExpenseReportOperationRequirement(operation))).Succeeded;
 
-    private async Task<bool> IsFinanceAdminAsync() =>
-        (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
+    private async Task<bool> IsFinanceAdminAsync() => (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
 
     /// <summary>
     /// The line pages stay open to the submitter after submission as a read-only view of their receipts, so access is
@@ -836,8 +833,7 @@ internal sealed class ExpensesController(
     }
 
     /// <summary>The submitter keeps this at any status (it is their own profile), on top of the Edit grant.</summary>
-    private async Task<bool> CanSetReportIbanAsync(ExpenseReportDto report, Guid userId) =>
-        userId == report.SubmitterUserId || await AllowsAsync(report, ExpenseReportOperation.Edit);
+    private async Task<bool> CanSetReportIbanAsync(ExpenseReportDto report, Guid userId) => userId == report.SubmitterUserId || await AllowsAsync(report, ExpenseReportOperation.Edit);
 
     private async Task PopulateEditModelAsync(ExpenseEditViewModel model, ExpenseReportDto report)
     {
@@ -857,7 +853,7 @@ internal sealed class ExpensesController(
     /// <summary>Budget-category accounts first. The service refuses a cross-year rebooking, so one list serves the new
     /// form, the edit form and the approval override.</summary>
     private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync(
-)
+    )
     {
         var accounts = await finance.ListExpenseAccountsAsync(activeOnly: true);
         return accounts
@@ -894,5 +890,4 @@ internal sealed class ExpensesController(
         else
             SetError(GetErrorMessage(result.Error) is null ? errorPrefix : $"{errorPrefix}: {GetErrorMessage(result.Error)}");
     }
-
 }

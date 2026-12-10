@@ -271,23 +271,23 @@ internal sealed class EventsApiController(
         return await guide.GetExcludedCategorySlugsAsync(userId);
     }
 
-    private static string? ResolveCampNameById(Guid? campId, IReadOnlyDictionary<Guid, CampInfo> campsById)
-        => campId is null ? null : ResolveCampName(campsById.GetValueOrDefault(campId.Value));
+    private static string? ResolveCampNameById(Guid? campId, IReadOnlyDictionary<Guid, CampInfo> campsById) =>
+        campId is null ? null : ResolveCampName(campsById.GetValueOrDefault(campId.Value));
 
     // Individual events only — the published-guide host falls back to the submitter's burner name.
-    private static string? ResolveSubmitterName(Guid? campId, Guid submitterUserId, IReadOnlyDictionary<Guid, UserInfo> submitterInfoById)
-        => campId == null ? submitterInfoById.GetValueOrDefault(submitterUserId)?.BurnerName : null;
+    private static string? ResolveSubmitterName(Guid? campId, Guid submitterUserId, IReadOnlyDictionary<Guid, UserInfo> submitterInfoById) =>
+        campId == null ? submitterInfoById.GetValueOrDefault(submitterUserId)?.BurnerName : null;
 
     private static GuideEventApiDto BuildEventDto(
-        ApprovedEventView e, Instant startAt, int dayOffset, string? campName, string? submitterName)
-        => BuildEventDto(
+        ApprovedEventView e, Instant startAt, int dayOffset, string? campName, string? submitterName) =>
+        BuildEventDto(
             e.Id, e.Title, e.Description, e.CategoryId, e.CategoryName, e.CategorySlug, e.CategoryIsSensitive,
             e.CampId, e.GuideSharedVenueId, e.VenueName, e.LocationNote, e.Host, e.DurationMinutes, e.IsRecurring,
             e.PriorityRank, startAt, dayOffset, campName, submitterName);
 
     private static GuideEventApiDto BuildEventDto(
-        EventInfo e, Instant startAt, int dayOffset, string? campName, string? submitterName)
-        => BuildEventDto(
+        EventInfo e, Instant startAt, int dayOffset, string? campName, string? submitterName) =>
+        BuildEventDto(
             e.Id, e.Title, e.Description, e.CategoryId, e.CategoryName, e.CategorySlug, e.CategoryIsSensitive,
             e.CampId, e.GuideSharedVenueId, e.VenueName, e.LocationNote, e.Host, e.DurationMinutes, e.IsRecurring,
             e.PriorityRank, startAt, dayOffset, campName, submitterName);

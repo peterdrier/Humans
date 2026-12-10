@@ -81,8 +81,7 @@ internal sealed partial class PleoBooking(
 
     /// <summary>The Pleo id a ledger line names, as <c>Pleo {Id}:</c> (journal entries) or <c>Pleo-{Id}</c> (a
     /// purchase's own lines and its payment, which Holded writes as <c>Purchase Pleo-{Id} …</c>); null for none.</summary>
-    internal static string? PleoIdOf(string? description) =>
-        description is not null && PleoIdPattern().Match(description) is { Success: true } m ? m.Groups["id"].Value : null;
+    internal static string? PleoIdOf(string? description) => description is not null && PleoIdPattern().Match(description) is { Success: true } m ? m.Groups["id"].Value : null;
 
     private static string Money(decimal amount) => amount.ToString("F2", CultureInfo.InvariantCulture);
 
@@ -90,11 +89,9 @@ internal sealed partial class PleoBooking(
 
     /// <summary>Wallet-moving spend: everything settled but loads and out-of-pocket (which never touched the wallet
     /// and goes through expense claims).</summary>
-    internal static bool IsSpend(PleoEntryInfo e) =>
-        IsCompleted(e) && e.Family is not ("WALLET" or "OUT_OF_POCKET");
+    internal static bool IsSpend(PleoEntryInfo e) => IsCompleted(e) && e.Family is not ("WALLET" or "OUT_OF_POCKET");
 
-    internal static bool IsTopUp(PleoEntryInfo e) =>
-        IsCompleted(e) && string.Equals(e.Family, "WALLET", StringComparison.Ordinal) && e.AmountEur > 0m;
+    internal static bool IsTopUp(PleoEntryInfo e) => IsCompleted(e) && string.Equals(e.Family, "WALLET", StringComparison.Ordinal) && e.AmountEur > 0m;
 
     /// <summary>Why an entry not yet in Holded can or cannot be booked. A missing receipt does not block it.</summary>
     internal static PleoSpendState Readiness(PleoEntryInfo e, IReadOnlySet<int> openAccounts)
@@ -124,7 +121,7 @@ internal sealed partial class PleoBooking(
 
     internal static string DocDescription(PleoEntryInfo e) =>
         e.AmountEur > 0m ? $"Pleo {e.Id}: devolución con tarjeta Pleo / Pleo card refund, {Merchant(e)}"
-        : $"Pleo {e.Id}: pago con tarjeta Pleo / Pleo card payment, {Merchant(e)}";
+            : $"Pleo {e.Id}: pago con tarjeta Pleo / Pleo card payment, {Merchant(e)}";
 
     internal static string? DocNotes(PleoEntryInfo e)
     {
@@ -134,13 +131,14 @@ internal sealed partial class PleoBooking(
         return parts.Count == 0 ? null : string.Join('\n', parts);
     }
 
-    internal static string ReceiptFileName(string receiptId, string contentType) => "pleo-" + receiptId + contentType switch
-    {
-        "application/pdf" => ".pdf",
-        "image/jpeg" => ".jpg",
-        _ when contentType.StartsWith("image/", StringComparison.Ordinal) => "." + contentType["image/".Length..],
-        _ => ".bin",
-    };
+    internal static string ReceiptFileName(string receiptId, string contentType) =>
+        "pleo-" + receiptId + contentType switch
+        {
+            "application/pdf" => ".pdf",
+            "image/jpeg" => ".jpg",
+            _ when contentType.StartsWith("image/", StringComparison.Ordinal) => "." + contentType["image/".Length..],
+            _ => ".bin",
+        };
 
     // ── Classification ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -239,8 +237,8 @@ internal sealed partial class PleoBooking(
             var from = r.SettledAt - Duration.FromDays(RefundLookbackDays);
             var charge = charges
                 .Where(c => string.Equals(c.MerchantName!.Trim(), r.MerchantName!.Trim(), StringComparison.OrdinalIgnoreCase)
-                            && -c.AmountEur!.Value >= r.AmountEur!.Value
-                            && c.SettledAt <= r.SettledAt && c.SettledAt >= from)
+                    && -c.AmountEur!.Value >= r.AmountEur!.Value
+                    && c.SettledAt <= r.SettledAt && c.SettledAt >= from)
                 .MaxBy(c => c.SettledAt);
             if (charge is not null)
                 origins.Add(new PleoRefundOrigin(r.Id, charge,
@@ -498,8 +496,7 @@ internal sealed partial class PleoBooking(
         progress(batch.Count);
         if (batch.Count == 0) return null;
 
-        string? ContactName(HoldedContactMirror m) =>
-            m.Contacts.FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))?.Name;
+        string? ContactName(HoldedContactMirror m) => m.Contacts.FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))?.Name;
         var contactName = ContactName(await holded.GetContactsAsync(CancellationToken.None));
         if (contactName is null && await holded.SyncContactsAsync(CancellationToken.None))
             contactName = ContactName(await holded.GetContactsAsync(CancellationToken.None));
@@ -542,8 +539,7 @@ internal sealed partial class PleoBooking(
         var notes = new List<string>();
         var account = row.Account ?? 0;
 
-        PleoBookingLine Line(PleoBookingOutcome o, int receipts, string? error) =>
-            new(e.Id, row.Date, e.MerchantName, account, amount, o, row.Purchase?.HoldedUrl, receipts, error);
+        PleoBookingLine Line(PleoBookingOutcome o, int receipts, string? error) => new(e.Id, row.Date, e.MerchantName, account, amount, o, row.Purchase?.HoldedUrl, receipts, error);
 
         try
         {
@@ -564,10 +560,13 @@ internal sealed partial class PleoBooking(
                         Date = row.Date.AtStartOfDayInZone(OrgZone).ToInstant(),
                         Description = DocDescription(e),
                         Notes = DocNotes(e),
-                        Lines = [new HoldedPurchaseDocumentLineInput
-                        {
-                            Description = LineName(e), Amount = total, AccountId = accountId, Taxes = [],
-                        }],
+                        Lines =
+                        [
+                            new HoldedPurchaseDocumentLineInput
+                            {
+                                Description = LineName(e), Amount = total, AccountId = accountId, Taxes = [],
+                            }
+                        ],
                     }, CancellationToken.None);
                 }
                 catch (HoldedPermanentException ex) when (ex.StatusCode is >= 400 and < 500)
@@ -697,7 +696,7 @@ internal sealed partial class PleoBooking(
             lines.Add(line);
             if (line.Receipts > 0 || line.Outcome == PleoBookingOutcome.Unconfirmed)
                 await AuditAsync(FinanceAuditActions.PleoReceiptAttached,
-                $"Pleo {row.Entry.Id} ({row.Entry.MerchantName}): {line.Receipts} receipt(s) attached to purchase "
+                    $"Pleo {row.Entry.Id} ({row.Entry.MerchantName}): {line.Receipts} receipt(s) attached to purchase "
                     + $"{row.Purchase!.Number}{(line.Error is null ? "" : " — " + line.Error)}", actor);
             progress(null);
             if (stop) return "Stopped: Holded did not answer.";
@@ -739,7 +738,7 @@ internal sealed partial class PleoBooking(
                 }
                 lines.Add(line);
                 await AuditAsync(FinanceAuditActions.PleoCorrectionPosted,
-                $"{c.Description}: Dr {c.Debit} / Cr {c.Credit} {c.Amount.ToEuro()} — {line.Outcome}"
+                    $"{c.Description}: Dr {c.Debit} / Cr {c.Credit} {c.Amount.ToEuro()} — {line.Outcome}"
                     + (line.Error is null ? "" : ": " + line.Error), actor);
                 progress(null);
                 if (stop) return "Stopped: Holded did not answer.";

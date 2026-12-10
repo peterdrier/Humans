@@ -12,7 +12,7 @@ internal sealed class CachingSyncSettingsService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingSyncSettingsService> logger)
     : TrackedCache<SyncServiceType, SyncServiceSettingsInfo>("Google.SyncServiceSettings", warmOnStartup: true, logger),
-      ISyncSettingsService
+        ISyncSettingsService
 {
     public const string InnerServiceKey = "sync-settings-inner";
 

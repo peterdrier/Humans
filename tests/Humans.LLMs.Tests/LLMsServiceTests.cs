@@ -28,15 +28,15 @@ public sealed class LLMsServiceTests
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private LLMCall? _logged;
 
-    public LLMsServiceTests() =>
-        _repo.AddAsync(Arg.Do<LLMCall>(c => _logged = c), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+    public LLMsServiceTests() => _repo.AddAsync(Arg.Do<LLMCall>(c => _logged = c), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
     private LLMsService CreateService(params LLMStreamEvent[] events) => CreateService(null, events);
 
-    private LLMsService CreateService(Action<LLMRequest>? onRequest, params LLMStreamEvent[] events) => new(
-        new ScriptedClient(events, onRequest), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
-        new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, _audit,
-        NullLogger<LLMsService>.Instance);
+    private LLMsService CreateService(Action<LLMRequest>? onRequest, params LLMStreamEvent[] events) =>
+        new(
+            new ScriptedClient(events, onRequest), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
+            new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, _audit,
+            NullLogger<LLMsService>.Instance);
 
     private void StoreDefault(string? model, string? effort)
     {
@@ -54,8 +54,7 @@ public sealed class LLMsServiceTests
         return sent!;
     }
 
-    private static LLMStreamEvent Final(string stopReason, LLMFailure? failure = null) =>
-        new(null, null, new LLMUsage(100, 20, 5, 3, stopReason), Failure: failure);
+    private static LLMStreamEvent Final(string stopReason, LLMFailure? failure = null) => new(null, null, new LLMUsage(100, 20, 5, 3, stopReason), Failure: failure);
 
     [HumansFact]
     public async Task StreamAsync_DefaultRequested_ReportsResolvedModel()
@@ -328,7 +327,6 @@ public sealed class LLMsServiceTests
             }
         }
 
-        public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default) =>
-            Task.FromResult(0);
+        public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default) => Task.FromResult(0);
     }
 }

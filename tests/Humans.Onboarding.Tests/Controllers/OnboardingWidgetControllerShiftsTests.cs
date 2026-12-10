@@ -36,6 +36,7 @@ public class OnboardingWidgetControllerShiftsTests
 
     private readonly IStringLocalizer<OnboardingResource> _localizer =
         Substitute.For<IStringLocalizer<OnboardingResource>>().AddFormatting();
+
     private readonly DefaultHttpContext _http = new();
 
     public OnboardingWidgetControllerShiftsTests()
@@ -49,7 +50,8 @@ public class OnboardingWidgetControllerShiftsTests
         _http.Session = new TestSession();
         _http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())],
             "test"));
-        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, NullLogger<OnboardingWidgetController>.Instance);
+        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer,
+            NullLogger<OnboardingWidgetController>.Instance);
         ctrl.ControllerContext = new ControllerContext
         {
             HttpContext = _http,
@@ -96,7 +98,9 @@ public class OnboardingWidgetControllerShiftsTests
             .Returns(BurnFixtures.Burn() with { EarlyEntryClose = NodaTime.Instant.FromUtc(2020, 1, 1, 0, 0) });
         var row = UrgentShiftFixtures.Urgent(shift: UrgentShiftFixtures.Shift(dayOffset: -1))
             with
-        { EarlyEntrySignupsClosed = locked };
+        {
+            EarlyEntrySignupsClosed = locked
+        };
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
             .Returns(new[] { row, row with { EarlyEntrySignupsClosed = otherLocked } });
 
@@ -235,9 +239,14 @@ public class OnboardingWidgetControllerShiftsTests
         public Task LoadAsync(CancellationToken ct = default) => Task.CompletedTask;
         public void Remove(string key) => _store.Remove(key);
         public void Set(string key, byte[] value) => _store[key] = value;
+
         public bool TryGetValue(string key, out byte[] value)
         {
-            if (_store.TryGetValue(key, out var v)) { value = v; return true; }
+            if (_store.TryGetValue(key, out var v))
+            {
+                value = v;
+                return true;
+            }
             value = [];
             return false;
         }

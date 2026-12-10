@@ -61,15 +61,16 @@ internal sealed class DietaryProfileRepository(IDbContextFactory<CantinaDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    private static DietaryProfile Copy(DietaryProfile v, Guid userId) => new()
-    {
-        UserId = userId,
-        DietaryPreference = v.DietaryPreference,
-        Allergies = [.. v.Allergies],
-        AllergyOtherText = v.AllergyOtherText,
-        Intolerances = [.. v.Intolerances],
-        IntoleranceOtherText = v.IntoleranceOtherText,
-        DeclinedToAnswer = v.DeclinedToAnswer,
-        UpdatedAt = v.UpdatedAt,
-    };
+    private static DietaryProfile Copy(DietaryProfile v, Guid userId) =>
+        new()
+        {
+            UserId = userId,
+            DietaryPreference = v.DietaryPreference,
+            Allergies = [.. v.Allergies],
+            AllergyOtherText = v.AllergyOtherText,
+            Intolerances = [.. v.Intolerances],
+            IntoleranceOtherText = v.IntoleranceOtherText,
+            DeclinedToAnswer = v.DeclinedToAnswer,
+            UpdatedAt = v.UpdatedAt,
+        };
 }

@@ -88,8 +88,7 @@ internal sealed partial class AgentFeatureSpecReader(
     }
 
     /// <summary>Lets a miss tell the agent what it may ask for.</summary>
-    public async Task<IReadOnlyList<string>> KnownStemsAsync(CancellationToken cancellationToken) =>
-        [.. (await IndexAsync(cancellationToken)).Keys];
+    public async Task<IReadOnlyList<string>> KnownStemsAsync(CancellationToken cancellationToken) => [.. (await IndexAsync(cancellationToken)).Keys];
 
     public async Task<string?> ReadAsync(string stem, CancellationToken cancellationToken)
     {

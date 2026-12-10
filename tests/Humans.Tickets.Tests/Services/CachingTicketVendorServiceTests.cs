@@ -32,8 +32,7 @@ public sealed class CachingTicketVendorServiceTests
             NullLogger<CachingTicketVendorService>.Instance);
     }
 
-    private static VendorEventSummaryDto MakeSummary(int sold = 10) =>
-        new(EventName: "Test Event", TotalCapacity: 100, TicketsSold: sold, TicketsRemaining: 100 - sold);
+    private static VendorEventSummaryDto MakeSummary(int sold = 10) => new(EventName: "Test Event", TotalCapacity: 100, TicketsSold: sold, TicketsRemaining: 100 - sold);
 
     [HumansFact]
     public async Task GetEventSummaryAsync_Miss_CallsInnerOnce()

@@ -52,7 +52,8 @@ public class GateServiceTests
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) => throw failure;
+            CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     // Owned rather than the shared UsersDbContext-based harness, which would grant this project
@@ -424,7 +425,7 @@ public class GateServiceTests
     [HumansFact]
     public async Task GetSettings_ReportsCutoffConfigured()
     {
-        (await _svc.GetSettingsAsync()).CutoffConfigured.Should().BeTrue();   // ctor seeded a real cutoff
+        (await _svc.GetSettingsAsync()).CutoffConfigured.Should().BeTrue(); // ctor seeded a real cutoff
 
         await _svc.SaveSettingsAsync(new GateSettingsDto(Instant.MinValue));
         (await _svc.GetSettingsAsync()).CutoffConfigured.Should().BeFalse();
@@ -523,8 +524,7 @@ public class GateServiceTests
             .Verdict.Should().Be(GateVerdict.AdmittedEarly);
     }
 
-    private static int SliceCount(IReadOnlyList<UserDataSlice> slices) =>
-        ((System.Collections.ICollection)slices.Single().Data!).Count;
+    private static int SliceCount(IReadOnlyList<UserDataSlice> slices) => ((System.Collections.ICollection)slices.Single().Data!).Count;
 
     [HumansFact]
     public async Task Gdpr_GuestOrScanner_ContributesScans()
@@ -929,6 +929,5 @@ public class GateServiceTests
     }
 
     [HumansFact]
-    public async Task Report_WithoutAnActiveEvent_IsNull() =>
-        (await _svc.GetArrivalsReportAsync()).Should().BeNull();
+    public async Task Report_WithoutAnActiveEvent_IsNull() => (await _svc.GetArrivalsReportAsync()).Should().BeNull();
 }

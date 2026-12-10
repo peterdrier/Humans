@@ -75,9 +75,10 @@ public sealed class SystemRolesCardViewComponentTests
         await _roles.DidNotReceive().GetByUserIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    private SystemRoleSummarySnapshot Summary(string role, Instant? validTo) => new(
-        Guid.NewGuid(), _userId, "m@example.org", "Member", role,
-        Now - Duration.FromDays(30), validTo, null, Guid.NewGuid(), "Actor");
+    private SystemRoleSummarySnapshot Summary(string role, Instant? validTo) =>
+        new(
+            Guid.NewGuid(), _userId, "m@example.org", "Member", role,
+            Now - Duration.FromDays(30), validTo, null, Guid.NewGuid(), "Actor");
 
     private SystemRolesCardViewComponent Build(bool authorized)
     {

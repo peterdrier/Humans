@@ -53,8 +53,7 @@ internal sealed class HoldedController(
     }
 
     [HttpGet("Calls")]
-    public async Task<IActionResult> Calls() =>
-        View((await admin.GetCallsByMonthAsync()).OrderBy(m => m.Year).ThenBy(m => m.Month).ToList());
+    public async Task<IActionResult> Calls() => View((await admin.GetCallsByMonthAsync()).OrderBy(m => m.Year).ThenBy(m => m.Month).ToList());
 
     /// <summary>Any account in the chart. Figures are in the association's point of view (+ money in, − money
     /// out), not Holded's raw debit/credit sign.</summary>

@@ -724,13 +724,16 @@ public class TeamAdminControllerMembersTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
             Url = Substitute.For<IUrlHelper>()
         };
-        Task<IActionResult> ActAsync() => action switch
-        {
-            "approve" => controller.ApproveRequest(team.Slug, targetId, new ApproveRejectRequestModel { Notes = "Reason" }),
-            "reject" => controller.RejectRequest(team.Slug, targetId, new ApproveRejectRequestModel { Notes = "Reason" }),
-            "remove" => controller.RemoveMember(team.Slug, targetId),
-            _ => controller.AddMember(team.Slug, new AddMemberModel { UserId = targetId })
-        };
+
+        Task<IActionResult> ActAsync() =>
+            action switch
+            {
+                "approve" => controller.ApproveRequest(team.Slug, targetId, new ApproveRejectRequestModel { Notes = "Reason" }),
+                "reject" => controller.RejectRequest(team.Slug, targetId, new ApproveRejectRequestModel { Notes = "Reason" }),
+                "remove" => controller.RemoveMember(team.Slug, targetId),
+                _ => controller.AddMember(team.Slug, new AddMemberModel { UserId = targetId })
+            };
+
         if (unexpected)
         {
             Func<Task> act = async () => await ActAsync();
@@ -784,7 +787,8 @@ public class TeamAdminControllerMembersTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                    new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)], "Test")),
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)
+                    ], "Test")),
                 }
             },
         };

@@ -123,8 +123,8 @@ internal sealed class ExpensePageBuilder(
                         ? await budgetService.GetYearByIdAsync(bookedYearId, ct)
                         : await budgetService.GetActiveYearAsync(ct);
                     categoryLabels = year?.Groups
-                        .SelectMany(g => g.Categories.Select(c => (c.Id, Display: $"{g.Name} / {c.Name}")))
-                        .ToDictionary(x => x.Id, x => x.Display)
+                            .SelectMany(g => g.Categories.Select(c => (c.Id, Display: $"{g.Name} / {c.Name}")))
+                            .ToDictionary(x => x.Id, x => x.Display)
                         ?? [];
                     if (report.BudgetYearId is { } loadedYearId)
                         categoryLabelsByYear[loadedYearId] = categoryLabels;
@@ -132,9 +132,9 @@ internal sealed class ExpensePageBuilder(
                         unpinnedCategoryLabels = categoryLabels;
                 }
                 labels[report.Id] = report.BudgetCategoryId is { } categoryId
-                                    && categoryLabels.TryGetValue(categoryId, out var categoryLabel)
-                    ? categoryLabel
-                    : localizer["Expenses_Detail_UnknownCategory"].Value;
+                    && categoryLabels.TryGetValue(categoryId, out var categoryLabel)
+                        ? categoryLabel
+                        : localizer["Expenses_Detail_UnknownCategory"].Value;
             }
         }
         return labels;

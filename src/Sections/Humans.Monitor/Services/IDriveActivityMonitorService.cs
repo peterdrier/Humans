@@ -1,4 +1,5 @@
 using Humans.Base.Interfaces;
+
 namespace Humans.Monitor.Services;
 
 internal interface IDriveActivityMonitorService : IApplicationService

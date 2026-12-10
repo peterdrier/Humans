@@ -14,8 +14,8 @@ using NodaTime.Testing;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-
 using Humans.Teams.Contracts;
+
 namespace Humans.Shifts.Tests.Infrastructure;
 
 /// <summary>
@@ -146,8 +146,7 @@ public abstract class ShiftsTestHarness : IDisposable
 
     protected User SeedUser(string displayName) => SeedUser(null, displayName);
 
-    private protected Team SeedTeam(Guid teamId, string name) =>
-        SeedTeam(name, SystemTeamType.None, teamId);
+    private protected Team SeedTeam(Guid teamId, string name) => SeedTeam(name, SystemTeamType.None, teamId);
 
     private protected Team SeedTeam(
         string name,

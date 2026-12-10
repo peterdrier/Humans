@@ -37,9 +37,7 @@ internal sealed class StripeSettings
 
     public string WebhookCleanupGitHubRepository { get; set; } = string.Empty;
 
-    public bool IsWebhookCleanupConfigured =>
-        !string.IsNullOrEmpty(WebhookCleanupGitHubOwner) && !string.IsNullOrEmpty(WebhookCleanupGitHubRepository);
-
+    public bool IsWebhookCleanupConfigured => !string.IsNullOrEmpty(WebhookCleanupGitHubOwner) && !string.IsNullOrEmpty(WebhookCleanupGitHubRepository);
 }
 
 internal sealed class StripeService(
@@ -61,8 +59,7 @@ internal sealed class StripeService(
     public bool IsStoreWebhookConfigured => _settings.IsStoreWebhookConfigured;
 
     /// <summary>Half a cent rounds away from zero.</summary>
-    public static long ToStripeMinorUnits(decimal amountEur) =>
-        (long)Math.Round(amountEur * 100m, MidpointRounding.AwayFromZero);
+    public static long ToStripeMinorUnits(decimal amountEur) => (long)Math.Round(amountEur * 100m, MidpointRounding.AwayFromZero);
 
     public static decimal FromStripeMinorUnits(long cents) => cents / 100m;
 
@@ -297,7 +294,7 @@ internal sealed class StripeService(
             return null;
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             // Signature verification can succeed before the SDK rejects the payload's shape.
             logger.LogWarning("Invalid Stripe webhook payload ({ExceptionType}).", ex.GetType().Name);
@@ -476,13 +473,15 @@ internal sealed class StripeService(
     // Live reads of a named mirror account, for a ticketing platform that charges into its own Stripe account.
     private static readonly Duration SearchLag = Duration.FromHours(2);
 
-    private StripeMirrorAccount? Account(string name) => mirrorOptions?.Value.Accounts
-        .FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.Ordinal));
+    private StripeMirrorAccount? Account(string name) =>
+        mirrorOptions?.Value.Accounts
+            .FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.Ordinal));
 
-    private (StripeClient Client, RequestOptions Request)? Reader(string name) => Account(name) is { IsConfigured: true } account
-        ? (new StripeClient(account.ApiKey, httpClient: httpClient),
-            account.UsesOrgKey ? new RequestOptions { StripeContext = account.Id } : new RequestOptions())
-        : null;
+    private (StripeClient Client, RequestOptions Request)? Reader(string name) =>
+        Account(name) is { IsConfigured: true } account
+            ? (new StripeClient(account.ApiKey, httpClient: httpClient),
+                account.UsesOrgKey ? new RequestOptions { StripeContext = account.Id } : new RequestOptions())
+            : null;
 
     public async Task<StripeAccountLedger?> GetAccountLedgerAsync(
         string accountName, Instant from, Instant to, CancellationToken ct = default)
@@ -619,7 +618,7 @@ internal sealed class StripeService(
             return (await read(client, request))?.LatestCharge?.BalanceTransaction?.Fee;
         }
         catch (Exception ex) when (ex is StripeException or HttpRequestException
-                                       || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+                                   || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning(ex, "Could not read the Stripe fee of {What} on the {Account} account", what, accountName);
             return null;
@@ -690,8 +689,7 @@ internal sealed class StripeService(
         }
     }
 
-    private static string ModeOf(string key) =>
-        key.StartsWith("sk_test_", StringComparison.Ordinal) || key.StartsWith("rk_test_", StringComparison.Ordinal) ? "test mode" : "live mode";
+    private static string ModeOf(string key) => key.StartsWith("sk_test_", StringComparison.Ordinal) || key.StartsWith("rk_test_", StringComparison.Ordinal) ? "test mode" : "live mode";
 
     private static string Quoted(string value) => value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal);
 

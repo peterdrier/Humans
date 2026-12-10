@@ -29,6 +29,7 @@ public sealed class WorkgroupAuthorizationHandlerTests
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _handler = new WorkgroupAuthorizationHandler(users);
     }
+
     private static readonly Guid MemberId = Guid.NewGuid();
     private static readonly Guid StrangerId = Guid.NewGuid();
 
@@ -180,22 +181,27 @@ public sealed class WorkgroupAuthorizationHandlerTests
 
     private static WorkgroupInfo DormantWorkgroup() => Workgroup(WorkgroupStatus.Dormant);
 
-    private static WorkgroupInfo Workgroup(WorkgroupStatus status) => new(
-        Guid.NewGuid(), "finance-2026", "Finance 2026", "Purpose", "A report",
-        WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, status,
-        status == WorkgroupStatus.Dormant ? WorkgroupDormantReason.Quiet : null,
-        null, null, null, Instant.FromUtc(2026, 1, 1, 0, 0),
-        Instant.FromUtc(2026, 1, 1, 0, 0), null,
-        [new WorkgroupMemberInfo(MemberId, WorkgroupMemberRole.Coordinator,
-            Instant.FromUtc(2026, 1, 1, 0, 0), null)],
-        [], [], [], null, null, null);
+    private static WorkgroupInfo Workgroup(WorkgroupStatus status) =>
+        new(
+            Guid.NewGuid(), "finance-2026", "Finance 2026", "Purpose", "A report",
+            WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, status,
+            status == WorkgroupStatus.Dormant ? WorkgroupDormantReason.Quiet : null,
+            null, null, null, Instant.FromUtc(2026, 1, 1, 0, 0),
+            Instant.FromUtc(2026, 1, 1, 0, 0), null,
+            [
+                new WorkgroupMemberInfo(MemberId, WorkgroupMemberRole.Coordinator,
+                    Instant.FromUtc(2026, 1, 1, 0, 0), null)
+            ],
+            [], [], [], null, null, null);
 
     private static ClaimsPrincipal Anonymous() => new(new ClaimsIdentity());
 
-    private static ClaimsPrincipal SignedInAs(Guid userId) => new(new ClaimsIdentity(
-        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "TestAuth"));
+    private static ClaimsPrincipal SignedInAs(Guid userId) =>
+        new(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "TestAuth"));
 
-    private static ClaimsPrincipal SignedInWithRole(string role) => new(new ClaimsIdentity(
+    private static ClaimsPrincipal SignedInWithRole(string role) =>
+        new(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
             new Claim(ClaimTypes.Role, role)

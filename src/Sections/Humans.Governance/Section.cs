@@ -52,8 +52,7 @@ public sealed class Section :
     ISectionThingsToDo,
     IUserPart
 {
-    IEnumerable<UserPart> IUserPart.Parts() =>
-        [new(UserPartSlots.NameBadge, typeof(MembershipTierBadgeViewComponent))];
+    IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.NameBadge, typeof(MembershipTierBadgeViewComponent))];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -181,7 +180,7 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<GovernanceBoardVotingController>("Voting", nameof(GovernanceBoardVotingController.BoardVoting), "fa-solid fa-check-to-slot", PolicyNames.BoardOrAdmin,
-                 pillCount: PillCounts.VotingQueueAsync),
+                pillCount: PillCounts.VotingQueueAsync),
             AdminLink<GovernanceApplicationsController>("Applications", nameof(GovernanceApplicationsController.Admin), "fa-solid fa-file-signature", PolicyNames.BoardOrAdmin),
             AdminLink<GovernanceVotesAdminController>("Assembly Votes", nameof(GovernanceVotesAdminController.Index), "fa-solid fa-landmark-flag", PolicyNames.BoardOrAdmin),
             AdminLink<GovernanceAssemblyAdminController>("General Assemblies", nameof(GovernanceAssemblyAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin),
@@ -191,10 +190,10 @@ public sealed class Section :
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [
-            new(ChromeSlots.AdminDashboard, typeof(TierApplicationsCardViewComponent), Weight: 30),
-            new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent)),
-        ];
+    [
+        new(ChromeSlots.AdminDashboard, typeof(TierApplicationsCardViewComponent), Weight: 30),
+        new(ChromeSlots.WidgetGallery, typeof(GovernanceGalleryViewComponent)),
+    ];
 
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;

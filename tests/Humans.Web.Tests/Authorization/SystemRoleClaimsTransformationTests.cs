@@ -24,8 +24,7 @@ public class SystemRoleClaimsTransformationTests
         _userService = Substitute.For<IUserService>();
     }
 
-    private SystemRoleClaimsTransformation BuildSut() =>
-        new(_roleAssignments, _userService);
+    private SystemRoleClaimsTransformation BuildSut() => new(_roleAssignments, _userService);
 
     private static ClaimsPrincipal BuildPrincipal(Guid userId)
     {

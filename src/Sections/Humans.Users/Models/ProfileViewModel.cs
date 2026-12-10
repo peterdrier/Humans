@@ -140,11 +140,9 @@ internal sealed class ProfileViewModel
 
     public IReadOnlyList<UserEmailDisplayViewModel> UserEmails { get; set; } = [];
 
-    public IReadOnlyList<UserEmailDisplayViewModel> PublicUserEmails =>
-        UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly).ToList();
+    public IReadOnlyList<UserEmailDisplayViewModel> PublicUserEmails => UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly).ToList();
 
-    public IReadOnlyList<UserEmailDisplayViewModel> BoardOnlyUserEmails =>
-        UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly).ToList();
+    public IReadOnlyList<UserEmailDisplayViewModel> BoardOnlyUserEmails => UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly).ToList();
 
     [BindNever]
     public IReadOnlyList<ContactFieldViewModel> ContactFields { get; set; } = [];
@@ -186,39 +184,42 @@ internal sealed class ContactFieldViewModel
     public string Value { get; set; } = string.Empty;
     public ContactFieldVisibility Visibility { get; set; }
 
-    public string IconClass => FieldType switch
-    {
+    public string IconClass =>
+        FieldType switch
+        {
 #pragma warning disable CS0618 // Obsolete ContactFieldType.Email kept for display of legacy data
-        ContactFieldType.Email => "fa-solid fa-envelope",
+            ContactFieldType.Email => "fa-solid fa-envelope",
 #pragma warning restore CS0618
-        ContactFieldType.Phone => "fa-solid fa-phone",
-        ContactFieldType.Signal => "fa-solid fa-comment-dots",
-        ContactFieldType.Telegram => "fa-brands fa-telegram",
-        ContactFieldType.WhatsApp => "fa-brands fa-whatsapp",
-        ContactFieldType.Discord => "fa-brands fa-discord",
-        _ => "fa-solid fa-address-card"
-    };
+            ContactFieldType.Phone => "fa-solid fa-phone",
+            ContactFieldType.Signal => "fa-solid fa-comment-dots",
+            ContactFieldType.Telegram => "fa-brands fa-telegram",
+            ContactFieldType.WhatsApp => "fa-brands fa-whatsapp",
+            ContactFieldType.Discord => "fa-brands fa-discord",
+            _ => "fa-solid fa-address-card"
+        };
 
     /// <summary>Null when the field type is not linkable.</summary>
-    public string? LinkUrl => FieldType switch
-    {
+    public string? LinkUrl =>
+        FieldType switch
+        {
 #pragma warning disable CS0618 // Obsolete ContactFieldType.Email kept for display of legacy data
-        ContactFieldType.Email => $"mailto:{Value}",
+            ContactFieldType.Email => $"mailto:{Value}",
 #pragma warning restore CS0618
-        ContactFieldType.Phone => $"tel:{Value}",
-        ContactFieldType.WhatsApp => $"https://wa.me/{new string(Value.Where(char.IsDigit).ToArray())}",
-        ContactFieldType.Telegram => Value.StartsWith('@') ? $"https://t.me/{Value[1..]}" : $"https://t.me/{Value}",
-        _ => null
-    };
+            ContactFieldType.Phone => $"tel:{Value}",
+            ContactFieldType.WhatsApp => $"https://wa.me/{new string(Value.Where(char.IsDigit).ToArray())}",
+            ContactFieldType.Telegram => Value.StartsWith('@') ? $"https://t.me/{Value[1..]}" : $"https://t.me/{Value}",
+            _ => null
+        };
 
     /// <summary>Null for public fields, which get no badge.</summary>
-    public string? VisibilityBadgeKey => Visibility switch
-    {
-        ContactFieldVisibility.BoardOnly => "Users_Emails_Visibility_BoardOnly",
-        ContactFieldVisibility.CoordinatorsAndBoard => "Users_Emails_Visibility_CoordinatorsBoard",
-        ContactFieldVisibility.MyTeams => "Users_Emails_Visibility_MyTeams",
-        _ => null
-    };
+    public string? VisibilityBadgeKey =>
+        Visibility switch
+        {
+            ContactFieldVisibility.BoardOnly => "Users_Emails_Visibility_BoardOnly",
+            ContactFieldVisibility.CoordinatorsAndBoard => "Users_Emails_Visibility_CoordinatorsBoard",
+            ContactFieldVisibility.MyTeams => "Users_Emails_Visibility_MyTeams",
+            _ => null
+        };
 }
 
 internal sealed class ContactFieldEditViewModel
@@ -241,7 +242,6 @@ internal sealed class ContactFieldEditViewModel
     [Required(ErrorMessage = "Validation_Required")]
     [BindRequired]
     public ContactFieldVisibility Visibility { get; set; } = ContactFieldVisibility.AllActiveProfiles;
-
 }
 
 internal sealed class VolunteerHistoryEntryViewModel
@@ -312,13 +312,14 @@ internal sealed class UserEmailDisplayViewModel
     public ContactFieldVisibility? Visibility { get; set; }
 
     /// <summary>Null for public fields, which get no badge.</summary>
-    public string? VisibilityBadgeKey => Visibility switch
-    {
-        ContactFieldVisibility.BoardOnly => "Users_Emails_Visibility_BoardOnly",
-        ContactFieldVisibility.CoordinatorsAndBoard => "Users_Emails_Visibility_CoordinatorsBoard",
-        ContactFieldVisibility.MyTeams => "Users_Emails_Visibility_MyTeams",
-        _ => null
-    };
+    public string? VisibilityBadgeKey =>
+        Visibility switch
+        {
+            ContactFieldVisibility.BoardOnly => "Users_Emails_Visibility_BoardOnly",
+            ContactFieldVisibility.CoordinatorsAndBoard => "Users_Emails_Visibility_CoordinatorsBoard",
+            ContactFieldVisibility.MyTeams => "Users_Emails_Visibility_MyTeams",
+            _ => null
+        };
 }
 
 internal sealed class ProfileLanguageEditViewModel
@@ -347,12 +348,12 @@ internal sealed class ProfileLanguageDisplayViewModel
     public string LanguageName { get; set; } = string.Empty;
     public LanguageProficiency Proficiency { get; set; }
 
-    public string ProficiencyBadgeClass => Proficiency switch
-    {
-        LanguageProficiency.Native => "bg-success",
-        LanguageProficiency.Fluent => "bg-primary",
-        LanguageProficiency.Conversational => "bg-info text-dark",
-        _ => "bg-secondary"
-    };
+    public string ProficiencyBadgeClass =>
+        Proficiency switch
+        {
+            LanguageProficiency.Native => "bg-success",
+            LanguageProficiency.Fluent => "bg-primary",
+            LanguageProficiency.Conversational => "bg-info text-dark",
+            _ => "bg-secondary"
+        };
 }
-

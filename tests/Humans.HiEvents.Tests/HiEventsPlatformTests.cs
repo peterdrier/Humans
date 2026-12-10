@@ -707,17 +707,18 @@ public class HiEventsPlatformTests
             ["attendees"] = Enumerable.Range(1, tickets).Select(a => new { id = (id * 10) + a }).ToArray(),
         };
 
-    private HiEventsPlatform Platform(string apiKey = "key", string apiUrl = "https://tickets.example/api", string appUrl = "") => new(
-        new HttpClient(_handler),
-        Options.Create(new HiEventsSettings
-        {
-            ApiUrl = apiUrl,
-            AppUrl = appUrl,
-            ApiKey = apiKey,
-        }),
-        new FakeClock(Now),
-        NullLogger<HiEventsPlatform>.Instance,
-        _stripe);
+    private HiEventsPlatform Platform(string apiKey = "key", string apiUrl = "https://tickets.example/api", string appUrl = "") =>
+        new(
+            new HttpClient(_handler),
+            Options.Create(new HiEventsSettings
+            {
+                ApiUrl = apiUrl,
+                AppUrl = appUrl,
+                ApiKey = apiKey,
+            }),
+            new FakeClock(Now),
+            NullLogger<HiEventsPlatform>.Instance,
+            _stripe);
 
     [HumansTheory]
     [InlineData("ca-ES", "es")]
@@ -737,25 +738,28 @@ public class HiEventsPlatformTests
 
     private static PlatformOrderRequest Request(params PlatformOrderLine[] lines) => RequestFor("7", lines);
 
-    private static PlatformOrderRequest RequestFor(string? platformEventRef, params PlatformOrderLine[] lines) => new(
-        OrderId, platformEventRef, "Ana Buyer", "ana@example.org", "EUR", "es-ES", lines,
-        Now.Plus(Duration.FromMinutes(30)), new Uri("https://humans.example/Tickets/Return"));
+    private static PlatformOrderRequest RequestFor(string? platformEventRef, params PlatformOrderLine[] lines) =>
+        new(
+            OrderId, platformEventRef, "Ana Buyer", "ana@example.org", "EUR", "es-ES", lines,
+            Now.Plus(Duration.FromMinutes(30)), new Uri("https://humans.example/Tickets/Return"));
 
     private const int VisibleProductId = 999;
 
-    private static object Products(params (string Type, int Id)[] products) => new
-    {
-        data = (products.Length == 0 ? [("TICKET", 100), ("GENERAL", 200)] : products)
-            .Select(p => new { id = p.Id, product_type = p.Type, title = $"Carrier {p.Id}", is_hidden = p.Id != VisibleProductId })
-            .ToArray(),
-        meta = new { last_page = 1, total = products.Length == 0 ? 2 : products.Length },
-    };
+    private static object Products(params (string Type, int Id)[] products) =>
+        new
+        {
+            data = (products.Length == 0 ? [("TICKET", 100), ("GENERAL", 200)] : products)
+                .Select(p => new { id = p.Id, product_type = p.Type, title = $"Carrier {p.Id}", is_hidden = p.Id != VisibleProductId })
+                .ToArray(),
+            meta = new { last_page = 1, total = products.Length == 0 ? 2 : products.Length },
+        };
 
-    private static object RefundAnswer(string refundId, string status) => new
-    {
-        data = new { id = 42, status = "COMPLETED", currency = "EUR", total_gross = 225m },
-        meta = new { refund = new { id = refundId, status } },
-    };
+    private static object RefundAnswer(string refundId, string status) =>
+        new
+        {
+            data = new { id = 42, status = "COMPLETED", currency = "EUR", total_gross = 225m },
+            meta = new { refund = new { id = refundId, status } },
+        };
 
     private static object Order(
         int id,
@@ -768,7 +772,8 @@ public class HiEventsPlatformTests
         string? refundStatus = null,
         decimal chargedBack = 0m,
         string? processingAt = null,
-        string currency = "EUR") => new
+        string currency = "EUR") =>
+        new
         {
             data = new Dictionary<string, object?>(StringComparer.Ordinal)
             {

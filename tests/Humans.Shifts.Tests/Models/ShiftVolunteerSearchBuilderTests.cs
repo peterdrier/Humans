@@ -46,8 +46,7 @@ public class ShiftVolunteerSearchBuilderTests
         _tracking.GetAvailableForDayAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
-    private ShiftVolunteerSearchBuilder BuildSut() =>
-        new(_burnSettings, _userService, _shiftView, _signupService, _tracking);
+    private ShiftVolunteerSearchBuilder BuildSut() => new(_burnSettings, _userService, _shiftView, _signupService, _tracking);
 
     [HumansFact]
     public async Task Build_TargetInActiveBurn_ReusesCachedView()

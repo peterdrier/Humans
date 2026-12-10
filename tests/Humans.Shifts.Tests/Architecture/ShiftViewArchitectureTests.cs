@@ -11,7 +11,7 @@ public class ShiftViewArchitectureTests
     {
         // Record types compile to a sealed class with an EqualityContract property.
         typeof(ShiftUserView).GetProperty("EqualityContract",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
             .Should().NotBeNull(because: "ShiftUserView is declared as a record");
     }
 

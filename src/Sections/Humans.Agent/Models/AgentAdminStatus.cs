@@ -45,4 +45,3 @@ internal sealed record AgentTopUser(
     int MessageCount,
     int MessagesTodayRemaining,
     int MessagesThisHourRemaining);
-

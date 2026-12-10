@@ -276,8 +276,7 @@ public sealed class TempDataCookieValidationMiddleware(
             return inner.TryGetValue(key, out value);
         }
 
-        public IEnumerator<KeyValuePair<string, string>> GetEnumerator()
-            => inner.Where(kv => !excluded.Contains(kv.Key)).GetEnumerator();
+        public IEnumerator<KeyValuePair<string, string>> GetEnumerator() => inner.Where(kv => !excluded.Contains(kv.Key)).GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }

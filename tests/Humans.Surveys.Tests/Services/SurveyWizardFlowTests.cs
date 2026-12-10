@@ -28,14 +28,14 @@ public class SurveyWizardFlowTests
             mode,
             [new GridRowInput("monday", L("Monday")), new GridRowInput("tuesday", L("Tuesday"))]);
 
-    private static BranchCondition ShowIfIs(Guid q, string value) => new()
-    {
-        Combine = BranchCombine.All,
-        Clauses = { new BranchClause { QuestionId = q, Operator = BranchOperator.Is, OptionValues = { value } } },
-    };
+    private static BranchCondition ShowIfIs(Guid q, string value) =>
+        new()
+        {
+            Combine = BranchCombine.All,
+            Clauses = { new BranchClause { QuestionId = q, Operator = BranchOperator.Is, OptionValues = { value } } },
+        };
 
-    private static Dictionary<Guid, AnswerState> Chose(Guid q, params string[] values) =>
-        new() { [q] = new AnswerState(values, null, null) };
+    private static Dictionary<Guid, AnswerState> Chose(Guid q, params string[] values) => new() { [q] = new AnswerState(values, null, null) };
 
     [HumansFact]
     public void PublicTrackedState_OtherUser_IsNotAccessible()

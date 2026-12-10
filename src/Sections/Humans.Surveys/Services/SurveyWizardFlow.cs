@@ -34,8 +34,7 @@ internal sealed record AnswerState(
 internal static class SurveyWizardFlow
 {
     /// <summary>Distinct page numbers present in the graph, ascending.</summary>
-    public static IReadOnlyList<int> OrderedPages(IReadOnlyList<QuestionInput> questions)
-        => questions.Select(q => q.PageNumber).Distinct().OrderBy(p => p).ToList();
+    public static IReadOnlyList<int> OrderedPages(IReadOnlyList<QuestionInput> questions) => questions.Select(q => q.PageNumber).Distinct().OrderBy(p => p).ToList();
 
     /// <summary>
     /// Questions on <paramref name="page"/> whose <c>ShowIf</c> is satisfied by <paramref name="answers"/>,
@@ -61,8 +60,8 @@ internal static class SurveyWizardFlow
 
     /// <summary>The first page (ascending) that has at least one visible question, or null if none.</summary>
     public static int? FirstVisiblePage(
-        IReadOnlyList<QuestionInput> questions, IReadOnlyDictionary<Guid, AnswerState> answers)
-        => OrderedPages(questions).Cast<int?>()
+        IReadOnlyList<QuestionInput> questions, IReadOnlyDictionary<Guid, AnswerState> answers) =>
+        OrderedPages(questions).Cast<int?>()
             .FirstOrDefault(p => VisibleQuestionsOnPage(questions, p!.Value, answers).Count > 0);
 
     /// <summary>
@@ -70,8 +69,8 @@ internal static class SurveyWizardFlow
     /// null when none remain (⇒ the wizard is ready to submit).
     /// </summary>
     public static int? NextVisiblePage(
-        IReadOnlyList<QuestionInput> questions, int currentPage, IReadOnlyDictionary<Guid, AnswerState> answers)
-        => OrderedPages(questions)
+        IReadOnlyList<QuestionInput> questions, int currentPage, IReadOnlyDictionary<Guid, AnswerState> answers) =>
+        OrderedPages(questions)
             .Where(p => p > currentPage)
             .Cast<int?>()
             .FirstOrDefault(p => VisibleQuestionsOnPage(questions, p!.Value, answers).Count > 0);
@@ -81,8 +80,8 @@ internal static class SurveyWizardFlow
     /// in the order given. Grid questions additionally require a valid answer for every row.
     /// </summary>
     public static IReadOnlyList<Guid> RequiredUnanswered(
-        IReadOnlyList<QuestionInput> visibleQuestions, IReadOnlyDictionary<Guid, AnswerState> answers)
-        => visibleQuestions
+        IReadOnlyList<QuestionInput> visibleQuestions, IReadOnlyDictionary<Guid, AnswerState> answers) =>
+        visibleQuestions
             .Where(q => q.Type != SurveyQuestionType.Information
                 && q.Id is { } id && q.IsRequired
                 && !(answers.TryGetValue(id, out var a) && IsAnswered(q, a)))
@@ -103,8 +102,8 @@ internal static class SurveyWizardFlow
 
     /// <summary>The nearest page strictly before <paramref name="page"/> that has a visible question, or null at the start.</summary>
     public static int? PreviousVisiblePage(
-        IReadOnlyList<QuestionInput> questions, int page, IReadOnlyDictionary<Guid, AnswerState> answers)
-        => OrderedPages(questions)
+        IReadOnlyList<QuestionInput> questions, int page, IReadOnlyDictionary<Guid, AnswerState> answers) =>
+        OrderedPages(questions)
             .Where(p => p < page && VisibleQuestionsOnPage(questions, p, answers).Count > 0)
             .Cast<int?>()
             .LastOrDefault();
@@ -164,8 +163,8 @@ internal static class SurveyWizardFlow
         return result;
     }
 
-    public static IReadOnlyList<SurveyAnswerInput> ToAnswerInputs(IReadOnlyDictionary<string, SurveyWizardAnswer> answers)
-        => answers
+    public static IReadOnlyList<SurveyAnswerInput> ToAnswerInputs(IReadOnlyDictionary<string, SurveyWizardAnswer> answers) =>
+        answers
             .Where(kv => Guid.TryParse(kv.Key, out _))
             .Select(kv => new SurveyAnswerInput(
                 Guid.Parse(kv.Key),

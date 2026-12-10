@@ -23,7 +23,9 @@ internal sealed class CachingCampService(
 
     private readonly SemaphoreSlim _settingsLock = new(1, 1);
     private CampSettingsInfo? _settings;
+
     private int _settingsVersion;
+
     // Years populated by warmup; cold-year reads fall back to the inner service.
     private volatile IReadOnlySet<int>? _warmYears;
 
@@ -93,8 +95,7 @@ internal sealed class CachingCampService(
         return snapshot with { PublicYear = activeYear, ActiveEventSettingsId = activeEventId };
     }
 
-    public Task<IReadOnlyList<EarlyEntryGrant>> GetEarlyEntriesAsync(CancellationToken ct) =>
-        WithInnerAsync(inner => inner.GetEarlyEntriesAsync(ct));
+    public Task<IReadOnlyList<EarlyEntryGrant>> GetEarlyEntriesAsync(CancellationToken ct) => WithInnerAsync(inner => inner.GetEarlyEntriesAsync(ct));
 
     public (int Year, Guid? EventSettingsId) GetActiveEvent()
     {
@@ -520,11 +521,9 @@ internal sealed class CachingCampService(
         bool includeDeactivated, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.ListDefinitionsAsync(includeDeactivated, ct));
 
-    Task<CampRoleDefinitionInfo?> ICampRoleService.GetDefinitionByIdAsync(Guid id, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.GetDefinitionByIdAsync(id, ct));
+    Task<CampRoleDefinitionInfo?> ICampRoleService.GetDefinitionByIdAsync(Guid id, CancellationToken ct) => WithInnerRolesAsync(inner => inner.GetDefinitionByIdAsync(id, ct));
 
-    Task<CampRoleDefinitionInfo?> ICampRoleService.GetDefinitionBySlugAsync(string slug, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.GetDefinitionBySlugAsync(slug, ct));
+    Task<CampRoleDefinitionInfo?> ICampRoleService.GetDefinitionBySlugAsync(string slug, CancellationToken ct) => WithInnerRolesAsync(inner => inner.GetDefinitionBySlugAsync(slug, ct));
 
     string ICampRoleService.BuildGroupKey(int year, string slug)
     {
@@ -556,8 +555,7 @@ internal sealed class CachingCampService(
     Task<bool> ICampRoleService.ReactivateDefinitionAsync(Guid id, Guid actorUserId, CancellationToken ct) =>
         MutateRolesAsync(inner => inner.ReactivateDefinitionAsync(id, actorUserId, ct), changed => changed);
 
-    Task<CampRolesPanelData> ICampRoleService.BuildPanelAsync(Guid campSeasonId, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.BuildPanelAsync(campSeasonId, ct));
+    Task<CampRolesPanelData> ICampRoleService.BuildPanelAsync(Guid campSeasonId, CancellationToken ct) => WithInnerRolesAsync(inner => inner.BuildPanelAsync(campSeasonId, ct));
 
     Task<AssignCampRoleOutcome> ICampRoleService.AssignAsync(
         Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, Guid actorUserId, CancellationToken ct, Guid? addUserId) =>
@@ -579,19 +577,16 @@ internal sealed class CachingCampService(
         WithInnerRolesAsync(inner => inner.BuildComplianceMatrixAsync(eventSettingsId, ct));
 
     // Seeding creates definitions only; no assignment, so nothing cached changes.
-    Task<int> ICampRoleService.SeedSystemRolesAsync(Guid actorUserId, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.SeedSystemRolesAsync(actorUserId, ct));
+    Task<int> ICampRoleService.SeedSystemRolesAsync(Guid actorUserId, CancellationToken ct) => WithInnerRolesAsync(inner => inner.SeedSystemRolesAsync(actorUserId, ct));
 
-    Task<IReadOnlyList<CampSpecialRole>> ICampRoleService.GetMissingSpecialRolesAsync(CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.GetMissingSpecialRolesAsync(ct));
+    Task<IReadOnlyList<CampSpecialRole>> ICampRoleService.GetMissingSpecialRolesAsync(CancellationToken ct) => WithInnerRolesAsync(inner => inner.GetMissingSpecialRolesAsync(ct));
 
     // IUserDataContributor — erasure empties the rosters the projection carries. The user's
     // camps span an unbounded set and the delete does not hand back their ids: RefreshAll.
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => CampService.Erasure;
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
 
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
         MutateAsync(async () =>
@@ -817,6 +812,4 @@ internal sealed class CachingCampService(
         var inner = scope.ServiceProvider.GetRequiredKeyedService<ICampManagement>(InnerServiceKey);
         return await work((ICampLeadDirectory)inner);
     }
-
-
 }

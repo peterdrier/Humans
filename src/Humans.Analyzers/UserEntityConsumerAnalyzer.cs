@@ -35,8 +35,8 @@ public sealed class UserEntityConsumerAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "EF entities stay inside their section. User and UserEmail live in Humans.Base only so Base needs no " +
-            "project reference; no assembly outside Users may name them.");
+        "EF entities stay inside their section. User and UserEmail live in Humans.Base only so Base needs no " +
+        "project reference; no assembly outside Users may name them.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

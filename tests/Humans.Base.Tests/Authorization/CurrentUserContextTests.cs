@@ -113,11 +113,11 @@ public sealed class CurrentUserContextTests
         (await system).Should().Be("x");
     }
 
-    private static CurrentUserContext Context(HttpContext? http) =>
-        new(new HttpContextAccessor { HttpContext = http });
+    private static CurrentUserContext Context(HttpContext? http) => new(new HttpContextAccessor { HttpContext = http });
 
-    private static DefaultHttpContext SignedIn(Guid userId) => new()
-    {
-        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
-    };
+    private static DefaultHttpContext SignedIn(Guid userId) =>
+        new()
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+        };
 }

@@ -28,8 +28,7 @@ public class TableColumnTests
         return writer.ToString();
     }
 
-    private static TableColumn<Row> Col(CellFormat format, Func<Row, object?> value) =>
-        new("H", format, value, template: null, new TableColumnOptions());
+    private static TableColumn<Row> Col(CellFormat format, Func<Row, object?> value) => new("H", format, value, template: null, new TableColumnOptions());
 
     [HumansFact]
     public void Text_Rendered_EncodesValue()

@@ -30,12 +30,12 @@ public class AccountProvisioningServiceTests
             _users[user.Id] = user;
             EnlistRollback(() => _users.Remove(user.Id));
         }
+
         public void Remove(Guid userId) => _users.Remove(userId);
         public int Count => _users.Count;
         public IReadOnlyCollection<User> All => _users.Values;
 
-        public Task<User?> GetByIdAsync(Guid userId, CancellationToken ct = default)
-            => Task.FromResult(_users.TryGetValue(userId, out var u) ? u : null);
+        public Task<User?> GetByIdAsync(Guid userId, CancellationToken ct = default) => Task.FromResult(_users.TryGetValue(userId, out var u) ? u : null);
 
         public Task<bool> SetContactSourceIfNullAsync(
             Guid userId, ContactSource source, CancellationToken ct = default)
@@ -51,138 +51,148 @@ public class AccountProvisioningServiceTests
         }
 
         // --- Methods not exercised by these tests ---
-        public Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<bool> SetPreferredLanguageAsync(Guid userId, string preferredLanguage, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<bool> SetHighContrastAsync(Guid userId, bool? highContrast, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<bool> SetLastSignInAsync(Guid userId, Instant at, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<bool> SetMarkedFakeAsync(Guid userId, Instant at, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+        public Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> SetPreferredLanguageAsync(Guid userId, string preferredLanguage, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> SetHighContrastAsync(Guid userId, bool? highContrast, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> SetLastSignInAsync(Guid userId, Instant at, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> SetMarkedFakeAsync(Guid userId, Instant at, CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<bool> SetDeletionPendingAsync(
             Guid userId, Instant requestedAt, Instant scheduledFor, Instant? eligibleAfter,
             CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<bool> ClearDeletionAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<bool> ClearDeletionAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<bool> AnonymizeForMergeAsync(
             Guid sourceUserId, Guid targetUserId, Instant now, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task ReassignLoginsToUserAsync(
             Guid sourceUserId, Guid targetUserId, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<IReadOnlyList<Guid>> GetAccountsDueForAnonymizationAsync(Instant now, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<bool> ApplyExpiredDeletionAnonymizationAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<IReadOnlyList<Guid>> GetUserIdsWithExternalLoginsAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Guid>> GetAccountsDueForAnonymizationAsync(Instant now, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> ApplyExpiredDeletionAnonymizationAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Guid>> GetUserIdsWithExternalLoginsAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<IReadOnlyDictionary<Guid, IReadOnlyList<(string Provider, string ProviderKey)>>>
             GetExternalLoginsByUserIdsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<IReadOnlyList<ContactField>> GetAllContactFieldsAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ContactField>> GetAllContactFieldsAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<ContactField>> GetContactFieldsByUserIdAsync(
             Guid userId, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task BatchSaveAsync(
             IReadOnlyList<ContactField> toAdd,
             IReadOnlyList<ContactField> toUpdate,
             IReadOnlyList<ContactField> toRemove,
             CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task ReassignToUserAsync(
             Guid sourceUserId, Guid targetUserId, Instant updatedAt, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<Profile?> GetByUserIdReadOnlyAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<IReadOnlyList<Profile>> GetAllProfilesAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<Profile?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<Profile?> GetByUserIdReadOnlyAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Profile>> GetAllProfilesAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
             Guid profileId, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task<IReadOnlyList<ProfileLanguage>> GetLanguagesAsync(
             Guid profileId, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task ReplaceLanguagesAsync(
             Guid profileId, IReadOnlyList<ProfileLanguage> languages, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task AddAsync(Profile profile, CancellationToken ct = default, UserNames? names = null) =>
-            throw new NotSupportedException();
+
+        public Task AddAsync(Profile profile, CancellationToken ct = default, UserNames? names = null) => throw new NotSupportedException();
+
         public Task UpdateAsync(Profile profile, CancellationToken ct = default, IReadOnlyList<CvEntry>? volunteerHistory = null, UserNames? names = null) =>
             throw new NotSupportedException();
-        public Task<bool> AnonymizeForDeletionByUserIdAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<int> EraseProfileExtrasForUserAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<bool> AnonymizeForDeletionByUserIdAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<int> EraseProfileExtrasForUserAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<IReadOnlySet<Guid>> SuspendManyAsync(
             IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task ReassignSubAggregatesToUserAsync(
             Guid sourceUserId, Guid targetUserId, Instant updatedAt, Profile? keptProfile, UserNames? keptNames,
             CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task<bool> SetSuspensionAsync(
             Guid userId, bool suspended, bool adminSuspension, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<bool> SetRejectedAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<bool> SetRejectedAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<UserEmail>> GetUserEmailsByUserIdAsync(
             Guid userId, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task<UserEmail?> GetUserEmailForUserAsync(
             Guid emailId, Guid userId, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<UserEmail?> GetUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<UserEmail?> GetUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<UserEmail>> GetUserEmailsByAddressAsync(
             string normalizedEmail, string? alternateEmail, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task ReassignUserEmailsToUserAsync(
             Guid sourceUserId, Guid targetUserId, Instant updatedAt, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<IReadOnlyList<UserEmail>> GetAllUserEmailsAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<UserEmail>> GetAllUserEmailsAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<Guid>> GetUserIdsWithEmailsAsync(
             IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task EraseUserEmailsAsync(
             Guid userId, IReadOnlyCollection<byte[]> fingerprints, LocalDate erasedOn, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<IReadOnlyList<Humans.Users.Domain.ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Humans.Users.Domain.ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default) => throw new NotSupportedException();
 
         public List<byte[]> Erased { get; } = [];
+
         public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
             Task.FromResult(Erased.Any(f => f.AsSpan().SequenceEqual(fingerprint)) ? new LocalDate(2026, 12, 20) : (LocalDate?)null);
+
         public Task<bool> MarkUserEmailVerifiedAsync(
             Guid emailId, Instant now, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<UserEmail>> GetUserEmailsByEmailsAsync(
             IReadOnlyCollection<string> emails, CancellationToken ct = default) =>
             throw new NotSupportedException();
+
         public Task ApplyUserEmailReconcilePlanAsync(
             UserEmail? rowToDelete,
             UserEmail? rowToUpdate,
             UserEmail? rowToInsert,
             CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task RemoveUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task UpdateUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-        public Task UpdateUserEmailsAsync(IReadOnlyList<UserEmail> emails, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+
+        public Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task RemoveUserEmailAsync(UserEmail email, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task UpdateUserEmailAsync(UserEmail email, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task UpdateUserEmailsAsync(IReadOnlyList<UserEmail> emails, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     /// <summary>
@@ -385,7 +395,11 @@ public class AccountProvisioningServiceTests
                 break;
         }
         _userInfoRefresher.RefreshAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>())
-            .Returns(_ => { Transaction.Current.Should().BeNull(); return Task.CompletedTask; });
+            .Returns(_ =>
+            {
+                Transaction.Current.Should().BeNull();
+                return Task.CompletedTask;
+            });
 
         Func<Task> act = () => _service.ReplaceUnverifiedEmailAsync(
             row.UserId, row.Id, row.Email, "Victim", ContactSource.TicketTailor);
@@ -402,7 +416,7 @@ public class AccountProvisioningServiceTests
         var row = SeedPendingReplacement();
         Transaction? transaction = null;
         _userEmailService.When(service => service.AddProvisionedEmailAsync(
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
+                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
             .Do(_ => transaction = Transaction.Current?.Clone());
         var audits = new List<(string Action, bool AfterCommit)>();
         _audit.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -467,13 +481,14 @@ public class AccountProvisioningServiceTests
         var row = SeedPendingReplacement();
         if (string.Equals(change, "Verified", StringComparison.Ordinal)) row.IsVerified = true;
         if (string.Equals(change, "Provider", StringComparison.Ordinal)) row.Provider = "Google";
-        if (string.Equals(change, "Ambiguous", StringComparison.Ordinal)) _userEmailFake.Seed(new UserEmail
-        {
-            Id = Guid.NewGuid(),
-            UserId = Guid.NewGuid(),
-            Email = row.Email,
-            IsVerified = false
-        });
+        if (string.Equals(change, "Ambiguous", StringComparison.Ordinal))
+            _userEmailFake.Seed(new UserEmail
+            {
+                Id = Guid.NewGuid(),
+                UserId = Guid.NewGuid(),
+                Email = row.Email,
+                IsVerified = false
+            });
         var plannedEmailId = string.Equals(change, "Missing", StringComparison.Ordinal) ? Guid.NewGuid() : row.Id;
         Func<Task> act = () => _service.ReplaceUnverifiedEmailAsync(
             row.UserId, plannedEmailId, row.Email, "Victim", ContactSource.MailerLite);
@@ -495,15 +510,24 @@ public class AccountProvisioningServiceTests
 
     // Transaction-aware test stores participate in the real ambient transaction,
     // so failures at later provisioning stages exercise rollback rather than call ordering.
-    private static void EnlistRollback(Action rollback)
-        => Transaction.Current?.EnlistVolatile(new RollbackWork(rollback), EnlistmentOptions.None);
+    private static void EnlistRollback(Action rollback) => Transaction.Current?.EnlistVolatile(new RollbackWork(rollback), EnlistmentOptions.None);
 
     private sealed class RollbackWork(Action rollback) : IEnlistmentNotification
     {
         public void Prepare(PreparingEnlistment enlistment) => enlistment.Prepared();
         public void Commit(Enlistment enlistment) => enlistment.Done();
-        public void Rollback(Enlistment enlistment) { rollback(); enlistment.Done(); }
-        public void InDoubt(Enlistment enlistment) { rollback(); enlistment.Done(); }
+
+        public void Rollback(Enlistment enlistment)
+        {
+            rollback();
+            enlistment.Done();
+        }
+
+        public void InDoubt(Enlistment enlistment)
+        {
+            rollback();
+            enlistment.Done();
+        }
     }
 
     [HumansFact]
@@ -743,20 +767,24 @@ public class AccountProvisioningServiceTests
     {
         _userEmailFake.ThrowOnAddProvisioned = !profileFailure;
         _userService.EnsureStubProfileAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(profileFailure
                 ? Task.FromException<bool>(new InvalidOperationException("profile save unavailable"))
                 : Task.FromResult(true));
         _userInfoRefresher.RefreshAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<string>(), Arg.Any<string>())
-            .Returns(_ => { Transaction.Current.Should().BeNull(); return Task.CompletedTask; });
-        _audit.LogAsync(UsersAuditActions.ContactCreated, nameof(User), Arg.Any<Guid>(), Arg.Any<string>(),
-            nameof(AccountProvisioningService)).Returns(_ =>
+            .Returns(_ =>
             {
                 Transaction.Current.Should().BeNull();
-                _userRepo.All.Should().ContainSingle();
-                _userEmailFake.All.Should().ContainSingle();
                 return Task.CompletedTask;
             });
+        _audit.LogAsync(UsersAuditActions.ContactCreated, nameof(User), Arg.Any<Guid>(), Arg.Any<string>(),
+            nameof(AccountProvisioningService)).Returns(_ =>
+        {
+            Transaction.Current.Should().BeNull();
+            _userRepo.All.Should().ContainSingle();
+            _userEmailFake.All.Should().ContainSingle();
+            return Task.CompletedTask;
+        });
         Func<Task> import = async () => await _service.FindOrCreateUserByEmailAsync(
             "atomic@example.org", "Imported", ContactSource.MailerLite);
 
@@ -802,11 +830,12 @@ public class AccountProvisioningServiceTests
         var profiles = new HashSet<Guid>();
         _userService.EnsureStubProfileAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                if (attempts++ == 0)
-                    return Task.FromException<bool>(new InvalidOperationException("profile save unavailable"));
-                return Task.FromResult(profiles.Add(call.ArgAt<Guid>(0)));
-            });
+        {
+            if (attempts++ == 0)
+                return Task.FromException<bool>(new InvalidOperationException("profile save unavailable"));
+            return Task.FromResult(profiles.Add(call.ArgAt<Guid>(0)));
+        });
+
         async Task ProvisionAsync()
         {
             if (imported)

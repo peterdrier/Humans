@@ -15,15 +15,15 @@ internal sealed record TeamRotasAudienceFilter(
     internal static TeamRotasAudienceFilter Default { get; } = new(true, true, true, true);
 
     /// <summary>Posted back with the send so a selection changed since the preview is re-previewed, not sent.</summary>
-    internal string Key =>
-        $"{(UpcomingOnly ? 1 : 0)}{(IncludeBuild ? 1 : 0)}{(IncludeEvent ? 1 : 0)}{(IncludeStrike ? 1 : 0)}";
+    internal string Key => $"{(UpcomingOnly ? 1 : 0)}{(IncludeBuild ? 1 : 0)}{(IncludeEvent ? 1 : 0)}{(IncludeStrike ? 1 : 0)}";
 
-    internal bool Includes(RotaPeriod period) => UpcomingOnly || period switch
-    {
-        RotaPeriod.Build => IncludeBuild,
-        RotaPeriod.Event => IncludeEvent,
-        RotaPeriod.Strike => IncludeStrike,
-        // An all-event rota belongs to every period.
-        _ => IncludeBuild || IncludeEvent || IncludeStrike,
-    };
+    internal bool Includes(RotaPeriod period) =>
+        UpcomingOnly || period switch
+        {
+            RotaPeriod.Build => IncludeBuild,
+            RotaPeriod.Event => IncludeEvent,
+            RotaPeriod.Strike => IncludeStrike,
+            // An all-event rota belongs to every period.
+            _ => IncludeBuild || IncludeEvent || IncludeStrike,
+        };
 }

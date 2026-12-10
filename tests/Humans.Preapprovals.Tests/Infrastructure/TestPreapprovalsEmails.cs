@@ -42,8 +42,9 @@ internal static class TestPreapprovalsEmails
         return New(new StringLocalizer<PreapprovalsResource>(factory));
     }
 
-    private static PreapprovalsEmails New(IStringLocalizer<PreapprovalsResource> localizer) => new(
-        Options.Create(new EmailSettings { BaseUrl = BaseUrl }),
-        localizer,
-        NullLogger<PreapprovalsEmails>.Instance);
+    private static PreapprovalsEmails New(IStringLocalizer<PreapprovalsResource> localizer) =>
+        new(
+            Options.Create(new EmailSettings { BaseUrl = BaseUrl }),
+            localizer,
+            NullLogger<PreapprovalsEmails>.Instance);
 }

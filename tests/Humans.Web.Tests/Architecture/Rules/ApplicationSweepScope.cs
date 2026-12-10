@@ -8,6 +8,5 @@ namespace Humans.Web.Tests.Architecture.Rules;
 /// </summary>
 internal static class ApplicationSweepScope
 {
-    public static IEnumerable<Assembly> Assemblies() =>
-        Extensions.SectionDiscoveryExtensions.SectionAssemblies();
+    public static IEnumerable<Assembly> Assemblies() => Extensions.SectionDiscoveryExtensions.SectionAssemblies();
 }

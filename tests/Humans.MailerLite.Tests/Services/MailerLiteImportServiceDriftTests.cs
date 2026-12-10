@@ -15,9 +15,10 @@ public class MailerLiteImportServiceDriftTests
         var optedInId = Guid.NewGuid();
         var harness = new ApplyHarness();
 
-        static MailerLiteSubscriber Active(string id, string email) => new(
-            id, email, "active",
-            Instant.FromUtc(2026, 1, 1, 0, 0), null, [ApplyHarness.WebsiteGroupId]);
+        static MailerLiteSubscriber Active(string id, string email) =>
+            new(
+                id, email, "active",
+                Instant.FromUtc(2026, 1, 1, 0, 0), null, [ApplyHarness.WebsiteGroupId]);
 
         var subscribers = new List<MailerLiteSubscriber>
         {

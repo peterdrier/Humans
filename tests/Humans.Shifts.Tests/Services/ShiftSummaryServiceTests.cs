@@ -316,7 +316,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
 
         SeedTeam(_powerId, "Power");
         var sub = SeedTeam(_subId, "Sub");
-        sub.ParentTeamId = _powerId;          // non-promoted sub-team of Power
+        sub.ParentTeamId = _powerId; // non-promoted sub-team of Power
         sub.IsPromotedToDirectory = false;
         SeedTeam(_waterId, "Water");
 
@@ -339,18 +339,18 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         _names[_userA] = "Ana";
         _names[_userB] = "Beto";
         _names[_userC] = "Cara";
-
     }
 
-    private void SeedRota(Guid rotaId, Guid teamId) => ShiftsDb.Rotas.Add(new Rota
-    {
-        Id = rotaId,
-        Name = "Rota-" + rotaId.ToString()[..8],
-        TeamId = teamId,
-        EventSettingsId = _event.Id,
-        Policy = SignupPolicy.Public,
-        Period = RotaPeriod.Event
-    });
+    private void SeedRota(Guid rotaId, Guid teamId) =>
+        ShiftsDb.Rotas.Add(new Rota
+        {
+            Id = rotaId,
+            Name = "Rota-" + rotaId.ToString()[..8],
+            TeamId = teamId,
+            EventSettingsId = _event.Id,
+            Policy = SignupPolicy.Public,
+            Period = RotaPeriod.Event
+        });
 
     private Guid SeedShift(Guid rotaId, Duration duration)
     {
@@ -367,15 +367,16 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         return shiftId;
     }
 
-    private static ShiftSignup MakeSignup(Guid userId, Guid shiftId, SignupStatus status) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        ShiftId = shiftId,
-        Status = status,
-        CreatedAt = TestNow,
-        UpdatedAt = TestNow
-    };
+    private static ShiftSignup MakeSignup(Guid userId, Guid shiftId, SignupStatus status) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ShiftId = shiftId,
+            Status = status,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow
+        };
 
     private static TeamInfo ToTeamInfo(Team team) =>
         new(
@@ -387,16 +388,18 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
 
     private CampSeasonInfo MakeSeason(Guid campId, string name) =>
         new(Guid.NewGuid(), campId, PublicYear, null,
-            name, string.Empty, string.Empty, [], CampSeasonStatus.Active,
-            YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, null, null, null, 0, null, null)
+                name, string.Empty, string.Empty, [], CampSeasonStatus.Active,
+                YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
+                0, null, null, null, 0, null, null)
         { EventSettingsId = _event.Id };
 
     private CampInfo MakeCamp(Guid campId, string slug, string name, params Guid[] memberIds) =>
         new(campId, slug, "e@example.com", "+34 600 000 000", false, 0,
-            [MakeSeason(campId, name) with
+        [
+            MakeSeason(campId, name) with
             {
                 Members = memberIds.Select(id => new CampSeasonMemberInfo(
                     Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList()
-            }]);
+            }
+        ]);
 }

@@ -86,9 +86,9 @@ internal static class SurveyPageViewModelFactory
             CommentOptionValues = question.Comment?.OptionValues ?? [],
             SelectedOptionValues = prior?.SelectedOptionValues ?? [],
             GridSelections = prior?.GridSelections.ToDictionary(
-                kv => kv.Key,
-                kv => (IReadOnlyList<string>)kv.Value,
-                StringComparer.Ordinal)
+                    kv => kv.Key,
+                    kv => (IReadOnlyList<string>)kv.Value,
+                    StringComparer.Ordinal)
                 ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal),
             TextValue = prior?.TextValue,
             RatingValue = prior?.RatingValue,

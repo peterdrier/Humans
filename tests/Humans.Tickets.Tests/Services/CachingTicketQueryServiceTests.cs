@@ -60,9 +60,11 @@ public sealed class CachingTicketQueryServiceTests
     {
         var hit = MakeAttendee(UserA, TicketAttendeeStatus.Void) with { Barcode = "BC-Exact" };
         var past = MakeOrder(Guid.NewGuid(), null,
-            MakeAttendee(UserB, TicketAttendeeStatus.Valid) with { Barcode = "old-event" })
+                MakeAttendee(UserB, TicketAttendeeStatus.Valid) with { Barcode = "old-event" })
             with
-        { IsCurrentEvent = false };
+        {
+            IsCurrentEvent = false
+        };
         SeedOrders(past, MakeOrder(Guid.NewGuid(), null, hit));
 
         var result = await _decorator.FindCurrentEventAttendeeByBarcodeAsync(
@@ -75,7 +77,8 @@ public sealed class CachingTicketQueryServiceTests
     [HumansFact]
     public async Task GetTicketOrdersAsync_ProjectionDerivesCurrentTicketHolders()
     {
-        SeedOrders(MakeOrder(Guid.NewGuid(), matchedUserId: null, attendees: [
+        SeedOrders(MakeOrder(Guid.NewGuid(), matchedUserId: null, attendees:
+        [
             MakeAttendee(matchedUserId: UserA, status: TicketAttendeeStatus.Valid),
             MakeAttendee(matchedUserId: UserB, status: TicketAttendeeStatus.CheckedIn),
             MakeAttendee(matchedUserId: UserC, status: TicketAttendeeStatus.Void),
@@ -97,7 +100,8 @@ public sealed class CachingTicketQueryServiceTests
     {
         SeedOrders(
             MakeOrder(Guid.NewGuid(), matchedUserId: UserA, attendees: []),
-            MakeOrder(Guid.NewGuid(), matchedUserId: null, attendees: [
+            MakeOrder(Guid.NewGuid(), matchedUserId: null, attendees:
+            [
                 MakeAttendee(matchedUserId: UserB, status: TicketAttendeeStatus.Valid),
             ]));
 
@@ -255,7 +259,8 @@ public sealed class CachingTicketQueryServiceTests
     /// <summary>Loads the order projection and each user's holdings, then forgets those calls.</summary>
     private async Task PrimeAsync(params Guid[] users)
     {
-        SeedOrders(users.Select(u => MakeOrder(Guid.NewGuid(), matchedUserId: u, attendees: [
+        SeedOrders(users.Select(u => MakeOrder(Guid.NewGuid(), matchedUserId: u, attendees:
+        [
             MakeAttendee(matchedUserId: u, status: TicketAttendeeStatus.Valid),
         ])).ToArray());
         foreach (var user in users)
@@ -292,7 +297,8 @@ public sealed class CachingTicketQueryServiceTests
             .Returns(Task.FromResult(holdings));
 
     private static TicketOrderInfo MakeOrder(
-        Guid id, Guid? matchedUserId, params TicketAttendeeInfo[] attendees) => new(
+        Guid id, Guid? matchedUserId, params TicketAttendeeInfo[] attendees) =>
+        new(
             Id: id,
             BuyerEmail: "buyer@example.com",
             TotalAmount: 100m,
@@ -306,7 +312,8 @@ public sealed class CachingTicketQueryServiceTests
     private static TicketAttendeeInfo MakeAttendee(
         Guid? matchedUserId,
         TicketAttendeeStatus status,
-        string? email = null) => new(
+        string? email = null) =>
+        new(
             Id: Guid.NewGuid(),
             AttendeeName: "Attendee",
             AttendeeEmail: email,

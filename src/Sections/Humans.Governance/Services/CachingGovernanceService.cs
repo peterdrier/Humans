@@ -14,18 +14,15 @@ internal sealed class CachingGovernanceService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingGovernanceService> logger)
     : TrackedCache<Guid, MembershipTier>("Governance.MembershipTiers", warmOnStartup: false, logger),
-      IGovernanceService
+        IGovernanceService
 {
     public const string InnerServiceKey = "governance-inner";
 
-    public async Task<MembershipTier> GetMembershipTierAsync(Guid userId, CancellationToken ct = default) =>
-        await GetAsync(userId, ct);
+    public async Task<MembershipTier> GetMembershipTierAsync(Guid userId, CancellationToken ct = default) => await GetAsync(userId, ct);
 
-    protected override async ValueTask<MembershipTier> LoadRowAsync(Guid key, CancellationToken ct) =>
-        await WithInnerAsync(inner => inner.GetMembershipTierAsync(key, ct));
+    protected override async ValueTask<MembershipTier> LoadRowAsync(Guid key, CancellationToken ct) => await WithInnerAsync(inner => inner.GetMembershipTierAsync(key, ct));
 
-    public Task<IReadOnlyDictionary<Guid, MembershipTier>> GetMembershipTiersAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetMembershipTiersAsync(ct));
+    public Task<IReadOnlyDictionary<Guid, MembershipTier>> GetMembershipTiersAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetMembershipTiersAsync(ct));
 
     public Task<IReadOnlyList<Guid>> GetActiveApprovedTierUserIdsAsync(
         MembershipTier tier, LocalDate today, CancellationToken ct = default) =>

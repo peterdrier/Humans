@@ -77,19 +77,19 @@ public class PreferredLanguageCalculatorTests
     private static UserInfo MakeUserInfo(
         Guid id, string preferredLanguage, UserState state = UserState.Active, bool? highContrast = null) =>
         UserInfoFactory.Create(
-        user: new User
-        {
-            Id = id,
-            DisplayName = "U",
-            PreferredLanguage = preferredLanguage,
-            State = state,
-            HighContrast = highContrast,
-            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: new Profile { UserId = id },
-        contactFields: [],
-        profileLanguages: [],
-        volunteerHistory: []);
+            user: new User
+            {
+                Id = id,
+                DisplayName = "U",
+                PreferredLanguage = preferredLanguage,
+                State = state,
+                HighContrast = highContrast,
+                CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: new Profile { UserId = id },
+            contactFields: [],
+            profileLanguages: [],
+            volunteerHistory: []);
 }

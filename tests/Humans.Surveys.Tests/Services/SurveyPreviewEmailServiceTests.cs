@@ -43,9 +43,9 @@ public sealed class SurveyPreviewEmailServiceTests
         {
             users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
                 .Returns(new UserInfo(
-                    userId, "Author", false, "fr", Instant.FromUnixTimeSeconds(0),
-                    null, null, null, null, null, null,
-                    null, null, null, [], [], null) with
+                        userId, "Author", false, "fr", Instant.FromUnixTimeSeconds(0),
+                        null, null, null, null, null, null,
+                        null, null, null, [], [], null) with
                 {
                     IdentityEmailColumn = failure switch
                     {
@@ -146,10 +146,12 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "en", Instant.FromUnixTimeSeconds(0),
-                null, null, null, null, null, null,
-                null, null, null, [], [], null) with
-            { IdentityEmailColumn = "tester@example.com" });
+                    userId, "Tester", false, "en", Instant.FromUnixTimeSeconds(0),
+                    null, null, null, null, null, null,
+                    null, null, null, [], [], null) with
+            {
+                IdentityEmailColumn = "tester@example.com"
+            });
         var wrapped = new RenderedEmailPreview(
             "tester@example.com", "Choose our gathering dates", "<html>Branded preview</html>");
         emailPreviews.RenderSystemMessage(Arg.Any<EmailMessage>()).Returns(wrapped);
@@ -197,10 +199,12 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
-                null, null, null, null, null, null,
-                null, null, null, [], [], null) with
-            { IdentityEmailColumn = "tester@example.com" });
+                    userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
+                    null, null, null, null, null, null,
+                    null, null, null, [], [], null) with
+            {
+                IdentityEmailColumn = "tester@example.com"
+            });
         var sut = new SurveyPreviewEmailService(
             surveys,
             users,
@@ -275,10 +279,12 @@ public sealed class SurveyPreviewEmailServiceTests
 
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new UserInfo(
-                userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
-                null, null, null, null, null, null,
-                null, null, null, [], [], null) with
-            { IdentityEmailColumn = "tester@example.com" });
+                    userId, "Tester", false, "fr", Instant.FromUnixTimeSeconds(0),
+                    null, null, null, null, null, null,
+                    null, null, null, [], [], null) with
+            {
+                IdentityEmailColumn = "tester@example.com"
+            });
         emailPreviews.RenderSystemMessage(Arg.Any<EmailMessage>())
             .Returns(call => new RenderedEmailPreview(
                 "tester@example.com", call.Arg<EmailMessage>().Subject, call.Arg<EmailMessage>().HtmlBody));
@@ -304,6 +310,5 @@ public sealed class SurveyPreviewEmailServiceTests
         return htmlBody[start..end];
     }
 
-    private static LocalizedText Text(string en) =>
-        new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en });
+    private static LocalizedText Text(string en) => new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en });
 }

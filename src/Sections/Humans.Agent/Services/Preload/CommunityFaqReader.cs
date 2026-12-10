@@ -183,8 +183,8 @@ internal sealed class CommunityFaqReader(
             ? "SOURCE: community Discord FAQ · NOT official · may be outdated"
             : $"SOURCE: community Discord FAQ · NOT official · may be outdated · last updated {lastUpdated}";
         return header +
-               "\nWhen you use anything below, tell the user it comes from community discussion and may not be official.\n\n" +
-               body;
+            "\nWhen you use anything below, tell the user it comes from community discussion and may not be official.\n\n" +
+            body;
     }
 
     internal static IndexEntry ParseIndexEntry(string topic, string body)

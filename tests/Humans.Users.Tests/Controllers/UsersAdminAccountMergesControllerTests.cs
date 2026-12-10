@@ -91,9 +91,12 @@ public class UsersAdminAccountMergesControllerTests
             new[] { pickedA, pickedB }.Select(id => UserInfoFixtures.FromUser(new User { Id = id })).ToList());
         _duplicateService.DetectDuplicatesAsync(Arg.Any<CancellationToken>()).Returns([]);
         var at = NodaTime.Instant.FromUtc(2026, 11, 20, 12, 0);
-        AuditEntry Entry(AuditActionDefinition action, Guid actor, NodaTime.Instant when) => new(
-            Guid.NewGuid(), when, action, actor, null, nameof(User), mergedAway,
-            null, null, null, null, null, kept, nameof(User), "details");
+
+        AuditEntry Entry(AuditActionDefinition action, Guid actor, NodaTime.Instant when) =>
+            new(
+                Guid.NewGuid(), when, action, actor, null, nameof(User), mergedAway,
+                null, null, null, null, null, kept, nameof(User), "details");
+
         _auditViewer.GetFilteredAsync(
                 nameof(User), null, null, Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int>(), false, Arg.Any<CancellationToken>())
             .Returns([

@@ -26,7 +26,6 @@ using NodaTime;
 using NSubstitute;
 using Humans.Tickets.Domain;
 using Humans.Tickets.Contracts;
-
 using Humans.Tickets.Services.Checkout;
 
 namespace Humans.Tickets.Tests.Services;
@@ -270,22 +269,22 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             MatchedUserId = userId
         });
         await TicketsDb.TicketAttendees.AddRangeAsync(
-            [
-                new TicketAttendee
-                {
-                    Id = Guid.NewGuid(), VendorTicketId = "matched", TicketOrderId = orderId,
-                    AttendeeName = "Holder", AttendeeEmail = "holder@example.org", TicketTypeName = "Full Week",
-                    Price = 100m, Status = TicketAttendeeStatus.Valid, VendorEventId = "event",
-                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0), MatchedUserId = userId
-                },
-                new TicketAttendee
-                {
-                    Id = Guid.NewGuid(), VendorTicketId = "other", TicketOrderId = orderId,
-                    AttendeeName = "Other", AttendeeEmail = "other@example.org", TicketTypeName = "Full Week",
-                    Price = 100m, Status = TicketAttendeeStatus.Valid, VendorEventId = "event",
-                    SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0), MatchedUserId = Guid.NewGuid()
-                }
-            ]);
+        [
+            new TicketAttendee
+            {
+                Id = Guid.NewGuid(), VendorTicketId = "matched", TicketOrderId = orderId,
+                AttendeeName = "Holder", AttendeeEmail = "holder@example.org", TicketTypeName = "Full Week",
+                Price = 100m, Status = TicketAttendeeStatus.Valid, VendorEventId = "event",
+                SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0), MatchedUserId = userId
+            },
+            new TicketAttendee
+            {
+                Id = Guid.NewGuid(), VendorTicketId = "other", TicketOrderId = orderId,
+                AttendeeName = "Other", AttendeeEmail = "other@example.org", TicketTypeName = "Full Week",
+                Price = 100m, Status = TicketAttendeeStatus.Valid, VendorEventId = "event",
+                SyncedAt = Instant.FromUtc(2026, 3, 1, 10, 0), MatchedUserId = Guid.NewGuid()
+            }
+        ]);
         await SaveAllAsync();
 
         var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
@@ -897,8 +896,11 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     public async Task GetOrdersPageAsync_SortTies_BreakById()
     {
         // Equal amounts, inserted in reverse Id order: only the Id tie-breaker yields Id order.
-        var ids = new[] { new Guid("00000000-0000-0000-0000-000000000003"),
-            new Guid("00000000-0000-0000-0000-000000000002"), new Guid("00000000-0000-0000-0000-000000000001") };
+        var ids = new[]
+        {
+            new Guid("00000000-0000-0000-0000-000000000003"),
+            new Guid("00000000-0000-0000-0000-000000000002"), new Guid("00000000-0000-0000-0000-000000000001")
+        };
         foreach (var id in ids)
         {
             var order = MakeOrder($"ord_{id}", TicketPaymentStatus.Paid,
@@ -1269,21 +1271,24 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     public async Task GetDonationExportDataAsync_PaidHumansOrders_AreIncluded()
     {
         var ticketing = new TicketingSettings { Id = Guid.NewGuid() };
-        TicketCheckoutOrder Order(TicketCheckoutOrderState state, Instant paidAt, params (long Minor, string? Purpose)[] gifts) => new()
-        {
-            Id = Guid.NewGuid(),
-            TicketingSettingsId = ticketing.Id,
-            BuyerName = "Ana Buyer",
-            BuyerEmail = "ana@example.com",
-            State = state,
-            PaidAt = paidAt,
-            Lines =
-            [
-                new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = 22500, HolderName = "Ana Buyer" },
-                .. gifts.Select(g => new TicketCheckoutOrderLine
-                    { Kind = OrderLineKind.Donation, AmountMinor = g.Minor, DonationPurpose = g.Purpose }),
-            ],
-        };
+
+        TicketCheckoutOrder Order(TicketCheckoutOrderState state, Instant paidAt, params (long Minor, string? Purpose)[] gifts) =>
+            new()
+            {
+                Id = Guid.NewGuid(),
+                TicketingSettingsId = ticketing.Id,
+                BuyerName = "Ana Buyer",
+                BuyerEmail = "ana@example.com",
+                State = state,
+                PaidAt = paidAt,
+                Lines =
+                [
+                    new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = 22500, HolderName = "Ana Buyer" },
+                    .. gifts.Select(g => new TicketCheckoutOrderLine
+                        { Kind = OrderLineKind.Donation, AmountMinor = g.Minor, DonationPurpose = g.Purpose }),
+                ],
+            };
+
         var paid = Order(TicketCheckoutOrderState.Paid, Instant.FromUtc(2027, 1, 2, 9, 0),
             (17500, null), (2000, "Low income pool"));
         var unpaid = Order(TicketCheckoutOrderState.Pending, Instant.FromUtc(2027, 1, 2, 9, 0), (5000, null));
@@ -1386,8 +1391,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         attendeeInfo.TransferredAt.Should().Be(decidedAt);
     }
 
-    private void SetCurrentEvent(string vendorEventId) =>
-        TicketsDb.TicketSyncStates.Add(new TicketSyncState { Id = 1, VendorEventId = vendorEventId });
+    private void SetCurrentEvent(string vendorEventId) => TicketsDb.TicketSyncStates.Add(new TicketSyncState { Id = 1, VendorEventId = vendorEventId });
 
     private void SeedOrder(
         string vendorOrderId, string vendorEventId, Guid? buyerId,

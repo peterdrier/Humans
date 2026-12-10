@@ -101,29 +101,36 @@ internal sealed class ShiftDashboardPageBuilder(
     }
 
     private static IReadOnlyList<CoordinatorActivityRow> OrderCoordinatorRows(
-        IReadOnlyList<CoordinatorActivityRow> rows) => rows
-        .OrderBy(SubtreeOldestLogin)
-        .ThenBy(r => r.TeamName, StringComparer.Ordinal)
-        .Select(r => r with
-        {
-            Coordinators = r.Coordinators.OrderBy(c => c.LastSignInAt ?? Instant.MinValue).ToList(),
-            Subgroups = OrderCoordinatorRows(r.Subgroups)
-        })
-        .ToList();
+        IReadOnlyList<CoordinatorActivityRow> rows) =>
+        rows
+            .OrderBy(SubtreeOldestLogin)
+            .ThenBy(r => r.TeamName, StringComparer.Ordinal)
+            .Select(r => r with
+            {
+                Coordinators = r.Coordinators.OrderBy(c => c.LastSignInAt ?? Instant.MinValue).ToList(),
+                Subgroups = OrderCoordinatorRows(r.Subgroups)
+            })
+            .ToList();
 
     private static Instant SubtreeOldestLogin(CoordinatorActivityRow row)
     {
         var oldest = Instant.MaxValue;
         var found = false;
+
         void Walk(CoordinatorActivityRow r)
         {
             foreach (var c in r.Coordinators)
             {
                 var lv = c.LastSignInAt ?? Instant.MinValue;
-                if (!found || lv < oldest) { oldest = lv; found = true; }
+                if (!found || lv < oldest)
+                {
+                    oldest = lv;
+                    found = true;
+                }
             }
             foreach (var sub in r.Subgroups) Walk(sub);
         }
+
         Walk(row);
         return found ? oldest : Instant.MinValue;
     }

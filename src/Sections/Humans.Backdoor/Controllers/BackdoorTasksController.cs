@@ -136,9 +136,11 @@ internal sealed class ApiBulkTaskModel
     /// <summary>Keys of other tasks in the payload.</summary>
     public List<string>? DependsOn { get; set; }
 
-    public BulkLoadTask ToTask(IReadOnlyDictionary<string, Guid> teamIds) => new(
-        Key ?? string.Empty, Team?.Trim() is { } team && teamIds.TryGetValue(team, out var teamId) ? teamId : Guid.Empty, Title ?? string.Empty, Description, EventId, Start?.ToDate(), Due?.ToDate(),
-        Priority, SlotCount, NeedsApproval, ApprovalReason, IsHidden, DependsOn);
+    public BulkLoadTask ToTask(IReadOnlyDictionary<string, Guid> teamIds) =>
+        new(
+            Key ?? string.Empty, Team?.Trim() is { } team && teamIds.TryGetValue(team, out var teamId) ? teamId : Guid.Empty, Title ?? string.Empty, Description, EventId, Start?.ToDate(),
+            Due?.ToDate(),
+            Priority, SlotCount, NeedsApproval, ApprovalReason, IsHidden, DependsOn);
 }
 
 /// <summary>Exactly one of the three.</summary>
@@ -154,6 +156,5 @@ internal sealed class ApiBulkDateModel
 
     public BulkLoadDate ToDate() => new(Convert(Fixed), Day, Convert(RelativeDate));
 
-    private static LocalDate? Convert(DateOnly? date) =>
-        date is { } d ? new LocalDate(d.Year, d.Month, d.Day) : null;
+    private static LocalDate? Convert(DateOnly? date) => date is { } d ? new LocalDate(d.Year, d.Month, d.Day) : null;
 }

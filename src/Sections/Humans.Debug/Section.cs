@@ -57,8 +57,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             AdminLink<DebugController>("Maintenance", nameof(DebugController.Maintenance), "fa-solid fa-screwdriver-wrench", PolicyNames.BoardOrAdmin, weight: 80),
             AdminLink<UsersDebugController>("All users", nameof(UsersDebugController.Index), "fa-solid fa-bug-slash", PolicyNames.BoardOrAdmin, weight: 82),
             AdminLink<DataMigrationsController>("Data migrations", nameof(DataMigrationsController.Index), "fa-solid fa-right-left", PolicyNames.BoardOrAdmin, weight: 85),
-            new("Hangfire",      null,    null,            null, "/hangfire",     "fa-solid fa-clock-rotate-left", PolicyNames.BoardOrAdmin, Weight: 90),
-            new("Health",        null,    null,            null, "/health/ready", "fa-solid fa-heart-pulse",       PolicyNames.BoardOrAdmin, Weight: 100),
+            new("Hangfire", null, null, null, "/hangfire", "fa-solid fa-clock-rotate-left", PolicyNames.BoardOrAdmin, Weight: 90),
+            new("Health", null, null, null, "/health/ready", "fa-solid fa-heart-pulse", PolicyNames.BoardOrAdmin, Weight: 100),
             AdminLink<ColorPaletteController>("Color palette", nameof(ColorPaletteController.Index), "fa-solid fa-palette", PolicyNames.BoardOrAdmin, weight: 110),
             AdminLink<WidgetGalleryController>("Components", nameof(WidgetGalleryController.Index), "fa-solid fa-shapes", PolicyNames.BoardOrAdmin, weight: 120),
             AdminLink<DebugController>("Date formats", nameof(DebugController.FormatGallery), "fa-solid fa-clock", PolicyNames.BoardOrAdmin, weight: 130),
@@ -66,11 +66,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         ])
     ];
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.AdminDashboard, typeof(UserSetMembershipCardViewComponent), Weight: 5)];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.AdminDashboard, typeof(UserSetMembershipCardViewComponent), Weight: 5)];
 
-    void ISectionEndpoints.MapEndpoints(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/api/data-migrations", WriteStatusAsync).AllowAnonymous();
+    void ISectionEndpoints.MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapGet("/api/data-migrations", WriteStatusAsync).AllowAnonymous();
 
     internal static async Task WriteStatusAsync(HttpContext http)
     {
@@ -79,9 +77,11 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
 
         var response = new DataMigrationsStatusResponse(
             AppVersion(),
-            [.. reports.OrderBy(r => r.Migration.Section, StringComparer.Ordinal)
-                .ThenBy(r => r.Migration.Key, StringComparer.Ordinal)
-                .Select(r => new DataMigrationProgress(r.Migration.Key, r.Status.Pending, r.Status.Done))]);
+            [
+                .. reports.OrderBy(r => r.Migration.Section, StringComparer.Ordinal)
+                    .ThenBy(r => r.Migration.Key, StringComparer.Ordinal)
+                    .Select(r => new DataMigrationProgress(r.Migration.Key, r.Status.Pending, r.Status.Done))
+            ]);
 
         await http.Response.WriteAsJsonAsync(response);
     }

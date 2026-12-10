@@ -26,20 +26,20 @@ public sealed class StripeMirrorClientTests
     private readonly List<StripeRequest> _requests = [];
 
     private const string Charge = """
-        {"id":"txn_c","object":"balance_transaction","amount":31500,"available_on":1783555200,"created":1783353748,
-         "currency":"eur","description":"Order for Elsewhere","fee":498,"net":31002,"reporting_category":"charge",
-         "status":"available","type":"payment",
-         "source":{"id":"py_1","object":"charge","payment_intent":"pi_1","receipt_email":null,
-           "billing_details":{"email":"buyer@example.org","name":null},
-           "payment_method_details":{"type":"card","card":{"last4":"4242"}},
-           "metadata":{"name":"Ana Buyer","order_id":"79159110"}}}
-        """;
+                                  {"id":"txn_c","object":"balance_transaction","amount":31500,"available_on":1783555200,"created":1783353748,
+                                   "currency":"eur","description":"Order for Elsewhere","fee":498,"net":31002,"reporting_category":"charge",
+                                   "status":"available","type":"payment",
+                                   "source":{"id":"py_1","object":"charge","payment_intent":"pi_1","receipt_email":null,
+                                     "billing_details":{"email":"buyer@example.org","name":null},
+                                     "payment_method_details":{"type":"card","card":{"last4":"4242"}},
+                                     "metadata":{"name":"Ana Buyer","order_id":"79159110"}}}
+                                  """;
 
     private const string Payout = """
-        {"id":"txn_p","object":"balance_transaction","amount":-31002,"available_on":1784564011,"created":1784564011,
-         "currency":"eur","fee":0,"net":-31002,"reporting_category":"payout","status":"available","type":"payout",
-         "source":{"id":"po_1","object":"payout","amount":31002,"currency":"eur","status":"paid","automatic":true}}
-        """;
+                                  {"id":"txn_p","object":"balance_transaction","amount":-31002,"available_on":1784564011,"created":1784564011,
+                                   "currency":"eur","fee":0,"net":-31002,"reporting_category":"payout","status":"available","type":"payout",
+                                   "source":{"id":"po_1","object":"payout","amount":31002,"currency":"eur","status":"paid","automatic":true}}
+                                  """;
 
     private void Respond(Func<StripeRequest, string> body)
     {
@@ -53,8 +53,7 @@ public sealed class StripeMirrorClientTests
         });
     }
 
-    private static string List(bool hasMore, params string[] items) =>
-        $$"""{"object":"list","has_more":{{(hasMore ? "true" : "false")}},"data":[{{string.Join(',', items)}}]}""";
+    private static string List(bool hasMore, params string[] items) => $$"""{"object":"list","has_more":{{(hasMore ? "true" : "false")}},"data":[{{string.Join(',', items)}}]}""";
 
     private static string Route(StripeRequest r)
     {

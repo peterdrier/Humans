@@ -32,7 +32,7 @@ public class GateArchitectureTests
         typeof(IUserDataContributor).IsAssignableFrom(typeof(GateService))
             .Should().BeTrue(
                 because: "Gate owns gate_scan_events (user-scoped); it must "
-                       + "contribute to the GDPR Article 15 export");
+                + "contribute to the GDPR Article 15 export");
         typeof(IUserMerge).IsAssignableFrom(typeof(GateService))
             .Should().BeTrue(
                 because: "GuestUserId / ScannedByUserId / OverrideByUserId are re-pointed on account merge");

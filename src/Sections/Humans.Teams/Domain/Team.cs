@@ -2,8 +2,8 @@ using NodaTime;
 using Humans.Base.Attributes;
 using Humans.Base.Constants;
 using Humans.Base.Enums;
-
 using Humans.Teams.Contracts;
+
 namespace Humans.Teams.Domain;
 
 internal sealed class Team
@@ -27,9 +27,10 @@ internal sealed class Team
     /// <summary>The part before @nobodies.team. Null means no group.</summary>
     public string? GoogleGroupPrefix { get; set; }
 
-    public string? GoogleGroupEmail => GoogleGroupPrefix is not null
-        ? $"{GoogleGroupPrefix}@{DomainConstants.GoogleGroupDomain}"
-        : null;
+    public string? GoogleGroupEmail =>
+        GoogleGroupPrefix is not null
+            ? $"{GoogleGroupPrefix}@{DomainConstants.GoogleGroupDomain}"
+            : null;
 
     public Instant CreatedAt { get; init; }
 

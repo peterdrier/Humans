@@ -33,9 +33,10 @@ internal sealed class CacheStatsViewModel
     public long TotalMisses { get; set; }
     public int TotalActiveEntries { get; set; }
 
-    public double OverallHitRatePercent => TotalHits + TotalMisses > 0
-        ? Math.Round(TotalHits * 100.0 / (TotalHits + TotalMisses), 1)
-        : 0;
+    public double OverallHitRatePercent =>
+        TotalHits + TotalMisses > 0
+            ? Math.Round(TotalHits * 100.0 / (TotalHits + TotalMisses), 1)
+            : 0;
 
     public List<CacheStatEntryViewModel> Entries { get; set; } = [];
 

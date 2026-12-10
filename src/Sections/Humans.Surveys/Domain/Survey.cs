@@ -18,13 +18,13 @@ internal sealed class Survey
     public Instant? OpensAt { get; set; }
     public Instant? ClosesAt { get; set; }
     public SurveyAudienceType? AudienceType { get; set; }
-    public Guid? AudienceTeamId { get; set; }                 // bare Guid when AudienceType == Team
-    public Instant? AudienceLoggedInSince { get; set; }       // cutoff when AudienceType == LoggedInSince; users with LastSignInAt >= cutoff match
-    public string? PublicSlug { get; set; }                   // shareable answering link; identified surveys require sign-in; null = invite-only
-    public int PublicStartedCount { get; set; }               // all slug-path starts; tracked users also have a per-person ledger row
+    public Guid? AudienceTeamId { get; set; } // bare Guid when AudienceType == Team
+    public Instant? AudienceLoggedInSince { get; set; } // cutoff when AudienceType == LoggedInSince; users with LastSignInAt >= cutoff match
+    public string? PublicSlug { get; set; } // shareable answering link; identified surveys require sign-in; null = invite-only
+    public int PublicStartedCount { get; set; } // all slug-path starts; tracked users also have a per-person ledger row
     public Guid CreatedByUserId { get; init; }
-    public Instant? SubmittedAt { get; set; }                  // stamped entering PendingApproval; cleared on approve/reject
-    public string? RejectionNote { get; set; }                 // reviewer's note when a submission is rejected back to Draft; cleared on resubmit/approve
+    public Instant? SubmittedAt { get; set; } // stamped entering PendingApproval; cleared on approve/reject
+    public string? RejectionNote { get; set; } // reviewer's note when a submission is rejected back to Draft; cleared on resubmit/approve
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
     public ICollection<SurveyQuestion> Questions { get; set; } = new List<SurveyQuestion>();

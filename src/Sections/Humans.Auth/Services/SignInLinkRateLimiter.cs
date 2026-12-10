@@ -20,18 +20,15 @@ internal sealed class SignInLinkRateLimiter(IMemoryCache cache) : ISignInLinkRat
         cache.Remove(TokenKey(token));
     }
 
-    private static string TokenKey(string token) =>
-        CacheKeys.MagicLinkUsed(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token))));
+    private static string TokenKey(string token) => CacheKeys.MagicLinkUsed(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token))));
 
-    public Task<int> ReserveUserSendAsync(Guid userId, TimeSpan cooldown) =>
-        Task.FromResult(ReserveSend(UserSendKey(userId), cooldown));
+    public Task<int> ReserveUserSendAsync(Guid userId, TimeSpan cooldown) => Task.FromResult(ReserveSend(UserSendKey(userId), cooldown));
 
     public void ReleaseUserSendReservation(Guid userId) => cache.Remove(UserSendKey(userId));
 
     private static string UserSendKey(Guid userId) => $"magic_link_login:{userId:N}";
 
-    public Task<int> ReserveSignupSendAsync(string email, TimeSpan cooldown) =>
-        Task.FromResult(ReserveSend(SignupSendKey(email), cooldown));
+    public Task<int> ReserveSignupSendAsync(string email, TimeSpan cooldown) => Task.FromResult(ReserveSend(SignupSendKey(email), cooldown));
 
     public void ReleaseSignupReservation(string email)
     {
@@ -57,6 +54,5 @@ internal sealed class SignInLinkRateLimiter(IMemoryCache cache) : ISignInLinkRat
         }
     }
 
-    private static string SignupSendKey(string email) =>
-        CacheKeys.SignInLinkSignupRateLimit(EmailNormalization.CanonicalizeGmailAlias(email).ToUpperInvariant());
+    private static string SignupSendKey(string email) => CacheKeys.SignInLinkSignupRateLimit(EmailNormalization.CanonicalizeGmailAlias(email).ToUpperInvariant());
 }

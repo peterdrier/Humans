@@ -171,8 +171,8 @@ internal sealed class Service(
         await audit.LogAsync(
             StoreAuditActions.StoreLineAdded, StoreAuditSubjectTypes.OrderLine, line.Id,
             string.Create(CultureInfo.InvariantCulture, $"Added {qty} × '{product.Name}' at EUR {product.UnitPriceEur:0.00} + {product.VatRatePercent:0.##}% VAT")
-                + (product.DepositAmountEur is { } deposit ? string.Create(CultureInfo.InvariantCulture, $" + EUR {deposit:0.00} deposit") : string.Empty)
-                + (deadlinePassed ? $" (past order deadline {LocalDatePattern.Iso.Format(product.OrderableUntil)})" : string.Empty),
+            + (product.DepositAmountEur is { } deposit ? string.Create(CultureInfo.InvariantCulture, $" + EUR {deposit:0.00} deposit") : string.Empty)
+            + (deadlinePassed ? $" (past order deadline {LocalDatePattern.Iso.Format(product.OrderableUntil)})" : string.Empty),
             actorUserId, order.Id, StoreAuditSubjectTypes.Order);
 
         return MutationResult.Success;
@@ -197,7 +197,7 @@ internal sealed class Service(
         await audit.LogAsync(
             StoreAuditActions.StoreLineRemoved, StoreAuditSubjectTypes.OrderLine, lineId,
             string.Create(CultureInfo.InvariantCulture, $"Removed {ctx.Qty} × '{ctx.ProductName}' (added at EUR {ctx.UnitPriceSnapshot:0.00})")
-                + (deadlinePassed ? $" (past order deadline {LocalDatePattern.Iso.Format(ctx.ProductOrderableUntil)})" : string.Empty),
+            + (deadlinePassed ? $" (past order deadline {LocalDatePattern.Iso.Format(ctx.ProductOrderableUntil)})" : string.Empty),
             actorUserId, ctx.OrderId, StoreAuditSubjectTypes.Order);
         return MutationResult.Success;
     }
@@ -463,8 +463,8 @@ internal sealed class Service(
             (method == PaymentMethod.WriteOff
                 ? string.Create(CultureInfo.InvariantCulture, $"Wrote off a shortfall of EUR {signed:0.00}: {notes}")
                 : string.Create(CultureInfo.InvariantCulture, $"Recorded {MethodDescription(method)} of EUR {signed:0.00}"))
-                + (payment.ExternalRef is null ? string.Empty : $" (ref {payment.ExternalRef})")
-                + (valueDate is { } d ? $", value date {LocalDatePattern.Iso.Format(d)}" : string.Empty),
+            + (payment.ExternalRef is null ? string.Empty : $" (ref {payment.ExternalRef})")
+            + (valueDate is { } d ? $", value date {LocalDatePattern.Iso.Format(d)}" : string.Empty),
             actorUserId, orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
@@ -481,19 +481,20 @@ internal sealed class Service(
         await audit.LogAsync(
             StoreAuditActions.StorePaymentDeleted, StoreAuditSubjectTypes.Payment, payment.Id,
             string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.Method} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
-                + string.Create(CultureInfo.InvariantCulture, $"received {payment.ReceivedAt}, ref {payment.ExternalRef ?? "none"}, PI {payment.StripePaymentIntentId ?? "none"}, ")
-                + $"recorded by {payment.RecordedByUserId?.ToString() ?? "none"}, notes {payment.Notes ?? "none"}",
+            + string.Create(CultureInfo.InvariantCulture, $"received {payment.ReceivedAt}, ref {payment.ExternalRef ?? "none"}, PI {payment.StripePaymentIntentId ?? "none"}, ")
+            + $"recorded by {payment.RecordedByUserId?.ToString() ?? "none"}, notes {payment.Notes ?? "none"}",
             actorUserId, orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
 
-    private static string MethodDescription(PaymentMethod method) => method switch
-    {
-        PaymentMethod.BankTransfer => "bank transfer",
-        PaymentMethod.DepositReturn => "deposit return",
-        PaymentMethod.Refund => "refund",
-        _ => method.ToString(),
-    };
+    private static string MethodDescription(PaymentMethod method) =>
+        method switch
+        {
+            PaymentMethod.BankTransfer => "bank transfer",
+            PaymentMethod.DepositReturn => "deposit return",
+            PaymentMethod.Refund => "refund",
+            _ => method.ToString(),
+        };
 
     private AdminMutationResult RefuseAdminMutation(Guid orderId, Guid actorUserId, string reason)
     {
@@ -514,11 +515,9 @@ internal sealed class Service(
         return await MapOrderAsync(o, productNames, currentPrices, ct);
     }
 
-    public Task<IndexData> GetIndexDataAsync(Guid userId, CancellationToken ct = default) =>
-        BuildIndexDataAsync(userId, allCounterparties: false, ct);
+    public Task<IndexData> GetIndexDataAsync(Guid userId, CancellationToken ct = default) => BuildIndexDataAsync(userId, allCounterparties: false, ct);
 
-    public Task<IndexData> GetAllCounterpartiesIndexDataAsync(CancellationToken ct = default) =>
-        BuildIndexDataAsync(userId: Guid.Empty, allCounterparties: true, ct);
+    public Task<IndexData> GetAllCounterpartiesIndexDataAsync(CancellationToken ct = default) => BuildIndexDataAsync(userId: Guid.Empty, allCounterparties: true, ct);
 
     private async Task<IndexData> BuildIndexDataAsync(
         Guid userId,
@@ -583,9 +582,9 @@ internal sealed class Service(
         }
 
         return new IndexData(
-            key.Year,
-            activeProducts,
-            counterparties)
+                key.Year,
+                activeProducts,
+                counterparties)
         { EventName = settingsService.GetActiveEventSettings()?.EventName };
     }
 
@@ -604,10 +603,13 @@ internal sealed class Service(
         CancellationToken ct = default)
     {
         var all = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedCountsAsync(ct))
+        return
+        [
+            .. (await repo.GetUnstampedCountsAsync(ct))
             .Select(r => (r.Year, r.Products, r.Orders, Event: StoreEvents.PickEventForYear(all, r.Year)))
             .Where(r => r.Event is not null)
-            .Select(r => (r.Year, r.Products, r.Orders, r.Event!))];
+            .Select(r => (r.Year, r.Products, r.Orders, r.Event!))
+        ];
     }
 
     internal async Task<int> StampEventIdsAsync(CancellationToken ct = default) =>
@@ -671,20 +673,20 @@ internal sealed class Service(
         displayName ??= await ResolveCounterpartyDisplayNameAsync(o, ct);
 
         return new OrderDto(
-            o.Id,
-            o.CampSeasonId,
-            o.TeamId,
-            counterpartyType,
-            displayName,
-            o.Year,
-            o.State,
-            o.CounterpartyName, o.CounterpartyVatId, o.CounterpartyAddress, o.CounterpartyCountryCode, o.CounterpartyEmail,
-            o.IssuedInvoiceId,
-            lines,
-            payments,
-            balance.LinesSubtotalEur, balance.VatTotalEur, balance.DepositTotalEur,
-            balance.PaymentsTotalEur, balance.BalanceEur,
-            o.CreatedAt)
+                o.Id,
+                o.CampSeasonId,
+                o.TeamId,
+                counterpartyType,
+                displayName,
+                o.Year,
+                o.State,
+                o.CounterpartyName, o.CounterpartyVatId, o.CounterpartyAddress, o.CounterpartyCountryCode, o.CounterpartyEmail,
+                o.IssuedInvoiceId,
+                lines,
+                payments,
+                balance.LinesSubtotalEur, balance.VatTotalEur, balance.DepositTotalEur,
+                balance.PaymentsTotalEur, balance.BalanceEur,
+                o.CreatedAt)
         { HasCheckoutAttempt = o.HasCheckoutAttempt, TotalDueEur = balance.TotalDueEur, EventSettingsId = o.EventSettingsId };
     }
 
@@ -817,10 +819,10 @@ internal sealed class Service(
                     g.Key.Type, g.First().Name, perProduct);
             }).ToList();
         return new SummaryDto(
-            key.Year,
-            byCounterparty,
-            byItem,
-            new CrossTabDto(byItem, counterpartyRows))
+                key.Year,
+                byCounterparty,
+                byItem,
+                new CrossTabDto(byItem, counterpartyRows))
         { EventSettingsId = key.EventSettingsId, EventName = eventName };
     }
 
@@ -1222,12 +1224,13 @@ internal sealed class Service(
 
     /// <summary>Stripe's <c>pending</c> and <c>requires_action</c> are money on its way out; <c>failed</c> and
     /// <c>canceled</c> are money that never left or came back.</summary>
-    private static PaymentStatus RefundStatusOf(string stripeStatus) => stripeStatus switch
-    {
-        "succeeded" => PaymentStatus.Paid,
-        "failed" or "canceled" => PaymentStatus.Failed,
-        _ => PaymentStatus.Pending,
-    };
+    private static PaymentStatus RefundStatusOf(string stripeStatus) =>
+        stripeStatus switch
+        {
+            "succeeded" => PaymentStatus.Paid,
+            "failed" or "canceled" => PaymentStatus.Failed,
+            _ => PaymentStatus.Pending,
+        };
 
     public string DashboardUrl(string paymentIntentId) => stripeService.StorePaymentDashboardUrl(paymentIntentId);
 
@@ -1538,5 +1541,4 @@ internal sealed class Service(
             "StripeWebhook",
             existing.OrderId, StoreAuditSubjectTypes.Order);
     }
-
 }

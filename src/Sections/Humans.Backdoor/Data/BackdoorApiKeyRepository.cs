@@ -21,8 +21,7 @@ internal sealed class BackdoorApiKeyRepository(IDbContextFactory<BackdoorDbConte
     public async Task<BackdoorApiKey?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.ApiKeys.AsNoTracking().FirstOrDefaultAsync(k => k.Id == id, ct), ct);
 
-    public async Task AddAsync(BackdoorApiKey key, CancellationToken ct = default) =>
-        await InsertAsync(key, ct);
+    public async Task AddAsync(BackdoorApiKey key, CancellationToken ct = default) => await InsertAsync(key, ct);
 
     public async Task<bool> RevokeAsync(Guid id, Guid revokedByUserId, Instant at, CancellationToken ct = default)
     {

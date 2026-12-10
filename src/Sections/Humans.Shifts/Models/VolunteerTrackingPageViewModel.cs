@@ -16,6 +16,7 @@ internal sealed class VolunteerTrackingPageViewModel
     public LocalDate Today { get; init; }
     public IReadOnlyList<VolunteerHeatmapRow> MainCohort { get; init; } = [];
     public IReadOnlyList<VolunteerCohortRow> UnbookedCohort { get; init; } = [];
+
     public IReadOnlyDictionary<Guid, string> DisplayNameByUserId { get; init; }
         = new Dictionary<Guid, string>();
 

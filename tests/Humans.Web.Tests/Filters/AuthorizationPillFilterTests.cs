@@ -70,20 +70,18 @@ public class AuthorizationPillFilterTests : IDisposable
     [HumansFact]
     public async Task Pill_RolePolicy_ShowsTitlesWithoutAdmin() =>
         (await PillTextAsync("Humans.Rideshare.Controllers.RideshareAdminController", "Index"))
-            .Should().Be("Board · Rideshare Admin");
+        .Should().Be("Board · Rideshare Admin");
 
     [HumansFact]
     public async Task Pill_DescribedRequirement_ShowsWhoItAdmits() =>
         (await PillTextAsync("Humans.Scanner.Controllers.ScannerController", "Index"))
-            .Should().Be("Board · Tickets Admin");
+        .Should().Be("Board · Tickets Admin");
 
     [HumansFact]
-    public async Task Pill_AdminOnly_ShowsAdmin() =>
-        (await PillTextAsync("Humans.Debug.Controllers.DebugController", "ClearHangfireLocks")).Should().Be("Admin only");
+    public async Task Pill_AdminOnly_ShowsAdmin() => (await PillTextAsync("Humans.Debug.Controllers.DebugController", "ClearHangfireLocks")).Should().Be("Admin only");
 
     [HumansFact]
-    public async Task Pill_MemberWidePolicy_IsHidden() =>
-        (await PillTextAsync("Humans.Rideshare.Controllers.RideshareController", "Index")).Should().BeNull();
+    public async Task Pill_MemberWidePolicy_IsHidden() => (await PillTextAsync("Humans.Rideshare.Controllers.RideshareController", "Index")).Should().BeNull();
 
     private Task<string?> PillTextAsync(string controllerFullName, string action)
     {

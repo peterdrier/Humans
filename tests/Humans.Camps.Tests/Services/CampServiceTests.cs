@@ -24,7 +24,6 @@ namespace Humans.Camps.Tests.Services;
 
 public sealed class CampServiceTests : CampsTestHarness
 {
-
     public enum CanonicalNotice { SeasonClosure, Approved, Rejected }
 
     [HumansTheory]
@@ -1000,7 +999,7 @@ public sealed class CampServiceTests : CampsTestHarness
         AuditLog.ClearReceivedCalls();
         var observedSave = false;
         AuditLog.When(a => a.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()))
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()))
             .Do(_ => observedSave = action switch
             {
                 "Open" => CampsDb.CampEventSettings.AsNoTracking().Single(r => r.EventSettingsId == e2027.Id).RegistrationOpen,
@@ -1360,13 +1359,14 @@ public sealed class CampServiceTests : CampsTestHarness
         stored.Id.Should().Be(first.Id);
     }
 
-    public static TheoryData<string, NotificationSourceDefinition> MembershipChangeNotices => new()
-    {
-        { "ApproveMember", CampsNotificationSources.CampMembershipApproved },
-        { "RejectMember", CampsNotificationSources.CampMembershipRejected },
-        { "RejectSeason", CampsNotificationSources.CampMembershipSeasonClosed },
-        { "WithdrawSeason", CampsNotificationSources.CampMembershipSeasonClosed },
-    };
+    public static TheoryData<string, NotificationSourceDefinition> MembershipChangeNotices =>
+        new()
+        {
+            { "ApproveMember", CampsNotificationSources.CampMembershipApproved },
+            { "RejectMember", CampsNotificationSources.CampMembershipRejected },
+            { "RejectSeason", CampsNotificationSources.CampMembershipSeasonClosed },
+            { "WithdrawSeason", CampsNotificationSources.CampMembershipSeasonClosed },
+        };
 
     [HumansTheory]
     [MemberData(nameof(MembershipChangeNotices))]
@@ -1861,7 +1861,8 @@ public sealed class CampServiceTests : CampsTestHarness
             {
                 Id = Guid.NewGuid(), CampId = camp.Id, Year = 2025, EventSettingsId = Event2025.Id, Status = CampSeasonStatus.Active
             },
-            future]);
+            future
+        ]);
         if (hasActiveEventSeason) CampsDb.CampSeasons.Add(current);
         await SaveAllAsync();
         var userId = Guid.NewGuid();
@@ -2211,7 +2212,7 @@ public sealed class CampServiceTests : CampsTestHarness
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (reject && eventData.Context?.ChangeTracker.Entries<CampRoleAssignment>()
-                .Any(entry => entry.State == EntityState.Added) == true)
+                    .Any(entry => entry.State == EntityState.Added) == true)
                 throw new InvalidOperationException("Role assignment save failed");
             return ValueTask.FromResult(result);
         }
@@ -2259,7 +2260,10 @@ public sealed class CampServiceTests : CampsTestHarness
             _userService, Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService, Clock,
             NullLogger<CampService>.Instance);
 
-        Func<Task> remove = async () => { await service.RemoveCampMemberAsync(camp.Id, member.Id, TestActorId); };
+        Func<Task> remove = async () =>
+        {
+            await service.RemoveCampMemberAsync(camp.Id, member.Id, TestActorId);
+        };
 
         await remove.Should().ThrowAsync<InvalidOperationException>().WithMessage("Membership save failed");
         await using var verify = await factory.CreateDbContextAsync();
@@ -2274,7 +2278,7 @@ public sealed class CampServiceTests : CampsTestHarness
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (eventData.Context?.ChangeTracker.Entries<CampMember>()
-                .Any(entry => entry.State == EntityState.Modified && entry.Entity.Status == CampMemberStatus.Removed) == true)
+                    .Any(entry => entry.State == EntityState.Modified && entry.Entity.Status == CampMemberStatus.Removed) == true)
                 throw new InvalidOperationException("Membership save failed");
             return ValueTask.FromResult(result);
         }
@@ -2336,11 +2340,11 @@ public sealed class CampServiceTests : CampsTestHarness
         var actor = string.Equals(operation, "Remove", StringComparison.Ordinal) ? TestActorId : member.UserId;
         AuditLog.When(a => a.LogAsync(CampsAuditActions.CampRoleUnassigned, nameof(CampMember), member.Id,
             Arg.Any<string>(), actor)).Do(_ =>
-            {
-                using var saved = CampsDbFactory.CreateDbContext();
-                saved.CampMembers.Single(m => m.Id == member.Id).Status.Should().Be(CampMemberStatus.Removed);
-                saved.CampRoleAssignments.Any(a => a.CampMemberId == member.Id).Should().BeFalse();
-            });
+        {
+            using var saved = CampsDbFactory.CreateDbContext();
+            saved.CampMembers.Single(m => m.Id == member.Id).Status.Should().Be(CampMemberStatus.Removed);
+            saved.CampRoleAssignments.Any(a => a.CampMemberId == member.Id).Should().BeFalse();
+        });
 
         var result = operation switch
         {
@@ -2388,9 +2392,9 @@ public sealed class CampServiceTests : CampsTestHarness
 
         if (deliveryFailure)
             Notifier.SendAsync(CampsNotificationSources.CampMembershipSeasonClosed,
-                Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(), Arg.Any<string>(),
-                Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                    Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(), Arg.Any<string>(),
+                    Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                    Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new IOException("First language group unavailable")), Task.CompletedTask);
 
         await _service.WithdrawSeasonAsync(camp.Id, season.Id, actorUserId: TestActorId);
@@ -2586,7 +2590,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var season = await CampsDb.CampSeasons.AsNoTracking().SingleAsync(s => s.CampId == camp.Id);
         var failure = new InvalidOperationException("Private audit-store diagnostic");
         AuditLog.When(a => a.LogAsync(CampsAuditActions.CampUpdated, Arg.Any<string>(), camp.Id,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()))
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()))
             .Do(_ => throw failure);
         var input = new CampUpdateInput(camp.Id, camp.ContactEmail, camp.ContactPhone, null, null,
             false, 1, false, season.Id, season.Name, MakeSeasonData());
@@ -2741,12 +2745,14 @@ public sealed class CampServiceTests : CampsTestHarness
     private sealed class FailImageDeletionSave(Exception failure, bool beforeCommit) : SaveChangesInterceptor
     {
         public bool Armed { get; set; }
+
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
-            InterceptionResult<int> result, CancellationToken cancellationToken = default)
-            => Armed && beforeCommit ? throw failure : ValueTask.FromResult(result);
+            InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            Armed && beforeCommit ? throw failure : ValueTask.FromResult(result);
+
         public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData,
-            int result, CancellationToken cancellationToken = default)
-            => Armed && !beforeCommit ? throw failure : ValueTask.FromResult(result);
+            int result, CancellationToken cancellationToken = default) =>
+            Armed && !beforeCommit ? throw failure : ValueTask.FromResult(result);
     }
 
     [HumansTheory]
@@ -3231,8 +3237,10 @@ public sealed class CampServiceTests : CampsTestHarness
         var requestedId = requestArchivedId ? archivedId : userId;
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(UserInfo.Create(
-                new User { Id = userId }, [], [], null) with
-            { MergedUserIds = [archivedId] }));
+                    new User { Id = userId }, [], [], null) with
+            {
+                MergedUserIds = [archivedId]
+            }));
         var otherUserId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
         var now = Clock.GetCurrentInstant();
@@ -3304,22 +3312,23 @@ public sealed class CampServiceTests : CampsTestHarness
             JsonSerializer.SerializeToElement(slice.Data).GetArrayLength().Should().Be(0);
     }
 
-    private static CampSeasonData MakeSeasonData() => new(
-        BlurbLong: "A fun camp for everyone",
-        BlurbShort: "Fun camp",
-        Languages: "English, Spanish",
-        AcceptingMembers: YesNoMaybe.Yes,
-        KidsWelcome: YesNoMaybe.Maybe,
-        KidsVisiting: KidsVisitingPolicy.DaytimeOnly,
-        KidsAreaDescription: null,
-        HasPerformanceSpace: PerformanceSpaceStatus.Yes,
-        PerformanceTypes: "Music, dance",
-        Vibes: [CampVibe.LiveMusic, CampVibe.ChillOut],
-        AdultPlayspace: AdultPlayspacePolicy.No,
-        MemberCount: 25,
-        SpaceRequirement: SpaceSize.Sqm600,
-        SoundZone: SoundZone.Yellow,
-        ElectricalGrid: ElectricalGrid.Yellow);
+    private static CampSeasonData MakeSeasonData() =>
+        new(
+            BlurbLong: "A fun camp for everyone",
+            BlurbShort: "Fun camp",
+            Languages: "English, Spanish",
+            AcceptingMembers: YesNoMaybe.Yes,
+            KidsWelcome: YesNoMaybe.Maybe,
+            KidsVisiting: KidsVisitingPolicy.DaytimeOnly,
+            KidsAreaDescription: null,
+            HasPerformanceSpace: PerformanceSpaceStatus.Yes,
+            PerformanceTypes: "Music, dance",
+            Vibes: [CampVibe.LiveMusic, CampVibe.ChillOut],
+            AdultPlayspace: AdultPlayspacePolicy.No,
+            MemberCount: 25,
+            SpaceRequirement: SpaceSize.Sqm600,
+            SoundZone: SoundZone.Yellow,
+            ElectricalGrid: ElectricalGrid.Yellow);
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid campId, int year, CampSeasonStatus status) =>
         new(

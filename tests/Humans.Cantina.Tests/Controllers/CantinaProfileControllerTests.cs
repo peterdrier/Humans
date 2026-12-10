@@ -129,7 +129,8 @@ public class CantinaProfileControllerTests
     public async Task Post_OtherWithoutText_IsFieldError(bool allergy)
     {
         var model = MakeValidModel();
-        if (allergy) model.Allergies = ["Other"]; else model.Intolerances = ["Other"];
+        if (allergy) model.Allergies = ["Other"];
+        else model.Intolerances = ["Other"];
 
         var result = await _controller.Dietary(model);
 

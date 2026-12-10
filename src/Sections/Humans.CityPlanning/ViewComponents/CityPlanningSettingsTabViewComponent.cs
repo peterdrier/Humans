@@ -9,8 +9,7 @@ namespace Humans.CityPlanning.ViewComponents;
 /// </summary>
 internal sealed class CityPlanningSettingsTabViewComponent(CityPlanningService cityPlanningService) : ViewComponent
 {
-    public async Task<IViewComponentResult> InvokeAsync() =>
-        View(new CityPlanningSettingsTabViewModel(await cityPlanningService.GetSettingsAsync()));
+    public async Task<IViewComponentResult> InvokeAsync() => View(new CityPlanningSettingsTabViewModel(await cityPlanningService.GetSettingsAsync()));
 }
 
 /// <summary><c>Settings</c> is null when no event is active.</summary>

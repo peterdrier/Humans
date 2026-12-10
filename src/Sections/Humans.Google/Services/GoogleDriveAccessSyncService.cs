@@ -137,8 +137,8 @@ internal sealed class GoogleDriveAccessSyncService(
         var claimed = claims.Select(c => c.FolderId).ToHashSet(StringComparer.Ordinal);
         var diffs = new List<ResourceSyncDiff>();
         foreach (var group in resources
-            .Where(r => (resourceType is null || r.ResourceType == resourceType) && !claimed.Contains(r.GoogleId))
-            .GroupBy(r => r.GoogleId, StringComparer.Ordinal))
+                     .Where(r => (resourceType is null || r.ResourceType == resourceType) && !claimed.Contains(r.GoogleId))
+                     .GroupBy(r => r.GoogleId, StringComparer.Ordinal))
         {
             var claim = new FolderClaim(group.Key, new([]), group.ToList(), Partial: true);
             diffs.Add(BuildDiff(claim, [], SourceFailedMessage));
@@ -201,7 +201,7 @@ internal sealed class GoogleDriveAccessSyncService(
         var diffsById = diffs.Where(d => d.GoogleId is not null)
             .ToDictionary(d => d.GoogleId!, StringComparer.Ordinal);
         foreach (var group in resources.Where(r => !teamsById.TryGetValue(r.TeamId, out var team) || !team.IsActive)
-            .GroupBy(r => (r.TeamId, r.ResourceType)))
+                     .GroupBy(r => (r.TeamId, r.ResourceType)))
         {
             if (group.All(r => diffsById.TryGetValue(r.GoogleId, out var diff) && diff.ErrorMessage is null))
                 await teamResourceService.DeactivateResourcesForTeamAsync(group.Key.TeamId, group.Key.ResourceType, ct);
@@ -362,12 +362,14 @@ internal sealed class GoogleDriveAccessSyncService(
 
                 var role = member.ExpectedRole!;
                 var retried = false;
+
                 async Task<DrivePermissionMutationResult> CreateAsync(string email)
                 {
                     (var created, retried) = await WithTransientRetryAsync(
                         () => drivePermissions.CreatePermissionAsync(claim.FolderId, email, role, commitCt), r => r.Error, commitCt);
                     return created;
                 }
+
                 var (result, grantedEmail) = member.UserId is { } memberUserId
                     ? await DrivePlusAddressFallback.CreateAsync(
                         CreateAsync, member.Email, memberUserId, plan.IdentityEmailsByEmail[member.Email], workspaceIdentities, commitCt)
@@ -393,7 +395,8 @@ internal sealed class GoogleDriveAccessSyncService(
                         logger.LogDebug("Permission already exists for {Email} on {FolderId}", grantedEmail, claim.FolderId);
                         break;
                     case DrivePermissionCreateOutcome.Failed:
-                        var error = string.Create(CultureInfo.InvariantCulture, $"Google Drive add failed for {MaskEmail(member.Email)} (HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}");
+                        var error = string.Create(CultureInfo.InvariantCulture,
+                            $"Google Drive add failed for {MaskEmail(member.Email)} (HTTP {result.Error?.StatusCode}): {result.Error?.RawMessage}");
                         logger.LogWarning("Google Drive access sync failed for {FolderId} member {Email}: {Error}", claim.FolderId, member.Email, error);
                         // An internal error is usually a hiccup, so one run proves nothing; the same refusal on the
                         // next run is how Drive turns away an address it will never accept.
@@ -538,7 +541,8 @@ internal sealed class GoogleDriveAccessSyncService(
     }
 
     /// <summary>Deletes one permission and logs the outcome. True only when Drive actually removed it.</summary>
-    private async Task<(bool Deleted, string? Error)> DeletePermissionAsync(FolderClaim claim, string email, Guid? userId, string permissionId, GoogleSyncSource syncSource, CancellationToken ct)
+    private async Task<(bool Deleted, string? Error)> DeletePermissionAsync(FolderClaim claim, string email, Guid? userId, string permissionId, GoogleSyncSource syncSource,
+        CancellationToken ct)
     {
         var result = await drivePermissions.DeletePermissionAsync(claim.FolderId, permissionId, ct);
         switch (result.Outcome)

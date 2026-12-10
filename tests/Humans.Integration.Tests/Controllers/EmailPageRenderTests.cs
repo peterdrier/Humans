@@ -113,6 +113,6 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
         // check stays on an accent-free run.
         html.Should().Contain("cuenta ha sido eliminada",
             because: "an RCL whose satellite assemblies do not reach the host's probing path "
-                + "falls back to the neutral set in silence");
+            + "falls back to the neutral set in silence");
     }
 }

@@ -181,5 +181,4 @@ internal sealed class TeamResourceGoogleClient(
 
         return _cloudIdentityService;
     }
-
 }

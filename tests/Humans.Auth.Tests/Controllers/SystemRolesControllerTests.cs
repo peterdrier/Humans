@@ -70,10 +70,11 @@ public sealed class SystemRolesControllerTests
         _users.GetRawUserInfoAsync(TargetId, Arg.Any<CancellationToken>()).Returns(UserAsync(TargetId));
     }
 
-    private static ValueTask<UserInfo?> UserAsync(Guid id) => new(new UserInfo(
-        id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
-        null, null, null, null, null, null,
-        null, null, null, [], [], null));
+    private static ValueTask<UserInfo?> UserAsync(Guid id) =>
+        new(new UserInfo(
+            id, "Member", false, "en", Instant.FromUnixTimeSeconds(0),
+            null, null, null, null, null, null,
+            null, null, null, [], [], null));
 
     private void GivenAuthorization(string roleName, bool succeeds) =>
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), roleName, PolicyNames.SystemRoleManage)
@@ -241,5 +242,4 @@ public sealed class SystemRolesControllerTests
         await _write.DidNotReceive().RevokeRoleAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
-
 }

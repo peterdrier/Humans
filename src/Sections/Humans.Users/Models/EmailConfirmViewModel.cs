@@ -11,6 +11,7 @@ internal sealed class EmailConfirmViewModel
 
     /// <summary>The account that added the address; named when the browser is signed in as another one.</summary>
     public Guid AskingUserId { get; init; }
+
     public Guid SignedInUserId { get; init; }
 
     /// <summary>The signed-in account, when the address needs a merge.</summary>
@@ -21,6 +22,7 @@ internal sealed class EmailConfirmViewModel
 
     /// <summary>Both accounts are filled in, so the person picks which profile is kept.</summary>
     public bool MustChoose { get; init; }
+
     public bool ChoiceMissing { get; init; }
 }
 
@@ -35,6 +37,7 @@ internal sealed class MergeAccountCardViewModel
 
     /// <summary>Both accounts are filled in: the card carries the "keep this profile" choice.</summary>
     public bool MustChoose { get; set; }
+
     public IReadOnlyList<string> Roles { get; init; } = [];
     public int ShiftsAhead { get; init; }
     public int ShiftsWorked { get; init; }

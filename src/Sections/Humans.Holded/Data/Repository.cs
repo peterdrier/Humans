@@ -20,7 +20,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         var entryNums = rows.Select(r => r.EntryNumber).Distinct().ToList();
         var candidates = await ctx.HoldedLedgerLines
             .Where(l => (l.Date >= from && l.Date <= to && (accountNum == null || l.AccountNum == accountNum))
-                        || entryNums.Contains(l.EntryNumber))
+                || entryNums.Contains(l.EntryNumber))
             .ToListAsync(ct);
 
         // Captured before the upserts, which can move a row's date or account out of the window.
@@ -92,8 +92,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         return (lines, entries);
     }
 
-    public async Task<bool> HasAnyLedgerLinesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking().AnyAsync(ct), ct);
+    public async Task<bool> HasAnyLedgerLinesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking().AnyAsync(ct), ct);
 
     public async Task UpsertAccountsAsync(
         IReadOnlyList<HoldedAccount> rows, Instant now, CancellationToken ct = default)
@@ -126,8 +125,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<HoldedAccount>> GetAccountsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedAccounts.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<HoldedAccount>> GetAccountsAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.HoldedAccounts.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task AddApiCallsAsync(IReadOnlyList<HoldedApiCall> rows, CancellationToken ct = default)
     {
@@ -137,8 +135,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<HoldedApiCall>> GetApiCallsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedApiCalls.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<HoldedApiCall>> GetApiCallsAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.HoldedApiCalls.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task<int> DeleteApiCallsBeforeAsync(Instant cutoff, CancellationToken ct = default)
     {
@@ -240,7 +237,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         // A line Holded re-dated across the window's edge is matched by id too.
         var existing = await ctx.HoldedBankMovements
             .Where(m => m.TreasuryAccountId == treasuryAccountId
-                        && ((m.Date >= from && m.Date <= to) || ids.Contains(m.Id)))
+                && ((m.Date >= from && m.Date <= to) || ids.Contains(m.Id)))
             .ToDictionaryAsync(m => m.Id, StringComparer.Ordinal, ct);
         var keep = ids.ToHashSet(StringComparer.Ordinal);
         ctx.HoldedBankMovements.RemoveRange(existing.Values.Where(m => !keep.Contains(m.Id)));
@@ -270,8 +267,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
             .Where(m => m.TreasuryAccountId == treasuryAccountId && m.Date >= from && m.Date <= to)
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<HoldedContact>> GetContactsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedContacts.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<HoldedContact>> GetContactsAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.HoldedContacts.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task<HoldedSyncState> GetOrCreateSyncStateAsync(
         HoldedSyncKind kind, string scope = "", CancellationToken ct = default)
@@ -303,6 +299,5 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<HoldedSyncState>> GetSyncStatesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.HoldedSyncStates.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<HoldedSyncState>> GetSyncStatesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.HoldedSyncStates.AsNoTracking().ToListAsync(ct), ct);
 }

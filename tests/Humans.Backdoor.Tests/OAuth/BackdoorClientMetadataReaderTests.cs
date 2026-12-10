@@ -13,7 +13,8 @@ public class BackdoorClientMetadataReaderTests
     [HumansFact]
     public void Parse_ClaudeDocument_NamesClientByHost()
     {
-        var client = Parse(ClaudeId, $$"""{"client_id":"{{ClaudeId}}","client_name":"Totally Humans","redirect_uris":["https://claude.ai/api/mcp/auth_callback"],"token_endpoint_auth_method":"none"}""");
+        var client = Parse(ClaudeId,
+            $$"""{"client_id":"{{ClaudeId}}","client_name":"Totally Humans","redirect_uris":["https://claude.ai/api/mcp/auth_callback"],"token_endpoint_auth_method":"none"}""");
 
         client!.ClientName.Should().Be("claude.ai");
         client.RedirectUris.Should().Equal("https://claude.ai/api/mcp/auth_callback");
@@ -36,8 +37,7 @@ public class BackdoorClientMetadataReaderTests
     [InlineData("https://tools.example:8443/c")]
     [InlineData("https://127.0.0.1/c")]
     [InlineData("https://tools.example/a-path-long-enough-to-overflow-the-hundred-character-client-id-column-in-humans")]
-    public void IsMetadataAddress_WrongShape_ReturnsFalse(string clientId) =>
-        BackdoorClientMetadataReader.IsMetadataAddress(clientId, out _).Should().BeFalse();
+    public void IsMetadataAddress_WrongShape_ReturnsFalse(string clientId) => BackdoorClientMetadataReader.IsMetadataAddress(clientId, out _).Should().BeFalse();
 
     [HumansTheory]
     [InlineData("10.1.2.3")]
@@ -49,13 +49,10 @@ public class BackdoorClientMetadataReaderTests
     [InlineData("::1")]
     [InlineData("fd00::1")]
     [InlineData("::ffff:10.0.0.1")]
-    public void IsPublic_PrivateAddress_ReturnsFalse(string address) =>
-        BackdoorClientMetadataReader.IsPublic(IPAddress.Parse(address)).Should().BeFalse();
+    public void IsPublic_PrivateAddress_ReturnsFalse(string address) => BackdoorClientMetadataReader.IsPublic(IPAddress.Parse(address)).Should().BeFalse();
 
     [HumansFact]
-    public void IsPublic_InternetAddress_ReturnsTrue() =>
-        BackdoorClientMetadataReader.IsPublic(IPAddress.Parse("160.79.104.10")).Should().BeTrue();
+    public void IsPublic_InternetAddress_ReturnsTrue() => BackdoorClientMetadataReader.IsPublic(IPAddress.Parse("160.79.104.10")).Should().BeTrue();
 
-    private static BackdoorOAuthClient? Parse(string clientId, string json) =>
-        BackdoorClientMetadataReader.Parse(clientId, Encoding.UTF8.GetBytes(json));
+    private static BackdoorOAuthClient? Parse(string clientId, string json) => BackdoorClientMetadataReader.Parse(clientId, Encoding.UTF8.GetBytes(json));
 }

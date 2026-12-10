@@ -150,8 +150,11 @@ public class ExpenseReportViewTests
             .GetString("Common_Unknown", CultureInfo.CurrentUICulture)! : memberName;
         var resources = new ResourceManager(typeof(ExpensesResource));
         var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
-        foreach (var key in new[] { "Expenses_IbanOnBehalf", "Expenses_IbanStoredForMember",
-                     missingMember ? "Expenses_IbanEnterForMemberNoRemove" : "Expenses_IbanEnterForMember" })
+        foreach (var key in new[]
+                 {
+                     "Expenses_IbanOnBehalf", "Expenses_IbanStoredForMember",
+                     missingMember ? "Expenses_IbanEnterForMemberNoRemove" : "Expenses_IbanEnterForMember"
+                 })
             text.Should().Contain(string.Format(CultureInfo.CurrentCulture,
                 resources.GetString(key, CultureInfo.CurrentUICulture)!, name));
         text.Should().NotContain(resources.GetString("Expenses_IbanPrivacy", CultureInfo.CurrentUICulture)!);
@@ -278,22 +281,23 @@ public class ExpenseReportViewTests
         tested.Should().Be(5);
     }
 
-    private static ExpenseReportDto Report(ExpenseReportStatus status, string? note = null) => new()
-    {
-        Id = Guid.NewGuid(),
-        SubmitterUserId = Guid.NewGuid(),
-        HoldedAccountNumber = 0,
-        BudgetCategoryId = Guid.NewGuid(),
-        BudgetYearId = Guid.NewGuid(),
-        Status = status,
-        PayeeName = "",
-        PayeeIban = "",
-        Total = 0,
-        Lines = [],
-        CreatedAt = Instant.FromUtc(2026, 7, 1, 0, 0),
-        UpdatedAt = Instant.FromUtc(2026, 7, 1, 0, 0),
-        Note = note,
-    };
+    private static ExpenseReportDto Report(ExpenseReportStatus status, string? note = null) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            SubmitterUserId = Guid.NewGuid(),
+            HoldedAccountNumber = 0,
+            BudgetCategoryId = Guid.NewGuid(),
+            BudgetYearId = Guid.NewGuid(),
+            Status = status,
+            PayeeName = "",
+            PayeeIban = "",
+            Total = 0,
+            Lines = [],
+            CreatedAt = Instant.FromUtc(2026, 7, 1, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 7, 1, 0, 0),
+            Note = note,
+        };
 
     private static async Task<string> RenderAsync(string page, object model, IUserService? users = null)
     {

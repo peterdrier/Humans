@@ -114,9 +114,10 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
             isActive: inactive, googleId: email);
         await _seedContext.SaveChangesAsync();
 
-        async Task<TeamGoogleResource?> FindAsync() => inactive
-            ? await _repository.FindInactiveGroupByCandidatesAsync(teamId, "12345", email)
-            : await _repository.FindActiveGroupByEmailAsync(teamId, email);
+        async Task<TeamGoogleResource?> FindAsync() =>
+            inactive
+                ? await _repository.FindInactiveGroupByCandidatesAsync(teamId, "12345", email)
+                : await _repository.FindActiveGroupByEmailAsync(teamId, email);
 
         (await FindAsync()).Should().BeNull();
 
@@ -340,7 +341,6 @@ public sealed class GoogleResourceRepositoryTests : IDisposable
     {
         public GoogleIntegrationDbContext CreateDbContext() => new(options);
 
-        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) =>
-            Task.FromResult(new GoogleIntegrationDbContext(options));
+        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) => Task.FromResult(new GoogleIntegrationDbContext(options));
     }
 }

@@ -26,7 +26,7 @@ internal sealed class AgentConversation
     public List<AgentMessage> GetReplayableMessages() =>
         Messages
             .Where(m => (m.Role == AgentRole.User || m.Role == AgentRole.Assistant)
-                        && !string.IsNullOrEmpty(m.Content))
+                && !string.IsNullOrEmpty(m.Content))
             .OrderBy(m => m.CreatedAt)
             .TakeLast(HistoryReplayLimit)
             .ToList();

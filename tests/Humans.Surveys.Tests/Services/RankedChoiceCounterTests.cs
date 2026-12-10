@@ -147,8 +147,7 @@ public class RankedChoiceCounterTests
         params string[] rejected) =>
         new(groups, rejected.ToHashSet(StringComparer.Ordinal));
 
-    private static IEnumerable<RankedBallot> Repeat(int count, RankedBallot ballot) =>
-        Enumerable.Repeat(ballot, count);
+    private static IEnumerable<RankedBallot> Repeat(int count, RankedBallot ballot) => Enumerable.Repeat(ballot, count);
 
     private static (int First, int Second) Contest(
         RankedPairwiseMatrix matrix,

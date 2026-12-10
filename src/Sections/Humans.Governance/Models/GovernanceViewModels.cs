@@ -26,6 +26,7 @@ internal sealed class GovernanceIndexViewModel
 
     /// <summary>Volunteer when the viewer holds no tier.</summary>
     public MembershipTier CurrentTier { get; set; }
+
     public bool IsBoardMember { get; set; }
 
     /// <summary>The earliest approved application or Board seat; null for non-members.</summary>
@@ -36,11 +37,13 @@ internal sealed class GovernanceIndexViewModel
 
     /// <summary>Office holders first, in office order, then by burner name.</summary>
     public IReadOnlyList<Guid> BoardMemberIds { get; set; } = [];
+
     public IReadOnlyDictionary<Guid, BoardPosition> BoardPositions { get; set; } = new Dictionary<Guid, BoardPosition>();
     public IReadOnlyList<AssemblyVoteListItem> OpenVotes { get; set; } = [];
 
     /// <summary>The upcoming or still-voting General Assemblies this viewer may see, soonest first, one card each.</summary>
     public IReadOnlyList<AssemblyVotingViewModel> UpcomingAssemblies { get; set; } = [];
+
     public int UnvotedApplicationCount { get; set; }
 
     /// <summary>The group and files of each body the viewer is in.</summary>
@@ -87,15 +90,16 @@ internal sealed record AssemblyVoteListViewModel(
         IEnumerable<AssemblyVoteListItem> votes, IEnumerable<GeneralAssemblyListItem> assemblies)
     {
         var starts = assemblies.ToDictionary(a => a.Id, a => a.StartsAt);
-        Instant? Start(AssemblyVoteListItem v) =>
-            v.GeneralAssemblyId is { } id && starts.TryGetValue(id, out var start) ? start : null;
+        Instant? Start(AssemblyVoteListItem v) => v.GeneralAssemblyId is { } id && starts.TryGetValue(id, out var start) ? start : null;
         return new(
-            [.. votes
-                .OrderBy(v => Start(v) is null)
-                .ThenBy(Start)
-                .ThenBy(v => v.GeneralAssemblyId)
-                .ThenBy(v => v.AgendaOrder)
-                .ThenByDescending(v => v.ClosesAt)],
+            [
+                .. votes
+                    .OrderBy(v => Start(v) is null)
+                    .ThenBy(Start)
+                    .ThenBy(v => v.GeneralAssemblyId)
+                    .ThenBy(v => v.AgendaOrder)
+                    .ThenByDescending(v => v.ClosesAt)
+            ],
             starts);
     }
 }

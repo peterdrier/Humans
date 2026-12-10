@@ -85,11 +85,11 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Governance");
 
-        html.Should().Contain("Who Should Apply?");            // Governance_WhoShouldApply
+        html.Should().Contain("Who Should Apply?"); // Governance_WhoShouldApply
         // An unbound <vc:> ships as inert markup, so the emitted modal id is the proof, not the 200.
         html.Should().Contain("sectionHelp-Governance",
             because: "the access-matrix component renders a modal id built from the section key; "
-                   + "an unbound tag helper renders nothing at all");
+            + "an unbound tag helper renders nothing at all");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -102,7 +102,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         list.StatusCode.Should().Be(HttpStatusCode.OK);
         var listHtml = await list.Content.ReadAsStringAsync();
         AssertRenderedCleanly(listHtml, "GET /Governance/Applications");
-        listHtml.Should().Contain("My Applications");                 // Governance_MyApplications_Title
+        listHtml.Should().Contain("My Applications"); // Governance_MyApplications_Title
         listHtml.Should().NotContain("ApplicationStatus_",
             "the ApplicationStatus_* keys stayed shared and must still resolve");
 
@@ -110,7 +110,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         detail.StatusCode.Should().Be(HttpStatusCode.OK);
         var detailHtml = await detail.Content.ReadAsStringAsync();
         AssertRenderedCleanly(detailHtml, "GET /Governance/Applications/Details/{id}");
-        detailHtml.Should().Contain("Application Information");       // Governance_ApplicationDetail_ApplicationInfo
+        detailHtml.Should().Contain("Application Information"); // Governance_ApplicationDetail_ApplicationInfo
         detailHtml.Should().Contain(SeededMotivation);
         // These partials resolve by name: a miss throws, and the wrong resource set renders raw keys.
         detailHtml.Should().Contain(SeededContribution);
@@ -129,7 +129,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Governance/Applications/Create");
 
-        html.Should().Contain("New Application");   // Governance_Create_NewApplication (carved)
+        html.Should().Contain("New Application"); // Governance_Create_NewApplication (carved)
         // The tier radios and Asociado labels stay in SharedResource and bind SharedLocalizer.
         html.Should().NotContain("ProfileEdit_");
         html.Should().NotContain("Profile_MembershipTier");
@@ -147,9 +147,9 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         list.StatusCode.Should().Be(HttpStatusCode.OK);
         var listHtml = await list.Content.ReadAsStringAsync();
         AssertRenderedCleanly(listHtml, "GET /Governance/Applications/Admin");
-        listHtml.Should().Contain("Asociado Applications");   // Governance_AdminApplications_Title
+        listHtml.Should().Contain("Asociado Applications"); // Governance_AdminApplications_Title
         // _ApplicationsListContent is resolved by name across application parts.
-        listHtml.Should().Contain("Applicant");               // AdminApp_Applicant, in the partial
+        listHtml.Should().Contain("Applicant"); // AdminApp_Applicant, in the partial
         listHtml.Should().NotContain("AdminApp_",
             "AdminApp_Applicant stayed shared and must still resolve");
 
@@ -157,7 +157,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         detail.StatusCode.Should().Be(HttpStatusCode.OK);
         var detailHtml = await detail.Content.ReadAsStringAsync();
         AssertRenderedCleanly(detailHtml, "GET /Governance/Applications/Admin/{id}");
-        detailHtml.Should().Contain("Review Application");    // Governance_AdminApplicationDetail_Title
+        detailHtml.Should().Contain("Review Application"); // Governance_AdminApplicationDetail_Title
         detailHtml.Should().Contain(SeededMotivation);
     }
 
@@ -172,13 +172,13 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         dashboard.StatusCode.Should().Be(HttpStatusCode.OK);
         var dashboardHtml = await dashboard.Content.ReadAsStringAsync();
         AssertRenderedCleanly(dashboardHtml, "GET /Governance/BoardVoting");
-        dashboardHtml.Should().Contain("Board Voting Dashboard");   // Governance_BoardVoting_Title
+        dashboardHtml.Should().Contain("Board Voting Dashboard"); // Governance_BoardVoting_Title
 
         var detail = await Client.GetAsync($"/Governance/BoardVoting/{applicationId}");
         detail.StatusCode.Should().Be(HttpStatusCode.OK);
         var detailHtml = await detail.Content.ReadAsStringAsync();
         AssertRenderedCleanly(detailHtml, "GET /Governance/BoardVoting/{id}");
-        detailHtml.Should().Contain("Votes So Far");                // Governance_BoardVoting_VotesSoFar
+        detailHtml.Should().Contain("Votes So Far"); // Governance_BoardVoting_VotesSoFar
         // ProfileCard is invoked by name and throws if unresolvable, so reaching this is the proof.
         detailHtml.Should().Contain("Strong contributor.");
     }
@@ -196,10 +196,10 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Governance");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -207,7 +207,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Governance (es)");
 
-        html.Should().Contain("Gobernanza");                   // Governance_Title
+        html.Should().Contain("Gobernanza"); // Governance_Title
         html.Should().NotContain("Who Should Apply?");
     }
 
@@ -217,7 +217,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

@@ -13,14 +13,19 @@ internal sealed class OrderOperationRequirement : IAuthorizationRequirement
     public static readonly OrderOperationRequirement AddLine = new();
     public static readonly OrderOperationRequirement RemoveLine = new();
     public static readonly OrderOperationRequirement EditCounterparty = new();
+
     /// <summary>Allowed in any order state: payments continue after invoice issuance.</summary>
     public static readonly OrderOperationRequirement Pay = new();
+
     /// <summary>Camp leads and team coordinators can't delete their own orders.</summary>
     public static readonly OrderOperationRequirement Delete = new();
+
     public static readonly OrderOperationRequirement IssueInvoice = new();
     public static readonly OrderOperationRequirement RecordPayment = new();
+
     /// <summary>Narrower than <see cref="RecordPayment"/>: bank transfers and refunds, Finance admin and Admin only.</summary>
     public static readonly OrderOperationRequirement RecordFinancePayment = new();
+
     public static readonly OrderOperationRequirement DeletePayment = new();
 
     private OrderOperationRequirement()

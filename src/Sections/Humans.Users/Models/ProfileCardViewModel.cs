@@ -57,9 +57,7 @@ internal sealed class ProfileCardViewModel
     /// <summary>True when viewing another user's profile, the card shows no email, and the owner accepts facilitated messages.</summary>
     public bool CanSendMessage { get; set; }
 
-    public IReadOnlyList<UserEmailDisplayViewModel> PublicUserEmails =>
-        UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly).ToList();
+    public IReadOnlyList<UserEmailDisplayViewModel> PublicUserEmails => UserEmails.Where(e => e.Visibility != ContactFieldVisibility.BoardOnly).ToList();
 
-    public IReadOnlyList<UserEmailDisplayViewModel> BoardOnlyUserEmails =>
-        UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly).ToList();
+    public IReadOnlyList<UserEmailDisplayViewModel> BoardOnlyUserEmails => UserEmails.Where(e => e.Visibility == ContactFieldVisibility.BoardOnly).ToList();
 }

@@ -51,7 +51,7 @@ public class EmailArchitectureTests
 
         hangfireParam.Should().BeNull(
             because: "IImmediateOutboxProcessor abstracts the dispatch — a direct Hangfire "
-                   + "parameter bypasses the connector boundary");
+            + "parameter bypasses the connector boundary");
     }
 
     [HumansFact]

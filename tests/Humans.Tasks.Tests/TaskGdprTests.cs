@@ -179,11 +179,9 @@ public sealed class TaskGdprTests
             TasksAuditActions.TaskAssigned, Arg.Any<string>(), to, Arg.Any<string>(), kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
-    private static TaskAssignmentState State(List<TaskAssignment> rows, Guid taskId) =>
-        rows.Single(r => r.TaskItemId == taskId).State;
+    private static TaskAssignmentState State(List<TaskAssignment> rows, Guid taskId) => rows.Single(r => r.TaskItemId == taskId).State;
 
-    private static TaskAssignment Row(Guid taskId, Guid userId, TaskAssignmentState state) =>
-        new() { Id = Guid.NewGuid(), TaskItemId = taskId, UserId = userId, State = state };
+    private static TaskAssignment Row(Guid taskId, Guid userId, TaskAssignmentState state) => new() { Id = Guid.NewGuid(), TaskItemId = taskId, UserId = userId, State = state };
 
     private static (TaskRepository Repository, IDbContextFactory<TasksDbContext> Factory) Repository()
     {

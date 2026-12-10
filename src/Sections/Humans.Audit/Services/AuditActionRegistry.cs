@@ -40,12 +40,10 @@ internal sealed class AuditActionRegistry : IHostedService
     }
 
     /// <summary>A stored name nobody declares any more still renders: as a bare definition with no verb.</summary>
-    public AuditActionDefinition Resolve(string name) =>
-        _byName.TryGetValue(name, out var definition) ? definition : new AuditActionDefinition(name, AuditKept.Forever);
+    public AuditActionDefinition Resolve(string name) => _byName.TryGetValue(name, out var definition) ? definition : new AuditActionDefinition(name, AuditKept.Forever);
 
     /// <summary>The declared name that matches ignoring case, so a bookmarked filter keeps working; else the input.</summary>
-    public string CanonicalName(string name) =>
-        _byName.Keys.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)) ?? name;
+    public string CanonicalName(string name) => _byName.Keys.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)) ?? name;
 
     public IReadOnlyList<AuditActionDefinition> Alerts { get; }
 

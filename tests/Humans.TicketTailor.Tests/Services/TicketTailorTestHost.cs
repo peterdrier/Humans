@@ -45,8 +45,7 @@ internal sealed class RecordingHttpHandler : HttpMessageHandler
         return content;
     }
 
-    public void EnqueueThrow(Exception exception) =>
-        _responses.Enqueue(() => throw exception);
+    public void EnqueueThrow(Exception exception) => _responses.Enqueue(() => throw exception);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {

@@ -15,7 +15,7 @@ namespace Humans.Auth.Services;
 /// </summary>
 internal sealed class CachingSystemRoleService
     : TrackedCache<Guid, SystemRoleRow>,
-      ISystemRoleManagement
+        ISystemRoleManagement
 {
     public const string InnerServiceKey = "system-role-inner";
 
@@ -76,11 +76,9 @@ internal sealed class CachingSystemRoleService
         CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetFilteredAsync(roleFilter, activeOnly, page, pageSize, now, ct));
 
-    public Task<SystemRoleDetailSnapshot?> GetByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetByIdAsync(assignmentId, ct));
+    public Task<SystemRoleDetailSnapshot?> GetByIdAsync(Guid assignmentId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetByIdAsync(assignmentId, ct));
 
-    public Task<IReadOnlyList<SystemRoleSummarySnapshot>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetByUserIdAsync(userId, ct));
+    public Task<IReadOnlyList<SystemRoleSummarySnapshot>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetByUserIdAsync(userId, ct));
 
     public Task<SystemRoleResult> AssignRoleAsync(
         Guid userId, string roleName, Guid assignerId, string? notes,
@@ -92,14 +90,11 @@ internal sealed class CachingSystemRoleService
         CancellationToken ct = default) =>
         MutateAsync(inner => inner.RevokeRoleAsync(assignmentId, revokerId, notes, ct), static result => result.Success);
 
-    public Task<bool> IsUserAdminAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        HasActiveRoleAsync(userId, RoleNames.Admin, cancellationToken);
+    public Task<bool> IsUserAdminAsync(Guid userId, CancellationToken cancellationToken = default) => HasActiveRoleAsync(userId, RoleNames.Admin, cancellationToken);
 
-    public Task<bool> IsUserBoardMemberAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        HasActiveRoleAsync(userId, RoleNames.Board, cancellationToken);
+    public Task<bool> IsUserBoardMemberAsync(Guid userId, CancellationToken cancellationToken = default) => HasActiveRoleAsync(userId, RoleNames.Board, cancellationToken);
 
-    public Task<bool> IsUserTeamsAdminAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, cancellationToken);
+    public Task<bool> IsUserTeamsAdminAsync(Guid userId, CancellationToken cancellationToken = default) => HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, cancellationToken);
 
     public async Task<bool> HasActiveRoleAsync(Guid userId, string roleName, CancellationToken cancellationToken = default) =>
         (await ActiveRowsAsync(cancellationToken)).Any(row =>
@@ -111,15 +106,14 @@ internal sealed class CachingSystemRoleService
     public async Task<IReadOnlyList<Guid>> GetUserIdsWithActiveAssignmentsAsync(CancellationToken cancellationToken = default) =>
         (await ActiveRowsAsync(cancellationToken)).Select(row => row.UserId).Distinct().ToList();
 
-    public Task<int> RevokeAllActiveAsync(Guid userId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RevokeAllActiveAsync(userId, ct), static count => count > 0);
+    public Task<int> RevokeAllActiveAsync(Guid userId, CancellationToken ct = default) => MutateAsync(inner => inner.RevokeAllActiveAsync(userId, ct), static count => count > 0);
 
     public async Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(string roleName, CancellationToken ct = default) =>
         (await ActiveRowsAsync(ct))
-            .Where(row => string.Equals(row.RoleName, roleName, StringComparison.Ordinal))
-            .Select(row => row.UserId)
-            .Distinct()
-            .ToList();
+        .Where(row => string.Equals(row.RoleName, roleName, StringComparison.Ordinal))
+        .Select(row => row.UserId)
+        .Distinct()
+        .ToList();
 
     public async Task<IReadOnlyList<SystemRoleSnapshot>> GetActiveForUserAsync(Guid userId, CancellationToken ct = default)
     {

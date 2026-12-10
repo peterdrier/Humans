@@ -54,27 +54,28 @@ public sealed class PermissionServiceTests
 
     private readonly Guid _userId = Guid.NewGuid();
 
-    public static TheoryData<string, string, string, bool> Cases => new()
-    {
-        // holding, permission, target, expected
-        { "coordinator:Production", "Shifts.Manage", "Production", true },
-        { "coordinator:Production", "Shifts.Manage", "Cantina", true },
-        { "coordinator:Production", "Shifts.Manage", "Art", false },
-        { "coordinator:Cantina", "Shifts.Manage", "Cantina", true },
-        { "coordinator:Cantina", "Shifts.Manage", "Production", false },
-        { "coordinator:Cantina", "Shifts.Manage", "Power", false },
-        { "Shifts.Manage:Cantina", "Shifts.Manage", "Cantina", true },
-        { "Shifts.Manage:Cantina", "Teams.Manage", "Cantina", false },
-        { "coordinator:Production", "Budget.Edit", "Cantina", true },
-        { "coordinator:Cantina", "Budget.Edit", "Cantina", false },
-        { "coordinator:Closed", "Shifts.Manage", "Closed", false },
-        { "coordinator:SystemTeam", "Shifts.Manage", "SystemTeam", false },
-        { "none", "Shifts.Manage", "Cantina", false },
-        { "role:ShiftsAdmin", "Shifts.Manage", "Art", true },
-        { "role:ShiftsAdmin", "Teams.Manage", "Art", false },
-        { "role:TeamsAdmin", "Budget.Edit", "Production", false },
-        { "role:Admin", "Budget.Edit", "Cantina", true },
-    };
+    public static TheoryData<string, string, string, bool> Cases =>
+        new()
+        {
+            // holding, permission, target, expected
+            { "coordinator:Production", "Shifts.Manage", "Production", true },
+            { "coordinator:Production", "Shifts.Manage", "Cantina", true },
+            { "coordinator:Production", "Shifts.Manage", "Art", false },
+            { "coordinator:Cantina", "Shifts.Manage", "Cantina", true },
+            { "coordinator:Cantina", "Shifts.Manage", "Production", false },
+            { "coordinator:Cantina", "Shifts.Manage", "Power", false },
+            { "Shifts.Manage:Cantina", "Shifts.Manage", "Cantina", true },
+            { "Shifts.Manage:Cantina", "Teams.Manage", "Cantina", false },
+            { "coordinator:Production", "Budget.Edit", "Cantina", true },
+            { "coordinator:Cantina", "Budget.Edit", "Cantina", false },
+            { "coordinator:Closed", "Shifts.Manage", "Closed", false },
+            { "coordinator:SystemTeam", "Shifts.Manage", "SystemTeam", false },
+            { "none", "Shifts.Manage", "Cantina", false },
+            { "role:ShiftsAdmin", "Shifts.Manage", "Art", true },
+            { "role:ShiftsAdmin", "Teams.Manage", "Art", false },
+            { "role:TeamsAdmin", "Budget.Edit", "Production", false },
+            { "role:Admin", "Budget.Edit", "Cantina", true },
+        };
 
     [HumansTheory]
     [MemberData(nameof(Cases))]
@@ -222,16 +223,17 @@ public sealed class PermissionServiceTests
         return factory;
     }
 
-    private static Guid Id(string name) => name switch
-    {
-        "Production" => Production,
-        "Cantina" => Cantina,
-        "Power" => Power,
-        "Art" => Art,
-        "Closed" => Closed,
-        "SystemTeam" => SystemTeam,
-        _ => throw new ArgumentOutOfRangeException(nameof(name)),
-    };
+    private static Guid Id(string name) =>
+        name switch
+        {
+            "Production" => Production,
+            "Cantina" => Cantina,
+            "Power" => Power,
+            "Art" => Art,
+            "Closed" => Closed,
+            "SystemTeam" => SystemTeam,
+            _ => throw new ArgumentOutOfRangeException(nameof(name)),
+        };
 
     private sealed class Declares(params Permission[] permissions) : ISectionPermissions
     {
@@ -242,14 +244,12 @@ public sealed class PermissionServiceTests
     {
         public string Kind => Team;
 
-        public Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<OwnerNode>>(Tree);
+        public Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<OwnerNode>>(Tree);
     }
 
     private sealed class Source(IReadOnlyList<Holding> holdings) : IPermissionSource
     {
-        public Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
-            Task.FromResult(holdings);
+        public Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) => Task.FromResult(holdings);
     }
 
     private sealed class StaticNames : IEntityNameContributor

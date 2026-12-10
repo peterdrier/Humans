@@ -101,5 +101,4 @@ public class ProfileAdminControllerTests
 
         result.Should().BeOfType<RedirectToActionResult>();
     }
-
 }

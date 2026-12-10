@@ -4,6 +4,7 @@ namespace Humans.MailerLite.Services.Dtos;
 internal enum SubscriberOutcome
 {
     UnconfirmedSkipped,
+
     /// <summary>Several verified owners or several unverified matching rows: skipped.</summary>
     AmbiguousEmailMatches,
 

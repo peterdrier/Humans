@@ -129,19 +129,19 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Issues");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Incidencias");                                   // Issue_PageTitle
-        html.Should().Contain("Selecciona una incidencia de la lista");         // Issue_SelectOne
-        html.Should().Contain("Reportar una incidencia");                       // Issue_FileAnIssue (widget modal)
+        html.Should().Contain("Incidencias"); // Issue_PageTitle
+        html.Should().Contain("Selecciona una incidencia de la lista"); // Issue_SelectOne
+        html.Should().Contain("Reportar una incidencia"); // Issue_FileAnIssue (widget modal)
         html.Should().NotContain("Select an issue from the list to view details.");
         html.Should().NotContain("Issue_");
     }
@@ -152,7 +152,7 @@ public class IssuePageRenderTests(HumansTestDatabase database) : IntegrationTest
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

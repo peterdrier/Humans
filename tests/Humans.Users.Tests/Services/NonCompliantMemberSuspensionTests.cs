@@ -117,7 +117,11 @@ public class NonCompliantMemberSuspensionTests : IDisposable
                 return (IReadOnlySet<Guid>)ids.ToHashSet();
             });
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            });
 
         await _sut.SuspendNonCompliantAsync(shutdown.Token);
 
@@ -138,7 +142,11 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         _consentService.GetUsersPastConsentDeadlineAsync(Arg.Any<Duration?>(), shutdown.Token).Returns(new[] { user.Id });
         var failure = new OperationCanceledException("Suspension save stopped");
         _userService.SuspendProfilesForMissingConsentAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(async Task<IReadOnlySet<Guid>> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<IReadOnlySet<Guid>> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         var logger = new CapturingLogger<SuspendNonCompliantMembersJob>();
         var job = new SuspendNonCompliantMembersJob(_sut, logger, _clock);
 
@@ -237,8 +245,8 @@ public class NonCompliantMemberSuspensionTests : IDisposable
             .Returns(new List<Guid> { user.Id });
 
         _userService.SuspendProfilesForMissingConsentAsync(
-            Arg.Any<IReadOnlyCollection<Guid>>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlyCollection<Guid>>(),
+                Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid>());
 
         await _sut.SuspendNonCompliantAsync();
@@ -257,13 +265,13 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         // User service says it suspended the user, but the prepared lookup returns
         // an empty lookup — notices need metadata, but the committed suspension still needs an audit.
         _userService.SuspendProfilesForMissingConsentAsync(
-            Arg.Any<IReadOnlyCollection<Guid>>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlyCollection<Guid>>(),
+                Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid> { userId });
 
         _userService.GetUserInfosAsync(
-            Arg.Any<IEnumerable<Guid>>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<IEnumerable<Guid>>(),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
         await _sut.SuspendNonCompliantAsync();
@@ -380,8 +388,8 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         };
 
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user) }));
 
@@ -391,8 +399,8 @@ public class NonCompliantMemberSuspensionTests : IDisposable
     private void StubSuspendSucceeds(IReadOnlyCollection<Guid> suspendedIds)
     {
         _userService.SuspendProfilesForMissingConsentAsync(
-            Arg.Any<IReadOnlyCollection<Guid>>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlyCollection<Guid>>(),
+                Arg.Any<CancellationToken>())
             .Returns(suspendedIds.ToHashSet());
     }
 }

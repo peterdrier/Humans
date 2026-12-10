@@ -171,8 +171,8 @@ internal sealed class CantinaRosterService : ICantinaRosterService
     private static int DaysSinceMonday(LocalDate date) => (int)date.DayOfWeek - (int)IsoDayOfWeek.Monday;
 
     /// <summary>Zero without an active event.</summary>
-    private int CurrentDayOffset(EventSettingsInfo? burn)
-        => burn is not null && GetEventTodayDate(burn) is { } today
+    private int CurrentDayOffset(EventSettingsInfo? burn) =>
+        burn is not null && GetEventTodayDate(burn) is { } today
             ? Period.Between(burn.GateOpeningDate, today, PeriodUnits.Days).Days
             : 0;
 

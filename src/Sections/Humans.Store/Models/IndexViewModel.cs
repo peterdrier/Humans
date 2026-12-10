@@ -8,8 +8,10 @@ internal sealed class IndexViewModel
 {
     /// <summary>The active event's name, or the year before any event exists.</summary>
     public string EventLabel { get; init; } = string.Empty;
+
     public IReadOnlyList<ProductDto> Catalog { get; init; } = [];
     public IReadOnlyList<CounterpartyOrders> Counterparties { get; init; } = [];
+
     /// <summary>
     /// Keyed by counterparty: may the viewer Create (no order) or Delete (has one). Resolved per row, since privileged
     /// readers see counterparties they cannot manage.
@@ -35,9 +37,10 @@ internal sealed class OrderViewModel
 
     public bool CanDeletePayment { get; init; }
 
-    public decimal DepositsReturnedEur => Order.Payments
-        .Where(p => p.Method == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
-        .Sum(p => p.AmountEur);
+    public decimal DepositsReturnedEur =>
+        Order.Payments
+            .Where(p => p.Method == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
+            .Sum(p => p.AmountEur);
 
     /// <summary>Negative balance: the org owes the camp.</summary>
     public bool IsRefundDue => Order.BalanceEur < 0;
@@ -56,10 +59,10 @@ internal sealed class OrderViewModel
     public Invoice? Invoice { get; set; }
 
     /// <summary>The order's products that carry a deposit, for a deposit return to name.</summary>
-    public IReadOnlyList<(Guid ProductId, string Name)> DepositProducts => Order.Lines
-        .Where(l => l.EffectiveDeposit is > 0m)
-        .Select(l => (l.ProductId, l.ProductName))
-        .Distinct()
-        .ToList();
-
+    public IReadOnlyList<(Guid ProductId, string Name)> DepositProducts =>
+        Order.Lines
+            .Where(l => l.EffectiveDeposit is > 0m)
+            .Select(l => (l.ProductId, l.ProductName))
+            .Distinct()
+            .ToList();
 }

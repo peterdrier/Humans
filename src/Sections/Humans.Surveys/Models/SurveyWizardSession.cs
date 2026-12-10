@@ -23,35 +23,25 @@ internal static class SurveyWizardSession
 
     private static string DoneSlugKey(string slug) => $"survey-thankyou:slug:{slug}";
 
-    public static SurveyWizardState? Load(ISession session, string token)
-        => LoadByKey(session, Key(token));
+    public static SurveyWizardState? Load(ISession session, string token) => LoadByKey(session, Key(token));
 
-    public static void Save(ISession session, string token, SurveyWizardState state)
-        => session.SetString(Key(token), JsonSerializer.Serialize(state));
+    public static void Save(ISession session, string token, SurveyWizardState state) => session.SetString(Key(token), JsonSerializer.Serialize(state));
 
-    public static void Clear(ISession session, string token)
-        => session.Remove(Key(token));
+    public static void Clear(ISession session, string token) => session.Remove(Key(token));
 
-    public static SurveyWizardState? LoadBySlug(ISession session, string slug)
-        => LoadByKey(session, SlugKey(slug));
+    public static SurveyWizardState? LoadBySlug(ISession session, string slug) => LoadByKey(session, SlugKey(slug));
 
-    public static void SaveBySlug(ISession session, string slug, SurveyWizardState state)
-        => session.SetString(SlugKey(slug), JsonSerializer.Serialize(state));
+    public static void SaveBySlug(ISession session, string slug, SurveyWizardState state) => session.SetString(SlugKey(slug), JsonSerializer.Serialize(state));
 
-    public static void ClearBySlug(ISession session, string slug)
-        => session.Remove(SlugKey(slug));
+    public static void ClearBySlug(ISession session, string slug) => session.Remove(SlugKey(slug));
 
-    public static SurveyCompletion? LoadCompleted(ISession session, string token)
-        => LoadCompletedByKey(session, DoneKey(token));
+    public static SurveyCompletion? LoadCompleted(ISession session, string token) => LoadCompletedByKey(session, DoneKey(token));
 
-    public static void SaveCompleted(ISession session, string token, SurveyCompletion completion)
-        => session.SetString(DoneKey(token), JsonSerializer.Serialize(completion));
+    public static void SaveCompleted(ISession session, string token, SurveyCompletion completion) => session.SetString(DoneKey(token), JsonSerializer.Serialize(completion));
 
-    public static SurveyCompletion? LoadCompletedBySlug(ISession session, string slug)
-        => LoadCompletedByKey(session, DoneSlugKey(slug));
+    public static SurveyCompletion? LoadCompletedBySlug(ISession session, string slug) => LoadCompletedByKey(session, DoneSlugKey(slug));
 
-    public static void SaveCompletedBySlug(ISession session, string slug, SurveyCompletion completion)
-        => session.SetString(DoneSlugKey(slug), JsonSerializer.Serialize(completion));
+    public static void SaveCompletedBySlug(ISession session, string slug, SurveyCompletion completion) => session.SetString(DoneSlugKey(slug), JsonSerializer.Serialize(completion));
 
     private static SurveyWizardState? LoadByKey(ISession session, string key)
     {

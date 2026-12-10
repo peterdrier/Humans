@@ -54,8 +54,7 @@ internal sealed record CronJob(
     string Description)
 {
     /// <summary>The first time the schedule falls due after <paramref name="after"/>, or null when it never does.</summary>
-    public Instant? NextAfter(Instant after) =>
-        Schedule?.GetNextOccurrence(after.ToDateTimeUtc()) is { } next ? Instant.FromDateTimeUtc(next) : null;
+    public Instant? NextAfter(Instant after) => Schedule?.GetNextOccurrence(after.ToDateTimeUtc()) is { } next ? Instant.FromDateTimeUtc(next) : null;
 
     /// <summary>Whether the schedule fell due in (<paramref name="from"/>, <paramref name="to"/>].</summary>
     public bool FellDueBetween(Instant from, Instant to) => NextAfter(from) is { } next && next <= to;
@@ -97,10 +96,13 @@ internal sealed class CronJobs
 {
     public CronJobs(IEnumerable<ISectionJobs> contributors, IServiceProvider services)
     {
-        All = [.. contributors
-            .SelectMany(c => c.Jobs(services).Select(d => Describe(SectionOf(c), d)))
-            .OrderBy(j => j.Section, StringComparer.Ordinal)
-            .ThenBy(j => j.Id, StringComparer.Ordinal)];
+        All =
+        [
+            .. contributors
+                .SelectMany(c => c.Jobs(services).Select(d => Describe(SectionOf(c), d)))
+                .OrderBy(j => j.Section, StringComparer.Ordinal)
+                .ThenBy(j => j.Id, StringComparer.Ordinal)
+        ];
     }
 
     public IReadOnlyList<CronJob> All { get; }
@@ -110,14 +112,12 @@ internal sealed class CronJobs
     public CronJob? Find(string id) => All.FirstOrDefault(j => string.Equals(j.Id, id, StringComparison.Ordinal));
 
     /// <summary>A job Cron can start by hand: it runs here, scheduled or switched off.</summary>
-    public CronJob? FindRunnable(string id) =>
-        Find(id) is { State: CronJobState.Scheduled or CronJobState.Off } job ? job : null;
+    public CronJob? FindRunnable(string id) => Find(id) is { State: CronJobState.Scheduled or CronJobState.Off } job ? job : null;
 
     internal static CronJob Describe(string section, RecurringJobDescriptor d)
     {
         var schedule = CronExpression.TryParse(d.Cron, out var parsed) ? parsed : null;
-        CronJob Job(CronJobState state, string? problem = null) =>
-            new(d.Id, section, d.JobType, d.Cron, schedule, state, problem, d.Description);
+        CronJob Job(CronJobState state, string? problem = null) => new(d.Id, section, d.JobType, d.Cron, schedule, state, problem, d.Description);
 
         if (!CronJobIds.All.Contains(d.Id))
             return Job(CronJobState.Hangfire);
@@ -128,6 +128,5 @@ internal sealed class CronJobs
         return schedule is null ? Job(CronJobState.Broken, $"'{d.Cron}' is not a cron expression.") : Job(CronJobState.Scheduled);
     }
 
-    private static string SectionOf(ISectionJobs contributor) =>
-        contributor.GetType().Assembly.GetName().Name!.Replace("Humans.", "", StringComparison.Ordinal);
+    private static string SectionOf(ISectionJobs contributor) => contributor.GetType().Assembly.GetName().Name!.Replace("Humans.", "", StringComparison.Ordinal);
 }

@@ -80,6 +80,7 @@ public sealed class FormViewModelTests
     private static readonly LocalDate July3 = new(2026, 7, 3);
     private static readonly LocalDate Today = new(2026, 3, 1);
     private static readonly Instant Now = Instant.FromUtc(2026, 3, 1, 12, 0);
+
     private static readonly SettingsView Settings = new("Elsewhere", 43.2, -2.4,
         new LocalDate(2026, 7, 1), new LocalDate(2026, 7, 10), new LocalDate(2026, 7, 12), new LocalDate(2026, 7, 20));
 
@@ -210,8 +211,9 @@ public sealed class FormViewModelTests
         offer.DepartureDate.Should().Be("2026-03-01");
     }
 
-    private static UserInfo User(ProfileInfo? profile) => new(
-        Guid.NewGuid(), "Ada", false, "en", Now,
-        null, null, null, null, null, null,
-        null, null, null, [], [], profile);
+    private static UserInfo User(ProfileInfo? profile) =>
+        new(
+            Guid.NewGuid(), "Ada", false, "en", Now,
+            null, null, null, null, null, null,
+            null, null, null, [], [], profile);
 }

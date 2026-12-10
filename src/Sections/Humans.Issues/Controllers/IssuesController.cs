@@ -26,10 +26,11 @@ internal sealed class IssuesController(
     ILogger<IssuesController> logger) : HumansControllerBase(users)
 {
     // Roles from claims, not UserManager.GetRolesAsync, which misses CampAdmin etc.
-    private List<string> ClaimsRoles() => User.Claims
-        .Where(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.Ordinal))
-        .Select(c => c.Value)
-        .ToList();
+    private List<string> ClaimsRoles() =>
+        User.Claims
+            .Where(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.Ordinal))
+            .Select(c => c.Value)
+            .ToList();
 
     /// <summary>
     /// The service refuses anything out of reach on its own; the authorization checks below stay because they shape

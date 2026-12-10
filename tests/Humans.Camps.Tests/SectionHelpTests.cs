@@ -9,8 +9,7 @@ namespace Humans.Camps.Tests;
 /// </summary>
 public class SectionHelpTests
 {
-    private static SectionHelpEntry Entry(string key) =>
-        ((ISectionHelp)new Section()).HelpEntries.Single(e => string.Equals(e.Key, key, StringComparison.Ordinal));
+    private static SectionHelpEntry Entry(string key) => ((ISectionHelp)new Section()).HelpEntries.Single(e => string.Equals(e.Key, key, StringComparison.Ordinal));
 
     [HumansFact]
     public void Help_Entries_AreInCorpusOrder()

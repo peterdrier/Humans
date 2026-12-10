@@ -258,7 +258,10 @@ public class UserEmailServiceReconcileOAuthTests
         await _repository.ApplyUserEmailReconcilePlanAsync(
             Arg.Any<UserEmail?>(),
             Arg.Any<UserEmail?>(),
-            Arg.Do<UserEmail?>(r => { if (r != null) planned = r; }),
+            Arg.Do<UserEmail?>(r =>
+            {
+                if (r != null) planned = r;
+            }),
             Arg.Any<CancellationToken>());
 
         var result = await _service.ReconcileOAuthIdentityAsync(

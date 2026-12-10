@@ -5,50 +5,49 @@ namespace Humans.Analyzers.Tests;
 public class ControllerDbContextRuleTests
 {
     private const string Stubs = """
-        namespace Microsoft.AspNetCore.Mvc
-        {
-            public abstract class ControllerBase { }
-            public abstract class Controller : ControllerBase { }
-        }
+                                 namespace Microsoft.AspNetCore.Mvc
+                                 {
+                                     public abstract class ControllerBase { }
+                                     public abstract class Controller : ControllerBase { }
+                                 }
 
-        namespace Microsoft.EntityFrameworkCore
-        {
-            public class DbContext { }
-        }
+                                 namespace Microsoft.EntityFrameworkCore
+                                 {
+                                     public class DbContext { }
+                                 }
 
-        namespace Humans.Infrastructure.Data
-        {
-            public class UsersDbContext : Microsoft.EntityFrameworkCore.DbContext { }
-            public class SystemSettingsDbContext : Microsoft.EntityFrameworkCore.DbContext { }
-            public class QueryStatistics { }
-        }
+                                 namespace Humans.Infrastructure.Data
+                                 {
+                                     public class UsersDbContext : Microsoft.EntityFrameworkCore.DbContext { }
+                                     public class SystemSettingsDbContext : Microsoft.EntityFrameworkCore.DbContext { }
+                                     public class QueryStatistics { }
+                                 }
 
-        // Detection is structural, not namespace-pinned: a context relocated by
-        // the planned assembly reorganization must still be caught.
-        namespace Humans.Persistence.Surveys
-        {
-            public class SurveysDbContext : Microsoft.EntityFrameworkCore.DbContext { }
-        }
-        """;
+                                 // Detection is structural, not namespace-pinned: a context relocated by
+                                 // the planned assembly reorganization must still be caught.
+                                 namespace Humans.Persistence.Surveys
+                                 {
+                                     public class SurveysDbContext : Microsoft.EntityFrameworkCore.DbContext { }
+                                 }
+                                 """;
 
-    private static bool IsHum0008(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, "HUM0008", StringComparison.Ordinal);
+    private static bool IsHum0008(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, "HUM0008", StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_UsersDbContext_Fires()
     {
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class ReportsController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    public ReportsController(Humans.Infrastructure.Data.UsersDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class ReportsController : Microsoft.AspNetCore.Mvc.Controller
+                                 {
+                                     public ReportsController(Humans.Infrastructure.Data.UsersDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -63,16 +62,16 @@ public class ControllerDbContextRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class SettingsController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    public SettingsController(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class SettingsController : Microsoft.AspNetCore.Mvc.Controller
+                                 {
+                                     public SettingsController(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -87,16 +86,16 @@ public class ControllerDbContextRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class SurveysController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    public SurveysController(Humans.Persistence.Surveys.SurveysDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class SurveysController : Microsoft.AspNetCore.Mvc.Controller
+                                 {
+                                     public SurveysController(Humans.Persistence.Surveys.SurveysDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -111,16 +110,16 @@ public class ControllerDbContextRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class StatsController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    public StatsController(Humans.Infrastructure.Data.QueryStatistics stats)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class StatsController : Microsoft.AspNetCore.Mvc.Controller
+                                 {
+                                     public StatsController(Humans.Infrastructure.Data.QueryStatistics stats)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -135,17 +134,17 @@ public class ControllerDbContextRuleTests
     {
         var source = Stubs + """
 
-            #nullable enable
-            namespace Humans.Web.Controllers
-            {
-                public sealed class ReportsController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    public ReportsController(Humans.Infrastructure.Data.UsersDbContext? dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             #nullable enable
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class ReportsController : Microsoft.AspNetCore.Mvc.Controller
+                                 {
+                                     public ReportsController(Humans.Infrastructure.Data.UsersDbContext? dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -160,16 +159,16 @@ public class ControllerDbContextRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class ApiController : Microsoft.AspNetCore.Mvc.ControllerBase
-                {
-                    public ApiController(Humans.Infrastructure.Data.UsersDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class ApiController : Microsoft.AspNetCore.Mvc.ControllerBase
+                                 {
+                                     public ApiController(Humans.Infrastructure.Data.UsersDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -184,21 +183,21 @@ public class ControllerDbContextRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Base.Interfaces.Admin
-            {
-                public interface IAdminDatabaseDiagnosticsService { }
-            }
+                             namespace Humans.Base.Interfaces.Admin
+                             {
+                                 public interface IAdminDatabaseDiagnosticsService { }
+                             }
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class AdminController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    public AdminController(Humans.Base.Interfaces.Admin.IAdminDatabaseDiagnosticsService diagnostics)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class AdminController : Microsoft.AspNetCore.Mvc.Controller
+                                 {
+                                     public AdminController(Humans.Base.Interfaces.Admin.IAdminDatabaseDiagnosticsService diagnostics)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -216,16 +215,16 @@ public class ControllerDbContextRuleTests
         // "UsersDbContext".
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class SettingsController : Microsoft.AspNetCore.Mvc.Controller
-                {
-                    public SettingsController(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class SettingsController : Microsoft.AspNetCore.Mvc.Controller
+                                 {
+                                     public SettingsController(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -235,5 +234,4 @@ public class ControllerDbContextRuleTests
         diagnostics.Should().ContainSingle(d =>
             IsHum0008(d) && d.GetMessage().Contains("SystemSettingsDbContext", StringComparison.Ordinal));
     }
-
 }

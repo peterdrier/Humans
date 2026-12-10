@@ -37,6 +37,5 @@ public static class PersistenceServiceCollectionExtensions
     }
 
     /// <summary>Typed wrapper so Web never references SystemDbContext directly.</summary>
-    public static IDataProtectionBuilder PersistKeysToSystemDbContext(this IDataProtectionBuilder builder) =>
-        builder.PersistKeysToDbContext<SystemDbContext>();
+    public static IDataProtectionBuilder PersistKeysToSystemDbContext(this IDataProtectionBuilder builder) => builder.PersistKeysToDbContext<SystemDbContext>();
 }

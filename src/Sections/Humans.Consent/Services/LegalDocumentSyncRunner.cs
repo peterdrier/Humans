@@ -20,14 +20,15 @@ internal sealed class LegalDocumentSyncRunner(
     ILegalDocumentRepository documents,
     ILogger<LegalDocumentSyncRunner> logger) : ILegalDocumentSyncRunner
 {
-    private static AggregateException Failed(int syncFailures, List<Exception> failures) => new(
-        (syncFailures, failures.Count - syncFailures) switch
-        {
-            (_, 0) => $"Legal document sync failed for {syncFailures} document(s).",
-            (0, var batches) => $"{batches} legal document notification batch step(s) failed.",
-            var (sync, batches) => $"Legal document sync failed for {sync} document(s), and {batches} notification batch step(s) failed."
-        },
-        failures);
+    private static AggregateException Failed(int syncFailures, List<Exception> failures) =>
+        new(
+            (syncFailures, failures.Count - syncFailures) switch
+            {
+                (_, 0) => $"Legal document sync failed for {syncFailures} document(s).",
+                (0, var batches) => $"{batches} legal document notification batch step(s) failed.",
+                var (sync, batches) => $"Legal document sync failed for {sync} document(s), and {batches} notification batch step(s) failed."
+            },
+            failures);
 
     public async Task SyncAsync(CancellationToken cancellationToken = default)
     {

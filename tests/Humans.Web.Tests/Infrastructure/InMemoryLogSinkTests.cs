@@ -6,12 +6,13 @@ namespace Humans.Web.Tests.Infrastructure;
 
 public class InMemoryLogSinkTests
 {
-    private static LogEvent MakeEvent(LogEventLevel level, DateTimeOffset? timestamp = null) => new(
-        timestamp: timestamp ?? DateTimeOffset.UtcNow,
-        level: level,
-        exception: null,
-        messageTemplate: new MessageTemplate([]),
-        properties: []);
+    private static LogEvent MakeEvent(LogEventLevel level, DateTimeOffset? timestamp = null) =>
+        new(
+            timestamp: timestamp ?? DateTimeOffset.UtcNow,
+            level: level,
+            exception: null,
+            messageTemplate: new MessageTemplate([]),
+            properties: []);
 
     [HumansFact]
     public void Emit_Warnings_KeepErrors()

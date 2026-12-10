@@ -5,24 +5,24 @@ namespace Humans.Analyzers.Tests;
 public class UserEntityConsumerAnalyzerTests
 {
     private const string Entities = """
-        namespace Humans.Users.Contracts
-        {
-            public class User { }
-            public class UserEmail { }
-        }
-        """;
+                                    namespace Humans.Users.Contracts
+                                    {
+                                        public class User { }
+                                        public class UserEmail { }
+                                    }
+                                    """;
 
     private const string Consumer = """
-        namespace Demo
-        {
-            /// <summary>A <see cref="Humans.Users.Contracts.User"/> in a cref does not count.</summary>
-            public class Consumer
-            {
-                public System.Collections.Generic.List<Humans.Users.Contracts.UserEmail> Emails { get; } = new();
-                public string User { get; } = "";
-            }
-        }
-        """;
+                                    namespace Demo
+                                    {
+                                        /// <summary>A <see cref="Humans.Users.Contracts.User"/> in a cref does not count.</summary>
+                                        public class Consumer
+                                        {
+                                            public System.Collections.Generic.List<Humans.Users.Contracts.UserEmail> Emails { get; } = new();
+                                            public string User { get; } = "";
+                                        }
+                                    }
+                                    """;
 
     private static Task<System.Collections.Immutable.ImmutableArray<Microsoft.CodeAnalysis.Diagnostic>> RunAsync(
         string assembly, string source) =>

@@ -14,6 +14,5 @@ public static class TeamsRoles
 
     public static bool IsTeamsAdmin(ClaimsPrincipal user) => user.IsInRole(TeamsAdmin);
 
-    public static bool IsTeamsAdminBoardOrAdmin(ClaimsPrincipal user) =>
-        RoleChecks.IsAdminOrBoard(user) || IsTeamsAdmin(user);
+    public static bool IsTeamsAdminBoardOrAdmin(ClaimsPrincipal user) => RoleChecks.IsAdminOrBoard(user) || IsTeamsAdmin(user);
 }

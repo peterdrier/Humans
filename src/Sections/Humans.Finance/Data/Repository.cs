@@ -13,8 +13,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
     public async Task<IReadOnlyList<HoldedCategoryMap>> GetCategoryMapAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedCategoryMap.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddCategoryMapAsync(HoldedCategoryMap row, CancellationToken ct = default) =>
-        await InsertAsync(row, ct);
+    public async Task AddCategoryMapAsync(HoldedCategoryMap row, CancellationToken ct = default) => await InsertAsync(row, ct);
 
     public async Task<IReadOnlyList<HoldedManagedAccount>> GetManagedAccountsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedManagedAccounts.AsNoTracking().ToListAsync(ct), ct);
@@ -305,7 +304,5 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
     public async Task<IReadOnlyList<PleoReceiptUpload>> GetPleoReceiptUploadsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.PleoReceiptUploads.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddPleoReceiptUploadAsync(PleoReceiptUpload row, CancellationToken ct = default) =>
-        await InsertAsync(row, ct);
+    public async Task AddPleoReceiptUploadAsync(PleoReceiptUpload row, CancellationToken ct = default) => await InsertAsync(row, ct);
 }
-

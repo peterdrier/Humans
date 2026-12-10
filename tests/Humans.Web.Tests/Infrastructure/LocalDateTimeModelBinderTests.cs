@@ -14,8 +14,8 @@ namespace Humans.Web.Tests.Infrastructure;
 public class LocalDateTimeModelBinderTests
 {
     [HumansTheory]
-    [InlineData("2026-07-14T10:30", 2026, 7, 14, 10, 30, 0)]      // browser datetime-local: no seconds
-    [InlineData("2026-07-14T10:30:45", 2026, 7, 14, 10, 30, 45)]  // some pickers include seconds
+    [InlineData("2026-07-14T10:30", 2026, 7, 14, 10, 30, 0)] // browser datetime-local: no seconds
+    [InlineData("2026-07-14T10:30:45", 2026, 7, 14, 10, 30, 45)] // some pickers include seconds
     public async Task Bind_DateTimeLocalWire_Binds(
         string wireValue, int year, int month, int day, int hour, int minute, int second)
     {
@@ -29,7 +29,7 @@ public class LocalDateTimeModelBinderTests
     }
 
     [HumansTheory]
-    [InlineData("10:30", 10, 30, 0)]     // browser type="time": no seconds
+    [InlineData("10:30", 10, 30, 0)] // browser type="time": no seconds
     [InlineData("10:30:45", 10, 30, 45)]
     public async Task Bind_TimeWire_Binds(string wireValue, int hour, int minute, int second)
     {

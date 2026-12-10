@@ -9,7 +9,7 @@ public sealed class GoogleGroupKeyHelperTests
     public void TryGetGroupKey_PrefersTeamEmail()
     {
         GoogleGroupKeyHelper.TryGetGroupKey("group-id",
-            "https://groups.google.com/a/nobodies.team/g/from-url", "from-team@nobodies.team")
+                "https://groups.google.com/a/nobodies.team/g/from-url", "from-team@nobodies.team")
             .Should().Be("from-team@nobodies.team");
     }
 
@@ -24,7 +24,7 @@ public sealed class GoogleGroupKeyHelperTests
     public void TryGetGroupKey_NoDomain_UsesConfiguredFallback()
     {
         GoogleGroupKeyHelper.TryGetGroupKey("numeric-group-id",
-            "https://groups.google.com/g/from-url", configuredDomain: "nobodies.team")
+                "https://groups.google.com/g/from-url", configuredDomain: "nobodies.team")
             .Should().Be("from-url@nobodies.team");
     }
 

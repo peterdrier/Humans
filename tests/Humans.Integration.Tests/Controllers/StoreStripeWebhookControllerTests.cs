@@ -287,21 +287,21 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
     private static string BuildEventJson(string eventType, string dataObjectJson)
     {
         return $$"""
-        {
-          "id": "evt_test_{{Guid.NewGuid():N}}",
-          "object": "event",
-          "api_version": "2024-04-10",
-          "created": {{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}},
-          "type": "{{eventType}}",
-          "data": { "object": {{dataObjectJson}} }
-        }
-        """;
+                 {
+                   "id": "evt_test_{{Guid.NewGuid():N}}",
+                   "object": "event",
+                   "api_version": "2024-04-10",
+                   "created": {{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}},
+                   "type": "{{eventType}}",
+                   "data": { "object": {{dataObjectJson}} }
+                 }
+                 """;
     }
 
     private static string BuildCheckoutSessionCompletedJson(
         string sessionId, string paymentIntentId, long amountTotalMinorUnits, string metadataOrderId,
-        string paymentStatus = "paid")
-        => BuildCheckoutSessionEventJson(
+        string paymentStatus = "paid") =>
+        BuildCheckoutSessionEventJson(
             "checkout.session.completed", sessionId, paymentIntentId, amountTotalMinorUnits, metadataOrderId, paymentStatus);
 
     /// <summary>
@@ -312,16 +312,16 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         string metadataOrderId, string paymentStatus)
     {
         var sessionJson = $$"""
-        {
-          "id": "{{sessionId}}",
-          "object": "checkout.session",
-          "payment_intent": "{{paymentIntentId}}",
-          "amount_total": {{amountTotalMinorUnits.ToString(CultureInfo.InvariantCulture)}},
-          "currency": "eur",
-          "payment_status": "{{paymentStatus}}",
-          "metadata": { "humans_store_order_id": "{{metadataOrderId}}" }
-        }
-        """;
+                            {
+                              "id": "{{sessionId}}",
+                              "object": "checkout.session",
+                              "payment_intent": "{{paymentIntentId}}",
+                              "amount_total": {{amountTotalMinorUnits.ToString(CultureInfo.InvariantCulture)}},
+                              "currency": "eur",
+                              "payment_status": "{{paymentStatus}}",
+                              "metadata": { "humans_store_order_id": "{{metadataOrderId}}" }
+                            }
+                            """;
         return BuildEventJson(eventType, sessionJson);
     }
 

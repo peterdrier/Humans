@@ -96,10 +96,12 @@ public class AboutController(
         }
 
         var releases = ReadLogoReleases(files);
-        int ReleaseIndex(LogoLibraryEntry e) => releases.FindIndex(r =>
-            string.Equals(r.Family, e.Family, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(r.Model, e.Model, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(r.Version, e.Version, StringComparison.OrdinalIgnoreCase));
+
+        int ReleaseIndex(LogoLibraryEntry e) =>
+            releases.FindIndex(r =>
+                string.Equals(r.Family, e.Family, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(r.Model, e.Model, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(r.Version, e.Version, StringComparison.OrdinalIgnoreCase));
 
         var history = entries
             .Where(e => e.LiveMonth is not null)

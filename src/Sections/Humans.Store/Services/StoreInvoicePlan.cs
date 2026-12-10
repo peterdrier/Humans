@@ -166,7 +166,7 @@ internal sealed record StoreInvoicePlan(
         var notes = new List<string> { campName, $"Humans store order {orderId}" };
         foreach (var r in Returns.OrderBy(r => r.ReturnedAt))
             notes.Add(string.Create(CultureInfo.InvariantCulture,
-                $"Deposit returned: EUR {r.AmountEur:0.00} on {r.ReturnedAt.InUtc().Date.ToInvariantDate()}")
+                    $"Deposit returned: EUR {r.AmountEur:0.00} on {r.ReturnedAt.InUtc().Date.ToInvariantDate()}")
                 + (r.ProductName is { } name ? $" ({name})" : string.Empty));
         return string.Join('\n', notes);
     }

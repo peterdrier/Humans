@@ -71,14 +71,14 @@ public class HoldedClientContactTests
     public async Task ListContacts_BillAddress_IsJoined()
     {
         var json = """
-        {
-          "id":"c1","name":"Daniela Real","trade_name":"Dani",
-          "email":"dani@example.org","phone":"911111111","mobile":"600000000",
-          "iban":"ES1234567890","code":"12345678A",
-          "bill_address":{"address":"Calle Mayor 1","city":"Madrid","postal_code":"28001",
-            "province":"Madrid","country":"Spain","country_code":"ES","info":null}
-        }
-        """;
+                   {
+                     "id":"c1","name":"Daniela Real","trade_name":"Dani",
+                     "email":"dani@example.org","phone":"911111111","mobile":"600000000",
+                     "iban":"ES1234567890","code":"12345678A",
+                     "bill_address":{"address":"Calle Mayor 1","city":"Madrid","postal_code":"28001",
+                       "province":"Madrid","country":"Spain","country_code":"ES","info":null}
+                   }
+                   """;
         var client = MakeContactList(json);
 
         var contact = (await client.ListContactsAsync()).Single();
@@ -107,11 +107,11 @@ public class HoldedClientContactTests
     public async Task ListContacts_Contact_ParsesSupplierAccountNumber()
     {
         var json = """
-        {"items":[
-          {"id":"c1","name":"Daniela Real","supplier_record":{"num":40000001}},
-          {"id":"c2","name":"Acme Supplies SL"}
-        ],"cursor":null,"has_more":false}
-        """;
+                   {"items":[
+                     {"id":"c1","name":"Daniela Real","supplier_record":{"num":40000001}},
+                     {"id":"c2","name":"Acme Supplies SL"}
+                   ],"cursor":null,"has_more":false}
+                   """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var contacts = await client.ListContactsAsync();
@@ -129,11 +129,11 @@ public class HoldedClientContactTests
         // Holded represents an absent supplier sub-record as []; this is a valid contact,
         // so it must remain in the complete list rather than fail the pull.
         var json = """
-        {"items":[
-          {"id":"c1","name":"Client Only SL","supplier_record":[]},
-          {"id":"c2","name":"Daniela Real","supplier_record":{"num":40000001}}
-        ],"cursor":null,"has_more":false}
-        """;
+                   {"items":[
+                     {"id":"c1","name":"Client Only SL","supplier_record":[]},
+                     {"id":"c2","name":"Daniela Real","supplier_record":{"num":40000001}}
+                   ],"cursor":null,"has_more":false}
+                   """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var contacts = await client.ListContactsAsync();
@@ -165,11 +165,11 @@ public class HoldedClientContactTests
     public async Task ListContacts_UnreadableContact_RefusesWholeList(string unreadable)
     {
         var json = $$$"""
-        {"items":[
-          {{{unreadable}}},
-          {"id":"c2","name":"Daniela Real","supplier_record":{"num":40000001}}
-        ],"cursor":null,"has_more":false}
-        """;
+                      {"items":[
+                        {{{unreadable}}},
+                        {"id":"c2","name":"Daniela Real","supplier_record":{"num":40000001}}
+                      ],"cursor":null,"has_more":false}
+                      """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var action = () => client.ListContactsAsync();
@@ -407,8 +407,7 @@ public class HoldedClientContactTests
         await act.Should().NotThrowAsync();
     }
 
-    private static HttpResponseMessage Respond(HttpStatusCode status, string body) =>
-        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    private static HttpResponseMessage Respond(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
         : HttpMessageHandler

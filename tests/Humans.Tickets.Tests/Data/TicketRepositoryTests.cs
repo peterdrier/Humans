@@ -66,6 +66,7 @@ public sealed class TicketRepositoryTests : IDisposable
             SyncedAt = now,
         });
         await _dbContext.SaveChangesAsync();
+
         async Task<(int Count, int Total)> ReadPageAsync(int page)
         {
             if (attendees)
@@ -76,6 +77,7 @@ public sealed class TicketRepositoryTests : IDisposable
             var orders = await _repo.GetOrdersPageAsync(null, "date", false, page, 50, null, null, null);
             return (orders.Rows.Count, orders.TotalCount);
         }
+
         (await ReadPageAsync(1)).Should().Be((1, 1));
         (await ReadPageAsync(int.MaxValue)).Should().Be((0, 1));
     }
@@ -450,9 +452,11 @@ public sealed class TicketRepositoryTests : IDisposable
         // tkt_a scanned twice (earliest wins); tkt_b not scanned; an unknown
         // issued-ticket id is ignored rather than throwing.
         await _repo.ApplyCheckInsAsync(
-            [new VendorCheckInDto("tkt_a", later),
-             new VendorCheckInDto("tkt_a", earlier),
-             new VendorCheckInDto("tkt_unknown", earlier)]);
+        [
+            new VendorCheckInDto("tkt_a", later),
+            new VendorCheckInDto("tkt_a", earlier),
+            new VendorCheckInDto("tkt_unknown", earlier)
+        ]);
 
         // A later sync reporting an even-later scan must not push the timestamp.
         await _repo.ApplyCheckInsAsync(

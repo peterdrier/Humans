@@ -23,8 +23,8 @@ public sealed class WorkspaceUserDirectoryClientTests
     public async Task ListAccountsAsync_NormalizesVendorTimestampsToUtc(string created, string lastLogin)
     {
         using var handler = new ResponseHandler($$"""
-            {"users":[{"primaryEmail":"ana@nobodies.team","creationTime":"{{created}}","lastLoginTime":"{{lastLogin}}"}]}
-            """);
+                                                  {"users":[{"primaryEmail":"ana@nobodies.team","creationTime":"{{created}}","lastLoginTime":"{{lastLogin}}"}]}
+                                                  """);
         using var service = CreateDirectory(handler);
         var client = CreateClient(service);
 
@@ -85,6 +85,7 @@ public sealed class WorkspaceUserDirectoryClientTests
         using var handler = new ResponseHandler("{\"users\":[" + prefix + row + "]}");
         using var directory = CreateDirectory(handler);
         var client = CreateClient(directory);
+
         async Task ReadAsync()
         {
             if (lookup) await client.GetAccountAsync("requested@nobodies.team");

@@ -50,8 +50,12 @@ public class LoggerTimingExtensionsTests
         const string op = "RepeatOp";
         const string file = "/src/RepeatClass.cs";
 
-        using (logger.TimeOperation(operation: op, filePath: file)) { }
-        using (logger.TimeOperation(operation: op, filePath: file)) { }
+        using (logger.TimeOperation(operation: op, filePath: file))
+        {
+        }
+        using (logger.TimeOperation(operation: op, filePath: file))
+        {
+        }
 
         var snapshot = registry.GetTimings()
             .FirstOrDefault(t => string.Equals(t.Key, "RepeatClass.RepeatOp", StringComparison.Ordinal));

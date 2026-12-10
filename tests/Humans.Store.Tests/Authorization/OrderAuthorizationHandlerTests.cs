@@ -94,8 +94,10 @@ public class OrderAuthorizationHandlerTests
         var campId = Guid.NewGuid();
         var order = MakeOrder(team: false);
         var target = MakeCampInfo(campId, order.CampSeasonId!.Value, leadsTargetSeason ? userId : Guid.NewGuid())
-            .Seasons[0] with
-        { EventSettingsId = Guid.NewGuid() };
+                .Seasons[0] with
+        {
+            EventSettingsId = Guid.NewGuid()
+        };
         var other = MakeCampInfo(campId, Guid.NewGuid(), userId).Seasons[0] with { EventSettingsId = Guid.NewGuid() };
         var camp = MakeCampInfo(campId, target.Id, userId) with { Seasons = [target, other] };
         _campService.GetCampSeasonByIdAsync(target.Id, Arg.Any<CancellationToken>()).Returns(target);
@@ -119,20 +121,16 @@ public class OrderAuthorizationHandlerTests
     }
 
     [HumansFact]
-    public Task View_TeamsAdminCampOrder_IsAllowed() =>
-        AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.View, expectAllowed: true);
+    public Task View_TeamsAdminCampOrder_IsAllowed() => AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.View, expectAllowed: true);
 
     [HumansFact]
-    public Task Edit_TeamsAdminCampOrder_IsDenied() =>
-        AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.AddLine, expectAllowed: false);
+    public Task Edit_TeamsAdminCampOrder_IsDenied() => AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.AddLine, expectAllowed: false);
 
     [HumansFact]
-    public Task Edit_TeamsAdminTeamOrder_IsAllowed() =>
-        AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: true), OrderOperationRequirement.AddLine, expectAllowed: true);
+    public Task Edit_TeamsAdminTeamOrder_IsAllowed() => AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: true), OrderOperationRequirement.AddLine, expectAllowed: true);
 
     [HumansFact]
-    public Task Delete_TeamsAdminTeamOrder_IsAllowed() =>
-        AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: true), OrderOperationRequirement.Delete, expectAllowed: true);
+    public Task Delete_TeamsAdminTeamOrder_IsAllowed() => AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: true), OrderOperationRequirement.Delete, expectAllowed: true);
 
     [HumansFact]
     public Task CreateTeamOrder_TeamsAdmin_IsAllowed() =>
@@ -154,8 +152,7 @@ public class OrderAuthorizationHandlerTests
             expectAllowed: false);
 
     [HumansFact]
-    public Task Pay_TeamsAdminTeamOrder_IsDenied() =>
-        AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: true), OrderOperationRequirement.Pay, expectAllowed: false);
+    public Task Pay_TeamsAdminTeamOrder_IsDenied() => AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: true), OrderOperationRequirement.Pay, expectAllowed: false);
 
     [HumansFact]
     public Task Edit_TeamsAdminIssuedTeamOrder_IsDenied() =>
@@ -182,12 +179,10 @@ public class OrderAuthorizationHandlerTests
         AssertOutcomeAsync(TeamsRoles.TeamsAdmin, new OrderLineContext(MakeOrder(team: true), FutureDeadline), OrderOperationRequirement.AddLine, expectAllowed: true);
 
     [HumansFact]
-    public Task AddLine_CampLeadPastDeadline_IsDenied() =>
-        AssertLeadOutcomeAsync(PastDeadline, expectAllowed: false);
+    public Task AddLine_CampLeadPastDeadline_IsDenied() => AssertLeadOutcomeAsync(PastDeadline, expectAllowed: false);
 
     [HumansFact]
-    public Task AddLine_CampLeadBeforeDeadline_IsAllowed() =>
-        AssertLeadOutcomeAsync(FutureDeadline, expectAllowed: true);
+    public Task AddLine_CampLeadBeforeDeadline_IsAllowed() => AssertLeadOutcomeAsync(FutureDeadline, expectAllowed: true);
 
     [HumansTheory]
     [InlineData(RoleNames.Admin)]
@@ -208,8 +203,7 @@ public class OrderAuthorizationHandlerTests
     [InlineData(RoleNames.Admin)]
     [InlineData(StoreRoles.StoreAdmin)]
     [InlineData(FinanceRoles.FinanceAdmin)]
-    public Task RecordPayment_StoreAdmin_IsAllowed(string role) =>
-        AssertOutcomeAsync(role, MakeOrder(team: false), OrderOperationRequirement.RecordPayment, expectAllowed: true);
+    public Task RecordPayment_StoreAdmin_IsAllowed(string role) => AssertOutcomeAsync(role, MakeOrder(team: false), OrderOperationRequirement.RecordPayment, expectAllowed: true);
 
     [HumansFact]
     public async Task RecordPayment_Method_RequiresGrant()
@@ -238,61 +232,48 @@ public class OrderAuthorizationHandlerTests
         AssertOutcomeAsync(role, MakeOrder(team: false), OrderOperationRequirement.RecordFinancePayment, expectAllowed: true);
 
     [HumansFact]
-    public Task Refund_StoreAdmin_IsDenied() =>
-        AssertOutcomeAsync(StoreRoles.StoreAdmin, MakeOrder(team: false), OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
+    public Task Refund_StoreAdmin_IsDenied() => AssertOutcomeAsync(StoreRoles.StoreAdmin, MakeOrder(team: false), OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
 
     [HumansFact]
-    public Task Refund_TeamsAdmin_IsDenied() =>
-        AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
+    public Task Refund_TeamsAdmin_IsDenied() => AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
 
     [HumansFact]
-    public Task Refund_CampLead_IsDenied() =>
-        AssertLeadOperationAsync(OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
+    public Task Refund_CampLead_IsDenied() => AssertLeadOperationAsync(OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
 
     [HumansTheory]
     [InlineData(RoleNames.Admin)]
     [InlineData(FinanceRoles.FinanceAdmin)]
-    public Task Refund_TeamOrder_IsDenied(string role) =>
-        AssertOutcomeAsync(role, MakeOrder(team: true), OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
+    public Task Refund_TeamOrder_IsDenied(string role) => AssertOutcomeAsync(role, MakeOrder(team: true), OrderOperationRequirement.RecordFinancePayment, expectAllowed: false);
 
     [HumansFact]
-    public Task DeletePayment_AdminOnCampOrder_IsAllowed() =>
-        AssertOutcomeAsync(RoleNames.Admin, MakeOrder(team: false), OrderOperationRequirement.DeletePayment, expectAllowed: true);
+    public Task DeletePayment_AdminOnCampOrder_IsAllowed() => AssertOutcomeAsync(RoleNames.Admin, MakeOrder(team: false), OrderOperationRequirement.DeletePayment, expectAllowed: true);
 
     [HumansTheory]
     [InlineData(StoreRoles.StoreAdmin)]
     [InlineData(FinanceRoles.FinanceAdmin)]
     [InlineData(TeamsRoles.TeamsAdmin)]
-    public Task DeletePayment_NonAdmin_IsDenied(string role) =>
-        AssertOutcomeAsync(role, MakeOrder(team: false), OrderOperationRequirement.DeletePayment, expectAllowed: false);
+    public Task DeletePayment_NonAdmin_IsDenied(string role) => AssertOutcomeAsync(role, MakeOrder(team: false), OrderOperationRequirement.DeletePayment, expectAllowed: false);
 
     [HumansFact]
-    public Task DeletePayment_CampLead_IsDenied() =>
-        AssertLeadOperationAsync(OrderOperationRequirement.DeletePayment, expectAllowed: false);
+    public Task DeletePayment_CampLead_IsDenied() => AssertLeadOperationAsync(OrderOperationRequirement.DeletePayment, expectAllowed: false);
 
     [HumansFact]
-    public Task RecordPayment_CampLead_IsDenied() =>
-        AssertLeadOperationAsync(OrderOperationRequirement.RecordPayment, expectAllowed: false);
+    public Task RecordPayment_CampLead_IsDenied() => AssertLeadOperationAsync(OrderOperationRequirement.RecordPayment, expectAllowed: false);
 
     [HumansFact]
-    public Task RecordPayment_TeamsAdmin_IsDenied() =>
-        AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.RecordPayment, expectAllowed: false);
+    public Task RecordPayment_TeamsAdmin_IsDenied() => AssertOutcomeAsync(TeamsRoles.TeamsAdmin, MakeOrder(team: false), OrderOperationRequirement.RecordPayment, expectAllowed: false);
 
     [HumansFact]
-    public Task IssueInvoice_StoreAdmin_IsAllowed() =>
-        AssertOutcomeAsync(StoreRoles.StoreAdmin, MakeOrder(team: false), OrderOperationRequirement.IssueInvoice, expectAllowed: true);
+    public Task IssueInvoice_StoreAdmin_IsAllowed() => AssertOutcomeAsync(StoreRoles.StoreAdmin, MakeOrder(team: false), OrderOperationRequirement.IssueInvoice, expectAllowed: true);
 
     [HumansFact]
-    public Task IssueInvoice_CampLead_IsDenied() =>
-        AssertLeadOperationAsync(OrderOperationRequirement.IssueInvoice, expectAllowed: false);
+    public Task IssueInvoice_CampLead_IsDenied() => AssertLeadOperationAsync(OrderOperationRequirement.IssueInvoice, expectAllowed: false);
 
     [HumansFact]
-    public Task Delete_CampLead_IsDenied() =>
-        AssertLeadOperationAsync(OrderOperationRequirement.Delete, expectAllowed: false);
+    public Task Delete_CampLead_IsDenied() => AssertLeadOperationAsync(OrderOperationRequirement.Delete, expectAllowed: false);
 
     [HumansFact]
-    public Task Pay_CampLeadOwnOrder_IsAllowed() =>
-        AssertLeadOperationAsync(OrderOperationRequirement.Pay, expectAllowed: true);
+    public Task Pay_CampLeadOwnOrder_IsAllowed() => AssertLeadOperationAsync(OrderOperationRequirement.Pay, expectAllowed: true);
 
     [HumansTheory]
     [MemberData(nameof(LeadOperations))]
@@ -330,12 +311,10 @@ public class OrderAuthorizationHandlerTests
     [InlineData(nameof(OrderOperationRequirement.AddLine))]
     [InlineData(nameof(OrderOperationRequirement.RemoveLine))]
     [InlineData(nameof(OrderOperationRequirement.EditCounterparty))]
-    public Task Edit_CampLeadIssuedOrder_IsDenied(string operation) =>
-        AssertLeadOperationAsync(LeadOperationsByName[operation], expectAllowed: false, OrderState.InvoiceIssued);
+    public Task Edit_CampLeadIssuedOrder_IsDenied(string operation) => AssertLeadOperationAsync(LeadOperationsByName[operation], expectAllowed: false, OrderState.InvoiceIssued);
 
     [HumansFact]
-    public Task Pay_CampLeadIssuedOrder_IsAllowed() =>
-        AssertLeadOperationAsync(OrderOperationRequirement.Pay, expectAllowed: true, OrderState.InvoiceIssued);
+    public Task Pay_CampLeadIssuedOrder_IsAllowed() => AssertLeadOperationAsync(OrderOperationRequirement.Pay, expectAllowed: true, OrderState.InvoiceIssued);
 
     [HumansTheory]
     [InlineData(false)]

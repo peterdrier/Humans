@@ -184,8 +184,7 @@ internal sealed class NotificationInboxService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repo.EraseForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repo.EraseForUserAsync(userId, ct);
 
     private static (NotificationInboxFilter Filter, NotificationInboxTab Tab)
         ParseQuery(string filter, string tab)

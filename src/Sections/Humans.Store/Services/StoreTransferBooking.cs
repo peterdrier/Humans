@@ -36,9 +36,10 @@ internal sealed record TransferRow(
 
     public LocalDate Date => Month.OnDayOfMonth(1).PlusMonths(1).PlusDays(-1);
 
-    public (int Debit, int Credit) Sides => Amount > 0m
-        ? (DepartmentAccount!.Value, TransferAccount!.Value)
-        : (TransferAccount!.Value, DepartmentAccount!.Value);
+    public (int Debit, int Credit) Sides =>
+        Amount > 0m
+            ? (DepartmentAccount!.Value, TransferAccount!.Value)
+            : (TransferAccount!.Value, DepartmentAccount!.Value);
 
     public string Description => StoreTransferBooking.Description(Year, Month, TeamId, ProductId, TeamName, ProductName);
 }

@@ -712,6 +712,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         Exception failure = cancelled
             ? new OperationCanceledException()
             : new InvalidOperationException("Post-write dependency failed");
+
         async Task PersistThenFailAsync()
         {
             if (member is null)
@@ -726,7 +727,11 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         if (joining)
         {
             _innerTeamService.JoinTeamAsync(team.Id, user.Id, null)
-                .Returns(async _ => { await PersistThenFailAsync(); return default!; });
+                .Returns(async _ =>
+                {
+                    await PersistThenFailAsync();
+                    return default!;
+                });
             write = () => _service.JoinTeamAsync(team.Id, user.Id, null);
         }
         else
@@ -1012,8 +1017,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
                 PendingRequestCount: pendingCounts.TryGetValue(t.Id, out var pending) ? pending : 0));
     }
 
-    private static string LegacyDisplayName(User user) =>
-        (string?)LegacyDisplayNameProperty.GetValue(user) ?? string.Empty;
+    private static string LegacyDisplayName(User user) => (string?)LegacyDisplayNameProperty.GetValue(user) ?? string.Empty;
 
     public override void Dispose()
     {

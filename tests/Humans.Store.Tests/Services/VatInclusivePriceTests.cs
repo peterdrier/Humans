@@ -11,12 +11,12 @@ public class VatInclusivePriceTests
 {
     // ex, vatPercent, expectedIncl — passed as strings because decimal is not a valid InlineData literal.
     [HumansTheory]
-    [InlineData("9.99", "21", "12.09")]   // standard rate, rounds up from 12.0879
+    [InlineData("9.99", "21", "12.09")] // standard rate, rounds up from 12.0879
     [InlineData("50", "21", "60.50")]
-    [InlineData("10", "10", "11.00")]     // reduced rate
-    [InlineData("10", "4", "10.40")]      // super-reduced rate
-    [InlineData("12.34", "0", "12.34")]   // 0% VAT is a no-op, must not regress
-    [InlineData("0.50", "21", "0.61")]    // 0.605 midpoint: away-from-zero rounds to 0.61 (banker's would give 0.60)
+    [InlineData("10", "10", "11.00")] // reduced rate
+    [InlineData("10", "4", "10.40")] // super-reduced rate
+    [InlineData("12.34", "0", "12.34")] // 0% VAT is a no-op, must not regress
+    [InlineData("0.50", "21", "0.61")] // 0.605 midpoint: away-from-zero rounds to 0.61 (banker's would give 0.60)
     public void ProductDto_UnitPrice_IncludesVat(string ex, string vat, string expected)
     {
         Product(D(ex), D(vat)).UnitPriceInclVatEur.Should().Be(D(expected));
@@ -60,9 +60,7 @@ public class VatInclusivePriceTests
 
     private static decimal D(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
 
-    private static ProductDto Product(decimal unitEx, decimal vat) =>
-        new(Guid.NewGuid(), 2026, "P", "", unitEx, vat, null, default, true);
+    private static ProductDto Product(decimal unitEx, decimal vat) => new(Guid.NewGuid(), 2026, "P", "", unitEx, vat, null, default, true);
 
-    private static OrderLineDto Line(int qty, decimal unitEx, decimal vat) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "P", qty, unitEx, vat, null, 0m, 0m);
+    private static OrderLineDto Line(int qty, decimal unitEx, decimal vat) => new(Guid.NewGuid(), Guid.NewGuid(), "P", qty, unitEx, vat, null, 0m, 0m);
 }

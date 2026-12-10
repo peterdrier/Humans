@@ -1,4 +1,3 @@
-
 namespace Humans.Base.Interfaces;
 
 /// <summary>

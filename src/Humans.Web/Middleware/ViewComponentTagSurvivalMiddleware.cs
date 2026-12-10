@@ -82,16 +82,13 @@ public sealed class ViewComponentTagSurvivalMiddleware(
             return Captured ?? inner;
         }
 
-        public override void Write(byte[] buffer, int offset, int count) =>
-            Target().Write(buffer, offset, count);
+        public override void Write(byte[] buffer, int offset, int count) => Target().Write(buffer, offset, count);
 
         public override void Write(ReadOnlySpan<byte> buffer) => Target().Write(buffer);
 
-        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
-            Target().WriteAsync(buffer, offset, count, cancellationToken);
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => Target().WriteAsync(buffer, offset, count, cancellationToken);
 
-        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
-            Target().WriteAsync(buffer, cancellationToken);
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) => Target().WriteAsync(buffer, cancellationToken);
 
         public override void Flush() => Target().Flush();
 

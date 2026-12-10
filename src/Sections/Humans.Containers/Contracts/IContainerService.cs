@@ -29,7 +29,6 @@ public interface IContainerService : IApplicationService
 
     /// <summary>Includes every camp with a season in the event, even one with no containers.</summary>
     Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(Guid eventSettingsId, CancellationToken ct = default);
-
 }
 
 public record ContainerCampGroup(

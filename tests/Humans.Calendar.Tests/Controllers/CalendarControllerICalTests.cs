@@ -406,10 +406,12 @@ public class CalendarControllerICalTests
         if (string.Equals(endKind, "valid", StringComparison.Ordinal))
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            if (edit) await _calendar.Received(1).UpdateEventWithResultAsync(id,
-                Arg.Is<CreateCalendarEventDto>(d => d.EndDateExclusive == new LocalDate(9999, 12, 31)), _viewer);
-            else await _calendar.Received(1).CreateEventWithResultAsync(
-                Arg.Is<CreateCalendarEventDto>(d => d.EndDateExclusive == new LocalDate(9999, 12, 31)), _viewer);
+            if (edit)
+                await _calendar.Received(1).UpdateEventWithResultAsync(id,
+                    Arg.Is<CreateCalendarEventDto>(d => d.EndDateExclusive == new LocalDate(9999, 12, 31)), _viewer);
+            else
+                await _calendar.Received(1).CreateEventWithResultAsync(
+                    Arg.Is<CreateCalendarEventDto>(d => d.EndDateExclusive == new LocalDate(9999, 12, 31)), _viewer);
         }
         else
         {
@@ -526,7 +528,7 @@ public class CalendarControllerICalTests
             "Contributed", null, null, null, "", false, start, Source: "Workgroups");
         IReadOnlyList<CalendarOccurrence> unordered = contributionFirst ? [allDay, contributed] : [contributed, allDay];
         _calendarRead.GetOccurrencesInWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(),
-            Arg.Any<DateTimeZone>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+                Arg.Any<DateTimeZone>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(unordered);
 
         var model = await IndexModelAsync();
@@ -614,7 +616,7 @@ public class CalendarControllerICalTests
             IsAllDay: false, RecurrenceRule: "FREQ=WEEKLY", RecurrenceTimezone: "UTC", RecurrenceUntilUtc: null, _now, _now, Exceptions: []));
         var failure = new InvalidOperationException("Private occurrence persistence diagnostic");
         _calendar.OverrideOccurrenceAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<OverrideOccurrenceDto>(),
-            Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
+                Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
             .Returns(dependencyFault ? Task.FromException<bool>(failure) : Task.FromResult(false));
         var controller = CreateController();
         var form = new OccurrenceOverrideFormViewModel { OverrideTitle = "Changed", RecurrenceTimezone = "UTC" };
@@ -693,14 +695,14 @@ public class CalendarControllerICalTests
             Arg.Any<OverrideOccurrenceDto>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>());
 
         foreach (var form in new[]
-        {
-            new OccurrenceOverrideFormViewModel(),
-            new OccurrenceOverrideFormViewModel
-            {
-                OverrideTitle = new string('x', 200), OverrideDescription = new string('x', 4000),
-                OverrideLocation = new string('x', 500), OverrideLocationUrl = "https://example.com/" + new string('x', 2000 - "https://example.com/".Length),
-            },
-        })
+                 {
+                     new OccurrenceOverrideFormViewModel(),
+                     new OccurrenceOverrideFormViewModel
+                     {
+                         OverrideTitle = new string('x', 200), OverrideDescription = new string('x', 4000),
+                         OverrideLocation = new string('x', 500), OverrideLocationUrl = "https://example.com/" + new string('x', 2000 - "https://example.com/".Length),
+                     },
+                 })
         {
             var controller = CreateController();
             controller.HttpContext.RequestServices = services;

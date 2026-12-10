@@ -1,5 +1,4 @@
 using Humans.Consent.Contracts;
-
 using Humans.Base.Models;
 
 namespace Humans.Consent.Models;

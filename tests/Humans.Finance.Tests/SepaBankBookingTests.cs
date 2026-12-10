@@ -50,19 +50,22 @@ public class SepaBankBookingTests
     private readonly IHoldedService _holded = TestContacts.Holded();
     private readonly IHoldedWrite _write = Substitute.For<IHoldedWrite>();
     private readonly FakeClock _clock = new(FixedNow);
+
     private readonly TrackedCache<string, Dictionary<string, int>> _bookingState = new(
         "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance);
+
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly SepaOptions _sepa = new();
     private readonly Guid _userId = Guid.NewGuid();
 
     private Service MakeService() => MakeService(NullLogger<Service>.Instance);
 
-    private Service MakeService(ILogger<Service> logger) => new(
-        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, Substitute.For<IExpenseHoldedBookingService>(), _clock, _audit,
-        Substitute.For<IUserService>(), Substitute.For<IEmailService>(),
-        TestFinanceEmails.Create(), Options.Create(_sepa), _bookingState,
-        Substitute.For<IPaymentDetailsManagement>(), logger);
+    private Service MakeService(ILogger<Service> logger) =>
+        new(
+            FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, Substitute.For<IExpenseHoldedBookingService>(), _clock, _audit,
+            Substitute.For<IUserService>(), Substitute.For<IEmailService>(),
+            TestFinanceEmails.Create(), Options.Create(_sepa), _bookingState,
+            Substitute.For<IPaymentDetailsManagement>(), logger);
 
     public SepaBankBookingTests()
     {
@@ -112,7 +115,7 @@ public class SepaBankBookingTests
         await _repo.Received(1).SaveSepaTransferBookingAsync(
             TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(),
             Arg.Is<string?>(r => r!.Split(',', StringSplitOptions.None).Length == 25
-                                 && r.StartsWith("pay-d1,", StringComparison.Ordinal)),
+                && r.StartsWith("pay-d1,", StringComparison.Ordinal)),
             Arg.Any<CancellationToken>());
     }
 
@@ -135,7 +138,7 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("PARTIAL", StringComparison.Ordinal)
-                                && d.Contains("pay-d1", StringComparison.Ordinal)),
+                && d.Contains("pay-d1", StringComparison.Ordinal)),
             Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
         await _write.Received(1).PayPurchaseDocumentAsync(
             "d1", 10m, "treasury-1", LineDate, Tag, Arg.Any<CancellationToken>());
@@ -272,8 +275,8 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("OVERPAID", StringComparison.Ordinal)
-                                && d.Contains("owed 20.00 EUR", StringComparison.Ordinal)
-                                && d.Contains("10.00 EUR in credit", StringComparison.Ordinal)),
+                && d.Contains("owed 20.00 EUR", StringComparison.Ordinal)
+                && d.Contains("10.00 EUR in credit", StringComparison.Ordinal)),
             Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
@@ -343,7 +346,7 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("RECONCILE PENDING", StringComparison.Ordinal)
-                                && d.Contains("journal entry cannot be linked", StringComparison.Ordinal)),
+                && d.Contains("journal entry cannot be linked", StringComparison.Ordinal)),
             actor, _userId, Arg.Any<string>());
     }
 
@@ -524,14 +527,14 @@ public class SepaBankBookingTests
         SeedRows(Row(TransferId, _userId, amount: 700m, bookedAt: FixedNow, movementId: MovementId, paymentRefs: refs));
         var reads = 0;
         _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
-                Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>()).Returns(call =>
+            Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return new List<HoldedBankMovementDto> { Movement(amount: -700m, status: reads++ == 0 ? "pending" : "reconciled") };
         });
         var sent = new List<int>();
         _write.ReconcileBankMovementAsync("treasury-1", MovementId, Arg.Any<IReadOnlyList<HoldedReconcileDocumentRef>>(),
-                Arg.Any<CancellationToken>()).Returns(async call =>
+            Arg.Any<CancellationToken>()).Returns(async call =>
         {
             var size = call.Arg<IReadOnlyList<HoldedReconcileDocumentRef>>().Count;
             sent.Add(size);
@@ -575,7 +578,11 @@ public class SepaBankBookingTests
         using var shutdown = new CancellationTokenSource();
         _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
                 Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
-            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) => { await shutdown.CancelAsync(); return [Movement()]; });
+            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) =>
+            {
+                await shutdown.CancelAsync();
+                return [Movement()];
+            });
 
         var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
         await action.Should().ThrowAsync<OperationCanceledException>();
@@ -595,7 +602,7 @@ public class SepaBankBookingTests
         SeedOwed(30m, (40000007, 45m));
         SeedMovements(Movement(), Movement(id: "mov-2", amount: -45m, description: "TRANSF 40000007 - NCA - BO"));
         _repo.SaveSepaTransferBookingAsync(TransferId, FixedNow, null, MovementId, Arg.Any<Instant?>(),
-                Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(async call =>
+            Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {
             await shutdown.CancelAsync();
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
@@ -618,7 +625,13 @@ public class SepaBankBookingTests
     {
         using var shutdown = new CancellationTokenSource();
         var canceled = new OperationCanceledException("Detached unit failed");
-        async Task FailAsync() { await shutdown.CancelAsync(); throw canceled; }
+
+        async Task FailAsync()
+        {
+            await shutdown.CancelAsync();
+            throw canceled;
+        }
+
         if (stage != SweepUnitFailure.Booking)
             SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId, paymentRefs: "pay-1"));
         if (stage == SweepUnitFailure.ReconcileWrite)
@@ -631,7 +644,10 @@ public class SepaBankBookingTests
         }
         else
             _repo.GetSepaTransferAsync(TransferId, CancellationToken.None).Returns(async Task<SepaPayoutTransfer?> (_) =>
-            { await shutdown.CancelAsync(); throw canceled; });
+            {
+                await shutdown.CancelAsync();
+                throw canceled;
+            });
 
         var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
         (await action.Should().ThrowAsync<InvalidOperationException>()).Which.InnerException.Should().BeSameAs(canceled);
@@ -644,7 +660,11 @@ public class SepaBankBookingTests
         var canceled = new OperationCanceledException(shutdown.Token);
         _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
                 Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
-            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) => { await shutdown.CancelAsync(); throw canceled; });
+            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw canceled;
+            });
 
         var observed = await Record.ExceptionAsync(() => MakeService().RunSepaBookingSweepAsync(shutdown.Token));
         observed.Should().BeSameAs(canceled);
@@ -858,11 +878,11 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("d1 10.00 EUR pay-d1", StringComparison.Ordinal)
-                                && d.Contains("journal entry for 20.00 EUR (confirmed)", StringComparison.Ordinal)
-                                && d.Contains(MovementId, StringComparison.Ordinal)
-                                && d.Contains("2026-04-28", StringComparison.Ordinal)
-                                && d.Contains(AnaIbanMasked, StringComparison.Ordinal)
-                                && !d.Contains(AnaIban, StringComparison.Ordinal)),
+                && d.Contains("journal entry for 20.00 EUR (confirmed)", StringComparison.Ordinal)
+                && d.Contains(MovementId, StringComparison.Ordinal)
+                && d.Contains("2026-04-28", StringComparison.Ordinal)
+                && d.Contains(AnaIbanMasked, StringComparison.Ordinal)
+                && !d.Contains(AnaIban, StringComparison.Ordinal)),
             actor, _userId, Arg.Any<string>());
     }
 
@@ -991,7 +1011,7 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("RECONCILED", StringComparison.Ordinal)
-                                && d.Contains(MovementId, StringComparison.Ordinal)),
+                && d.Contains(MovementId, StringComparison.Ordinal)),
             "sepa-bank-booking", _userId, Arg.Any<string>());
     }
 
@@ -1325,8 +1345,8 @@ public class SepaBankBookingTests
     {
         // An older run dated its postings the day the treasurer clicked, which can be weeks off
         // the bank line. Read a window that misses it and the whole amount goes in a second time.
-        var generatedOn = new LocalDate(2026, 3, 22);          // 40 days before "today"
-        var clickDate = new LocalDate(2026, 4, 10);            // 18 days before the bank line
+        var generatedOn = new LocalDate(2026, 3, 22); // 40 days before "today"
+        var clickDate = new LocalDate(2026, 4, 10); // 18 days before the bank line
         SeedRows(Row(TransferId, _userId, generatedAt: generatedOn.AtMidnight().InUtc().ToInstant()));
         SeedLedgerWindow((clickDate, 20m));
         SeedOwed(10m);
@@ -1364,7 +1384,7 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("resumed (5.00 EUR already posted)", StringComparison.Ordinal)
-                                && d.Contains("15.00 EUR in credit", StringComparison.Ordinal)),
+                && d.Contains("15.00 EUR in credit", StringComparison.Ordinal)),
             Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
@@ -1404,8 +1424,8 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("PARTIAL", StringComparison.Ordinal)
-                                && d.Contains("pay-d1", StringComparison.Ordinal)
-                                && d.Contains("could not be saved", StringComparison.Ordinal)),
+                && d.Contains("pay-d1", StringComparison.Ordinal)
+                && d.Contains("could not be saved", StringComparison.Ordinal)),
             Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
@@ -1583,7 +1603,7 @@ public class SepaBankBookingTests
         var service = MakeService();
 
         var (strict, _, strictUnmatched, _, _) = await service.GetSepaPayoutsAsync(
-);
+        );
         var (wide, _, wideUnmatched, _, _) = await service.GetSepaPayoutsAsync(
             toleranceDays: 7);
 
@@ -1601,7 +1621,7 @@ public class SepaBankBookingTests
         SeedMovements(Movement(date: LateLineDate));
 
         var (rows, _, _, _, _) = await MakeService().GetSepaPayoutsAsync(
-);
+        );
 
         rows.Should().ContainSingle().Which.CanBook.Should().BeTrue();
     }
@@ -1638,7 +1658,7 @@ public class SepaBankBookingTests
         var service = MakeService();
 
         var (rows, _, unmatched, _, _) = await service.GetSepaPayoutsAsync(
-);
+        );
         var booking = await service.BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
 
         rows.Should().OnlyContain(r => !r.CanBook);
@@ -1662,7 +1682,7 @@ public class SepaBankBookingTests
         var service = MakeService();
 
         var (rows, _, unmatched, _, _) = await service.GetSepaPayoutsAsync(
-);
+        );
         var booking = await service.BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
 
         rows.Single(r => r.TransferId == TransferId).CanBook.Should().BeTrue();
@@ -2568,8 +2588,7 @@ public class SepaBankBookingTests
                 Source = CreditorContactSource.Auto,
             });
 
-    private void SeedRows(params SepaPayoutTransferRow[] rows) =>
-        _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(rows.ToList());
+    private void SeedRows(params SepaPayoutTransferRow[] rows) => _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(rows.ToList());
 
     private static SepaPayoutTransferRow Row(
         Guid id, Guid userId, int account = Account, decimal amount = 30m,
@@ -2607,8 +2626,7 @@ public class SepaBankBookingTests
 
     /// <summary>A ledger line this transfer's tag already put on the creditor account — what a
     /// crashed earlier run left behind.</summary>
-    private static HoldedLedgerLineInfo TaggedLine(decimal debit) =>
-        new(1, 1, Account, FixedNow, null, Tag, debit, 0m);
+    private static HoldedLedgerLineInfo TaggedLine(decimal debit) => new(1, 1, Account, FixedNow, null, Tag, debit, 0m);
 
     private void SeedTaggedLines(params HoldedLedgerLineInfo[] lines) =>
         _feed.ListLedgerEntriesAsync(
@@ -2618,7 +2636,8 @@ public class SepaBankBookingTests
     private static HoldedPurchaseDocInfo Doc(
         string id, decimal pending, int day, string contactId = "c1") =>
         new HoldedPurchaseDocInfo(
-            id, id.ToUpperInvariant(), "Ana Ruiz", contactId, null, (Instant.FromUtc(2026, 4, 1, 0, 0) + Duration.FromDays(day - 1)).InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, pending, true, null, [], null, "", pending);
+            id, id.ToUpperInvariant(), "Ana Ruiz", contactId, null, (Instant.FromUtc(2026, 4, 1, 0, 0) + Duration.FromDays(day - 1)).InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date,
+            pending, true, null, [], null, "", pending);
 
     /// <summary>Document-payment lines on the creditor account dated the bank line, in the ledger mirror.</summary>
     private void SeedPaymentLines(params decimal[] amounts) =>
@@ -2627,6 +2646,5 @@ public class SepaBankBookingTests
                 100 + i, 1, Account, LineDate.AtMidnight().InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant(), "payment", null, a, 0m))
             .ToArray());
 
-    private void SeedOpenDocs(params HoldedPurchaseDocInfo[] docs) =>
-        _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs.ToList());
+    private void SeedOpenDocs(params HoldedPurchaseDocInfo[] docs) => _feed.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs.ToList());
 }

@@ -26,8 +26,7 @@ public sealed class LocalizationCoverageSweep(
     /// Off in normal runs: it boots a second app host and crawls every page. Set <c>RUN_LOCALIZATION_SWEEP=1</c> on top
     /// of the project's own opt-in to run it.
     /// </summary>
-    public static bool SweepEnabled =>
-        string.Equals(Environment.GetEnvironmentVariable("RUN_LOCALIZATION_SWEEP"), "1", StringComparison.Ordinal);
+    public static bool SweepEnabled => string.Equals(Environment.GetEnvironmentVariable("RUN_LOCALIZATION_SWEEP"), "1", StringComparison.Ordinal);
 
     [HumansFact(
         Timeout = 600_000,
@@ -65,8 +64,7 @@ public sealed class LocalizationCoverageSweep(
         results.Should().NotBeEmpty("the sweep must crawl at least one page");
     }
 
-    private static HttpClient CreateClient(PseudoLocalizationWebApplicationFactory factory) =>
-        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+    private static HttpClient CreateClient(PseudoLocalizationWebApplicationFactory factory) => factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     private static string? LocationOf(HttpResponseMessage response)
     {
@@ -121,17 +119,13 @@ internal sealed record RouteScanResult(
     string? Detail,
     IReadOnlyList<string> Findings)
 {
-    public static RouteScanResult Scanned(RouteCandidate route, int status, IReadOnlyList<string> findings) =>
-        new(route, ScanOutcome.Scanned, status, null, findings);
+    public static RouteScanResult Scanned(RouteCandidate route, int status, IReadOnlyList<string> findings) => new(route, ScanOutcome.Scanned, status, null, findings);
 
-    public static RouteScanResult NonOk(RouteCandidate route, int status, string? location) =>
-        new(route, ScanOutcome.NonOk, status, location, []);
+    public static RouteScanResult NonOk(RouteCandidate route, int status, string? location) => new(route, ScanOutcome.NonOk, status, location, []);
 
-    public static RouteScanResult NonHtml(RouteCandidate route, int status, string? contentType) =>
-        new(route, ScanOutcome.NonHtml, status, contentType, []);
+    public static RouteScanResult NonHtml(RouteCandidate route, int status, string? contentType) => new(route, ScanOutcome.NonHtml, status, contentType, []);
 
-    public static RouteScanResult Error(RouteCandidate route, string error) =>
-        new(route, ScanOutcome.Error, 0, error, []);
+    public static RouteScanResult Error(RouteCandidate route, string error) => new(route, ScanOutcome.Error, 0, error, []);
 }
 
 internal static class SweepReport
@@ -220,8 +214,7 @@ internal static class SweepReport
         return sb.ToString();
     }
 
-    private static void AppendLineInv(this StringBuilder sb, FormattableString line) =>
-        sb.AppendLine(FormattableString.Invariant(line));
+    private static void AppendLineInv(this StringBuilder sb, FormattableString line) => sb.AppendLine(FormattableString.Invariant(line));
 
     public static string Write(string report)
     {

@@ -13,7 +13,6 @@ using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
-
 using System.Globalization;
 using System.Resources;
 
@@ -434,8 +433,7 @@ internal sealed class ApplicationDecisionService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.ScrubFreeTextForUserAsync(userId, clock.GetCurrentInstant(), ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.ScrubFreeTextForUserAsync(userId, clock.GetCurrentInstant(), ct);
 
     private static readonly ResourceManager NoticeResources = new(typeof(GovernanceResource));
 
@@ -725,8 +723,7 @@ internal sealed class ApplicationDecisionService(
             applications.Count(a => a.MembershipTier == MembershipTier.Asociado));
     }
 
-    public Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default) =>
-        repository.CountByStatusAsync(ApplicationStatus.Submitted, ct);
+    public Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default) => repository.CountByStatusAsync(ApplicationStatus.Submitted, ct);
 
     private static IReadOnlyList<BoardVoteRow> ProjectBoardVotes(MemberApplication application) =>
         application.BoardVotes

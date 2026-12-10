@@ -168,8 +168,8 @@ public class StorePayActionTests(HumansTestDatabase database) : IntegrationTestB
         if (!resp.Headers.TryGetValues("Set-Cookie", out var setCookies))
             throw new InvalidOperationException($"No Set-Cookie on GET {url}.");
         var antiforgeryCookie = setCookies
-            .Select(h => h.Split(';', 2)[0])
-            .FirstOrDefault(c => c.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal))
+                .Select(h => h.Split(';', 2)[0])
+                .FirstOrDefault(c => c.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal))
             ?? throw new InvalidOperationException("No antiforgery cookie on GET.");
         return (formToken, antiforgeryCookie);
     }

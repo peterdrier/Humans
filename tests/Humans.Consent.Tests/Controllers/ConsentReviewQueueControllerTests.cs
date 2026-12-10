@@ -22,8 +22,10 @@ public class ConsentReviewQueueControllerTests
     private readonly IConsentReviewQueueService _queue = Substitute.For<IConsentReviewQueueService>();
     private readonly IOnboardingIntake _onboarding = Substitute.For<IOnboardingIntake>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+
     private readonly IStringLocalizer<ConsentResource> _localizer =
         Substitute.For<IStringLocalizer<ConsentResource>>().AddFormatting();
+
     private readonly IStringLocalizer<SharedResource> _sharedLocalizer =
         Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
 

@@ -44,18 +44,20 @@ public class EventsSearchResultViewComponentTests
         result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
     }
 
-    private EventsSearchResultViewComponent CreateComponent() => new(_events)
-    {
-        ViewComponentContext = new ViewComponentContext
+    private EventsSearchResultViewComponent CreateComponent() =>
+        new(_events)
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
-        },
-    };
+            ViewComponentContext = new ViewComponentContext
+            {
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
+            },
+        };
 
-    private static ApprovedEventView Approved(string title) => new(
-        Id: Guid.NewGuid(), CampId: Guid.NewGuid(), GuideSharedVenueId: null, SubmitterUserId: Guid.NewGuid(),
-        CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
-        VenueName: null, Title: title, Description: string.Empty, LocationNote: null, Host: null,
-        StartAt: Instant.FromUtc(2026, 8, 1, 10, 0), DurationMinutes: 60, IsRecurring: false, RecurrenceDays: null,
-        PriorityRank: 0);
+    private static ApprovedEventView Approved(string title) =>
+        new(
+            Id: Guid.NewGuid(), CampId: Guid.NewGuid(), GuideSharedVenueId: null, SubmitterUserId: Guid.NewGuid(),
+            CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
+            VenueName: null, Title: title, Description: string.Empty, LocationNote: null, Host: null,
+            StartAt: Instant.FromUtc(2026, 8, 1, 10, 0), DurationMinutes: 60, IsRecurring: false, RecurrenceDays: null,
+            PriorityRank: 0);
 }

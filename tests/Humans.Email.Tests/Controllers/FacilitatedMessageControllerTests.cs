@@ -39,7 +39,9 @@ namespace Humans.Email.Tests.Controllers;
 public sealed class FacilitatedMessageControllerTests
 {
     public enum RelayAction { Get, Post }
+
     public enum Participant { Sender, Recipient }
+
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly IEmailMessageFactory _emailMessages = Substitute.For<IEmailMessageFactory>();
@@ -353,5 +355,4 @@ public sealed class FacilitatedMessageControllerTests
         _emailMessages.Received(1).FacilitatedMessage(
             _targetId, "target@example.com", "Target", "Viewer", "Hello", true, "viewer@example.com", expectedCulture);
     }
-
 }

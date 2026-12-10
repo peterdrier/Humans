@@ -14,8 +14,8 @@ internal sealed class FinanceEmails(
 {
     /// <summary><paramref name="ibanMasked"/> is already masked; the raw IBAN goes nowhere but the file and its row.</summary>
     public EmailMessage SepaPayoutGenerated(
-        Guid userId, string userEmail, string userName, decimal amount, string ibanMasked, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+        Guid userId, string userEmail, string userName, decimal amount, string ibanMasked, string? culture = null) =>
+        Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
             localizer["Finance_Email_SepaPayoutGenerated_Subject"].Value,
             localizer["Finance_Email_SepaPayoutGenerated_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(), WebUtility.HtmlEncode(ibanMasked)],
@@ -24,8 +24,8 @@ internal sealed class FinanceEmails(
     /// <summary><paramref name="announcedOn"/> is the file's generation day in the organisation's zone.</summary>
     public EmailMessage SepaPayoutWithdrawn(
         Guid userId, string userEmail, string userName, decimal amount, string ibanMasked, LocalDate announcedOn,
-        string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+        string? culture = null) =>
+        Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
             localizer["Finance_Email_SepaPayoutWithdrawn_Subject"].Value,
             localizer["Finance_Email_SepaPayoutWithdrawn_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(), WebUtility.HtmlEncode(ibanMasked),

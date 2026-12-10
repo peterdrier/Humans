@@ -86,8 +86,7 @@ public abstract class TicketsTestHarness : IDisposable
         return userService;
     }
 
-    private UserInfo UserInfoFor(User user) =>
-        UserInfoFixtures.FromUser(user, Db.UserEmails.Where(e => e.UserId == user.Id).ToList());
+    private UserInfo UserInfoFor(User user) => UserInfoFixtures.FromUser(user, Db.UserEmails.Where(e => e.UserId == user.Id).ToList());
 
     public void Dispose()
     {

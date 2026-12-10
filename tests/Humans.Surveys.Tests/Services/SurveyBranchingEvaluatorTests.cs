@@ -1,28 +1,24 @@
 using AwesomeAssertions;
 using Humans.Surveys.Services;
 using Humans.Surveys.Domain;
+
 namespace Humans.Surveys.Tests.Services;
 
 public class SurveyBranchingEvaluatorTests
 {
-    private static BranchCondition Cond(BranchCombine c, params BranchClause[] cl)
-        => new() { Combine = c, Clauses = cl.ToList() };
+    private static BranchCondition Cond(BranchCombine c, params BranchClause[] cl) => new() { Combine = c, Clauses = cl.ToList() };
 
-    private static BranchClause Clause(Guid q, BranchOperator op, params string[] vals)
-        => new() { QuestionId = q, Operator = op, OptionValues = vals.ToList() };
+    private static BranchClause Clause(Guid q, BranchOperator op, params string[] vals) => new() { QuestionId = q, Operator = op, OptionValues = vals.ToList() };
 
     private static Dictionary<Guid, AnswerState> NoAnswers() => new();
 
-    private static Dictionary<Guid, AnswerState> Answers(Guid q, params string[] vals)
-        => new() { [q] = new AnswerState(vals, null, null) };
+    private static Dictionary<Guid, AnswerState> Answers(Guid q, params string[] vals) => new() { [q] = new AnswerState(vals, null, null) };
 
     [HumansFact]
-    public void IsVisible_NullCondition_IsTrue()
-        => SurveyBranchingEvaluator.IsVisible(null, NoAnswers()).Should().BeTrue();
+    public void IsVisible_NullCondition_IsTrue() => SurveyBranchingEvaluator.IsVisible(null, NoAnswers()).Should().BeTrue();
 
     [HumansFact]
-    public void IsVisible_EmptyClauses_IsTrue()
-        => SurveyBranchingEvaluator.IsVisible(Cond(BranchCombine.All), NoAnswers()).Should().BeTrue();
+    public void IsVisible_EmptyClauses_IsTrue() => SurveyBranchingEvaluator.IsVisible(Cond(BranchCombine.All), NoAnswers()).Should().BeTrue();
 
     [HumansFact]
     public void IsVisible_IsSelectedValue_IsTrue()
@@ -111,10 +107,10 @@ public class SurveyBranchingEvaluatorTests
         var q = Guid.NewGuid();
         var answers = Answers(q, "a");
         SurveyBranchingEvaluator.IsVisible(
-            Cond(BranchCombine.Any, Clause(q, BranchOperator.Is, "a"), Clause(q, BranchOperator.Is, "z")), answers)
+                Cond(BranchCombine.Any, Clause(q, BranchOperator.Is, "a"), Clause(q, BranchOperator.Is, "z")), answers)
             .Should().BeTrue();
         SurveyBranchingEvaluator.IsVisible(
-            Cond(BranchCombine.Any, Clause(q, BranchOperator.Is, "y"), Clause(q, BranchOperator.Is, "z")), answers)
+                Cond(BranchCombine.Any, Clause(q, BranchOperator.Is, "y"), Clause(q, BranchOperator.Is, "z")), answers)
             .Should().BeFalse();
     }
 

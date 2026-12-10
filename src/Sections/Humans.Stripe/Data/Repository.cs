@@ -69,14 +69,11 @@ internal sealed class Repository(IDbContextFactory<StripeDbContext> factory) : S
     public async Task<StripeBalanceTransaction?> GetTransactionAsync(string id, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.StripeBalanceTransactions.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct), ct);
 
-    public async Task<IReadOnlyList<StripePayout>> GetPayoutsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.StripePayouts.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<StripePayout>> GetPayoutsAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.StripePayouts.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<StripeBalance>> GetBalancesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.StripeBalances.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<StripeBalance>> GetBalancesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.StripeBalances.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<StripeSyncState>> GetSyncStatesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.StripeSyncStates.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<StripeSyncState>> GetSyncStatesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.StripeSyncStates.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task SaveSyncStateAsync(StripeSyncState state, CancellationToken ct = default)
     {

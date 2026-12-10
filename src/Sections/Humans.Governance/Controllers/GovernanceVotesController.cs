@@ -161,8 +161,7 @@ internal sealed class GovernanceVotesController(
             : RedirectToAction(nameof(Details), new { voteId });
     }
 
-    private async Task<Guid?> AssemblyOfAsync(Guid voteId, Guid userId) =>
-        (await voteService.GetVoteForMemberAsync(voteId, userId))?.GeneralAssemblyId;
+    private async Task<Guid?> AssemblyOfAsync(Guid voteId, Guid userId) => (await voteService.GetVoteForMemberAsync(voteId, userId))?.GeneralAssemblyId;
 
     private async Task<IActionResult> NextStepAsync(Guid assemblyId, Guid voteId, Guid userId)
     {
@@ -392,7 +391,8 @@ internal sealed class GovernanceVotesController(
             .. optionKeys.Select(optionLabel),
             Text("Governance_Votes_ExhaustedLabel"),
             Text("Governance_Votes_EliminatedHeader"),
-            Text("Governance_Votes_WinnerHeader")]);
+            Text("Governance_Votes_WinnerHeader")
+        ]);
         foreach (var round in audience.Rounds)
         {
             // Blank, not zero, for an eliminated option: zero would record nobody ranking it.
@@ -400,7 +400,8 @@ internal sealed class GovernanceVotesController(
             var counts = optionKeys.Select(k => (object?)(round.Counts.TryGetValue(k, out var c) ? c : null));
             csv.WriteRow([
                 round.Number, .. counts, round.Exhausted,
-                optionLabel(round.EliminatedKey), optionLabel(round.WinnerKey)]);
+                optionLabel(round.EliminatedKey), optionLabel(round.WinnerKey)
+            ]);
         }
     }
 

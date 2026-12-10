@@ -25,8 +25,7 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             a => a.UserId == userId && a.Status == ApplicationStatus.Submitted,
             ct), ct);
 
-    public Task<int> CountByStatusAsync(ApplicationStatus status, CancellationToken ct = default) =>
-        WithContextAsync(ctx => ctx.Applications.CountAsync(a => a.Status == status, ct), ct);
+    public Task<int> CountByStatusAsync(ApplicationStatus status, CancellationToken ct = default) => WithContextAsync(ctx => ctx.Applications.CountAsync(a => a.Status == status, ct), ct);
 
     public async Task<(IReadOnlyList<MemberApplication> Items, int TotalCount)> GetFilteredAsync(
         ApplicationStatus? status,
@@ -69,8 +68,7 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         return (items, totalCount);
     }
 
-    public async Task AddAsync(MemberApplication application, CancellationToken ct = default) =>
-        await InsertAsync(application, ct);
+    public async Task AddAsync(MemberApplication application, CancellationToken ct = default) => await InsertAsync(application, ct);
 
     public async Task UpdateAsync(MemberApplication application, CancellationToken ct = default, bool syncTierExpiry = false)
     {
@@ -160,7 +158,7 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         Guid boardMemberUserId, CancellationToken ct = default) =>
         WithContextAsync(ctx => ctx.Applications.CountAsync(
             a => a.Status == ApplicationStatus.Submitted &&
-                 !a.BoardVotes.Any(v => v.BoardMemberUserId == boardMemberUserId),
+                !a.BoardVotes.Any(v => v.BoardMemberUserId == boardMemberUserId),
             ct), ct);
 
     public async Task<IReadOnlyList<MemberApplication>> GetNonWithdrawnAsync(CancellationToken ct = default) =>
@@ -318,8 +316,7 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
     public async Task<MembershipTierRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
 
-    public async Task<IReadOnlyList<MembershipTierRecord>> GetAllAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<MembershipTierRecord>> GetAllAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task UpsertAsync(MembershipTierRecord values, CancellationToken ct = default)
     {
@@ -355,12 +352,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    private static MembershipTierRecord Copy(MembershipTierRecord v, Guid userId) => new()
-    {
-        UserId = userId,
-        Tier = v.Tier,
-        GrantedAt = v.GrantedAt,
-        ExpiresAt = v.ExpiresAt,
-        GrantedByApplicationId = v.GrantedByApplicationId,
-    };
+    private static MembershipTierRecord Copy(MembershipTierRecord v, Guid userId) =>
+        new()
+        {
+            UserId = userId,
+            Tier = v.Tier,
+            GrantedAt = v.GrantedAt,
+            ExpiresAt = v.ExpiresAt,
+            GrantedByApplicationId = v.GrantedByApplicationId,
+        };
 }

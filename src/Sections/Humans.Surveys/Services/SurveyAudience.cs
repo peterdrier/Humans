@@ -84,23 +84,25 @@ internal sealed class SurveyAudience(
                 : readersWhoCoordinate.SelectMany(reader => coordinated[reader]).Distinct().Count(),
             RecipientLanguages: languages);
 
-        static HashSet<Guid> Coordinators(TeamInfo team) => team.Members
-            .Where(member => member.Role == TeamMemberRole.Coordinator)
-            .Select(member => member.UserId)
-            .ToHashSet();
+        static HashSet<Guid> Coordinators(TeamInfo team) =>
+            team.Members
+                .Where(member => member.Role == TeamMemberRole.Coordinator)
+                .Select(member => member.UserId)
+                .ToHashSet();
     }
 
-    private static string DescribeAudience(SurveyEditInput survey, int teamCount) => survey.AudienceType switch
-    {
-        null => "No invited audience: only people who open the public link.",
-        SurveyAudienceType.Team => "The direct members of one team.",
-        SurveyAudienceType.AllActiveMembers => $"Every active member of the whole organisation, across {teamCount} teams.",
-        SurveyAudienceType.Asociados => $"Every Asociado (voting member) of the association, across {teamCount} teams.",
-        SurveyAudienceType.TicketHolders => $"Everyone holding a ticket for the current event, across {teamCount} teams.",
-        SurveyAudienceType.ShiftParticipants => $"Every member with a volunteer shift, across {teamCount} teams.",
-        SurveyAudienceType.LoggedInSince => $"Everyone who has signed in since a given date, across {teamCount} teams.",
-        _ => "Unknown.",
-    };
+    private static string DescribeAudience(SurveyEditInput survey, int teamCount) =>
+        survey.AudienceType switch
+        {
+            null => "No invited audience: only people who open the public link.",
+            SurveyAudienceType.Team => "The direct members of one team.",
+            SurveyAudienceType.AllActiveMembers => $"Every active member of the whole organisation, across {teamCount} teams.",
+            SurveyAudienceType.Asociados => $"Every Asociado (voting member) of the association, across {teamCount} teams.",
+            SurveyAudienceType.TicketHolders => $"Everyone holding a ticket for the current event, across {teamCount} teams.",
+            SurveyAudienceType.ShiftParticipants => $"Every member with a volunteer shift, across {teamCount} teams.",
+            SurveyAudienceType.LoggedInSince => $"Everyone who has signed in since a given date, across {teamCount} teams.",
+            _ => "Unknown.",
+        };
 
     private static string DescribeAnonymity(SurveyEditInput survey, bool hasPublicLink)
     {
@@ -200,8 +202,8 @@ internal sealed class SurveyAudience(
     /// <summary>The account half of Asociado eligibility; the tier half is Governance's
     /// (<see cref="IGovernanceService.GetMembershipTierAsync"/>). The Consent Admin's review
     /// does not gate voting.</summary>
-    private static bool IsEligibleAsociado(UserInfo? user)
-        => user is
+    private static bool IsEligibleAsociado(UserInfo? user) =>
+        user is
         {
             IsGdprAnonymized: false,
             IsDeletionPending: false,

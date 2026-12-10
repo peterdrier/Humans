@@ -19,6 +19,7 @@ internal sealed class PleoReceiptUpload
     public string PleoEntryId { get; init; } = "";
     public string ReceiptId { get; init; } = "";
     public Instant UploadedAt { get; init; }
+
     /// <summary>False when Holded did not answer the upload: check the purchase in Holded.</summary>
     public bool Confirmed { get; init; }
 }

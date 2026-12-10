@@ -85,7 +85,7 @@ public sealed class BulkEventCsvParserTests
     public void Parse_ColumnsInAnyOrder_MatchedByHeaderName()
     {
         var csv = "Title,Category,Date,StartTime,DurationMinutes,IsRecurring,PriorityRank,Description\n" +
-                  "Yoga,Workshop,2026-07-08,09:30,60,false,1,Morning stretch\n";
+            "Yoga,Workshop,2026-07-08,09:30,60,false,1,Morning stretch\n";
 
         var rows = BulkEventCsvParser.Parse(csv).Rows;
 
@@ -137,7 +137,7 @@ public sealed class BulkEventCsvParserTests
     public void Parse_HeaderCaseOrWhitespace_IsForgiven()
     {
         var csv = "title, CATEGORY ,Date,StartTime,DurationMinutes,IsRecurring,PriorityRank,Description\n" +
-                  "Yoga,Workshop,2026-07-08,09:30,60,false,1,Desc\n";
+            "Yoga,Workshop,2026-07-08,09:30,60,false,1,Desc\n";
 
         var rows = BulkEventCsvParser.Parse(csv).Rows;
 
@@ -149,7 +149,7 @@ public sealed class BulkEventCsvParserTests
     public void Parse_SemicolonDelimited_IsDetected()
     {
         var csv = "Title;Category;Date;StartTime;DurationMinutes;IsRecurring;PriorityRank;Description\n" +
-                  "Yoga;Workshop;2026-07-08;09:30;60;false;1;Desc\n";
+            "Yoga;Workshop;2026-07-08;09:30;60;false;1;Desc\n";
 
         var rows = BulkEventCsvParser.Parse(csv).Rows;
 
@@ -164,11 +164,11 @@ public sealed class BulkEventCsvParserTests
         // The realistic Spanish-Excel re-save: data rows become semicolon-delimited
         // but the template's comment banner (full of commas) survives verbatim.
         var csv = "# ELSEWHERE EVENT GUIDE — Bulk Upload Template\n" +
-                  "# VALID CATEGORIES\n" +
-                  "#   Workshop, Music, Performance, Food, Wellness, Kids\n" +
-                  "#   Save as CSV (comma-separated, UTF-8) before uploading, please.\n" +
-                  "Title;Category;Date;StartTime;DurationMinutes;IsRecurring;PriorityRank;Description\n" +
-                  "Yoga;Workshop;2026-07-08;09:30;60;false;1;Desc\n";
+            "# VALID CATEGORIES\n" +
+            "#   Workshop, Music, Performance, Food, Wellness, Kids\n" +
+            "#   Save as CSV (comma-separated, UTF-8) before uploading, please.\n" +
+            "Title;Category;Date;StartTime;DurationMinutes;IsRecurring;PriorityRank;Description\n" +
+            "Yoga;Workshop;2026-07-08;09:30;60;false;1;Desc\n";
 
         var rows = BulkEventCsvParser.Parse(csv).Rows;
 
@@ -191,7 +191,7 @@ public sealed class BulkEventCsvParserTests
     public void Parse_MissingRequiredColumn_ReturnsMissingColumnKey()
     {
         var csv = "Title,Category,Date,StartTime,DurationMinutes,IsRecurring,Description\n" +
-                  "Yoga,Workshop,2026-07-08,09:30,60,false,Desc\n";
+            "Yoga,Workshop,2026-07-08,09:30,60,false,Desc\n";
 
         var result = BulkEventCsvParser.Parse(csv);
 
@@ -205,8 +205,8 @@ public sealed class BulkEventCsvParserTests
     public void Parse_MultipleBadRows_AllErrorsReported()
     {
         var csv = $"{Header}\n" +
-                  ",Camp,,Title,Desc,Workshop,2026-07-08,09:30,sixty,,,false,,1\n" +
-                  "not-a-guid,Camp,,Other,Desc,Workshop,2026-07-08,09:30,60,,,false,,1\n";
+            ",Camp,,Title,Desc,Workshop,2026-07-08,09:30,sixty,,,false,,1\n" +
+            "not-a-guid,Camp,,Other,Desc,Workshop,2026-07-08,09:30,60,,,false,,1\n";
 
         var result = BulkEventCsvParser.Parse(csv);
 

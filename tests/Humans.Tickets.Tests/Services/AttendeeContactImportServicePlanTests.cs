@@ -215,7 +215,7 @@ public class AttendeeContactImportServicePlanTests
             Status = TicketAttendeeStatus.Valid,
         });
         harness.UserEmails.FindByAddressAsync(
-                Arg.Any<string>(), true, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
+            Arg.Any<string>(), true, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
 
         var plan = await harness.Service.BuildPlanAsync();
 
@@ -303,7 +303,8 @@ internal sealed class PlanHarness
 
     public void AddUnmatched(TicketAttendee a) => _unmatched.Add(a);
 
-    public AttendeeContactImportService Service => new(
-        TicketRepo, UserEmails, Provisioning, Users, Substitute.For<IEventParticipationManagement>(), Shifts, Audit, Clock,
-        NullLogger<AttendeeContactImportService>.Instance);
+    public AttendeeContactImportService Service =>
+        new(
+            TicketRepo, UserEmails, Provisioning, Users, Substitute.For<IEventParticipationManagement>(), Shifts, Audit, Clock,
+            NullLogger<AttendeeContactImportService>.Instance);
 }

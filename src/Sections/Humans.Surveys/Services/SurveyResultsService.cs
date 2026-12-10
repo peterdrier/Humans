@@ -47,45 +47,55 @@ internal sealed class SurveyResultsService(
             e.Title.Resolve(culture, culture),
             detail.Status,
             culture,
-            [.. e.Questions
-                .OrderBy(q => q.PageNumber)
-                .ThenBy(q => q.Order)
-                .Select(q => new SurveyDefinitionQuestion(
-                    // Persisted questions always carry an id; the nullable is the authoring
-                    // shape, where a not-yet-saved question has none.
-                    q.Id ?? Guid.Empty,
-                    q.PageNumber,
-                    q.Order,
-                    q.Type,
-                    q.Prompt.Resolve(culture, culture),
-                    q.Type == SurveyQuestionType.Information ? q.HelpText.Resolve(culture, culture) : null,
-                    q.IsRequired,
-                    q.RatingMin,
-                    q.RatingMax,
-                    q.ShowIf is { } condition
-                        ? new SurveyBranchCondition(
-                            condition.Combine.ToString(),
-                            [.. condition.Clauses.Select(c => new SurveyBranchClause(
-                                c.QuestionId, c.Operator.ToString(), c.OptionValues))])
-                        : null,
-                    q.GridSelectionMode,
-                    [.. (q.GridRows ?? [])
-                        .Select(row => new SurveyExportGridRow(row.Value, row.Label.Resolve(culture, culture)))],
-                    [.. (q.InformationImages ?? [])
-                        .Where(image => !string.IsNullOrWhiteSpace(image.StoragePath))
-                        .Select(image => new SurveyDefinitionImage(
-                            image.Id ?? Guid.Empty,
-                            $"/{image.StoragePath!.TrimStart('/')}",
-                            image.Label.Resolve(culture, culture),
-                            image.AltText.Resolve(culture, culture)))],
-                     [.. q.Options
-                         .OrderBy(o => o.Order)
-                         .Select(o => new SurveyExportOption(o.Value, o.Label.Resolve(culture, culture)))],
-                     SurveyQuestionMapping.ToRankedSettings(q.RankedSettings),
-                     q.RankedUnavailableOptionValues?.ToList(),
-                     q.Comment is { } comment
-                         ? new SurveyDefinitionComment(comment.Prompt.Resolve(culture, culture), comment.OptionValues)
-                         : null))]);
+            [
+                .. e.Questions
+                    .OrderBy(q => q.PageNumber)
+                    .ThenBy(q => q.Order)
+                    .Select(q => new SurveyDefinitionQuestion(
+                        // Persisted questions always carry an id; the nullable is the authoring
+                        // shape, where a not-yet-saved question has none.
+                        q.Id ?? Guid.Empty,
+                        q.PageNumber,
+                        q.Order,
+                        q.Type,
+                        q.Prompt.Resolve(culture, culture),
+                        q.Type == SurveyQuestionType.Information ? q.HelpText.Resolve(culture, culture) : null,
+                        q.IsRequired,
+                        q.RatingMin,
+                        q.RatingMax,
+                        q.ShowIf is { } condition
+                            ? new SurveyBranchCondition(
+                                condition.Combine.ToString(),
+                                [
+                                    .. condition.Clauses.Select(c => new SurveyBranchClause(
+                                        c.QuestionId, c.Operator.ToString(), c.OptionValues))
+                                ])
+                            : null,
+                        q.GridSelectionMode,
+                        [
+                            .. (q.GridRows ?? [])
+                            .Select(row => new SurveyExportGridRow(row.Value, row.Label.Resolve(culture, culture)))
+                        ],
+                        [
+                            .. (q.InformationImages ?? [])
+                            .Where(image => !string.IsNullOrWhiteSpace(image.StoragePath))
+                            .Select(image => new SurveyDefinitionImage(
+                                image.Id ?? Guid.Empty,
+                                $"/{image.StoragePath!.TrimStart('/')}",
+                                image.Label.Resolve(culture, culture),
+                                image.AltText.Resolve(culture, culture)))
+                        ],
+                        [
+                            .. q.Options
+                                .OrderBy(o => o.Order)
+                                .Select(o => new SurveyExportOption(o.Value, o.Label.Resolve(culture, culture)))
+                        ],
+                        SurveyQuestionMapping.ToRankedSettings(q.RankedSettings),
+                        q.RankedUnavailableOptionValues?.ToList(),
+                        q.Comment is { } comment
+                            ? new SurveyDefinitionComment(comment.Prompt.Resolve(culture, culture), comment.OptionValues)
+                            : null))
+            ]);
     }
 
     public async Task<SurveyResultsView?> GetResultsAsync(Guid surveyId, CancellationToken ct = default)
@@ -168,12 +178,13 @@ internal sealed class SurveyResultsService(
             unattributedBallots);
     }
 
-    private static bool MatchesScope(ResponseAnonymity anonymity, SurveyResultsScope scope) => scope switch
-    {
-        SurveyResultsScope.Unique => anonymity is ResponseAnonymity.Identified or ResponseAnonymity.CompletionTracked,
-        SurveyResultsScope.Anonymous => anonymity == ResponseAnonymity.Anonymous,
-        _ => true,
-    };
+    private static bool MatchesScope(ResponseAnonymity anonymity, SurveyResultsScope scope) =>
+        scope switch
+        {
+            SurveyResultsScope.Unique => anonymity is ResponseAnonymity.Identified or ResponseAnonymity.CompletionTracked,
+            SurveyResultsScope.Anonymous => anonymity == ResponseAnonymity.Anonymous,
+            _ => true,
+        };
 
     public async Task<SurveyResponseExport?> GetResponseExportAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default)
     {
@@ -198,12 +209,12 @@ internal sealed class SurveyResultsService(
                     .Select(o => new SurveyExportOption(o.Value, o.Label.Resolve(culture, culture)))
                     .ToList(),
                 q.GridSelectionMode,
-                 q.GridRows?.Select(row => new SurveyExportGridRow(
-                     row.Value,
-                     row.Label.Resolve(culture, culture))).ToList(),
-                 SurveyQuestionMapping.ToRankedSettings(q.RankedSettings),
-                 q.RankedUnavailableOptionValues?.ToList(),
-                 q.Comment?.Prompt.Resolve(culture, culture)))
+                q.GridRows?.Select(row => new SurveyExportGridRow(
+                    row.Value,
+                    row.Label.Resolve(culture, culture))).ToList(),
+                SurveyQuestionMapping.ToRankedSettings(q.RankedSettings),
+                q.RankedUnavailableOptionValues?.ToList(),
+                q.Comment?.Prompt.Resolve(culture, culture)))
             .ToList();
 
         var answerContext = new SurveyAnswerProjection(survey, culture);
@@ -244,8 +255,8 @@ internal sealed class SurveyResultsService(
                         a.TextValue,
                         a.RatingValue,
                         SurveyAnswerProjection.CopyGridSelections(a),
-                         answerContext.ResolveGridSelections(a),
-                         SurveyAnswerProjection.CopyRankedBallot(a)))
+                        answerContext.ResolveGridSelections(a),
+                        SurveyAnswerProjection.CopyRankedBallot(a)))
                     .ToList();
 
                 return new SurveyExportRow(

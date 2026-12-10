@@ -60,10 +60,11 @@ internal sealed class TaskTestKit
     public TaskService Service { get; }
 
     /// <summary>The messages <see cref="Email"/> was asked to send, in order.</summary>
-    public IReadOnlyList<EmailMessage> SentEmails => Email.ReceivedCalls()
-        .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IEmailService.SendAsync), StringComparison.Ordinal))
-        .Select(c => (EmailMessage)c.GetArguments()[0]!)
-        .ToList();
+    public IReadOnlyList<EmailMessage> SentEmails =>
+        Email.ReceivedCalls()
+            .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IEmailService.SendAsync), StringComparison.Ordinal))
+            .Select(c => (EmailMessage)c.GetArguments()[0]!)
+            .ToList();
 
     /// <summary>Gives the person an email address and language, which <see cref="TaskTestKit"/> does not by default.</summary>
     public void GiveEmail(Guid userId, string address, string language = "en", string name = "Sam") =>
@@ -116,8 +117,9 @@ internal sealed class TaskTestKit
         bool needsApproval = false,
         string? reason = null,
         bool hidden = false,
-        string? description = null) => new(
-        team ?? Production, title, description, eventId, start, due, SlotPriority.Important, slots, needsApproval, reason, hidden);
+        string? description = null) =>
+        new(
+            team ?? Production, title, description, eventId, start, due, SlotPriority.Important, slots, needsApproval, reason, hidden);
 
     public async Task<TaskInfo> CreateAsync(TaskInput? input = null)
     {
@@ -127,23 +129,24 @@ internal sealed class TaskTestKit
 
     public async Task SetStatusAsync(Guid taskId, TaskItemStatus status, string? note = null) =>
         (await Service.SetStatusAsync(taskId, status, note, Actor))
-            .Succeeded.Should().BeTrue();
+        .Succeeded.Should().BeTrue();
 
-    private static TeamInfo Team(Guid id, string name, string slug, bool hidden = false, bool system = false, bool active = true) => new(
-        id, name, null, slug, active, system, SystemTeamType.None, RequiresApproval: false,
-        IsPublicPage: false, hidden, IsPromotedToDirectory: false, Instant.FromUtc(2026, 1, 1, 0, 0), []);
+    private static TeamInfo Team(Guid id, string name, string slug, bool hidden = false, bool system = false, bool active = true) =>
+        new(
+            id, name, null, slug, active, system, SystemTeamType.None, RequiresApproval: false,
+            IsPublicPage: false, hidden, IsPromotedToDirectory: false, Instant.FromUtc(2026, 1, 1, 0, 0), []);
 
-    private static EventSettingsInfo Event(Guid id, string name, LocalDate gate, EventSettingsStatus status) => new(
-        id, name, gate.Year, "Europe/Madrid", gate, -14, 7, 10,
-        new Dictionary<int, int>(), null, null, status);
+    private static EventSettingsInfo Event(Guid id, string name, LocalDate gate, EventSettingsStatus status) =>
+        new(
+            id, name, gate.Year, "Europe/Madrid", gate, -14, 7, 10,
+            new Dictionary<int, int>(), null, null, status);
 
     /// <summary>Reads the section's own resx for the current UI culture, as the app does.</summary>
     internal sealed class ResourceLocalizer : IStringLocalizer<TasksResource>
     {
         private static readonly ResourceManager Manager = new("Humans.Tasks.TasksResource", typeof(TasksResource).Assembly);
 
-        public LocalizedString this[string name] =>
-            Manager.GetString(name, CultureInfo.CurrentUICulture) is { } value ? new(name, value) : new(name, name, resourceNotFound: true);
+        public LocalizedString this[string name] => Manager.GetString(name, CultureInfo.CurrentUICulture) is { } value ? new(name, value) : new(name, name, resourceNotFound: true);
 
         public LocalizedString this[string name, params object[] arguments] =>
             Manager.GetString(name, CultureInfo.CurrentUICulture) is { } value
@@ -257,8 +260,7 @@ internal sealed class FakeTaskRepository : ITaskRepository
         return Task.CompletedTask;
     }
 
-    public Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default) =>
-        throw new NotSupportedException("Covered against EF in TaskGdprTests.");
+    public Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default) => throw new NotSupportedException("Covered against EF in TaskGdprTests.");
 
     public void Seed(TaskAssignment assignment) => _assignments.Add(assignment);
 

@@ -29,8 +29,7 @@ public sealed class HoldedBankMovementSyncTests
             new FakeClock(FixedNow), Options.Create(new HoldedSectionOptions()), _logger, FixedOrgTimeZone.Madrid);
     }
 
-    private static HoldedBankMovementDto Line(string id, int day, string status = "pending") =>
-        new() { Id = id, Date = new LocalDate(2026, 8, day), Amount = -10m, Status = status };
+    private static HoldedBankMovementDto Line(string id, int day, string status = "pending") => new() { Id = id, Date = new LocalDate(2026, 8, day), Amount = -10m, Status = status };
 
     private void Feed(params HoldedBankMovementDto[] lines) =>
         _client.ListBankMovementsAsync(
@@ -55,11 +54,13 @@ public sealed class HoldedBankMovementSyncTests
             BankSyncFailure.OtherCancellation => new OperationCanceledException("Dependency canceled"),
             _ => new IOException("Bank mirror unavailable"),
         };
+
         async Task<IReadOnlyList<HoldedBankMovementDto>> FailAsync()
         {
             if (kind is BankSyncFailure.Shutdown) await request.CancelAsync();
             throw failure;
         }
+
         _client.ListBankMovementsAsync("t1", Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), request.Token,
             Arg.Any<IReadOnlySet<string>?>()).Returns(_ => FailAsync());
         var sync = () => _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1),

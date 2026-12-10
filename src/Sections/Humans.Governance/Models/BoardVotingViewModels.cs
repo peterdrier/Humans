@@ -41,8 +41,10 @@ internal sealed class BoardVotingDetailViewModel
 internal sealed class BoardVotingFinalizeModel
 {
     public Guid ApplicationId { get; set; }
+
     [BindRequired]
     public bool Approved { get; set; }
+
     public string? BoardMeetingDate { get; set; }
     public string? DecisionNote { get; set; }
 }

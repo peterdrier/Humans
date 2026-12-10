@@ -12,11 +12,12 @@ internal static class AssignmentTarget
     /// decrement / deconstruction targets are handled at their own operation
     /// kinds — keep them out of this helper to avoid surprising the caller.
     /// </summary>
-    public static IOperation? From(IOperation op) => op switch
-    {
-        ISimpleAssignmentOperation s => s.Target,
-        ICompoundAssignmentOperation c => c.Target,
-        ICoalesceAssignmentOperation k => k.Target,
-        _ => null,
-    };
+    public static IOperation? From(IOperation op) =>
+        op switch
+        {
+            ISimpleAssignmentOperation s => s.Target,
+            ICompoundAssignmentOperation c => c.Target,
+            ICoalesceAssignmentOperation k => k.Target,
+            _ => null,
+        };
 }

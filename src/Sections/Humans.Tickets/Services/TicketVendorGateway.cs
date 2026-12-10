@@ -15,10 +15,11 @@ internal sealed class TicketVendorGateway(ITicketVendorService vendor)
             new DiscountCodeSpec(request.Count, ToVendorType(request.Kind), request.Value, request.ExpiresAt),
             ct);
 
-    private static DiscountType ToVendorType(TicketDiscountKind kind) => kind switch
-    {
-        TicketDiscountKind.Percentage => DiscountType.Percentage,
-        TicketDiscountKind.Fixed => DiscountType.Fixed,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown discount kind."),
-    };
+    private static DiscountType ToVendorType(TicketDiscountKind kind) =>
+        kind switch
+        {
+            TicketDiscountKind.Percentage => DiscountType.Percentage,
+            TicketDiscountKind.Fixed => DiscountType.Fixed,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown discount kind."),
+        };
 }

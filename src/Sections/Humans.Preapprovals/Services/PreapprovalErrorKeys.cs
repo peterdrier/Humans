@@ -14,10 +14,13 @@ internal static class PreapprovalErrorKeys
     public const string AmountRequired = "Preapprovals_Error_AmountRequired";
     public const string AccountNotFound = "Preapprovals_Error_AccountNotFound";
     public const string KindLocked = "Preapprovals_Error_KindLocked";
+
     /// <summary>{0} = remaining headroom.</summary>
     public const string CeilingExceeded = "Preapprovals_Error_CeilingExceeded";
+
     /// <summary>{0} = what is already committed.</summary>
     public const string CeilingBelowCommitted = "Preapprovals_Error_CeilingBelowCommitted";
+
     public const string ProgramClosed = "Preapprovals_Error_ProgramClosed";
     public const string NotAcceptingApplications = "Preapprovals_Error_NotAcceptingApplications";
     public const string DeadlinePassed = "Preapprovals_Error_DeadlinePassed";

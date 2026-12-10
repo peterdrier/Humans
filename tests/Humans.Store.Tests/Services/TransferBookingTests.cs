@@ -141,6 +141,7 @@ public class TransferBookingTests
             StoreTransferBooking.Description(2026, new YearMonth(2026, 6), Team, Ice, "Ice Crew", "Ice"),
             Arg.Any<CancellationToken>());
     }
+
     [HumansTheory]
     [Xunit.InlineData("zero-month")]
     [Xunit.InlineData("invalid-month")]
@@ -154,8 +155,10 @@ public class TransferBookingTests
         var budget = Substitute.For<IBudgetService>();
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(
             Guid.NewGuid(), "2026", "2026", default, false,
-            [new BudgetGroupDetail(Guid.NewGuid(), Guid.NewGuid(), "Departments", 0, false, true, false, null,
-                [new BudgetCategoryDetail(DeptCategory, "Ice Crew", 0m, default, Team, 0, [])])]));
+            [
+                new BudgetGroupDetail(Guid.NewGuid(), Guid.NewGuid(), "Departments", 0, false, true, false, null,
+                    [new BudgetCategoryDetail(DeptCategory, "Ice Crew", 0m, default, Team, 0, [])])
+            ]));
         var finance = Substitute.For<IFinanceService>();
         finance.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(
             [new CategoryAccountRow(DeptCategory, "Ice Crew", "Departments", DeptAccount, "acc", "tag", Instant.MinValue)]);
@@ -203,5 +206,4 @@ public class TransferBookingTests
             StoreTransferBooking.Description(2026, new YearMonth(2026, 6), Team, Ice, "Ice Crew", "Ice"),
             Arg.Any<CancellationToken>());
     }
-
 }

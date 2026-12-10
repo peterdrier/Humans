@@ -215,32 +215,33 @@ public class DevLoginControllerTests
     }
 
     private static readonly RoleCatalog Catalog = new RoleCatalog(new RoleDefinition[]
-        {
-            new(RoleNames.Admin, "Admin", "", ""),
-            new(RoleNames.Board, "Board", "", ""),
-        });
+    {
+        new(RoleNames.Admin, "Admin", "", ""),
+        new(RoleNames.Board, "Board", "", ""),
+    });
 
-    private DevPersonaSeeder BuildSeeder() => new(
-        _provisioning,
-        Substitute.For<IProfileEditorService>(),
-        _userEmails,
-        Substitute.For<IContactFieldService>(),
-        Substitute.For<ISystemRoleWrite>(),
-        Substitute.For<ITeamService>(),
-        Substitute.For<ITeamWrite>(),
-        Substitute.For<ITeamSeeding>(),
-        Substitute.For<Humans.Roles.Contracts.IRoleSeeding>(),
-        Substitute.For<ISystemTeamSync>(),
-        _users,
-        Substitute.For<IUserWrite>(),
-        Substitute.For<ICampService>(),
-        Substitute.For<ICampSeeding>(),
-        Substitute.For<ICampRoleSeeding>(),
-        Substitute.For<IConsentSubmission>(),
-        Substitute.For<IConsentService>(),
-        Substitute.For<IHumanLifecycleService>(),
-        new FakeClock(Instant.FromUtc(2026, 8, 16, 12, 0)),
-        Options.Create(new CityPlanningOptions()),
-        Catalog,
-        NullLogger<DevPersonaSeeder>.Instance);
+    private DevPersonaSeeder BuildSeeder() =>
+        new(
+            _provisioning,
+            Substitute.For<IProfileEditorService>(),
+            _userEmails,
+            Substitute.For<IContactFieldService>(),
+            Substitute.For<ISystemRoleWrite>(),
+            Substitute.For<ITeamService>(),
+            Substitute.For<ITeamWrite>(),
+            Substitute.For<ITeamSeeding>(),
+            Substitute.For<Humans.Roles.Contracts.IRoleSeeding>(),
+            Substitute.For<ISystemTeamSync>(),
+            _users,
+            Substitute.For<IUserWrite>(),
+            Substitute.For<ICampService>(),
+            Substitute.For<ICampSeeding>(),
+            Substitute.For<ICampRoleSeeding>(),
+            Substitute.For<IConsentSubmission>(),
+            Substitute.For<IConsentService>(),
+            Substitute.For<IHumanLifecycleService>(),
+            new FakeClock(Instant.FromUtc(2026, 8, 16, 12, 0)),
+            Options.Create(new CityPlanningOptions()),
+            Catalog,
+            NullLogger<DevPersonaSeeder>.Instance);
 }

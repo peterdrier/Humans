@@ -16,7 +16,6 @@ using NSubstitute;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Users.Contracts;
-
 using Humans.Shifts.Models;
 
 namespace Humans.Shifts.Tests.Services;
@@ -1047,12 +1046,12 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         // AsNoTracking: the test's context still tracks the seeded rota and signups.
         (await ShiftsDb.Rotas.AsNoTracking()
-            .AnyAsync(r => r.Id == rota.Id))
+                .AnyAsync(r => r.Id == rota.Id))
             .Should().BeFalse();
         (await ShiftsDb.ShiftSignups
-            .AsNoTracking()
-            .Where(s => s.Id == pending1.Id || s.Id == pending2.Id)
-            .ToListAsync())
+                .AsNoTracking()
+                .Where(s => s.Id == pending1.Id || s.Id == pending2.Id)
+                .ToListAsync())
             .Should().BeEmpty();
         foreach (var removed in new[] { pending1, pending2 })
         {

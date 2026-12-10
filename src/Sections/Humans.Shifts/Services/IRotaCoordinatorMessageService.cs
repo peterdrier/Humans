@@ -1,4 +1,5 @@
 using Humans.Base.Interfaces;
+
 namespace Humans.Shifts.Services;
 
 /// <summary>
@@ -43,11 +44,9 @@ internal sealed record TeamRotasMessageDispatchResult(
     string? TeamName,
     string? Error)
 {
-    internal static TeamRotasMessageDispatchResult Success(int recipientCount, int rotaCount, string teamName) =>
-        new(true, recipientCount, rotaCount, teamName, null);
+    internal static TeamRotasMessageDispatchResult Success(int recipientCount, int rotaCount, string teamName) => new(true, recipientCount, rotaCount, teamName, null);
 
-    internal static TeamRotasMessageDispatchResult Failure(string error) =>
-        new(false, 0, 0, null, error);
+    internal static TeamRotasMessageDispatchResult Failure(string error) => new(false, 0, 0, null, error);
 }
 
 internal sealed record TeamRotasRecipientPreview(
@@ -60,9 +59,7 @@ internal sealed record RotaMessageDispatchResult(
     string? RotaName,
     string? Error)
 {
-    internal static RotaMessageDispatchResult Success(int recipientCount, string rotaName) =>
-        new(true, recipientCount, rotaName, null);
+    internal static RotaMessageDispatchResult Success(int recipientCount, string rotaName) => new(true, recipientCount, rotaName, null);
 
-    internal static RotaMessageDispatchResult Failure(string error) =>
-        new(false, 0, null, error);
+    internal static RotaMessageDispatchResult Failure(string error) => new(false, 0, null, error);
 }

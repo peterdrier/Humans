@@ -73,6 +73,7 @@ public sealed class HoldedLedgerSyncTests
             .ToArray();
 
     public enum SyncPath { Ledger, PurchaseDocs, Contacts, BankMovements, Accounts }
+
     public enum SyncBoundary { Startup, BeforeReplacement, Completion, CompletionFailure }
 
     [HumansTheory]
@@ -119,30 +120,54 @@ public sealed class HoldedLedgerSyncTests
             if (boundary == SyncBoundary.CompletionFailure) throw completionFailure;
             completionToken.Value.ThrowIfCancellationRequested();
         });
+
         async Task PrepareAsync(SyncPath selected)
         {
             if (boundary == SyncBoundary.BeforeReplacement && path == selected) await shutdown.CancelAsync();
         }
+
         _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), null, Arg.Any<CancellationToken>())
-            .Returns(async Task<IReadOnlyList<HoldedLedgerLineDto>> (_) => { await PrepareAsync(SyncPath.Ledger); return []; });
+            .Returns(async Task<IReadOnlyList<HoldedLedgerLineDto>> (_) =>
+            {
+                await PrepareAsync(SyncPath.Ledger);
+                return [];
+            });
         _client.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
-            .Returns(async Task<IReadOnlyList<HoldedPurchaseDocListItemDto>> (_) => { await PrepareAsync(SyncPath.PurchaseDocs); return []; });
+            .Returns(async Task<IReadOnlyList<HoldedPurchaseDocListItemDto>> (_) =>
+            {
+                await PrepareAsync(SyncPath.PurchaseDocs);
+                return [];
+            });
         _client.ListContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(async Task<IReadOnlyList<HoldedContactDto>> (_) => { await PrepareAsync(SyncPath.Contacts); return []; });
+            .Returns(async Task<IReadOnlyList<HoldedContactDto>> (_) =>
+            {
+                await PrepareAsync(SyncPath.Contacts);
+                return [];
+            });
         _client.ListBankMovementsAsync("treasury", Today, Today, Arg.Any<CancellationToken>())
-            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) => { await PrepareAsync(SyncPath.BankMovements); return []; });
+            .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) =>
+            {
+                await PrepareAsync(SyncPath.BankMovements);
+                return [];
+            });
         _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
-            .Returns(async Task<IReadOnlyList<HoldedAccountDto>> (_) => { await PrepareAsync(SyncPath.Accounts); return []; });
+            .Returns(async Task<IReadOnlyList<HoldedAccountDto>> (_) =>
+            {
+                await PrepareAsync(SyncPath.Accounts);
+                return [];
+            });
         var service = new Service(repository, _client, _callLog, new FakeClock(FixedNow),
             Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
-        Task RunAsync() => path switch
-        {
-            SyncPath.Ledger => service.SyncLedgerAsync(ct: shutdown.Token),
-            SyncPath.PurchaseDocs => service.SyncPurchaseDocumentsAsync(shutdown.Token),
-            SyncPath.Contacts => service.SyncContactsAsync(shutdown.Token),
-            SyncPath.BankMovements => service.SyncBankMovementsAsync("treasury", Today, Today, ct: shutdown.Token),
-            _ => service.SyncChartAsync(shutdown.Token)
-        };
+
+        Task RunAsync() =>
+            path switch
+            {
+                SyncPath.Ledger => service.SyncLedgerAsync(ct: shutdown.Token),
+                SyncPath.PurchaseDocs => service.SyncPurchaseDocumentsAsync(shutdown.Token),
+                SyncPath.Contacts => service.SyncContactsAsync(shutdown.Token),
+                SyncPath.BankMovements => service.SyncBankMovementsAsync("treasury", Today, Today, ct: shutdown.Token),
+                _ => service.SyncChartAsync(shutdown.Token)
+            };
 
         var error = await Record.ExceptionAsync(RunAsync);
         if (boundary == SyncBoundary.Startup)
@@ -246,7 +271,7 @@ public sealed class HoldedLedgerSyncTests
     {
         StubWindowFetch(
             Dto(1, 1, 40000004, FixedNow, credit: 23m),
-            Dto(1, 2, 62900140, FixedNow, debit: 23m));   // NOT creditor-block — cached anyway (full mirror)
+            Dto(1, 2, 62900140, FixedNow, debit: 23m)); // NOT creditor-block — cached anyway (full mirror)
         (await _service.GetLedgerSyncedAtAsync()).Should().BeNull();
 
         (await _service.SyncLedgerAsync(full: false)).Should().BeTrue();
@@ -265,7 +290,7 @@ public sealed class HoldedLedgerSyncTests
     public async Task Sweep_WarmCache_UsesTrailingWindow()
     {
         StubWindowFetch(Dto(1, 1, 40000004, FixedNow, credit: 23m));
-        await _service.SyncLedgerAsync(full: false);   // cold pass fills the cache
+        await _service.SyncLedgerAsync(full: false); // cold pass fills the cache
         _client.ClearReceivedCalls();
 
         StubWindowFetch(Dto(2, 1, 40000004, FixedNow, credit: 5m));
@@ -282,7 +307,7 @@ public sealed class HoldedLedgerSyncTests
     {
         StubWindowFetch(
             Dto(1, 1, 40000004, FixedNow, credit: 23m),
-            Dto(2, 1, 40000004, FixedNow, debit: 23m));    // the phantom row
+            Dto(2, 1, 40000004, FixedNow, debit: 23m)); // the phantom row
         await _service.SyncLedgerAsync(full: false);
 
         // Holded no longer returns the phantom — the full sweep must delete it, not append.
@@ -297,7 +322,7 @@ public sealed class HoldedLedgerSyncTests
     [HumansFact]
     public async Task Reconcile_MismatchedAccount_IsRepulled()
     {
-        StubWindowFetch(Dto(1, 1, 40000004, FixedNow, credit: 23m));   // local balance −23
+        StubWindowFetch(Dto(1, 1, 40000004, FixedNow, credit: 23m)); // local balance −23
         // Chart says −23 for 40000004 (matches) but −100 for 57200001 (no local lines → drift).
         _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<HoldedAccountDto> { Account(40000004, -23m), Account(57200001, -100m) });
@@ -310,12 +335,12 @@ public sealed class HoldedLedgerSyncTests
 
         var calls = LedgerCalls();
         calls.Should().Contain(c => c.Account == 57200001);
-        calls.Should().NotContain(c => c.Account == 40000004);   // matching account: no re-pull
+        calls.Should().NotContain(c => c.Account == 40000004); // matching account: no re-pull
 
         var states = await _repo.GetSyncStatesAsync();
         var ledgerState = states.Single(s => s.Kind == HoldedSyncKind.FullSync); // cold cache ⇒ full
         ledgerState.LastError.Should().Contain("57200001").And.Contain("-100").And.Contain("-50");
-        ledgerState.SyncStatus.Should().Be(HoldedSyncStatus.Idle);               // reported, not failed
+        ledgerState.SyncStatus.Should().Be(HoldedSyncStatus.Idle); // reported, not failed
 
         // The re-pulled lines landed in the mirror despite the residual.
         (await _repo.GetLedgerLinesByAccountNumAsync(57200001)).Should().ContainSingle();

@@ -23,8 +23,7 @@ internal static partial class ExpenseRecon
     private const string PurchaseType = "purchase";
 
 
-    internal static ExpenseReconReport Unavailable(int? year, string reason) =>
-        new(year, null, reason, [], [], [], [], new ExpenseReconTotals(0, 0, 0, 0, 0, 0m, 0, 0));
+    internal static ExpenseReconReport Unavailable(int? year, string reason) => new(year, null, reason, [], [], [], [], new ExpenseReconTotals(0, 0, 0, 0, 0, 0m, 0, 0));
 
     /// <summary><paramref name="accountByUser"/> is the account each bound member's contact is on;
     /// <paramref name="ledger"/> holds every line of every creditor account, bound or not.</summary>
@@ -70,8 +69,9 @@ internal static partial class ExpenseRecon
             var extra = duplicates.GetValueOrDefault(l) ?? [];
             var status = hit is null
                 ? IsPending(l, mirrorSyncedAt) ? ExpenseReconLineStatus.Pending : ExpenseReconLineStatus.Missing
-                : extra.Count > 0 ? ExpenseReconLineStatus.Duplicated
-                : ExpenseReconLineStatus.Booked;
+                : extra.Count > 0
+                    ? ExpenseReconLineStatus.Duplicated
+                    : ExpenseReconLineStatus.Booked;
             return new ExpenseReconLine(
                 l.ExpenseReportId, l.LineId, l.CreditorUserId, memberName(l.CreditorUserId), l.Description,
                 l.BookedAmount, l.DocumentDate.InZone(zone).Date, l.SyncState.ToString(), status, l.HoldedDocId,
@@ -99,7 +99,7 @@ internal static partial class ExpenseRecon
             Reports: lines.Select(l => l.ExpenseReportId).Distinct().Count(),
             Lines: lines.Count,
             LedgerPurchases: lines.Count(l => l.LedgerEntryNumber is not null)
-                             + lines.Sum(l => l.DuplicateEntryNumbers.Count) + orphans.Count,
+            + lines.Sum(l => l.DuplicateEntryNumbers.Count) + orphans.Count,
             ProblemLines: lines.Count(l => l.IsProblem),
             DuplicateLines: lines.Sum(l => l.DuplicateEntryNumbers.Count),
             ExcessAmount: lines.Sum(l => l.ExcessAmount),
@@ -156,8 +156,7 @@ internal static partial class ExpenseRecon
     [GeneratedRegex(@" — expense report [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex OldFormat();
 
-    private static bool IsPurchase(HoldedLedgerLineInfo l) =>
-        string.Equals(l.Type, PurchaseType, StringComparison.OrdinalIgnoreCase);
+    private static bool IsPurchase(HoldedLedgerLineInfo l) => string.Equals(l.Type, PurchaseType, StringComparison.OrdinalIgnoreCase);
 
     private static LocalDate DateOf(HoldedLedgerLineInfo l, DateTimeZone zone) => l.Date.InZone(zone).Date;
 
@@ -244,8 +243,7 @@ internal static partial class ExpenseRecon
             .ToList();
     }
 
-    private static ExpenseReconOpenTransfer ToTransfer(SepaPayoutTransferRow t) =>
-        new(t.TransferId, t.FileName, t.GeneratedAt, t.Amount);
+    private static ExpenseReconOpenTransfer ToTransfer(SepaPayoutTransferRow t) => new(t.TransferId, t.FileName, t.GeneratedAt, t.Amount);
 
     /// <summary>A ledger purchase line; <see cref="Amount"/> is credit − debit, positive owed to the account.</summary>
     private sealed class Purchase(HoldedLedgerLineInfo line, string text)

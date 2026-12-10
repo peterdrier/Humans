@@ -24,7 +24,7 @@ internal static class EventConflictDetector
         {
             Instant? firstOverlap = null;
             foreach (var start in EventRecurrenceDays.GetOccurrenceInstants(
-                other.StartAt, other.IsRecurring, other.RecurrenceDays, gateOpeningDate, timeZone))
+                         other.StartAt, other.IsRecurring, other.RecurrenceDays, gateOpeningDate, timeZone))
             {
                 if (queuedStarts.Any(queuedStart => Overlaps(start, other.DurationMinutes, queuedStart, queued.DurationMinutes))
                     && (firstOverlap is null || start < firstOverlap.Value))

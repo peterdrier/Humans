@@ -110,14 +110,15 @@ public sealed class CalendarEventFormTests
             .Which.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
     }
 
-    private static Form Timed(string zone, LocalTime start, LocalTime end) => new()
-    {
-        StartDate = new LocalDate(2026, 6, 2),
-        StartTime = start,
-        EndDate = new LocalDate(2026, 6, 2),
-        EndTime = end,
-        TimeZoneId = zone,
-    };
+    private static Form Timed(string zone, LocalTime start, LocalTime end) =>
+        new()
+        {
+            StartDate = new LocalDate(2026, 6, 2),
+            StartTime = start,
+            EndDate = new LocalDate(2026, 6, 2),
+            EndTime = end,
+            TimeZoneId = zone,
+        };
 
     private static IStringLocalizer<CalendarResource> CreateLocalizer()
     {

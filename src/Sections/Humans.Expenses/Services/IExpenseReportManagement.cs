@@ -162,8 +162,7 @@ internal sealed record ExpenseMutationResult(bool Succeeded, ExpenseError? Error
 {
     public static ExpenseMutationResult Success { get; } = new(true, null);
 
-    public static ExpenseMutationResult Failure(string resourceKey, params object[] arguments) =>
-        new(false, new ExpenseError(resourceKey, arguments));
+    public static ExpenseMutationResult Failure(string resourceKey, params object[] arguments) => new(false, new ExpenseError(resourceKey, arguments));
 
     public static ExpenseMutationResult OperatorFailure(string message) => new(false, new ExpenseError(null, [], message));
 }

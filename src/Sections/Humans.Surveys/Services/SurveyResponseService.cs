@@ -247,8 +247,9 @@ internal sealed class SurveyResponseService(
         return userId is null ? ResponseAnonymity.Anonymous : null;
     }
 
-    private bool IsAnswerable(SurveyDetail definition) => SurveyWizardFlow.IsAnswerable(
-        definition.Status, definition.Editable.OpensAt, definition.Editable.ClosesAt, clock.GetCurrentInstant());
+    private bool IsAnswerable(SurveyDetail definition) =>
+        SurveyWizardFlow.IsAnswerable(
+            definition.Status, definition.Editable.OpensAt, definition.Editable.ClosesAt, clock.GetCurrentInstant());
 
     private async Task<SurveyWizardOutcome?> WizardRefusalAsync(
         SurveyDetail? definition, Guid? userId, CancellationToken ct)
@@ -515,7 +516,7 @@ internal sealed class SurveyResponseService(
             {
                 SelectedOptionValues = answer.SelectedOptionValues.ToList(),
                 GridSelections = answer.GridSelections?.ToDictionary(
-                    pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal)
+                        pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal)
                     ?? new Dictionary<string, List<string>>(StringComparer.Ordinal),
                 TextValue = answer.TextValue,
                 RatingValue = answer.RatingValue,
@@ -730,8 +731,8 @@ internal sealed class SurveyResponseService(
         bool AlreadyCompleted,
         SurveyWizardOutcome? Refusal = null);
 
-    private static List<SurveyAnswer> MapAnswers(Guid responseId, IReadOnlyList<SurveyAnswerInput> answers)
-        => answers.Select(a => new SurveyAnswer
+    private static List<SurveyAnswer> MapAnswers(Guid responseId, IReadOnlyList<SurveyAnswerInput> answers) =>
+        answers.Select(a => new SurveyAnswer
         {
             Id = Guid.NewGuid(),
             ResponseId = responseId,
@@ -746,8 +747,8 @@ internal sealed class SurveyResponseService(
             RankedValue = a.RankedValue,
         }).ToList();
 
-    private static IReadOnlyList<SurveyDraftAnswer> MapDraftAnswers(SurveyResponse draft)
-        => draft.Answers
+    private static IReadOnlyList<SurveyDraftAnswer> MapDraftAnswers(SurveyResponse draft) =>
+        draft.Answers
             .Select(answer => new SurveyDraftAnswer(
                 answer.QuestionId,
                 answer.SelectedOptionValues,

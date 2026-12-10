@@ -39,10 +39,13 @@ public sealed class Section : SectionBase, ISectionDataMigrations
 
     private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Container", "Year", "Event"],
-            [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.ContainerId.ToString(), p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
+        [
+            .. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
+            .Select(p => (IReadOnlyList<string>)
+            [
+                p.ContainerId.ToString(), p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName
+            ])
+        ]);
 
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) => sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
 }

@@ -6,7 +6,6 @@ using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Teams.Contracts;
 using Humans.CityPlanning.Services;
-
 using Humans.CityPlanning.Domain;
 using Humans.Base.Enums;
 using Humans.CityPlanning.Data;
@@ -78,8 +77,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     }
 
     // The size guard reads Length, never the stream, so this stays cheap.
-    private static IFormFile CreateOversizedUpload() =>
-        new FormFile(new MemoryStream([1]), 0, (10 * 1024 * 1024) + 1, "file", "huge.geojson");
+    private static IFormFile CreateOversizedUpload() => new FormFile(new MemoryStream([1]), 0, (10 * 1024 * 1024) + 1, "file", "huge.geojson");
 
     [HumansTheory]
     [InlineData(0.0)]
@@ -606,10 +604,12 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
-                MakeCampInfo(campId, "camp", [MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp") with
-                {
-                    LeadUserIds = [userId]
-                }])
+                MakeCampInfo(campId, "camp", [
+                    MakeCampSeasonInfo(campSeasonId, campId, 2026, "Camp") with
+                    {
+                        LeadUserIds = [userId]
+                    }
+                ])
             });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
@@ -650,10 +650,12 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>())
             .Returns(new List<CampInfo>
             {
-                MakeCampInfo(Guid.NewGuid(), "other-camp", [MakeCampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, "Other Camp") with
-                {
-                    LeadUserIds = [userId]
-                }])
+                MakeCampInfo(Guid.NewGuid(), "other-camp", [
+                    MakeCampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, "Other Camp") with
+                    {
+                        LeadUserIds = [userId]
+                    }
+                ])
             });
 
         var result = await _sut.CanUserEditAsync(userId, campSeasonId);
@@ -935,8 +937,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
         var testUser = new User { Id = userId, UserName = "test@test.com", Email = "test@test.com", DisplayName = "Test User", BurnerName = "Test User" };
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 // UserInfo.Create inline rather than linking Base's UserInfoStubHelpers: this
                 // suite needs one of its members, and the helper is built around UsersDbContext.
@@ -967,8 +969,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         // User service returns empty dictionary — user was deleted.
         _userService.GetUserInfosAsync(
-            Arg.Any<IEnumerable<Guid>>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<IEnumerable<Guid>>(),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
         SetupExistingCampSeason(campSeasonId, 2026);
@@ -1057,11 +1059,9 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year, string name, SoundZone? soundZone = null) =>
         new(id, campId, year, null, name, string.Empty, string.Empty,
-            [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, soundZone, null, null, 0, null, null)
+                [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
+                0, soundZone, null, null, 0, null, null)
         { EventSettingsId = EventIdOf(year) };
 
-    private static CampInfo MakeCampInfo(Guid id, string slug, IReadOnlyList<CampSeasonInfo> seasons) =>
-        new(id, slug, string.Empty, string.Empty, false, 0, seasons);
-
+    private static CampInfo MakeCampInfo(Guid id, string slug, IReadOnlyList<CampSeasonInfo> seasons) => new(id, slug, string.Empty, string.Empty, false, 0, seasons);
 }

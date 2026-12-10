@@ -45,14 +45,16 @@ public class BackdoorApiKeyServiceTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
             .Returns(call => call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Admin)
                 || (string.Equals(call.Arg<string>(), PolicyNames.BoardOrAdmin, StringComparison.Ordinal) && call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Board))
-                ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+                    ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         MakeEligible(_actor);
         _permissions.GetOwnersAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
     private static ClaimsPrincipal Principal(Guid userId, params string[] roles) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-            .. roles.Select(role => new Claim(ClaimTypes.Role, role))], "test"));
+        new(new ClaimsIdentity([
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+            .. roles.Select(role => new Claim(ClaimTypes.Role, role))
+        ], "test"));
 
     [HumansFact]
     public async Task Create_BoardForOther_IsRefused()
@@ -566,14 +568,15 @@ public class BackdoorApiKeyServiceTests
         await _repository.Received(1).ReassignToUserAsync(_owner, survivor, Arg.Any<CancellationToken>());
     }
 
-    private BackdoorApiKey ExistingKey() => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = _owner,
-        KeyHash = new string('a', 64),
-        DisplayPrefix = "hmn_abcdefgh",
-        Label = "triage agent",
-        CreatedAt = Now - Duration.FromDays(30),
-        CreatedByUserId = _actor,
-    };
+    private BackdoorApiKey ExistingKey() =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = _owner,
+            KeyHash = new string('a', 64),
+            DisplayPrefix = "hmn_abcdefgh",
+            Label = "triage agent",
+            CreatedAt = Now - Duration.FromDays(30),
+            CreatedByUserId = _actor,
+        };
 }

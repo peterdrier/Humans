@@ -9,7 +9,6 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketingPreferenceLockTests
 {
-
     [HumansTheory]
     [InlineData(0, false)]
     [InlineData(1, true)]

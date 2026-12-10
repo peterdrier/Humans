@@ -131,9 +131,9 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         return await ctx.TicketOrders
             .AsNoTracking()
             .Where(o => o.StripePaymentIntentId != null
-                        && o.StripePaymentIntentId.Trim() != ""
-                        && o.StripePaymentIntentId.Trim() != "--"
-                        && o.StripeFee == null)
+                && o.StripePaymentIntentId.Trim() != ""
+                && o.StripePaymentIntentId.Trim() != "--"
+                && o.StripeFee == null)
             .ToListAsync(ct);
     }
 
@@ -353,13 +353,14 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
 
         await ctx.SaveChangesAsync(ct);
     }
+
     public Task<int> CountValidAttendeesMatchedToUserAsync(
         Guid userId, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.TicketAttendees
             .AsNoTracking()
             .CountAsync(
                 a => a.MatchedUserId == userId &&
-                     (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn),
+                    (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn),
                 ct), ct);
 
     public async Task<IReadOnlyList<string>> GetValidAttendeeEmailsAsync(
@@ -367,8 +368,8 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         await RunAsync(ctx => ctx.TicketAttendees
             .AsNoTracking()
             .Where(a => a.AttendeeEmail != null &&
-                        (a.Status == TicketAttendeeStatus.Valid ||
-                         a.Status == TicketAttendeeStatus.CheckedIn))
+                (a.Status == TicketAttendeeStatus.Valid ||
+                    a.Status == TicketAttendeeStatus.CheckedIn))
             .Select(a => a.AttendeeEmail!)
             .ToListAsync(ct), ct);
 
@@ -377,8 +378,8 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
         await RunAsync(ctx => ctx.TicketAttendees
             .AsNoTracking()
             .Where(a => a.MatchedUserId != null &&
-                        a.VendorEventId == vendorEventId &&
-                        (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn))
+                a.VendorEventId == vendorEventId &&
+                (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn))
             .Select(a => a.MatchedUserId!.Value)
             .Distinct()
             .ToListAsync(ct), ct);
@@ -393,8 +394,8 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
             .AsNoTracking()
             .AnyAsync(
                 a => a.MatchedUserId == userId &&
-                     a.VendorEventId == vendorEventId &&
-                     (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn), ct);
+                    a.VendorEventId == vendorEventId &&
+                    (a.Status == TicketAttendeeStatus.Valid || a.Status == TicketAttendeeStatus.CheckedIn), ct);
     }
 
     public async Task<IReadOnlyList<string>> GetDistinctTicketTypesAsync(CancellationToken ct = default) =>

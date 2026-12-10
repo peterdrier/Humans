@@ -1,7 +1,5 @@
 using AwesomeAssertions;
-
 using NodaTime;
-
 using Humans.Governance.Models;
 
 namespace Humans.Governance.Tests.Models;

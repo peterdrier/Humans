@@ -6,8 +6,7 @@ namespace Humans.Auth.Tests.Contracts;
 
 public sealed class RoleCatalogTests
 {
-    private static RoleDefinition Role(string name, string title, params string[] former) =>
-        new(name, title, "", "", FormerNames: former);
+    private static RoleDefinition Role(string name, string title, params string[] former) => new(name, title, "", "", FormerNames: former);
 
     [HumansFact]
     public void Create_DuplicateNameAcrossSections_Throws()

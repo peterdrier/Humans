@@ -137,9 +137,9 @@ public sealed class Section :
     }
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [
-            new(ChromeSlots.WidgetGallery, typeof(EmailGalleryViewComponent)),
-        ];
+    [
+        new(ChromeSlots.WidgetGallery, typeof(EmailGalleryViewComponent)),
+    ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {

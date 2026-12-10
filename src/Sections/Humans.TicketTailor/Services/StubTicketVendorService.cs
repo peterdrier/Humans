@@ -275,7 +275,11 @@ internal sealed class StubTicketVendorService : ITicketVendorService
         const string alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789abcdefghijkmnpqrstuvwxyz";
         var h = (uint)DeterministicHash(vendorTicketId);
         var chars = new char[8];
-        for (var i = 0; i < 8; i++) { chars[i] = alphabet[(int)(h % (uint)alphabet.Length)]; h = (h * 31) + 7; }
+        for (var i = 0; i < 8; i++)
+        {
+            chars[i] = alphabet[(int)(h % (uint)alphabet.Length)];
+            h = (h * 31) + 7;
+        }
         return new string(chars);
     }
 

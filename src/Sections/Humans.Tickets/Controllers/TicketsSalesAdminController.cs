@@ -41,8 +41,7 @@ internal sealed class TicketsSalesAdminController(
     }
 
     [HttpGet("Platforms")]
-    public async Task<IActionResult> Platforms() =>
-        View("~/Views/Tickets/Admin/Sales/Platforms.cshtml", await PlatformsModelAsync());
+    public async Task<IActionResult> Platforms() => View("~/Views/Tickets/Admin/Sales/Platforms.cshtml", await PlatformsModelAsync());
 
     [HttpGet("Edit/{id:guid?}")]
     public async Task<IActionResult> Edit(Guid? id)
@@ -183,14 +182,11 @@ internal sealed class TicketsSalesAdminController(
             new ReconViewModel(recons, payments, inUse, platform, fromDate, toDate, all, zone));
     }
 
-    private static LocalDate? ReconDate(string? value) =>
-        value is not null && LocalDatePattern.Iso.Parse(value) is { Success: true } parsed ? parsed.Value : null;
+    private static LocalDate? ReconDate(string? value) => value is not null && LocalDatePattern.Iso.Parse(value) is { Success: true } parsed ? parsed.Value : null;
 
-    private IReadOnlyList<PlatformInfo> PlatformsForDisplay =>
-        reconService.Platforms.OrderBy(platform => platform.Key, StringComparer.Ordinal).ToList();
+    private IReadOnlyList<PlatformInfo> PlatformsForDisplay => reconService.Platforms.OrderBy(platform => platform.Key, StringComparer.Ordinal).ToList();
 
-    private async Task<PlatformsViewModel> PlatformsModelAsync() =>
-        new(PlatformsForDisplay, await checkout.ListTicketingSettingsAsync(), await settings.GetAllEventSettingsAsync(), null);
+    private async Task<PlatformsViewModel> PlatformsModelAsync() => new(PlatformsForDisplay, await checkout.ListTicketingSettingsAsync(), await settings.GetAllEventSettingsAsync(), null);
 
     private async Task<SalesEditViewModel> EditModelAsync(SalesEditForm form, string? error) =>
         new(form, error, await settings.GetAllEventSettingsAsync(), await grants.GetProgramSummariesAsync(), PlatformsForDisplay,
@@ -244,9 +240,12 @@ internal sealed class SalesEditForm
 {
     [BindRequired]
     public Guid EventSettingsId { get; set; }
+
     [BindRequired]
     public string PlatformKey { get; set; } = string.Empty;
+
     public string? PlatformEventRef { get; set; }
+
     [BindRequired]
     public TicketSalesMode Mode { get; set; }
 
@@ -255,23 +254,31 @@ internal sealed class SalesEditForm
 
     [BindRequired]
     public int Capacity { get; set; } = 3000;
+
     [BindRequired]
     public string? TicketVatPercent { get; set; } = "10";
+
     public List<WaveRow> Waves { get; set; } = [];
     public List<VipRow> VipLevels { get; set; } = [];
     public List<PriceRuleRow> PriceRules { get; set; } = [];
     public List<ChildTypeRow> ChildTypes { get; set; } = [];
     public List<DonationPurposeRow> DonationPurposes { get; set; } = [];
+
     [BindRequired]
     public ResaleScheme Resale { get; set; } = ResaleScheme.QueueAndDirected;
+
     [BindRequired]
     public bool PartnerTickets { get; set; } = true;
+
     [BindRequired]
     public bool Donations { get; set; } = true;
+
     [BindRequired]
     public bool MailingListOptIn { get; set; } = true;
+
     [BindRequired]
     public bool CompanionTickets { get; set; } = true;
+
     public string? TermsFolder { get; set; }
 
     internal sealed class WaveRow
@@ -301,8 +308,10 @@ internal sealed class SalesEditForm
     internal sealed class PriceRuleRow
     {
         public Guid? GrantProgramId { get; set; }
+
         [BindRequired]
         public TicketPriceRuleKind Kind { get; set; }
+
         public string? Amount { get; set; }
         public string? Label { get; set; }
     }
@@ -310,33 +319,34 @@ internal sealed class SalesEditForm
     private static readonly LocalDatePattern DatePattern = LocalDatePattern.Iso;
     private static readonly LocalDateTimePattern CloseAtPattern = DateFormattingExtensions.PlacementDateTimePattern;
 
-    public static SalesEditForm From(TicketingSettings? e, DateTimeZone zone) => e is null ? new() : new()
-    {
-        EventSettingsId = e.EventSettingsId,
-        PlatformKey = e.PlatformKey,
-        PlatformEventRef = e.PlatformEventRef,
-        Mode = e.Mode,
-        SalesCloseAt = e.SalesCloseAt is { } close ? CloseAtPattern.Format(close.InZone(zone).LocalDateTime) : null,
-        Capacity = e.Capacity,
-        TicketVatPercent = (e.TicketVatRate * 100m).ToString("0.##", CultureInfo.InvariantCulture),
-        Waves = e.Waves.Select(w => new WaveRow { Name = w.Name, EndsOn = DatePattern.Format(w.EndsOn), Price = Eur(w.PriceMinor) }).ToList(),
-        VipLevels = e.VipTotalsMinor.Select(t => new VipRow { Total = Eur(t) }).ToList(),
-        PriceRules = e.PriceRules.Select(r => new PriceRuleRow
+    public static SalesEditForm From(TicketingSettings? e, DateTimeZone zone) =>
+        e is null ? new() : new()
         {
-            GrantProgramId = r.GrantProgramId,
-            Kind = r.Kind,
-            Amount = r.Kind == TicketPriceRuleKind.WavePin ? null : Eur(r.AmountMinor),
-            Label = r.Label,
-        }).ToList(),
-        ChildTypes = e.ChildTypes.Select(c => new ChildTypeRow { Name = c.Name, UnderAge = c.UnderAge, Price = Eur(c.PriceMinor) }).ToList(),
-        DonationPurposes = (e.DonationPurposes ?? []).Select(p => new DonationPurposeRow { Name = p }).ToList(),
-        Resale = e.EffectiveSwitches.Resale,
-        PartnerTickets = e.EffectiveSwitches.PartnerTickets,
-        Donations = e.EffectiveSwitches.Donations,
-        MailingListOptIn = e.EffectiveSwitches.MailingListOptIn,
-        CompanionTickets = e.EffectiveSwitches.CompanionTicketsOn,
-        TermsFolder = e.TermsFolder,
-    };
+            EventSettingsId = e.EventSettingsId,
+            PlatformKey = e.PlatformKey,
+            PlatformEventRef = e.PlatformEventRef,
+            Mode = e.Mode,
+            SalesCloseAt = e.SalesCloseAt is { } close ? CloseAtPattern.Format(close.InZone(zone).LocalDateTime) : null,
+            Capacity = e.Capacity,
+            TicketVatPercent = (e.TicketVatRate * 100m).ToString("0.##", CultureInfo.InvariantCulture),
+            Waves = e.Waves.Select(w => new WaveRow { Name = w.Name, EndsOn = DatePattern.Format(w.EndsOn), Price = Eur(w.PriceMinor) }).ToList(),
+            VipLevels = e.VipTotalsMinor.Select(t => new VipRow { Total = Eur(t) }).ToList(),
+            PriceRules = e.PriceRules.Select(r => new PriceRuleRow
+            {
+                GrantProgramId = r.GrantProgramId,
+                Kind = r.Kind,
+                Amount = r.Kind == TicketPriceRuleKind.WavePin ? null : Eur(r.AmountMinor),
+                Label = r.Label,
+            }).ToList(),
+            ChildTypes = e.ChildTypes.Select(c => new ChildTypeRow { Name = c.Name, UnderAge = c.UnderAge, Price = Eur(c.PriceMinor) }).ToList(),
+            DonationPurposes = (e.DonationPurposes ?? []).Select(p => new DonationPurposeRow { Name = p }).ToList(),
+            Resale = e.EffectiveSwitches.Resale,
+            PartnerTickets = e.EffectiveSwitches.PartnerTickets,
+            Donations = e.EffectiveSwitches.Donations,
+            MailingListOptIn = e.EffectiveSwitches.MailingListOptIn,
+            CompanionTickets = e.EffectiveSwitches.CompanionTicketsOn,
+            TermsFolder = e.TermsFolder,
+        };
 
     public (TicketingSettingsSave? Save, string? Error) ToSave(Guid? id, DateTimeZone zone)
     {

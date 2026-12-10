@@ -32,7 +32,7 @@ public static class SurveyResponsesMarkdownBuilder
                 row.Anonymity.ToString(),
                 row.InputMethod.ToString(),
                 row.SubmittedAt.ToIso8601() ?? string.Empty,
-                Escape(row.UserName ?? string.Empty),   // blank for non-Identified rows
+                Escape(row.UserName ?? string.Empty), // blank for non-Identified rows
             };
 
             cells.AddRange(questions.SelectMany(q =>
@@ -45,8 +45,8 @@ public static class SurveyResponsesMarkdownBuilder
     }
 
     /// <summary>The question's column header, plus a comment column when it asks for a comment.</summary>
-    internal static IEnumerable<string> ColumnHeaders(SurveyExportQuestion question)
-        => question.CommentPrompt is null ? [question.Prompt] : [question.Prompt, $"{question.Prompt} (comment)"];
+    internal static IEnumerable<string> ColumnHeaders(SurveyExportQuestion question) =>
+        question.CommentPrompt is null ? [question.Prompt] : [question.Prompt, $"{question.Prompt} (comment)"];
 
     /// <summary>The cells matching <see cref="ColumnHeaders"/>; blank when there is no answer.</summary>
     internal static IEnumerable<string> Cells(SurveyExportQuestion question, SurveyExportAnswer? answer)
@@ -56,29 +56,31 @@ public static class SurveyResponsesMarkdownBuilder
     }
 
     /// <summary>Choice values flattened <c>a|b</c>, free text verbatim, the rating integer, or JSON for Grid selections and ranked ballots.</summary>
-    internal static string CellValue(SurveyExportQuestion question, SurveyExportAnswer answer) => question.Type switch
-    {
-        SurveyQuestionType.SingleChoice or SurveyQuestionType.MultiChoice =>
-            string.Join('|', answer.SelectedValues),
-        SurveyQuestionType.Grid =>
-            JsonSerializer.Serialize(
-                (answer.GridSelections ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal))
-                .ToDictionary(
-                    selection => selection.Key,
-                    selection => selection.Value,
-                    StringComparer.Ordinal)),
-        SurveyQuestionType.RankedChoice =>
-            answer.RankedBallot is null ? string.Empty : JsonSerializer.Serialize(answer.RankedBallot),
-        SurveyQuestionType.Rating =>
-            answer.RatingValue?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-        _ => answer.TextValue ?? string.Empty,
-    };
+    internal static string CellValue(SurveyExportQuestion question, SurveyExportAnswer answer) =>
+        question.Type switch
+        {
+            SurveyQuestionType.SingleChoice or SurveyQuestionType.MultiChoice =>
+                string.Join('|', answer.SelectedValues),
+            SurveyQuestionType.Grid =>
+                JsonSerializer.Serialize(
+                    (answer.GridSelections ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal))
+                    .ToDictionary(
+                        selection => selection.Key,
+                        selection => selection.Value,
+                        StringComparer.Ordinal)),
+            SurveyQuestionType.RankedChoice =>
+                answer.RankedBallot is null ? string.Empty : JsonSerializer.Serialize(answer.RankedBallot),
+            SurveyQuestionType.Rating =>
+                answer.RatingValue?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            _ => answer.TextValue ?? string.Empty,
+        };
 
     /// <summary>Collapses newlines to a space and escapes backslashes before the column separator.</summary>
-    private static string Escape(string value) => value
-        .Replace("\r\n", " ", StringComparison.Ordinal)
-        .Replace('\r', ' ')
-        .Replace('\n', ' ')
-        .Replace("\\", "\\\\", StringComparison.Ordinal)
-        .Replace("|", "\\|", StringComparison.Ordinal);
+    private static string Escape(string value) =>
+        value
+            .Replace("\r\n", " ", StringComparison.Ordinal)
+            .Replace('\r', ' ')
+            .Replace('\n', ' ')
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("|", "\\|", StringComparison.Ordinal);
 }

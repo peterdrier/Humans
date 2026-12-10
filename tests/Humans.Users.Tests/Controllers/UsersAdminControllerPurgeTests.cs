@@ -93,7 +93,8 @@ public class UsersAdminControllerPurgeTests
     public async Task AdminList_SearchIgnoresWhitespaceForAccountsWithoutProfiles(string search)
     {
         var userId = Guid.NewGuid();
-        var target = UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Bare Human", CreatedAt = Instant.FromUtc(2026, 5, 1, 0, 0) }, [new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "member@example.org", IsVerified = true, IsPrimary = true }]);
+        var target = UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Bare Human", CreatedAt = Instant.FromUtc(2026, 5, 1, 0, 0) },
+            [new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "member@example.org", IsVerified = true, IsPrimary = true }]);
         var other = UserInfoFixtures.FromUser(new User { Id = Guid.NewGuid(), BurnerName = "Someone Else" });
         // The ordinary person matcher excludes accounts with no profile; the admin fallback owns these rows.
         PersonSearchMatcher.Match(target, search, PersonSearchFields.AdminAll).Should().BeNull();

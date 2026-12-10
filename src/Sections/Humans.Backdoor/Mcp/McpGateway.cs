@@ -44,7 +44,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
     [Description("Start here: the Humans tools you may use, read or write, and what each does.")]
     public async Task<string> FindAsync(
         RequestContext<CallToolRequestParams> context,
-        [Description("Words to match. Empty lists all.")] string? query = null,
+        [Description("Words to match. Empty lists all.")]
+        string? query = null,
         CancellationToken ct = default)
     {
         var words = (query ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -79,7 +80,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
     public Task<CallToolResult> ReadAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("Tool name.")] string tool,
-        [Description("Its arguments, per describe_tool.")] Dictionary<string, JsonElement>? args = null,
+        [Description("Its arguments, per describe_tool.")]
+        Dictionary<string, JsonElement>? args = null,
         CancellationToken ct = default) =>
         RunAsync(context, tool, args, read: true, ct);
 
@@ -88,7 +90,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
     public Task<CallToolResult> WriteAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("Tool name.")] string tool,
-        [Description("Its arguments, per describe_tool.")] Dictionary<string, JsonElement>? args = null,
+        [Description("Its arguments, per describe_tool.")]
+        Dictionary<string, JsonElement>? args = null,
         CancellationToken ct = default) =>
         RunAsync(context, tool, args, read: false, ct);
 

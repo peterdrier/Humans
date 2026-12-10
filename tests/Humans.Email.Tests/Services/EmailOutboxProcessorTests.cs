@@ -107,10 +107,10 @@ public class EmailOutboxProcessorTests : IDisposable
         await SeedMessageAsync(EmailOutboxStatus.Queued);
 
         _transport.SendAsync(
-            Arg.Any<string>(), Arg.Any<string?>(),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<string>(), Arg.Any<string?>(),
+                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
+                Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
+                Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("SMTP timeout"));
 
         await _job.ProcessQueuedAsync();
@@ -348,11 +348,13 @@ public class EmailOutboxProcessorTests : IDisposable
         var repo = Substitute.For<IEmailOutboxRepository>();
         repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), shutdown.Token)
             .Returns([message]);
+
         async Task<bool> FailSaveAsync()
         {
             await shutdown.CancelAsync();
             throw failure;
         }
+
         if (string.Equals(outcome, "failed", StringComparison.Ordinal))
         {
             _transport.SendAsync(
@@ -471,10 +473,10 @@ public class EmailOutboxProcessorTests : IDisposable
     {
         await SeedMessageAsync(EmailOutboxStatus.Queued);
         _transport.SendAsync(
-            Arg.Any<string>(), Arg.Any<string?>(),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<string>(), Arg.Any<string?>(),
+                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
+                Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
+                Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("SMTP timeout"));
 
         await _job.ProcessQueuedAsync();

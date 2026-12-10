@@ -70,8 +70,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         ])
     ];
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.UserMenu, typeof(IssuesUserMenuViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.UserMenu, typeof(IssuesUserMenuViewComponent))];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

@@ -93,13 +93,15 @@ public static class SectionDiscoveryExtensions
     /// Ordered by section name then type name so composition order is stable.
     /// </remarks>
     public static IReadOnlyList<T> DiscoverImplementations<T>() where T : class =>
-        [.. ActiveSectionAssemblies()
+    [
+        .. ActiveSectionAssemblies()
             .SelectMany(a => a.GetTypes()
                 .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(T).IsAssignableFrom(t))
                 .Select(t => (Section: SectionName(a), Type: t)))
             .OrderBy(x => x.Section, StringComparer.Ordinal)
             .ThenBy(x => x.Type.FullName, StringComparer.Ordinal)
-            .Select(x => (T)Activator.CreateInstance(x.Type)!)];
+            .Select(x => (T)Activator.CreateInstance(x.Type)!)
+    ];
 
     /// <summary>The seam interfaces a contribution type implements — the marker itself is not one.</summary>
     private static IEnumerable<Type> SeamInterfaces(Type contributionType) =>
@@ -112,9 +114,11 @@ public static class SectionDiscoveryExtensions
     /// localization diagnostic, which asserts each set actually resolves.
     /// </summary>
     public static IReadOnlyList<Type> SectionResourceTypes() =>
-        [.. ActiveSectionAssemblies()
+    [
+        .. ActiveSectionAssemblies()
             .SelectMany(a => a.GetExportedTypes().Where(t => IsResourceMarker(t, SectionName(a))))
-            .OrderBy(t => t.Name, StringComparer.Ordinal)];
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+    ];
 
     /// <summary>The one <c>&lt;Section&gt;Resource</c> matcher, shared by the boot diagnostic and <see cref="ISectionCatalog"/>.</summary>
     internal static bool IsResourceMarker(Type type, string sectionName) =>
@@ -130,14 +134,16 @@ public static class SectionDiscoveryExtensions
     /// </remarks>
     private static readonly Lazy<IReadOnlyList<(string Name, Assembly Assembly, ISection Section)>> AllSections =
         new(() =>
-            [.. SectionAssemblies()
+        [
+            .. SectionAssemblies()
                 .SelectMany(a => SectionEntryPoints(a)
                     .Select(t => (
                         Name: SectionName(a),
                         Assembly: a,
                         Section: (ISection)Activator.CreateInstance(t)!)))
                 // Assembly-enumeration order is not stable; sort so registration order is.
-                .OrderBy(s => s.Name, StringComparer.Ordinal)]);
+                .OrderBy(s => s.Name, StringComparer.Ordinal)
+        ]);
 
     private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<string>>> Unmet =
         new(() => SectionActivation.UnmetDependencies(
@@ -183,8 +189,7 @@ public static class SectionDiscoveryExtensions
     /// Every shipped section, active or not — what <see cref="ISectionCatalog"/> is built from.
     /// Internal so the catalog tests compose the real set rather than a hand-rolled stand-in.
     /// </summary>
-    internal static IReadOnlyList<(string Name, Assembly Assembly, ISection Section)> ShippedSections() =>
-        AllSections.Value;
+    internal static IReadOnlyList<(string Name, Assembly Assembly, ISection Section)> ShippedSections() => AllSections.Value;
 
     /// <summary>The section assemblies this deployment runs. Composition reads this, never the shipped set.</summary>
     internal static IReadOnlyList<Assembly> ActiveSectionAssemblies() => ActiveAssemblies.Value;
@@ -206,8 +211,7 @@ public static class SectionDiscoveryExtensions
 
     /// <summary>The section a <paramref name="assembly"/> is: its name without the
     /// <c>Humans.</c> prefix.</summary>
-    internal static string SectionName(Assembly assembly) =>
-        assembly.GetName().Name!["Humans.".Length..];
+    internal static string SectionName(Assembly assembly) => assembly.GetName().Name!["Humans.".Length..];
 
     /// <summary>The <c>Section : ISection</c> entry points an assembly declares.</summary>
     private static IEnumerable<Type> SectionEntryPoints(Assembly assembly) =>
@@ -230,9 +234,9 @@ public static class SectionDiscoveryExtensions
     public static IReadOnlyList<Assembly> SectionAssemblies()
     {
         var candidates = DependencyContext.Default?.RuntimeLibraries
-            .Where(l => l.Name.StartsWith("Humans.", StringComparison.Ordinal))
-            .Select(l => TryLoad(l.Name))
-            .OfType<Assembly>()
+                .Where(l => l.Name.StartsWith("Humans.", StringComparison.Ordinal))
+                .Select(l => TryLoad(l.Name))
+                .OfType<Assembly>()
             ?? [Assembly.GetExecutingAssembly()];
 
         return [.. candidates.Where(a => SectionEntryPoints(a).Any())];

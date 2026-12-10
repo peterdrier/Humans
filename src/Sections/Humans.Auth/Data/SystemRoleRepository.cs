@@ -93,9 +93,9 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.SystemRoles.AnyAsync(
             ra => ra.UserId == userId &&
-                  roleNames.Contains(ra.RoleName) &&
-                  ra.ValidFrom <= now &&
-                  (ra.ValidTo == null || ra.ValidTo > now),
+                roleNames.Contains(ra.RoleName) &&
+                ra.ValidFrom <= now &&
+                (ra.ValidTo == null || ra.ValidTo > now),
             ct), ct);
 
     public async Task<bool> HasAnyActiveAssignmentAsync(
@@ -104,8 +104,8 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.SystemRoles.AnyAsync(
             ra => ra.UserId == userId &&
-                  ra.ValidFrom <= now &&
-                  (ra.ValidTo == null || ra.ValidTo > now),
+                ra.ValidFrom <= now &&
+                (ra.ValidTo == null || ra.ValidTo > now),
             ct), ct);
 
     public async Task<IReadOnlyList<Guid>> GetUserIdsWithActiveAssignmentsAsync(
@@ -125,8 +125,8 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
         await RunAsync(ctx => ctx.SystemRoles
             .AsNoTracking()
             .Where(ra => ra.UserId == userId &&
-                         ra.ValidFrom <= now &&
-                         (ra.ValidTo == null || ra.ValidTo > now))
+                ra.ValidFrom <= now &&
+                (ra.ValidTo == null || ra.ValidTo > now))
             .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(
@@ -172,8 +172,7 @@ internal sealed class SystemRoleRepository(IDbContextFactory<AuthDbContext> fact
             .ToListAsync(ct);
     }
 
-    public async Task AddAsync(SystemRole assignment, CancellationToken ct = default) =>
-        await InsertAsync(assignment, ct);
+    public async Task AddAsync(SystemRole assignment, CancellationToken ct = default) => await InsertAsync(assignment, ct);
 
     public async Task UpdateAsync(SystemRole assignment, CancellationToken ct = default)
     {

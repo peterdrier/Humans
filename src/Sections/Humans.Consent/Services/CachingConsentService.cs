@@ -91,8 +91,7 @@ internal sealed class CachingConsentService(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetUserIdChainsAsync(userIds, ct));
 
-    public Task<ConsentDashboard> GetConsentDashboardAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetConsentDashboardAsync(userId, ct));
+    public Task<ConsentDashboard> GetConsentDashboardAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetConsentDashboardAsync(userId, ct));
 
     public Task<ConsentReviewDetail?> GetConsentReviewDetailAsync(
         Guid documentVersionId, Guid userId, CancellationToken ct = default) =>
@@ -105,25 +104,21 @@ internal sealed class CachingConsentService(
         IEnumerable<Guid> userIds, Guid teamId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetConsentedUsersForTeamAsync(userIds, teamId, ct));
 
-    public Task<ConsentProgress> GetConsentProgressAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetConsentProgressAsync(userId, ct));
+    public Task<ConsentProgress> GetConsentProgressAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetConsentProgressAsync(userId, ct));
 
     public Task<IReadOnlyList<Guid>> GetUsersPastConsentDeadlineAsync(
         Duration? expiringWithin = null, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetUsersPastConsentDeadlineAsync(expiringWithin, ct));
 
-    public Task<int> GetConsentRecordCountAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetConsentRecordCountAsync(userId, ct));
+    public Task<int> GetConsentRecordCountAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetConsentRecordCountAsync(userId, ct));
 
     public Task<IReadOnlyList<string>> GetPendingDocumentNamesAsync(
         Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetPendingDocumentNamesAsync(userId, ct));
 
-    public Task<ConsentReviewInfo> GetConsentReviewAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetConsentReviewAsync(userId, ct));
+    public Task<ConsentReviewInfo> GetConsentReviewAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetConsentReviewAsync(userId, ct));
 
-    public Task<IReadOnlyDictionary<Guid, ConsentReviewInfo>> GetConsentReviewsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetConsentReviewsAsync(ct));
+    public Task<IReadOnlyDictionary<Guid, ConsentReviewInfo>> GetConsentReviewsAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetConsentReviewsAsync(ct));
 
     /// <summary>
     /// Refreshes affected entries inline with <c>ReplaceAsync</c> before returning: an async refresh would race
@@ -183,8 +178,7 @@ internal sealed class CachingConsentService(
         return new UserConsentInfo(frozen, userIds);
     }
 
-    private async Task<IReadOnlyList<Guid>> GetUserIdsAsync(Guid userId, CancellationToken ct) =>
-        (await GetUserIdChainsAsync([userId], ct)).GetValueOrDefault(userId) ?? [userId];
+    private async Task<IReadOnlyList<Guid>> GetUserIdsAsync(Guid userId, CancellationToken ct) => (await GetUserIdChainsAsync([userId], ct)).GetValueOrDefault(userId) ?? [userId];
 
     private async Task<TResult> WithInnerAsync<TResult>(Func<IConsentManagement, Task<TResult>> action)
     {

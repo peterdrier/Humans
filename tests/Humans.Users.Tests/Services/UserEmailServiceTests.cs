@@ -92,14 +92,16 @@ public class UserEmailServiceTests
         rows.Should().ContainSingle().Which.IsVerified.Should().BeTrue();
         await _repository.Received(1).RemoveUserEmailAsync(Arg.Any<UserEmail>(), Arg.Any<CancellationToken>());
 
-        async Task<bool> RemoveFirstAsync() => overlap == RemovalOverlap.DeleteThenUnlink
-            ? (await _service.DeleteEmailAsync(userId, other.Id)).Succeeded
-            : (await _service.UnlinkAsync(userId, linked.Id, userId)).Succeeded;
+        async Task<bool> RemoveFirstAsync() =>
+            overlap == RemovalOverlap.DeleteThenUnlink
+                ? (await _service.DeleteEmailAsync(userId, other.Id)).Succeeded
+                : (await _service.UnlinkAsync(userId, linked.Id, userId)).Succeeded;
 
-        async Task<bool> RemoveSecondAsync() => overlap == RemovalOverlap.UnlinkThenDelete
-            ? (await secondScope.DeleteEmailAsync(userId, other.Id)).Succeeded
-            : (await secondScope.UnlinkAsync(userId,
-                overlap == RemovalOverlap.UnlinkThenUnlink ? other.Id : linked.Id, userId)).Succeeded;
+        async Task<bool> RemoveSecondAsync() =>
+            overlap == RemovalOverlap.UnlinkThenDelete
+                ? (await secondScope.DeleteEmailAsync(userId, other.Id)).Succeeded
+                : (await secondScope.UnlinkAsync(userId,
+                    overlap == RemovalOverlap.UnlinkThenUnlink ? other.Id : linked.Id, userId)).Succeeded;
     }
 
     private readonly IUserRepository _repository = Substitute.For<IUserRepository>();
@@ -127,19 +129,20 @@ public class UserEmailServiceTests
         StubUserServiceEmailMutations();
     }
 
-    private UserEmailService NewService() => new(
-        _repository,
-        _userService,
-        _userManager,
-        _clock,
-        _auditLogService,
-        [_emailLock],
-        [_googleIdentity],
-        new EphemeralDataProtectionProvider(),
-        TestUsersEmails.Create(),
-        Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }),
-        _emailService,
-        NullLogger<UserEmailService>.Instance);
+    private UserEmailService NewService() =>
+        new(
+            _repository,
+            _userService,
+            _userManager,
+            _clock,
+            _auditLogService,
+            [_emailLock],
+            [_googleIdentity],
+            new EphemeralDataProtectionProvider(),
+            TestUsersEmails.Create(),
+            Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }),
+            _emailService,
+            NullLogger<UserEmailService>.Instance);
 
     private void StubUserServiceEmailMutations()
     {

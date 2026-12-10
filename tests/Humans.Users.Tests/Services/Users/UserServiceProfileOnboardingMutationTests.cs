@@ -16,7 +16,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 using Humans.Users.Contracts;
-
 using Humans.Users.Helpers;
 
 namespace Humans.Users.Tests.Services.Users;
@@ -216,7 +215,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             UserService.Languages
         ]);
         System.Text.Json.JsonSerializer.Serialize(slices.Single(s =>
-            string.Equals(s.SectionName, UserService.MergedProfiles, StringComparison.Ordinal)).Data)
+                string.Equals(s.SectionName, UserService.MergedProfiles, StringComparison.Ordinal)).Data)
             .Should().Be("[]");
         var userEmailsSlice = slices.Single(s =>
             string.Equals(s.SectionName, UserService.UserEmails, StringComparison.Ordinal));
@@ -235,8 +234,6 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             .Should().Be(accountUser.DeletionEligibleAfter.ToIso8601());
         accountData.RootElement.GetProperty("DeletionScheduledFor").GetString()
             .Should().Be(accountUser.DeletionScheduledFor.ToIso8601());
-
-
     }
 
     [HumansTheory]
@@ -303,7 +300,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             {
                 Id = Guid.NewGuid(), UserId = otherUserId, Email = "other@example.com",
                 CreatedAt = createdAt, UpdatedAt = createdAt,
-            }]);
+            }
+        ]);
         await Db.SaveChangesAsync();
 
         var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
@@ -433,8 +431,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         (await Db.ErasedAddresses.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
-    private void AddEmail(Guid userId, string email, bool verified) =>
-        Db.UserEmails.Add(new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = email, IsVerified = verified });
+    private void AddEmail(Guid userId, string email, bool verified) => Db.UserEmails.Add(new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = email, IsVerified = verified });
 
     [HumansFact]
     public async Task SetRejectedAsync_SetsRejectedState()
@@ -514,6 +511,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var fresh = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         fresh.State.Should().Be(UserState.Active);
     }
+
     [HumansFact]
     public async Task SetDeletionPendingAsync_WhenUpdated_SetsDeletePendingState()
     {
@@ -634,9 +632,9 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var actorId = Guid.NewGuid();
         AuditLog.LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), userId,
             Arg.Any<string>(), actorId).Returns(async _ =>
-            {
-                (await Db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId)).Should().BeTrue();
-            });
+        {
+            (await Db.Profiles.AsNoTracking().AnyAsync(p => p.UserId == userId)).Should().BeTrue();
+        });
         await _service.EnsureStubProfileAsync(userId, actorUserId: actorId);
 
         (await Db.Profiles.AnyAsync(p => p.UserId == userId)).Should().BeTrue();
@@ -795,11 +793,13 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             Substitute.For<IUserStore<User>>(), null, null, null, null, null, null, null, null);
         manager.FindByIdAsync(userId.ToString()).Returns(new User { Id = userId });
         var emailService = Substitute.For<IEmailService>();
-        UserEmailService BuildEmailService() => new(
-            repository, BuildWithUserRepository(repository), manager, Clock, AuditLog, [], [],
-            new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), TestUsersEmails.Create(),
-            Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }), emailService,
-            NullLogger<UserEmailService>.Instance);
+
+        UserEmailService BuildEmailService() =>
+            new(
+                repository, BuildWithUserRepository(repository), manager, Clock, AuditLog, [], [],
+                new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), TestUsersEmails.Create(),
+                Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }), emailService,
+                NullLogger<UserEmailService>.Instance);
 
         var first = BuildEmailService().AddEmailAsync(userId, "same@example.com");
         await firstInsertReached.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -922,15 +922,13 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
 
         await _service.ReassignAsync(sourceUserId, targetUserId, Guid.NewGuid(), Clock.GetCurrentInstant(), CancellationToken.None);
 
-        var freshSource = await Db.Profiles.AsNoTracking().SingleAsync(
-            p => p.Id == sourceProfileId);
+        var freshSource = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == sourceProfileId);
         if (targetHasProfile)
         {
             freshSource.ProfilePictureContentType.Should().BeNull();
             freshSource.ProfilePictureStorageKey.Should().BeNull();
             await _fileStorage.Received(1).DeleteAsync(previousKey, CancellationToken.None);
-            var target = await Db.Profiles.AsNoTracking().SingleAsync(
-                p => p.Id == targetProfileId);
+            var target = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == targetProfileId);
             target.ProfilePictureStorageKey.Should().Be(survivorKey);
         }
         else
@@ -1001,7 +999,8 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         repo.GetByUserIdReadOnlyAsync(targetUserId, Arg.Any<CancellationToken>())
             .Returns(call => inner.GetByUserIdReadOnlyAsync(targetUserId, call.Arg<CancellationToken>()));
         repo.ReassignSubAggregatesToUserAsync(sourceUserId, targetUserId, Arg.Any<Instant>(), Arg.Any<Profile?>(), Arg.Any<UserNames?>(), Arg.Any<CancellationToken>())
-            .Returns(call => inner.ReassignSubAggregatesToUserAsync(sourceUserId, targetUserId, call.Arg<Instant>(), call.Arg<Profile?>(), call.Arg<UserNames?>(), call.Arg<CancellationToken>()));
+            .Returns(call => inner.ReassignSubAggregatesToUserAsync(sourceUserId, targetUserId, call.Arg<Instant>(), call.Arg<Profile?>(), call.Arg<UserNames?>(),
+                call.Arg<CancellationToken>()));
         repo.GetProfilePictureLocationAsync(sourceId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
@@ -1023,6 +1022,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     private sealed class FailProfileFoldSave(Exception failure, bool beforeCommit) : SaveChangesInterceptor
     {
         private bool _savingProfile;
+
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
             InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
@@ -1030,6 +1030,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             if (_savingProfile && beforeCommit) throw failure;
             return ValueTask.FromResult(result);
         }
+
         public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData,
             int result, CancellationToken cancellationToken = default)
         {

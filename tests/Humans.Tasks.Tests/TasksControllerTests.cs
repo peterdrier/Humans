@@ -48,8 +48,10 @@ public sealed class TasksControllerTests
             .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
 
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _me.ToString()), new Claim(RoleChecks.UserStateClaimType, nameof(UserState.Active)),
-                .. roles.Select(r => new Claim(ClaimTypes.Role, r))], "test");
+        [
+            new Claim(ClaimTypes.NameIdentifier, _me.ToString()), new Claim(RoleChecks.UserStateClaimType, nameof(UserState.Active)),
+            .. roles.Select(r => new Claim(ClaimTypes.Role, r))
+        ], "test");
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
         return new TasksController(
             _kit.Service, permissions, _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), Authorization, new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
@@ -229,8 +231,7 @@ public sealed class TasksControllerTests
     [HumansFact]
     public async Task Index_LinksAManagerToEachTeamTheyManage_EvenWithoutTasks()
     {
-        static IReadOnlyList<TeamChoice> Teams(IActionResult r) =>
-            r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.ManagedTeams;
+        static IReadOnlyList<TeamChoice> Teams(IActionResult r) => r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.ManagedTeams;
 
         Teams(await ManagerOfProduction().Index(new TaskListFilter())).Should().ContainSingle().Which.Slug.Should().Be("production");
         Teams(await Human().Index(new TaskListFilter())).Should().BeEmpty();
@@ -317,8 +318,7 @@ public sealed class TasksControllerTests
     [HumansFact]
     public async Task Team_OffersTheAddFormOnlyToManagersOfAnActiveTeam()
     {
-        static bool CanAdd(IActionResult r) =>
-            r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.CanAdd;
+        static bool CanAdd(IActionResult r) => r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.CanAdd;
 
         CanAdd(await Human().Team("production", new TaskListFilter())).Should().BeFalse();
         CanAdd(await As([], RoleNames.Board).Team("production", new TaskListFilter())).Should().BeFalse();
@@ -594,8 +594,7 @@ public sealed class TasksControllerTests
     [HumansFact]
     public async Task Team_ListsRequestsOnlyToManagers()
     {
-        static IReadOnlyList<RequestRow> Requests(IActionResult r) =>
-            r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.Requests;
+        static IReadOnlyList<RequestRow> Requests(IActionResult r) => r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.Requests;
 
         var live = await RequestedAsync(Guid.NewGuid());
         var dead = await RequestedAsync(Guid.NewGuid());
@@ -636,8 +635,7 @@ public sealed class TasksControllerTests
     private async Task<TaskInfo> TitledAsync(string title, SlotPriority priority, Guid? team = null, LocalDate? due = null) =>
         await _kit.CreateAsync(TaskTestKit.Input(team, title, due: due is { } d ? new TaskDateInput(false, d) : null) with { Priority = priority });
 
-    private static TaskListViewModel IndexModel(IActionResult r) =>
-        r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;
+    private static TaskListViewModel IndexModel(IActionResult r) => r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;
 
     [HumansFact]
     public async Task Lists_OrderRowsByPriorityThenDueDateThenTitle()
@@ -960,11 +958,9 @@ public sealed class TasksControllerTests
         model.Places[asked.Id].Should().Be(MyPlace.Requested);
     }
 
-    private static TimelinePageViewModel TimelineModel(IActionResult r) =>
-        r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TimelinePageViewModel>().Which;
+    private static TimelinePageViewModel TimelineModel(IActionResult r) => r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TimelinePageViewModel>().Which;
 
-    private static IEnumerable<Guid> Drawn(TimelinePageViewModel model) =>
-        model.Timeline.Teams.SelectMany(t => t.Bars).Select(b => b.Task.Id);
+    private static IEnumerable<Guid> Drawn(TimelinePageViewModel model) => model.Timeline.Teams.SelectMany(t => t.Bars).Select(b => b.Task.Id);
 
     private Task<TaskInfo> DatedAsync(string title, Guid? team = null, Guid? eventId = null, bool hidden = false) =>
         _kit.CreateAsync(TaskTestKit.Input(team, title, eventId, new TaskDateInput(false, new LocalDate(2027, 3, 1)), new TaskDateInput(false, new LocalDate(2027, 3, 4)), hidden: hidden));
@@ -1096,5 +1092,4 @@ public sealed class TasksControllerTests
 
         IndexModel(await Human().Index(new TaskListFilter { Undated = true })).Tasks.Select(t => t.Id).Should().Equal(undated.Id);
     }
-
 }

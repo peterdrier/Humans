@@ -26,16 +26,16 @@ public class AdminSidebarViewComponentTests
         public IEnumerable<AdminNavGroup> Groups() =>
         [
             new("Tickets", [
-                new("Tickets", "Ticket",   "Index", null, null, "icon", TicketsPolicies.Read),
-                new("Scanner", "Scanner",  "Index", null, null, "icon", PolicyNames.ScannerAccess)
+                new("Tickets", "Ticket", "Index", null, null, "icon", TicketsPolicies.Read),
+                new("Scanner", "Scanner", "Index", null, null, "icon", PolicyNames.ScannerAccess)
             ]),
             new("Debug", [
-                new("Logs",     "Debug", "Logs",    null, null, "icon", PolicyNames.AdminOnly),
+                new("Logs", "Debug", "Logs", null, null, "icon", PolicyNames.AdminOnly),
                 new("DB stats", "Debug", "DbStats", null, null, "icon", PolicyNames.AdminOnly)
             ]),
             new("Development", [
                 new("Seed data", "DevSeed", "Index", null, null, "icon", PolicyNames.AdminOnly,
-                     EnvironmentGate: env => !env.IsProduction())
+                    EnvironmentGate: env => !env.IsProduction())
             ])
         ];
     }

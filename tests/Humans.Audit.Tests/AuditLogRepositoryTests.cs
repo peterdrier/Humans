@@ -39,7 +39,7 @@ public class AuditLogRepositoryTests
         var repository = new AuditLogRepository(factory);
         Transaction transaction;
         using (var scope = new TransactionScope(TransactionScopeOption.Required,
-            TransactionScopeAsyncFlowOption.Enabled))
+                   TransactionScopeAsyncFlowOption.Enabled))
         {
             transaction = Transaction.Current!.Clone();
             await repository.AddAsync(entry);

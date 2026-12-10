@@ -11,8 +11,9 @@ public sealed class TasksEmailsTests
 {
     private readonly TaskTestKit _kit = new();
 
-    private static TaskAnswerEmail Request(string culture, string? reason = null) => new(
-        Guid.NewGuid(), "sam@example.com", "Sam <Spark>", Guid.NewGuid(), "Fix the <gate> & sign", "Gate & Co", reason, culture);
+    private static TaskAnswerEmail Request(string culture, string? reason = null) =>
+        new(
+            Guid.NewGuid(), "sam@example.com", "Sam <Spark>", Guid.NewGuid(), "Fix the <gate> & sign", "Gate & Co", reason, culture);
 
     [HumansTheory]
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]

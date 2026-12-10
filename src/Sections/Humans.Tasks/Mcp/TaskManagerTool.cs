@@ -19,7 +19,9 @@ internal enum TaskManageAction
     [JsonStringEnumMemberName("assign")] Assign,
     [JsonStringEnumMemberName("unassign")] Unassign,
     [JsonStringEnumMemberName("wait_add")] WaitAdd,
-    [JsonStringEnumMemberName("wait_remove")] WaitRemove,
+
+    [JsonStringEnumMemberName("wait_remove")]
+    WaitRemove,
     [JsonStringEnumMemberName("approve")] Approve,
     [JsonStringEnumMemberName("decline")] Decline,
 }
@@ -38,18 +40,21 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
         RequestContext<CallToolRequestParams> context,
         TaskManageAction action,
         [Description("Not for add.")] Guid? id = null,
-        [Description("User id or burner name.")] string? person = null,
+        [Description("User id or burner name.")]
+        string? person = null,
         Guid? waitOn = null,
         [Description("Slug or id.")] string? team = null,
         string? title = null,
         string? description = null,
         [Description("Name, id or none.")] string? @event = null,
-        [Description("yyyy-MM-dd; ~ first counts from gate opening.")] string? start = null,
+        [Description("yyyy-MM-dd; ~ first counts from gate opening.")]
+        string? start = null,
         string? due = null,
         SlotPriority? priority = null,
         int? slots = null,
         bool? needsApproval = null,
-        [Description("Approval or decline reason.")] string? reason = null,
+        [Description("Approval or decline reason.")]
+        string? reason = null,
         bool? hidden = null,
         CancellationToken ct = default)
     {
@@ -175,6 +180,5 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
     private static bool Given(string? text) => !string.IsNullOrWhiteSpace(text);
 
     /// <summary>Not given keeps the current text; empty text clears it.</summary>
-    private static string? Kept(string? given, string? current) =>
-        given is null ? current : given.Length == 0 ? null : given;
+    private static string? Kept(string? given, string? current) => given is null ? current : given.Length == 0 ? null : given;
 }

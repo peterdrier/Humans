@@ -107,8 +107,8 @@ internal sealed class TicketCheckoutOrderEventConfiguration : IEntityTypeConfigu
         builder.HasIndex(x => x.OrderId);
         // PlatformRefused is stored under its old name, BackendRefused: the timeline is never rewritten.
         builder.Property(x => x.Kind).IsRequired().HasConversion(
-            k => k == TicketCheckoutOrderEventKind.PlatformRefused ? "BackendRefused" : k.ToString(),
-            v => v == "BackendRefused" ? TicketCheckoutOrderEventKind.PlatformRefused : Enum.Parse<TicketCheckoutOrderEventKind>(v))
+                k => k == TicketCheckoutOrderEventKind.PlatformRefused ? "BackendRefused" : k.ToString(),
+                v => v == "BackendRefused" ? TicketCheckoutOrderEventKind.PlatformRefused : Enum.Parse<TicketCheckoutOrderEventKind>(v))
             .HasMaxLength(32);
         builder.Property(x => x.Detail).IsRequired().HasMaxLength(2000);
     }
@@ -166,4 +166,3 @@ internal sealed class TicketCompanionRequestConfiguration : IEntityTypeConfigura
         builder.Property(x => x.DecisionNote).HasMaxLength(500);
     }
 }
-

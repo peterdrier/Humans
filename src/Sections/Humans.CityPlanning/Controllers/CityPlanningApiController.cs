@@ -27,8 +27,7 @@ internal sealed class CityPlanningApiController(
     IUserService userService,
     ILogger<CityPlanningApiController> logger) : ApiControllerBase(userService)
 {
-    private async Task<bool> IsMapAdminAsync() =>
-        (await authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)).Succeeded;
+    private async Task<bool> IsMapAdminAsync() => (await authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)).Succeeded;
 
     /// <summary>Settings, all camp polygons, and unmapped seasons.</summary>
     [HttpGet("state")]
@@ -157,8 +156,7 @@ internal sealed class CityPlanningApiController(
         return Content(geoJson, "application/geo+json");
     }
 
-    private async Task<bool> EventExistsAsync(Guid eventId) =>
-        await cityPlanningService.GetSettingsAsync(eventId) is not null;
+    private async Task<bool> EventExistsAsync(Guid eventId) => await cityPlanningService.GetSettingsAsync(eventId) is not null;
 
     [HttpGet("containers/{eventId:guid}")]
     public async Task<IActionResult> GetContainers(Guid eventId)

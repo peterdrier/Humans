@@ -25,8 +25,10 @@ internal sealed class Service(
 
     private static readonly HashSet<string> AllowedContentTypes =
         new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/webp" };
+
     private static readonly HashSet<string> AllowedImageExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+
     private const long MaxImageBytes = 10 * 1024 * 1024;
     private const int MaxImagesPerContainer = 5;
     private const int MaxImageFileNameLength = 256;
@@ -248,7 +250,7 @@ internal sealed class Service(
                     if (position[0].GetDouble() is < -180 or > 180 || position[1].GetDouble() is < -90 or > 90) return false;
                 }
                 if (!ring[0].EnumerateArray().Select(n => n.GetDouble())
-                    .SequenceEqual(ring[ring.GetArrayLength() - 1].EnumerateArray().Select(n => n.GetDouble()))) return false;
+                        .SequenceEqual(ring[ring.GetArrayLength() - 1].EnumerateArray().Select(n => n.GetDouble()))) return false;
             }
             return true;
         }
@@ -257,8 +259,7 @@ internal sealed class Service(
             return false;
         }
 
-        static bool IsFiniteNumber(JsonElement value) =>
-            value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && double.IsFinite(number);
+        static bool IsFiniteNumber(JsonElement value) => value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && double.IsFinite(number);
     }
 
     public async Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default)
@@ -346,7 +347,7 @@ internal sealed class Service(
                     var linked = await repo.GetPlacementAsync(containerId, key, CancellationToken.None);
                     var candidates = new[] { previousImagePath, newImagePath }.OfType<string>();
                     await DeleteFilesAsync(candidates.Where(path => !string.Equals(
-                        path, linked?.PlacementImageStoragePath, StringComparison.Ordinal)),
+                            path, linked?.PlacementImageStoragePath, StringComparison.Ordinal)),
                         containerId, "a placement image change", evt.EventName);
                 }
                 catch (Exception ex)
@@ -359,11 +360,13 @@ internal sealed class Service(
         }
     }
 
-    private static ValidationError? ValidateName(string name) => name.IndexOfAny(InvalidNameChars) >= 0
-        ? new("Containers_Error_InvalidName") : null;
+    private static ValidationError? ValidateName(string name) =>
+        name.IndexOfAny(InvalidNameChars) >= 0
+            ? new("Containers_Error_InvalidName") : null;
 
-    private static ValidationError? ValidateImageCount(int total) => total > MaxImagesPerContainer
-        ? new("Containers_Error_TooManyImages", MaxImagesPerContainer) : null;
+    private static ValidationError? ValidateImageCount(int total) =>
+        total > MaxImagesPerContainer
+            ? new("Containers_Error_TooManyImages", MaxImagesPerContainer) : null;
 
     private static ValidationError? ValidateImage(ContainerImageUpload? image)
     {
@@ -429,8 +432,7 @@ internal sealed class Service(
         return rows;
     }
 
-    private static string DisplayFileName(string fileName) =>
-        fileName.Split('/', '\\').Last();
+    private static string DisplayFileName(string fileName) => fileName.Split('/', '\\').Last();
 
     public async Task<IReadOnlyList<ContainerDto>> GetByCampAsync(Guid campId, CancellationToken ct = default)
     {
@@ -470,9 +472,10 @@ internal sealed class Service(
 
         var camps = await campService.GetCampsForEventAsync(eventSettingsId, ct);
 
-        ContainerWithPlacement Compose(Container c) => new(
-            ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])),
-            placementByContainerId.TryGetValue(c.Id, out var p) ? ToPlacementDto(p, eventSettingsId) : null);
+        ContainerWithPlacement Compose(Container c) =>
+            new(
+                ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])),
+                placementByContainerId.TryGetValue(c.Id, out var p) ? ToPlacementDto(p, eventSettingsId) : null);
 
         var byCampId = allContainers
             .GroupBy(c => c.CampId)
@@ -551,10 +554,13 @@ internal sealed class Service(
         CancellationToken ct = default)
     {
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedPlacementsAsync(ct))
+        return
+        [
+            .. (await repo.GetUnstampedPlacementsAsync(ct))
             .Select(r => (r.ContainerId, r.Year, Event: PickEventForYear(events, r.Year)))
             .Where(r => r.Event is not null)
-            .Select(r => (r.ContainerId, r.Year, r.Event!))];
+            .Select(r => (r.ContainerId, r.Year, r.Event!))
+        ];
     }
 
     internal async Task<int> StampEventIdsAsync(CancellationToken ct = default)
@@ -566,12 +572,13 @@ internal sealed class Service(
         return await repo.StampEventIdsAsync(eventByYear, ct);
     }
 
-    internal static ContainerPlacementDto ToPlacementDto(ContainerPlacement p, Guid eventSettingsId) => new(
-        p.ContainerId,
-        eventSettingsId,
-        p.LocationGeoJson,
-        p.PlacementNotes,
-        p.PlacementImageStoragePath is not null ? $"/{p.PlacementImageStoragePath}" : null,
-        p.PlacementImageFileName,
-        p.UpdatedAt);
+    internal static ContainerPlacementDto ToPlacementDto(ContainerPlacement p, Guid eventSettingsId) =>
+        new(
+            p.ContainerId,
+            eventSettingsId,
+            p.LocationGeoJson,
+            p.PlacementNotes,
+            p.PlacementImageStoragePath is not null ? $"/{p.PlacementImageStoragePath}" : null,
+            p.PlacementImageFileName,
+            p.UpdatedAt);
 }

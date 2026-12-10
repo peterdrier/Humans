@@ -17,7 +17,7 @@ public class SurveysArchitectureTests
     {
         typeof(SurveyInvitation).GetProperty("CompletedAt").Should().BeNull(
             because: "a precise completion time would correlate with an anon/completion-tracked response's " +
-                     "SubmittedAt and re-identify the invitee");
+            "SubmittedAt and re-identify the invitee");
         typeof(SurveyInvitation).GetProperty("UpdatedAt").Should().BeNull(
             because: "no UpdatedAt on invitations — it would leak completion timing");
 
@@ -45,14 +45,14 @@ public class SurveysArchitectureTests
         var offenders = typeof(Section).Assembly.GetTypes()
             .SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters()
                 .Where(p => p.ParameterType.IsGenericType
-                         && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
-                         && p.ParameterType.GetGenericArguments()[0] != typeof(SurveysResource))
+                    && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
+                    && p.ParameterType.GetGenericArguments()[0] != typeof(SurveysResource))
                 .Select(p => $"{t.FullName} takes IStringLocalizer<{p.ParameterType.GetGenericArguments()[0].Name}>")))
             .Order(StringComparer.Ordinal)
             .ToList();
 
         offenders.Should().BeEmpty(
             because: "every Surveys_* key lives in SurveysResource; resolving one through another "
-                   + "set renders the key itself and no error");
+            + "set renders the key itself and no error");
     }
 }

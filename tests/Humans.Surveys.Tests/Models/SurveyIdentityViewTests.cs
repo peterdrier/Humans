@@ -45,7 +45,8 @@ public sealed class SurveyIdentityViewTests
         var send = new SurveySendViewModel
         {
             Id = results.SurveyId,
-            Invitations = [
+            Invitations =
+            [
                 new SurveyInviteStatus(known, "Stale known", null, false, false, at, null),
                 new SurveyInviteStatus(missing, "Stale missing", null, false, false, at, null),
             ],

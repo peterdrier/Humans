@@ -66,10 +66,13 @@ public class HoldedOutboxDuplicateGuardTests
             Total = 50m,
             CreatedAt = Now,
             UpdatedAt = Now,
-            Lines = [new ExpenseLine
-            {
-                Id = _lineId, Description = "Wood", Amount = 50m, LineType = ExpenseLineType.Receipt,
-            }],
+            Lines =
+            [
+                new ExpenseLine
+                {
+                    Id = _lineId, Description = "Wood", Amount = 50m, LineType = ExpenseLineType.Receipt,
+                }
+            ],
         });
         ctx.HoldedExpenseOutboxEvents.Add(new HoldedExpenseOutboxEvent
         {

@@ -13,13 +13,11 @@ internal static class OAuthStoreValues
             ? ImmutableDictionary<string, JsonElement>.Empty
             : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!.ToImmutableDictionary(StringComparer.Ordinal);
 
-    public static string? WriteProperties(ImmutableDictionary<string, JsonElement> properties) =>
-        properties.IsEmpty ? null : JsonSerializer.Serialize(properties);
+    public static string? WriteProperties(ImmutableDictionary<string, JsonElement> properties) => properties.IsEmpty ? null : JsonSerializer.Serialize(properties);
 
     public static Instant? ToInstant(DateTimeOffset? value) => value is { } v ? Instant.FromDateTimeOffset(v) : null;
 
-    public static Guid? ParseId(string? identifier) =>
-        Guid.TryParse(identifier, CultureInfo.InvariantCulture, out var id) ? id : null;
+    public static Guid? ParseId(string? identifier) => Guid.TryParse(identifier, CultureInfo.InvariantCulture, out var id) ? id : null;
 
     public static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.Ordinal);
 

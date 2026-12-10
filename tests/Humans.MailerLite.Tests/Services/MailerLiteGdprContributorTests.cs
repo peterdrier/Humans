@@ -14,7 +14,6 @@ namespace Humans.MailerLite.Tests.Services;
 /// </summary>
 public class MailerLiteGdprContributorTests
 {
-
     private readonly IMailerLiteService _mailerLite = Substitute.For<IMailerLiteService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly Guid _userId = Guid.NewGuid();
@@ -47,8 +46,7 @@ public class MailerLiteGdprContributorTests
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
     }
 
-    private Task EraseAsync() =>
-        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, CancellationToken.None);
+    private Task EraseAsync() => new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, CancellationToken.None);
 
     [HumansFact]
     public async Task EraseForUserAsync_ArchivedId_KeepsSurvivorsSubscriptions()
@@ -80,8 +78,8 @@ public class MailerLiteGdprContributorTests
         const string survivor = "survivor@example.com";
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(
             UserInfoFixtures.FromUser(new User { Id = _userId }, [
-                new UserEmail { Id = Guid.NewGuid(), UserId = _userId, Email = owned, IsVerified = true }
-            ]) with
+                    new UserEmail { Id = Guid.NewGuid(), UserId = _userId, Email = owned, IsVerified = true }
+                ]) with
             {
                 State = UserState.Merged,
                 MergedToUserId = Guid.NewGuid(),

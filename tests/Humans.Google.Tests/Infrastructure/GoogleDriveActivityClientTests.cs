@@ -17,9 +17,9 @@ namespace Humans.Google.Tests.Infrastructure;
 public sealed class GoogleDriveActivityClientTests
 {
     private const string ActivityPage = """
-        {"activities":[{"actors":[{"administrator":{}}],
-        "primaryActionDetail":{"permissionChange":{"addedPermissions":[{"role":"WRITER","anyone":{}}]}}}]}
-        """;
+                                        {"activities":[{"actors":[{"administrator":{}}],
+                                        "primaryActionDetail":{"permissionChange":{"addedPermissions":[{"role":"WRITER","anyone":{}}]}}}]}
+                                        """;
 
     [HumansFact]
     public async Task QueryActivityAsync_TransientError_RetriesThenYieldsEvents()
@@ -64,7 +64,8 @@ public sealed class GoogleDriveActivityClientTests
     {
         Exception failure = failureKind switch
         {
-            DirectoryPersonFailure.Forbidden or DirectoryPersonFailure.NotFound or DirectoryPersonFailure.ServiceUnavailable => new global::Google.GoogleApiException("directory", "Directory refused")
+            DirectoryPersonFailure.Forbidden or DirectoryPersonFailure.NotFound or DirectoryPersonFailure.ServiceUnavailable => new global::Google.GoogleApiException("directory",
+                "Directory refused")
             {
                 Error = new global::Google.Apis.Requests.RequestError
                 { Code = failureKind switch { DirectoryPersonFailure.Forbidden => 403, DirectoryPersonFailure.NotFound => 404, _ => 503 }, Message = "Directory refused" }
@@ -159,7 +160,11 @@ public sealed class GoogleDriveActivityClientTests
         var client = new GoogleDriveActivityClient(
             Options.Create(new GoogleWorkspaceSettings()), NullLogger<GoogleDriveActivityClient>.Instance)
         {
-            Delay = (backoff, _) => { delays.Add(backoff); return Task.CompletedTask; },
+            Delay = (backoff, _) =>
+            {
+                delays.Add(backoff);
+                return Task.CompletedTask;
+            },
         };
         // Replace only the transport: the real SDK request and error mapping run without credentials.
         typeof(GoogleDriveActivityClient).GetField("_activityService", BindingFlags.Instance | BindingFlags.NonPublic)!

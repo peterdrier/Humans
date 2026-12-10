@@ -21,7 +21,6 @@ namespace Humans.Google.Tests;
 
 public sealed class WorkspaceIdentityServiceTests
 {
-
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly InMemoryWorkspaceIdentityRepository _repo = new();

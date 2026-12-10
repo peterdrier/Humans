@@ -66,7 +66,7 @@ public class SectionRolesTests
 
         lost.Should().BeEmpty(
             because: "a stored role name that no longer resolves silently strips the role from everyone holding it; "
-                   + "rename through FormerNames instead");
+            + "rename through FormerNames instead");
     }
 
     [HumansFact]
@@ -144,7 +144,7 @@ public class SectionRolesTests
                     continue;
 
                 foreach (var token in match.Groups["paren"].Value
-                    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                             .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (!string.Equals(token, "Camp Lead", StringComparison.OrdinalIgnoreCase)
                         && Catalog.FindByTitle(token) is null)

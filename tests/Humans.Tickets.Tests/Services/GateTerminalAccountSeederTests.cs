@@ -124,7 +124,8 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         _password = password;
     }
 
-    private GateTerminalAccountSeeder NewService() => new(
-        _signIn, _accounts, _provisioning, _profiles, _userWrite, _audit,
-        Clock, NullLogger<GateTerminalAccountSeeder>.Instance);
+    private GateTerminalAccountSeeder NewService() =>
+        new(
+            _signIn, _accounts, _provisioning, _profiles, _userWrite, _audit,
+            Clock, NullLogger<GateTerminalAccountSeeder>.Instance);
 }

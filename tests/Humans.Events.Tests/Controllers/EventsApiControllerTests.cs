@@ -103,7 +103,9 @@ public class EventsApiControllerTests
         var earlyCamp = Guid.NewGuid();
         var lateCamp = string.Equals(route, "Barrio", StringComparison.Ordinal) ? earlyCamp : Guid.NewGuid();
         var early = MakeEvent(earlyCamp, Guid.NewGuid(), null) with
-        { StartAt = Instant.FromUtc(2026, 8, 1, 10, 0) };
+        {
+            StartAt = Instant.FromUtc(2026, 8, 1, 10, 0)
+        };
         var late = MakeEvent(lateCamp, Guid.NewGuid(), null);
         StubApprovedEvents(late, early);
         var controller = BuildController();
@@ -228,25 +230,26 @@ public class EventsApiControllerTests
         return controller;
     }
 
-    private static ApprovedEventView MakeEvent(Guid? campId, Guid submitterId, string? host) => new(
-        Id: Guid.NewGuid(),
-        CampId: campId,
-        GuideSharedVenueId: campId == null ? Guid.NewGuid() : null,
-        SubmitterUserId: submitterId,
-        CategoryId: Guid.NewGuid(),
-        CategorySlug: "music",
-        CategoryName: "Music",
-        CategoryIsSensitive: false,
-        VenueName: null,
-        Title: "Test Event",
-        Description: "Description",
-        LocationNote: null,
-        Host: host,
-        StartAt: Instant.FromUtc(2026, 8, 1, 18, 0),
-        DurationMinutes: 60,
-        IsRecurring: false,
-        RecurrenceDays: null,
-        PriorityRank: 0);
+    private static ApprovedEventView MakeEvent(Guid? campId, Guid submitterId, string? host) =>
+        new(
+            Id: Guid.NewGuid(),
+            CampId: campId,
+            GuideSharedVenueId: campId == null ? Guid.NewGuid() : null,
+            SubmitterUserId: submitterId,
+            CategoryId: Guid.NewGuid(),
+            CategorySlug: "music",
+            CategoryName: "Music",
+            CategoryIsSensitive: false,
+            VenueName: null,
+            Title: "Test Event",
+            Description: "Description",
+            LocationNote: null,
+            Host: host,
+            StartAt: Instant.FromUtc(2026, 8, 1, 18, 0),
+            DurationMinutes: 60,
+            IsRecurring: false,
+            RecurrenceDays: null,
+            PriorityRank: 0);
 
     private static UserInfo MakeUserInfo(Guid userId, string burnerName)
     {

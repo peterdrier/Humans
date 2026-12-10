@@ -5,8 +5,8 @@ using AwesomeAssertions;
 using Humans.Agent.Services;
 using NodaTime;
 using Humans.Agent.Models;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Agent.Tests;
 
 public class AgentPromptAssemblerTests

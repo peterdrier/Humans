@@ -89,7 +89,7 @@ public class TrackingMemoryCacheTests : IDisposable
         _inner.Set("Profile:a", "value");
         _tracker.TryGetValue("Profile:a", out _); // hit
         _tracker.TryGetValue("Profile:b", out _); // miss
-        _tracker.TryGetValue("Teams:x", out _);   // miss
+        _tracker.TryGetValue("Teams:x", out _); // miss
 
         _tracker.TotalHits.Should().Be(1);
         _tracker.TotalMisses.Should().Be(2);

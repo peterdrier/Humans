@@ -14,7 +14,6 @@ using NSubstitute;
 using Xunit;
 
 
-
 namespace Humans.Notifications.Tests.Services;
 
 public class NotificationServiceTests : IDisposable

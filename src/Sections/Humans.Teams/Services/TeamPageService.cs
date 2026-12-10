@@ -92,8 +92,8 @@ internal sealed class TeamPageService(
         TeamInfo? parent = team.ParentTeamId.HasValue
             && teamById.TryGetValue(team.ParentTeamId.Value, out var resolvedParent)
             && (!resolvedParent.IsHidden || canSeeHiddenTeams)
-            ? resolvedParent
-            : null;
+                ? resolvedParent
+                : null;
         var isCurrentUserMember = userId.HasValue && team.Members.Any(m => m.UserId == userId.Value);
         var isCurrentUserCoordinator = userId.HasValue && team.Members.Any(m =>
             m.UserId == userId.Value &&
@@ -204,12 +204,12 @@ internal sealed class TeamPageService(
 
         var resources = detail.IsAuthenticated
             ? (await teamResourceService.GetTeamResourcesAsync(detail.Team.Id, cancellationToken))
-                .Select(resource => new TeamPageResourceSummary(
-                    resource.Name,
-                    resource.Url ?? string.Empty,
-                    resource.ResourceType,
-                    resource.ProvisionedAt))
-                .ToList()
+            .Select(resource => new TeamPageResourceSummary(
+                resource.Name,
+                resource.Url ?? string.Empty,
+                resource.ResourceType,
+                resource.ProvisionedAt))
+            .ToList()
             : [];
 
         var (subteamLeads, subteamMembers) = detail.IsAuthenticated && detail.ChildTeams.Count > 0
@@ -272,8 +272,8 @@ internal sealed class TeamPageService(
             var displayName = team.ParentTeamId.HasValue
                 && teamsById.TryGetValue(team.ParentTeamId.Value, out var parent)
                 && (!parent.IsHidden || canSeeHiddenTeams)
-                ? $"{parent.Name} - {team.Name}"
-                : team.Name;
+                    ? $"{parent.Name} - {team.Name}"
+                    : team.Name;
 
             result.Add(new MyTeamMembershipSummary(
                 displayName,
@@ -413,8 +413,7 @@ internal sealed class TeamPageService(
             team.PageContentUpdatedByUserId,
             parent is null ? null : MapTeamLink(parent));
 
-    private static TeamPageTeamLink MapTeamLink(TeamInfo team) =>
-        new(team.Id, team.Name, team.Slug);
+    private static TeamPageTeamLink MapTeamLink(TeamInfo team) => new(team.Id, team.Name, team.Slug);
 
     private static TeamPageMemberSummary MapTeamPageMemberSummary(TeamMemberInfo member) =>
         new(

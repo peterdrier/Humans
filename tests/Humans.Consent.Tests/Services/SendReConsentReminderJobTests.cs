@@ -119,7 +119,10 @@ public sealed class SendReConsentReminderJobTests
         if (boundary == ReminderBoundary.Read)
             repo.GetByUserIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), shutdown.Token)
                 .Returns(async Task<IReadOnlyList<ConsentReminder>> (_) =>
-                { await shutdown.CancelAsync(); throw new OperationCanceledException(shutdown.Token); });
+                {
+                    await shutdown.CancelAsync();
+                    throw new OperationCanceledException(shutdown.Token);
+                });
         Exception failure = boundary is ReminderBoundary.UnitCancellation ? new OperationCanceledException("Enqueue dependency stopped")
             : new IOException("Enqueue failed");
         var email = Substitute.For<IEmailService>();

@@ -33,11 +33,9 @@ public sealed class SearchContributorTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Category_IsEnabledOnlyWithTheEventsFeatureFlag(bool eventsEnabled) =>
-        Category().IsEnabled!(Services(eventsEnabled)).Should().Be(eventsEnabled);
+    public void Category_IsEnabledOnlyWithTheEventsFeatureFlag(bool eventsEnabled) => Category().IsEnabled!(Services(eventsEnabled)).Should().Be(eventsEnabled);
 
-    private static SearchCategory Category() =>
-        ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
+    private static SearchCategory Category() => ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
 
     private ServiceProvider Services(bool eventsEnabled)
     {

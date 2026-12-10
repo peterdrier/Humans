@@ -1,6 +1,6 @@
 using NodaTime;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Agent.Models;
 
 /// <summary>

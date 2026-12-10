@@ -70,5 +70,4 @@ internal static class OnboardingShiftsStepBuilder
             PriorityImportant => all.Where(u => u.Rota.Priority == ShiftPriority.Important),
             _ => all,
         };
-
 }

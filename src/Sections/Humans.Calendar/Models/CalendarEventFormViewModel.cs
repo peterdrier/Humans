@@ -55,11 +55,12 @@ internal sealed class CalendarEventFormViewModel : ICalendarEventForm
     /// <summary>
     /// Empty means form level: the service names a member only for the recurrence pair it validates by hand.
     /// </summary>
-    public static string ErrorFieldFor(string? serviceMemberName) => serviceMemberName switch
-    {
-        nameof(CreateCalendarEventDto.RecurrenceTimezone) => nameof(TimeZoneId),
-        nameof(CreateCalendarEventDto.RecurrenceRule) => nameof(RecurrenceRule),
-        nameof(CreateCalendarEventDto.OwningTeamId) => nameof(OwningTeamId),
-        _ => string.Empty,
-    };
+    public static string ErrorFieldFor(string? serviceMemberName) =>
+        serviceMemberName switch
+        {
+            nameof(CreateCalendarEventDto.RecurrenceTimezone) => nameof(TimeZoneId),
+            nameof(CreateCalendarEventDto.RecurrenceRule) => nameof(RecurrenceRule),
+            nameof(CreateCalendarEventDto.OwningTeamId) => nameof(OwningTeamId),
+            _ => string.Empty,
+        };
 }

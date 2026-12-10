@@ -29,8 +29,7 @@ internal sealed class Service(
 
     public string Label => "Holded API call records";
 
-    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
-        repo.DeleteApiCallsBeforeAsync(cutoff, ct);
+    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) => repo.DeleteApiCallsBeforeAsync(cutoff, ct);
 
     private DateTimeZone OrgZone => orgTimeZone.Zone;
 
@@ -58,14 +57,14 @@ internal sealed class Service(
 
     public async Task<Instant?> GetLedgerSyncedAtAsync(CancellationToken ct = default) =>
         (await repo.GetSyncStatesAsync(ct))
-            .Where(s => s.Kind is HoldedSyncKind.Ledger or HoldedSyncKind.FullSync)
-            .Max(s => s.LastSyncAt);
+        .Where(s => s.Kind is HoldedSyncKind.Ledger or HoldedSyncKind.FullSync)
+        .Max(s => s.LastSyncAt);
 
     public async Task<IReadOnlyList<HoldedChartAccountInfo>> GetChartAsync(CancellationToken ct = default) =>
         (await repo.GetAccountsAsync(ct))
-            .Select(a => new HoldedChartAccountInfo(
-                a.Number, a.Name, PgcAccountNames.EnglishName(a.Number, a.Name), a.Archived, a.Balance))
-            .ToList();
+        .Select(a => new HoldedChartAccountInfo(
+            a.Number, a.Name, PgcAccountNames.EnglishName(a.Number, a.Name), a.Archived, a.Balance))
+        .ToList();
 
     public async Task<HoldedPurchaseDocMirror> GetPurchaseDocumentsAsync(CancellationToken ct = default)
     {
@@ -345,8 +344,7 @@ internal sealed class Service(
     /// + means the association's money went up. Groups 1–5 keep the raw Debit − Credit sign; groups 6–9 carry the
     /// opposite bookkeeping sign, so the display flips it. Display only: reconciliation compares the raw sign.
     /// </summary>
-    private static decimal ToAssociationPov(int accountNum, decimal debitMinusCredit) =>
-        LeadingDigit(accountNum) is 1 or 2 or 3 or 4 or 5 ? debitMinusCredit : -debitMinusCredit;
+    private static decimal ToAssociationPov(int accountNum, decimal debitMinusCredit) => LeadingDigit(accountNum) is 1 or 2 or 3 or 4 or 5 ? debitMinusCredit : -debitMinusCredit;
 
     /// <summary>Takes the two raw balances. The POV flip and the reconciliation verdict live in one expression so a
     /// later edit can't flip one without the other: balances flip, the ✓/✗ never does.</summary>
@@ -362,10 +360,11 @@ internal sealed class Service(
     private static HoldedStatementLine ToStatementLine(
         HoldedLedgerLine line, int accountNum,
         IReadOnlyDictionary<int, List<HoldedLedgerLine>> byEntry,
-        IReadOnlyDictionary<int, HoldedAccount> accountsByNumber) => new(
-        line.EntryNumber, line.Line, line.Date, line.Type, line.Description,
-        ToAssociationPov(accountNum, line.Debit - line.Credit),
-        ResolveCounterparty(line, byEntry, accountsByNumber), line.EntryId, line.Checked);
+        IReadOnlyDictionary<int, HoldedAccount> accountsByNumber) =>
+        new(
+            line.EntryNumber, line.Line, line.Date, line.Type, line.Description,
+            ToAssociationPov(accountNum, line.Debit - line.Credit),
+            ResolveCounterparty(line, byEntry, accountsByNumber), line.EntryId, line.Checked);
 
     /// <summary>A debit line's counterparties are the entry's credit lines and vice versa: the API returns no contra
     /// account. Sides go by debit minus credit, because Holded posts a negative amount on its normal side (a negative
@@ -407,7 +406,9 @@ internal sealed class Service(
 
     // Same reasoning, one gate per sync: each writes its own table.
     private static readonly SemaphoreSlim PurchaseDocSyncGate = new(1, 1);
+
     private static readonly SemaphoreSlim ContactSyncGate = new(1, 1);
+
     // The bank feed's gate is per treasury: each owns its own rows and state.
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> BankMovementSyncGates =
         new(StringComparer.Ordinal);
@@ -485,7 +486,8 @@ internal sealed class Service(
                 state.LastError = mismatches.Count == 0
                     ? null
                     : ("Unreconciled after re-pull: " + string.Join("; ",
-                        mismatches.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.AccountNum}: holded {m.HoldedBalance:0.00}, local {m.LocalBalance:0.00}")))).Truncate(2000, "…");
+                        mismatches.Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.AccountNum}: holded {m.HoldedBalance:0.00}, local {m.LocalBalance:0.00}"))))
+                    .Truncate(2000, "…");
                 await SaveCompletedSyncStateAsync(state);
 
                 await DrainCallLogAsync(CancellationToken.None);
@@ -764,25 +766,26 @@ internal sealed class Service(
                 failed);
     }
 
-    private HoldedPurchaseDoc ToEntity(HoldedPurchaseDocListItemDto doc, Instant now) => new()
-    {
-        Id = doc.Id,
-        DocNumber = doc.DocNumber,
-        ContactName = doc.ContactName,
-        ContactId = string.IsNullOrEmpty(doc.ContactId) ? null : doc.ContactId,
-        Description = string.IsNullOrWhiteSpace(doc.Description) ? null : doc.Description.Trim(),
-        Date = doc.Date.InZone(OrgZone).Date,
-        Subtotal = doc.Subtotal,
-        Tax = doc.Tax,
-        Total = doc.Total,
-        Currency = doc.Currency,
-        // Strict: an absent `draft` is not approved, so a doc never leaks into budget actuals on a guess.
-        IsApproved = doc.IsDraft == false,
-        PaymentsPending = doc.PaymentsPending,
-        Tags = [.. doc.Tags, .. doc.Lines.SelectMany(l => l.Tags)],
-        BookedAccountId = doc.Lines.Count > 0 ? doc.Lines[0].AccountId : null,
-        LastSyncedAt = now,
-    };
+    private HoldedPurchaseDoc ToEntity(HoldedPurchaseDocListItemDto doc, Instant now) =>
+        new()
+        {
+            Id = doc.Id,
+            DocNumber = doc.DocNumber,
+            ContactName = doc.ContactName,
+            ContactId = string.IsNullOrEmpty(doc.ContactId) ? null : doc.ContactId,
+            Description = string.IsNullOrWhiteSpace(doc.Description) ? null : doc.Description.Trim(),
+            Date = doc.Date.InZone(OrgZone).Date,
+            Subtotal = doc.Subtotal,
+            Tax = doc.Tax,
+            Total = doc.Total,
+            Currency = doc.Currency,
+            // Strict: an absent `draft` is not approved, so a doc never leaks into budget actuals on a guess.
+            IsApproved = doc.IsDraft == false,
+            PaymentsPending = doc.PaymentsPending,
+            Tags = [.. doc.Tags, .. doc.Lines.SelectMany(l => l.Tags)],
+            BookedAccountId = doc.Lines.Count > 0 ? doc.Lines[0].AccountId : null,
+            LastSyncedAt = now,
+        };
 
     /// <summary>A drifted account gets one targeted full-history re-pull; accounts still off afterwards are
     /// returned.</summary>
@@ -889,8 +892,7 @@ internal sealed class Service(
     }
 
     /// <summary>Local midnight of the start date. Rows dated before it are outside the sweep and must survive.</summary>
-    internal Instant ToWindowStart(LocalDate from) =>
-        from.AtStartOfDayInZone(OrgZone).ToInstant();
+    internal Instant ToWindowStart(LocalDate from) => from.AtStartOfDayInZone(OrgZone).ToInstant();
 
     /// <summary>Reads the month's call count into the Usage state row. A Holded failure is recorded on the row and
     /// answers false; the last good reading and its stamp stay.</summary>
@@ -921,33 +923,35 @@ internal sealed class Service(
         }
     }
 
-    private static HoldedLedgerLine ToEntity(HoldedLedgerLineDto l, Instant now) => new()
-    {
-        Id = Guid.NewGuid(),
-        EntryNumber = l.EntryNumber,
-        Line = l.Line,
-        AccountNum = l.AccountNum,
-        Date = l.Date,
-        Type = l.Type,
-        Description = l.Description,
-        Debit = l.Debit,
-        Credit = l.Credit,
-        EntryId = l.EntryId,
-        Checked = l.Checked,
-        CreatedAt = now,
-        LastSyncedAt = now,
-    };
+    private static HoldedLedgerLine ToEntity(HoldedLedgerLineDto l, Instant now) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            EntryNumber = l.EntryNumber,
+            Line = l.Line,
+            AccountNum = l.AccountNum,
+            Date = l.Date,
+            Type = l.Type,
+            Description = l.Description,
+            Debit = l.Debit,
+            Credit = l.Credit,
+            EntryId = l.EntryId,
+            Checked = l.Checked,
+            CreatedAt = now,
+            LastSyncedAt = now,
+        };
 
-    internal static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) => new()
-    {
-        Number = a.Number,
-        HoldedId = a.Id,
-        Name = a.Name,
-        Group = a.Group,
-        Debit = a.Debit,
-        Credit = a.Credit,
-        Balance = a.Balance,
-        Archived = a.Archived,
-        SyncedAt = now,
-    };
+    internal static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) =>
+        new()
+        {
+            Number = a.Number,
+            HoldedId = a.Id,
+            Name = a.Name,
+            Group = a.Group,
+            Debit = a.Debit,
+            Credit = a.Credit,
+            Balance = a.Balance,
+            Archived = a.Archived,
+            SyncedAt = now,
+        };
 }

@@ -42,13 +42,14 @@ public sealed class CronServiceTests
             FixedOrgTimeZone.Madrid);
     }
 
-    private static CronRun Run(string jobId, Instant startedAt) => new()
-    {
-        Id = Guid.NewGuid(),
-        JobId = jobId,
-        StartedAt = startedAt,
-        Result = CronRunResult.Succeeded,
-    };
+    private static CronRun Run(string jobId, Instant startedAt) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            JobId = jobId,
+            StartedAt = startedAt,
+            Result = CronRunResult.Succeeded,
+        };
 
     [HumansFact]
     public async Task GetMissed_DueSinceLastRun_ReturnsOnlyThatJob()

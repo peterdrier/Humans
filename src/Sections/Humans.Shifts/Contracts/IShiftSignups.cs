@@ -1,5 +1,3 @@
-
-
 namespace Humans.Shifts.Contracts;
 
 /// <summary>
@@ -26,7 +24,6 @@ public interface IShiftSignups
         int endDayOffset,
         Guid? actorUserId = null,
         ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None);
-
 }
 
 /// <summary>
@@ -39,7 +36,6 @@ internal interface IShiftSignupSeeding : IShiftSignups
     Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason);
 
     Task<SignupResult> RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason);
-
 }
 
 [Flags]
@@ -58,11 +54,9 @@ public record SignupResult
     public string? Error { get; init; }
     public Guid? SignupId { get; init; }
 
-    public static SignupResult Ok(Guid signupId, string? warning = null) =>
-        new() { Success = true, SignupId = signupId, Warning = warning };
+    public static SignupResult Ok(Guid signupId, string? warning = null) => new() { Success = true, SignupId = signupId, Warning = warning };
 
-    public static SignupResult Fail(string error) =>
-        new() { Success = false, Error = error };
+    public static SignupResult Fail(string error) => new() { Success = false, Error = error };
 }
 
 public static class ShiftSignupHelper

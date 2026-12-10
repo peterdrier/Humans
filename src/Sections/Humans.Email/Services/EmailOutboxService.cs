@@ -212,8 +212,11 @@ internal sealed class EmailOutboxService(
         foreach (var id in archivedIds)
             messages.AddRange(await repo.GetForUserAsync(id, ct));
 
-        return [new UserDataSlice(EmailOutboxMergedAccounts,
-            Shape(messages.OrderByDescending(m => m.CreatedAt).ToList(), await BodyReadableByAsync(userId, ct)))];
+        return
+        [
+            new UserDataSlice(EmailOutboxMergedAccounts,
+                Shape(messages.OrderByDescending(m => m.CreatedAt).ToList(), await BodyReadableByAsync(userId, ct)))
+        ];
     }
 
     private static List<object> Shape(IEnumerable<EmailOutboxMessage> messages, Func<EmailOutboxMessage, bool> readable) =>
@@ -243,24 +246,24 @@ internal sealed class EmailOutboxService(
     /// Every status goes: the retention sweep only reaches old Sent rows, so failed and queued rows would
     /// outlive the erasure.
     /// </summary>
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repo.DeleteForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repo.DeleteForUserAsync(userId, ct);
 
     public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now,
         CancellationToken ct) =>
         repo.ReassignToUserAsync(mergedFromUserId, mergedToUserId, ct);
 
-    private static EmailOutboxMessageDto ToDto(EmailOutboxMessage message) => new(
-        message.Id,
-        message.RecipientEmail,
-        message.RecipientName,
-        message.Subject,
-        message.HtmlBody,
-        message.TemplateName,
-        message.UserId,
-        message.Status,
-        message.CreatedAt,
-        message.SentAt,
-        message.RetryCount,
-        message.LastError);
+    private static EmailOutboxMessageDto ToDto(EmailOutboxMessage message) =>
+        new(
+            message.Id,
+            message.RecipientEmail,
+            message.RecipientName,
+            message.Subject,
+            message.HtmlBody,
+            message.TemplateName,
+            message.UserId,
+            message.Status,
+            message.CreatedAt,
+            message.SentAt,
+            message.RetryCount,
+            message.LastError);
 }

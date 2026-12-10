@@ -10,8 +10,7 @@ namespace Humans.Email.Data;
 
 internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> factory) : SectionRepository<EmailDbContext>(factory), IEmailOutboxRepository
 {
-    public async Task<int> GetTotalCountAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(ct), ct);
+    public async Task<int> GetTotalCountAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(ct), ct);
 
     public async Task<int> GetCountByStatusAsync(EmailOutboxStatus status, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.Status == status, ct), ct);
@@ -35,8 +34,7 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             .OrderByDescending(m => m.CreatedAt) // arch:db-sort-ok operational chronology
             .ToListAsync(ct), ct);
 
-    public async Task<int> GetCountForUserAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.UserId == userId, ct), ct);
+    public async Task<int> GetCountForUserAsync(Guid userId, CancellationToken ct = default) => await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.UserId == userId, ct), ct);
 
     public async Task<int> GetPendingCountAsync(int maxRetries, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.EmailOutboxMessages
@@ -54,7 +52,9 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             return true;
         }
         catch (DbUpdateException ex) when (idempotent && ex.InnerException is PostgresException
-        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_email_outbox_messages" })
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_email_outbox_messages"
+        })
         {
             // Another handoff of this logical delivery won the primary-key insert.
             return false;

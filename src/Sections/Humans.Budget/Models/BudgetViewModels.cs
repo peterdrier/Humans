@@ -28,20 +28,28 @@ internal sealed class TicketingProjectionUpdateForm
 {
     public DateTime? StartDate { get; init; }
     public DateTime? EventDate { get; init; }
+
     [BindRequired]
     public int InitialSalesCount { get; init; }
+
     [BindRequired]
     public decimal DailySalesRate { get; init; }
+
     [BindRequired]
     public decimal AverageTicketPrice { get; init; }
+
     [BindRequired]
     public int VatRate { get; init; }
+
     [BindRequired]
     public decimal StripeFeePercent { get; init; }
+
     [BindRequired]
     public decimal StripeFeeFixed { get; init; }
+
     [BindRequired]
     public decimal PlatformFeePercent { get; init; }
+
     public Guid BudgetYearId { get; init; }
 }
 
@@ -81,7 +89,8 @@ internal sealed class VatProjection
 
     /// <summary>Shaping only: the tax math is Finance's <see cref="VatCalculation"/>. Ordered by settlement date.</summary>
     public static List<VatProjection> ForLineItems(IEnumerable<BudgetCategoryLineItemSnapshot> lineItems) =>
-        [.. lineItems
+    [
+        .. lineItems
             .Where(li => li.VatRate > 0 && li.ExpectedDate.HasValue)
             .Select(li => new VatProjection
             {
@@ -91,5 +100,6 @@ internal sealed class VatProjection
                 VatRate = li.VatRate,
                 IsExpense = li.Amount > 0
             })
-            .OrderBy(v => v.SettlementDate)];
+            .OrderBy(v => v.SettlementDate)
+    ];
 }

@@ -100,15 +100,15 @@ public sealed class ServiceProviderValidationTests
                 numericInput.Attributes["data-val-number"].Should().Be(numberMessage.Value);
 
                 foreach (var (type, value, key) in new[]
-                {
-                    (typeof(int), "not-a-number", "Validation_Format_WholeNumber"),
-                    (typeof(int), "", "Validation_Required"),
-                    (typeof(decimal), "60,50", "Validation_Format_Decimal"),
-                    (typeof(double?), "1.234,5", "Validation_Format_Decimal"),
-                    (typeof(LocalDate?), "not-a-date", "Validation_Format_Date"),
-                    (typeof(LocalDateTime?), "not-a-date", "Validation_Format_DateTime"),
-                    (typeof(Guid), "not-an-id", "Validation_InvalidValue"),
-                })
+                         {
+                             (typeof(int), "not-a-number", "Validation_Format_WholeNumber"),
+                             (typeof(int), "", "Validation_Required"),
+                             (typeof(decimal), "60,50", "Validation_Format_Decimal"),
+                             (typeof(double?), "1.234,5", "Validation_Format_Decimal"),
+                             (typeof(LocalDate?), "not-a-date", "Validation_Format_Date"),
+                             (typeof(LocalDateTime?), "not-a-date", "Validation_Format_DateTime"),
+                             (typeof(Guid), "not-an-id", "Validation_InvalidValue"),
+                         })
                 {
                     var metadata = metadataProvider.GetMetadataForType(type);
                     var form = new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)

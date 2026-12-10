@@ -35,8 +35,7 @@ internal class TaskRowFilter
     }
 
     /// <summary>Everything but the team, for a list that is already one team's.</summary>
-    public bool MatchesWithinTeam(TaskInfo task) =>
-        (Priority is null || task.Priority == Priority) && (Status is null || task.Status == Status) && (!Undated || task.IsUndated);
+    public bool MatchesWithinTeam(TaskInfo task) => (Priority is null || task.Priority == Priority) && (Status is null || task.Status == Status) && (!Undated || task.IsUndated);
 
     public bool Matches(TaskInfo task) => MatchesWithinTeam(task) && (Team is null || task.Owner.Id == Team);
 }
@@ -104,22 +103,24 @@ internal sealed record RequestsViewModel(IReadOnlyList<RequestRow> Rows, bool Sh
 /// <summary>Most needed first: critical, then important, nice to have, unset last; then soonest due, undated last; then by title.</summary>
 internal static class TaskRowOrder
 {
-    public static int Rank(SlotPriority priority) => priority switch
-    {
-        SlotPriority.Critical => 0,
-        SlotPriority.Important => 1,
-        SlotPriority.NiceToHave => 2,
-        _ => 3,
-    };
+    public static int Rank(SlotPriority priority) =>
+        priority switch
+        {
+            SlotPriority.Critical => 0,
+            SlotPriority.Important => 1,
+            SlotPriority.NiceToHave => 2,
+            _ => 3,
+        };
 
     /// <summary>The suffix of the <c>task-row--*</c> and <c>tl-bar--*</c> classes that colour by priority.</summary>
-    public static string Edge(SlotPriority priority) => priority switch
-    {
-        SlotPriority.Critical => "critical",
-        SlotPriority.Important => "important",
-        SlotPriority.NiceToHave => "nice",
-        _ => "none",
-    };
+    public static string Edge(SlotPriority priority) =>
+        priority switch
+        {
+            SlotPriority.Critical => "critical",
+            SlotPriority.Important => "important",
+            SlotPriority.NiceToHave => "nice",
+            _ => "none",
+        };
 
     public static IEnumerable<TaskInfo> Order(IEnumerable<TaskInfo> tasks) =>
         tasks
@@ -221,56 +222,64 @@ internal sealed class TaskForm
     public string? Description { get; set; }
     public Guid? EventId { get; set; }
     public DateOnly? StartDate { get; set; }
+
     [BindRequired]
     public bool StartRelative { get; set; }
+
     public DateOnly? DueDate { get; set; }
+
     [BindRequired]
     public bool DueRelative { get; set; }
+
     [BindRequired]
     public SlotPriority Priority { get; set; } = SlotPriority.Important;
+
     [BindRequired]
     public int SlotCount { get; set; } = 1;
+
     [BindRequired]
     public bool NeedsApproval { get; set; }
+
     public string? ApprovalReason { get; set; }
+
     [BindRequired]
     public bool IsHidden { get; set; }
 
-    public static TaskForm From(TaskInfo task) => new()
-    {
-        TeamId = task.Owner.Id,
-        Title = task.Title,
-        Description = task.Description,
-        EventId = task.EventId,
-        StartDate = ToDateOnly(task.Start?.Resolved),
-        StartRelative = task.Start?.IsRelative == true,
-        DueDate = ToDateOnly(task.Due?.Resolved),
-        DueRelative = task.Due?.IsRelative == true,
-        Priority = task.Priority,
-        SlotCount = task.SlotCount,
-        NeedsApproval = task.NeedsApproval,
-        ApprovalReason = task.ApprovalReason,
-        IsHidden = task.IsHidden,
-    };
+    public static TaskForm From(TaskInfo task) =>
+        new()
+        {
+            TeamId = task.Owner.Id,
+            Title = task.Title,
+            Description = task.Description,
+            EventId = task.EventId,
+            StartDate = ToDateOnly(task.Start?.Resolved),
+            StartRelative = task.Start?.IsRelative == true,
+            DueDate = ToDateOnly(task.Due?.Resolved),
+            DueRelative = task.Due?.IsRelative == true,
+            Priority = task.Priority,
+            SlotCount = task.SlotCount,
+            NeedsApproval = task.NeedsApproval,
+            ApprovalReason = task.ApprovalReason,
+            IsHidden = task.IsHidden,
+        };
 
-    public TaskInput ToInput() => new(
-        TeamId,
-        Title ?? string.Empty,
-        Description,
-        EventId,
-        ToDateInput(StartDate, StartRelative),
-        ToDateInput(DueDate, DueRelative),
-        Priority,
-        SlotCount,
-        NeedsApproval,
-        ApprovalReason,
-        IsHidden);
+    public TaskInput ToInput() =>
+        new(
+            TeamId,
+            Title ?? string.Empty,
+            Description,
+            EventId,
+            ToDateInput(StartDate, StartRelative),
+            ToDateInput(DueDate, DueRelative),
+            Priority,
+            SlotCount,
+            NeedsApproval,
+            ApprovalReason,
+            IsHidden);
 
-    private static DateOnly? ToDateOnly(LocalDate? date) =>
-        date is { } d ? new DateOnly(d.Year, d.Month, d.Day) : null;
+    private static DateOnly? ToDateOnly(LocalDate? date) => date is { } d ? new DateOnly(d.Year, d.Month, d.Day) : null;
 
-    private static TaskDateInput? ToDateInput(DateOnly? date, bool relative) =>
-        date is { } d ? new TaskDateInput(relative, new LocalDate(d.Year, d.Month, d.Day)) : null;
+    private static TaskDateInput? ToDateInput(DateOnly? date, bool relative) => date is { } d ? new TaskDateInput(relative, new LocalDate(d.Year, d.Month, d.Day)) : null;
 }
 
 /// <summary>The add or edit form, filled from <paramref name="Form"/> so a refused post keeps what was typed.</summary>

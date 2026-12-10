@@ -14,11 +14,11 @@ public class ShiftViewAudienceTests
     [HumansFact]
     public async Task SetupAudience_ReturnsOnlyUsersWithActiveBuildPeriodShift()
     {
-        var build = Guid.NewGuid();   // DayOffset -3, Confirmed → IN
-        var @event = Guid.NewGuid();  // DayOffset  2, Confirmed → OUT
-        var strike = Guid.NewGuid();  // DayOffset  8, Confirmed → OUT
-        var bailed = Guid.NewGuid();  // DayOffset -3, Bailed    → OUT
-        var none = Guid.NewGuid();    // no signups              → OUT
+        var build = Guid.NewGuid(); // DayOffset -3, Confirmed → IN
+        var @event = Guid.NewGuid(); // DayOffset  2, Confirmed → OUT
+        var strike = Guid.NewGuid(); // DayOffset  8, Confirmed → OUT
+        var bailed = Guid.NewGuid(); // DayOffset -3, Bailed    → OUT
+        var none = Guid.NewGuid(); // no signups              → OUT
 
         var views = new Dictionary<Guid, ShiftUserSummary>
         {

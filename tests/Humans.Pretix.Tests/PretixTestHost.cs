@@ -13,13 +13,14 @@ internal static class PretixTestHost
 {
     public const string Api = "/api/v1/organizers/nobodies/events/nowhere2027/";
 
-    public static PretixSettings Settings() => new()
-    {
-        BaseUrl = "https://pretix.test/",
-        Organizer = "nobodies",
-        ApiToken = "tok",
-        WebhookSecret = "s3cret",
-    };
+    public static PretixSettings Settings() =>
+        new()
+        {
+            BaseUrl = "https://pretix.test/",
+            Organizer = "nobodies",
+            ApiToken = "tok",
+            WebhookSecret = "s3cret",
+        };
 
     /// <summary>Over <paramref name="stripe"/>, or a Stripe section with no account configured for pretix.</summary>
     public static PretixPlatform Create(FakePretix pretix, PretixSettings? settings = null, IStripeService? stripe = null) =>
@@ -41,7 +42,8 @@ internal static class PretixTestHost
         object[]? fees = null,
         object[]? payments = null,
         object[]? refunds = null,
-        object? apiMeta = null) => new
+        object? apiMeta = null) =>
+        new
         {
             code,
             status,
@@ -54,8 +56,7 @@ internal static class PretixTestHost
             api_meta = apiMeta ?? new { },
         };
 
-    public static object Position(int id, string price, string taxRate) =>
-        new { positionid = id, price, tax_rate = taxRate, canceled = false };
+    public static object Position(int id, string price, string taxRate) => new { positionid = id, price, tax_rate = taxRate, canceled = false };
 }
 
 /// <summary>Answers by method and path from queued responses, and records every request it saw.</summary>
@@ -75,8 +76,7 @@ internal sealed class FakePretix : HttpMessageHandler
         return this;
     }
 
-    public IEnumerable<string?> BodiesFor(string method, string path) =>
-        Requests.Where(r => string.Equals(r.Route, $"{method} {path}", StringComparison.Ordinal)).Select(r => r.Body);
+    public IEnumerable<string?> BodiesFor(string method, string path) => Requests.Where(r => string.Equals(r.Route, $"{method} {path}", StringComparison.Ordinal)).Select(r => r.Body);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {

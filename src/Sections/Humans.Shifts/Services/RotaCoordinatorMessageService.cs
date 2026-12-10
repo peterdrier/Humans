@@ -77,7 +77,7 @@ internal sealed class RotaCoordinatorMessageService(
             ShiftsAuditActions.CoordinatorRotaMessageSent,
             nameof(Rota), rota.Id,
             $"Requested rota message '{messageText.Truncate(121, "…")}' for {summary.Requested} recipient(s) on '{rota.Name}'"
-                + summary.AuditSuffix,
+            + summary.AuditSuffix,
             senderUserId, summary.Requested);
 
         if (summary.FailureMessage is { } failure)
@@ -133,8 +133,8 @@ internal sealed class RotaCoordinatorMessageService(
             // Persisted literal: memory/code/type-name-as-persisted-string.md.
             "Team", teamId,
             $"Requested team-wide rota message '{messageText.Truncate(121, "…")}' for {summary.Requested} recipient(s) "
-                + $"across {groups.Count} rota(s) in '{team.Name}'"
-                + summary.AuditSuffix,
+            + $"across {groups.Count} rota(s) in '{team.Name}'"
+            + summary.AuditSuffix,
             senderUserId, summary.Requested);
 
         if (summary.FailureMessage is { } failure)
@@ -301,7 +301,7 @@ internal sealed class RotaCoordinatorMessageService(
         }
 
         foreach (var recipientEntries in byUser.Where(entry => recipientInfos.ContainsKey(entry.Key))
-            .GroupBy(entry => recipientInfos[entry.Key].Id))
+                     .GroupBy(entry => recipientInfos[entry.Key].Id))
         {
             var userId = recipientEntries.Key;
             var recipient = recipientInfos[recipientEntries.First().Key];
@@ -369,8 +369,9 @@ internal sealed class RotaCoordinatorMessageService(
             + (Failed > 0 ? $" ({Failed} failed: enqueue error)" : string.Empty);
 
         // A partial dispatch succeeded; only an all-failed dispatch must suppress the success toast.
-        public string? FailureMessage => Requested == 0 && Failed > 0
-            ? $"Failed to enqueue any emails ({Failed} enqueue error(s)); check server logs."
-            : null;
+        public string? FailureMessage =>
+            Requested == 0 && Failed > 0
+                ? $"Failed to enqueue any emails ({Failed} enqueue error(s)); check server logs."
+                : null;
     }
 }

@@ -39,8 +39,10 @@ public class AccountingReadTests
     public AccountingReadTests()
     {
         _reader = new Service(
-            _repo, _audit, _auditViewer, _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), _settings, Substitute.For<Humans.Stripe.Contracts.IStripeService>(),
-            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), Substitute.For<Humans.Holded.Contracts.IHoldedService>(), new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), Microsoft.Extensions.Logging.Abstractions.NullLogger<CatalogService>.Instance),
+            _repo, _audit, _auditViewer, _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), _settings,
+            Substitute.For<Humans.Stripe.Contracts.IStripeService>(),
+            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), Substitute.For<Humans.Holded.Contracts.IHoldedService>(),
+                new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), Microsoft.Extensions.Logging.Abstractions.NullLogger<CatalogService>.Instance),
             new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
         var burn = BurnFixtures.Burn(year: 2026);
@@ -95,15 +97,38 @@ public class AccountingReadTests
             CounterpartyCountryCode = "ES",
             Lines =
             {
-                new OrderLine { Id = Guid.NewGuid(), OrderId = CampOrderId, ProductId = IceId, Qty = 3, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m, AddedAt = Instant.FromUtc(2026, 6, 1, 0, 0) },
-                new OrderLine { Id = Guid.NewGuid(), OrderId = CampOrderId, ProductId = PalletId, Qty = 2, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m, DepositAmountSnapshot = 5m, AddedAt = Instant.FromUtc(2026, 6, 2, 0, 0) },
+                new OrderLine
+                {
+                    Id = Guid.NewGuid(), OrderId = CampOrderId, ProductId = IceId, Qty = 3, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m, AddedAt = Instant.FromUtc(2026, 6, 1, 0, 0)
+                },
+                new OrderLine
+                {
+                    Id = Guid.NewGuid(), OrderId = CampOrderId, ProductId = PalletId, Qty = 2, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m, DepositAmountSnapshot = 5m,
+                    AddedAt = Instant.FromUtc(2026, 6, 2, 0, 0)
+                },
             },
             Payments =
             {
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 50m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_1", ReceivedAt = Instant.FromUtc(2026, 6, 3, 0, 0) },
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = -10m, Method = PaymentMethod.Manual, Status = PaymentStatus.Paid, ExternalRef = "refund-1", ReceivedAt = Instant.FromUtc(2026, 6, 4, 0, 0) },
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Pending, StripePaymentIntentId = "pi_2", ReceivedAt = Instant.FromUtc(2026, 6, 5, 0, 0) },
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Failed, StripePaymentIntentId = "pi_3", ReceivedAt = Instant.FromUtc(2026, 6, 6, 0, 0) },
+                new Payment
+                {
+                    Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 50m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_1",
+                    ReceivedAt = Instant.FromUtc(2026, 6, 3, 0, 0)
+                },
+                new Payment
+                {
+                    Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = -10m, Method = PaymentMethod.Manual, Status = PaymentStatus.Paid, ExternalRef = "refund-1",
+                    ReceivedAt = Instant.FromUtc(2026, 6, 4, 0, 0)
+                },
+                new Payment
+                {
+                    Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Pending, StripePaymentIntentId = "pi_2",
+                    ReceivedAt = Instant.FromUtc(2026, 6, 5, 0, 0)
+                },
+                new Payment
+                {
+                    Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Failed, StripePaymentIntentId = "pi_3",
+                    ReceivedAt = Instant.FromUtc(2026, 6, 6, 0, 0)
+                },
             },
         };
         _repo.GetOrdersForCampSeasonsAsync(
@@ -155,7 +180,6 @@ public class AccountingReadTests
     [HumansFact]
     public async Task OrderLines_Gross_SumsToOrderTotal()
     {
-
         var lines = await _reader.GetOrderLinesAsync(2026);
         var summary = await _reader.GetStoreSummaryAsync(null);
 
@@ -233,7 +257,10 @@ public class AccountingReadTests
             Year = 2026,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = orphanId, ProductId = IceId, Qty = 1, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m } },
-            Payments = { new Payment { Id = Guid.NewGuid(), OrderId = orphanId, AmountEur = 4.40m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_orphan" } },
+            Payments =
+            {
+                new Payment { Id = Guid.NewGuid(), OrderId = orphanId, AmountEur = 4.40m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_orphan" }
+            },
         };
         _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([orphan]);
@@ -266,6 +293,7 @@ public class AccountingReadTests
         AuditEntry At(int day, AuditActionDefinition action, Guid subjectId) =>
             new(Guid.NewGuid(), Instant.FromUtc(2026, 6, day, 0, 0), action, null, null, "x", subjectId,
                 null, null, null, null, null, null, null, action.Name);
+
         var removed = At(3, StoreAuditActions.StoreLineRemoved, Guid.NewGuid());
         var added = At(1, StoreAuditActions.StoreLineAdded, Guid.NewGuid());
         var iceRepriced = At(2, StoreAuditActions.StoreProductPriceChanged, IceId);

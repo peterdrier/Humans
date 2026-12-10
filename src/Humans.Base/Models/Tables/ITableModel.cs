@@ -29,6 +29,7 @@ public interface ITableModel
 
     /// <summary>Server mode: current sort state, echoed as hidden form fields and toggled by header links.</summary>
     string? SortBy { get; }
+
     bool SortDesc { get; }
 
     PagerViewModel? Pager { get; }

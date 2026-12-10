@@ -25,13 +25,14 @@ public class EnumStringStabilityTests
         }
     }
 
-    public static TheoryData<Type, string[]> StringStoredEnumData => new()
-    {
+    public static TheoryData<Type, string[]> StringStoredEnumData =>
+        new()
         {
-            typeof(BudgetYearStatus), ["Draft", "Active", "Closed"]
-        },
-        {
-            typeof(ExpenditureType), ["CapEx", "OpEx"]
-        }
-    };
+            {
+                typeof(BudgetYearStatus), ["Draft", "Active", "Closed"]
+            },
+            {
+                typeof(ExpenditureType), ["CapEx", "OpEx"]
+            }
+        };
 }

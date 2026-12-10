@@ -8,14 +8,15 @@ internal static class PleoEntryRules
 
     /// <summary>Only the family/subFamily pairs seen on the live API are classified; anything new is
     /// <see cref="PleoEntryKind.Unclassified"/> until someone decides what it is.</summary>
-    public static PleoEntryKind KindOf(string? family, string? subFamily) => (family, subFamily) switch
-    {
-        ("WALLET", "LOAD") => PleoEntryKind.Load,
-        ("CARD_PURCHASE", "IN_STORE" or "ONLINE") => PleoEntryKind.CardPurchase,
-        ("PLEO_INVOICE", "PLEO_INVOICE" or null) => PleoEntryKind.PleoInvoice,
-        ("OUT_OF_POCKET", null) => PleoEntryKind.OutOfPocket,
-        _ => PleoEntryKind.Unclassified,
-    };
+    public static PleoEntryKind KindOf(string? family, string? subFamily) =>
+        (family, subFamily) switch
+        {
+            ("WALLET", "LOAD") => PleoEntryKind.Load,
+            ("CARD_PURCHASE", "IN_STORE" or "ONLINE") => PleoEntryKind.CardPurchase,
+            ("PLEO_INVOICE", "PLEO_INVOICE" or null) => PleoEntryKind.PleoInvoice,
+            ("OUT_OF_POCKET", null) => PleoEntryKind.OutOfPocket,
+            _ => PleoEntryKind.Unclassified,
+        };
 
     /// <summary>
     /// <c>totalBillValue</c> is signed and in the company currency, so it wins whenever it is EUR: card refunds

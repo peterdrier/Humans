@@ -105,8 +105,8 @@ internal sealed class EventService(
             "indicates a DI registration mistake — IEventService must resolve to " +
             "the caching decorator.");
 
-    public async Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default)
-        => await repo.GetModerationStatusCountsAsync(await GetGuideEventIdAsync(ct), ct);
+    public async Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default) =>
+        await repo.GetModerationStatusCountsAsync(await GetGuideEventIdAsync(ct), ct);
 
     public async Task<IReadOnlyList<EventInfo>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default)
     {
@@ -139,29 +139,29 @@ internal sealed class EventService(
         return events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent).ToList();
     }
 
-    private static ApprovedEventView ToApprovedEventView(Event e) => new(
-        Id: e.Id,
-        CampId: e.CampId,
-        GuideSharedVenueId: e.GuideSharedVenueId,
-        SubmitterUserId: e.SubmitterUserId,
-        CategoryId: e.CategoryId,
-        CategorySlug: e.Category.Slug,
-        CategoryName: e.Category.Name,
-        CategoryIsSensitive: e.Category.IsSensitive,
-        VenueName: e.EventVenue?.Name,
-        Title: e.Title,
-        Description: e.Description,
-        LocationNote: e.LocationNote,
-        Host: e.Host,
-        StartAt: e.StartAt,
-        DurationMinutes: e.DurationMinutes,
-        IsRecurring: e.IsRecurring,
-        RecurrenceDays: e.RecurrenceDays,
-        PriorityRank: e.PriorityRank);
+    private static ApprovedEventView ToApprovedEventView(Event e) =>
+        new(
+            Id: e.Id,
+            CampId: e.CampId,
+            GuideSharedVenueId: e.GuideSharedVenueId,
+            SubmitterUserId: e.SubmitterUserId,
+            CategoryId: e.CategoryId,
+            CategorySlug: e.Category.Slug,
+            CategoryName: e.Category.Name,
+            CategoryIsSensitive: e.Category.IsSensitive,
+            VenueName: e.EventVenue?.Name,
+            Title: e.Title,
+            Description: e.Description,
+            LocationNote: e.LocationNote,
+            Host: e.Host,
+            StartAt: e.StartAt,
+            DurationMinutes: e.DurationMinutes,
+            IsRecurring: e.IsRecurring,
+            RecurrenceDays: e.RecurrenceDays,
+            PriorityRank: e.PriorityRank);
 
     // Nothing public to contribute to the community calendar yet.
-    public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
+    public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) => Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
 
     // Static and internal: CachingEventService returns it from an uninitialized instance.
     internal static readonly IReadOnlyDictionary<string, string?> Erasure =
@@ -197,7 +197,7 @@ internal sealed class EventService(
         if (await repo.GetCategoryAsync(guideEvent.CategoryId, ct) is not { IsActive: true })
             return new("Events_CategoryUnavailable", nameof(EventEdit.CategoryId));
         if (guideEvent.CampId is null && (guideEvent.GuideSharedVenueId is not { } venueId
-            || venueId == Guid.Empty || await repo.GetVenueAsync(venueId, ct) is not { IsActive: true }))
+                || venueId == Guid.Empty || await repo.GetVenueAsync(venueId, ct) is not { IsActive: true }))
             return new("Events_VenueUnavailable", nameof(EventEdit.VenueId));
         guideEvent.EventSettingsId = settings.EventSettingsId;
         guideEvent.Submit(clock);
@@ -254,7 +254,7 @@ internal sealed class EventService(
         if (await repo.GetCategoryAsync(edit.CategoryId, ct) is not { IsActive: true })
             return new("Events_CategoryUnavailable", nameof(EventEdit.CategoryId));
         if (guideEvent.CampId is null && (edit.VenueId is not { } venueId
-            || venueId == Guid.Empty || await repo.GetVenueAsync(venueId, ct) is not { IsActive: true }))
+                || venueId == Guid.Empty || await repo.GetVenueAsync(venueId, ct) is not { IsActive: true }))
             return new("Events_VenueUnavailable", nameof(EventEdit.VenueId));
         ApplyEdit(guideEvent, edit);
         guideEvent.Resubmit(clock);
@@ -340,7 +340,7 @@ internal sealed class EventService(
 
     private async Task<Event> LoadEventAsync(Guid eventId, CancellationToken ct) =>
         await repo.GetEventForModerationAsync(eventId, ct)
-            ?? throw new InvalidOperationException($"Event {eventId} not found.");
+        ?? throw new InvalidOperationException($"Event {eventId} not found.");
 
     // The event's own CampId, not the caller, decides which field set applies.
     private static void ApplyEdit(Event guideEvent, EventEdit edit)
@@ -487,23 +487,17 @@ internal sealed class EventService(
         return category is null ? null : ToCategoryView(category);
     }
 
-    public Task<bool> CategorySlugExistsAsync(string slug, Guid? excludeId = null, CancellationToken ct = default)
-        => repo.CategorySlugExistsAsync(slug, excludeId, ct);
+    public Task<bool> CategorySlugExistsAsync(string slug, Guid? excludeId = null, CancellationToken ct = default) => repo.CategorySlugExistsAsync(slug, excludeId, ct);
 
-    public async Task<int> GetNextCategoryOrderAsync(CancellationToken ct = default)
-        => await repo.GetMaxCategoryOrderAsync(ct) + 1;
+    public async Task<int> GetNextCategoryOrderAsync(CancellationToken ct = default) => await repo.GetMaxCategoryOrderAsync(ct) + 1;
 
-    public Task CreateCategoryAsync(EventCategory category, CancellationToken ct = default)
-        => repo.AddCategoryAsync(category, ct);
+    public Task CreateCategoryAsync(EventCategory category, CancellationToken ct = default) => repo.AddCategoryAsync(category, ct);
 
-    public Task UpdateCategoryAsync(EventCategory category, CancellationToken ct = default)
-        => repo.SaveCategoryAsync(category, ct);
+    public Task UpdateCategoryAsync(EventCategory category, CancellationToken ct = default) => repo.SaveCategoryAsync(category, ct);
 
-    public Task<(bool deleted, int linkedCount)> DeleteCategoryAsync(Guid id, CancellationToken ct = default)
-        => repo.DeleteCategoryAsync(id, ct);
+    public Task<(bool deleted, int linkedCount)> DeleteCategoryAsync(Guid id, CancellationToken ct = default) => repo.DeleteCategoryAsync(id, ct);
 
-    public Task MoveCategoryAsync(Guid id, int direction, CancellationToken ct = default)
-        => repo.SwapCategoryOrderAsync(id, direction, ct);
+    public Task MoveCategoryAsync(Guid id, int direction, CancellationToken ct = default) => repo.SwapCategoryOrderAsync(id, direction, ct);
 
     public async Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default)
     {
@@ -524,36 +518,33 @@ internal sealed class EventService(
         return venue is null ? null : ToVenueView(venue);
     }
 
-    public async Task<int> GetNextVenueOrderAsync(CancellationToken ct = default)
-        => await repo.GetMaxVenueOrderAsync(ct) + 1;
+    public async Task<int> GetNextVenueOrderAsync(CancellationToken ct = default) => await repo.GetMaxVenueOrderAsync(ct) + 1;
 
-    public Task CreateVenueAsync(EventVenue venue, CancellationToken ct = default)
-        => repo.AddVenueAsync(venue, ct);
+    public Task CreateVenueAsync(EventVenue venue, CancellationToken ct = default) => repo.AddVenueAsync(venue, ct);
 
-    public Task UpdateVenueAsync(EventVenue venue, CancellationToken ct = default)
-        => repo.SaveVenueAsync(venue, ct);
+    public Task UpdateVenueAsync(EventVenue venue, CancellationToken ct = default) => repo.SaveVenueAsync(venue, ct);
 
-    public Task<(bool deleted, int linkedCount)> DeleteVenueAsync(Guid id, CancellationToken ct = default)
-        => repo.DeleteVenueAsync(id, ct);
+    public Task<(bool deleted, int linkedCount)> DeleteVenueAsync(Guid id, CancellationToken ct = default) => repo.DeleteVenueAsync(id, ct);
 
-    public Task MoveVenueAsync(Guid id, int direction, CancellationToken ct = default)
-        => repo.SwapVenueOrderAsync(id, direction, ct);
+    public Task MoveVenueAsync(Guid id, int direction, CancellationToken ct = default) => repo.SwapVenueOrderAsync(id, direction, ct);
 
-    private static EventCategoryView ToCategoryView(EventCategory c) => new(
-        Id: c.Id,
-        Name: c.Name,
-        Slug: c.Slug,
-        IsSensitive: c.IsSensitive,
-        DisplayOrder: c.DisplayOrder,
-        IsActive: c.IsActive);
+    private static EventCategoryView ToCategoryView(EventCategory c) =>
+        new(
+            Id: c.Id,
+            Name: c.Name,
+            Slug: c.Slug,
+            IsSensitive: c.IsSensitive,
+            DisplayOrder: c.DisplayOrder,
+            IsActive: c.IsActive);
 
-    private static EventVenueView ToVenueView(EventVenue v) => new(
-        Id: v.Id,
-        Name: v.Name,
-        Description: v.Description,
-        LocationDescription: v.LocationDescription,
-        DisplayOrder: v.DisplayOrder,
-        IsActive: v.IsActive);
+    private static EventVenueView ToVenueView(EventVenue v) =>
+        new(
+            Id: v.Id,
+            Name: v.Name,
+            Description: v.Description,
+            LocationDescription: v.LocationDescription,
+            DisplayOrder: v.DisplayOrder,
+            IsActive: v.IsActive);
 
     public async Task<byte[]> GetApprovedEventsForExportAsync(Guid actorUserId, CancellationToken ct = default)
     {
@@ -614,8 +605,7 @@ internal sealed class EventService(
         return bytes;
     }
 
-    public Task<HashSet<Guid>> GetFavouriteEventIdsAsync(Guid userId, CancellationToken ct = default)
-        => repo.GetFavouriteEventIdsAsync(userId, ct);
+    public Task<HashSet<Guid>> GetFavouriteEventIdsAsync(Guid userId, CancellationToken ct = default) => repo.GetFavouriteEventIdsAsync(userId, ct);
 
     public async Task<IReadOnlyList<EventFavouriteInfo>> GetFavouritesWithEventsAsync(Guid userId, CancellationToken ct = default) =>
         (await LoadFavouritesWithCalendarAsync(userId, ct)).Favourites;
@@ -666,8 +656,7 @@ internal sealed class EventService(
             : AddFavouriteOutcome.AlreadyExists;
     }
 
-    public Task<bool> RemoveFavouriteAsync(Guid userId, Guid eventId, int? dayOffset, CancellationToken ct = default)
-        => repo.RemoveFavouriteAsync(userId, eventId, dayOffset, ct);
+    public Task<bool> RemoveFavouriteAsync(Guid userId, Guid eventId, int? dayOffset, CancellationToken ct = default) => repo.RemoveFavouriteAsync(userId, eventId, dayOffset, ct);
 
     public async Task<List<string>> GetExcludedCategorySlugsAsync(Guid userId, CancellationToken ct = default)
     {
@@ -677,18 +666,19 @@ internal sealed class EventService(
             .Select(slug => slug.ToLowerInvariant()).ToList();
     }
 
-    public Task SavePreferenceAsync(Guid userId, List<string> slugs, CancellationToken ct = default)
-        => repo.UpsertPreferenceAsync(userId,
+    public Task SavePreferenceAsync(Guid userId, List<string> slugs, CancellationToken ct = default) =>
+        repo.UpsertPreferenceAsync(userId,
             JsonSerializer.Serialize(slugs.Select(slug => slug.ToLowerInvariant())), clock.GetCurrentInstant(), ct);
 
-    private EventFavourite BuildFavourite(Guid userId, Guid eventId, int? dayOffset) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        GuideEventId = eventId,
-        DayOffset = dayOffset,
-        CreatedAt = clock.GetCurrentInstant()
-    };
+    private EventFavourite BuildFavourite(Guid userId, Guid eventId, int? dayOffset) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            GuideEventId = eventId,
+            DayOffset = dayOffset,
+            CreatedAt = clock.GetCurrentInstant()
+        };
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -742,8 +732,7 @@ internal sealed class EventService(
     }
 
     /// <summary>The event the guide is configured for; null when the guide has no settings yet.</summary>
-    public async Task<Guid?> GetGuideEventIdAsync(CancellationToken ct) =>
-        (await repo.GetGuideSettingsAsync(ct))?.EventSettingsId;
+    public async Task<Guid?> GetGuideEventIdAsync(CancellationToken ct) => (await repo.GetGuideSettingsAsync(ct))?.EventSettingsId;
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {

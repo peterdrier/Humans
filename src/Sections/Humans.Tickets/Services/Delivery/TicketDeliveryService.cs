@@ -302,8 +302,7 @@ internal sealed class TicketDeliveryService(
         return new Guid(hash.AsSpan(0, 16));
     }
 
-    private TicketCard Card(TicketCheckoutTicket ticket) =>
-        new(ticket.HolderName, ticket.Kind, ticket.Barcode, codeImages.ImageUrl(ticket.Barcode)) { IssuedAt = ticket.IssuedAt };
+    private TicketCard Card(TicketCheckoutTicket ticket) => new(ticket.HolderName, ticket.Kind, ticket.Barcode, codeImages.ImageUrl(ticket.Barcode)) { IssuedAt = ticket.IssuedAt };
 
     private string BaseUrl => emailSettings.Value.BaseUrl.TrimEnd('/');
 
@@ -317,11 +316,9 @@ internal sealed class TicketDeliveryService(
     /// An account that has never signed in carries the default language, not a choice; until its
     /// holder has signed in, the language the order was placed in is the better guess.
     /// </summary>
-    private static string CultureOf(UserInfo? holder, TicketCheckoutOrder order) =>
-        SupportedOr(holder is { LastSignInAt: not null } ? holder.PreferredLanguage : order.Culture);
+    private static string CultureOf(UserInfo? holder, TicketCheckoutOrder order) => SupportedOr(holder is { LastSignInAt: not null } ? holder.PreferredLanguage : order.Culture);
 
-    private static string SupportedOr(string? language) =>
-        language is not null && language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode;
+    private static string SupportedOr(string? language) => language is not null && language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode;
 
     private sealed record DeliveryOutcome(IReadOnlyList<TicketCheckoutTicket> Tickets, int TicketMails, int Skipped)
     {

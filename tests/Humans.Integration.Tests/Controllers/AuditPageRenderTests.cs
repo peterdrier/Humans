@@ -148,10 +148,10 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var token = ExtractAntiForgeryToken(await (await Client.GetAsync(url)).Content.ReadAsStringAsync());
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK, $"GET {url} must render");
@@ -170,7 +170,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }
@@ -187,7 +187,7 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var callSites = Directory
             .EnumerateFiles(src, "*.cshtml", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(f => File.ReadAllText(f).Contains("<vc:audit-log", StringComparison.Ordinal))
             .ToList();
 

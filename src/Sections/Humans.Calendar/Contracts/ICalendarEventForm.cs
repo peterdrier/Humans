@@ -62,8 +62,7 @@ public sealed record CalendarEventTimes(
 public static class CalendarEventForm
 {
     /// <summary>Null when the posted text names no IANA zone, including a blank one.</summary>
-    public static DateTimeZone? TryResolveZone(string? tz) =>
-        string.IsNullOrWhiteSpace(tz) ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tz);
+    public static DateTimeZone? TryResolveZone(string? tz) => string.IsNullOrWhiteSpace(tz) ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(tz);
 
     /// <summary>Fills the timed fields with <paramref name="start"/>..<paramref name="end"/> shown in <paramref name="zone"/>.</summary>
     public static void SetTimed(ICalendarEventForm form, Instant start, Instant end, DateTimeZone zone)

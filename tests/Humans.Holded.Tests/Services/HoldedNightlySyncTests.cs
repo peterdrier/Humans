@@ -39,6 +39,7 @@ public class HoldedNightlySyncTests
         var holded = Substitute.For<IHoldedService>();
         var failure = new IOException("Earlier phase failed");
         var canceled = new OperationCanceledException(shutdown.Token);
+
         async Task<bool> RunPhaseAsync(Phase phase)
         {
             if (phase == failedPhase) throw failure;
@@ -49,6 +50,7 @@ public class HoldedNightlySyncTests
             }
             return true;
         }
+
         holded.SyncPurchaseDocumentsAsync(shutdown.Token).Returns(_ => RunPhaseAsync(Phase.Documents));
         holded.SyncContactsAsync(shutdown.Token).Returns(_ => RunPhaseAsync(Phase.Contacts));
         holded.SyncLedgerAsync(false, shutdown.Token).Returns(_ => RunPhaseAsync(Phase.Ledger));
@@ -89,12 +91,14 @@ public class HoldedNightlySyncTests
         using var shutdown = new CancellationTokenSource();
         var holded = Substitute.For<IHoldedService>();
         var canceled = new OperationCanceledException(shutdown.Token);
+
         async Task<bool> RunPhaseAsync(Phase phase)
         {
             if (phase != canceledPhase) return true;
             await shutdown.CancelAsync();
             throw canceled;
         }
+
         holded.SyncPurchaseDocumentsAsync(shutdown.Token).Returns(_ => RunPhaseAsync(Phase.Documents));
         holded.SyncContactsAsync(shutdown.Token).Returns(_ => RunPhaseAsync(Phase.Contacts));
         holded.SyncLedgerAsync(false, shutdown.Token).Returns(_ => RunPhaseAsync(Phase.Ledger));

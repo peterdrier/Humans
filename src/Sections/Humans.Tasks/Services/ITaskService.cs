@@ -159,8 +159,7 @@ internal sealed record TaskInfo(
     public IEnumerable<TaskAssignmentInfo> WaitingRequests => Assignments.Where(a => !a.IsConfirmed).OrderBy(a => a.CreatedAt);
 
     /// <summary>What an unfinished task still waits on: the links not finished. A cancelled task holds nothing up.</summary>
-    public IEnumerable<TaskLinkInfo> HeldUpBy =>
-        IsFinished ? [] : WaitingOn.Where(l => l.Status is not (TaskItemStatus.Done or TaskItemStatus.Cancelled));
+    public IEnumerable<TaskLinkInfo> HeldUpBy => IsFinished ? [] : WaitingOn.Where(l => l.Status is not (TaskItemStatus.Done or TaskItemStatus.Cancelled));
 
     public bool IsWaiting => HeldUpBy.Any();
 

@@ -103,5 +103,4 @@ public abstract class CampsTestHarness : IDisposable
     }
 
     protected User SeedUser(string displayName) => SeedUser(null, displayName);
-
 }

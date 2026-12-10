@@ -16,7 +16,6 @@ namespace Humans.Web.Tests.Authorization;
 
 public class NameRequiredFilterTests
 {
-
     // Internal to Humans.Onboarding, so resolved by name; a miss throws rather than dropping the row.
     private static readonly Type OnboardingWidgetControllerType =
         SectionDiscoveryExtensions.SectionAssemblies()
@@ -24,6 +23,7 @@ public class NameRequiredFilterTests
             .FirstOrDefault(t => t is not null)
         ?? throw new InvalidOperationException(
             "Humans.Onboarding.Controllers.OnboardingWidgetController not found in any section assembly.");
+
     private static readonly Guid UserId = Guid.NewGuid();
 
     [HumansFact]
@@ -189,7 +189,7 @@ public class NameRequiredFilterTests
             ActionName = actionName,
             ControllerTypeInfo = controllerType.GetTypeInfo(),
             MethodInfo = controllerType.GetMethods()
-                .FirstOrDefault(m => string.Equals(m.Name, actionName, StringComparison.Ordinal))
+                    .FirstOrDefault(m => string.Equals(m.Name, actionName, StringComparison.Ordinal))
                 ?? typeof(NameRequiredFilterTests).GetMethod(nameof(BuildContext),
                     BindingFlags.NonPublic | BindingFlags.Static)!,
         };

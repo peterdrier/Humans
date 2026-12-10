@@ -58,14 +58,12 @@ internal sealed class EventsModerationController(
     [HttpPost("Approve")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Approve(ModerationActionFormModel model)
-        => ProcessActionAsync(model.EventId, EventModerationActionType.Approved, null);
+    public Task<IActionResult> Approve(ModerationActionFormModel model) => ProcessActionAsync(model.EventId, EventModerationActionType.Approved, null);
 
     [HttpPost("Reject")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Reject(ModerationActionFormModel model)
-        => ProcessActionAsync(model.EventId, EventModerationActionType.Rejected, model.Reason);
+    public Task<IActionResult> Reject(ModerationActionFormModel model) => ProcessActionAsync(model.EventId, EventModerationActionType.Rejected, model.Reason);
 
     [HttpPost("Withdraw")]
     [Authorize(Policy = EventsPolicies.Manage)]
@@ -98,8 +96,7 @@ internal sealed class EventsModerationController(
     [HttpPost("RequestEdit")]
     [Authorize(Policy = EventsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> RequestEdit(ModerationActionFormModel model)
-        => ProcessActionAsync(model.EventId, EventModerationActionType.ResubmitRequested, model.Reason);
+    public Task<IActionResult> RequestEdit(ModerationActionFormModel model) => ProcessActionAsync(model.EventId, EventModerationActionType.ResubmitRequested, model.Reason);
 
     [HttpGet("{eventId:guid}/Edit")]
     [Authorize(Policy = EventsPolicies.Manage)]
@@ -190,7 +187,7 @@ internal sealed class EventsModerationController(
         var (startTime, durationMinutes) = Event.ResolveAllDaySchedule(
             !isCampEvent && model.IsAllDay, model.StartTime.ToTimeSpan(), model.DurationMinutes);
         if (ModelState.IsValid && !CanDisplaySchedule(
-            LocalDateTime.FromDateTime(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime))), durationMinutes, tz))
+                LocalDateTime.FromDateTime(model.StartDate.ToDateTime(TimeOnly.FromTimeSpan(startTime))), durationMinutes, tz))
         {
             logger.LogWarning("Moderator event edit rejected: unsupported calendar range for event {EventId}", eventId);
             ModelState.AddModelError(nameof(model.StartDate),
@@ -216,7 +213,7 @@ internal sealed class EventsModerationController(
     }
 
     private async Task<(EventSettingsInfo? eventSettings, DateTimeZone? tz)> LoadEventSettingsAsync(
-Guid? eventSettingsId = null)
+        Guid? eventSettingsId = null)
     {
         var eventSettings = await LoadBurnSettingsAsync(settingsService, await guide.GetGuideSettingsAsync(), eventSettingsId: eventSettingsId);
         return (eventSettings, eventSettings?.TimeZone);
@@ -372,5 +369,4 @@ Guid? eventSettingsId = null)
                 }).ToList()
         };
     }
-
 }

@@ -72,6 +72,7 @@ public class AboutControllerTests
         try
         {
             var library = Path.Combine(root.FullName, "img", "logo-library");
+
             void Entry(string slug, string? json)
             {
                 var dir = Directory.CreateDirectory(Path.Combine(library, slug));
@@ -80,6 +81,7 @@ public class AboutControllerTests
                     File.WriteAllText(Path.Combine(dir.FullName, "entry.json"), json);
                 }
             }
+
             Entry("2026-11-opus-5.5-high", """{"date":"2026-11","family":"Claude","model":"Opus","version":"5.5","effort":"high"}""");
             Entry("2026-11-opus-5.5-low", """{"date":"2026-11","family":"Claude","model":"Opus","version":"5.5","effort":"low"}""");
             Entry("2026-11-haiku-5.5-medium", """{"date":"2026-11","family":"Claude","model":"Haiku","version":"5.5","effort":"medium"}""");
@@ -90,12 +92,12 @@ public class AboutControllerTests
             Entry("2026-11-broken", "{not json");
             Entry("2026-11-unfinished", null);
             File.WriteAllText(Path.Combine(library, "models.json"), """
-                [
-                  {"family":"GPT","model":"Luna","version":"6","released":"2026-08-01"},
-                  {"family":"Claude","model":"Haiku","version":"5.5","released":"2026-09-10"},
-                  {"family":"Claude","model":"Opus","version":"5.5","released":"2026-09-10"}
-                ]
-                """);
+                                                                    [
+                                                                      {"family":"GPT","model":"Luna","version":"6","released":"2026-08-01"},
+                                                                      {"family":"Claude","model":"Haiku","version":"5.5","released":"2026-09-10"},
+                                                                      {"family":"Claude","model":"Opus","version":"5.5","released":"2026-09-10"}
+                                                                    ]
+                                                                    """);
             using var files = new PhysicalFileProvider(root.FullName);
             var environment = Substitute.For<IWebHostEnvironment>();
             environment.WebRootFileProvider.Returns(files);
@@ -131,6 +133,7 @@ public class AboutControllerTests
                     File.WriteAllText(Path.Combine(dir.FullName, "stats.json"), stats);
                 }
             }
+
             Entry("2026-11-opus-5.5-low", """{"minutes":6.2,"inputTokens":100,"outputTokens":50,"cacheReadTokens":1000,"cacheWriteTokens":250,"costUsd":1.85,"source":"claude"}""");
             Entry("2026-11-opus-5.5-medium", """{"minutes":3.0,"inputTokens":10,"outputTokens":5,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":null,"source":"codex"}""");
             Entry("2026-11-opus-5.5-high", null);

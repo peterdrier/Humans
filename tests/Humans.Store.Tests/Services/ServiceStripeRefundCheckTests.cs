@@ -32,8 +32,10 @@ public class ServiceStripeRefundCheckTests
         settings.GetActiveEventSettings().Returns(storeBurn);
         settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<ICampService>(), Substitute.For<ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), settings, _stripe,
-            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), Substitute.For<IHoldedService>(), new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<CatalogService>.Instance),
+            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<ICampService>(), Substitute.For<ITeamService>(),
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), settings, _stripe,
+            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), Substitute.For<IHoldedService>(),
+                new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<CatalogService>.Instance),
             new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<Service>.Instance);
     }
 
@@ -52,17 +54,17 @@ public class ServiceStripeRefundCheckTests
         return order;
     }
 
-    private static Payment StripePaid(string pi, decimal amount) => new()
-    {
-        Id = Guid.NewGuid(),
-        AmountEur = amount,
-        Method = PaymentMethod.Stripe,
-        Status = PaymentStatus.Paid,
-        StripePaymentIntentId = pi,
-    };
+    private static Payment StripePaid(string pi, decimal amount) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            AmountEur = amount,
+            Method = PaymentMethod.Stripe,
+            Status = PaymentStatus.Paid,
+            StripePaymentIntentId = pi,
+        };
 
-    private static StoreRefundData Refund(string id, string pi, decimal amount, string status = "succeeded") =>
-        new(id, pi, amount, status, RefundedAt);
+    private static StoreRefundData Refund(string id, string pi, decimal amount, string status = "succeeded") => new(id, pi, amount, status, RefundedAt);
 
     [HumansFact]
     public async Task Check_Refunds_EachBookedOnce()
@@ -90,12 +92,12 @@ public class ServiceStripeRefundCheckTests
         result.Should().Be(new StripeRefundCheckResult(2, 130.50m, 1, 0, 0, 0));
         await _repo.Received(2).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
         await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p =>
-            p.OrderId == order.Id && p.AmountEur == -120.50m && p.Method == PaymentMethod.Refund
-            && p.MethodName == PaymentMethod.Refund && p.Status == PaymentStatus.Paid && p.ExternalRef == "re_new"
-            && p.StripePaymentIntentId == null && p.ReceivedAt == RefundedAt && p.RecordedByUserId == actor),
+                p.OrderId == order.Id && p.AmountEur == -120.50m && p.Method == PaymentMethod.Refund
+                && p.MethodName == PaymentMethod.Refund && p.Status == PaymentStatus.Paid && p.ExternalRef == "re_new"
+                && p.StripePaymentIntentId == null && p.ReceivedAt == RefundedAt && p.RecordedByUserId == actor),
             Arg.Any<CancellationToken>());
         await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p =>
-            p.AmountEur == -10m && p.Status == PaymentStatus.Pending && p.ExternalRef == "re_wait"),
+                p.AmountEur == -10m && p.Status == PaymentStatus.Pending && p.ExternalRef == "re_wait"),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment,
             Arg.Any<Guid>(), Arg.Is<string>(s => s.Contains("re_new") && !s.Contains(order.Id.ToString())), actor, order.Id, StoreAuditSubjectTypes.Order);
@@ -105,14 +107,16 @@ public class ServiceStripeRefundCheckTests
     [HumansFact]
     public async Task Check_BookedRefunds_FollowStripeForwardOnly()
     {
-        Payment Booked(string re, PaymentStatus status) => new()
-        {
-            Id = Guid.NewGuid(),
-            AmountEur = -50m,
-            Method = PaymentMethod.Refund,
-            Status = status,
-            ExternalRef = re,
-        };
+        Payment Booked(string re, PaymentStatus status) =>
+            new()
+            {
+                Id = Guid.NewGuid(),
+                AmountEur = -50m,
+                Method = PaymentMethod.Refund,
+                Status = status,
+                ExternalRef = re,
+            };
+
         var settles = Booked("re_settles", PaymentStatus.Pending);
         var fails = Booked("re_fails", PaymentStatus.Pending);
         var reversed = Booked("re_reversed", PaymentStatus.Paid);

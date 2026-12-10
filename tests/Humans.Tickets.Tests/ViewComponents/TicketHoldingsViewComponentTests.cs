@@ -19,13 +19,14 @@ public class TicketHoldingsViewComponentTests
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
     private readonly IEarlyEntryService _earlyEntry = Substitute.For<IEarlyEntryService>();
 
-    private TicketHoldingsViewComponent BuildSut() => new(_tickets, _earlyEntry)
-    {
-        ViewComponentContext = new ViewComponentContext
+    private TicketHoldingsViewComponent BuildSut() =>
+        new(_tickets, _earlyEntry)
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
-        },
-    };
+            ViewComponentContext = new ViewComponentContext
+            {
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
+            },
+        };
 
     [HumansFact]
     public async Task RendersNothing_ForPublicViewer_EvenWithHoldings()

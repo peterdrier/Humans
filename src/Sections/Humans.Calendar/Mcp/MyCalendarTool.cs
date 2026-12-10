@@ -24,19 +24,23 @@ internal sealed class MyCalendarTool(IICalFeedService feed, IClock clock)
     [Description("Your own calendar: shifts and other commitments, from now on. Repeating items come once with their rule.")]
     public async Task<IReadOnlyList<CalendarItem>> ListAsync(
         RequestContext<CallToolRequestParams> context,
-        [Description("Days ahead, 1 to 90. Default 14.")] int days = 14,
+        [Description("Days ahead, 1 to 90. Default 14.")]
+        int days = 14,
         CancellationToken ct = default)
     {
         var userId = context.User?.GetUserId() ?? throw new InvalidOperationException("The signed-in caller has no user id.");
         var now = clock.GetCurrentInstant();
         var until = now + Duration.FromDays(Math.Clamp(days, 1, MaxDays));
 
-        return [.. (await feed.GetFeedItemsAsync(userId, ct))
+        return
+        [
+            .. (await feed.GetFeedItemsAsync(userId, ct))
             .Where(i => i.RecurrenceRule is not null || (i.End >= now && i.Start <= until))
             .OrderBy(i => i.Start)
             .Select(i => new CalendarItem(
                 i.Summary, i.Source, i.Start.ToIso8601(), i.End.ToIso8601(), i.Location, i.Url, i.RecurrenceRule,
-                i.RecurrenceTimezone))];
+                i.RecurrenceTimezone))
+        ];
     }
 }
 

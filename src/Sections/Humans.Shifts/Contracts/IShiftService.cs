@@ -1,6 +1,4 @@
-
 using NodaTime;
-
 using Humans.Base.Interfaces;
 
 namespace Humans.Shifts.Contracts;

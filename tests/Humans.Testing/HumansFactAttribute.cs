@@ -1,4 +1,5 @@
 // BannedApi: the approved replacement for Xunit.FactAttribute, the only place allowed to reference it.
+
 #pragma warning disable RS0030
 
 using System.Runtime.CompilerServices;

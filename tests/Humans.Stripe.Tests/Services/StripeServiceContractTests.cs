@@ -70,16 +70,16 @@ public class StripeServiceContractTests
         var http = Substitute.For<IHttpClient>();
         using var headers = new HttpResponseMessage();
         const string pending = """
-            {"id":"pi_async","object":"payment_intent","latest_charge":{
-              "id":"ch_async","object":"charge","payment_method_details":{"type":"card","card":{"brand":"visa"}},
-              "balance_transaction":null}}
-            """;
+                               {"id":"pi_async","object":"payment_intent","latest_charge":{
+                                 "id":"ch_async","object":"charge","payment_method_details":{"type":"card","card":{"brand":"visa"}},
+                                 "balance_transaction":null}}
+                               """;
         const string captured = """
-            {"id":"pi_async","object":"payment_intent","latest_charge":{
-              "id":"ch_async","object":"charge","payment_method_details":{"type":"card","card":{"brand":"visa"}},
-              "balance_transaction":{"id":"txn_async","object":"balance_transaction","currency":"eur",
-                "fee_details":[{"type":"stripe_fee","amount":123,"currency":"eur"},{"type":"application_fee","amount":45,"currency":"eur"}]}}}
-            """;
+                                {"id":"pi_async","object":"payment_intent","latest_charge":{
+                                  "id":"ch_async","object":"charge","payment_method_details":{"type":"card","card":{"brand":"visa"}},
+                                  "balance_transaction":{"id":"txn_async","object":"balance_transaction","currency":"eur",
+                                    "fee_details":[{"type":"stripe_fee","amount":123,"currency":"eur"},{"type":"application_fee","amount":45,"currency":"eur"}]}}}
+                                """;
         http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
             new StripeResponse(HttpStatusCode.OK, headers.Headers, pending),
             new StripeResponse(HttpStatusCode.OK, headers.Headers, captured));
@@ -102,10 +102,10 @@ public class StripeServiceContractTests
         var http = Substitute.For<IHttpClient>();
         using var headers = new HttpResponseMessage();
         const string payload = """
-            {"id":"pi_zero","object":"payment_intent","latest_charge":{
-              "id":"ch_zero","object":"charge","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_zero","object":"balance_transaction","currency":"eur","fee_details":[]}}}
-            """;
+                               {"id":"pi_zero","object":"payment_intent","latest_charge":{
+                                 "id":"ch_zero","object":"charge","payment_method_details":{"type":"card"},
+                                 "balance_transaction":{"id":"txn_zero","object":"balance_transaction","currency":"eur","fee_details":[]}}}
+                               """;
         http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
             .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload));
         var service = new StripeService(Options.Create(new StripeSettings { TicketsKey = "sk_test_fees" }),
@@ -124,15 +124,15 @@ public class StripeServiceContractTests
         var http = Substitute.For<IHttpClient>();
         using var headers = new HttpResponseMessage();
         const string payload = """
-            {"id":"pi_all","object":"payment_intent","latest_charge":{
-              "id":"ch_all","object":"charge","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_all","object":"balance_transaction","currency":"eur","fee":214,
-                "fee_details":[{"type":"stripe_fee","amount":100,"currency":"eur"},
-                               {"type":"payment_method_passthrough_fee","amount":20,"currency":"eur"},
-                               {"type":"application_fee","amount":45,"currency":"eur"},
-                               {"type":"tax","amount":25,"currency":"eur"},
-                               {"type":"withheld_tax","amount":24,"currency":"eur"}]}}}
-            """;
+                               {"id":"pi_all","object":"payment_intent","latest_charge":{
+                                 "id":"ch_all","object":"charge","payment_method_details":{"type":"card"},
+                                 "balance_transaction":{"id":"txn_all","object":"balance_transaction","currency":"eur","fee":214,
+                                   "fee_details":[{"type":"stripe_fee","amount":100,"currency":"eur"},
+                                                  {"type":"payment_method_passthrough_fee","amount":20,"currency":"eur"},
+                                                  {"type":"application_fee","amount":45,"currency":"eur"},
+                                                  {"type":"tax","amount":25,"currency":"eur"},
+                                                  {"type":"withheld_tax","amount":24,"currency":"eur"}]}}}
+                               """;
         http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
             .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload));
         var log = new CapturingLogger<StripeService>();
@@ -154,12 +154,12 @@ public class StripeServiceContractTests
         var http = Substitute.For<IHttpClient>();
         using var headers = new HttpResponseMessage();
         const string payload = """
-            {"id":"pi_new","object":"payment_intent","latest_charge":{
-              "id":"ch_new","object":"charge","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_new","object":"balance_transaction","currency":"eur","fee":150,
-                "fee_details":[{"type":"stripe_fee","amount":100,"currency":"eur"},
-                               {"type":"some_future_fee","amount":50,"currency":"eur"}]}}}
-            """;
+                               {"id":"pi_new","object":"payment_intent","latest_charge":{
+                                 "id":"ch_new","object":"charge","payment_method_details":{"type":"card"},
+                                 "balance_transaction":{"id":"txn_new","object":"balance_transaction","currency":"eur","fee":150,
+                                   "fee_details":[{"type":"stripe_fee","amount":100,"currency":"eur"},
+                                                  {"type":"some_future_fee","amount":50,"currency":"eur"}]}}}
+                               """;
         http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>())
             .Returns(new StripeResponse(HttpStatusCode.OK, headers.Headers, payload));
         var log = new CapturingLogger<StripeService>();
@@ -194,11 +194,11 @@ public class StripeServiceContractTests
     public async Task PaymentDetails_NonEuroFee_IsRejected(string target, string? currency, bool omitted)
     {
         var payload = JsonNode.Parse("""
-            {"id":"pi_currency","object":"payment_intent","status":"succeeded","currency":"eur","latest_charge":{
-              "id":"ch_currency","object":"charge","currency":"eur","payment_method_details":{"type":"card"},
-              "balance_transaction":{"id":"txn_currency","object":"balance_transaction","currency":"eur",
-                "fee_details":[{"type":"stripe_fee","amount":123,"currency":"eur"},{"type":"application_fee","amount":45,"currency":"eur"}]}}}
-            """)!;
+                                     {"id":"pi_currency","object":"payment_intent","status":"succeeded","currency":"eur","latest_charge":{
+                                       "id":"ch_currency","object":"charge","currency":"eur","payment_method_details":{"type":"card"},
+                                       "balance_transaction":{"id":"txn_currency","object":"balance_transaction","currency":"eur",
+                                         "fee_details":[{"type":"stripe_fee","amount":123,"currency":"eur"},{"type":"application_fee","amount":45,"currency":"eur"}]}}}
+                                     """)!;
         var transaction = payload["latest_charge"]!["balance_transaction"]!.AsObject();
         var fees = transaction["fee_details"]!.AsArray();
         var field = target switch
@@ -490,10 +490,10 @@ public class StripeServiceContractTests
     public async Task ListStoreCheckoutSessions_NonEuroSession_RejectsList()
     {
         var svc = Answering(new StripeSettings { StoreKey = "rk_test_s" }, HttpStatusCode.OK, """
-            {"object":"list","url":"/v1/checkout/sessions","has_more":false,"data":[
-              {"id":"cs_eur","object":"checkout.session","currency":"eur","amount_total":1000,"created":1750000000},
-              {"id":"cs_usd","object":"checkout.session","currency":"usd","amount_total":1000,"created":1750000000}]}
-            """);
+                                                                                              {"object":"list","url":"/v1/checkout/sessions","has_more":false,"data":[
+                                                                                                {"id":"cs_eur","object":"checkout.session","currency":"eur","amount_total":1000,"created":1750000000},
+                                                                                                {"id":"cs_usd","object":"checkout.session","currency":"usd","amount_total":1000,"created":1750000000}]}
+                                                                                              """);
 
         var act = () => svc.ListStoreCheckoutSessionsAsync();
 
@@ -543,9 +543,9 @@ public class StripeServiceContractTests
         var requests = new List<StripeRequest>();
         http.MakeRequestAsync(Arg.Do<StripeRequest>(requests.Add), Arg.Any<CancellationToken>()).Returns(
             new StripeResponse(HttpStatusCode.OK, headers.Headers, """
-                {"object":"list","has_more":false,"data":[
-                  {"id":"re_1","object":"refund","amount":12050,"currency":"eur","status":"succeeded","payment_intent":"pi_x","created":1756720800}]}
-                """));
+                                                                   {"object":"list","has_more":false,"data":[
+                                                                     {"id":"re_1","object":"refund","amount":12050,"currency":"eur","status":"succeeded","payment_intent":"pi_x","created":1756720800}]}
+                                                                   """));
         var store = new StripeMirrorAccount { Name = "Store", Id = "acct_store", ApiKey = "rk_org" };
         var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
             Options.Create(new StripeMirrorOptions { Accounts = [store] }));
@@ -566,9 +566,9 @@ public class StripeServiceContractTests
         using var headers = new HttpResponseMessage();
         http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
             new StripeResponse(HttpStatusCode.OK, headers.Headers, """
-                {"object":"list","has_more":false,"data":[
-                  {"id":"re_1","object":"refund","amount":12050,"currency":"usd","status":"succeeded","payment_intent":"pi_x","created":1756720800}]}
-                """));
+                                                                   {"object":"list","has_more":false,"data":[
+                                                                     {"id":"re_1","object":"refund","amount":12050,"currency":"usd","status":"succeeded","payment_intent":"pi_x","created":1756720800}]}
+                                                                   """));
         var store = new StripeMirrorAccount { Name = "Store", Id = "acct_store", ApiKey = "rk_org" };
         var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
             Options.Create(new StripeMirrorOptions { Accounts = [store] }));

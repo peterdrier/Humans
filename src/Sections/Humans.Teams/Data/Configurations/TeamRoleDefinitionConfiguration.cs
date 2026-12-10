@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Humans.Teams.Domain;
 using Humans.Teams.Contracts;
+
 namespace Humans.Teams.Data.Configurations;
 
 internal sealed class TeamRoleDefinitionConfiguration : IEntityTypeConfiguration<TeamRoleDefinition>
@@ -70,6 +71,5 @@ internal sealed class TeamRoleDefinitionConfiguration : IEntityTypeConfiguration
 
         builder.Property(d => d.IsManagement)
             .IsRequired();
-
     }
 }

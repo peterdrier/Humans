@@ -51,8 +51,7 @@ public class TicketingBudgetServiceTests
             new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, []));
     }
 
-    private TicketingBudgetService CreateSut() =>
-        new(_ticketService, _budgetService, _clock, NullLogger<TicketingBudgetService>.Instance);
+    private TicketingBudgetService CreateSut() => new(_ticketService, _budgetService, _clock, NullLogger<TicketingBudgetService>.Instance);
 
     [HumansTheory]
     [InlineData(SyncBoundary.Year)]
@@ -116,12 +115,14 @@ public class TicketingBudgetServiceTests
     {
         using var shutdown = new CancellationTokenSource();
         var year = new BudgetYearDetail(_yearId, "2026", "2026", BudgetYearStatus.Active, false, []);
+
         void Read(SyncBoundary name, CancellationToken token)
         {
             if (name != boundary) return;
             shutdown.Cancel();
             token.ThrowIfCancellationRequested();
         }
+
         _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(call =>
         {
             Read(SyncBoundary.Year, call.Arg<CancellationToken>());
@@ -176,9 +177,9 @@ public class TicketingBudgetServiceTests
         // "Now" is Wed 2026-03-11 → current ISO-week Monday is 2026-03-09 (excluded).
         // Two paid orders in the completed week of 2026-03-02 (Mon) .. 2026-03-08 (Sun),
         // one order in the current (incomplete) week → must be excluded.
-        var inCompletedWeekA = Instant.FromUtc(2026, 3, 2, 8, 0);  // Mon
+        var inCompletedWeekA = Instant.FromUtc(2026, 3, 2, 8, 0); // Mon
         var inCompletedWeekB = Instant.FromUtc(2026, 3, 7, 22, 30); // Sat
-        var inCurrentWeek = Instant.FromUtc(2026, 3, 10, 7, 0);  // Tue (current week)
+        var inCurrentWeek = Instant.FromUtc(2026, 3, 10, 7, 0); // Tue (current week)
 
         _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo>
@@ -328,10 +329,16 @@ public class TicketingBudgetServiceTests
             .Returns(new List<TicketOrderInfo>
             {
                 BuildOrder(purchasedAt, 100m, stripeFee: 2m, applicationFee: 1m, TicketAttendeeStatus.Valid)
-                    with { FeeTax = 0.42m },
+                    with
+                    {
+                        FeeTax = 0.42m
+                    },
                 BuildOrder(purchasedAt, 50m, stripeFee: 1m, applicationFee: 0.5m, TicketAttendeeStatus.Valid),
                 BuildOrder(purchasedAt, 50m, stripeFee: 0.7m, applicationFee: 0.5m, TicketAttendeeStatus.Valid)
-                    with { FeeTax = 0m },
+                    with
+                    {
+                        FeeTax = 0m
+                    },
             });
 
         List<TicketingWeeklyActualsInput>? capturedActuals = null;
@@ -387,7 +394,10 @@ public class TicketingBudgetServiceTests
             .Returns(new List<TicketOrderInfo>
             {
                 BuildOrder(Instant.FromUtc(2026, 3, 3, 10, 0), 100m, 2m, 1m, TicketAttendeeStatus.Valid)
-                    with { IsCurrentEvent = false },
+                    with
+                    {
+                        IsCurrentEvent = false
+                    },
             });
 
         var result = await CreateSut().SyncActualsAsync(_yearId, actorUserId: null);

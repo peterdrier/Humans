@@ -81,17 +81,17 @@ internal static class McpMarkdown
             [.. columns.Select(c => r.TryGetProperty(c, out var v) ? Value(v) : string.Empty)]));
     }
 
-    private static string Value(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.Null or JsonValueKind.Undefined => string.Empty,
-        JsonValueKind.String => value.GetString() ?? string.Empty,
-        JsonValueKind.Array when value.EnumerateArray().All(i => i.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array)) =>
-            string.Join(", ", value.EnumerateArray().Select(Value)),
-        _ => value.GetRawText(),
-    };
+    private static string Value(JsonElement value) =>
+        value.ValueKind switch
+        {
+            JsonValueKind.Null or JsonValueKind.Undefined => string.Empty,
+            JsonValueKind.String => value.GetString() ?? string.Empty,
+            JsonValueKind.Array when value.EnumerateArray().All(i => i.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array)) =>
+                string.Join(", ", value.EnumerateArray().Select(Value)),
+            _ => value.GetRawText(),
+        };
 
-    private static void Row(StringBuilder text, IReadOnlyList<string> cells) =>
-        text.Append("| ").AppendJoin(" | ", cells.Select(Cell)).Append(" |\n");
+    private static void Row(StringBuilder text, IReadOnlyList<string> cells) => text.Append("| ").AppendJoin(" | ", cells.Select(Cell)).Append(" |\n");
 
     private static string Cell(string value) =>
         value.Replace("|", "\\|", StringComparison.Ordinal)

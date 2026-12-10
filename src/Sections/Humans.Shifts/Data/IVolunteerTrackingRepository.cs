@@ -66,5 +66,4 @@ internal interface IVolunteerTrackingRepository : IRepository
         Guid eventSettingsId,
         int dayOffset,
         CancellationToken ct = default);
-
 }

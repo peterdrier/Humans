@@ -159,20 +159,21 @@ internal sealed class GovernanceVotesAdminController(
     }
 
     /// <summary>Why <see cref="IAssemblyVoteService.OpenAsync"/> refused; the assembly page's Open voting shows the same text.</summary>
-    internal static string OpenRefusal(AssemblyVoteActionResult result, string? earlierItem) => result switch
-    {
-        AssemblyVoteActionResult.WrongState => "Only a draft can be opened.",
-        AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
-        AssemblyVoteActionResult.ChainOrderUnclear =>
-            "A ranked item needs its own agenda order before it opens: blank, or the same as another ranked item of this assembly, leaves the election order unclear.",
-        AssemblyVoteActionResult.ChainWaiting =>
-            $"Open the earlier ranked item “{earlierItem}” first: this item's election follows it.",
-        AssemblyVoteActionResult.CandidateUnderTwoKeys =>
-            "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
-        AssemblyVoteActionResult.KeyForTwoCandidates =>
-            "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
-        _ => "That draft could not be opened. An election needs a candidate, the closing time must be in the future, and the electorate cannot be empty."
-    };
+    internal static string OpenRefusal(AssemblyVoteActionResult result, string? earlierItem) =>
+        result switch
+        {
+            AssemblyVoteActionResult.WrongState => "Only a draft can be opened.",
+            AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
+            AssemblyVoteActionResult.ChainOrderUnclear =>
+                "A ranked item needs its own agenda order before it opens: blank, or the same as another ranked item of this assembly, leaves the election order unclear.",
+            AssemblyVoteActionResult.ChainWaiting =>
+                $"Open the earlier ranked item “{earlierItem}” first: this item's election follows it.",
+            AssemblyVoteActionResult.CandidateUnderTwoKeys =>
+                "One linked member stands under two different keys in this assembly's ranked items. The count treats the same key as the same person, so give them one key everywhere.",
+            AssemblyVoteActionResult.KeyForTwoCandidates =>
+                "One key is linked to two different members in this assembly's ranked items. The count treats the same key as the same person, so give each member their own key.",
+            _ => "That draft could not be opened. An election needs a candidate, the closing time must be in the future, and the electorate cannot be empty."
+        };
 
     [HttpPost("{voteId:guid}/Stop")]
     [ValidateAntiForgeryToken]
@@ -272,8 +273,7 @@ internal sealed class GovernanceVotesAdminController(
     /// <summary>The draft forms' second submit button: save, then fill the empty cultures.</summary>
     private const string TranslateAction = "save-translate";
 
-    private static bool IsTranslate(string? submitAction) =>
-        string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
+    private static bool IsTranslate(string? submitAction) => string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
 
     /// <summary>
     /// Machine-fills the cultures the author left blank from the vote's official culture, and

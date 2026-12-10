@@ -22,14 +22,20 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
     [Description("Tasks you can see, most needed first; with id, that one task in full. Filters: the active event's and undated, unfinished.")]
     public async Task<object> TasksAsync(
         RequestContext<CallToolRequestParams> context,
-        [Description("One task, in full; no filters.")] Guid? id = null,
+        [Description("One task, in full; no filters.")]
+        Guid? id = null,
         [Description("Team slug or id.")] string? team = null,
         [Description("Only this status.")] TaskItemStatus? status = null,
-        [Description("Event name or id; 'any' for all. Default: active.")] string? @event = null,
-        [Description("Include done and cancelled.")] bool includeFinished = false,
-        [Description("Only with a free slot.")] bool openSlotsOnly = false,
-        [Description("Only ones you are on or asked to join.")] bool mine = false,
-        [Description("Rows, 1 to 200. Default 50.")] int limit = 50,
+        [Description("Event name or id; 'any' for all. Default: active.")]
+        string? @event = null,
+        [Description("Include done and cancelled.")]
+        bool includeFinished = false,
+        [Description("Only with a free slot.")]
+        bool openSlotsOnly = false,
+        [Description("Only ones you are on or asked to join.")]
+        bool mine = false,
+        [Description("Rows, 1 to 200. Default 50.")]
+        int limit = 50,
         CancellationToken ct = default)
     {
         var access = await kit.AccessAsync(context, ct);

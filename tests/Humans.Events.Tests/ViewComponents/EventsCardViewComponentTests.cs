@@ -82,12 +82,13 @@ public class EventsCardViewComponentTests
         _events.ReceivedCalls().Should().BeEmpty();
     }
 
-    private static ApprovedEventView Approved(Guid id, string title, Instant startAt, string description = "", Guid? submitterUserId = null, bool isPersonal = false) => new(
-        Id: id, CampId: isPersonal ? null : Guid.NewGuid(), GuideSharedVenueId: isPersonal ? Guid.NewGuid() : null, SubmitterUserId: submitterUserId ?? Guid.NewGuid(),
-        CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
-        VenueName: null, Title: title, Description: description, LocationNote: null, Host: null,
-        StartAt: startAt, DurationMinutes: 60, IsRecurring: false, RecurrenceDays: null,
-        PriorityRank: 0);
+    private static ApprovedEventView Approved(Guid id, string title, Instant startAt, string description = "", Guid? submitterUserId = null, bool isPersonal = false) =>
+        new(
+            Id: id, CampId: isPersonal ? null : Guid.NewGuid(), GuideSharedVenueId: isPersonal ? Guid.NewGuid() : null, SubmitterUserId: submitterUserId ?? Guid.NewGuid(),
+            CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
+            VenueName: null, Title: title, Description: description, LocationNote: null, Host: null,
+            StartAt: startAt, DurationMinutes: 60, IsRecurring: false, RecurrenceDays: null,
+            PriorityRank: 0);
 
     private void StubSettings() =>
         _events.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
@@ -115,8 +116,8 @@ public class EventsCardViewComponentTests
         var view = result.Should().BeOfType<ViewViewComponentResult>().Subject;
         var vm = view.ViewData!.Model.Should().BeAssignableTo<IReadOnlyList<EventsCardRow>>().Subject;
         vm.Select(r => r.Title).Should().ContainInOrder("Early", "Late");
-        vm[0].IsFavourited.Should().BeTrue();   // Early — favourited
-        vm[1].IsFavourited.Should().BeFalse();  // Late — not favourited
+        vm[0].IsFavourited.Should().BeTrue(); // Early — favourited
+        vm[1].IsFavourited.Should().BeFalse(); // Late — not favourited
         vm[0].Description.Should().Be("Morning yoga by the temple.");
     }
 

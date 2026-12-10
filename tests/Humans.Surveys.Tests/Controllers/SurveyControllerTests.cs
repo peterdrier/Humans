@@ -130,7 +130,7 @@ public sealed class SurveyControllerTests
         var responses = Substitute.For<ISurveyResponses>();
         responses.ResolvePublicContextAsync("volunteer-survey", userId, Arg.Any<CancellationToken>()).Returns(
             new SurveyPublicContext(surveyId, Detail(surveyId, "Thanks!", allowAnonymous: allowAnonymous,
-                publicSlug: "volunteer-survey", isAsociadoVote: asociadoVote),
+                    publicSlug: "volunteer-survey", isAsociadoVote: asociadoVote),
                 FixedAnonymity: allowAnonymous && loggedIn ? null : expected));
         responses.StartPublicAsync(surveyId, Arg.Any<Guid?>(), Arg.Any<ResponseAnonymity>(), "en", Arg.Any<CancellationToken>())
             .Returns(call => new SurveyPublicStart(
@@ -686,8 +686,8 @@ public sealed class SurveyControllerTests
         string? spanishThankYou = null,
         bool allowAnonymous = true,
         string? publicSlug = null,
-        bool isAsociadoVote = false)
-        => new(
+        bool isAsociadoVote = false) =>
+        new(
             surveyId,
             SurveyStatus.Open,
             new SurveyEditInput(
@@ -716,8 +716,7 @@ public sealed class SurveyControllerTests
             },
             Guid.NewGuid());
 
-    private static LocalizedText Text(string en) =>
-        new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en });
+    private static LocalizedText Text(string en) => new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en });
 
     /// <summary>The wizard only ever does string get/set/remove; nothing here needs a session store.</summary>
     private sealed class InMemorySession : ISession

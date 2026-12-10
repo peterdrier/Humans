@@ -46,7 +46,7 @@ public class GuideArchitectureTests
                 }
 
                 foreach (var token in match.Groups["paren"].Value
-                    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                             .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (!GuideTestRoles.Map.TryResolve(token, out _))
                     {

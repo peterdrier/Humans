@@ -32,6 +32,7 @@ public sealed class GovernanceIndexServiceTests
     private readonly IAssemblyVoteService _votes = Substitute.For<IAssemblyVoteService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly HashSet<Guid> _inactive = [];
+
     private readonly GovernanceBodyRepository _bodies = new(new TestDbContextFactory<GovernanceDbContext>(
         TestDbOptions.InMemory<GovernanceDbContext>()));
 
@@ -56,8 +57,14 @@ public sealed class GovernanceIndexServiceTests
         {
             Body = body,
             GoogleGroupPrefix = prefix,
-            Files = [new GovernanceBodyFile { Id = Guid.NewGuid(), Body = body, GoogleId = "f", Name = "Folder",
-                ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer }],
+            Files =
+            [
+                new GovernanceBodyFile
+                {
+                    Id = Guid.NewGuid(), Body = body, GoogleId = "f", Name = "Folder",
+                    ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer
+                }
+            ],
         });
 
     [HumansTheory]
@@ -112,13 +119,15 @@ public sealed class GovernanceIndexServiceTests
         var seated = Instant.FromUtc(2024, 3, 1, 0, 0);
         _applications.GetUserApplicationsAsync(viewer, Arg.Any<CancellationToken>()).Returns([
             new UserApplicationSnapshot(Guid.NewGuid(), ApplicationStatus.Approved, MembershipTier.Asociado,
-                approved, approved, new LocalDate(2027, 12, 31))]);
+                approved, approved, new LocalDate(2027, 12, 31))
+        ]);
         _tierApplications.GetActiveApprovedTierUserIdsAsync(MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns([viewer]);
         _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>()).Returns([viewer]);
         _roles.GetByUserIdAsync(viewer, Arg.Any<CancellationToken>()).Returns([
             new SystemRoleSummarySnapshot(Guid.NewGuid(), viewer, null, "Viewer", RoleNames.Board, seated, null, null,
-                Guid.NewGuid(), null)]);
+                Guid.NewGuid(), null)
+        ]);
 
         var data = await CreateService().GetIndexDataAsync(viewer);
 

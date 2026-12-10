@@ -82,6 +82,7 @@ internal sealed class SurveyResultsViewModel
 
     /// <summary>The downloads: Surveys Admin and Admin, or the author once closed. Board reads the page only.</summary>
     public bool CanExport { get; set; }
+
     public string Title { get; init; } = string.Empty;
     public SurveyStatus Status { get; init; }
     public int InvitedCount { get; init; }
@@ -97,12 +98,12 @@ internal sealed class SurveyResultsViewModel
     public bool IsEmbargoed { get; init; }
     public bool IsAsociadoVote { get; init; }
     public IReadOnlyList<UnattributedBallotDetail> UnattributedBallots { get; init; } = [];
+
     public IReadOnlyDictionary<Guid, RankedQuestionResult> RankedQuestions { get; init; }
         = new Dictionary<Guid, RankedQuestionResult>();
 
     /// <summary>Every question, follow-ups included, by id: numbers and nesting for the per-respondent answers.</summary>
-    public IReadOnlyDictionary<Guid, SurveyResultsQuestionViewModel> QuestionsById =>
-        Questions.Concat(Questions.SelectMany(q => q.FollowUps)).ToDictionary(q => q.QuestionId);
+    public IReadOnlyDictionary<Guid, SurveyResultsQuestionViewModel> QuestionsById => Questions.Concat(Questions.SelectMany(q => q.FollowUps)).ToDictionary(q => q.QuestionId);
 }
 
 /// <summary>One respondent's or ballot's answers, with the page's question numbering and follow-up nesting.</summary>
@@ -114,14 +115,14 @@ internal sealed record SurveyRespondentAnswersViewModel(
     /// The answered top-level question this answer renders under, or null for its own row. Nesting is one level,
     /// matching the results cards, so a follow-up of a follow-up keeps its own row.
     /// </summary>
-    public Guid? NestedUnder(RespondentAnswer answer)
-        => Questions.TryGetValue(answer.QuestionId, out var question)
-            && question.FollowUpOf is { } parentId
-            && Questions.TryGetValue(parentId, out var parent)
-            && parent.FollowUpOf is null
-            && Answers.Any(a => a.QuestionId == parentId)
-                ? parentId
-                : null;
+    public Guid? NestedUnder(RespondentAnswer answer) =>
+        Questions.TryGetValue(answer.QuestionId, out var question)
+        && question.FollowUpOf is { } parentId
+        && Questions.TryGetValue(parentId, out var parent)
+        && parent.FollowUpOf is null
+        && Answers.Any(a => a.QuestionId == parentId)
+            ? parentId
+            : null;
 }
 
 /// <summary>One question's display aggregate. Populated collection depends on <see cref="Type"/> (reused from the service DTO).</summary>

@@ -64,7 +64,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
         var entities = await ctx.ExpenseReports.AsNoTracking()
             .Include(r => r.Lines).ThenInclude(l => l.Attachment)
             .Where(r => r.Status != ExpenseReportStatus.Draft
-                     && r.Status != ExpenseReportStatus.Withdrawn)
+                && r.Status != ExpenseReportStatus.Withdrawn)
             .ToListAsync(ct);
         return entities.Select(ExpenseReportMapper.ToDto).ToList();
     }
@@ -85,8 +85,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             .Select(l => (Guid?)l.ExpenseReportId)
             .FirstOrDefaultAsync(ct), ct);
 
-    public Task AddDraftAsync(ExpenseReport report, CancellationToken ct = default) =>
-        InsertAsync(report, ct);
+    public Task AddDraftAsync(ExpenseReport report, CancellationToken ct = default) => InsertAsync(report, ct);
 
     public async Task UpdateDraftAsync(ExpenseReport report, CancellationToken ct = default)
     {
@@ -310,7 +309,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
         if (r is null) return false;
         // Withdraw is valid only from Submitted or CoordinatorEndorsed: Approved has already queued its Holded push.
         if (r.Status is not (ExpenseReportStatus.Submitted
-                             or ExpenseReportStatus.CoordinatorEndorsed)) return false;
+            or ExpenseReportStatus.CoordinatorEndorsed)) return false;
         r.Status = ExpenseReportStatus.Withdrawn;
         r.UpdatedAt = updatedAt;
         await ctx.SaveChangesAsync(ct);
@@ -361,7 +360,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             .FirstOrDefaultAsync(x => x.Id == reportId, ct);
         if (r is null) return false;
         if (r.Status is not (ExpenseReportStatus.Submitted
-                             or ExpenseReportStatus.CoordinatorEndorsed)) return false;
+            or ExpenseReportStatus.CoordinatorEndorsed)) return false;
 
         r.Status = ExpenseReportStatus.Approved;
         r.ApprovedByUserId = actorUserId;
@@ -398,7 +397,7 @@ internal sealed class ExpenseRepository(IDbContextFactory<ExpensesDbContext> fac
             .FirstOrDefaultAsync(x => x.Id == reportId, ct);
         if (r is null) return false;
         if (r.Status is not (ExpenseReportStatus.Submitted
-                             or ExpenseReportStatus.CoordinatorEndorsed)) return false;
+            or ExpenseReportStatus.CoordinatorEndorsed)) return false;
         r.Status = ExpenseReportStatus.Draft;
         r.LastRejectionReason = reason;
         r.LastRejectedByUserId = actorUserId;

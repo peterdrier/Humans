@@ -102,7 +102,8 @@ public sealed class TeamRepositoryTests : IDisposable
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) => throw failure;
+            CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     private readonly TeamsDbContext _dbContext;
@@ -286,8 +287,7 @@ public sealed class TeamRepositoryTests : IDisposable
         if (assigned)
         {
             await SeedRoleAssignmentAsync(definition, source);
-            expected = await _dbContext.Set<TeamRoleAssignment>().SingleAsync(
-                a => a.TeamMemberId == source.Id);
+            expected = await _dbContext.Set<TeamRoleAssignment>().SingleAsync(a => a.TeamMemberId == source.Id);
         }
         if (duplicate)
         {
@@ -308,10 +308,8 @@ public sealed class TeamRepositoryTests : IDisposable
 
         await _repo.MarkMemberLeftAsync(source.Id, now, target.Id);
 
-        var sourceAfter = await _dbContext.TeamMembers.AsNoTracking().SingleAsync(
-            m => m.Id == source.Id);
-        var targetAfter = await _dbContext.TeamMembers.AsNoTracking().SingleAsync(
-            m => m.Id == target.Id);
+        var sourceAfter = await _dbContext.TeamMembers.AsNoTracking().SingleAsync(m => m.Id == source.Id);
+        var targetAfter = await _dbContext.TeamMembers.AsNoTracking().SingleAsync(m => m.Id == target.Id);
         sourceAfter.LeftAt.Should().Be(now);
         targetAfter.LeftAt.Should().BeNull();
         targetAfter.Role.Should().Be(coordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member);

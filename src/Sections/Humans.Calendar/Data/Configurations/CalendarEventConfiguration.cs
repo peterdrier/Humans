@@ -20,9 +20,9 @@ internal sealed class CalendarEventConfiguration : IEntityTypeConfiguration<Cale
         b.Property(e => e.OwningTeamId).IsRequired();
 
         b.HasMany(e => e.Exceptions)
-         .WithOne(x => x.Event)
-         .HasForeignKey(x => x.EventId)
-         .OnDelete(DeleteBehavior.Cascade);
+            .WithOne(x => x.Event)
+            .HasForeignKey(x => x.EventId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         b.HasQueryFilter(e => e.DeletedAt == null);
 

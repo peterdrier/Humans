@@ -87,5 +87,4 @@ public class AuditActionRegistryTests
 
         act.Should().Throw<InvalidOperationException>().WithMessage($"*{AuditActionDefinition.NameMaxLength}*");
     }
-
 }

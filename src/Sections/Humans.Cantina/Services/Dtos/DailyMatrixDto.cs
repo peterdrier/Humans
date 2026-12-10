@@ -20,12 +20,9 @@ internal sealed record DailyMatrixDto(
     int UnansweredCount,
     IReadOnlyList<DailyPersonRowDto> People)
 {
-    internal int CountDietaryPreference(string preference) =>
-        People.Count(person => string.Equals(person.DietaryPreference, preference, StringComparison.Ordinal));
+    internal int CountDietaryPreference(string preference) => People.Count(person => string.Equals(person.DietaryPreference, preference, StringComparison.Ordinal));
 
-    internal int CountAllergy(string allergy) =>
-        People.Count(person => person.Allergies.Contains(allergy));
+    internal int CountAllergy(string allergy) => People.Count(person => person.Allergies.Contains(allergy));
 
-    internal int CountIntolerance(string intolerance) =>
-        People.Count(person => person.Intolerances.Contains(intolerance));
+    internal int CountIntolerance(string intolerance) => People.Count(person => person.Intolerances.Contains(intolerance));
 }

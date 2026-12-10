@@ -68,7 +68,9 @@ public sealed class SurveyAdminControllerTests
             .Returns(new SurveySaveResult(surveyId));
         var definition = Editable("Existing", allowAnonymous: string.Equals(missingField, "AllowAnonymous", StringComparison.Ordinal))
             with
-        { IsAsociadoVote = string.Equals(missingField, "IsAsociadoVote", StringComparison.Ordinal) };
+        {
+            IsAsociadoVote = string.Equals(missingField, "IsAsociadoVote", StringComparison.Ordinal)
+        };
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, definition, actorId));
         var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actorId,
@@ -93,8 +95,9 @@ public sealed class SurveyAdminControllerTests
         var model = (SurveyBuilderViewModel)binding.Result.Model!;
         services.GetRequiredService<IObjectModelValidator>().Validate(sut.ControllerContext, binding.ValidationState, "", model);
 
-        if (missingField is null) sut.ModelState.IsValid.Should().BeTrue(string.Join("; ", sut.ModelState.Select(field =>
-            $"{field.Key}: {field.Value!.ValidationState} {string.Join(", ", field.Value!.Errors.Select(error => error.ErrorMessage))}")));
+        if (missingField is null)
+            sut.ModelState.IsValid.Should().BeTrue(string.Join("; ", sut.ModelState.Select(field =>
+                $"{field.Key}: {field.Value!.ValidationState} {string.Join(", ", field.Value!.Errors.Select(error => error.ErrorMessage))}")));
         var result = await sut.Save(model, null);
 
         if (missingField is not null)
@@ -205,7 +208,7 @@ public sealed class SurveyAdminControllerTests
             sut.ModelState.IsValid.Should().BeTrue();
             result.Should().BeOfType<RedirectToActionResult>();
             var input = (SurveyEditInput)surveys.ReceivedCalls().Single(call =>
-                string.Equals(call.GetMethodInfo().Name, existing ? nameof(ISurveyService.UpdateAsync) : nameof(ISurveyService.CreateAsync), StringComparison.Ordinal))
+                    string.Equals(call.GetMethodInfo().Name, existing ? nameof(ISurveyService.UpdateAsync) : nameof(ISurveyService.CreateAsync), StringComparison.Ordinal))
                 .GetArguments()[existing ? 1 : 0]!;
             var question = input.Questions.Last();
             question.PageNumber.Should().Be(2);
@@ -961,8 +964,7 @@ public sealed class SurveyAdminControllerTests
             showIf,
             []);
 
-    private static LocalizedText Text(string en) =>
-        new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en });
+    private static LocalizedText Text(string en) => new(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = en });
 
     [HumansFact]
     public async Task Index_PlainAuthor_ShowsOwnSurveys()

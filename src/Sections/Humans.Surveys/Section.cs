@@ -49,7 +49,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         });
         services.AddSectionDbContext<SurveysDbContext>(sentinelTable: "surveys");
 
-        services.AddSingleton<ISurveyRepository, SurveyRepository>();   // IDbContextFactory ⇒ Singleton-safe
+        services.AddSingleton<ISurveyRepository, SurveyRepository>(); // IDbContextFactory ⇒ Singleton-safe
         services.AddScoped<SurveyService>();
         services.AddScoped<ISurveyService>(sp => sp.GetRequiredService<SurveyService>());
         services.AddScoped<SurveyAudience>();

@@ -224,7 +224,7 @@ public class ViewComponentSlotContractTests
     /// <summary>Property first, then the seam interface, so a per-slot override wins.</summary>
     private static ViewComponentSlotAttribute? ResolveSlotAttribute(SlotSite site) =>
         site.OwnProperty?.GetCustomAttribute<ViewComponentSlotAttribute>()
-            ?? site.Seam.GetCustomAttribute<ViewComponentSlotAttribute>();
+        ?? site.Seam.GetCustomAttribute<ViewComponentSlotAttribute>();
 
     private static IEnumerable<string> CheckComponentContract(
         Type component, ViewComponentSlotAttribute attribute, string location, bool isSingleContributor)

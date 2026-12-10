@@ -39,23 +39,64 @@ public sealed class TableColumnOptions
     }
 
     /// <summary>Client mode: exclude this column from the site.js sort engine.</summary>
-    public TableColumnOptions NoSort() { ClientSortableValue = false; return this; }
+    public TableColumnOptions NoSort()
+    {
+        ClientSortableValue = false;
+        return this;
+    }
 
-    public TableColumnOptions Date() { FormatOverride = CellFormat.Date; return this; }
-    public TableColumnOptions DateTime() { FormatOverride = CellFormat.DateTime; return this; }
-    public TableColumnOptions Currency() { FormatOverride = CellFormat.Currency; return this; }
-    public TableColumnOptions Number() { FormatOverride = CellFormat.Number; return this; }
-    public TableColumnOptions EnumBadge() { FormatOverride = CellFormat.EnumBadge; return this; }
-    public TableColumnOptions BoolIcon() { FormatOverride = CellFormat.BoolIcon; return this; }
+    public TableColumnOptions Date()
+    {
+        FormatOverride = CellFormat.Date;
+        return this;
+    }
+
+    public TableColumnOptions DateTime()
+    {
+        FormatOverride = CellFormat.DateTime;
+        return this;
+    }
+
+    public TableColumnOptions Currency()
+    {
+        FormatOverride = CellFormat.Currency;
+        return this;
+    }
+
+    public TableColumnOptions Number()
+    {
+        FormatOverride = CellFormat.Number;
+        return this;
+    }
+
+    public TableColumnOptions EnumBadge()
+    {
+        FormatOverride = CellFormat.EnumBadge;
+        return this;
+    }
+
+    public TableColumnOptions BoolIcon()
+    {
+        FormatOverride = CellFormat.BoolIcon;
+        return this;
+    }
 
     /// <summary>Wraps the formatted text in <c>code</c> (ids, slugs, keys).</summary>
-    public TableColumnOptions Code() { CodeValue = true; return this; }
+    public TableColumnOptions Code()
+    {
+        CodeValue = true;
+        return this;
+    }
 
     /// <summary>
     /// Where this cell goes on a phone. Any column declaring one makes the table render as one card per
     /// row under 768px; a table with none stays a table everywhere.
     /// </summary>
-    public TableColumnOptions Phone(PhonePriority priority) { PhoneValue = priority; return this; }
+    public TableColumnOptions Phone(PhonePriority priority)
+    {
+        PhoneValue = priority;
+        return this;
+    }
 
     /// <summary>Contains-match filter. Server mode requires paramName + current value.</summary>
     public TableColumnOptions TextFilter(string? paramName = null, string? value = null)
@@ -88,11 +129,19 @@ public sealed class TableColumnOptions
         return this;
     }
 
-    public TableColumnOptions Css(string cssClass) { CellCssValue = Append(CellCssValue, cssClass); return this; }
-    public TableColumnOptions HeaderCss(string cssClass) { HeaderCssValue = Append(HeaderCssValue, cssClass); return this; }
+    public TableColumnOptions Css(string cssClass)
+    {
+        CellCssValue = Append(CellCssValue, cssClass);
+        return this;
+    }
 
-    private static string Append(string? current, string addition) =>
-        string.IsNullOrEmpty(current) ? addition : $"{current} {addition}";
+    public TableColumnOptions HeaderCss(string cssClass)
+    {
+        HeaderCssValue = Append(HeaderCssValue, cssClass);
+        return this;
+    }
+
+    private static string Append(string? current, string addition) => string.IsNullOrEmpty(current) ? addition : $"{current} {addition}";
 }
 
 /// <summary>
@@ -118,17 +167,22 @@ public sealed class TableColumn<TRow>(
     public ColumnFilterKind FilterKind => options.FilterKindValue;
     public string? FilterParamName => options.FilterParamNameValue;
     public string? FilterValue => options.FilterValueValue;
+
     public IReadOnlyList<string> FilterOptions => options.FilterOptionsValue;
+
     // Dates and amounts are one token each: never let one wrap mid-value in a narrow column.
-    public string? CellCssClass => Format is CellFormat.Date or CellFormat.DateTime
-        or CellFormat.Currency or CellFormat.Number
-        ? string.IsNullOrEmpty(options.CellCssValue) ? "text-nowrap" : $"{options.CellCssValue} text-nowrap"
-        : options.CellCssValue;
+    public string? CellCssClass =>
+        Format is CellFormat.Date or CellFormat.DateTime
+            or CellFormat.Currency or CellFormat.Number
+            ? string.IsNullOrEmpty(options.CellCssValue) ? "text-nowrap" : $"{options.CellCssValue} text-nowrap"
+            : options.CellCssValue;
+
     public string? HeaderCssClass => options.HeaderCssValue;
     public PhonePriority? Phone => options.PhoneValue;
 
-    public string SortType => Format is CellFormat.Date or CellFormat.DateTime
-        or CellFormat.Currency or CellFormat.Number ? "number" : "auto";
+    public string SortType =>
+        Format is CellFormat.Date or CellFormat.DateTime
+            or CellFormat.Currency or CellFormat.Number ? "number" : "auto";
 
     public IHtmlContent Cell(object row)
     {
@@ -188,11 +242,9 @@ public sealed class TableColumn<TRow>(
         };
     }
 
-    private static decimal ToDecimal(object raw) =>
-        Convert.ToDecimal(raw, CultureInfo.InvariantCulture);
+    private static decimal ToDecimal(object raw) => Convert.ToDecimal(raw, CultureInfo.InvariantCulture);
 
-    private static IHtmlContent Encoded(string text) =>
-        new HtmlString(HtmlEncoder.Default.Encode(text));
+    private static IHtmlContent Encoded(string text) => new HtmlString(HtmlEncoder.Default.Encode(text));
 
     private static IHtmlContent Badge(Enum enumValue) =>
         new HtmlString(
@@ -204,6 +256,7 @@ file static class CellContent
 {
     internal static readonly IHtmlContent Null =
         new HtmlString("""<span class="text-muted">—</span>""");
+
     internal static readonly IHtmlContent Check =
         new HtmlString("""<i class="fa-solid fa-check text-success" role="img" aria-label="yes"></i>""");
 }

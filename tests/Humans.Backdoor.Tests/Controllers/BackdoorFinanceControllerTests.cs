@@ -82,6 +82,7 @@ public class BackdoorFinanceControllerTests
             Arg.Any<CancellationToken>());
         await _expenses.DidNotReceiveWithAnyArgs().GetHoldedTimelineAsync(default!);
     }
+
     private void SetPrincipal(Guid? userId)
     {
         var httpContext = new DefaultHttpContext
@@ -118,8 +119,10 @@ public class BackdoorFinanceControllerTests
         var yearId = report.BudgetYearId ?? Guid.NewGuid();
         var groupId = Guid.NewGuid();
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2026", "Year", BudgetYearStatus.Active, false,
-            [new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
-                [new BudgetCategoryDetail(report.BudgetCategoryId!.Value, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
+        [
+            new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
+                [new BudgetCategoryDetail(report.BudgetCategoryId!.Value, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])
+        ]));
     }
 
     private void SetFinanceAdmin(bool isFinanceAdmin) =>
@@ -137,7 +140,8 @@ public class BackdoorFinanceControllerTests
 
     private static ExpenseReportDto Report(
         Guid? id = null, Guid? submitterUserId = null, string iban = "ES7921000813610123456789",
-        ExpenseReportStatus status = ExpenseReportStatus.Submitted, decimal total = 100m) => new()
+        ExpenseReportStatus status = ExpenseReportStatus.Submitted, decimal total = 100m) =>
+        new()
         {
             Id = id ?? Guid.NewGuid(),
             SubmitterUserId = submitterUserId ?? Guid.NewGuid(),
@@ -154,16 +158,17 @@ public class BackdoorFinanceControllerTests
             Lines = [],
         };
 
-    private static ExpenseHoldedTimeline Timeline() => new()
-    {
-        RegisteredInHolded = true,
-        OwedToMember = 100m,
-        MemberRegisteredTotal = 100m,
-        OtherAmount = 0m,
-        Paid = false,
-        TotalPaid = 0m,
-        SyncState = ExpenseHoldedSyncState.Pushed,
-    };
+    private static ExpenseHoldedTimeline Timeline() =>
+        new()
+        {
+            RegisteredInHolded = true,
+            OwedToMember = 100m,
+            MemberRegisteredTotal = 100m,
+            OtherAmount = 0m,
+            Paid = false,
+            TotalPaid = 0m,
+            SyncState = ExpenseHoldedSyncState.Pushed,
+        };
 
     [HumansFact]
     public async Task ExpenseReports_NonFinanceAdmin_SeesOwnReviewQueue()
@@ -439,15 +444,16 @@ public class BackdoorFinanceControllerTests
         json.Should().Contain(@"""holdedDocId"":null");
     }
 
-    private static ExpenseLineDto LineWithHoldedDoc(string docId) => new()
-    {
-        Id = Guid.NewGuid(),
-        Description = "Taxi",
-        Amount = 20m,
-        LineType = ExpenseLineType.Receipt,
-        SortOrder = 0,
-        HoldedDocId = docId,
-    };
+    private static ExpenseLineDto LineWithHoldedDoc(string docId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Description = "Taxi",
+            Amount = 20m,
+            LineType = ExpenseLineType.Receipt,
+            SortOrder = 0,
+            HoldedDocId = docId,
+        };
 
     /// <summary>The finance-admin half: they see everything, including the payee name and the
     /// Holded ids the browser's finance card shows only them.</summary>
@@ -722,15 +728,25 @@ public class BackdoorFinanceControllerTests
         var warning = new ExpenseReconMember(member, "Ana", 41000001, -100m, -200m, 0m, -100m, 0, 1, [],
             [new ExpenseReconMovement(new LocalDate(2026, 10, 12), 12, "payment", "Compra  Hand", 200m)],
             ExpenseReconMemberStatus.Off,
-            [new ExpenseReconOpenTransfer(Guid.NewGuid(), "later.xml", Instant.FromUtc(2026, 10, 19, 9, 0), 50m),
-                new ExpenseReconOpenTransfer(Guid.NewGuid(), "batch.xml", Instant.FromUtc(2026, 10, 18, 9, 0), 200m)]);
+            [
+                new ExpenseReconOpenTransfer(Guid.NewGuid(), "later.xml", Instant.FromUtc(2026, 10, 19, 9, 0), 50m),
+                new ExpenseReconOpenTransfer(Guid.NewGuid(), "batch.xml", Instant.FromUtc(2026, 10, 18, 9, 0), 200m)
+            ]);
         _finance.GetExpenseReconAsync(2026, Arg.Any<CancellationToken>()).Returns(new ExpenseReconReport(
             2026, Instant.FromUtc(2026, 10, 29, 2, 45), null, [2024, 2026, 2025],
-            [line with { ExpenseReportId = Guid.NewGuid(), LineId = Guid.NewGuid(), Status = ExpenseReconLineStatus.Booked,
-                HoldedDocId = "booked", DuplicateEntryNumbers = [], ExcessAmount = 0m }, line],
+            [
+                line with
+                {
+                    ExpenseReportId = Guid.NewGuid(), LineId = Guid.NewGuid(), Status = ExpenseReconLineStatus.Booked,
+                    HoldedDocId = "booked", DuplicateEntryNumbers = [], ExcessAmount = 0m
+                },
+                line
+            ],
             [orphan with { EntryNumber = 3, Date = orphan.Date.PlusDays(-1) }, orphan],
-            [warning with { UserId = Guid.NewGuid(), MemberName = "Aardvark", LedgerBalance = -100m, Status = ExpenseReconMemberStatus.Balanced },
-                warning with { UserId = Guid.NewGuid(), MemberName = "Zed" }, warning],
+            [
+                warning with { UserId = Guid.NewGuid(), MemberName = "Aardvark", LedgerBalance = -100m, Status = ExpenseReconMemberStatus.Balanced },
+                warning with { UserId = Guid.NewGuid(), MemberName = "Zed" }, warning
+            ],
             new ExpenseReconTotals(2, 2, 5, 1, 1, 100m, 2, 2)));
 
         var result = await _sut.ExpenseRecon(2026);
@@ -856,13 +872,17 @@ public class BackdoorFinanceControllerTests
                 new ExpenseReconLine(Guid.NewGuid(), null, userId, Tainted, Tainted, 1m, new LocalDate(2026, 1, 1),
                     Tainted, ExpenseReconLineStatus.Missing, Tainted, null, null, null, [], 0m),
             ],
-            [new ExpenseReconOrphan(41000001, 1, new LocalDate(2026, 1, 1), Tainted, 1m,
-                ExpenseReconOrphanKind.NoMatchingLine)],
-            [new ExpenseReconMember(userId, Tainted, null, 0m, 0m, 0m, 0m, 0, 0,
-                [new ExpenseReconOpenTransfer(Guid.NewGuid(), Tainted, Instant.FromUtc(2026, 1, 1, 0, 0), 1m)],
-                [new ExpenseReconMovement(new LocalDate(2026, 1, 1), 1, Tainted, Tainted, 1m)],
-                ExpenseReconMemberStatus.NoAccount,
-                [new ExpenseReconOpenTransfer(Guid.NewGuid(), Tainted, Instant.FromUtc(2026, 1, 1, 0, 0), 1m)])],
+            [
+                new ExpenseReconOrphan(41000001, 1, new LocalDate(2026, 1, 1), Tainted, 1m,
+                    ExpenseReconOrphanKind.NoMatchingLine)
+            ],
+            [
+                new ExpenseReconMember(userId, Tainted, null, 0m, 0m, 0m, 0m, 0, 0,
+                    [new ExpenseReconOpenTransfer(Guid.NewGuid(), Tainted, Instant.FromUtc(2026, 1, 1, 0, 0), 1m)],
+                    [new ExpenseReconMovement(new LocalDate(2026, 1, 1), 1, Tainted, Tainted, 1m)],
+                    ExpenseReconMemberStatus.NoAccount,
+                    [new ExpenseReconOpenTransfer(Guid.NewGuid(), Tainted, Instant.FromUtc(2026, 1, 1, 0, 0), 1m)])
+            ],
             new ExpenseReconTotals(0, 0, 0, 0, 0, 0m, 0, 0)));
 
         IActionResult[] results =
@@ -935,7 +955,6 @@ public class BackdoorFinanceControllerTests
 
     private sealed class FinanceControllerOnly : ControllerFeatureProvider
     {
-        protected override bool IsController(System.Reflection.TypeInfo typeInfo) =>
-            typeInfo.AsType() == typeof(BackdoorFinanceController);
+        protected override bool IsController(System.Reflection.TypeInfo typeInfo) => typeInfo.AsType() == typeof(BackdoorFinanceController);
     }
 }

@@ -22,10 +22,12 @@ namespace Humans.Web.Tests.Sections;
 public class IssueQueueOwnerTests
 {
     private static IReadOnlyList<(string Section, IIssueQueueOwner Owner)> Owners() =>
-        [.. SectionDiscoveryExtensions.ShippedSections()
+    [
+        .. SectionDiscoveryExtensions.ShippedSections()
             .Where(s => s.Section is IIssueQueueOwner)
             .Select(s => (s.Name, Owner: (IIssueQueueOwner)s.Section))
-            .OrderBy(o => o.Name, StringComparer.Ordinal)];
+            .OrderBy(o => o.Name, StringComparer.Ordinal)
+    ];
 
     /// <summary>
     /// <c>Admin</c> handles every queue and is never declared. Users declares <c>Profiles</c> and Consent <c>Legal</c>

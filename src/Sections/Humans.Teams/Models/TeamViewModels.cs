@@ -5,7 +5,6 @@ using Humans.Teams.Contracts;
 using Humans.Teams.Services;
 using Humans.Base.Enums;
 using NodaTime;
-
 using Humans.Base.Models;
 
 namespace Humans.Teams.Models;
@@ -59,8 +58,10 @@ internal sealed class TeamDetailViewModel
     /// Early entry is enabled and the viewer passes ManageEarlyEntry: a coordinator, EarlyEntryAdmin, TeamsAdmin or Admin.
     /// </summary>
     public bool CanManageEarlyEntry { get; set; }
+
     public Guid? CurrentUserPendingRequestId { get; set; }
     public int PendingRequestCount { get; set; }
+
     /// <summary>Null when signed out or without a profile.</summary>
     public Guid? ViewerUserId { get; init; }
 
@@ -129,6 +130,7 @@ internal sealed class EditTeamViewModel : TeamFormViewModelBase
 
     [BindRequired]
     public bool IsActive { get; set; }
+
     public bool IsSystemTeam { get; set; }
     public bool HasBudget { get; set; }
     public bool IsSensitive { get; set; }
@@ -144,10 +146,13 @@ internal sealed class EditTeamPageViewModel
     public Guid TeamId { get; set; }
     public string Slug { get; set; } = string.Empty;
     public string TeamName { get; set; } = string.Empty;
+
     [BindRequired]
     public bool IsPublicPage { get; set; }
+
     [BindRequired]
     public bool ShowCoordinatorsOnPublicPage { get; set; } = true;
+
     public bool CanBePublic { get; set; }
 
     [StringLength(50000)]
@@ -321,14 +326,19 @@ internal sealed class CreateRoleDefinitionModel
 
     [MaxLength(2000)]
     public string? Description { get; set; }
+
     [BindRequired]
     public int SlotCount { get; set; } = 1;
+
     public int? EstimatedHours { get; set; }
     public List<string> Priorities { get; set; } = ["None"];
+
     [BindRequired]
     public int SortOrder { get; set; }
+
     [BindRequired]
     public bool IsPublic { get; set; } = true;
+
     [BindRequired]
     public RolePeriod Period { get; set; } = RolePeriod.YearRound;
 }
@@ -340,15 +350,21 @@ internal sealed class EditRoleDefinitionModel
 
     [MaxLength(2000)]
     public string? Description { get; set; }
+
     [BindRequired]
     public int SlotCount { get; set; }
+
     public int? EstimatedHours { get; set; }
     public List<string> Priorities { get; set; } = [];
+
     [BindRequired]
     public int SortOrder { get; set; }
+
     [BindRequired]
     public bool IsPublic { get; set; } = true;
+
     public bool IsManagement { get; set; }
+
     [BindRequired]
     public RolePeriod Period { get; set; } = RolePeriod.YearRound;
 }

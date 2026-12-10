@@ -43,8 +43,8 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
 
         entries.Should().Contain(
             e => e.Description == description
-                 && e.SubjectType == "User"
-                 && e.SubjectId == sourceId,
+                && e.SubjectType == "User"
+                && e.SubjectId == sourceId,
             "chain-follow surfaces the source-attributed audit entry under target reads");
     }
 

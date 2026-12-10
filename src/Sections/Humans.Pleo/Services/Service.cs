@@ -93,8 +93,7 @@ internal sealed class Service(
         IReadOnlyList<PleoCategory> Categories,
         IReadOnlyDictionary<string, PleoCategory> CategoryByPleoId)
     {
-        public string? HoldedCodeOf(PleoEntry e) =>
-            e.CategoryId is { } id && CategoryByPleoId.TryGetValue(id, out var c) ? c.HoldedCode : null;
+        public string? HoldedCodeOf(PleoEntry e) => e.CategoryId is { } id && CategoryByPleoId.TryGetValue(id, out var c) ? c.HoldedCode : null;
 
         public string CardholderOf(PleoEntry e) =>
             e.EmployeeId is null ? "—"
@@ -261,14 +260,15 @@ internal sealed class Service(
     }
 
     // ISO 4217 minor units (SIX list-one, 2026-09-17). Pleo uses these, including zero-decimal ISK.
-    private static int CurrencyDecimals(string currency) => currency switch
-    {
-        "BIF" or "CLP" or "DJF" or "GNF" or "ISK" or "JPY" or "KMF" or "KRW" or "PYG"
-            or "RWF" or "UGX" or "UYI" or "VND" or "VUV" or "XAF" or "XOF" or "XPF" => 0,
-        "BHD" or "IQD" or "JOD" or "KWD" or "LYD" or "OMR" or "TND" => 3,
-        "CLF" or "UYW" => 4,
-        _ => 2,
-    };
+    private static int CurrencyDecimals(string currency) =>
+        currency switch
+        {
+            "BIF" or "CLP" or "DJF" or "GNF" or "ISK" or "JPY" or "KMF" or "KRW" or "PYG"
+                or "RWF" or "UGX" or "UYI" or "VND" or "VUV" or "XAF" or "XOF" or "XPF" => 0,
+            "BHD" or "IQD" or "JOD" or "KWD" or "LYD" or "OMR" or "TND" => 3,
+            "CLF" or "UYW" => 4,
+            _ => 2,
+        };
 
     public async Task<PleoEntryView?> GetEntryViewAsync(string id, CancellationToken ct = default)
     {

@@ -26,8 +26,7 @@ internal sealed class GeneralAssemblyFormViewModel
 
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
-    public GeneralAssemblyDraft ToDraft(DateTimeZone orgZone) =>
-        new(LocalDateTime.FromDateTime(StartsAt).InZoneLeniently(orgZone).ToInstant(), Location, Intro);
+    public GeneralAssemblyDraft ToDraft(DateTimeZone orgZone) => new(LocalDateTime.FromDateTime(StartsAt).InZoneLeniently(orgZone).ToInstant(), Location, Intro);
 
     public static GeneralAssemblyFormViewModel FromDraft(Guid assemblyId, GeneralAssemblyDraft draft, DateTimeZone orgZone)
     {

@@ -45,8 +45,9 @@ internal static class TestWorkgroupsEmails
         return New(new StringLocalizer<WorkgroupsResource>(factory));
     }
 
-    private static WorkgroupsEmails New(IStringLocalizer<WorkgroupsResource> localizer) => new(
-        Options.Create(new EmailSettings { BaseUrl = BaseUrl }),
-        localizer,
-        NullLogger<WorkgroupsEmails>.Instance);
+    private static WorkgroupsEmails New(IStringLocalizer<WorkgroupsResource> localizer) =>
+        new(
+            Options.Create(new EmailSettings { BaseUrl = BaseUrl }),
+            localizer,
+            NullLogger<WorkgroupsEmails>.Instance);
 }

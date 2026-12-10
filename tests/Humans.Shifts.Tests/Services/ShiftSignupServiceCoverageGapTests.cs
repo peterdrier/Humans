@@ -191,8 +191,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
         rota.Period = RotaPeriod.Build;
         shift.IsAllDay = true;
         shift.DayOffset = -2;
-        var signup = await ShiftsDb.ShiftSignups.FirstAsync(
-            s => s.UserId == userA);
+        var signup = await ShiftsDb.ShiftSignups.FirstAsync(s => s.UserId == userA);
         signup.Status = confirmed ? SignupStatus.Confirmed : SignupStatus.Pending;
         signup.SignupBlockId = Guid.NewGuid();
         await ShiftsDb.SaveChangesAsync();
@@ -406,6 +405,5 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             [
                 new(Guid.NewGuid(), coordinatorUserId, string.Empty, null, TeamMemberRole.Coordinator,
                     Instant.MinValue)
-
             ]);
 }

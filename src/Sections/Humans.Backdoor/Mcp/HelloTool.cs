@@ -21,7 +21,8 @@ namespace Humans.Backdoor.Mcp;
 internal sealed class HelloTool(IUserService users, IHttpContextAccessor http, IHostEnvironment environment)
 {
     [McpServerTool(Name = "hello", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Checks the connection: says which Humans server answered (its address, environment and version) and who you are signed in as (your name, your roles and how you signed in).")]
+    [Description(
+        "Checks the connection: says which Humans server answered (its address, environment and version) and who you are signed in as (your name, your roles and how you signed in).")]
     public async Task<HelloResult> HelloAsync(
         RequestContext<CallToolRequestParams> context, CancellationToken ct)
     {

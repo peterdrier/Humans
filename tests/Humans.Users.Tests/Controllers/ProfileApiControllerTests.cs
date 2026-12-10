@@ -49,7 +49,8 @@ public class ProfileApiControllerTests
         var http = new DefaultHttpContext();
         if (currentUser is not null)
         {
-            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString())
+            http.User = new ClaimsPrincipal(new ClaimsIdentity([
+                    new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString())
                 ],
                 "test"));
         }
@@ -85,8 +86,7 @@ public class ProfileApiControllerTests
             MatchedEmail: null,
             Score: score);
 
-    private static User MakeUser(Guid id) =>
-        new() { Id = id, Email = $"viewer-{id:N}@example.com", DisplayName = "Viewer" };
+    private static User MakeUser(Guid id) => new() { Id = id, Email = $"viewer-{id:N}@example.com", DisplayName = "Viewer" };
 
     private static UserInfo MakeViewerUserInfo(User user) =>
         UserInfoFactory.Create(
@@ -178,7 +178,6 @@ public class ProfileApiControllerTests
         var row = result.Should().BeOfType<OkObjectResult>().Subject.Value
             .Should().BeAssignableTo<IEnumerable<HumanLookupSearchResult>>().Subject.Single();
         row.Detail.Should().Be("primary@example.com");
-
     }
 
     [HumansFact]
@@ -329,8 +328,10 @@ public class ProfileApiControllerTests
         _userEmailService.GetVisibleEmailsAsync(resolvedUserId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
             .Returns([]);
         _contactFieldService.GetVisibleContactFieldsAsync(resolvedUserId, viewer.Id, Arg.Any<CancellationToken>())
-            .Returns([new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Signal, "Signal", "@friend",
-                ContactFieldVisibility.AllActiveProfiles)]);
+            .Returns([
+                new ContactFieldDto(Guid.NewGuid(), ContactFieldType.Signal, "Signal", "@friend",
+                    ContactFieldVisibility.AllActiveProfiles)
+            ]);
 
         var sut = BuildSut(viewer);
 

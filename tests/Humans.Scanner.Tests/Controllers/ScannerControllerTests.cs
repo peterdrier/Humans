@@ -57,49 +57,52 @@ public class ScannerControllerTests
     }
 
     private static TicketAttendeeInfo Attendee(
-        Guid? matchedUserId = null, TicketAttendeeStatus status = TicketAttendeeStatus.Valid) => new(
-        Id: Guid.NewGuid(),
-        AttendeeName: "Ada Lovelace",
-        AttendeeEmail: "ada@example.com",
-        TicketTypeName: "General Admission",
-        Status: status,
-        MatchedUserId: matchedUserId,
-        Barcode: "xyz34Qy5");
+        Guid? matchedUserId = null, TicketAttendeeStatus status = TicketAttendeeStatus.Valid) =>
+        new(
+            Id: Guid.NewGuid(),
+            AttendeeName: "Ada Lovelace",
+            AttendeeEmail: "ada@example.com",
+            TicketTypeName: "General Admission",
+            Status: status,
+            MatchedUserId: matchedUserId,
+            Barcode: "xyz34Qy5");
 
-    private static EventSettingsInfo ActiveBurn(int year = 2026) => new(
-        Id: Guid.NewGuid(),
-        EventName: "Elsewhere",
-        Year: year,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(year, 6, 17),
-        BuildStartOffset: -10,
-        EventEndOffset: 5,
-        StrikeEndOffset: 10,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo ActiveBurn(int year = 2026) =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Elsewhere",
+            Year: year,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(year, 6, 17),
+            BuildStartOffset: -10,
+            EventEndOffset: 5,
+            StrikeEndOffset: 10,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     private static ApprovedEventView OfferedEvent(
         Guid submitterUserId, Guid? campId, string title, Instant startAt,
-        bool isRecurring = false, string? recurrenceDays = null) => new(
-        Id: Guid.NewGuid(),
-        CampId: campId,
-        GuideSharedVenueId: null,
-        SubmitterUserId: submitterUserId,
-        CategoryId: Guid.NewGuid(),
-        CategorySlug: "workshops",
-        CategoryName: "Workshops",
-        CategoryIsSensitive: false,
-        VenueName: "The Dome",
-        Title: title,
-        Description: "desc",
-        LocationNote: null,
-        Host: "Ada",
-        StartAt: startAt,
-        DurationMinutes: 90,
-        IsRecurring: isRecurring,
-        RecurrenceDays: recurrenceDays,
-        PriorityRank: 0);
+        bool isRecurring = false, string? recurrenceDays = null) =>
+        new(
+            Id: Guid.NewGuid(),
+            CampId: campId,
+            GuideSharedVenueId: null,
+            SubmitterUserId: submitterUserId,
+            CategoryId: Guid.NewGuid(),
+            CategorySlug: "workshops",
+            CategoryName: "Workshops",
+            CategoryIsSensitive: false,
+            VenueName: "The Dome",
+            Title: title,
+            Description: "desc",
+            LocationNote: null,
+            Host: "Ada",
+            StartAt: startAt,
+            DurationMinutes: 90,
+            IsRecurring: isRecurring,
+            RecurrenceDays: recurrenceDays,
+            PriorityRank: 0);
 
     [HumansFact]
     public async Task Card_MatchingBarcode_ReturnsFoundCard()

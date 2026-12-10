@@ -42,10 +42,10 @@ public sealed class StringViewComponentInvocationAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "IViewComponentHelper.InvokeAsync(string, …), its InvokeAsync(helper, string) extension, " +
-            "Controller.ViewComponent(string, …) and ViewComponentResult.ViewComponentName resolve a view " +
-            "component by name at render time. " +
-            "Invoke by Type so the compiler checks the target (design-rules.md, *Section contributions to the Shell*).");
+        "IViewComponentHelper.InvokeAsync(string, …), its InvokeAsync(helper, string) extension, " +
+        "Controller.ViewComponent(string, …) and ViewComponentResult.ViewComponentName resolve a view " +
+        "component by name at render time. " +
+        "Invoke by Type so the compiler checks the target (design-rules.md, *Section contributions to the Shell*).");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
@@ -124,6 +124,5 @@ public sealed class StringViewComponentInvocationAnalyzer : DiagnosticAnalyzer
     }
 
     // The extension overload's first parameter is the helper itself; the name follows it.
-    private static int NameOrdinal(IMethodSymbol method) =>
-        method.IsExtensionMethod ? 1 : 0;
+    private static int NameOrdinal(IMethodSymbol method) => method.IsExtensionMethod ? 1 : 0;
 }

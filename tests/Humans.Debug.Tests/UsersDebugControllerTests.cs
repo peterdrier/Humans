@@ -17,8 +17,7 @@ public class UsersDebugControllerTests
     private readonly List<EventParticipationInfo> _ticketRows = [];
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
 
-    public UsersDebugControllerTests() =>
-        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => _ticketRows.ToList());
+    public UsersDebugControllerTests() => _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => _ticketRows.ToList());
 
     private UserInfo MakeUserInfo(
         Guid id, string displayName, bool hasProfile, bool hasTicket)
@@ -90,7 +89,7 @@ public class UsersDebugControllerTests
         var users = new[]
         {
             MakeUserInfo(Guid.NewGuid(), "Alice", hasProfile: true, hasTicket: false),
-            MakeUserInfo(Guid.NewGuid(), "Bob",   hasProfile: true, hasTicket: false),
+            MakeUserInfo(Guid.NewGuid(), "Bob", hasProfile: true, hasTicket: false),
             MakeUserInfo(Guid.NewGuid(), "Carol", hasProfile: true, hasTicket: false),
         };
         var userService = Substitute.For<IUserService>();

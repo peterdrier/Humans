@@ -171,8 +171,8 @@ internal sealed class AuditCounter
     public int SummaryCount =>
         Mock.ReceivedCalls()
             .Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal)
-                     && c.GetArguments() is [AuditActionDefinition action, ..]
-                     && action == MailerLiteAuditActions.MailerLiteReconciliationCompleted);
+                && c.GetArguments() is [AuditActionDefinition action, ..]
+                && action == MailerLiteAuditActions.MailerLiteReconciliationCompleted);
 
     /// <summary>
     /// Total LogAsync calls that are NOT the summary entry.
@@ -181,7 +181,6 @@ internal sealed class AuditCounter
     public int PerRowCount =>
         Mock.ReceivedCalls()
             .Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal)
-                     && c.GetArguments() is [AuditActionDefinition action, ..]
-                     && action != MailerLiteAuditActions.MailerLiteReconciliationCompleted);
+                && c.GetArguments() is [AuditActionDefinition action, ..]
+                && action != MailerLiteAuditActions.MailerLiteReconciliationCompleted);
 }
-

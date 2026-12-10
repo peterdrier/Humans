@@ -75,6 +75,7 @@ public sealed class TeamResourceGoogleClientTests
         var client = CreateClient(sdk, string.Equals(boundary, "Drive", StringComparison.Ordinal)
             ? "_driveService" : "_cloudIdentityService");
         GoogleClientError? error = null;
+
         async Task LookupAsync()
         {
             if (string.Equals(boundary, "Drive", StringComparison.Ordinal))
@@ -106,6 +107,7 @@ public sealed class TeamResourceGoogleClientTests
             {
                 ServiceAccountKeyPath = Path.Combine(Path.GetTempPath(), $"missing-google-key-{Guid.NewGuid():N}.json")
             }), NullLogger<TeamResourceGoogleClient>.Instance, Substitute.For<IGoogleDrivePermissionsClient>());
+
         async Task LookupAsync()
         {
             if (drive) await client.GetDriveItemAsync("folder-1", expectFolder: true);

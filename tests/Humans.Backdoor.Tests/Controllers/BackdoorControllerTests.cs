@@ -87,8 +87,10 @@ public class BackdoorControllerTests
             HttpContext = new DefaultHttpContext
             {
                 User = new ClaimsPrincipal(new ClaimsIdentity(
-                    [new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-                        .. roles.Select(r => new Claim(ClaimTypes.Role, r))],
+                    [
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                        .. roles.Select(r => new Claim(ClaimTypes.Role, r))
+                    ],
                     "test")),
             },
         };
@@ -126,10 +128,12 @@ public class BackdoorControllerTests
             .Which.Model.Should().BeOfType<BackdoorKeysViewModel>().Subject;
     }
 
-    private static BackdoorKeyRow Row(Guid id, Guid ownerId, bool ownerEligible) => new(
-        id, ownerId, "laptop", "hum_abcd", Instant.FromUnixTimeSeconds(0), null, null, null, ownerEligible, false, true);
+    private static BackdoorKeyRow Row(Guid id, Guid ownerId, bool ownerEligible) =>
+        new(
+            id, ownerId, "laptop", "hum_abcd", Instant.FromUnixTimeSeconds(0), null, null, null, ownerEligible, false, true);
 
-    private static UserInfo Info(Guid id, UserState state) => UserInfo.Create(
-        new User { Id = id, State = state, PreferredLanguage = "en" },
-        [], [], profile: null);
+    private static UserInfo Info(Guid id, UserState state) =>
+        UserInfo.Create(
+            new User { Id = id, State = state, PreferredLanguage = "en" },
+            [], [], profile: null);
 }

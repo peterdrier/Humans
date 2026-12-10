@@ -40,8 +40,7 @@ internal sealed class Shift
     /// The worked hours of an all-day shift, used in place of its stored <see cref="Duration"/>, which holds a 24h
     /// sentinel.
     /// </summary>
-    internal static double AllDayWindowHours =>
-        Duration.FromTicks(AllDayWindowEnd.TickOfDay - AllDayWindowStart.TickOfDay).TotalHours;
+    internal static double AllDayWindowHours => Duration.FromTicks(AllDayWindowEnd.TickOfDay - AllDayWindowStart.TickOfDay).TotalHours;
 
     /// <summary>
     /// When true, <see cref="StartTime"/> and <see cref="Duration"/> are don't-care and older rows may hold anything:
@@ -58,8 +57,7 @@ internal sealed class Shift
     public ICollection<ShiftSignup> ShiftSignups { get; } = new List<ShiftSignup>();
 
     /// <summary>InZoneLeniently, for DST safety.</summary>
-    public Instant GetAbsoluteStart(IEventSettingsInfo eventSettings) =>
-        ResolveAbsoluteStart(DayOffset, StartTime, IsAllDay, eventSettings);
+    public Instant GetAbsoluteStart(IEventSettingsInfo eventSettings) => ResolveAbsoluteStart(DayOffset, StartTime, IsAllDay, eventSettings);
 
     /// <summary>
     /// <see cref="GetAbsoluteStart"/> over raw field values, so a flattened shift row resolves
@@ -74,8 +72,7 @@ internal sealed class Shift
         return date.At(wallTime).InZoneLeniently(tz).ToInstant();
     }
 
-    public Instant GetAbsoluteEnd(IEventSettingsInfo eventSettings) =>
-        ResolveAbsoluteEnd(DayOffset, StartTime, Duration, IsAllDay, eventSettings);
+    public Instant GetAbsoluteEnd(IEventSettingsInfo eventSettings) => ResolveAbsoluteEnd(DayOffset, StartTime, Duration, IsAllDay, eventSettings);
 
     /// <summary><see cref="GetAbsoluteEnd"/> over raw field values.</summary>
     internal static Instant ResolveAbsoluteEnd(
@@ -94,13 +91,11 @@ internal sealed class Shift
     /// All-day shifts always qualify; timed shifts need at least 6 hours. See
     /// <c>src/Sections/Humans.Cantina/Docs/features/dietary-nudge.md</c>.
     /// </summary>
-    public bool QualifiesForCantinaMeal() =>
-        IsAllDay || Duration >= Duration.FromHours(6);
+    public bool QualifiesForCantinaMeal() => IsAllDay || Duration >= Duration.FromHours(6);
 
     public bool IsEarlyEntry => DayOffset < 0;
 
-    public ShiftPeriod GetShiftPeriod(IEventSettingsInfo eventSettings) =>
-        ResolveShiftPeriod(DayOffset, eventSettings);
+    public ShiftPeriod GetShiftPeriod(IEventSettingsInfo eventSettings) => ResolveShiftPeriod(DayOffset, eventSettings);
 
     /// <summary><see cref="GetShiftPeriod"/> over a raw day offset.</summary>
     internal static ShiftPeriod ResolveShiftPeriod(int dayOffset, IEventSettingsInfo eventSettings) =>

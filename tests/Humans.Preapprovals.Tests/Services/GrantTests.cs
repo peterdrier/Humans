@@ -92,9 +92,17 @@ public sealed class GrantTests : PreapprovalsTestHarness
                 Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
                 Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
                 Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            });
         Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            });
         var service = NewService();
 
         switch (operation)
@@ -213,7 +221,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         grant.DecidedByUserId.Should().Be(actor);
         grant.DecidedAt.Should().Be(Clock.GetCurrentInstant());
         grant.Label.Should().Be("Fire Lotus");
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantIssued, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantIssued, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), actor, program.Id,
+            PreapprovalsAuditSubjectTypes.Program);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), $"/Preapprovals/{program.Id}",
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
@@ -313,7 +322,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
     public async Task IssueMany_IssuesOnePerDistinctPerson_PerGrantRefused()
     {
         var program = await SeedProgramAsync(perPerson: 300m, ceiling: 1000m);
-        var a = SeedUser("A"); var b = SeedUser("B");
+        var a = SeedUser("A");
+        var b = SeedUser("B");
         var service = NewService();
         var actor = SeedUser("Manager");
 
@@ -404,8 +414,10 @@ public sealed class GrantTests : PreapprovalsTestHarness
         await Notifications.Received(2).SendAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == manager), Arg.Is<string?>(b => b!.Contains("Applicant")),
             $"/Preapprovals/Admin/{program.Id}", Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.RequestSourceKey(grant.Id), Arg.Any<CancellationToken>());
-        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), applicant, CancellationToken.None);
-        await AuditLog.Received(2).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(), Arg.Any<string?>());
+        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id),
+            applicant, CancellationToken.None);
+        await AuditLog.Received(2).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApplied, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), applicant, Arg.Any<Guid?>(),
+            Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -546,11 +558,13 @@ public sealed class GrantTests : PreapprovalsTestHarness
         grant.MaxAmount.Should().Be(300m);
         grant.RequestedAmount.Should().Be(500m);
         grant.DecidedByUserId.Should().Be(actor);
-        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), actor, CancellationToken.None);
+        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), actor,
+            CancellationToken.None);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApproved, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("requested 500.00 €")), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApproved, PreapprovalsAuditSubjectTypes.Grant, grant.Id,
+            Arg.Is<string>(s => s.Contains("requested 500.00 €")), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
     }
 
     [HumansFact]
@@ -600,12 +614,14 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var grant = await ReadGrantAsync(application.Id);
         grant.Status.Should().Be(GrantStatus.Declined);
         grant.DecidedByUserId.Should().Be(actor);
-        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), actor, CancellationToken.None);
+        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived, PreapprovalNotices.RequestSourceKey(grant.Id), actor,
+            CancellationToken.None);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalGrantDecided, NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("Not this year")),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), null, Arg.Any<CancellationToken>());
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_declined"), Arg.Any<CancellationToken>());
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantDeclined, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("Not this year")), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantDeclined, PreapprovalsAuditSubjectTypes.Grant, grant.Id,
+            Arg.Is<string>(s => s.Contains("Not this year")), actor, program.Id, PreapprovalsAuditSubjectTypes.Program);
     }
 
     [HumansTheory]
@@ -628,7 +644,8 @@ public sealed class GrantTests : PreapprovalsTestHarness
         after.Status.Should().Be(GrantStatus.Revoked);
         after.MaxAmount.Should().Be(300m);
         after.ExpenseReportId.Should().Be(reportId);
-        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(grant.Id), actor, CancellationToken.None);
+        await NotificationResolve.Received(1)
+            .ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(grant.Id), actor, CancellationToken.None);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalGrantDecided,
             status == GrantStatus.Claimed ? NotificationClass.Actionable : NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("Budget cut")),

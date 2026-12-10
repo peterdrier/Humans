@@ -7,7 +7,6 @@ namespace Humans.Agent.Data;
 
 internal interface IAgentRepository : IRepository
 {
-
     /// <summary>The singleton row (Id = 1).</summary>
     Task<AgentSettings?> GetSettingsAsync(CancellationToken cancellationToken);
 

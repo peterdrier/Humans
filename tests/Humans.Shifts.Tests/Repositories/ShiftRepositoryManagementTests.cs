@@ -4,8 +4,8 @@ using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Testing;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Tests.Repositories;
 
 public sealed class ShiftRepositoryManagementTests : IDisposable
@@ -281,12 +281,13 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         sourcePrefs.Should().BeEmpty("the source row was folded away, not left orphaned");
     }
 
-    private EventSettings NewEvent() => new()
-    {
-        Id = Guid.NewGuid(),
-        CreatedAt = TestNow,
-        UpdatedAt = TestNow
-    };
+    private EventSettings NewEvent() =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow
+        };
 
     private async Task<(EventSettings es, Rota rota)> SeedRotaAsync(RotaPeriod period)
     {
@@ -310,18 +311,19 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
         return (es, rota);
     }
 
-    private Shift NewShift(Rota rota, int dayOffset) => new()
-    {
-        Id = Guid.NewGuid(),
-        RotaId = rota.Id,
-        DayOffset = dayOffset,
-        IsAllDay = true,
-        // StartTime/Duration are don't-care for IsAllDay rows; store midnight/24h sentinel.
-        StartTime = LocalTime.Midnight,
-        Duration = Duration.FromHours(24),
-        MinVolunteers = 1,
-        MaxVolunteers = 5,
-        CreatedAt = TestNow,
-        UpdatedAt = TestNow
-    };
+    private Shift NewShift(Rota rota, int dayOffset) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RotaId = rota.Id,
+            DayOffset = dayOffset,
+            IsAllDay = true,
+            // StartTime/Duration are don't-care for IsAllDay rows; store midnight/24h sentinel.
+            StartTime = LocalTime.Midnight,
+            Duration = Duration.FromHours(24),
+            MinVolunteers = 1,
+            MaxVolunteers = 5,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow
+        };
 }

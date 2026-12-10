@@ -38,7 +38,7 @@ public class TicketsContactsAdminControllerTests
             RequestServices = services.BuildServiceProvider(),
             User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([
                     new System.Security.Claims.Claim(
-                    System.Security.Claims.ClaimTypes.NameIdentifier, currentUser.Id.ToString())
+                        System.Security.Claims.ClaimTypes.NameIdentifier, currentUser.Id.ToString())
                 ],
                 "test")),
         };
@@ -60,7 +60,7 @@ public class TicketsContactsAdminControllerTests
         var attendeeId = Guid.NewGuid();
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(attendeeId, "a@x.com", "A", "tkt_a",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null)
         ], 1);
         import.BuildPlanAsync(Arg.Any<CancellationToken>()).Returns(plan);
 

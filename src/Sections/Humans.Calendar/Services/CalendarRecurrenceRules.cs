@@ -155,8 +155,7 @@ internal static class CalendarRecurrenceRules
     }
 
     // A prefilter bound may saturate: expansion still checks each occurrence's exact window overlap.
-    private static LocalDate EndDateBound(LocalDate lastStart, int days) =>
-        lastStart > LocalDate.MaxIsoValue.PlusDays(-days) ? LocalDate.MaxIsoValue : lastStart.PlusDays(days);
+    private static LocalDate EndDateBound(LocalDate lastStart, int days) => lastStart > LocalDate.MaxIsoValue.PlusDays(-days) ? LocalDate.MaxIsoValue : lastStart.PlusDays(days);
 
     internal static bool IsDateOnlyRecurrence(string? rule)
     {
@@ -169,24 +168,26 @@ internal static class CalendarRecurrenceRules
     }
 
     // Ical.Net accepts value whitespace but silently ignores a padded DATE UNTIL.
-    internal static RecurrencePattern ParseRecurrenceRule(string rule) => new(
-        string.Join(';', rule.Split(';').Select(part =>
-        {
-            var equals = part.IndexOf('=', StringComparison.Ordinal);
-            return equals < 0 ? part : part[..(equals + 1)] + part[(equals + 1)..].Trim();
-        })));
+    internal static RecurrencePattern ParseRecurrenceRule(string rule) =>
+        new(
+            string.Join(';', rule.Split(';').Select(part =>
+            {
+                var equals = part.IndexOf('=', StringComparison.Ordinal);
+                return equals < 0 ? part : part[..(equals + 1)] + part[(equals + 1)..].Trim();
+            })));
 
     // Older date events may have a DATE-TIME UNTIL. Interpret it in their original zone once.
-    internal static string? DateRule(string? rule, DateTimeZone zone) => rule is null ? null :
-        string.Join(';', rule.Split(';').Select(part =>
-        {
-            if (!part.StartsWith("UNTIL=", StringComparison.OrdinalIgnoreCase)) return part;
-            var value = part[6..].Trim().ToUpperInvariant();
-            if (!value.Contains('T', StringComparison.Ordinal)) return part;
-            var local = DateFormattingExtensions.IcalBasicDateTimePattern.Parse(value.TrimEnd('Z')).Value;
-            var date = value.EndsWith('Z') ? local.InUtc().ToInstant().InZone(zone).Date : local.Date;
-            return "UNTIL=" + DateFormattingExtensions.IcalBasicDatePattern.Format(date);
-        }));
+    internal static string? DateRule(string? rule, DateTimeZone zone) =>
+        rule is null ? null :
+            string.Join(';', rule.Split(';').Select(part =>
+            {
+                if (!part.StartsWith("UNTIL=", StringComparison.OrdinalIgnoreCase)) return part;
+                var value = part[6..].Trim().ToUpperInvariant();
+                if (!value.Contains('T', StringComparison.Ordinal)) return part;
+                var local = DateFormattingExtensions.IcalBasicDateTimePattern.Parse(value.TrimEnd('Z')).Value;
+                var date = value.EndsWith('Z') ? local.InUtc().ToInstant().InZone(zone).Date : local.Date;
+                return "UNTIL=" + DateFormattingExtensions.IcalBasicDatePattern.Format(date);
+            }));
 
     internal static string? GetOverrideRefusal(
         CalendarEventInfo info, Instant? originalUtc, LocalDate? originalDate, OverrideOccurrenceDto? dto)

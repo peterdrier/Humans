@@ -49,6 +49,7 @@ public sealed class StoreControllerRecordPaymentTests
     private Service _service = null!;
     private CatalogService _catalog = null!;
     private readonly Guid _userId = Guid.NewGuid();
+
     private readonly Order _order = new()
     {
         Id = Guid.NewGuid(),
@@ -107,9 +108,10 @@ public sealed class StoreControllerRecordPaymentTests
         };
     }
 
-    private static UserInfo MakeUserInfo(Guid id) => new(
-        id, "Tester", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
-        null, null, null, null, null, [], [], null);
+    private static UserInfo MakeUserInfo(Guid id) =>
+        new(
+            id, "Tester", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
+            null, null, null, null, null, [], [], null);
 
     [HumansTheory]
     [InlineData(true, "en", "12.34", true)]
@@ -154,7 +156,7 @@ public sealed class StoreControllerRecordPaymentTests
         _repo.GetOrderByIdAsync(_order.Id, Arg.Any<CancellationToken>()).Returns(_order);
         _stripe.IsStoreCheckoutConfigured.Returns(true);
         _stripe.CreateCheckoutSessionAsync(Arg.Any<Guid>(), Arg.Any<decimal>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(new StoreCheckoutSessionData("cs_test", _order.Id, null, 12.34m, Status: "open", Url: "https://stripe.example/pay"));
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
@@ -219,7 +221,8 @@ public sealed class StoreControllerRecordPaymentTests
     public async Task StorePages_SortTheCatalogForDisplay(bool detail)
     {
         var controller = BuildController(RoleNames.Admin);
-        Product[] products = [
+        Product[] products =
+        [
             new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Tent" },
             new Product { Id = Guid.NewGuid(), Year = 2026, Name = "Blanket" }
         ];
@@ -417,6 +420,7 @@ public sealed class StoreControllerRecordPaymentTests
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.DidNotReceive().DeletePaymentAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
+
     [HumansTheory]
     [InlineData("record")]
     [InlineData("payment-delete")]

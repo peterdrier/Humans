@@ -85,11 +85,11 @@ internal sealed class ProcessAccountDeletionsJob(
                         try
                         {
                             await emailService.SendAsync(emailMessages.AccountDeleted(
-                                userId,
-                                summary.OriginalEmail,
-                                summary.OriginalBurnerName,
-                                summary.PreferredLanguage.IsSupportedCultureCode()
-                                    ? summary.PreferredLanguage : CultureCatalog.DefaultCultureCode),
+                                    userId,
+                                    summary.OriginalEmail,
+                                    summary.OriginalBurnerName,
+                                    summary.PreferredLanguage.IsSupportedCultureCode()
+                                        ? summary.PreferredLanguage : CultureCatalog.DefaultCultureCode),
                                 CancellationToken.None);
                         }
                         catch (Exception ex)

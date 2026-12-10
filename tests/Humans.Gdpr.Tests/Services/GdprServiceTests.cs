@@ -14,8 +14,7 @@ public class GdprServiceTests
 {
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 4, 15, 10, 30);
 
-    private static GdprService CreateService(params IUserDataContributor[] contributors) =>
-        CreateService(users: null, contributors);
+    private static GdprService CreateService(params IUserDataContributor[] contributors) => CreateService(users: null, contributors);
 
     private static GdprService CreateService(
         IUserService? users, params IUserDataContributor[] contributors) =>
@@ -44,24 +43,25 @@ public class GdprServiceTests
         return users;
     }
 
-    private static UserInfo MinimalUserInfo(Guid id) => new(
-        Id: id,
-        BurnerName: "Nobody",
-        IsGdprAnonymized: false,
-        PreferredLanguage: "en",
-        CreatedAt: FixedNow,
-        LastSignInAt: null,
-        DeletionRequestedAt: null,
-        DeletionScheduledFor: null,
-        DeletionEligibleAfter: null,
-        ContactSource: null,
-        ExternalSourceId: null,
-        MergedToUserId: null,
-        MergedAt: null,
-        IdentityEmailColumn: null,
-        UserEmails: [],
-        ExternalLogins: [],
-        Profile: null);
+    private static UserInfo MinimalUserInfo(Guid id) =>
+        new(
+            Id: id,
+            BurnerName: "Nobody",
+            IsGdprAnonymized: false,
+            PreferredLanguage: "en",
+            CreatedAt: FixedNow,
+            LastSignInAt: null,
+            DeletionRequestedAt: null,
+            DeletionScheduledFor: null,
+            DeletionEligibleAfter: null,
+            ContactSource: null,
+            ExternalSourceId: null,
+            MergedToUserId: null,
+            MergedAt: null,
+            IdentityEmailColumn: null,
+            UserEmails: [],
+            ExternalLogins: [],
+            Profile: null);
 
     [HumansTheory]
     [Xunit.InlineData(true)]
@@ -299,8 +299,7 @@ public class GdprServiceTests
             Task.FromResult<IReadOnlyList<UserDataSlice>>([new UserDataSlice("Profile", new { Name = "Jane" })]);
 
         // Deliberately empty: "Profile" is exported but never declared for erasure.
-        public IReadOnlyDictionary<string, string?> ErasureDeclaration =>
-            new Dictionary<string, string?>(StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, string?> ErasureDeclaration => new Dictionary<string, string?>(StringComparer.Ordinal);
 
         public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;
     }
@@ -448,11 +447,9 @@ public class GdprServiceTests
         public bool ErasesLast { get; init; }
         public List<Guid> ErasedIds { get; } = [];
 
-        public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<UserDataSlice>>([]);
+        public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => Task.FromResult<IReadOnlyList<UserDataSlice>>([]);
 
-        public IReadOnlyDictionary<string, string?> ErasureDeclaration =>
-            new Dictionary<string, string?>(StringComparer.Ordinal) { [section] = null };
+        public IReadOnlyDictionary<string, string?> ErasureDeclaration => new Dictionary<string, string?>(StringComparer.Ordinal) { [section] = null };
 
         public Task EraseForUserAsync(Guid userId, CancellationToken ct)
         {
@@ -495,8 +492,7 @@ public class GdprServiceTests
             return [new UserDataSlice(name, new object())];
         }
 
-        public IReadOnlyDictionary<string, string?> ErasureDeclaration =>
-            new Dictionary<string, string?>(StringComparer.Ordinal) { [name] = null };
+        public IReadOnlyDictionary<string, string?> ErasureDeclaration => new Dictionary<string, string?>(StringComparer.Ordinal) { [name] = null };
 
         public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;
     }
@@ -516,8 +512,7 @@ public class GdprServiceTests
             return Task.FromResult<IReadOnlyList<UserDataSlice>>([new UserDataSlice(chainSection, chainData)]);
         }
 
-        public IReadOnlyDictionary<string, string?> ErasureDeclaration =>
-            new Dictionary<string, string?>(StringComparer.Ordinal) { [ownSection] = null, [chainSection] = null };
+        public IReadOnlyDictionary<string, string?> ErasureDeclaration => new Dictionary<string, string?>(StringComparer.Ordinal) { [ownSection] = null, [chainSection] = null };
 
         public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;
     }
@@ -552,8 +547,7 @@ public class GdprServiceTests
             return Task.FromResult<IReadOnlyList<UserDataSlice>>(_slices);
         }
 
-        public IReadOnlyDictionary<string, string?> ErasureDeclaration =>
-            _slices.ToDictionary(s => s.SectionName, _ => (string?)null, StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, string?> ErasureDeclaration => _slices.ToDictionary(s => s.SectionName, _ => (string?)null, StringComparer.Ordinal);
 
         // Export-only fake: erasure is exercised through RecordingContributor.
         public Task EraseForUserAsync(Guid userId, CancellationToken ct) => Task.CompletedTask;

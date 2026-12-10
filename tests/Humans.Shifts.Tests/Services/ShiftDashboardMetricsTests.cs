@@ -17,7 +17,6 @@ using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
 using Humans.Users.Services;
-
 using Humans.Shifts.Models;
 using Xunit;
 
@@ -821,7 +820,8 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         var result = await _service.GetCoverageHeatmapAsync(es.Id, period: null);
 
         result.Days.Should().Contain(d => d.Date < Calendars[es.Id].GateOpeningDate && d.Period == ShiftPeriod.Build);
-        result.Days.Should().Contain(d => d.Date >= Calendars[es.Id].GateOpeningDate && d.Date <= Calendars[es.Id].GateOpeningDate.PlusDays(Calendars[es.Id].EventEndOffset) && d.Period == ShiftPeriod.Event);
+        result.Days.Should().Contain(d =>
+            d.Date >= Calendars[es.Id].GateOpeningDate && d.Date <= Calendars[es.Id].GateOpeningDate.PlusDays(Calendars[es.Id].EventEndOffset) && d.Period == ShiftPeriod.Event);
         result.Days.Should().Contain(d => d.Date > Calendars[es.Id].GateOpeningDate.PlusDays(Calendars[es.Id].EventEndOffset) && d.Period == ShiftPeriod.Strike);
     }
 
@@ -1058,32 +1058,24 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
 
     private sealed class FakeTicketQueryService(IReadOnlyList<TicketOrderInfo> orders) : ITicketService
     {
-        public Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
-            Task.FromResult(orders);
+        public Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) => Task.FromResult(orders);
 
-        public Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(string? barcode, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+        public Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(string? barcode, CancellationToken ct = default) => throw new NotSupportedException();
 
-        public Task<UserTicketHoldings> GetUserTicketHoldingsAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+        public Task<UserTicketHoldings> GetUserTicketHoldingsAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<EventParticipationInfo>> GetParticipationsAsync(Guid userId, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+        public Task<IReadOnlyList<EventParticipationInfo>> GetParticipationsAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) =>
-            throw new NotSupportedException();
+        public Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private sealed class FakeUserService(UsersDbContext db) : IUserService
     {
-        public ValueTask<UserInfo?> GetUserInfoAsync(Guid userId, CancellationToken ct = default)
-            => throw new NotSupportedException();
+        public ValueTask<UserInfo?> GetUserInfoAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
 
-        public ValueTask<UserInfo?> GetRawUserInfoAsync(Guid userId, CancellationToken ct = default)
-            => throw new NotSupportedException();
+        public ValueTask<UserInfo?> GetRawUserInfoAsync(Guid userId, CancellationToken ct = default) => throw new NotSupportedException();
 
-        public Task<IReadOnlyCollection<UserInfo>> GetAllRawUserInfosAsync(CancellationToken ct = default)
-            => GetAllUserInfosAsync(ct);
+        public Task<IReadOnlyCollection<UserInfo>> GetAllRawUserInfosAsync(CancellationToken ct = default) => GetAllUserInfosAsync(ct);
 
         public Task<IReadOnlyCollection<UserInfo>> GetAllUserInfosAsync(CancellationToken ct = default)
         {
@@ -1102,7 +1094,8 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
 
         public Task<IReadOnlyList<HumanSearchResult>> SearchUsersAsync(
             string query, PersonSearchFields fields,
-            int limit = 10, CancellationToken ct = default) => throw new NotSupportedException();
+            int limit = 10, CancellationToken ct = default) =>
+            throw new NotSupportedException();
 
         public async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(
             IEnumerable<Guid> userIds, CancellationToken ct = default)

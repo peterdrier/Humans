@@ -33,26 +33,27 @@ public sealed class HoldedPurchaseDocSyncTests
             .Returns(ci => Full($"notes {ci.Arg<string>()}"));
     }
 
-    private static HoldedPurchaseDocListItemDto Listed(string id, int day = 1, bool? draft = false) => new()
-    {
-        Id = id,
-        DocNumber = id.ToUpperInvariant(),
-        ContactName = "Vendor",
-        Date = new LocalDate(2026, 4, day).AtStartOfDayInZone(Madrid).ToInstant(),
-        Subtotal = 100m,
-        Tax = 21m,
-        Total = 121m,
-        PaymentsPending = 121m,
-        IsDraft = draft,
-    };
+    private static HoldedPurchaseDocListItemDto Listed(string id, int day = 1, bool? draft = false) =>
+        new()
+        {
+            Id = id,
+            DocNumber = id.ToUpperInvariant(),
+            ContactName = "Vendor",
+            Date = new LocalDate(2026, 4, day).AtStartOfDayInZone(Madrid).ToInstant(),
+            Subtotal = 100m,
+            Tax = 21m,
+            Total = 121m,
+            PaymentsPending = 121m,
+            IsDraft = draft,
+        };
 
-    private static HoldedPurchaseDocumentDto Full(string? notes) => new()
-    {
-        Notes = notes,
-    };
+    private static HoldedPurchaseDocumentDto Full(string? notes) =>
+        new()
+        {
+            Notes = notes,
+        };
 
-    private void StubList(params HoldedPurchaseDocListItemDto[] docs) =>
-        _client.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs);
+    private void StubList(params HoldedPurchaseDocListItemDto[] docs) => _client.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(docs);
 
     [HumansFact]
     public async Task Sync_AbsentDraftFlag_IsNotApproved()

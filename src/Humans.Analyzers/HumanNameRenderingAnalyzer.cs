@@ -33,8 +33,8 @@ public sealed class HumanNameRenderingAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Every person's name links to their profile through the shared Human component. A view writing " +
-            "UserInfo.BurnerName skips the component and leaves the name dead text.");
+        "Every person's name links to their profile through the shared Human component. A view writing " +
+        "UserInfo.BurnerName skips the component and leaves the name dead text.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

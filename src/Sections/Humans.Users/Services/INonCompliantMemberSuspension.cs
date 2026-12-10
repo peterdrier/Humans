@@ -1,4 +1,3 @@
-
 namespace Humans.Users.Services;
 
 internal interface INonCompliantMemberSuspension

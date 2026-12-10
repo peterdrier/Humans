@@ -26,8 +26,7 @@ public sealed class SignInLinkUrlBuilderTests
             .PersistKeysToFileSystem(Directory.CreateTempSubdirectory("magic-link-keys"))
             .Services.BuildServiceProvider();
 
-    private SignInLinkUrlBuilder KeyRingBuilder(ServiceProvider services) =>
-        Builder(services.GetRequiredService<IDataProtectionProvider>(), services.GetRequiredService<IKeyManager>());
+    private SignInLinkUrlBuilder KeyRingBuilder(ServiceProvider services) => Builder(services.GetRequiredService<IDataProtectionProvider>(), services.GetRequiredService<IKeyManager>());
 
     private static string TokenOf(string url) => QueryHelpers.ParseQuery(new Uri(url).Query)["token"].ToString();
 

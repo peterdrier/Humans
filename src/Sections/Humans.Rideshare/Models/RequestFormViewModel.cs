@@ -46,29 +46,31 @@ internal sealed class RequestFormViewModel
 
     public bool IsEdit => Id.HasValue;
 
-    public static RequestFormViewModel ForNew(UserInfo user, RideshareDirection direction, SettingsView? settings, LocalDate today) => new()
-    {
-        Direction = direction,
-        PickupPlaceLabel = user.Profile?.City ?? string.Empty,
-        Latitude = user.Profile?.Latitude,
-        Longitude = user.Profile?.Longitude,
-        DesiredDate = BoardViewModel.DefaultDate(settings, direction, today).ToInvariantDate(),
-        LuggageLoad = LuggageSize.Moderate,
-    };
+    public static RequestFormViewModel ForNew(UserInfo user, RideshareDirection direction, SettingsView? settings, LocalDate today) =>
+        new()
+        {
+            Direction = direction,
+            PickupPlaceLabel = user.Profile?.City ?? string.Empty,
+            Latitude = user.Profile?.Latitude,
+            Longitude = user.Profile?.Longitude,
+            DesiredDate = BoardViewModel.DefaultDate(settings, direction, today).ToInvariantDate(),
+            LuggageLoad = LuggageSize.Moderate,
+        };
 
-    public static RequestFormViewModel FromRequest(RequestView request) => new()
-    {
-        Id = request.Id,
-        Direction = request.Direction,
-        PickupPlaceLabel = request.PickupPlaceLabel,
-        Latitude = request.PickupLatitude,
-        Longitude = request.PickupLongitude,
-        DesiredDate = request.DesiredDate.ToInvariantDate(),
-        PartySize = request.PartySize,
-        LuggageLoad = request.LuggageLoad,
-        CanContributeToFuel = request.CanContributeToFuel,
-        Notes = request.Notes,
-    };
+    public static RequestFormViewModel FromRequest(RequestView request) =>
+        new()
+        {
+            Id = request.Id,
+            Direction = request.Direction,
+            PickupPlaceLabel = request.PickupPlaceLabel,
+            Latitude = request.PickupLatitude,
+            Longitude = request.PickupLongitude,
+            DesiredDate = request.DesiredDate.ToInvariantDate(),
+            PartySize = request.PartySize,
+            LuggageLoad = request.LuggageLoad,
+            CanContributeToFuel = request.CanContributeToFuel,
+            Notes = request.Notes,
+        };
 
     /// <summary>Null when the desired date does not parse — the caller adds the model error.</summary>
     public RequestSave? ToSave()

@@ -25,8 +25,7 @@ public sealed class TaskTimelineTests
             status, null, SlotPriority.Important, 1, false, null, false, [],
             [.. waitsOn.Select(w => new TaskLinkInfo(w.Id, w.Title, w.Status))]);
 
-    private static TaskInfo After(string title, params TaskInfo[] waitsOn) =>
-        Make(title, null, null, null, "Gate", TaskItemStatus.Todo, waitsOn);
+    private static TaskInfo After(string title, params TaskInfo[] waitsOn) => Make(title, null, null, null, "Gate", TaskItemStatus.Todo, waitsOn);
 
     private static TaskTimelineView Build(IReadOnlyList<TaskInfo> shown, IReadOnlyList<TaskInfo>? all = null, Func<TaskInfo, bool>? canSee = null) =>
         TaskTimeline.Build(shown, all ?? shown, canSee ?? (_ => true));
@@ -72,8 +71,7 @@ public sealed class TaskTimelineTests
     }
 
     [HumansFact]
-    public void Graph_NoLinks_IsEmpty() =>
-        Build([After("Alone")]).Graph.Should().Match<DependencyGraph>(g => g.Nodes.Count == 0 && g.Edges.Count == 0 && g.Width == 0);
+    public void Graph_NoLinks_IsEmpty() => Build([After("Alone")]).Graph.Should().Match<DependencyGraph>(g => g.Nodes.Count == 0 && g.Edges.Count == 0 && g.Width == 0);
 
     [HumansFact]
     public void Graph_Edge_RunsFromWaitedOnToWaiting()

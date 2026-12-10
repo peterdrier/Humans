@@ -52,10 +52,10 @@ public class HoldedClientReadTests
     public async Task AccountReads_MissingIdentity_IsRefused(string endpoint, string field, string shape)
     {
         var body = JsonNode.Parse("""
-            {"items":[{"id":"a1","name":"Capital","account_num":62900000,"number":10000000,
-              "debit":"0.00","credit":"1000.00","balance":"-1000.00"}],
-             "cursor":null,"has_more":false}
-            """)!;
+                                  {"items":[{"id":"a1","name":"Capital","account_num":62900000,"number":10000000,
+                                    "debit":"0.00","credit":"1000.00","balance":"-1000.00"}],
+                                   "cursor":null,"has_more":false}
+                                  """)!;
         var account = body["items"]![0]!.AsObject();
         if (string.Equals(shape, "missing", StringComparison.Ordinal))
             account.Remove(field);
@@ -84,11 +84,11 @@ public class HoldedClientReadTests
         string endpoint, string field, double value)
     {
         var body = JsonNode.Parse("""
-            {"items":[{"id":"a1","name":"Capital","account_num":62900000,"number":10000000,
-              "entry_number":2064,"line":2,"date":"09/02/2026","account":40000004,
-              "debit":"0.00","credit":"1000.00","balance":"-1000.00"}],
-             "cursor":null,"has_more":false}
-            """)!;
+                                  {"items":[{"id":"a1","name":"Capital","account_num":62900000,"number":10000000,
+                                    "entry_number":2064,"line":2,"date":"09/02/2026","account":40000004,
+                                    "debit":"0.00","credit":"1000.00","balance":"-1000.00"}],
+                                   "cursor":null,"has_more":false}
+                                  """)!;
         body["items"]![0]![field] = value;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, body.ToJsonString())));
 
@@ -126,18 +126,18 @@ public class HoldedClientReadTests
     public async Task ListPurchaseDocuments_Lines_ParseAccountWithTags()
     {
         var json = """
-        {"items":[
-          {
-            "id":"doc-1","document_number":"F001","contact_name":"Alice",
-            "date":"2026-05-14",
-            "subtotal":"100.00","tax":"21.00","total":"121.00","payments_pending":"21.00",
-            "currency":"eur","tags":["adminstaff"],
-            "lines":[
-              {"price":"100.00","account":"acc-629","tags":["adminstaff"]}
-            ]
-          }
-        ],"cursor":null,"has_more":false}
-        """;
+                   {"items":[
+                     {
+                       "id":"doc-1","document_number":"F001","contact_name":"Alice",
+                       "date":"2026-05-14",
+                       "subtotal":"100.00","tax":"21.00","total":"121.00","payments_pending":"21.00",
+                       "currency":"eur","tags":["adminstaff"],
+                       "lines":[
+                         {"price":"100.00","account":"acc-629","tags":["adminstaff"]}
+                       ]
+                     }
+                   ],"cursor":null,"has_more":false}
+                   """;
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, json));
 
         var client = Make(handler);
@@ -162,7 +162,8 @@ public class HoldedClientReadTests
     [HumansFact]
     public async Task ListPurchaseDocuments_Dates_UseOrgZone()
     {
-        var json = """{"items":[{"id":"doc-1","document_number":"F001","contact_name":"Alice","date":"2026-05-14","subtotal":"1.00","tax":"0.00","total":"1.00","payments_pending":"0.00","currency":"eur","lines":[]}],"cursor":null,"has_more":false}""";
+        var json =
+            """{"items":[{"id":"doc-1","document_number":"F001","contact_name":"Alice","date":"2026-05-14","subtotal":"1.00","tax":"0.00","total":"1.00","payments_pending":"0.00","currency":"eur","lines":[]}],"cursor":null,"has_more":false}""";
         var lisbon = DateTimeZoneProviders.Tzdb["Europe/Lisbon"];
 
         var docs = await Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), zone: new FixedOrgTimeZone(lisbon))
@@ -175,12 +176,12 @@ public class HoldedClientReadTests
     public async Task ListPurchaseDocuments_ForeignCurrency_StillReadsDocs()
     {
         var json = """
-        {"items":[
-          {"id":"doc-usd","date":"2026-05-14","total":"50.00","currency":"usd"},
-          {"id":"doc-eur","date":"2026-05-14","total":"60.00","currency":"EUR"},
-          {"id":"doc-none","date":"2026-05-14","total":"70.00"}
-        ],"cursor":null,"has_more":false}
-        """;
+                   {"items":[
+                     {"id":"doc-usd","date":"2026-05-14","total":"50.00","currency":"usd"},
+                     {"id":"doc-eur","date":"2026-05-14","total":"60.00","currency":"EUR"},
+                     {"id":"doc-none","date":"2026-05-14","total":"70.00"}
+                   ],"cursor":null,"has_more":false}
+                   """;
         var logger = new CapturingLogger<HoldedClient>();
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), logger);
 
@@ -234,7 +235,8 @@ public class HoldedClientReadTests
     {
         // Holded sends an absent sub-record as an empty array and is equally free to send an
         // absent collection as something other than an array; AsArray() throws on both.
-        var json = """{"items":[{"id":"doc-1","document_number":"F001","date":"2026-05-14","total":"121.00","payments_pending":"0.00","lines":{},"tags":""}],"cursor":null,"has_more":false}""";
+        var json =
+            """{"items":[{"id":"doc-1","document_number":"F001","date":"2026-05-14","total":"121.00","payments_pending":"0.00","lines":{},"tags":""}],"cursor":null,"has_more":false}""";
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var docs = await client.ListPurchaseDocumentsAsync();
@@ -262,12 +264,12 @@ public class HoldedClientReadTests
     public async Task ListPurchaseDocuments_InternalDescription_IsParsed()
     {
         var json = """
-        {"items":[
-          {"id":"d1","document_number":"F001","date":"2026-05-14","total":"121.00","payments_pending":"0.00","description":"ER: Tent pegs"},
-          {"id":"d2","document_number":"F002","date":"2026-05-14","total":"50.00","payments_pending":"0.00","description":null},
-          {"id":"d3","document_number":"F003","date":"2026-05-14","total":"30.00","payments_pending":"0.00"}
-        ],"cursor":null,"has_more":false}
-        """;
+                   {"items":[
+                     {"id":"d1","document_number":"F001","date":"2026-05-14","total":"121.00","payments_pending":"0.00","description":"ER: Tent pegs"},
+                     {"id":"d2","document_number":"F002","date":"2026-05-14","total":"50.00","payments_pending":"0.00","description":null},
+                     {"id":"d3","document_number":"F003","date":"2026-05-14","total":"30.00","payments_pending":"0.00"}
+                   ],"cursor":null,"has_more":false}
+                   """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var docs = await client.ListPurchaseDocumentsAsync();
@@ -282,12 +284,12 @@ public class HoldedClientReadTests
         // (verified live, 2026-08-25), so approval state is read from each item's own `draft`
         // field in the one full pull instead of a second sweep.
         var json = """
-        {"items":[
-          {"id":"d1","document_number":"F001","date":"2026-05-14","total":"121.00","payments_pending":"0.00","draft":false},
-          {"id":"d2","document_number":"F002","date":"2026-05-14","total":"50.00","draft":true},
-          {"id":"d3","document_number":"F003","date":"2026-05-14","total":"30.00","payments_pending":null}
-        ],"cursor":null,"has_more":false}
-        """;
+                   {"items":[
+                     {"id":"d1","document_number":"F001","date":"2026-05-14","total":"121.00","payments_pending":"0.00","draft":false},
+                     {"id":"d2","document_number":"F002","date":"2026-05-14","total":"50.00","draft":true},
+                     {"id":"d3","document_number":"F003","date":"2026-05-14","total":"30.00","payments_pending":null}
+                   ],"cursor":null,"has_more":false}
+                   """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var docs = await client.ListPurchaseDocumentsAsync();
@@ -302,11 +304,11 @@ public class HoldedClientReadTests
     public async Task ListLedgerEntries_Line_ParsesDateWithDecimals()
     {
         var json = """
-        {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c0","entry_number":2064.0,"line":2.0,"date":"09/02/2026",
-          "type":"payment","description":"Purchase  Bus deposit","doc_description":"F-2026-014",
-          "account":40000004.0,"debit":"0.00","credit":"1200.00","tags":["camp"],"checked":true}],
-         "cursor":null,"has_more":false}
-        """;
+                   {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c0","entry_number":2064.0,"line":2.0,"date":"09/02/2026",
+                     "type":"payment","description":"Purchase  Bus deposit","doc_description":"F-2026-014",
+                     "account":40000004.0,"debit":"0.00","credit":"1200.00","tags":["camp"],"checked":true}],
+                    "cursor":null,"has_more":false}
+                   """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var lines = await client.ListLedgerEntriesAsync(
@@ -340,17 +342,17 @@ public class HoldedClientReadTests
             if (callCount == 1)
             {
                 return Respond(HttpStatusCode.OK, """
-                {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
-                  "debit":"0.00","credit":"10.00","type":"entry","description":"","doc_description":"",
-                  "tags":[],"checked":false}],"cursor":"c1","has_more":true}
-                """);
+                                                  {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
+                                                    "debit":"0.00","credit":"10.00","type":"entry","description":"","doc_description":"",
+                                                    "tags":[],"checked":false}],"cursor":"c1","has_more":true}
+                                                  """);
             }
             secondQuery = req.RequestUri!.Query;
             return Respond(HttpStatusCode.OK, """
-            {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":2,"line":1,"date":"02/01/2026","account":40000004,
-              "debit":"0.00","credit":"5.00","type":"entry","description":"","doc_description":"",
-                  "tags":[],"checked":false}],"cursor":null,"has_more":false}
-            """);
+                                              {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":2,"line":1,"date":"02/01/2026","account":40000004,
+                                                "debit":"0.00","credit":"5.00","type":"entry","description":"","doc_description":"",
+                                                    "tags":[],"checked":false}],"cursor":null,"has_more":false}
+                                              """);
         });
 
         var client = Make(handler);
@@ -413,10 +415,10 @@ public class HoldedClientReadTests
         // The page cannot be followed, and the prefix cannot be returned: the same replace
         // semantics as the cap case turn a short read into a delete of rows Holded still has.
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
-              "debit":"0.00","credit":"10.00","type":"entry","description":"","doc_description":"",
-                  "tags":[],"checked":false}],"cursor":null,"has_more":true}
-            """));
+                                                                      {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
+                                                                        "debit":"0.00","credit":"10.00","type":"entry","description":"","doc_description":"",
+                                                                            "tags":[],"checked":false}],"cursor":null,"has_more":true}
+                                                                      """));
 
         var client = Make(handler);
         var act = async () => await client.ListLedgerEntriesAsync(
@@ -465,10 +467,10 @@ public class HoldedClientReadTests
     public async Task ListLedgerEntries_NullItem_IsRefused()
     {
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
-              "debit":"0.00","credit":"10.00","type":"entry","description":"","doc_description":"",
-                  "tags":[],"checked":false},null],"cursor":null,"has_more":false}
-            """)));
+                                                                          {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
+                                                                            "debit":"0.00","credit":"10.00","type":"entry","description":"","doc_description":"",
+                                                                                "tags":[],"checked":false},null],"cursor":null,"has_more":false}
+                                                                          """)));
         var act = async () => await client.ListLedgerEntriesAsync(
             new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
 
@@ -482,9 +484,9 @@ public class HoldedClientReadTests
         // An absent debit/credit must not read as 0.00: replace semantics would overwrite the
         // cached line's real amount and still report the sweep as a success.
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"items":[{"entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
-              "debit":"10.00"}],"cursor":null,"has_more":false}
-            """)));
+                                                                          {"items":[{"entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
+                                                                            "debit":"10.00"}],"cursor":null,"has_more":false}
+                                                                          """)));
 
         var act = async () => await client.ListLedgerEntriesAsync(
             new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
@@ -550,12 +552,12 @@ public class HoldedClientReadTests
         // the POV flip. Reading an absent one as 0 put an "Unclassified", sign-flipped phantom on
         // the chart and reconciled it against Holded nightly.
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"items":[{"id":"a1","name":"Capital","debit":"0.00","credit":"0.00","balance":"0.00"}],
-             "cursor":null,"has_more":false}
-            """)));
+                                                                          {"items":[{"id":"a1","name":"Capital","debit":"0.00","credit":"0.00","balance":"0.00"}],
+                                                                           "cursor":null,"has_more":false}
+                                                                          """)));
 
         var act = async () => await client.ListAccountingAccountsAsync(
-);
+        );
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -570,10 +572,10 @@ public class HoldedClientReadTests
     public async Task ListAccountingAccounts_MissingTotals_IsRefused(string field, bool explicitNull)
     {
         var body = JsonNode.Parse("""
-            {"items":[{"id":"a1","number":10000000,"name":"Capital",
-              "debit":"0.00","credit":"1000.00","balance":"-1000.00"}],
-             "cursor":null,"has_more":false}
-            """)!;
+                                  {"items":[{"id":"a1","number":10000000,"name":"Capital",
+                                    "debit":"0.00","credit":"1000.00","balance":"-1000.00"}],
+                                   "cursor":null,"has_more":false}
+                                  """)!;
         var account = body["items"]![0]!.AsObject();
         if (explicitNull)
             account[field] = null;
@@ -582,7 +584,7 @@ public class HoldedClientReadTests
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, body.ToJsonString())));
 
         var act = async () => await client.ListAccountingAccountsAsync(
-);
+        );
 
         await act.Should().ThrowAsync<HoldedPermanentException>().WithMessage($"*'{field}'*");
     }
@@ -591,11 +593,11 @@ public class HoldedClientReadTests
     public async Task ListAccountingAccounts_Account_ParsesTotals()
     {
         var json = """
-        {"items":[{"id":"a1","color":"#fff","number":10000000.0,"name":"Capital",
-          "description":"","group":"Equity","debit":"0.00","credit":"1000.00",
-          "balance":"-1000.00","archived":false,"non_deductible":false}],
-         "cursor":null,"has_more":false}
-        """;
+                   {"items":[{"id":"a1","color":"#fff","number":10000000.0,"name":"Capital",
+                     "description":"","group":"Equity","debit":"0.00","credit":"1000.00",
+                     "balance":"-1000.00","archived":false,"non_deductible":false}],
+                    "cursor":null,"has_more":false}
+                   """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var accounts = await client.ListAccountingAccountsAsync();
@@ -618,10 +620,10 @@ public class HoldedClientReadTests
     public async Task GetUsage_Reading_ReturnsCount(long count)
     {
         var json = $$"""
-        {"type":"automation_token","period":"2026-08","usage":{{count}},"limit":2000000,
-         "count":1,"secondary_usages":{"api_v1_legacy_1":35},"user_usages":[],
-         "next_plan":null,"next_limit":null}
-        """;
+                     {"type":"automation_token","period":"2026-08","usage":{{count}},"limit":2000000,
+                      "count":1,"secondary_usages":{"api_v1_legacy_1":35},"user_usages":[],
+                      "next_plan":null,"next_limit":null}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var usage = await client.GetUsageAsync();
@@ -671,8 +673,7 @@ public class HoldedClientReadTests
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
 
-    private static HttpResponseMessage Respond(HttpStatusCode status, string body) =>
-        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    private static HttpResponseMessage Respond(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
         : HttpMessageHandler

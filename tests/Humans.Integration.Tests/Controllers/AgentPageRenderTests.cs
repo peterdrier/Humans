@@ -33,11 +33,11 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("My conversations");      // Agent_HistoryTitle
-        html.Should().Contain("No conversations yet.");  // Agent_HistoryEmpty
+        html.Should().Contain("My conversations"); // Agent_HistoryTitle
+        html.Should().Contain("No conversations yet."); // Agent_HistoryEmpty
         html.Should().NotContain("Agent_",
             because: "an unresolved key renders as its own literal name and survives an "
-                   + "English-only eyeball check of the page");
+            + "English-only eyeball check of the page");
     }
 
     [HumansFact(Timeout = 60000)]
@@ -54,7 +54,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var html = await response.Content.ReadAsStringAsync();
 
         // HtmlEncoder escapes non-ASCII, so the checks stay on ASCII runs.
-        html.Should().Contain("Mis conversaciones");        // Agent_HistoryTitle
+        html.Should().Contain("Mis conversaciones"); // Agent_HistoryTitle
         html.Should().Contain("n no tienes conversaciones"); // Agent_HistoryEmpty ("Aún no…")
         html.Should().NotContain("No conversations yet.");
     }
@@ -70,10 +70,10 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Conversation with the Assistant");         // Agent_ConversationTitle
-        html.Should().Contain("<h4>Messages</h4>");                      // Agent_ConversationTranscript
-        html.Should().Contain("What the Assistant knows about you");       // Agent_ContextCardSummary
-        html.Should().Contain("Back to my conversations");                // Agent_ConversationBackToHistory
+        html.Should().Contain("Conversation with the Assistant"); // Agent_ConversationTitle
+        html.Should().Contain("<h4>Messages</h4>"); // Agent_ConversationTranscript
+        html.Should().Contain("What the Assistant knows about you"); // Agent_ContextCardSummary
+        html.Should().Contain("Back to my conversations"); // Agent_ConversationBackToHistory
         html.Should().Contain("hello from the render test");
         html.Should().NotContain("Agent_");
     }
@@ -103,7 +103,7 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var response = await Client.GetAsync("/Agent/Conversations");
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Assistant");                       // Agent_PanelTitle — widget is on
+        html.Should().Contain("Assistant"); // Agent_PanelTitle — widget is on
         html.Should().Contain($"href=\"{AgentCssPath}?v=");
         html.Should().Contain($"src=\"{AgentWidgetJsPath}?v=");
     }
@@ -111,7 +111,6 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 60000)]
     public async Task StaticAssets_Served_FromOwnRCL()
     {
-
         foreach (var asset in new[] { AgentCssPath, AgentWidgetJsPath })
         {
             var response = await Client.GetAsync(asset);

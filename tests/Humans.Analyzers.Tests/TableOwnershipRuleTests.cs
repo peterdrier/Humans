@@ -9,66 +9,65 @@ public sealed class TableOwnershipRuleTests
     // declared directly, Users inherited from a base context (mirrors the real
     // IdentityDbContext-derived Users DbSet), plus the IRepository marker.
     private const string Stubs = """
-        namespace Microsoft.EntityFrameworkCore
-        {
-            public class DbSet<T>
-            {
-                public void Add(T row) { }
-                public int Count() => 0;
-            }
+                                 namespace Microsoft.EntityFrameworkCore
+                                 {
+                                     public class DbSet<T>
+                                     {
+                                         public void Add(T row) { }
+                                         public int Count() => 0;
+                                     }
 
-            public class DbContext
-            {
-                public DbSet<T> Set<T>() => new DbSet<T>();
-            }
-        }
+                                     public class DbContext
+                                     {
+                                         public DbSet<T> Set<T>() => new DbSet<T>();
+                                     }
+                                 }
 
-        namespace Humans.Base.Interfaces.Repositories
-        {
-            public interface IRepository { }
-        }
+                                 namespace Humans.Base.Interfaces.Repositories
+                                 {
+                                     public interface IRepository { }
+                                 }
 
-        namespace Humans.Domain.Entities
-        {
-            public sealed class Event { }
-            public sealed class AuditLogEntry { }
-            public sealed class User { }
-            public sealed class Survey { }
-        }
+                                 namespace Humans.Domain.Entities
+                                 {
+                                     public sealed class Event { }
+                                     public sealed class AuditLogEntry { }
+                                     public sealed class User { }
+                                     public sealed class Survey { }
+                                 }
 
-        namespace Humans.Infrastructure.Data
-        {
-            using Microsoft.EntityFrameworkCore;
-            using Humans.Domain.Entities;
+                                 namespace Humans.Infrastructure.Data
+                                 {
+                                     using Microsoft.EntityFrameworkCore;
+                                     using Humans.Domain.Entities;
 
-            public class IdentityishContext : DbContext
-            {
-                public DbSet<User> Users => Set<User>();
-            }
+                                     public class IdentityishContext : DbContext
+                                     {
+                                         public DbSet<User> Users => Set<User>();
+                                     }
 
-            public sealed class UsersDbContext : IdentityishContext
-            {
-                public DbSet<Event> Events => Set<Event>();
-                public DbSet<AuditLogEntry> AuditLogEntries => Set<AuditLogEntry>();
-            }
-        }
+                                     public sealed class UsersDbContext : IdentityishContext
+                                     {
+                                         public DbSet<Event> Events => Set<Event>();
+                                         public DbSet<AuditLogEntry> AuditLogEntries => Set<AuditLogEntry>();
+                                     }
+                                 }
 
-        namespace Humans.Persistence.Surveys
-        {
-            using Microsoft.EntityFrameworkCore;
-            using Humans.Domain.Entities;
+                                 namespace Humans.Persistence.Surveys
+                                 {
+                                     using Microsoft.EntityFrameworkCore;
+                                     using Humans.Domain.Entities;
 
-            // Relocated out of Humans.Infrastructure.Data: context discovery is
-            // structural and assembly-wide, so its tables stay policed.
-            public sealed class SurveysDbContext : DbContext
-            {
-                public DbSet<Survey> Surveys => Set<Survey>();
-            }
-        }
-        """;
+                                     // Relocated out of Humans.Infrastructure.Data: context discovery is
+                                     // structural and assembly-wide, so its tables stay policed.
+                                     public sealed class SurveysDbContext : DbContext
+                                     {
+                                         public DbSet<Survey> Surveys => Set<Survey>();
+                                     }
+                                 }
+                                 """;
 
-    private static bool IsHum0025(Diagnostic d) =>
-        string.Equals(d.Id, "HUM0025", StringComparison.Ordinal);
+    private static bool IsHum0025(Diagnostic d) => string.Equals(d.Id, "HUM0025", StringComparison.Ordinal);
 
     private static Task<System.Collections.Immutable.ImmutableArray<Diagnostic>> RunAsync(string source) =>
         AnalyzerTestHarness.RunAsync(new SectionRulesAnalyzer(), "Humans.Infrastructure", source);
@@ -78,24 +77,24 @@ public sealed class TableOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Repositories.Events
-            {
-                public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Add(new Humans.Domain.Entities.Event());
-                }
-            }
+                             namespace Humans.Infrastructure.Repositories.Events
+                             {
+                                 public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Add(new Humans.Domain.Entities.Event());
+                                 }
+                             }
 
-            namespace Humans.Infrastructure.Repositories.AuditLog
-            {
-                public sealed class AuditLogRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Touch(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Add(new Humans.Domain.Entities.Event());
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Repositories.AuditLog
+                             {
+                                 public sealed class AuditLogRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Touch(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Add(new Humans.Domain.Entities.Event());
+                                 }
+                             }
+                             """;
 
         var diagnostics = (await RunAsync(source)).Where(IsHum0025).ToList();
 
@@ -111,24 +110,24 @@ public sealed class TableOwnershipRuleTests
         // discovered, so this also proves discovery is not namespace-pinned.
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Repositories.Surveys
-            {
-                public sealed class SurveyRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Save(Humans.Persistence.Surveys.SurveysDbContext ctx) =>
-                        ctx.Set<Humans.Domain.Entities.Survey>().Add(new Humans.Domain.Entities.Survey());
-                }
-            }
+                             namespace Humans.Infrastructure.Repositories.Surveys
+                             {
+                                 public sealed class SurveyRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Save(Humans.Persistence.Surveys.SurveysDbContext ctx) =>
+                                         ctx.Set<Humans.Domain.Entities.Survey>().Add(new Humans.Domain.Entities.Survey());
+                                 }
+                             }
 
-            namespace Humans.Infrastructure.Repositories.Reporting
-            {
-                public sealed class ReportingRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Touch(Humans.Persistence.Surveys.SurveysDbContext ctx) =>
-                        ctx.Set<Humans.Domain.Entities.Survey>().Add(new Humans.Domain.Entities.Survey());
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Repositories.Reporting
+                             {
+                                 public sealed class ReportingRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Touch(Humans.Persistence.Surveys.SurveysDbContext ctx) =>
+                                         ctx.Set<Humans.Domain.Entities.Survey>().Add(new Humans.Domain.Entities.Survey());
+                                 }
+                             }
+                             """;
 
         var diagnostics = (await RunAsync(source)).Where(IsHum0025).ToList();
 
@@ -141,17 +140,17 @@ public sealed class TableOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Repositories.Events
-            {
-                public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Add(new Humans.Domain.Entities.Event());
-                    public int Count(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Count();
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Repositories.Events
+                             {
+                                 public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Add(new Humans.Domain.Entities.Event());
+                                     public int Count(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Count();
+                                 }
+                             }
+                             """;
 
         var diagnostics = await RunAsync(source);
 
@@ -164,24 +163,24 @@ public sealed class TableOwnershipRuleTests
         // EventRepository writes Events; AuditLogRepository only reads it.
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Repositories.Events
-            {
-                public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Add(new Humans.Domain.Entities.Event());
-                }
-            }
+                             namespace Humans.Infrastructure.Repositories.Events
+                             {
+                                 public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Add(new Humans.Domain.Entities.Event());
+                                 }
+                             }
 
-            namespace Humans.Infrastructure.Repositories.AuditLog
-            {
-                public sealed class AuditLogRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public int Count(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Count();
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Repositories.AuditLog
+                             {
+                                 public sealed class AuditLogRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public int Count(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Count();
+                                 }
+                             }
+                             """;
 
         var diagnostics = await RunAsync(source);
 
@@ -195,24 +194,24 @@ public sealed class TableOwnershipRuleTests
         // so HUM0025 does not fire (that class is HUM0009's concern, not this rule's).
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Repositories.Events
-            {
-                public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Add(new Humans.Domain.Entities.Event());
-                }
-            }
+                             namespace Humans.Infrastructure.Repositories.Events
+                             {
+                                 public sealed class EventRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Add(new Humans.Domain.Entities.Event());
+                                 }
+                             }
 
-            namespace Humans.Infrastructure.Services
-            {
-                public sealed class RogueService
-                {
-                    public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Events.Add(new Humans.Domain.Entities.Event());
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services
+                             {
+                                 public sealed class RogueService
+                                 {
+                                     public void Save(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Events.Add(new Humans.Domain.Entities.Event());
+                                 }
+                             }
+                             """;
 
         var diagnostics = await RunAsync(source);
 
@@ -226,29 +225,28 @@ public sealed class TableOwnershipRuleTests
         // Both must resolve to the same "Users" table so N=2 fires.
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Repositories.Users
-            {
-                public sealed class UserRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public int Count(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Users.Count();
-                }
-            }
+                             namespace Humans.Infrastructure.Repositories.Users
+                             {
+                                 public sealed class UserRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public int Count(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Users.Count();
+                                 }
+                             }
 
-            namespace Humans.Google.Data
-            {
-                public sealed class DriveActivityMonitorRepository : Humans.Base.Interfaces.Repositories.IRepository
-                {
-                    public void Touch(Humans.Infrastructure.Data.UsersDbContext ctx) =>
-                        ctx.Set<Humans.Domain.Entities.User>().Add(new Humans.Domain.Entities.User());
-                }
-            }
-            """;
+                             namespace Humans.Google.Data
+                             {
+                                 public sealed class DriveActivityMonitorRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                 {
+                                     public void Touch(Humans.Infrastructure.Data.UsersDbContext ctx) =>
+                                         ctx.Set<Humans.Domain.Entities.User>().Add(new Humans.Domain.Entities.User());
+                                 }
+                             }
+                             """;
 
         var diagnostics = (await RunAsync(source)).Where(IsHum0025).ToList();
 
         diagnostics.Should().HaveCount(2);
         diagnostics.Should().OnlyContain(d => d.GetMessage().Contains("Users"));
     }
-
 }

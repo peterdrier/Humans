@@ -121,14 +121,13 @@ internal static class PersonSearchMatcher
         return null;
     }
 
-    private static bool FoldedContains(string? field, string foldedQuery) =>
-        !string.IsNullOrEmpty(field) && Fold(field).Contains(foldedQuery, StringComparison.Ordinal);
+    private static bool FoldedContains(string? field, string foldedQuery) => !string.IsNullOrEmpty(field) && Fold(field).Contains(foldedQuery, StringComparison.Ordinal);
 
     private static string DisplayLabel(ContactFieldInfo cf) =>
         !string.IsNullOrWhiteSpace(cf.CustomLabel)
             ? cf.CustomLabel
             : Resources.GetString($"Enum_ContactFieldType_{cf.FieldType}", CultureInfo.CurrentUICulture)
-                ?? cf.FieldType.ToString();
+            ?? cf.FieldType.ToString();
 
     private static string Label(string key) => Resources.GetString(key, CultureInfo.CurrentUICulture)!;
 

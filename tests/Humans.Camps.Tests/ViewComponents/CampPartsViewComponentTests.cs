@@ -60,7 +60,9 @@ public class CampPartsViewComponentTests
     }
 
     private sealed class EarlyPart;
+
     private sealed class MiddlePart;
+
     private sealed class LatePart;
 
     private static ICampPart Contributor(params CampPart[] parts)
@@ -70,8 +72,7 @@ public class CampPartsViewComponentTests
         return contributor;
     }
 
-    private static CampPartsViewModel ModelFrom(params ICampPart[] contributors) =>
-        ModelFrom(Guid.NewGuid(), contributors);
+    private static CampPartsViewModel ModelFrom(params ICampPart[] contributors) => ModelFrom(Guid.NewGuid(), contributors);
 
     private static CampPartsViewModel ModelFrom(Guid campId, params ICampPart[] contributors)
     {

@@ -23,7 +23,6 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     [HumansFact(Timeout = 120000)]
     public async Task LoginPage_Renders_DevPanelPartial()
     {
-
         var response = await Client.GetAsync("/Account/Login");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -56,7 +55,6 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
     [HumansFact(Timeout = 120000)]
     public async Task DevLogin_Persona_RedirectsHome()
     {
-
         var response = await Client.GetAsync("/dev/login/volunteer");
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
@@ -64,7 +62,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
         location.Should().NotBeNull();
         location.OriginalString.Should().StartWith("/",
             because: "the no-returnUrl branch redirects to Home/Index by string literal — "
-                   + "HomeController is Shell's and the section cannot name it");
+            + "HomeController is Shell's and the section cannot name it");
 
         var landing = await Client.GetAsync(location);
         landing.StatusCode.Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.Found);

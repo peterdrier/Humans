@@ -31,9 +31,11 @@ public sealed class BackdoorAgentControllerTests
         var content = prefix + boundary + "extra";
         var conversation = new AgentConversationTranscriptSnapshot(
             conversationId, userId, "es", now, now + Duration.FromSeconds(2), 3,
-            [Message(AgentRole.User, "Earlier", now),
-             Message(AgentRole.User, content, now + Duration.FromSeconds(1)),
-             Message(AgentRole.Assistant, "Later assistant", now + Duration.FromSeconds(2))]);
+            [
+                Message(AgentRole.User, "Earlier", now),
+                Message(AgentRole.User, content, now + Duration.FromSeconds(1)),
+                Message(AgentRole.Assistant, "Later assistant", now + Duration.FromSeconds(2))
+            ]);
         agent.ListConversationsWithMessagesAsync(
                 false, false, null, 50, 0, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<AgentConversationTranscriptSnapshot>>([conversation]));
@@ -46,7 +48,6 @@ public sealed class BackdoorAgentControllerTests
         row.GetProperty("LastUserMessagePreview").GetString().Should().Be(prefix + expectedTail);
         conversation.Messages[1].Content.Should().Be(content);
 
-        AgentMessageSnapshot Message(AgentRole role, string text, Instant createdAt) =>
-            new(Guid.NewGuid(), role, text, createdAt, 0, 0, 0, "test", 0, [], null, null);
+        AgentMessageSnapshot Message(AgentRole role, string text, Instant createdAt) => new(Guid.NewGuid(), role, text, createdAt, 0, 0, 0, "test", 0, [], null, null);
     }
 }

@@ -104,17 +104,18 @@ public sealed class TeamServiceEarlyEntryTests
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 
-    private TeamEarlyEntryGrant Grant(Guid teamId, Guid userId, string project = "P", LocalDate? date = null, string teamName = "Creativity") => new()
-    {
-        TeamId = teamId,
-        Team = new Team { Id = teamId, Name = teamName },
-        UserId = userId,
-        EventSettingsId = _eventId,
-        ProjectName = project,
-        EntryDate = date ?? new LocalDate(2026, 7, 5),
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        CreatedByUserId = Guid.NewGuid(),
-    };
+    private TeamEarlyEntryGrant Grant(Guid teamId, Guid userId, string project = "P", LocalDate? date = null, string teamName = "Creativity") =>
+        new()
+        {
+            TeamId = teamId,
+            Team = new Team { Id = teamId, Name = teamName },
+            UserId = userId,
+            EventSettingsId = _eventId,
+            ProjectName = project,
+            EntryDate = date ?? new LocalDate(2026, 7, 5),
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            CreatedByUserId = Guid.NewGuid(),
+        };
 
     [HumansFact]
     public async Task GetEarlyEntriesAsync_ProjectsTeamNameLabel_FromEnabledTeams()

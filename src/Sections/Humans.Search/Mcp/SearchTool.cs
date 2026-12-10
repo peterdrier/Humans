@@ -17,16 +17,21 @@ internal sealed class SearchTool(ISearchService search)
     [McpServerTool(Name = "search", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Searches humans (by burner name), teams, camps, shifts and events, as /Search does. A pasted id resolves to its entity.")]
     public async Task<IReadOnlyList<SearchToolHit>> SearchAsync(
-        [Description("At least 2 characters, or an entity id.")] string query,
-        [Description("Only this category: Human, Team, Camp, Shift or Event.")] string? category = null,
+        [Description("At least 2 characters, or an entity id.")]
+        string query,
+        [Description("Only this category: Human, Team, Camp, Shift or Event.")]
+        string? category = null,
         CancellationToken ct = default)
     {
         var results = await search.SearchAsync(query, category, ct);
-        return [.. results.Buckets
-            .OrderBy(b => b.Weight).ThenBy(b => b.Key, StringComparer.Ordinal)
-            .SelectMany(b => b.Hits
-                .OrderByDescending(h => h.Score).ThenBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)
-                .Select(h => new SearchToolHit(b.Key, h.SortKey, h.Key, h.Score)))];
+        return
+        [
+            .. results.Buckets
+                .OrderBy(b => b.Weight).ThenBy(b => b.Key, StringComparer.Ordinal)
+                .SelectMany(b => b.Hits
+                    .OrderByDescending(h => h.Score).ThenBy(h => h.SortKey, StringComparer.OrdinalIgnoreCase)
+                    .Select(h => new SearchToolHit(b.Key, h.SortKey, h.Key, h.Score)))
+        ];
     }
 }
 

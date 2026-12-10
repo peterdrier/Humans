@@ -7,7 +7,6 @@ using Humans.Events.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
-
 using Humans.Users.Contracts;
 using Humans.Settings.Contracts;
 
@@ -16,7 +15,8 @@ namespace Humans.Events.Controllers;
 [Authorize(Policy = EventsPolicies.Read)]
 [Route("Events/Admin")]
 [ServiceFilter(typeof(EventsFeatureFilter))]
-internal sealed class EventsAdminController(IEventManagement guide, ISettingsService settingsService,
+internal sealed class EventsAdminController(
+    IEventManagement guide, ISettingsService settingsService,
     ILogger<EventsAdminController> logger, IUserService userService)
     : HumansControllerBase(userService)
 {
@@ -328,5 +328,4 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
         await guide.MoveVenueAsync(id, +1);
         return RedirectToAction(nameof(Venues));
     }
-
 }

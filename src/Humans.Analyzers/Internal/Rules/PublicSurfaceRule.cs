@@ -42,18 +42,18 @@ internal static class PublicSurfaceRule
         id: DiagnosticId,
         title: "Public type outside a section's public surface",
         messageFormat:
-            "'{0}' is public in section '{1}'. A section is internal by default: its public "
-            + "surface is Contracts/, its Jobs/ (Hangfire jobs the Shell schedules by concrete "
-            + "type), its Section entry point, its <Section>Resource marker, EF migrations, and "
-            + "types the framework needs public (view components, tag helpers). An I*Management "
-            + "interface is internal everywhere, Contracts/ included. Make '{0}' internal, or move "
-            + "it under Contracts/ if another section needs it.",
+        "'{0}' is public in section '{1}'. A section is internal by default: its public "
+        + "surface is Contracts/, its Jobs/ (Hangfire jobs the Shell schedules by concrete "
+        + "type), its Section entry point, its <Section>Resource marker, EF migrations, and "
+        + "types the framework needs public (view components, tag helpers). An I*Management "
+        + "interface is internal everywhere, Contracts/ included. Make '{0}' internal, or move "
+        + "it under Contracts/ if another section needs it.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Every other public type is either an accident waiting to be depended on, or "
-            + "belongs under Contracts/ or Jobs/ instead.");
+        "Every other public type is either an accident waiting to be depended on, or "
+        + "belongs under Contracts/ or Jobs/ instead.");
 
     /// <summary>The well-known types the check needs, resolved once per compilation.</summary>
     public sealed class Context(
@@ -74,14 +74,15 @@ internal static class PublicSurfaceRule
         public INamedTypeSymbol? RecurringJobInterface { get; } = recurringJobInterface;
     }
 
-    public static Context Prepare(Compilation compilation) => new(
-        compilation.GetTypeByMetadataName(SectionInterfaceFullName),
-        compilation.GetTypeByMetadataName(EfMigrationFullName),
-        compilation.GetTypeByMetadataName(RepositoryInterfaceFullName),
-        compilation.GetTypeByMetadataName(ViewComponentAttributeFullName),
-        compilation.GetTypeByMetadataName(NonViewComponentAttributeFullName),
-        compilation.GetTypeByMetadataName(TagHelperInterfaceFullName),
-        compilation.GetTypeByMetadataName(RecurringJobInterfaceFullName));
+    public static Context Prepare(Compilation compilation) =>
+        new(
+            compilation.GetTypeByMetadataName(SectionInterfaceFullName),
+            compilation.GetTypeByMetadataName(EfMigrationFullName),
+            compilation.GetTypeByMetadataName(RepositoryInterfaceFullName),
+            compilation.GetTypeByMetadataName(ViewComponentAttributeFullName),
+            compilation.GetTypeByMetadataName(NonViewComponentAttributeFullName),
+            compilation.GetTypeByMetadataName(TagHelperInterfaceFullName),
+            compilation.GetTypeByMetadataName(RecurringJobInterfaceFullName));
 
     public static void Analyze(
         SymbolAnalysisContext context,
@@ -93,12 +94,12 @@ internal static class PublicSurfaceRule
 
         if (!IsManagementInterface(type)
             && (IsSectionEntryPoint(type, types.SectionMarker)
-            || IsResourceMarker(type)
-            || IsEfMigration(type, types.MigrationBase)
-            || IsViewComponent(type, types.ViewComponentAttr, types.NonViewComponentAttr)
-            || IsTagHelper(type, types.TagHelperInterface)
-            || IsUnderContracts(type)
-            || IsAllowedJob(type, types.RecurringJobInterface)))
+                || IsResourceMarker(type)
+                || IsEfMigration(type, types.MigrationBase)
+                || IsViewComponent(type, types.ViewComponentAttr, types.NonViewComponentAttr)
+                || IsTagHelper(type, types.TagHelperInterface)
+                || IsUnderContracts(type)
+                || IsAllowedJob(type, types.RecurringJobInterface)))
         {
             return;
         }
@@ -143,8 +144,7 @@ internal static class PublicSurfaceRule
         && type.Name.EndsWith(ResourceNameSuffix, StringComparison.Ordinal);
 
     /// <summary>The scaffolder emits migrations public and they are never hand-edited.</summary>
-    private static bool IsEfMigration(INamedTypeSymbol type, INamedTypeSymbol? migrationBase) =>
-        migrationBase is not null && type.InheritsFromOrEquals(migrationBase.ToDisplayString());
+    private static bool IsEfMigration(INamedTypeSymbol type, INamedTypeSymbol? migrationBase) => migrationBase is not null && type.InheritsFromOrEquals(migrationBase.ToDisplayString());
 
     /// <summary>Matched exactly the way <c>ViewComponentConventions.IsComponent</c> does.</summary>
     public static bool IsViewComponent(

@@ -90,8 +90,7 @@ public sealed class MembershipTierServiceTests : IDisposable
         _db.ChangeTracker.Clear();
     }
 
-    private Task<MembershipTierRecord?> RowAsync(Guid userId) =>
-        _db.MembershipTiers.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
+    private Task<MembershipTierRecord?> RowAsync(Guid userId) => _db.MembershipTiers.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
 
     [HumansFact]
     public async Task Read_DefaultsToVolunteer_UntilATierIsGranted()

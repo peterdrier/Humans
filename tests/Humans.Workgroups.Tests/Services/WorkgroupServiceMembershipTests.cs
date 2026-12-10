@@ -56,9 +56,10 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             });
         var service = NewService(repository);
         if (statusRequest) await service.RequestStatusAsync(group.Id, actor, "Progress?", cancellation.Token);
-        else await service.EditRegisterAsync(group.Id, actor,
-            new WorkgroupRegisterEdit(group.Name, group.Purpose, "Changed deliverable",
-                group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl), cancellation.Token);
+        else
+            await service.EditRegisterAsync(group.Id, actor,
+                new WorkgroupRegisterEdit(group.Name, group.Purpose, "Changed deliverable",
+                    group.DeliverableKind, group.Audience, group.TargetDate, group.DiscordChannelUrl), cancellation.Token);
 
         await using var db = OpenContext();
         (await db.LogEntries.SingleAsync(e => e.WorkgroupId == group.Id)).Kind
@@ -610,8 +611,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
 
         // Asking is not rate-limited: the section does not track who asked when.
         await using var ctx = OpenContext();
-        (await ctx.LogEntries.CountAsync(
-                e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested))
+        (await ctx.LogEntries.CountAsync(e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested))
             .Should().Be(2);
     }
 
@@ -626,8 +626,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await NewService().RequestStatusAsync(workgroup.Id, second, null);
 
         await using var ctx = OpenContext();
-        (await ctx.LogEntries.CountAsync(
-                e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested))
+        (await ctx.LogEntries.CountAsync(e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.StatusRequested))
             .Should().Be(2);
     }
 
@@ -641,8 +640,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         await NewService().LinkSurveyAsync(workgroup.Id, author, surveyId);
 
         await using var ctx = OpenContext();
-        var entry = await ctx.LogEntries.SingleAsync(
-            e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.SurveySubmitted);
+        var entry = await ctx.LogEntries.SingleAsync(e => e.WorkgroupId == workgroup.Id && e.Kind == WorkgroupLogKind.SurveySubmitted);
         entry.SurveyId.Should().Be(surveyId);
     }
 
@@ -807,8 +805,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         var now = Clock.GetCurrentInstant();
         var own = await AddMeetingAsync(workgroup.Id, now);
         var foreign = await AddMeetingAsync(other.Id, now);
-        WorkgroupLogEntrySave Notes(Guid meetingId) =>
-            new(WorkgroupLogKind.MeetingNotes, now.InUtc().Date, "Sync", "Agreed the plan", meetingId);
+        WorkgroupLogEntrySave Notes(Guid meetingId) => new(WorkgroupLogKind.MeetingNotes, now.InUtc().Date, "Sync", "Agreed the plan", meetingId);
 
         var linked = await NewService().AddLogEntryAsync(workgroup.Id, member, Notes(own.Id));
         var refused = await NewService().AddLogEntryAsync(workgroup.Id, member, Notes(foreign.Id));

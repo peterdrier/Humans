@@ -14,9 +14,9 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
 {
     private static (string Url, string Copy)[] Pages =>
     [
-        ("/Cantina/Roster", "Cantina weekly roster"),   // Cantina_Roster_PageTitle
-        ("/Cantina/Roster/Day", "humans on site"),      // Cantina_Day_TotalOnSite
-        ("/Cantina/Dietary", "Dietary info"),           // Cantina_Dietary_PageTitle
+        ("/Cantina/Roster", "Cantina weekly roster"), // Cantina_Roster_PageTitle
+        ("/Cantina/Roster/Day", "humans on site"), // Cantina_Day_TotalOnSite
+        ("/Cantina/Dietary", "Dietary info"), // Cantina_Dietary_PageTitle
     ];
 
     [HumansFact(Timeout = 120000)]
@@ -48,9 +48,9 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
 
         var html = await (await Client.GetAsync("/Cantina/Roster")).Content.ReadAsStringAsync();
 
-        html.Should().Contain("unique humans on site this week");  // Cantina_Roster_TotalOnSite
-        html.Should().Contain("Dietary breakdown");                // Cantina_Roster_DietaryBreakdown
-        html.Should().Contain("By day");                           // Cantina_Roster_PerDayTable_Heading
+        html.Should().Contain("unique humans on site this week"); // Cantina_Roster_TotalOnSite
+        html.Should().Contain("Dietary breakdown"); // Cantina_Roster_DietaryBreakdown
+        html.Should().Contain("By day"); // Cantina_Roster_PerDayTable_Heading
         html.Should().Contain("No humans signed up for this week"); // Cantina_Roster_EmptyState
         html.Should().Contain("day-table",
             because: "the per-day <partial name=\"_Table\"> must resolve across application parts");
@@ -98,19 +98,19 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Cantina/Roster");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Roster semanal de cantina");  // Cantina_Roster_PageTitle
-        html.Should().Contain("Desglose alimentario");       // Cantina_Roster_DietaryBreakdown
-        html.Should().Contain("No hay evento activo");       // Cantina_Roster_NoActiveEvent
+        html.Should().Contain("Roster semanal de cantina"); // Cantina_Roster_PageTitle
+        html.Should().Contain("Desglose alimentario"); // Cantina_Roster_DietaryBreakdown
+        html.Should().Contain("No hay evento activo"); // Cantina_Roster_NoActiveEvent
         html.Should().NotContain("Cantina weekly roster");
     }
 
@@ -120,7 +120,7 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

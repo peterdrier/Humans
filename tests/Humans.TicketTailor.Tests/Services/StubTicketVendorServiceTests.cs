@@ -7,7 +7,6 @@ namespace Humans.TicketTailor.Tests.Services;
 /// <summary>The stub dataset is deterministic and shaped like a real event.</summary>
 public class StubTicketVendorServiceTests
 {
-
     [HumansFact]
     public async Task FirstOrder_IsTheRecognizableTestUser()
     {

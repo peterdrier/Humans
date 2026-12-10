@@ -93,7 +93,6 @@ public sealed class PermissionsControllerTests
 
     private sealed class StubOverview(PermissionOverview overview) : IPermissionOverviewService
     {
-        public Task<PermissionOverview> GetOverviewAsync(CancellationToken ct = default) =>
-            Task.FromResult(overview);
+        public Task<PermissionOverview> GetOverviewAsync(CancellationToken ct = default) => Task.FromResult(overview);
     }
 }

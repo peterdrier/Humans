@@ -36,8 +36,8 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Consent/ReviewQueue");
 
-        html.Should().Contain("Onboarding Review Queue");           // Consent_Queue_Title
-        html.Should().Contain("No humans are waiting for review.");  // Consent_Queue_NoPending
+        html.Should().Contain("Onboarding Review Queue"); // Consent_Queue_Title
+        html.Should().Contain("No humans are waiting for review."); // Consent_Queue_NoPending
         // The modal id only the component emits; the bare section key would also match the page title.
         html.Should().Contain("sectionHelp-ConsentReview",
             "<vc:access-matrix> must bind through @addTagHelper *, Humans.Base");
@@ -56,8 +56,8 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /Consent/ReviewQueue/{id}");
 
-        html.Should().Contain("Legal Name");        // Consent_Queue_LegalName
-        html.Should().Contain("Onboarding Review Queue");  // Consent_Queue_Title, in the page title
+        html.Should().Contain("Legal Name"); // Consent_Queue_LegalName
+        html.Should().Contain("Onboarding Review Queue"); // Consent_Queue_Title, in the page title
     }
 
     [HumansFact(Timeout = 120000)]
@@ -71,7 +71,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /OnboardingWidget/Names");
 
-        html.Should().Contain("Continue");   // Onboarding_Continue
+        html.Should().Contain("Continue"); // Onboarding_Continue
         // The [Display] labels stay in SharedResource: MVC's DataAnnotationLocalizerProvider is bound to that set and
         // can't see a section's.
         html.Should().Contain("Burner name");
@@ -91,8 +91,8 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
 
         // The rota tables come from Shell's OnboardingShiftsList, invoked by name; an unresolvable InvokeAsync throws,
         // so the 200 is the proof.
-        html.Should().Contain("Pick a shift");   // Onboarding_ShiftsTitle
-        html.Should().Contain("Not right now");  // Onboarding_ShiftsNotNow
+        html.Should().Contain("Pick a shift"); // Onboarding_ShiftsTitle
+        html.Should().Contain("Not right now"); // Onboarding_ShiftsNotNow
     }
 
     [HumansFact(Timeout = 120000)]
@@ -141,10 +141,10 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
         var token = ExtractAntiForgeryToken(page);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/OnboardingWidget/Names");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -152,7 +152,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
         var html = await response.Content.ReadAsStringAsync();
         AssertRenderedCleanly(html, "GET /OnboardingWidget/Names (es)");
 
-        html.Should().Contain("Continuar");                                    // Onboarding_Continue
+        html.Should().Contain("Continuar"); // Onboarding_Continue
         html.Should().Contain("Dos pasos cortos antes de que elijas un turno"); // Onboarding_NamesSubtitle
         html.Should().NotContain("Two short steps");
     }
@@ -177,7 +177,7 @@ public class OnboardingPageRenderTests(HumansTestDatabase database) : Integratio
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

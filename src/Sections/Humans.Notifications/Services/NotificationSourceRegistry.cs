@@ -35,7 +35,5 @@ internal sealed class NotificationSourceRegistry
 
     public IReadOnlyList<string> RetiredNames { get; }
 
-    public IReadOnlyList<string> NamesIn(NotificationInboxGroup group) =>
-        _sources.Where(s => s.InboxGroup == group).Select(s => s.Name).ToList();
-
+    public IReadOnlyList<string> NamesIn(NotificationInboxGroup group) => _sources.Where(s => s.InboxGroup == group).Select(s => s.Name).ToList();
 }

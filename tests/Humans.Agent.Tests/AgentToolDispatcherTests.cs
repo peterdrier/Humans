@@ -4,10 +4,10 @@ using NSubstitute;
 using Humans.Agent.Services;
 using Humans.LLMs.Contracts;
 using Humans.Agent.Services.Preload;
-
 using Humans.Settings.Contracts;
 using Humans.Shifts.Contracts;
 using Xunit;
+
 namespace Humans.Agent.Tests;
 
 public class AgentToolDispatcherTests
@@ -251,18 +251,19 @@ public class AgentToolDispatcherTests
         result.Content.Should().Contain("must be a valid GUID");
     }
 
-    private static EventSettingsInfo MakeEventSettings() => new(
-        Id: Guid.NewGuid(),
-        EventName: "Test",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new NodaTime.LocalDate(2026, 7, 1),
-        BuildStartOffset: -14,
-        EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo MakeEventSettings() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Test",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new NodaTime.LocalDate(2026, 7, 1),
+            BuildStartOffset: -14,
+            EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     /// <summary>The rota fields get_shift_details renders, without the entity.</summary>
     private sealed record RotaStub(string Name, string? PracticalInfo = null, string? Description = null);
@@ -568,17 +569,16 @@ public class AgentToolDispatcherTests
         internal static readonly string[] MarkdownPaths =
         [
             "src/Sections/Humans.Events/Docs/features/Events-feature.md",
-            "src/Sections/Humans.Events/Docs/Events.md",                      // invariants doc
-            "src/Sections/Humans.Events/Docs/authorization.md",               // generated companion
+            "src/Sections/Humans.Events/Docs/Events.md", // invariants doc
+            "src/Sections/Humans.Events/Docs/authorization.md", // generated companion
             "src/Sections/Humans.Events/Docs/2026-06-08-events-card-design.md", // dated record
             "src/Sections/Humans.Gate/Docs/features/gate-admissions.md",
             "docs/features/global/gdpr-export.md",
-            "docs/sections/_Index.md",                                        // outside both spec homes
-            "docs/community-kb/FAQ-general.md",                               // the community reader's corpus
+            "docs/sections/_Index.md", // outside both spec homes
+            "docs/community-kb/FAQ-general.md", // the community reader's corpus
         ];
 
-        public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) =>
-            Task.FromResult($"# {fileStem}");
+        public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) => Task.FromResult($"# {fileStem}");
 
         public Task<string> GetMarkdownAsync(string folderPath, string fileStem, CancellationToken cancellationToken = default)
         {
@@ -622,7 +622,9 @@ public class AgentToolDispatcherTests
             LastLimit = count;
             return Task.FromResult(Events);
         }
-        public Task<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>> GetFilteredAsync(string? subjectType, Guid? subjectId, Guid? userId, IReadOnlyList<string>? actions, int limit, bool includeRelated = false, CancellationToken ct = default) => Task.FromResult(Events);
-    }
 
+        public Task<IReadOnlyList<Humans.Audit.Contracts.AuditEntry>> GetFilteredAsync(string? subjectType, Guid? subjectId, Guid? userId, IReadOnlyList<string>? actions, int limit,
+            bool includeRelated = false, CancellationToken ct = default) =>
+            Task.FromResult(Events);
+    }
 }

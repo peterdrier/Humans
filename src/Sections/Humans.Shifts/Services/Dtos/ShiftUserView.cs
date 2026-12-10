@@ -1,5 +1,6 @@
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Domain;
+
 namespace Humans.Shifts.Services.Dtos;
 
 /// <summary>
@@ -13,12 +14,15 @@ internal sealed record ShiftUserView(
     IReadOnlyList<ShiftUserSignup> Signups,
     BurnSettingsInfo? Calendar = null)
 {
-    internal ShiftUserSummary ToSummary() => new(
-        [.. TagPreferences.Select(p =>
-            new ShiftTagPreferenceInfo(p.ShiftTagId))],
-        Calendar is null
-            ? []
-            : [.. Signups.Select(s => ShiftUserSummaryProjection.ToSummary(s, Calendar))]);
+    internal ShiftUserSummary ToSummary() =>
+        new(
+            [
+                .. TagPreferences.Select(p =>
+                    new ShiftTagPreferenceInfo(p.ShiftTagId))
+            ],
+            Calendar is null
+                ? []
+                : [.. Signups.Select(s => ShiftUserSummaryProjection.ToSummary(s, Calendar))]);
 }
 
 /// <summary>One of a user's signups with its shift and rota, as the cached rows hold them.</summary>
@@ -30,8 +34,9 @@ internal sealed record ShiftUserSignup(ShiftAdminSignup Signup, ShiftInfo Shift,
     public Guid? SignupBlockId => Signup.SignupBlockId;
 
     /// <summary>Needs <c>Shift.Rota</c> loaded.</summary>
-    internal static ShiftUserSignup From(ShiftSignup signup) => new(
-        new ShiftAdminSignup(signup.Id, signup.UserId, signup.SignupBlockId, signup.Status, signup.CreatedAt),
-        ShiftManagementService.ToShiftInfo(signup.Shift),
-        ShiftManagementService.ToRotaInfo(signup.Shift.Rota));
+    internal static ShiftUserSignup From(ShiftSignup signup) =>
+        new(
+            new ShiftAdminSignup(signup.Id, signup.UserId, signup.SignupBlockId, signup.Status, signup.CreatedAt),
+            ShiftManagementService.ToShiftInfo(signup.Shift),
+            ShiftManagementService.ToRotaInfo(signup.Shift.Rota));
 }

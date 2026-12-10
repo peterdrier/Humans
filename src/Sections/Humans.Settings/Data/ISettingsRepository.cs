@@ -30,5 +30,4 @@ internal interface ISettingsRepository : IRepository
     /// previous active row in place. Returns the rows it changed, the target last; empty when the id is unknown.
     /// </summary>
     Task<IReadOnlyList<EventSettings>> SetActiveEventSettingsAsync(Guid id, Instant now, CancellationToken ct = default);
-
 }

@@ -19,22 +19,26 @@ public class ShiftDashboardControllerTests
     private readonly IShiftSignupService _signups = Substitute.For<IShiftSignupService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
 
-    private static BurnSettingsInfo Event => new(
-        Guid.NewGuid(), "Event", 2026, "Europe/Madrid", new LocalDate(2026, 7, 9),
-        -7, 4, 6, -25, -16, -9, -4, new Dictionary<int, int>(), null, null, true);
+    private static BurnSettingsInfo Event =>
+        new(
+            Guid.NewGuid(), "Event", 2026, "Europe/Madrid", new LocalDate(2026, 7, 9),
+            -7, 4, 6, -25, -16, -9, -4, new Dictionary<int, int>(), null, null, true);
 
     [HumansFact]
     public async Task Index_Coverage_IsOrderedForDisplay()
     {
         var settings = Event;
         var empty = new PeriodStaffing(0, 0, 0);
+
         SubgroupStaffingRow Subgroup(string name, bool direct, int total, int filled) =>
             new(name, null, direct, total, filled, total - filled,
                 empty, empty, empty);
+
         DepartmentStaffingRow Department(string name, int total, int filled,
             IReadOnlyList<SubgroupStaffingRow> subgroups) =>
             new(Guid.NewGuid(), name, null, total, filled, total - filled,
                 empty, empty, empty, subgroups);
+
         var original = new DashboardOverview(0, 0, new PeriodBreakdown(0, 0, 0), 0, 0, 0, 0,
         [
             Department("Filled", 3, 3, []),
@@ -49,9 +53,11 @@ public class ShiftDashboardControllerTests
         ]);
         var recent = Instant.FromUtc(2026, 7, 1, 12, 0);
         var older = recent.Minus(Duration.FromDays(20));
+
         CoordinatorActivityRow Activity(string name, IReadOnlyList<CoordinatorLogin> coordinators,
             params CoordinatorActivityRow[] children) =>
             new(Guid.NewGuid(), name, coordinators, 1, 1 + children.Sum(c => c.AggregatePendingCount), children);
+
         var activity = new[]
         {
             Activity("Recent", [new(Guid.NewGuid(), recent)]),
@@ -98,13 +104,14 @@ public class ShiftDashboardControllerTests
             activity.Select(r => r.TeamName), StringComparer.Ordinal);
     }
 
-    private ShiftDashboardController Controller() => new(
-        _settings, _management, _signups, _users,
-        new ShiftDashboardPageBuilder(_management, SystemClock.Instance),
-        new ShiftVolunteerSearchBuilder(_settings, _users,
-            Substitute.For<IShiftRowView>(), _signups, Substitute.For<IVolunteerTrackingManagement>()),
-        NullLogger<ShiftDashboardController>.Instance)
-    {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-    };
+    private ShiftDashboardController Controller() =>
+        new(
+            _settings, _management, _signups, _users,
+            new ShiftDashboardPageBuilder(_management, SystemClock.Instance),
+            new ShiftVolunteerSearchBuilder(_settings, _users,
+                Substitute.For<IShiftRowView>(), _signups, Substitute.For<IVolunteerTrackingManagement>()),
+            NullLogger<ShiftDashboardController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
 }

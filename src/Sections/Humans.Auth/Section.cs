@@ -126,19 +126,22 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> StatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Stored role", "Current role", "Valid to"],
-            [.. (await sp.GetRequiredService<SystemRoleService>().GetRowsUnderFormerNamesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)
-                [
-                    r.UserId.ToString(), r.StoredName, r.CurrentName, r.ValidTo.ToIso8601() ?? "open",
-                ])]);
+        [
+            .. (await sp.GetRequiredService<SystemRoleService>().GetRowsUnderFormerNamesAsync(ct))
+            .Select(r => (IReadOnlyList<string>)
+            [
+                r.UserId.ToString(), r.StoredName, r.CurrentName, r.ValidTo.ToIso8601() ?? "open",
+            ])
+        ]);
 
-    private static Task<int> ApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<SystemRoleService>().RewriteFormerNamesAsync(ct);
+    private static Task<int> ApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) => sp.GetRequiredService<SystemRoleService>().RewriteFormerNamesAsync(ct);
 
     private static async Task<DataMigrationStatus> RetiredStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Stored role", "Valid from"],
-            [.. (await sp.GetRequiredService<SystemRoleService>().GetActiveRowsUnderRetiredNamesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)[r.UserId.ToString(), r.RoleName, r.ValidFrom.ToIso8601()])]);
+        [
+            .. (await sp.GetRequiredService<SystemRoleService>().GetActiveRowsUnderRetiredNamesAsync(ct))
+            .Select(r => (IReadOnlyList<string>)[r.UserId.ToString(), r.RoleName, r.ValidFrom.ToIso8601()])
+        ]);
 
     private static Task<int> RetiredApplyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
         sp.GetRequiredService<SystemRoleService>().EndRetiredRolesAsync(actorUserId, ct);
@@ -153,6 +156,5 @@ public sealed class Section :
             "fa-solid fa-gear"),
     ];
 
-    IEnumerable<UserPart> IUserPart.Parts() =>
-        [new(UserPartSlots.AdminDetail, typeof(SystemRolesCardViewComponent), Weight: 50)];
+    IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.AdminDetail, typeof(SystemRolesCardViewComponent), Weight: 50)];
 }

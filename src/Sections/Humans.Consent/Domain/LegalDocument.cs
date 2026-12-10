@@ -29,6 +29,5 @@ internal sealed class LegalDocument
 
     public ICollection<DocumentVersion> Versions { get; } = new List<DocumentVersion>();
 
-    public DocumentVersion? CurrentVersion =>
-        Versions.MaxBy(v => v.EffectiveFrom);
+    public DocumentVersion? CurrentVersion => Versions.MaxBy(v => v.EffectiveFrom);
 }

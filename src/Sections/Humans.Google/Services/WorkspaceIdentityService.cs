@@ -106,8 +106,8 @@ internal sealed class WorkspaceIdentityService(
 
     public async Task<IReadOnlyDictionary<Guid, DriveEmailOverride>> GetDriveEmailsAsync(CancellationToken ct = default) =>
         (await repo.GetAllAsync(ct))
-            .Where(r => r is { Email: not null, DriveEmail: not null })
-            .ToDictionary(r => r.UserId, r => new DriveEmailOverride(r.Email!, r.DriveEmail!));
+        .Where(r => r is { Email: not null, DriveEmail: not null })
+        .ToDictionary(r => r.UserId, r => new DriveEmailOverride(r.Email!, r.DriveEmail!));
 
     public async Task AddressRemovedAsync(Guid userId, string email, CancellationToken ct = default)
     {
@@ -135,8 +135,8 @@ internal sealed class WorkspaceIdentityService(
         var chosen = designatedRow is not null && (nobodies is null || IsNobodies(designatedRow.Email))
             ? designatedRow
             : nobodies
-                ?? verified.FirstOrDefault(e => e.IsPrimary)
-                ?? verified.MinBy(e => e.Email, StringComparer.OrdinalIgnoreCase)!;
+            ?? verified.FirstOrDefault(e => e.IsPrimary)
+            ?? verified.MinBy(e => e.Email, StringComparer.OrdinalIgnoreCase)!;
 
         var status = row is not null
             ? (row.Email is not null && Same(row.Email, chosen.Email) ? row.Status : GoogleEmailStatus.Unknown)
@@ -166,8 +166,11 @@ internal sealed class WorkspaceIdentityService(
         var driveEmail = identity is not null && row is { Email: not null } && Same(row.Email, identity.Email)
             ? row.DriveEmail
             : null;
-        return [new UserDataSlice(WorkspaceIdentitySlice,
-            identity is null ? null : new { identity.Email, Status = identity.Status.ToString(), DriveEmail = driveEmail })];
+        return
+        [
+            new UserDataSlice(WorkspaceIdentitySlice,
+                identity is null ? null : new { identity.Email, Status = identity.Status.ToString(), DriveEmail = driveEmail })
+        ];
     }
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
@@ -175,6 +178,5 @@ internal sealed class WorkspaceIdentityService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public async Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        await repo.DeleteAsync(userId, ct);
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct) => await repo.DeleteAsync(userId, ct);
 }

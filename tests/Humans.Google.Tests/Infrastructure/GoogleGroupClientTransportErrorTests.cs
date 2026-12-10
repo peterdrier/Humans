@@ -96,6 +96,7 @@ public sealed class GoogleGroupClientTransportErrorTests
         };
         var settings = Options.Create(new GoogleWorkspaceSettings());
         GoogleClientError? error = null;
+
         async Task<int> FetchAsync()
         {
             switch (kind)
@@ -293,10 +294,11 @@ public sealed class GoogleGroupClientTransportErrorTests
         await fetch.Should().ThrowAsync<IOException>();
     }
 
-    private static IOptions<GoogleWorkspaceSettings> MissingCredentialSettings() => Options.Create(new GoogleWorkspaceSettings
-    {
-        ServiceAccountKeyPath = $"/tmp/debt100-missing-{Guid.NewGuid():N}/credentials.json",
-    });
+    private static IOptions<GoogleWorkspaceSettings> MissingCredentialSettings() =>
+        Options.Create(new GoogleWorkspaceSettings
+        {
+            ServiceAccountKeyPath = $"/tmp/debt100-missing-{Guid.NewGuid():N}/credentials.json",
+        });
 
     [HumansFact]
     public async Task DeleteMembershipAsync_MalformedName_RefusesFirst()
@@ -318,8 +320,7 @@ public sealed class GoogleGroupClientTransportErrorTests
         return new BaseClientService.Initializer { HttpClientFactory = factory };
     }
 
-    private static void Inject<T>(T client, string field, object service) =>
-        typeof(T).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(client, service);
+    private static void Inject<T>(T client, string field, object service) => typeof(T).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(client, service);
 
     private sealed class PageHandler(GooglePagedRead kind, PageTokenSequence sequence) : HttpMessageHandler
     {
@@ -332,11 +333,16 @@ public sealed class GoogleGroupClientTransportErrorTests
                 throw new InvalidOperationException("Test transport exceeded its expected pages.");
             var next = sequence is PageTokenSequence.Endless or PageTokenSequence.Limit
                 ? sequence is PageTokenSequence.Limit && Requests.Count == 500 ? null
-                    : Requests.Count == 1 ? "cursor-a" : $"cursor-{Requests.Count}"
-                : Requests.Count == 1 ? "cursor-a"
-                : sequence is PageTokenSequence.Repeat ? "cursor-a"
-                : Requests.Count == 2 ? "cursor-b"
-                : sequence is PageTokenSequence.Cycle ? "cursor-a" : null;
+                : Requests.Count == 1 ? "cursor-a" : $"cursor-{Requests.Count}"
+                : Requests.Count == 1
+                    ? "cursor-a"
+                    : sequence is PageTokenSequence.Repeat
+                        ? "cursor-a"
+                        : Requests.Count == 2
+                            ? "cursor-b"
+                            : sequence is PageTokenSequence.Cycle
+                                ? "cursor-a"
+                                : null;
             var collection = kind switch
             {
                 GooglePagedRead.Accounts => "\"users\":[{\"primaryEmail\":\"a@example.org\"}]",
@@ -358,7 +364,7 @@ public sealed class GoogleGroupClientTransportErrorTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             throw (streamOnly ? new IOException("Connection reset by peer.")
                 : new HttpRequestException("An error occurred while sending the request.",
-                new IOException("Unable to read data from the transport connection: Connection reset by peer.")));
+                    new IOException("Unable to read data from the transport connection: Connection reset by peer.")));
     }
 }
 

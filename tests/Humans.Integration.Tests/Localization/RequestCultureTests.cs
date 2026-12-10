@@ -22,8 +22,7 @@ namespace Humans.Integration.Tests.Localization;
 /// </summary>
 public sealed class RequestCultureTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
-    protected override HumansWebApplicationFactory CreateFactory(string connectionString) =>
-        new ProbeFactory(connectionString);
+    protected override HumansWebApplicationFactory CreateFactory(string connectionString) => new ProbeFactory(connectionString);
 
     [HumansFact(Timeout = 60000)]
     public async Task FormPost_DotDecimal_BindsUnderEveryCulture()
@@ -112,26 +111,26 @@ public sealed class CultureProbeController : Controller
     public IActionResult BindForm([FromForm] CultureProbeModel model) => Content(Echo(model));
 
     [HttpGet("bind/{amount}")]
-    public IActionResult BindQuery(decimal amount, double latitude, DateTime date) =>
-        Content(Echo(new CultureProbeModel { Amount = amount, Latitude = latitude, Date = date }));
+    public IActionResult BindQuery(decimal amount, double latitude, DateTime date) => Content(Echo(new CultureProbeModel { Amount = amount, Latitude = latitude, Date = date }));
 
     [HttpGet("implicit")]
-    public IActionResult Implicit() =>
-        Content(string.Create(CultureInfo.CurrentCulture, $"{CultureInfo.CurrentUICulture.Name}|{60.5m}|{new DateTime(2026, 6, 5)}"));
+    public IActionResult Implicit() => Content(string.Create(CultureInfo.CurrentCulture, $"{CultureInfo.CurrentUICulture.Name}|{60.5m}|{new DateTime(2026, 6, 5)}"));
 
     [HttpGet("inputs")]
-    public IActionResult Inputs() => Content(string.Join('|',
-        CultureInfo.CurrentUICulture.Name,
-        "number=" + RenderValue(nameof(CultureProbeModel.Amount), "number"),
-        "date=" + RenderValue(nameof(CultureProbeModel.Date), "date"),
-        "hidden=" + RenderValue(nameof(CultureProbeModel.Latitude), "hidden"),
-        "text=" + RenderValue(nameof(CultureProbeModel.Amount), null)));
+    public IActionResult Inputs() =>
+        Content(string.Join('|',
+            CultureInfo.CurrentUICulture.Name,
+            "number=" + RenderValue(nameof(CultureProbeModel.Amount), "number"),
+            "date=" + RenderValue(nameof(CultureProbeModel.Date), "date"),
+            "hidden=" + RenderValue(nameof(CultureProbeModel.Latitude), "hidden"),
+            "text=" + RenderValue(nameof(CultureProbeModel.Amount), null)));
 
-    private static string Echo(CultureProbeModel model) => string.Join('|',
-        CultureInfo.CurrentUICulture.Name,
-        model.Amount.ToString("0.00", CultureInfo.InvariantCulture),
-        model.Latitude.ToString(CultureInfo.InvariantCulture),
-        model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    private static string Echo(CultureProbeModel model) =>
+        string.Join('|',
+            CultureInfo.CurrentUICulture.Name,
+            model.Amount.ToString("0.00", CultureInfo.InvariantCulture),
+            model.Latitude.ToString(CultureInfo.InvariantCulture),
+            model.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
     // The same InputTagHelper an <input asp-for> in a view runs.
     private string RenderValue(string property, string? type)

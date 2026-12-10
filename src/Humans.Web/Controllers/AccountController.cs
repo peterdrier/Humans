@@ -124,13 +124,14 @@ public class AccountController(
     }
 
     // Outcomes the sign-in page explains itself; null for the rest.
-    private static string? LoginErrorCode(ExternalLoginOutcome outcome) => outcome switch
-    {
-        ExternalLoginOutcome.LockedOut => "lockedout",
-        ExternalLoginOutcome.ProviderError => "oauth",
-        ExternalLoginOutcome.ErasedAddress => "erased",
-        _ => null,
-    };
+    private static string? LoginErrorCode(ExternalLoginOutcome outcome) =>
+        outcome switch
+        {
+            ExternalLoginOutcome.LockedOut => "lockedout",
+            ExternalLoginOutcome.ProviderError => "oauth",
+            ExternalLoginOutcome.ErasedAddress => "erased",
+            _ => null,
+        };
 
     // Projects the provider's assertion into the service's input. OIDC
     // email_verified missing/unparseable reads as false (the displacement gate
@@ -261,11 +262,11 @@ public class AccountController(
         }
 
         foreach (var (value, field, label) in new[]
-        {
-            (burnerName, nameof(burnerName), "CompleteSignup_BurnerNameLabel"),
-            (firstName, nameof(firstName), "CompleteSignup_FirstNameLabel"),
-            (lastName, nameof(lastName), "CompleteSignup_LastNameLabel")
-        })
+                 {
+                     (burnerName, nameof(burnerName), "CompleteSignup_BurnerNameLabel"),
+                     (firstName, nameof(firstName), "CompleteSignup_FirstNameLabel"),
+                     (lastName, nameof(lastName), "CompleteSignup_LastNameLabel")
+                 })
         {
             if (value?.Trim().Length > 256)
                 ModelState.AddModelError(field, localizer["Validation_MaxLength", localizer[label].Value, 256]);
@@ -348,13 +349,14 @@ public class AccountController(
         return await signIn.SignInAsync(id) ? null : "account-not-found";
     }
 
-    private ViewResult SignInLinkError(SignInLinkFailure? failure) => View("SignInLinkError", failure switch
-    {
-        SignInLinkFailure.Expired => "expired",
-        SignInLinkFailure.AlreadyUsed => "used",
-        SignInLinkFailure.AccountNotFound => "account-not-found",
-        _ => "unreadable",
-    });
+    private ViewResult SignInLinkError(SignInLinkFailure? failure) =>
+        View("SignInLinkError", failure switch
+        {
+            SignInLinkFailure.Expired => "expired",
+            SignInLinkFailure.AlreadyUsed => "used",
+            SignInLinkFailure.AccountNotFound => "account-not-found",
+            _ => "unreadable",
+        });
 
     /// <summary>
     /// Shared gate-terminal sign-in for the laptop at gate (see

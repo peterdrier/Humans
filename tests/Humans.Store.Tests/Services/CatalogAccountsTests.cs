@@ -132,18 +132,18 @@ public class CatalogAccountsTests
             Arg.Is<string>(d => d.Contains("6a22e0f6e5e9f791670d311a")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
-    private static HoldedChartAccountInfo Account(int number, string name, bool archived = false) =>
-        new(number, name, null, archived, 0m);
+    private static HoldedChartAccountInfo Account(int number, string name, bool archived = false) => new(number, name, null, archived, 0m);
 
-    private static Product MakeProduct(string name, int? income = null) => new()
-    {
-        Id = Guid.NewGuid(),
-        Year = 2026,
-        Name = name,
-        UnitPriceEur = 10m,
-        VatRatePercent = 21m,
-        OrderableUntil = new LocalDate(2026, 8, 1),
-        IsActive = true,
-        HoldedRevenueAccountNum = income,
-    };
+    private static Product MakeProduct(string name, int? income = null) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Year = 2026,
+            Name = name,
+            UnitPriceEur = 10m,
+            VatRatePercent = 21m,
+            OrderableUntil = new LocalDate(2026, 8, 1),
+            IsActive = true,
+            HoldedRevenueAccountNum = income,
+        };
 }

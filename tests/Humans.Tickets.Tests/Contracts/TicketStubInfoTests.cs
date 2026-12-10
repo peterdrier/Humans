@@ -11,10 +11,11 @@ namespace Humans.Tickets.Tests.Contracts;
 /// </summary>
 public class TicketStubInfoTests
 {
-    private static UserTicketHoldingRow Row() => new(
-        AttendeeName: "Ada Lovelace",
-        AttendeeEmail: "ada@example.com",
-        Status: TicketAttendeeStatus.Valid);
+    private static UserTicketHoldingRow Row() =>
+        new(
+            AttendeeName: "Ada Lovelace",
+            AttendeeEmail: "ada@example.com",
+            Status: TicketAttendeeStatus.Valid);
 
     [HumansFact]
     public void From_Holder_StampsEarlyEntry()

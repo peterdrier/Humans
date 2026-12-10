@@ -20,7 +20,7 @@ internal sealed class TeamEarlyEntryRowViewModel
     public Guid GrantId { get; init; }
     public Guid UserId { get; init; }
     public Guid? EventSettingsId { get; init; }
-    public LocalDate EntryDate { get; init; }               // display only, not form-bound
+    public LocalDate EntryDate { get; init; } // display only, not form-bound
     public string ProjectName { get; init; } = string.Empty;
 }
 

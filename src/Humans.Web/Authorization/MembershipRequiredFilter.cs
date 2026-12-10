@@ -84,6 +84,6 @@ public class MembershipRequiredFilter : IAsyncActionFilter
     /// </summary>
     internal static bool IsPublicEndpoint(ControllerActionDescriptor cad) =>
         (cad.MethodInfo.IsDefined(typeof(AllowAnonymousAttribute), true)
-         || cad.ControllerTypeInfo.IsDefined(typeof(AllowAnonymousAttribute), true))
+            || cad.ControllerTypeInfo.IsDefined(typeof(AllowAnonymousAttribute), true))
         && cad is not { ControllerName: "Home", ActionName: "Index" };
 }

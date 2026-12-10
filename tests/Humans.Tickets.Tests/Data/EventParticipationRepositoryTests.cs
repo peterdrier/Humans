@@ -24,12 +24,12 @@ public sealed class EventParticipationRepositoryTests : IDisposable
 
     private static Guid EventIdOf(int year) => new(year, 0, 0, new byte[8]);
 
-    private static ParticipationEventKey Key(int year = 2026, bool ownsUnstampedRows = true) =>
-        new(EventIdOf(year), year, ownsUnstampedRows);
+    private static ParticipationEventKey Key(int year = 2026, bool ownsUnstampedRows = true) => new(EventIdOf(year), year, ownsUnstampedRows);
 
     private static EventParticipation Row(
         Guid userId, ParticipationStatus? status, ParticipationSource source,
-        int year = 2026, Instant? checkedInAt = null, Instant? declaredAt = null, bool stamped = true) => new()
+        int year = 2026, Instant? checkedInAt = null, Instant? declaredAt = null, bool stamped = true) =>
+        new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -48,8 +48,7 @@ public sealed class EventParticipationRepositoryTests : IDisposable
         _db.ChangeTracker.Clear();
     }
 
-    private Task<List<EventParticipation>> RowsAsync(Guid userId) =>
-        _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
+    private Task<List<EventParticipation>> RowsAsync(Guid userId) => _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
 
     [HumansFact]
     public async Task Upsert_CreatesNewRecord_WhenNoneExists()

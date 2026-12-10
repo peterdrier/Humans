@@ -79,6 +79,7 @@ public sealed class SurveyResultsBuilderTests
         model.Questions[0].FollowUps.Should().ContainSingle().Which.Number.Should().Be(2);
         model.QuestionsById.Keys.Should().Contain(followUpId);
     }
+
     [HumansFact]
     public void NestedUnder_FollowUpOfFollowUp_KeepsOwnRow()
     {

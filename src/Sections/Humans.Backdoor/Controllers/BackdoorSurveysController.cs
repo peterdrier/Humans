@@ -66,7 +66,7 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
                 required = q.Required,
                 ratingMin = q.RatingMin,
                 ratingMax = q.RatingMax,
-                showIf = q.ShowIf,   // structural condition; option values are the join keys
+                showIf = q.ShowIf, // structural condition; option values are the join keys
                 gridSelectionMode = q.GridSelectionMode?.ToString(),
                 gridRows = q.GridRows.Select(row => new { value = row.Value, label = row.Label }),
                 images = q.Images.Select(image => new
@@ -199,8 +199,8 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
             inputMethod = row.InputMethod.ToString(),
             culture = row.Culture,
             submittedAt = row.SubmittedAt.ToIso8601(),
-            userId = row.UserId,        // null for non-Identified rows (enforced by the export DTO)
-            userName = row.UserName,    // null for non-Identified rows
+            userId = row.UserId, // null for non-Identified rows (enforced by the export DTO)
+            userName = row.UserName, // null for non-Identified rows
             answers = questions
                 .Where(q => byQuestion.ContainsKey(q.QuestionId))
                 .Select(q =>
@@ -242,6 +242,5 @@ internal sealed class BackdoorSurveysController(ISurveyAnalysisRead surveys, IUs
         }
     }
 
-    private static string EncodeCursor(int offset) =>
-        Convert.ToBase64String(Encoding.UTF8.GetBytes(offset.ToString(CultureInfo.InvariantCulture)));
+    private static string EncodeCursor(int offset) => Convert.ToBase64String(Encoding.UTF8.GetBytes(offset.ToString(CultureInfo.InvariantCulture)));
 }

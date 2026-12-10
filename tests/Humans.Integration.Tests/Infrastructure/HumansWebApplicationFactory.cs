@@ -98,8 +98,7 @@ public class HumansWebApplicationFactory(string connectionString)
             services.AddSingleton(LogSink);
 
             // No-op email: nothing here may send real mail.
-            var emailDescriptor = services.SingleOrDefault(
-                d => d.ServiceType == typeof(IEmailService));
+            var emailDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IEmailService));
             if (emailDescriptor != null)
                 services.Remove(emailDescriptor);
             services.AddScoped(_ => Substitute.For<IEmailService>());
@@ -129,7 +128,6 @@ public class HumansWebApplicationFactory(string connectionString)
             services.AddSingleton(BackgroundJobClientStub);
 
             RegisteredServices = services.ToList();
-
         });
     }
 
@@ -159,8 +157,7 @@ public class HumansWebApplicationFactory(string connectionString)
     /// Dev login seeds an approved, consent-cleared persona; this adds consent to every required document version.
     /// </summary>
     /// <returns>The persona's user id.</returns>
-    public Task<Guid> SignInAsFullyOnboardedAsync(HttpClient client, DevPersona persona) =>
-        SignInAsFullyOnboardedAsync(client, persona.Slug);
+    public Task<Guid> SignInAsFullyOnboardedAsync(HttpClient client, DevPersona persona) => SignInAsFullyOnboardedAsync(client, persona.Slug);
 
     /// <inheritdoc cref="SignInAsFullyOnboardedAsync(HttpClient, DevPersona)"/>
     public async Task<Guid> SignInAsFullyOnboardedAsync(HttpClient client, string personaSlug)
@@ -187,7 +184,7 @@ public class HumansWebApplicationFactory(string connectionString)
         var email = $"dev-{slug}@localhost";
         var userEmailService = scope.ServiceProvider.GetRequiredService<IUserEmailService>();
         var userId = (await userEmailService.FindByAddressAsync(email, aliased: false, verifiedOnly: true))
-                .FirstOrDefault()?.UserId
+            .FirstOrDefault()?.UserId
             ?? throw new InvalidOperationException(
                 $"Persona '{slug}' was not found after dev login (email {email}).");
         var user = await db.Users
@@ -327,7 +324,7 @@ public class HumansWebApplicationFactory(string connectionString)
         var userId = (await idScope.ServiceProvider
                 .GetRequiredService<IUserEmailService>()
                 .FindByAddressAsync(email, aliased: false, verifiedOnly: true))
-                .FirstOrDefault()?.UserId
+            .FirstOrDefault()?.UserId
             ?? throw new InvalidOperationException(
                 $"Persona '{slug}' was not found after dev login (email {email}).");
 
@@ -358,8 +355,8 @@ public class HumansWebApplicationFactory(string connectionString)
         var documentGroups = await db.DocumentVersions
             .AsNoTracking()
             .Where(v => v.LegalDocument.IsRequired
-                     && v.LegalDocument.IsActive
-                     && v.EffectiveFrom <= now)
+                && v.LegalDocument.IsActive
+                && v.EffectiveFrom <= now)
             .Select(v => new { v.Id, v.LegalDocumentId, v.EffectiveFrom, v.Content })
             .ToListAsync();
 

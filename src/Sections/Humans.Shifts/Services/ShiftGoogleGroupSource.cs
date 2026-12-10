@@ -39,6 +39,5 @@ internal sealed class ShiftGoogleGroupSource(
             .ToDictionary(g => g.Key, g => g.Single().UserIds.Distinct().ToArray(), StringComparer.OrdinalIgnoreCase);
     }
 
-    internal static string ListEmail(TeamInfo department, int year) =>
-        $"{department.GoogleGroupPrefix ?? department.Slug}-{year}-shifts@{DomainConstants.GoogleGroupDomain}";
+    internal static string ListEmail(TeamInfo department, int year) => $"{department.GoogleGroupPrefix ?? department.Slug}-{year}-shifts@{DomainConstants.GoogleGroupDomain}";
 }

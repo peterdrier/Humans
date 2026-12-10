@@ -62,14 +62,16 @@ public sealed class BackdoorTasksControllerTests
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
-    private static TeamInfo Team(Guid id, string slug) => new(
-        id, slug, null, slug, true, false, SystemTeamType.None, false, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), []);
+    private static TeamInfo Team(Guid id, string slug) =>
+        new(
+            id, slug, null, slug, true, false, SystemTeamType.None, false, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), []);
 
-    private static ApiBulkTasksModel Payload(bool dryRun = false, params string[] teams) => new()
-    {
-        DryRun = dryRun,
-        Tasks = [.. teams.Select((t, i) => new ApiBulkTaskModel { Key = $"k{i}", Team = t, Title = $"Task {i}" })],
-    };
+    private static ApiBulkTasksModel Payload(bool dryRun = false, params string[] teams) =>
+        new()
+        {
+            DryRun = dryRun,
+            Tasks = [.. teams.Select((t, i) => new ApiBulkTaskModel { Key = $"k{i}", Team = t, Title = $"Task {i}" })],
+        };
 
     [HumansFact]
     public async Task Bulk_LoadsWhenTheKeyOwnerManagesEveryTeam()
@@ -150,17 +152,18 @@ public sealed class BackdoorTasksControllerTests
     public void Wire_ReadsTheDocumentedShape()
     {
         const string json = """
-            {
-              "dryRun": true,
-              "tasks": [
-                { "key": "bar", "team": "production", "title": "Build the bar", "eventId": "11111111-1111-1111-1111-111111111111",
-                  "start": { "day": -14 }, "due": { "relativeDate": "2027-03-01" }, "priority": "Critical", "slotCount": 3 },
-                { "key": "sign", "team": "art", "title": "Paint the sign", "due": { "fixed": "2027-02-01" }, "dependsOn": ["bar"] }
-              ]
-            }
-            """;
+                            {
+                              "dryRun": true,
+                              "tasks": [
+                                { "key": "bar", "team": "production", "title": "Build the bar", "eventId": "11111111-1111-1111-1111-111111111111",
+                                  "start": { "day": -14 }, "due": { "relativeDate": "2027-03-01" }, "priority": "Critical", "slotCount": 3 },
+                                { "key": "sign", "team": "art", "title": "Paint the sign", "due": { "fixed": "2027-02-01" }, "dependsOn": ["bar"] }
+                              ]
+                            }
+                            """;
 
-        var request = JsonSerializer.Deserialize<ApiBulkTasksModel>(json, Web)!.ToRequest(new Dictionary<string, Guid>(StringComparer.Ordinal) { ["production"] = Production, ["art"] = Art });
+        var request = JsonSerializer.Deserialize<ApiBulkTasksModel>(json, Web)!.ToRequest(new Dictionary<string, Guid>(StringComparer.Ordinal)
+        { ["production"] = Production, ["art"] = Art });
 
         request.DryRun.Should().BeTrue();
         request.Tasks.Select(t => t.TeamId).Should().Equal(Production, Art);

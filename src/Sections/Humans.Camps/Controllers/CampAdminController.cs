@@ -2,7 +2,6 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-
 using Humans.Base.Authorization;
 using Humans.Users.Contracts;
 
@@ -219,9 +218,11 @@ internal sealed class CampAdminController(
             .ToList();
         var settings = await campService.GetSettingsAsync();
         var year = settings.PublicYear;
+
         CampRoleDefinitionListRowViewModel MapRow(CampRoleDefinitionInfo d) =>
             new(d.Id, d.Name, d.Slug, d.Description, d.SlotCount, d.MinimumRequired, d.SortOrder,
                 string.IsNullOrWhiteSpace(d.Slug) ? null : campRoleService.BuildGroupKey(year, d.Slug));
+
         var active = defs.Where(d => d.IsActive).Select(MapRow).ToList();
         var deactivated = defs.Where(d => !d.IsActive).Select(MapRow).ToList();
         return View(new CampRoleDefinitionListViewModel

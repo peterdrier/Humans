@@ -8,7 +8,6 @@ using Humans.Base.Enums;
 using NodaTime;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
-
 using Humans.Teams.Contracts;
 using System.Transactions;
 using System.Resources;
@@ -80,9 +79,11 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
     /// <summary>Camps with a season for the event, each carrying only that season.</summary>
     internal static IReadOnlyList<CampInfo> FilterToEvent(IEnumerable<CampInfo> camps, Guid eventSettingsId) =>
-        [.. camps
+    [
+        .. camps
             .Where(camp => camp.Seasons.Any(s => s.EventSettingsId == eventSettingsId))
-            .Select(camp => camp with { Seasons = [.. camp.Seasons.Where(s => s.EventSettingsId == eventSettingsId)] })];
+            .Select(camp => camp with { Seasons = [.. camp.Seasons.Where(s => s.EventSettingsId == eventSettingsId)] })
+    ];
 
     public async Task<CampUserInfo> GetCampUserInfoAsync(Guid userId, CancellationToken cancellationToken = default)
     {
@@ -170,15 +171,14 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             "mistake — ICampService must resolve to the caching decorator.");
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
-        _repo.GetActiveLeadUserIdsAsync(cancellationToken);
+    public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) => _repo.GetActiveLeadUserIdsAsync(cancellationToken);
 
     /// <inheritdoc />
-    public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        _repo.IsLeadAnywhereAsync(userId, cancellationToken);
+    public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) => _repo.IsLeadAnywhereAsync(userId, cancellationToken);
 
     /// <summary>GDPR export JSON key for this contributor's data.</summary>
     internal const string CampRoleAssignments = "CampRoleAssignments";
+
     internal const string CampMemberships = "CampMemberships";
 
     public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
@@ -354,8 +354,10 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
     private static readonly HashSet<string> AllowedImageContentTypes =
         new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/webp" };
+
     private static readonly HashSet<string> AllowedImageExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+
     private const int MaxImageFileNameLength = 256;
 
     public async Task<CampUpdateResult> UploadImageAsync(
@@ -930,9 +932,9 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         IReadOnlyDictionary<(Guid CampSeasonId, CampSpecialRole Role), IReadOnlyList<Guid>>? specialRoleUserIds)
     {
         return specialRoleUserIds is not null
-               && specialRoleUserIds.TryGetValue((campSeasonId, role), out var userIds)
-            ? userIds
-            : [];
+            && specialRoleUserIds.TryGetValue((campSeasonId, role), out var userIds)
+                ? userIds
+                : [];
     }
 
     internal static CampEditData CreateCampEditData(Camp camp, CampSeason season, Guid? eventSettingsId, LocalDate today)
@@ -1012,7 +1014,7 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         var targetEventId = eventSettingsId
             ?? (_settingsService.GetActiveEventSettings())?.Id;
         var season = camp.Seasons
-            .FirstOrDefault(s => targetEventId is not null && s.EventSettingsId == targetEventId)
+                .FirstOrDefault(s => targetEventId is not null && s.EventSettingsId == targetEventId)
             ?? camp.Seasons
                 .OrderByDescending(s => s.Year)
                 .ThenByDescending(s => s.CreatedAt)
@@ -1025,10 +1027,10 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
 
         var grantedCount = await _repo.GetGrantedCountForSeasonAsync(season.Id, cancellationToken);
         return CreateCampEditData(
-            camp,
-            season,
-            season.EventSettingsId,
-            _clock.GetCurrentInstant().InUtc().Date) with
+                camp,
+                season,
+                season.EventSettingsId,
+                _clock.GetCurrentInstant().InUtc().Date) with
         {
             HasEarlyEntryCapacity = grantedCount < season.EeSlotCount
         };
@@ -1454,7 +1456,9 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         CancellationToken cancellationToken = default)
     {
         var rows = (await _repo.GetEventSettingsAsync(cancellationToken)).ToDictionary(r => r.EventSettingsId);
-        return [.. (await _settingsService.GetAllEventSettingsAsync(cancellationToken))
+        return
+        [
+            .. (await _settingsService.GetAllEventSettingsAsync(cancellationToken))
             .Where(e => e.Status != EventSettingsStatus.Deleted)
             .Select(e =>
             {
@@ -1464,7 +1468,8 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                     GateOpeningDate = e.GateOpeningDate,
                     RegistrationInfo = row?.RegistrationInfo,
                 };
-            })];
+            })
+        ];
     }
 
     public Task OpenSeasonAsync(Guid eventSettingsId, Guid actorUserId, CancellationToken cancellationToken = default) =>
@@ -1669,9 +1674,9 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
         try
         {
             using (var scope = new TransactionScope(
-                TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-                TransactionScopeAsyncFlowOption.Enabled))
+                       TransactionScopeOption.Required,
+                       new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                       TransactionScopeAsyncFlowOption.Enabled))
             {
                 if (seasonIds.Count > 0)
                 {
@@ -1799,9 +1804,11 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
             var camp = await _repo.GetByIdAsync(campId, CancellationToken.None);
             var slug = approved ? camp?.Slug : null;
             var season = camp?.Seasons.FirstOrDefault(s => s.Id == seasonId);
-            var actionUrl = slug is null ? null : season?.EventSettingsId is { } eventId
-                ? $"/Barrios/{slug}/Season/{eventId}"
-                : $"/Barrios/{slug}";
+            var actionUrl = slug is null
+                ? null
+                : season?.EventSettingsId is { } eventId
+                    ? $"/Barrios/{slug}/Season/{eventId}"
+                    : $"/Barrios/{slug}";
             var (recipientId, culture) = await ResolveRecipientAsync(userId);
             var campName = season?.Name ?? camp?.Slug
                 ?? NoticeResources.GetString("Camps_Notification_GenericCamp", culture)!;

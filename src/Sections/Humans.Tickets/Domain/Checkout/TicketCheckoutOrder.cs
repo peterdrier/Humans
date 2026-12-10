@@ -80,8 +80,9 @@ internal sealed class TicketCheckoutOrder
         || (State is TicketCheckoutOrderState.Created or TicketCheckoutOrderState.Pending && ExpiresAt > now);
 
     /// <summary>Not yet settled either way.</summary>
-    public bool IsOpen => State is TicketCheckoutOrderState.Created or TicketCheckoutOrderState.Pending
-        or TicketCheckoutOrderState.Processing;
+    public bool IsOpen =>
+        State is TicketCheckoutOrderState.Created or TicketCheckoutOrderState.Pending
+            or TicketCheckoutOrderState.Processing;
 }
 
 internal enum TicketCheckoutOrderState
@@ -209,6 +210,7 @@ internal enum TicketCheckoutOrderEventKind
     CompanionRequestDecided = 24,
     EventCancelled = 25,
     Restored = 26,
+
     /// <summary>Sales closed with the ticket still in resale; its holder was told.</summary>
     ResaleUnsold = 40,
 }

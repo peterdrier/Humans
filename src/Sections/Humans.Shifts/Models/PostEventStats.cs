@@ -30,11 +30,13 @@ internal sealed record PostEventPeriodRow(int TotalConfirmed, int TotalNoShow)
 {
     public int CompletionPct => PostEventPeriodRow.CompletionPercentage(TotalConfirmed, TotalNoShow);
 
-    internal static int NoShowPercentage(int confirmed, int noShow) => confirmed + noShow > 0
-        ? (int)Math.Round(100.0 * noShow / (confirmed + noShow), MidpointRounding.AwayFromZero)
-        : 0;
+    internal static int NoShowPercentage(int confirmed, int noShow) =>
+        confirmed + noShow > 0
+            ? (int)Math.Round(100.0 * noShow / (confirmed + noShow), MidpointRounding.AwayFromZero)
+            : 0;
 
-    internal static int CompletionPercentage(int confirmed, int noShow) => confirmed + noShow > 0
-        ? Math.Clamp(100 - NoShowPercentage(confirmed, noShow), 0, 100)
-        : 0;
+    internal static int CompletionPercentage(int confirmed, int noShow) =>
+        confirmed + noShow > 0
+            ? Math.Clamp(100 - NoShowPercentage(confirmed, noShow), 0, 100)
+            : 0;
 }

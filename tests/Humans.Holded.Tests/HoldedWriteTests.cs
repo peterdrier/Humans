@@ -60,15 +60,17 @@ public sealed class HoldedWriteTests
         _client.CreateSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("s1");
         _client.GetSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, "s1", Arg.Any<CancellationToken>()).Returns(doc);
-        HoldedSalesDocumentInput Input(int num) => new()
-        {
-            ContactName = "Camp",
-            Date = Now,
-            Description = "d",
-            Notes = "n",
-            Tags = [],
-            Lines = [new HoldedSalesDocumentLineInput { Name = "Ice", Units = 1, Price = 1, AccountNum = num }],
-        };
+
+        HoldedSalesDocumentInput Input(int num) =>
+            new()
+            {
+                ContactName = "Camp",
+                Date = Now,
+                Description = "d",
+                Notes = "n",
+                Tags = [],
+                Lines = [new HoldedSalesDocumentLineInput { Name = "Ice", Units = 1, Price = 1, AccountNum = num }],
+            };
 
         (await _write.IssueSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, Input(70500000))).Should().Be(doc);
         var act = () => _write.IssueSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, Input(70599999));
@@ -102,8 +104,9 @@ public sealed class HoldedWriteTests
         await _holded.Received(1).SyncContactsAsync(Arg.Any<CancellationToken>());
     }
 
-    private static HoldedPurchaseDocumentDto Doc(Instant? approvedAt) => new()
-    {
-        ApprovedAt = approvedAt,
-    };
+    private static HoldedPurchaseDocumentDto Doc(Instant? approvedAt) =>
+        new()
+        {
+            ApprovedAt = approvedAt,
+        };
 }

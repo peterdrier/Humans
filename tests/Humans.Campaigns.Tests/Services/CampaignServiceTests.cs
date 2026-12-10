@@ -104,10 +104,10 @@ public sealed class CampaignServiceTests
     {
         _audit.LogAsync(CampaignsAuditActions.CampaignCreated, "Campaign", Arg.Any<Guid>(),
             Arg.Any<string>(), _actorId).Returns(async call =>
-            {
-                var savedId = call.ArgAt<Guid>(2);
-                (await _campaignsDb.Campaigns.AnyAsync(campaign => campaign.Id == savedId)).Should().BeTrue();
-            });
+        {
+            var savedId = call.ArgAt<Guid>(2);
+            (await _campaignsDb.Campaigns.AnyAsync(campaign => campaign.Id == savedId)).Should().BeTrue();
+        });
         var created = await _service.CreateAsync("Audited campaign", null, "Code", "{{Code}}", null, _actorId);
         var campaignId = created.Campaign!.Id;
         await _service.UpdateAsync(_actorId, campaignId, "Updated campaign", null, "Code", "{{Code}}", null);
@@ -417,6 +417,7 @@ public sealed class CampaignServiceTests
         };
         var userRead = Substitute.For<IUserService>();
         userRead.GetUserInfoAsync(viewer.Id, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(viewer));
+
         CampaignController Controller()
         {
             var http = new DefaultHttpContext
@@ -858,8 +859,8 @@ public sealed class CampaignServiceTests
         await SaveAllAsync();
         var attempts = 0;
         _notifications.SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
-            Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
+                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => ++attempts == 1 ? Task.FromException(new InvalidOperationException("notification failure")) : Task.CompletedTask);
 
         var result = await _service.SendWaveAsync(_actorId, campaign.Id, team.Id);
@@ -1402,6 +1403,7 @@ public sealed class CampaignServiceTests
         await SaveAllAsync();
 
         var codes = await _campaignsDb.CampaignCodes.ToListAsync();
+
         Guid GrantOn(string code, Guid userId)
         {
             var c = codes.Single(x => string.Equals(x.Code, code, StringComparison.Ordinal));
@@ -1416,6 +1418,7 @@ public sealed class CampaignServiceTests
             });
             return id;
         }
+
         GrantOn("A-SRC", source.Id);
         var targetGrantA = GrantOn("A-TGT", target.Id);
         var sourceGrantB = GrantOn("B-SRC", source.Id);

@@ -6,8 +6,7 @@ namespace Humans.Consent.Tests;
 
 public class SectionAccessMatrixTests
 {
-    private static AccessMatrixData Matrix() =>
-        ((ISectionAccessMatrix)new Section()).AccessMatrices.Single(m => string.Equals(m.Key, "ConsentReview", StringComparison.Ordinal));
+    private static AccessMatrixData Matrix() => ((ISectionAccessMatrix)new Section()).AccessMatrices.Single(m => string.Equals(m.Key, "ConsentReview", StringComparison.Ordinal));
 
     [HumansFact]
     public void AccessMatrix_ConsentReview_UsesPageKey()

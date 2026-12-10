@@ -48,23 +48,18 @@ internal sealed class Repository(IDbContextFactory<PleoDbContext> factory) : Sec
         set.RemoveRange(existing.Values);
     }
 
-    public async Task<IReadOnlyList<PleoEntry>> GetEntriesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.PleoEntries.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<PleoEntry>> GetEntriesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.PleoEntries.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task<PleoEntry?> GetEntryAsync(string id, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.PleoEntries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct), ct);
 
-    public async Task<IReadOnlyList<PleoEmployee>> GetEmployeesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.PleoEmployees.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<PleoEmployee>> GetEmployeesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.PleoEmployees.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<PleoAccount>> GetAccountsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.PleoAccounts.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<PleoAccount>> GetAccountsAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.PleoAccounts.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task<PleoBalance?> GetBalanceAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.PleoBalances.AsNoTracking().FirstOrDefaultAsync(ct), ct);
+    public async Task<PleoBalance?> GetBalanceAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.PleoBalances.AsNoTracking().FirstOrDefaultAsync(ct), ct);
 
-    public async Task<IReadOnlyList<PleoCategory>> GetCategoriesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.PleoCategories.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<PleoCategory>> GetCategoriesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.PleoCategories.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task SaveCategoryAsync(PleoCategory category, CancellationToken ct = default)
     {
@@ -77,8 +72,7 @@ internal sealed class Repository(IDbContextFactory<PleoDbContext> factory) : Sec
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<PleoSyncState?> GetSyncStateAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.PleoSyncStates.AsNoTracking().FirstOrDefaultAsync(ct), ct);
+    public async Task<PleoSyncState?> GetSyncStateAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.PleoSyncStates.AsNoTracking().FirstOrDefaultAsync(ct), ct);
 
     public async Task SaveSyncStateAsync(PleoSyncState state, CancellationToken ct = default)
     {

@@ -27,7 +27,7 @@ public static class CultureCodeExtensions
     public static bool IsSupportedCultureCode(this string? cultureCode)
     {
         return !string.IsNullOrWhiteSpace(cultureCode) &&
-               CultureCatalog.SupportedCultureCodes.Contains(cultureCode, StringComparer.Ordinal);
+            CultureCatalog.SupportedCultureCodes.Contains(cultureCode, StringComparer.Ordinal);
     }
 
     private static readonly IReadOnlyDictionary<string, string> FlagCountryCodes =

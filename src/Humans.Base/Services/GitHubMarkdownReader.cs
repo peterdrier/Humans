@@ -50,9 +50,12 @@ internal sealed class GitHubMarkdownReader(IGitHubClient client, ILogger logger)
                 logger.LogWarning(
                     "Recursive tree for {Owner}/{Repository}@{Branch} was truncated by GitHub; the markdown listing is incomplete",
                     owner, repository, branch);
-            IReadOnlyList<string> paths = [.. tree.Tree
-                .Where(i => i.Type == TreeType.Blob && i.Path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
-                .Select(i => i.Path)];
+            IReadOnlyList<string> paths =
+            [
+                .. tree.Tree
+                    .Where(i => i.Type == TreeType.Blob && i.Path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+                    .Select(i => i.Path)
+            ];
             return (paths, !tree.Truncated);
         }
         catch (NotFoundException)

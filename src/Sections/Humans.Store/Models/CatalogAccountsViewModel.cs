@@ -7,6 +7,7 @@ internal sealed class CatalogAccountsViewModel
 {
     /// <summary>The event's name, or the year before any event exists.</summary>
     public string EventLabel { get; init; } = string.Empty;
+
     public Guid? EventSettingsId { get; init; }
     public IReadOnlyList<CatalogAccountsRow> Rows { get; init; } = [];
     public ProductAccountChoices Choices { get; init; } = new([], [], []);

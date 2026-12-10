@@ -87,9 +87,12 @@ internal sealed class EmailProblemsService(
             new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = ct },
             async (domain, token) => statuses[domain] = await CheckDomainAsync(domain, token));
 
-        return [.. addresses
-            .Where(a => statuses[a.Domain] is not null)
-            .Select(a => new EmailProblem(statuses[a.Domain]!.Value, a.UserId, null, a.EmailId, a.Email))];
+        return
+        [
+            .. addresses
+                .Where(a => statuses[a.Domain] is not null)
+                .Select(a => new EmailProblem(statuses[a.Domain]!.Value, a.UserId, null, a.EmailId, a.Email))
+        ];
     }
 
     private static string DomainOf(string email)
@@ -182,5 +185,4 @@ internal sealed class EmailProblemsService(
             yield return (info, legacy);
         }
     }
-
 }

@@ -37,14 +37,11 @@ internal sealed class SystemTeamSyncJob(
 {
     // Lazy via IServiceProvider to break DI cycles: these services depend on ISystemTeamSync.
 
-    private ITeamResourceService TeamResourceService =>
-        serviceProvider.GetRequiredService<ITeamResourceService>();
+    private ITeamResourceService TeamResourceService => serviceProvider.GetRequiredService<ITeamResourceService>();
 
-    private IConsentService ConsentService =>
-        serviceProvider.GetRequiredService<IConsentService>();
+    private IConsentService ConsentService => serviceProvider.GetRequiredService<IConsentService>();
 
-    private IRoleService RoleService =>
-        serviceProvider.GetRequiredService<IRoleService>();
+    private IRoleService RoleService => serviceProvider.GetRequiredService<IRoleService>();
 
     Task IRecurringJob.ExecuteAsync(CancellationToken cancellationToken) => ExecuteAsync(cancellationToken);
 
@@ -98,8 +95,7 @@ internal sealed class SystemTeamSyncJob(
             .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal))
             .SelectMany(r => r.Holders.Select(h => (TeamId: r.Owner.Id, h.UserId)))
             .ToHashSet();
-        bool Coordinates(TeamRoleReconciliationMembership tm) =>
-            tm.HasManagementRoleAssignment || rolesCoordinators.Contains((tm.TeamId, tm.UserId));
+        bool Coordinates(TeamRoleReconciliationMembership tm) => tm.HasManagementRoleAssignment || rolesCoordinators.Contains((tm.TeamId, tm.UserId));
 
         var shouldBeCoordinator = memberships
             .Where(tm =>
@@ -129,7 +125,7 @@ internal sealed class SystemTeamSyncJob(
             .Concat(shouldBeMember.Select(member => (Member: member, Role: TeamMemberRole.Member)))
             .ToList();
         var changedMemberIds = (await teamService.ApplyMemberRoleChangesAsync(
-            plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role)).ToList(), cancellationToken))
+                plannedChanges.Select(change => (change.Member.TeamMemberId, change.Role)).ToList(), cancellationToken))
             .ToHashSet();
 
         foreach (var change in plannedChanges.Where(change => changedMemberIds.Contains(change.Member.TeamMemberId)))
@@ -327,10 +323,10 @@ internal sealed class SystemTeamSyncJob(
     private async Task<SystemTeamMembershipSnapshot?> GetSystemTeamSnapshotAsync(
         SystemTeamType teamType, CancellationToken cancellationToken) =>
         (await teamService.GetTeamsAsync(cancellationToken)).Values
-            .Where(t => t.SystemTeamType == teamType)
-            .Select(t => new SystemTeamMembershipSnapshot(
-                t.Id, t.Name, t.Slug, t.IsHidden, t.Members.Select(m => m.UserId).ToList()))
-            .FirstOrDefault();
+        .Where(t => t.SystemTeamType == teamType)
+        .Select(t => new SystemTeamMembershipSnapshot(
+            t.Id, t.Name, t.Slug, t.IsHidden, t.Members.Select(m => m.UserId).ToList()))
+        .FirstOrDefault();
 
     private async Task SyncTeamMembershipAsync(SystemTeamMembershipSnapshot team, List<Guid> eligibleUserIds,
         CancellationToken cancellationToken, Guid? singleUserSync = null, SyncStepResult? step = null)

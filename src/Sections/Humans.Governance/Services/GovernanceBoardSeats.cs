@@ -126,6 +126,5 @@ internal sealed class GovernanceBoardSeats(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.ClearBoardPositionForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.ClearBoardPositionForUserAsync(userId, ct);
 }

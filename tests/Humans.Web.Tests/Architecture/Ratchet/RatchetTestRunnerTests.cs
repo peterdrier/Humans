@@ -126,7 +126,7 @@ public class RatchetTestRunnerTests : IDisposable
         RatchetTestRunner.Run(
             "TestRule",
             _baselineRelativePath, [
-                "src/A.cs:Edit/2 # L142 lines=30",   // shifted +42 lines
+                "src/A.cs:Edit/2 # L142 lines=30", // shifted +42 lines
                 "src/B.cs:Update/1 # L73 lines=22" // shifted +23 lines, diagnostics changed
             ]);
     }

@@ -28,7 +28,6 @@ internal sealed class TeamController(
     IAuthorizationService authorizationService,
     ILogger<TeamController> logger) : HumansControllerBase(userService)
 {
-
     [AllowAnonymous]
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -425,8 +424,8 @@ internal sealed class TeamController(
             if (!team.IsChildTeam)
             {
                 currentBucket = team.IsHidden ? viewModel.Hidden
-                              : team.IsSystemTeam ? viewModel.System
-                              : viewModel.Departments;
+                    : team.IsSystemTeam ? viewModel.System
+                    : viewModel.Departments;
             }
 
             (currentBucket ?? viewModel.Departments).Add(team);

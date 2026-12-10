@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Humans.Governance.Domain;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
-
 using Xunit;
 
 namespace Humans.Governance.Tests.Services;
@@ -380,7 +379,7 @@ public sealed class AssemblyVoteCountingTests
             var pairs = AssemblyVoteCounting.CountPairs(ballots, options);
             var majority = options
                 .Where(o => ballots.Count(b => b.Ranking?.Contains(o, StringComparer.Ordinal) == true)
-                            > ballots.Count(b => b.Choice == AssemblyBallotChoice.Ranked && b.Ranking?.Contains(o, StringComparer.Ordinal) != true))
+                    > ballots.Count(b => b.Choice == AssemblyBallotChoice.Ranked && b.Ranking?.Contains(o, StringComparer.Ordinal) != true))
                 .ToList();
 
             var count = Elect(ballots, [.. options], seats);
@@ -479,12 +478,9 @@ public sealed class AssemblyVoteCountingTests
     private const AssemblyBallotChoice No = AssemblyBallotChoice.No;
     private const AssemblyBallotChoice Abstain = AssemblyBallotChoice.Abstain;
 
-    private static List<CountableBallot> Ballots(params AssemblyBallotChoice[] choices) =>
-        choices.Select(c => new CountableBallot(c, null)).ToList();
+    private static List<CountableBallot> Ballots(params AssemblyBallotChoice[] choices) => choices.Select(c => new CountableBallot(c, null)).ToList();
 
-    private static List<CountableBallot> Ballots(params CountableBallot[] ballots) =>
-        [.. ballots];
+    private static List<CountableBallot> Ballots(params CountableBallot[] ballots) => [.. ballots];
 
-    private static CountableBallot Ranked(params string[] ranking) =>
-        new(AssemblyBallotChoice.Ranked, ranking);
+    private static CountableBallot Ranked(params string[] ranking) => new(AssemblyBallotChoice.Ranked, ranking);
 }

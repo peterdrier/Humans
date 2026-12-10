@@ -87,8 +87,8 @@ internal static class SurveyBranchingEvaluator
     /// operator with no option values. Such a clause is vacuous (<c>IsNot</c> would always match,
     /// <c>Is</c> never), so authoring rejects it. Empty list = valid.
     /// </summary>
-    public static IReadOnlyList<Guid> ValidateClauseOptionValues(IReadOnlyList<SurveyQuestion> questions)
-        => questions
+    public static IReadOnlyList<Guid> ValidateClauseOptionValues(IReadOnlyList<SurveyQuestion> questions) =>
+        questions
             .Where(q => q.ShowIf is not null && q.ShowIf.Clauses.Any(clause =>
                 clause.Operator is BranchOperator.Is or BranchOperator.IsNot
                 && clause.OptionValues.Count == 0))

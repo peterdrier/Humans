@@ -189,11 +189,13 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             IssuedAt = Now,
         };
         (await repo.AddTicketsAsync([adult, child])).Should().BeTrue();
-        (await repo.AddTicketsAsync([new TicketCheckoutTicket
-        {
-            Id = Guid.NewGuid(), TicketingSettingsId = settingsId, OrderId = adult.OrderId, HolderName = "Twice",
-            Barcode = "H" + Guid.NewGuid().ToString("N")[..16], IssuedAt = Now,
-        }])).Should().BeFalse();
+        (await repo.AddTicketsAsync([
+            new TicketCheckoutTicket
+            {
+                Id = Guid.NewGuid(), TicketingSettingsId = settingsId, OrderId = adult.OrderId, HolderName = "Twice",
+                Barcode = "H" + Guid.NewGuid().ToString("N")[..16], IssuedAt = Now,
+            }
+        ])).Should().BeFalse();
         var invitedElsewhere = new TicketResaleOffer
         {
             Id = Guid.NewGuid(),
@@ -315,10 +317,13 @@ public class TicketCheckoutRepositoryTests(HumansTestDatabase database) : Integr
             CreatedAt = Now,
             ExpiresAt = Now,
             UpdatedAt = Now,
-            Lines = [new TicketCheckoutOrderLine
-            {
-                Kind = OrderLineKind.Ticket, HolderKind = TicketHolderKind.Companion, Description = "Companion ticket", HolderName = "Helper Ruiz",
-            }],
+            Lines =
+            [
+                new TicketCheckoutOrderLine
+                {
+                    Kind = OrderLineKind.Ticket, HolderKind = TicketHolderKind.Companion, Description = "Companion ticket", HolderName = "Helper Ruiz",
+                }
+            ],
         };
         await repo.AddOrderAsync(order);
         var companion = new TicketCheckoutTicket

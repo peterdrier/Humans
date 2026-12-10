@@ -50,14 +50,14 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// <summary>No fixture: each has a no-data branch that still renders its own chrome.</summary>
     private static (string Url, string Copy)[] SecondaryPages =>
     [
-        ("/Profile/Me/Edit", "Edit Profile"),                                // Users_ProfileEdit_Title
-        ("/Profile/Me/Emails", "Email Addresses"),                           // Users_Emails_Title
-        ("/Consent/MyData", "My Data"),                                      // Consent_MyData_Title (served by Consent)
-        ("/Profile/Me/Medical", "Medical conditions"),                       // Users_Profile_DietaryMedical_MedicalConditions_Title
-        ("/Email/CommunicationPreferences", "Communication Preferences"),    // Users_CommPrefs_Title (served by Email)
-        ("/Email/Outbox", "My Emails"),                                      // Email_Outbox_MyTitle (served by Email)
-        ("/Users/Birthdays", "Birthday Calendar"),                           // Users_Birthdays_Title
-        ("/Users/Map", "Humans Map"),                                        // Users_Map_Title
+        ("/Profile/Me/Edit", "Edit Profile"), // Users_ProfileEdit_Title
+        ("/Profile/Me/Emails", "Email Addresses"), // Users_Emails_Title
+        ("/Consent/MyData", "My Data"), // Consent_MyData_Title (served by Consent)
+        ("/Profile/Me/Medical", "Medical conditions"), // Users_Profile_DietaryMedical_MedicalConditions_Title
+        ("/Email/CommunicationPreferences", "Communication Preferences"), // Users_CommPrefs_Title (served by Email)
+        ("/Email/Outbox", "My Emails"), // Email_Outbox_MyTitle (served by Email)
+        ("/Users/Birthdays", "Birthday Calendar"), // Users_Birthdays_Title
+        ("/Users/Map", "Humans Map"), // Users_Map_Title
     ];
 
     [HumansFact(Timeout = 180000)]
@@ -123,7 +123,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
             because: "Admin_Joined is on the row's meta line, which only the row markup writes");
         adminHtml.Should().Contain($"/Users/Admin/{userId}",
             because: "the detail link used to come from a Func the controller passed the builder; "
-                   + "it is now asp-action=\"AdminDetail\" and must resolve to the same route");
+            + "it is now asp-action=\"AdminDetail\" and must resolve to the same route");
         AssertRenderedCleanly(adminHtml, "GET /Users/Admin");
     }
 
@@ -163,26 +163,26 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var profile = await Client.GetAsync("/Profile/Me");
         profile.StatusCode.Should().Be(HttpStatusCode.OK);
         var profileHtml = await profile.Content.ReadAsStringAsync();
 
-        profileHtml.Should().Contain("Mi perfil");                  // Users_Profile_Title
-        profileHtml.Should().NotContain("Profile Information",      // Users_Profile_Information
+        profileHtml.Should().Contain("Mi perfil"); // Users_Profile_Title
+        profileHtml.Should().NotContain("Profile Information", // Users_Profile_Information
             because: "an English string here means the .es satellite was not found");
         AssertRenderedCleanly(profileHtml, "GET /Profile/Me (es)");
 
         // One page per prefix family, so a satellite that resolves for Users_Profile_ but not its neighbours still fails.
         foreach (var (url, copy) in new[]
                  {
-                     ("/Profile/Me/Edit", "Editar perfil"),          // Users_ProfileEdit_Title
-                     ("/Profile/Me/Emails", "Direcciones de correo"),// Users_Emails_Title
-                     ("/Consent/MyData", "Mis datos"),               // Consent_MyData_Title (served by Consent)
+                     ("/Profile/Me/Edit", "Editar perfil"), // Users_ProfileEdit_Title
+                     ("/Profile/Me/Emails", "Direcciones de correo"), // Users_Emails_Title
+                     ("/Consent/MyData", "Mis datos"), // Consent_MyData_Title (served by Consent)
                  })
         {
             var response = await Client.GetAsync(url);

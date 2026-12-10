@@ -9,6 +9,5 @@ namespace Humans.Web;
 /// </summary>
 internal sealed class ShellChrome : ISectionChrome
 {
-    public IEnumerable<ChromeComponent> Components() =>
-        [new(ChromeSlots.AdminDashboard, typeof(SignInMethodCardViewComponent), Weight: 50)];
+    public IEnumerable<ChromeComponent> Components() => [new(ChromeSlots.AdminDashboard, typeof(SignInMethodCardViewComponent), Weight: 50)];
 }

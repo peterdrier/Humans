@@ -44,8 +44,7 @@ internal static class SurveyTexts
     /// <summary>Rebuilds the survey with each text replaced by what <paramref name="map"/> returns for it.</summary>
     public static SurveyEditInput Map(SurveyEditInput survey, Func<SurveyText, LocalizedText> map)
     {
-        LocalizedText At(string key, SurveyTextKind kind, LocalizedText text, int? number = null)
-            => map(new SurveyText(key, kind, number, text));
+        LocalizedText At(string key, SurveyTextKind kind, LocalizedText text, int? number = null) => map(new SurveyText(key, kind, number, text));
 
         var title = At("title", SurveyTextKind.Title, survey.Title);
         var intro = At("intro", SurveyTextKind.Intro, survey.Intro);
@@ -123,6 +122,5 @@ internal static class SurveyTexts
 
     /// <summary>The trimmed text in <paramref name="culture"/>, or "" when it has none.</summary>
     /// <remarks>Stored text can hold a null for a language, so the value is checked as well as the key.</remarks>
-    public static string Text(LocalizedText text, string culture)
-        => text.Values.TryGetValue(culture, out var value) && value is not null ? value.Trim() : string.Empty;
+    public static string Text(LocalizedText text, string culture) => text.Values.TryGetValue(culture, out var value) && value is not null ? value.Trim() : string.Empty;
 }

@@ -16,8 +16,7 @@ internal sealed class Repository(
         .Select(i => new TrackedLock($"MailerLite.SyncStateUpsert[{i}]"))
         .ToArray();
 
-    private static TrackedLock UpsertLockFor(string key) =>
-        UpsertLocks[(uint)StringComparer.Ordinal.GetHashCode(key) % (uint)UpsertLocks.Length];
+    private static TrackedLock UpsertLockFor(string key) => UpsertLocks[(uint)StringComparer.Ordinal.GetHashCode(key) % (uint)UpsertLocks.Length];
 
     public async Task<IReadOnlyList<MailerLiteSyncState>> GetSyncStatesAsync(
         CancellationToken ct = default) =>

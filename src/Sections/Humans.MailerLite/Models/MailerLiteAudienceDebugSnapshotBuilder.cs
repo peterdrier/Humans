@@ -176,8 +176,7 @@ internal static class MailerLiteAudienceDebugSnapshotBuilder
         return new DebugSection<DebugNonPrimaryRow>(SlicePage(sorted, state), sorted.Count, state);
     }
 
-    private static IReadOnlyList<TRow> SlicePage<TRow>(IReadOnlyList<TRow> rows, DebugTableState state) =>
-        rows.Skip((state.Page - 1) * state.PageSize).Take(state.PageSize).ToList();
+    private static IReadOnlyList<TRow> SlicePage<TRow>(IReadOnlyList<TRow> rows, DebugTableState state) => rows.Skip((state.Page - 1) * state.PageSize).Take(state.PageSize).ToList();
 
     private static DebugTableState Normalize(DebugTableState state, DebugTableOptions opts, int rowCount)
     {

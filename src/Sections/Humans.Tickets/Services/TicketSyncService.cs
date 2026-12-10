@@ -208,11 +208,9 @@ internal sealed class TicketSyncService(
         return new TicketSyncResult(0, 0, 0, 0, 0);
     }
 
-    public Task ResetSyncStateForFullResyncAsync() =>
-        ticketRepository.ResetSyncStateLastSyncAsync();
+    public Task ResetSyncStateForFullResyncAsync() => ticketRepository.ResetSyncStateLastSyncAsync();
 
-    public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
-        ticketRepository.IsScheduledSyncEnabledAsync(ct);
+    public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) => ticketRepository.IsScheduledSyncEnabledAsync(ct);
 
     public async Task SetScheduledSyncEnabledAsync(bool enabled, Guid actorUserId, CancellationToken ct = default)
     {
@@ -224,8 +222,7 @@ internal sealed class TicketSyncService(
             actorUserId);
     }
 
-    public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) =>
-        ticketRepository.GetPostEventHoldDaysAsync(ct);
+    public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) => ticketRepository.GetPostEventHoldDaysAsync(ct);
 
     public async Task SetPostEventHoldDaysAsync(int days, Guid actorUserId, CancellationToken ct = default)
     {

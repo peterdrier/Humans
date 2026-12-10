@@ -57,12 +57,10 @@ public sealed class EventsModerationControllerTests
     }
 
     [HumansFact]
-    public Task Approve_InvalidForm_SkipsEventAccess() =>
-        CheckInvalidFormAsync((controller, form) => controller.Approve(form));
+    public Task Approve_InvalidForm_SkipsEventAccess() => CheckInvalidFormAsync((controller, form) => controller.Approve(form));
 
     [HumansFact]
-    public Task Withdraw_InvalidForm_SkipsEventAccess() =>
-        CheckInvalidFormAsync((controller, form) => controller.Withdraw(form));
+    public Task Withdraw_InvalidForm_SkipsEventAccess() => CheckInvalidFormAsync((controller, form) => controller.Withdraw(form));
 
     private async Task CheckInvalidFormAsync(
         Func<EventsModerationController, ModerationActionFormModel, Task<IActionResult>> act)
@@ -404,15 +402,17 @@ public sealed class EventsModerationControllerTests
         return controller;
     }
 
-    private static EventInfo MakeEvent(Guid? campId, EventStatus status) => new(
-        Guid.NewGuid(), campId, campId == null ? Guid.NewGuid() : null, Guid.NewGuid(), Guid.NewGuid(),
-        "Music", "music", false, null, "Test Event", "Description", null, null,
-        Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null, status,
-        Instant.FromUtc(2026, 7, 1, 0, 0), []);
+    private static EventInfo MakeEvent(Guid? campId, EventStatus status) =>
+        new(
+            Guid.NewGuid(), campId, campId == null ? Guid.NewGuid() : null, Guid.NewGuid(), Guid.NewGuid(),
+            "Music", "music", false, null, "Test Event", "Description", null, null,
+            Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null, status,
+            Instant.FromUtc(2026, 7, 1, 0, 0), []);
 
-    private static UserInfo UserInfoFor(Guid userId) => UserInfo.Create(
-        new User { Id = userId, DisplayName = "Moderator", PreferredLanguage = "en", CreatedAt = Instant.MinValue, BurnerName = "Moderator", FirstName = "Mod", LastName = "Erator" },
-        userEmails: [],
-        externalLogins: [],
-        profile: UserFixtures.Profile());
+    private static UserInfo UserInfoFor(Guid userId) =>
+        UserInfo.Create(
+            new User { Id = userId, DisplayName = "Moderator", PreferredLanguage = "en", CreatedAt = Instant.MinValue, BurnerName = "Moderator", FirstName = "Mod", LastName = "Erator" },
+            userEmails: [],
+            externalLogins: [],
+            profile: UserFixtures.Profile());
 }

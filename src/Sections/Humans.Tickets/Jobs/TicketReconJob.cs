@@ -49,7 +49,7 @@ internal sealed class TicketReconJob(
         if (findings.Count == 0)
             return;
         var url = $"/Tickets/Admin/Sales/Recon?from={LocalDatePattern.Iso.Format(from.InZone(zone).Date)}" +
-                  $"&to={LocalDatePattern.Iso.Format(today.PlusDays(-1))}";
+            $"&to={LocalDatePattern.Iso.Format(today.PlusDays(-1))}";
         try
         {
             await email.SendAsync(emails.ReconciliationAlert(findings, url), cancellationToken);
@@ -101,9 +101,9 @@ internal sealed class TicketReconJob(
             key, recon.Humans.Orders, recon.Humans.Tickets, recon.Humans.NetMinor,
             recon.Platform.Orders, recon.Platform.Tickets, recon.Platform.NetMinor, recon.TicketsIssued, differing.Count, issues);
         return $"{key} orders: out of balance; Humans {recon.Humans.Orders} paid orders, {recon.Humans.Tickets} tickets, " +
-               $"{TicketReconLabels.Eur(recon.Humans.NetMinor)} net; platform {recon.Platform.Orders}, {recon.Platform.Tickets}, " +
-               $"{TicketReconLabels.Eur(recon.Platform.NetMinor)} net; {recon.TicketsIssued} tickets issued; " +
-               $"{differing.Count} order(s) differ{(differing.Count == 0 ? "" : $": {issues}")}";
+            $"{TicketReconLabels.Eur(recon.Humans.NetMinor)} net; platform {recon.Platform.Orders}, {recon.Platform.Tickets}, " +
+            $"{TicketReconLabels.Eur(recon.Platform.NetMinor)} net; {recon.TicketsIssued} tickets issued; " +
+            $"{differing.Count} order(s) differ{(differing.Count == 0 ? "" : $": {issues}")}";
     }
 
     private string? Finding(TicketPaymentRecon recon)

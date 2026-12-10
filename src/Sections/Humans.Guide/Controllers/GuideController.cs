@@ -18,13 +18,11 @@ internal sealed class GuideController(
 {
     [HttpGet("")]
     [AllowAnonymous]
-    public Task<IActionResult> Index() =>
-        RenderAsync(GuideFiles.Readme);
+    public Task<IActionResult> Index() => RenderAsync(GuideFiles.Readme);
 
     [HttpGet("{name}")]
     [AllowAnonymous]
-    public Task<IActionResult> Document(string name) =>
-        RenderAsync(name);
+    public Task<IActionResult> Document(string name) => RenderAsync(name);
 
     [HttpPost("Refresh")]
     [Authorize(Policy = PolicyNames.AdminOnly)]

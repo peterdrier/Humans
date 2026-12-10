@@ -54,8 +54,8 @@ internal static class CalendarOccurrenceExpander
         foreach (var exception in ev.Exceptions.Where(x => !handled.Contains(x.Id) && !x.IsCancelled))
         {
             if (!recurring || (ev.IsAllDay
-                ? exception.OverrideStartDate is null || exception.OverrideStartDate == exception.OriginalOccurrenceDate
-                : exception.OverrideStartUtc is null || exception.OverrideStartUtc == exception.OriginalOccurrenceStartUtc))
+                    ? exception.OverrideStartDate is null || exception.OverrideStartDate == exception.OriginalOccurrenceDate
+                    : exception.OverrideStartUtc is null || exception.OverrideStartUtc == exception.OriginalOccurrenceStartUtc))
                 continue;
             var date = exception.OriginalOccurrenceDate;
             var start = exception.OriginalOccurrenceStartUtc;
@@ -75,8 +75,11 @@ internal static class CalendarOccurrenceExpander
     {
         if (!recurring)
         {
-            return [CreateOccurrence(ev, name, ev.StartUtc, ev.EndUtc,
-                ev.StartDate, ev.EndDateExclusive, recurring: false)];
+            return
+            [
+                CreateOccurrence(ev, name, ev.StartUtc, ev.EndUtc,
+                    ev.StartDate, ev.EndDateExclusive, recurring: false)
+            ];
         }
 
         return ev.IsAllDay
@@ -188,7 +191,8 @@ internal static class CalendarOccurrenceExpander
     }
 
     private static CalendarOccurrence CreateOccurrence(CalendarEventInfo ev, string name,
-        Instant? start, Instant? end, LocalDate? date, LocalDate? endDate, bool recurring) => new(
+        Instant? start, Instant? end, LocalDate? date, LocalDate? endDate, bool recurring) =>
+        new(
             ev.Id, start, end, ev.IsAllDay, ev.Title, ev.Description, ev.Location, ev.LocationUrl,
             name, recurring, recurring ? start : null,
             date, endDate, recurring ? date : null);
@@ -196,9 +200,9 @@ internal static class CalendarOccurrenceExpander
     private static bool OverlapsWindow(CalendarOccurrence o, Instant from, Instant to, LocalDate fromDate, LocalDate toDate) =>
         o.IsAllDay ? o.StartDate < toDate && o.EndDateExclusive > fromDate
             : o.OccurrenceStartUtc < to &&
-                (o.OccurrenceEndUtc is null || o.OccurrenceEndUtc == o.OccurrenceStartUtc
-                    ? o.OccurrenceStartUtc >= from
-                    : o.OccurrenceEndUtc > from);
+            (o.OccurrenceEndUtc is null || o.OccurrenceEndUtc == o.OccurrenceStartUtc
+                ? o.OccurrenceStartUtc >= from
+                : o.OccurrenceEndUtc > from);
 
     /// <summary>Conservative prefilter; exceptions may move occurrences beyond either series boundary.</summary>
     public static List<CalendarEventInfo> FilterForWindow(IEnumerable<CalendarEventInfo> snapshot,

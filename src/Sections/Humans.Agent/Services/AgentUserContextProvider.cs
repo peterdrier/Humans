@@ -90,8 +90,8 @@ internal sealed class AgentUserContextProvider(
         }
 
         foreach (var group in upcoming
-            .Where(s => s.SignupBlockId is not null)
-            .GroupBy(s => s.SignupBlockId!.Value))
+                     .Where(s => s.SignupBlockId is not null)
+                     .GroupBy(s => s.SignupBlockId!.Value))
         {
             var label = RotaLabel(group.First());
             // Block signups are created in one transaction so they share a status;
@@ -111,6 +111,5 @@ internal sealed class AgentUserContextProvider(
         return entries;
     }
 
-    private static string RotaLabel(ShiftSignupSummary signup) =>
-        string.IsNullOrWhiteSpace(signup.RotaName) ? "(unnamed rota)" : signup.RotaName;
+    private static string RotaLabel(ShiftSignupSummary signup) => string.IsNullOrWhiteSpace(signup.RotaName) ? "(unnamed rota)" : signup.RotaName;
 }

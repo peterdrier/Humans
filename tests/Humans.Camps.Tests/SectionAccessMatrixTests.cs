@@ -6,8 +6,7 @@ namespace Humans.Camps.Tests;
 
 public class SectionAccessMatrixTests
 {
-    private static AccessMatrixData Matrix() =>
-        ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
+    private static AccessMatrixData Matrix() => ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
 
     /// <summary>The key is "Camps" but the heading is "Barrios" — the user-facing word.</summary>
     [HumansFact]

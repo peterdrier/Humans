@@ -15,7 +15,6 @@ using Humans.Base.Configuration;
 using Humans.Audit.Contracts;
 using Humans.Onboarding.Contracts;
 using Humans.Users.Contracts;
-
 using Humans.Base;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -364,7 +363,8 @@ public class ProfileControllerEditTests
         var info = BuildUserInfo(new Profile { UserId = _userId, ProfilePictureContentType = hasPicture ? "image/png" : null }) with { State = state };
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
         if (serviceRefusal)
-            _profileEditorService.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>())
+            _profileEditorService.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(),
+                    Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>())
                 .Returns(new ProfileEditResult(false, ErrorKey: "Users_Profile_BurnerCVRequired"));
         else
             _controller.ModelState.AddModelError(nameof(ProfileViewModel.BurnerName), "Invalid");
@@ -394,7 +394,6 @@ public class ProfileControllerEditTests
         await _profileEditorService.Received(1).SaveProfileAsync(
             _userId, Arg.Is<ProfileSaveRequest>(r => r.VolunteerHistory != null),
             Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>());
-
     }
 
     [HumansTheory]
@@ -429,7 +428,8 @@ public class ProfileControllerEditTests
     [HumansFact]
     public async Task Edit_ServiceRefusal_ShowsLocalizedFeedback()
     {
-        _profileEditorService.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>())
+        _profileEditorService.SaveProfileAsync(Arg.Any<Guid>(), Arg.Any<ProfileSaveRequest>(), Arg.Any<CancellationToken>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>?>(),
+                Arg.Any<IReadOnlyList<ProfileLanguageInfo>?>(), Arg.Any<IReadOnlyCollection<Guid>?>())
             .Returns(new ProfileEditResult(false, ErrorKey: "Users_Profile_BurnerCVRequired"));
         var model = MakeValidModel();
 
@@ -484,23 +484,25 @@ public class ProfileControllerEditTests
         await _userService.DidNotReceiveWithAnyArgs().SaveMedicalConditionsAsync(default, default);
     }
 
-    private static ProfileViewModel MakeValidModel() => new()
-    {
-        BurnerName = "Burner",
-        FirstName = "First",
-        LastName = "Last",
-        // NoPriorBurnExperience=true short-circuits the volunteer-history
-        // requirement so we don't need to fabricate history rows just to
-        // reach the save path under test.
-        NoPriorBurnExperience = true,
-    };
+    private static ProfileViewModel MakeValidModel() =>
+        new()
+        {
+            BurnerName = "Burner",
+            FirstName = "First",
+            LastName = "Last",
+            // NoPriorBurnExperience=true short-circuits the volunteer-history
+            // requirement so we don't need to fabricate history rows just to
+            // reach the save path under test.
+            NoPriorBurnExperience = true,
+        };
 
-    private UserInfo BuildUserInfo(Profile? profile) => UserInfoFactory.Create(
-        user: new User { Id = _userId, DisplayName = "Test Human", PreferredLanguage = "en" },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile,
-        contactFields: [],
-        profileLanguages: [],
-        volunteerHistory: []);
+    private UserInfo BuildUserInfo(Profile? profile) =>
+        UserInfoFactory.Create(
+            user: new User { Id = _userId, DisplayName = "Test Human", PreferredLanguage = "en" },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile,
+            contactFields: [],
+            profileLanguages: [],
+            volunteerHistory: []);
 }

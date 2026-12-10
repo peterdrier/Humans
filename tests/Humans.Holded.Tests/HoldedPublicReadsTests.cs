@@ -33,12 +33,12 @@ public sealed class HoldedPublicReadsTests
             Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
     }
 
-    private static Instant Day(int month, int day) =>
-        new LocalDate(2026, month, day).AtStartOfDayInZone(Madrid).ToInstant();
+    private static Instant Day(int month, int day) => new LocalDate(2026, month, day).AtStartOfDayInZone(Madrid).ToInstant();
 
     private static HoldedLedgerLine Line(int entry, int line, int account, string? type,
         decimal debit = 0m, decimal credit = 0m, Instant? date = null, string? description = null,
-        string? entryId = null, bool? isChecked = null) => new()
+        string? entryId = null, bool? isChecked = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             EntryNumber = entry,
@@ -56,7 +56,8 @@ public sealed class HoldedPublicReadsTests
         };
 
     private static HoldedAccount Account(int number, string name, decimal balance = 0m, bool archived = false,
-        bool posted = false) => new()
+        bool posted = false) =>
+        new()
         {
             Number = number,
             HoldedId = $"id-{number}",
@@ -69,8 +70,7 @@ public sealed class HoldedPublicReadsTests
             SyncedAt = FixedNow,
         };
 
-    private Task SeedAsync(params HoldedLedgerLine[] lines) =>
-        _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow);
+    private Task SeedAsync(params HoldedLedgerLine[] lines) => _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow);
 
     [HumansTheory]
     [Xunit.InlineData(true)]
@@ -122,7 +122,8 @@ public sealed class HoldedPublicReadsTests
         var page = await _service.GetAccountsPageAsync(new HoldedAccountsFilter());
 
         page.Groups.Select(g => (g.Digit, g.Name)).Should().BeEquivalentTo([
-            (4, "Receivables and payables"), (5, "Financial accounts")]);
+            (4, "Receivables and payables"), (5, "Financial accounts")
+        ]);
         var bank = page.Groups.Single(group => group.Digit == 5);
         bank.Accounts.Select(a => a.Number).Should().Equal(57200001);
         bank.HoldedBalance.Should().Be(500m);

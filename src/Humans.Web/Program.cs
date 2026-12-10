@@ -104,7 +104,7 @@ builder.Configuration.GetRequiredSetting(
 builder.Services.AddSingleton(sp =>
 {
     var connStr = sp.GetRequiredService<IConfiguration>()
-        .GetConnectionString("DefaultConnection")
+            .GetConnectionString("DefaultConnection")
         ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
     var dsb = new NpgsqlDataSourceBuilder(connStr);
     dsb.UseNodaTime();
@@ -472,7 +472,6 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         }
         return null;
     }));
-
 });
 
 var app = builder.Build();

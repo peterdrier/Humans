@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-
 using Humans.CityPlanning.Domain;
 using Humans.CityPlanning.Data;
 using Microsoft.EntityFrameworkCore;
@@ -157,8 +156,7 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         removed.Should().Be(0);
     }
 
-    private static CityPlanningEventKey KeyOf(int year, bool ownsUnstampedRows = true) =>
-        new(EventIdOf(year), year, ownsUnstampedRows);
+    private static CityPlanningEventKey KeyOf(int year, bool ownsUnstampedRows = true) => new(EventIdOf(year), year, ownsUnstampedRows);
 
     [HumansFact]
     public async Task MutateSettingsAsync_CreatesStampedRow_WhenMissing()
@@ -179,8 +177,12 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     public async Task MutateSettingsAsync_Twice_KeepsOneRow()
     {
         var now = Clock.GetCurrentInstant();
-        await _repo.MutateSettingsAsync(KeyOf(2027), _ => { }, now);
-        await _repo.MutateSettingsAsync(KeyOf(2027), _ => { }, now);
+        await _repo.MutateSettingsAsync(KeyOf(2027), _ =>
+        {
+        }, now);
+        await _repo.MutateSettingsAsync(KeyOf(2027), _ =>
+        {
+        }, now);
 
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(1);
     }

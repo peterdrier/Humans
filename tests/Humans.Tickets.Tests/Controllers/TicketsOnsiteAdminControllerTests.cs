@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Humans.Settings.Contracts;
-
 using Humans.Tickets.Controllers;
 using Humans.Tickets.Models;
 using Microsoft.AspNetCore.Http;

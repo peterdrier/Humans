@@ -538,8 +538,24 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var m2 = await SeedActiveMemberAsync(season.Id);
 
         await CampsDb.CampRoleAssignments.AddRangeAsync(
-            new CampRoleAssignment { Id = Guid.NewGuid(), CampSeasonId = season.Id, CampRoleDefinitionId = def.Id, CampMemberId = m1.Id, AssignedAt = Clock.GetCurrentInstant(), AssignedByUserId = _actorUserId },
-            new CampRoleAssignment { Id = Guid.NewGuid(), CampSeasonId = season.Id, CampRoleDefinitionId = def.Id, CampMemberId = m2.Id, AssignedAt = Clock.GetCurrentInstant(), AssignedByUserId = _actorUserId });
+            new CampRoleAssignment
+            {
+                Id = Guid.NewGuid(),
+                CampSeasonId = season.Id,
+                CampRoleDefinitionId = def.Id,
+                CampMemberId = m1.Id,
+                AssignedAt = Clock.GetCurrentInstant(),
+                AssignedByUserId = _actorUserId
+            },
+            new CampRoleAssignment
+            {
+                Id = Guid.NewGuid(),
+                CampSeasonId = season.Id,
+                CampRoleDefinitionId = def.Id,
+                CampMemberId = m2.Id,
+                AssignedAt = Clock.GetCurrentInstant(),
+                AssignedByUserId = _actorUserId
+            });
         await SaveAllAsync();
 
         var panel = await _service.BuildPanelAsync(season.Id);
@@ -562,7 +578,15 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var member = await SeedActiveMemberAsync(season.Id);
 
         CampsDb.CampRoleAssignments.Add(
-            new CampRoleAssignment { Id = Guid.NewGuid(), CampSeasonId = season.Id, CampRoleDefinitionId = consent.Id, CampMemberId = member.Id, AssignedAt = Clock.GetCurrentInstant(), AssignedByUserId = _actorUserId });
+            new CampRoleAssignment
+            {
+                Id = Guid.NewGuid(),
+                CampSeasonId = season.Id,
+                CampRoleDefinitionId = consent.Id,
+                CampMemberId = member.Id,
+                AssignedAt = Clock.GetCurrentInstant(),
+                AssignedByUserId = _actorUserId
+            });
         await SaveAllAsync();
 
         _campAccess.GetCampSeasonsForComplianceAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())

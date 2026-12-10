@@ -5,39 +5,38 @@ namespace Humans.Analyzers.Tests;
 public class WebRepositoryInjectionAnalyzerTests
 {
     private const string Stubs = """
-        namespace Humans.Base.Interfaces.Repositories
-        {
-            public interface IRepository { }
-            public interface ICampRepository : IRepository { }
-        }
+                                 namespace Humans.Base.Interfaces.Repositories
+                                 {
+                                     public interface IRepository { }
+                                     public interface ICampRepository : IRepository { }
+                                 }
 
-        namespace Humans.Base.Interfaces.Camps
-        {
-            public interface ICampService { }
-        }
+                                 namespace Humans.Base.Interfaces.Camps
+                                 {
+                                     public interface ICampService { }
+                                 }
 
-        namespace Microsoft.AspNetCore.Mvc
-        {
-            public abstract class ControllerBase { }
-        }
-        """;
+                                 namespace Microsoft.AspNetCore.Mvc
+                                 {
+                                     public abstract class ControllerBase { }
+                                 }
+                                 """;
 
-    private static bool IsHum0014(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, WebRepositoryInjectionAnalyzer.DiagnosticId, StringComparison.Ordinal);
+    private static bool IsHum0014(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, WebRepositoryInjectionAnalyzer.DiagnosticId, StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_InjectedRepository_Fires()
     {
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class CampsController : Microsoft.AspNetCore.Mvc.ControllerBase
-                {
-                    public CampsController(Humans.Base.Interfaces.Repositories.ICampRepository repo) { }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class CampsController : Microsoft.AspNetCore.Mvc.ControllerBase
+                                 {
+                                     public CampsController(Humans.Base.Interfaces.Repositories.ICampRepository repo) { }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new WebRepositoryInjectionAnalyzer(),
@@ -52,14 +51,14 @@ public class WebRepositoryInjectionAnalyzerTests
     {
         var source = Stubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class CampsController : Microsoft.AspNetCore.Mvc.ControllerBase
-                {
-                    public CampsController(Humans.Base.Interfaces.Camps.ICampService service) { }
-                }
-            }
-            """;
+                             namespace Humans.Web.Controllers
+                             {
+                                 public sealed class CampsController : Microsoft.AspNetCore.Mvc.ControllerBase
+                                 {
+                                     public CampsController(Humans.Base.Interfaces.Camps.ICampService service) { }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new WebRepositoryInjectionAnalyzer(),
@@ -73,26 +72,26 @@ public class WebRepositoryInjectionAnalyzerTests
     public async Task Analyze_IndirectRepositoryExtension_Fires()
     {
         var source = """
-            namespace Humans.Base.Interfaces.Repositories
-            {
-                public interface IRepository { }
-                public interface IMid : IRepository { }
-                public interface IDeepRepository : IMid { }
-            }
+                     namespace Humans.Base.Interfaces.Repositories
+                     {
+                         public interface IRepository { }
+                         public interface IMid : IRepository { }
+                         public interface IDeepRepository : IMid { }
+                     }
 
-            namespace Microsoft.AspNetCore.Mvc
-            {
-                public abstract class ControllerBase { }
-            }
+                     namespace Microsoft.AspNetCore.Mvc
+                     {
+                         public abstract class ControllerBase { }
+                     }
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class DeepController : Microsoft.AspNetCore.Mvc.ControllerBase
-                {
-                    public DeepController(Humans.Base.Interfaces.Repositories.IDeepRepository repo) { }
-                }
-            }
-            """;
+                     namespace Humans.Web.Controllers
+                     {
+                         public sealed class DeepController : Microsoft.AspNetCore.Mvc.ControllerBase
+                         {
+                             public DeepController(Humans.Base.Interfaces.Repositories.IDeepRepository repo) { }
+                         }
+                     }
+                     """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new WebRepositoryInjectionAnalyzer(),

@@ -26,8 +26,8 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
     /// </summary>
     internal async Task<decimal> GetGrossTicketRevenueAsync(BudgetYearDetail year, CancellationToken ct = default) =>
         (await ticketService.GetTicketOrdersAsync(ct))
-            .Where(o => o.IsForEvent(year.PlatformEventId, paidOnly: true))
-            .Sum(o => o.TotalAmount);
+        .Where(o => o.IsForEvent(year.PlatformEventId, paidOnly: true))
+        .Sum(o => o.TotalAmount);
 
     /// <summary>An unknown period falls back to monthly.</summary>
     internal static CashFlowViewModel Build(BudgetYearDetail year, string period, decimal grossTicketRevenue)

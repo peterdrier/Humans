@@ -85,7 +85,7 @@ internal static class AssemblyVotePresentation
         if (official.Pairs is null && official.Verdict == AssemblyVoteVerdict.Tie)
         {
             acta.AppendLine("Tied. Under statutes Art. 10.2 the President of the Board casts the "
-                            + "deciding vote; record it here.");
+                + "deciding vote; record it here.");
         }
 
         // In the association's own timezone, like every closing time the electorate was
@@ -180,6 +180,5 @@ internal static class AssemblyVotePresentation
     /// The closing time in the association's own timezone, still unformatted: Email renders it
     /// under each recipient's culture, so the zone is decided here and the wording there.
     /// </summary>
-    internal static LocalDateTime ClosingLocal(Instant closesAt, DateTimeZone orgZone) =>
-        closesAt.InZone(orgZone).LocalDateTime;
+    internal static LocalDateTime ClosingLocal(Instant closesAt, DateTimeZone orgZone) => closesAt.InZone(orgZone).LocalDateTime;
 }

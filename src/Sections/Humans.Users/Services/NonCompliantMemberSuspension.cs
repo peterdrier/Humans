@@ -89,11 +89,11 @@ internal sealed class NonCompliantMemberSuspension(
                 try
                 {
                     await emailService.SendAsync(emailMessages.AccessSuspended(
-                        user.Id,
-                        effectiveEmail,
-                        user.BurnerName,
-                        NoticeResources.GetString("Users_Notification_ConsentSuspensionReason", culture)!,
-                        culture.Name),
+                            user.Id,
+                            effectiveEmail,
+                            user.BurnerName,
+                            NoticeResources.GetString("Users_Notification_ConsentSuspensionReason", culture)!,
+                            culture.Name),
                         CancellationToken.None);
                 }
                 catch (Exception ex)

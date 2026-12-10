@@ -1,4 +1,5 @@
 using NodaTime;
+
 namespace Humans.Teams.Domain;
 
 /// <summary>Append-only.</summary>

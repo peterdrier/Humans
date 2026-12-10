@@ -44,7 +44,7 @@ public sealed class CalendarOccurrenceExpanderTests
                 .Should().Be(LocalDate.MaxIsoValue);
         else
             CalendarRecurrenceRules.ComputeRecurrenceUntilUtc(rule, "Europe/Madrid",
-                Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0))
+                    Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0))
                 .Should().Be(Instant.MaxValue);
     }
 
@@ -60,7 +60,9 @@ public sealed class CalendarOccurrenceExpanderTests
         var expected = start.Plus(Duration.FromDays(1));
         var info = BuildInfo(start: start, end: start.Plus(duration), recurrenceRule: "FREQ=DAILY;COUNT=2")
             with
-        { RecurrenceTimezone = "Europe/Madrid" };
+        {
+            RecurrenceTimezone = "Europe/Madrid"
+        };
         var from = expected.Minus(Duration.FromMinutes(autumnOverlap ? 30 : 15));
         var to = expected.Plus(Duration.FromMinutes(30));
 
@@ -82,7 +84,9 @@ public sealed class CalendarOccurrenceExpanderTests
         var lastStart = Instant.FromUtc(2026, 6, 3, 10, 0);
         var info = BuildInfo(start: start, end: start.Plus(Duration.FromHours(3)), recurrenceRule: rule)
             with
-        { RecurrenceUntilUtc = lastStart };
+        {
+            RecurrenceUntilUtc = lastStart
+        };
         var from = lastStart.Plus(Duration.FromHours(1));
         var to = lastStart.Plus(Duration.FromHours(4));
 
@@ -103,13 +107,13 @@ public sealed class CalendarOccurrenceExpanderTests
     {
         var start = Instant.FromUtc(2026, 6, 1, 10, 0);
         var info = BuildInfo(start: start, end: start.Plus(Duration.FromHours(2)),
-            recurrenceRule: $"FREQ=DAILY;UNTIL={until}") with
+                recurrenceRule: $"FREQ=DAILY;UNTIL={until}") with
         {
             RecurrenceTimezone = "Europe/Madrid",
             RecurrenceUntilUtc = until.EndsWith('Z')
-                ? Instant.FromUtc(9999, 12, 31, 23, 59, 59)
-                : new LocalDateTime(9999, 12, 31, 23, 59, 59)
-                    .InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant()
+                    ? Instant.FromUtc(9999, 12, 31, 23, 59, 59)
+                    : new LocalDateTime(9999, 12, 31, 23, 59, 59)
+                        .InZoneLeniently(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant()
         };
         var to = start.Plus(Duration.FromDays(1));
 
@@ -348,7 +352,9 @@ public sealed class CalendarOccurrenceExpanderTests
         var start = Instant.FromUtc(2026, 6, 1, 20, 30); // 22:30 Madrid
         var info = BuildInfo(start: start, end: start.Plus(Duration.FromHours(1)), recurrenceRule: rule)
             with
-        { RecurrenceTimezone = "Europe/Madrid" };
+        {
+            RecurrenceTimezone = "Europe/Madrid"
+        };
         var results = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 6, 10, 0, 0), new Dictionary<Guid, string>(), NullLogger.Instance);
         results.Should().HaveCount(5);
@@ -371,8 +377,11 @@ public sealed class CalendarOccurrenceExpanderTests
             StartDate = date,
             EndDateExclusive = date.PlusDays(days),
             RecurrenceUntilDate = date.PlusDays(days + 1),
-            Exceptions = [new CalendarEventExceptionInfo(Guid.NewGuid(), null, false, null, null,
-                "Moved", null, null, null, date, movedDate)],
+            Exceptions =
+            [
+                new CalendarEventExceptionInfo(Guid.NewGuid(), null, false, null, null,
+                    "Moved", null, null, null, date, movedDate)
+            ],
         };
         var from = movedDate.AtStartOfDayInZone(DateTimeZone.Utc).ToInstant();
         var to = from.Plus(Duration.FromDays(1));
@@ -396,16 +405,19 @@ public sealed class CalendarOccurrenceExpanderTests
         var firstInstant = Instant.FromUtc(2026, 9, 1, 10, 0);
         var removedInstant = Instant.FromUtc(2026, 9, 29, 10, 0);
         var info = BuildInfo(start: firstInstant, end: firstInstant.Plus(Duration.FromHours(1)),
-            recurrenceRule: "FREQ=WEEKLY;COUNT=5") with
+                recurrenceRule: "FREQ=WEEKLY;COUNT=5") with
         {
             IsAllDay = allDay,
             StartUtc = allDay ? null : firstInstant,
             EndUtc = allDay ? null : firstInstant.Plus(Duration.FromHours(1)),
             StartDate = allDay ? first : null,
             EndDateExclusive = allDay ? first.PlusDays(1) : null,
-            Exceptions = [new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : removedInstant,
-                false, !allDay && unchangedStart ? removedInstant : null, null, "Edited title", null, null, null,
-                allDay ? first.PlusDays(28) : null, allDay && unchangedStart ? first.PlusDays(28) : null)],
+            Exceptions =
+                [
+                    new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : removedInstant,
+                        false, !allDay && unchangedStart ? removedInstant : null, null, "Edited title", null, null, null,
+                        allDay ? first.PlusDays(28) : null, allDay && unchangedStart ? first.PlusDays(28) : null)
+                ],
         };
         var from = Instant.FromUtc(2026, 8, 31, 0, 0);
         var to = Instant.FromUtc(2026, 10, 1, 0, 0);
@@ -433,20 +445,23 @@ public sealed class CalendarOccurrenceExpanderTests
         var start = Instant.FromUtc(2026, 9, 1, 10, 0);
         var extendedEnd = Instant.FromUtc(2026, 9, 3, 11, 0);
         var info = BuildInfo(start: start, end: start.Plus(Duration.FromHours(1)),
-            recurrenceRule: "FREQ=WEEKLY;COUNT=2") with
+                recurrenceRule: "FREQ=WEEKLY;COUNT=2") with
         {
             IsAllDay = allDay,
             StartUtc = allDay ? null : start,
             EndUtc = allDay ? null : start.Plus(Duration.FromHours(1)),
             StartDate = allDay ? date : null,
             EndDateExclusive = allDay ? date.PlusDays(1) : null,
-            Exceptions = [new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : start,
-                false, !allDay && unchangedStart ? start : null, allDay ? null : extendedEnd, null, null, null, null,
-                allDay ? date : null, allDay && unchangedStart ? date : null, allDay ? date.PlusDays(3) : null)],
+            Exceptions =
+                [
+                    new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : start,
+                        false, !allDay && unchangedStart ? start : null, allDay ? null : extendedEnd, null, null, null, null,
+                        allDay ? date : null, allDay && unchangedStart ? date : null, allDay ? date.PlusDays(3) : null)
+                ],
         };
 
         var result = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 9, 3, 10, 0),
-            Instant.FromUtc(2026, 9, 3, 12, 0), new Dictionary<Guid, string>(), NullLogger.Instance)
+                Instant.FromUtc(2026, 9, 3, 12, 0), new Dictionary<Guid, string>(), NullLogger.Instance)
             .Should().ContainSingle().Subject;
 
         if (allDay)
@@ -482,17 +497,20 @@ public sealed class CalendarOccurrenceExpanderTests
         var removedDate = firstDate.PlusDays(28);
         var removed = first.Plus(Duration.FromDays(28));
         var info = BuildInfo(start: first, end: first.Plus(Duration.FromHours(1)),
-            recurrenceRule: "FREQ=WEEKLY;COUNT=5") with
+                recurrenceRule: "FREQ=WEEKLY;COUNT=5") with
         {
             IsAllDay = allDay,
             StartUtc = allDay ? null : first,
             EndUtc = allDay ? null : first.Plus(Duration.FromHours(1)),
             StartDate = allDay ? firstDate : null,
             EndDateExclusive = allDay ? firstDate.PlusDays(1) : null,
-            Exceptions = [new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : removed,
-                false, !allDay && unchangedStart ? removed : null, allDay ? null : removed.Plus(Duration.FromDays(2)),
-                null, null, null, null, allDay ? removedDate : null,
-                allDay && unchangedStart ? removedDate : null, allDay ? removedDate.PlusDays(2) : null)],
+            Exceptions =
+                [
+                    new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : removed,
+                        false, !allDay && unchangedStart ? removed : null, allDay ? null : removed.Plus(Duration.FromDays(2)),
+                        null, null, null, null, allDay ? removedDate : null,
+                        allDay && unchangedStart ? removedDate : null, allDay ? removedDate.PlusDays(2) : null)
+                ],
         };
         var from = Instant.FromUtc(2026, 8, 31, 0, 0);
         var to = Instant.FromUtc(2026, 10, 2, 0, 0);
@@ -526,20 +544,23 @@ public sealed class CalendarOccurrenceExpanderTests
         var movedDate = new LocalDate(2026, 10, 5);
         var moved = Instant.FromUtc(2026, 10, 5, 10, 0);
         var info = BuildInfo(start: first, end: first.Plus(Duration.FromHours(1)),
-            recurrenceRule: "FREQ=WEEKLY;COUNT=2") with
+                recurrenceRule: "FREQ=WEEKLY;COUNT=2") with
         {
             IsAllDay = allDay,
             StartUtc = allDay ? null : first,
             EndUtc = allDay ? null : first.Plus(Duration.FromHours(1)),
             StartDate = allDay ? firstDate : null,
             EndDateExclusive = allDay ? firstDate.PlusDays(1) : null,
-            Exceptions = [new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : removed,
-                false, allDay ? null : moved, null, null, null, null, null,
-                allDay ? removedDate : null, allDay ? movedDate : null)],
+            Exceptions =
+                [
+                    new CalendarEventExceptionInfo(Guid.NewGuid(), allDay ? null : removed,
+                        false, allDay ? null : moved, null, null, null, null, null,
+                        allDay ? removedDate : null, allDay ? movedDate : null)
+                ],
         };
 
         var result = CalendarOccurrenceExpander.Expand([info], Instant.FromUtc(2026, 10, 5, 0, 0),
-            Instant.FromUtc(2026, 10, 7, 0, 0), new Dictionary<Guid, string>(), NullLogger.Instance)
+                Instant.FromUtc(2026, 10, 7, 0, 0), new Dictionary<Guid, string>(), NullLogger.Instance)
             .Should().ContainSingle().Subject;
 
         if (allDay)
@@ -563,7 +584,8 @@ public sealed class CalendarOccurrenceExpanderTests
         Instant? start = null,
         Instant? end = null,
         string? recurrenceRule = null,
-        IReadOnlyList<CalendarEventExceptionInfo>? exceptions = null) => new(
+        IReadOnlyList<CalendarEventExceptionInfo>? exceptions = null) =>
+        new(
             Id: id ?? Guid.NewGuid(),
             Title: title,
             Description: null,

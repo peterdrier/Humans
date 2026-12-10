@@ -81,7 +81,7 @@ public class ShiftsControllerToggleDayTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+                [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var services = new ServiceCollection();
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);

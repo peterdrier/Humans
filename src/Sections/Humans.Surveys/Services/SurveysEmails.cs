@@ -30,8 +30,8 @@ internal sealed class SurveysEmails(
         string? culture = null,
         string? customSubject = null,
         string? customMessage = null,
-        string? publicSlug = null)
-        => Localized(culture, () =>
+        string? publicSlug = null) =>
+        Localized(culture, () =>
         {
             var subject = string.IsNullOrWhiteSpace(customSubject)
                 ? localizer["Surveys_Email_SurveyInvitation_Subject", surveyTitle]
@@ -52,8 +52,8 @@ internal sealed class SurveysEmails(
         });
 
     /// <summary>Survey reminder — single nudge for an unfinished invitation (System category).</summary>
-    public EmailMessage SurveyReminder(Guid userId, string userEmail, string userName, string surveyTitle, string answerToken, string? culture = null, string? publicSlug = null)
-        => Localized(culture, () => new EmailMessage(userEmail, userName, userId,
+    public EmailMessage SurveyReminder(Guid userId, string userEmail, string userName, string surveyTitle, string answerToken, string? culture = null, string? publicSlug = null) =>
+        Localized(culture, () => new EmailMessage(userEmail, userName, userId,
             localizer["Surveys_Email_SurveyReminder_Subject", surveyTitle],
             localizer["Surveys_Email_SurveyReminder_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(surveyTitle), AnswerUrl(answerToken),
                 PersonalLinkNotice(publicSlug)],
@@ -63,8 +63,7 @@ internal sealed class SurveysEmails(
     /// Webmail has no Humans origin, so the answering wizard is linked absolutely; the token
     /// is escaped because it travels in the query string.
     /// </summary>
-    private string AnswerUrl(string token)
-        => $"{_settings.BaseUrl.TrimEnd('/')}/Survey/Answer?t={Uri.EscapeDataString(token)}";
+    private string AnswerUrl(string token) => $"{_settings.BaseUrl.TrimEnd('/')}/Survey/Answer?t={Uri.EscapeDataString(token)}";
 
     /// <summary>
     /// The answer link identifies its invitee, so a forwarded one answers as them. A survey with

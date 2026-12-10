@@ -89,6 +89,7 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
         Notifications.ReceivedCalls().Should().BeEmpty();
         Email.ReceivedCalls().Should().BeEmpty();
     }
+
     [HumansTheory]
     [InlineData("0.01")]
     [InlineData("0.0100")]
@@ -129,5 +130,4 @@ public sealed class MoneyValidationTests : PreapprovalsTestHarness
         (await db.Grants.CountAsync()).Should().Be(0);
         AuditLog.ReceivedCalls().Should().BeEmpty();
     }
-
 }

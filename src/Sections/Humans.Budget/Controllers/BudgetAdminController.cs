@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NodaTime;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Budget.Controllers;
@@ -546,6 +545,7 @@ internal sealed class BudgetAdminController(
 
         return RedirectToAction(nameof(YearDetail), new { id = form.BudgetYearId });
     }
+
     [HttpPost("TicketingBudget/{yearId:guid}/Sync")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]

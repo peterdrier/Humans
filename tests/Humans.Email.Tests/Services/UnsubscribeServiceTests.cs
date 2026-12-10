@@ -38,8 +38,7 @@ public class UnsubscribeServiceTests
             .Returns(CreateUserInfo(new User { Id = survivorId, BurnerName = survivorName, DisplayName = survivorName }));
     }
 
-    private static UserInfo CreateUserInfo(User user) =>
-        UserInfo.Create(user, [], [], null);
+    private static UserInfo CreateUserInfo(User user) => UserInfo.Create(user, [], [], null);
 
     [HumansFact]
     public async Task ValidateTokenAsync_ReturnsValid_ForNewFormatToken()

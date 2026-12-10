@@ -100,16 +100,16 @@ public class CurrentUserEnricherTests
         return new ClaimsPrincipal(identity);
     }
 
-    private static LogEvent CreateLogEvent() => new(
-        timestamp: DateTimeOffset.UtcNow,
-        level: LogEventLevel.Information,
-        exception: null,
-        messageTemplate: new MessageTemplate("test", []),
-        properties: []);
+    private static LogEvent CreateLogEvent() =>
+        new(
+            timestamp: DateTimeOffset.UtcNow,
+            level: LogEventLevel.Information,
+            exception: null,
+            messageTemplate: new MessageTemplate("test", []),
+            properties: []);
 
     private sealed class SimplePropertyFactory : ILogEventPropertyFactory
     {
-        public LogEventProperty CreateProperty(string name, object? value, bool destructureObjects = false)
-            => new(name, new ScalarValue(value));
+        public LogEventProperty CreateProperty(string name, object? value, bool destructureObjects = false) => new(name, new ScalarValue(value));
     }
 }

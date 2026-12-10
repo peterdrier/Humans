@@ -72,14 +72,14 @@ internal sealed class SurveyAnswerProjection(Survey? survey, string culture)
             .ToList();
     }
 
-    internal static IReadOnlyDictionary<string, IReadOnlyList<string>>? CopyGridSelections(SurveyAnswer answer)
-        => answer.GridSelections?.ToDictionary(
+    internal static IReadOnlyDictionary<string, IReadOnlyList<string>>? CopyGridSelections(SurveyAnswer answer) =>
+        answer.GridSelections?.ToDictionary(
             selection => selection.Key,
             selection => (IReadOnlyList<string>)selection.Value.ToList(),
             StringComparer.Ordinal);
 
-    internal static SurveyRankedBallot? CopyRankedBallot(SurveyAnswer answer)
-        => answer.RankedValue is null
+    internal static SurveyRankedBallot? CopyRankedBallot(SurveyAnswer answer) =>
+        answer.RankedValue is null
             ? null
             : new SurveyRankedBallot(
                 [.. answer.RankedValue.RankGroups.Select(group => (IReadOnlyList<string>)[.. group])],
@@ -90,12 +90,13 @@ internal sealed class SurveyAnswerProjection(Survey? survey, string culture)
         if (answer.RankedValue is null) return null;
 
         var labels = _context.OptionLabels.GetValueOrDefault(answer.QuestionId);
-        string Resolve(string value) =>
-            labels is not null && labels.TryGetValue(value, out var label) ? label : value;
+        string Resolve(string value) => labels is not null && labels.TryGetValue(value, out var label) ? label : value;
 
         return new ResolvedRankedBallot(
-            [.. answer.RankedValue.RankGroups
-                .Select(group => (IReadOnlyList<string>)[.. group.Select(Resolve)])],
+            [
+                .. answer.RankedValue.RankGroups
+                    .Select(group => (IReadOnlyList<string>)[.. group.Select(Resolve)])
+            ],
             [.. answer.RankedValue.Rejected.Select(Resolve)]);
     }
 

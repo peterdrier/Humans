@@ -69,11 +69,11 @@ internal sealed class GoogleRemovalNotificationService(
         if (otherGoogleEmail is not null)
         {
             await emailService.SendAsync(emailMessages.GoogleAccessRemovalSecondaryCleanup(
-                user.Id,
-                removedEmail,
-                userName,
-                otherGoogleEmail,
-                culture),
+                    user.Id,
+                    removedEmail,
+                    userName,
+                    otherGoogleEmail,
+                    culture),
                 cancellationToken);
             logger.LogInformation(
                 "Sent Google removal Variant 2 (secondary cleanup) to {Email} for user {UserId}; " +
@@ -94,12 +94,12 @@ internal sealed class GoogleRemovalNotificationService(
                 ? resourceIdentifier
                 : displayName;
             await emailService.SendAsync(emailMessages.GoogleGroupRemovalLossOfAccess(
-                user.Id,
-                removedEmail,
-                userName,
-                displayName,
-                groupEmail,
-                culture),
+                    user.Id,
+                    removedEmail,
+                    userName,
+                    displayName,
+                    groupEmail,
+                    culture),
                 cancellationToken);
             logger.LogInformation(
                 "Sent Google removal Variant 1 (group loss-of-access) to {Email} for user {UserId} group {Group}",
@@ -108,11 +108,11 @@ internal sealed class GoogleRemovalNotificationService(
         else
         {
             await emailService.SendAsync(emailMessages.GoogleDriveRemovalLossOfAccess(
-                user.Id,
-                removedEmail,
-                userName,
-                displayName,
-                culture),
+                    user.Id,
+                    removedEmail,
+                    userName,
+                    displayName,
+                    culture),
                 cancellationToken);
             logger.LogInformation(
                 "Sent Google removal Variant 1 (drive loss-of-access) to {Email} for user {UserId} folder {Folder}",

@@ -37,6 +37,7 @@ public class CreditorPayabilityTests
     private readonly IHoldedWrite _write = Substitute.For<IHoldedWrite>();
     private readonly IExpenseHoldedBookingService _expenses = Substitute.For<IExpenseHoldedBookingService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
+
     private readonly SepaOptions _sepa = new()
     {
         CreditorName = "Nobodies Collective",
@@ -44,12 +45,13 @@ public class CreditorPayabilityTests
         CreditorIdentifier = "G12345678901",
     };
 
-    private Service MakeService() => new(
-        FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
-        Substitute.For<IAuditLogService>(), _users,
-        Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
-        Options.Create(_sepa), new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
+    private Service MakeService() =>
+        new(
+            FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
+            Substitute.For<IAuditLogService>(), _users,
+            Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
+            Options.Create(_sepa), new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
+            Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
 
     public CreditorPayabilityTests()
     {
@@ -76,8 +78,9 @@ public class CreditorPayabilityTests
         new(Guid.NewGuid(), Guid.NewGuid(), "m929.xml", generatedAt ?? FixedNow, Guid.NewGuid(), UserId, Account, "c1",
             "Paul Vivien", "ES79****789", 4800m, bookedAt, null, null, null, null, null, null, WithdrawnAt: withdrawnAt);
 
-    private static HoldedPurchaseDocInfo Doc(string id, decimal total, decimal? pending = null) => new HoldedPurchaseDocInfo(
-        id, id, "Paul Vivien", "c1", "ER: Van hire", FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, true, null, [], null, "", pending ?? total);
+    private static HoldedPurchaseDocInfo Doc(string id, decimal total, decimal? pending = null) =>
+        new HoldedPurchaseDocInfo(
+            id, id, "Paul Vivien", "c1", "ER: Van hire", FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, true, null, [], null, "", pending ?? total);
 
     private static ExpenseHoldedBooking Booking(string docId, Guid? lineId = null) =>
         new(ReportId, lineId ?? Guid.NewGuid(), UserId, "c1", docId, "ER: Van hire", $"Expense report {ReportId}", 4800m);
@@ -107,10 +110,12 @@ public class CreditorPayabilityTests
     [InlineData("stale")]
     public async Task Row_TransferNoLongerPending_IsPayableAgain(string state)
     {
-        _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns([Transfer(
-            withdrawnAt: string.Equals(state, "withdrawn", StringComparison.Ordinal) ? FixedNow : null,
-            bookedAt: string.Equals(state, "booked", StringComparison.Ordinal) ? FixedNow : null,
-            generatedAt: string.Equals(state, "stale", StringComparison.Ordinal) ? FixedNow - Duration.FromDays(120) : null)]);
+        _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns([
+            Transfer(
+                withdrawnAt: string.Equals(state, "withdrawn", StringComparison.Ordinal) ? FixedNow : null,
+                bookedAt: string.Equals(state, "booked", StringComparison.Ordinal) ? FixedNow : null,
+                generatedAt: string.Equals(state, "stale", StringComparison.Ordinal) ? FixedNow - Duration.FromDays(120) : null)
+        ]);
         var service = MakeService();
 
         var (rows, _, _) = await service.ListCreditorAccountsAsync();

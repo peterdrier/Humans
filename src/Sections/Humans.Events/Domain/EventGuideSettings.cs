@@ -18,9 +18,9 @@ internal sealed class EventGuideSettings
 
     /// <summary>Maximum events in the printed programme.</summary>
     public int MaxPrintSlots { get; set; }
+
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
 
-    public bool IsSubmissionOpenAt(Instant now) =>
-        now >= SubmissionOpenAt && now <= SubmissionCloseAt;
+    public bool IsSubmissionOpenAt(Instant now) => now >= SubmissionOpenAt && now <= SubmissionCloseAt;
 }

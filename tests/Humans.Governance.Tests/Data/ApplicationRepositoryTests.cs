@@ -312,7 +312,8 @@ public sealed class ApplicationRepositoryTests : IDisposable
     {
         var appA = SeedApp();
         var appB = SeedApp();
-        _dbContext.BoardVotes.Add(new BoardVote { Id = Guid.NewGuid(), ApplicationId = appB.Id, BoardMemberUserId = Guid.NewGuid(), Vote = VoteChoice.Yay, VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0) });
+        _dbContext.BoardVotes.Add(new BoardVote
+        { Id = Guid.NewGuid(), ApplicationId = appB.Id, BoardMemberUserId = Guid.NewGuid(), Vote = VoteChoice.Yay, VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0) });
         await _dbContext.SaveChangesAsync();
 
         appA.Approve(Guid.NewGuid(), "ok", new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));

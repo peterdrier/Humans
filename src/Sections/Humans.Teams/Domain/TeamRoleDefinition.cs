@@ -1,6 +1,7 @@
 using NodaTime;
 using Humans.Base.Attributes;
 using Humans.Teams.Contracts;
+
 namespace Humans.Teams.Domain;
 
 internal sealed class TeamRoleDefinition

@@ -16,7 +16,15 @@ internal static class UserInfoStubs
         burnerName ??= displayName;
         return UserInfo.Create(
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
-            new User { Id = userId, PreferredLanguage = "en", BurnerName = burnerName, FirstName = firstName, LastName = lastName, State = UserFixtures.StateFor(info, burnerName, firstName, lastName) },
+            new User
+            {
+                Id = userId,
+                PreferredLanguage = "en",
+                BurnerName = burnerName,
+                FirstName = firstName,
+                LastName = lastName,
+                State = UserFixtures.StateFor(info, burnerName, firstName, lastName)
+            },
             [],
             [],
             profile: info);

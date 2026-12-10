@@ -42,7 +42,9 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
     private readonly ILegalDocumentRepository _repository;
     private readonly IGitHubLegalDocumentConnector _gitHub = Substitute.For<IGitHubLegalDocumentConnector>();
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
+
     private readonly IUserService _userService = Substitute.For<IUserService>();
+
     // The real decorator; only its eviction is exercised, so its scope factory resolves nothing.
     private readonly CachingLegalDocumentSyncService _cache;
     private readonly LegalDocumentSyncService _service;
@@ -104,7 +106,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         StubGitHubFolder("first/", "First content", "new-first", "First update");
         StubGitHubFolder("next/", "Next content", "new-next", "Next update");
         _audit.LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", first.Id,
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(async _ => await shutdown.CancelAsync());
 
         var error = await Xunit.Record.ExceptionAsync(async () =>
@@ -156,7 +158,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
 
         var failure = new IOException("Persistence acknowledgement failed");
         var options = new DbContextOptionsBuilder<LegalDbContext>(
-            (DbContextOptions<LegalDbContext>)LegalDb.GetService<IDbContextOptions>())
+                (DbContextOptions<LegalDbContext>)LegalDb.GetService<IDbContextOptions>())
             .AddInterceptors(new LostLegalSaveAcknowledgement(failure)).Options;
         var writer = new LegalDocumentSyncService(
             new LegalDocumentRepository(new TestDbContextFactory<LegalDbContext>(options)),
@@ -167,15 +169,30 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         StubGitHubFolder("privacy/", "new", string.Equals(operation, "touch", StringComparison.Ordinal) ? "old-sha" : "new-sha", "new summary");
         Func<Task> write = operation switch
         {
-            "create" => async () => { await writer.CreateLegalDocumentWithInitialSyncAsync(request, _actorUserId); }
+            "create" => async () =>
+            {
+                await writer.CreateLegalDocumentWithInitialSyncAsync(request, _actorUserId);
+            }
             ,
-            "update" => async () => { await writer.UpdateLegalDocumentAsync(document.Id, request, _actorUserId); }
+            "update" => async () =>
+            {
+                await writer.UpdateLegalDocumentAsync(document.Id, request, _actorUserId);
+            }
             ,
-            "archive" => async () => { await writer.ArchiveLegalDocumentAsync(document.Id, _actorUserId); }
+            "archive" => async () =>
+            {
+                await writer.ArchiveLegalDocumentAsync(document.Id, _actorUserId);
+            }
             ,
-            "summary" => async () => { await writer.UpdateVersionSummaryAsync(document.Id, versionId, "revised summary", _actorUserId); }
+            "summary" => async () =>
+            {
+                await writer.UpdateVersionSummaryAsync(document.Id, versionId, "revised summary", _actorUserId);
+            }
             ,
-            _ => async () => { await writer.SyncLegalDocumentAsync(document.Id, _actorUserId); }
+            _ => async () =>
+            {
+                await writer.SyncLegalDocumentAsync(document.Id, _actorUserId);
+            }
         };
 
         (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -212,7 +229,8 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
     private sealed class LostLegalSaveAcknowledgement(IOException failure) : SaveChangesInterceptor
     {
         public override ValueTask<int> SavedChangesAsync(
-            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) => throw failure;
+            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     [HumansTheory]
@@ -364,12 +382,12 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var now = Clock.GetCurrentInstant();
         var currentId = Guid.NewGuid();
         foreach (var (documentId, id, effectiveFrom) in new[]
-        {
-            (document.Id, Guid.NewGuid(), now.Plus(Duration.FromDays(1))),
-            (document.Id, Guid.NewGuid(), now.Minus(Duration.FromDays(1))),
-            (document.Id, currentId, now),
-            (futureOnly.Id, Guid.NewGuid(), now.Plus(Duration.FromDays(1)))
-        })
+                 {
+                     (document.Id, Guid.NewGuid(), now.Plus(Duration.FromDays(1))),
+                     (document.Id, Guid.NewGuid(), now.Minus(Duration.FromDays(1))),
+                     (document.Id, currentId, now),
+                     (futureOnly.Id, Guid.NewGuid(), now.Plus(Duration.FromDays(1)))
+                 })
         {
             LegalDb.DocumentVersions.Add(new DocumentVersion
             {
@@ -448,11 +466,11 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var document = await SeedDocumentAsync("Privacy");
         var now = Clock.GetCurrentInstant();
         foreach (var (number, effectiveFrom) in new[]
-        {
-            ("v1", now.Minus(Duration.FromDays(2))),
-            ("v2", now.Minus(Duration.FromDays(1))),
-            ("v3", now.Plus(Duration.FromDays(1)))
-        })
+                 {
+                     ("v1", now.Minus(Duration.FromDays(2))),
+                     ("v2", now.Minus(Duration.FromDays(1))),
+                     ("v3", now.Plus(Duration.FromDays(1)))
+                 })
         {
             LegalDb.DocumentVersions.Add(new DocumentVersion
             {
@@ -925,9 +943,11 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
             },
             [], [], UserFixtures.Profile())).ToList();
         var outsiderId = Guid.NewGuid();
-        StubTeamRecipients(users, [UserInfo.Create(
-            new User { Id = outsiderId, PreferredLanguage = "es", State = UserState.Active },
-            [], [], UserFixtures.Profile())]);
+        StubTeamRecipients(users, [
+            UserInfo.Create(
+                new User { Id = outsiderId, PreferredLanguage = "es", State = UserState.Active },
+                [], [], UserFixtures.Profile())
+        ]);
         var document = await SeedDocumentAsync("Privacy", folderPath: "privacy/", currentCommitSha: "sha-1");
         if (update)
         {
@@ -947,8 +967,8 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var source = update ? ConsentNotificationSources.ReConsentRequired : ConsentNotificationSources.LegalDocumentPublished;
         if (deliveryFailure)
             Notifier.SendAsync(source, Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(), Arg.Any<string>(),
-                Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                    Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                    Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromException(new IOException("First language group unavailable")), Task.CompletedTask);
 
         var result = await _service.SyncLegalDocumentAsync(document.Id, _actorUserId);
@@ -960,7 +980,8 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         var spanish = notices.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(spanishIds[0]));
         ((IReadOnlyList<Guid>)spanish[4]!).Should().BeEquivalentTo(spanishIds);
         spanish[3].Should().Be(update ? "Privacy se ha actualizado — es necesario volver a dar el consentimiento" : "Nuevo documento legal publicado: Privacy");
-        spanish[5].Should().Be(update ? "Se ha actualizado un documento legal obligatorio. Revísalo y firma la nueva versión." : "Se ha publicado un nuevo documento legal obligatorio. Revísalo y fírmalo.");
+        spanish[5].Should().Be(update ? "Se ha actualizado un documento legal obligatorio. Revísalo y firma la nueva versión."
+            : "Se ha publicado un nuevo documento legal obligatorio. Revísalo y fírmalo.");
         spanish[6].Should().Be("/Consent");
         spanish[7].Should().Be("Revisar y consentir");
         var english = notices.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(englishIds[0]));

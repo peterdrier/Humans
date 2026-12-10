@@ -39,6 +39,7 @@ internal enum DebugSortColumn
 {
     Name,
     Email,
+
     /// <summary>§2 only; the other tables sort by name.</summary>
     InMlSince,
 }

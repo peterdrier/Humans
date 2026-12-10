@@ -32,11 +32,12 @@ internal sealed class AgentSettingsService(
             $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}", actorUserId);
     }
 
-    private static AgentSettingsDto ToDto(AgentSettings settings) => new(
-        settings.Enabled,
-        settings.DailyMessageCap,
-        settings.HourlyMessageCap,
-        settings.DailyTokenCap,
-        settings.RetentionDays,
-        settings.UpdatedAt);
+    private static AgentSettingsDto ToDto(AgentSettings settings) =>
+        new(
+            settings.Enabled,
+            settings.DailyMessageCap,
+            settings.HourlyMessageCap,
+            settings.DailyTokenCap,
+            settings.RetentionDays,
+            settings.UpdatedAt);
 }

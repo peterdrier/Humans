@@ -17,18 +17,19 @@ public class ShiftUrgencyTests
     private static readonly FakeClock Clock = new(TestNow);
 
     private static EventSettingsInfo MakeCalendar(
-        LocalDate gateOpeningDate, string timeZoneId, int eventEndOffset = 6, int strikeEndOffset = 9) => new(
-        Id: Guid.NewGuid(),
-        EventName: "Test Event",
-        Year: gateOpeningDate.Year,
-        TimeZoneId: timeZoneId,
-        GateOpeningDate: gateOpeningDate,
-        BuildStartOffset: -25,
-        EventEndOffset: eventEndOffset,
-        StrikeEndOffset: strikeEndOffset,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+        LocalDate gateOpeningDate, string timeZoneId, int eventEndOffset = 6, int strikeEndOffset = 9) =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Test Event",
+            Year: gateOpeningDate.Year,
+            TimeZoneId: timeZoneId,
+            GateOpeningDate: gateOpeningDate,
+            BuildStartOffset: -25,
+            EventEndOffset: eventEndOffset,
+            StrikeEndOffset: strikeEndOffset,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     private static double Score(Shift shift, int confirmedCount, EventSettingsInfo eventSettings, FakeClock clock) =>
         ShiftUrgencyRanking.CalculateScore(
@@ -136,7 +137,7 @@ public class ShiftUrgencyTests
     public void ApplyPeriodDiverseLimit_OnlyBuildShifts_TakesTopN()
     {
         var ranked = Enumerable.Range(0, 5).Select(i =>
-            MakeUrgentShift(dayOffset: -5 + i, score: 50 - i * 5, remaining: 10))
+                MakeUrgentShift(dayOffset: -5 + i, score: 50 - i * 5, remaining: 10))
             .OrderByDescending(u => u.UrgencyScore)
             .ToList();
 
@@ -211,9 +212,10 @@ public class ShiftUrgencyTests
         };
     }
 
-    private static EventSettingsInfo UrgencyBurn() => new(
-        Guid.NewGuid(), "Test", 2026, "UTC", new LocalDate(2026, 7, 1), BuildStartOffset: -14,
-        EventEndOffset: 3, StrikeEndOffset: 5, new Dictionary<int, int>(), null, null);
+    private static EventSettingsInfo UrgencyBurn() =>
+        new(
+            Guid.NewGuid(), "Test", 2026, "UTC", new LocalDate(2026, 7, 1), BuildStartOffset: -14,
+            EventEndOffset: 3, StrikeEndOffset: 5, new Dictionary<int, int>(), null, null);
 
     private static UrgentShiftInfo MakeUrgentShift(
         int dayOffset, double score, int remaining, EventSettingsInfo? es = null) =>

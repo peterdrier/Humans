@@ -87,13 +87,14 @@ public class SurveyRepositoryAnswerPersistenceTests(HumansTestDatabase database)
             .Completed.Should().BeTrue();
     }
 
-    private static SurveyAnswer Answer(Guid responseId, Guid questionId, string text) => new()
-    {
-        Id = Guid.NewGuid(),
-        ResponseId = responseId,
-        QuestionId = questionId,
-        TextValue = text,
-    };
+    private static SurveyAnswer Answer(Guid responseId, Guid questionId, string text) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            ResponseId = responseId,
+            QuestionId = questionId,
+            TextValue = text,
+        };
 
     private static async Task<List<SurveyAnswer>> StoredAnswersAsync(
         SurveysDbContext db, Guid responseId)

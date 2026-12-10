@@ -85,8 +85,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
 
         await _service.SetAvailabilityAsync(userId, esId, []);
 
-        var record = await ShiftsDb.GeneralAvailability.AsNoTracking().SingleAsync(
-            g => g.UserId == userId && g.EventSettingsId == esId);
+        var record = await ShiftsDb.GeneralAvailability.AsNoTracking().SingleAsync(g => g.UserId == userId && g.EventSettingsId == esId);
         record.AvailableDayOffsets.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilityCleared,
             "GeneralAvailability", userId,
@@ -130,8 +129,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var saved = await _service.SetAvailabilityAsync(userId, eventId, [-2, dayOffset]);
 
         saved.Should().Be(valid);
-        var row = await ShiftsDb.GeneralAvailability.AsNoTracking().SingleAsync(
-            g => g.UserId == userId && g.EventSettingsId == eventId);
+        var row = await ShiftsDb.GeneralAvailability.AsNoTracking().SingleAsync(g => g.UserId == userId && g.EventSettingsId == eventId);
         row.AvailableDayOffsets.Should().BeEquivalentTo(valid ? new[] { -2, dayOffset } : [-3]);
         if (!valid)
         {

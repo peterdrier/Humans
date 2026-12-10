@@ -220,7 +220,6 @@ internal sealed class TeamAdminController(
         }
         else
         {
-
             if (result.WarningMessage is not null)
             {
                 SetInfo(result.WarningMessage);
@@ -795,8 +794,8 @@ internal sealed class TeamAdminController(
         // search won't surface for privacy.
         var matchingTeamMembers = teamMembers
             .Where(m => nameMatchIds.Contains(m.UserId) ||
-                        m.DisplayName.ContainsOrdinalIgnoreCase(q) ||
-                        (m.Email?.ContainsOrdinalIgnoreCase(q) ?? false))
+                m.DisplayName.ContainsOrdinalIgnoreCase(q) ||
+                (m.Email?.ContainsOrdinalIgnoreCase(q) ?? false))
             .OrderBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
             .Select(m => new RoleAssignmentSearchResult(m.UserId, m.DisplayName, m.Email ?? "", true))
             .ToList();

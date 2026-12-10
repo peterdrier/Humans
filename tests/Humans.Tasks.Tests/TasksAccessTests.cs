@@ -35,24 +35,26 @@ public sealed class TasksAccessTests
         SeesAll,
     }
 
-    private static TasksAccess Access(Who who) => who switch
-    {
-        Who.Manager => new TasksAccess(Me, SeesAll: false, new HashSet<Guid> { Production }, IsActive: true),
-        Who.ManagerOfOtherTeam => new TasksAccess(Me, SeesAll: false, new HashSet<Guid> { Art }, IsActive: true),
-        Who.SeesAll => new TasksAccess(Me, SeesAll: true, new HashSet<Guid>(), IsActive: true),
-        _ => new TasksAccess(Me, SeesAll: false, new HashSet<Guid>(), IsActive: true),
-    };
-
-    private static TaskInfo Task(Who who, bool hidden = false, bool teamHidden = false) => new(
-        Guid.NewGuid(), new Owner(TeamOwner.Kind, Production), "Production", "production", teamHidden, "Build", null,
-        null, null, null, null, TaskItemStatus.Todo, null, SlotPriority.Important, 1, false, null, hidden,
+    private static TasksAccess Access(Who who) =>
         who switch
         {
-            Who.ConfirmedOnTask => [new TaskAssignmentInfo(Me, IsConfirmed: true, Instant.MinValue)],
-            Who.RequestedOnly => [new TaskAssignmentInfo(Me, IsConfirmed: false, Instant.MinValue)],
-            _ => [],
-        },
-        []);
+            Who.Manager => new TasksAccess(Me, SeesAll: false, new HashSet<Guid> { Production }, IsActive: true),
+            Who.ManagerOfOtherTeam => new TasksAccess(Me, SeesAll: false, new HashSet<Guid> { Art }, IsActive: true),
+            Who.SeesAll => new TasksAccess(Me, SeesAll: true, new HashSet<Guid>(), IsActive: true),
+            _ => new TasksAccess(Me, SeesAll: false, new HashSet<Guid>(), IsActive: true),
+        };
+
+    private static TaskInfo Task(Who who, bool hidden = false, bool teamHidden = false) =>
+        new(
+            Guid.NewGuid(), new Owner(TeamOwner.Kind, Production), "Production", "production", teamHidden, "Build", null,
+            null, null, null, null, TaskItemStatus.Todo, null, SlotPriority.Important, 1, false, null, hidden,
+            who switch
+            {
+                Who.ConfirmedOnTask => [new TaskAssignmentInfo(Me, IsConfirmed: true, Instant.MinValue)],
+                Who.RequestedOnly => [new TaskAssignmentInfo(Me, IsConfirmed: false, Instant.MinValue)],
+                _ => [],
+            },
+            []);
 
     [HumansTheory]
     [InlineData(Who.Human, false, false, true)]
@@ -64,8 +66,7 @@ public sealed class TasksAccessTests
     [InlineData(Who.Manager, true, false, true)]
     [InlineData(Who.ManagerOfOtherTeam, true, false, false)]
     [InlineData(Who.SeesAll, true, true, true)]
-    public void CanSee_HiddenTasksShowOnlyToTheirPeople(Who who, bool hidden, bool teamHidden, bool expected) =>
-        Access(who).CanSee(Task(who, hidden, teamHidden)).Should().Be(expected);
+    public void CanSee_HiddenTasksShowOnlyToTheirPeople(Who who, bool hidden, bool teamHidden, bool expected) => Access(who).CanSee(Task(who, hidden, teamHidden)).Should().Be(expected);
 
     [HumansTheory]
     [InlineData(Who.Human, Next.Done, false)]
@@ -78,8 +79,7 @@ public sealed class TasksAccessTests
     [InlineData(Who.ConfirmedOnTask, Next.Done, true)]
     [InlineData(Who.ConfirmedOnTask, Next.Cancelled, false)]
     [InlineData(Who.Manager, Next.Cancelled, true)]
-    public void CanSetStatus_ConfirmedPeopleNeverCancel(Who who, Next status, bool expected) =>
-        Access(who).CanSetStatus(Task(who), (TaskItemStatus)status).Should().Be(expected);
+    public void CanSetStatus_ConfirmedPeopleNeverCancel(Who who, Next status, bool expected) => Access(who).CanSetStatus(Task(who), (TaskItemStatus)status).Should().Be(expected);
 
     [HumansTheory]
     [InlineData(Who.Human, false)]
@@ -87,8 +87,7 @@ public sealed class TasksAccessTests
     [InlineData(Who.SeesAll, false)]
     [InlineData(Who.ManagerOfOtherTeam, false)]
     [InlineData(Who.Manager, true)]
-    public void Manages_OnlyHoldersOfTheTeamsPermission(Who who, bool expected) =>
-        Access(who).Manages(Task(who)).Should().Be(expected);
+    public void Manages_OnlyHoldersOfTheTeamsPermission(Who who, bool expected) => Access(who).Manages(Task(who)).Should().Be(expected);
 
     [HumansFact]
     public void CanMove_NeedsTheManagePermissionOnBothTeams()
@@ -116,8 +115,7 @@ public sealed class TasksAccessTests
     [InlineData(Who.Manager, true, true)]
     [InlineData(Who.ManagerOfOtherTeam, true, false)]
     [InlineData(Who.SeesAll, true, true)]
-    public void CanSeeTeam_AHiddenTeamIsFoundOnlyByItsPeople(Who who, bool teamHidden, bool expected) =>
-        Access(who).CanSeeTeam(Production, teamHidden, [Task(who)]).Should().Be(expected);
+    public void CanSeeTeam_AHiddenTeamIsFoundOnlyByItsPeople(Who who, bool teamHidden, bool expected) => Access(who).CanSeeTeam(Production, teamHidden, [Task(who)]).Should().Be(expected);
 
     [HumansTheory]
     [InlineData(Who.Human, false, false, true)]
@@ -151,14 +149,12 @@ public sealed class TasksAccessTests
     }
 
     [HumansFact]
-    public void CanClaim_InactiveAccount_IsFalse() =>
-        (Access(Who.Human) with { IsActive = false }).CanClaim(Task(Who.Human)).Should().BeFalse();
+    public void CanClaim_InactiveAccount_IsFalse() => (Access(Who.Human) with { IsActive = false }).CanClaim(Task(Who.Human)).Should().BeFalse();
 
     [HumansTheory]
     [InlineData(Who.Human, false)]
     [InlineData(Who.ConfirmedOnTask, false)]
     [InlineData(Who.RequestedOnly, true)]
     [InlineData(Who.Manager, false)]
-    public void HasRequestOn_IsTheCallersOwnRequestOnly(Who who, bool expected) =>
-        Access(who).HasRequestOn(Task(who)).Should().Be(expected);
+    public void HasRequestOn_IsTheCallersOwnRequestOnly(Who who, bool expected) => Access(who).HasRequestOn(Task(who)).Should().Be(expected);
 }

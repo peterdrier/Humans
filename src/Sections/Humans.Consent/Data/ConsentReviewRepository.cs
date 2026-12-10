@@ -10,8 +10,7 @@ internal sealed class ConsentReviewRepository(IDbContextFactory<LegalDbContext> 
     public async Task<ConsentReview?> GetAsync(Guid userId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.ConsentReviews.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId, ct), ct);
 
-    public async Task<IReadOnlyList<ConsentReview>> GetAllAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ConsentReviews.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<ConsentReview>> GetAllAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.ConsentReviews.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task<IReadOnlyList<ConsentReview>> GetByUserIdsAsync(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
@@ -57,17 +56,18 @@ internal sealed class ConsentReviewRepository(IDbContextFactory<LegalDbContext> 
         await ctx.SaveChangesAsync(ct);
     }
 
-    private static ConsentReview Copy(ConsentReview v) => new()
-    {
-        UserId = v.UserId,
-        Status = v.Status,
-        CheckedAt = v.CheckedAt,
-        CheckedByUserId = v.CheckedByUserId,
-        Notes = v.Notes,
-        IsApproved = v.IsApproved,
-        RejectionReason = v.RejectionReason,
-        RejectedAt = v.RejectedAt,
-        RejectedByUserId = v.RejectedByUserId,
-        UpdatedAt = v.UpdatedAt,
-    };
+    private static ConsentReview Copy(ConsentReview v) =>
+        new()
+        {
+            UserId = v.UserId,
+            Status = v.Status,
+            CheckedAt = v.CheckedAt,
+            CheckedByUserId = v.CheckedByUserId,
+            Notes = v.Notes,
+            IsApproved = v.IsApproved,
+            RejectionReason = v.RejectionReason,
+            RejectedAt = v.RejectedAt,
+            RejectedByUserId = v.RejectedByUserId,
+            UpdatedAt = v.UpdatedAt,
+        };
 }

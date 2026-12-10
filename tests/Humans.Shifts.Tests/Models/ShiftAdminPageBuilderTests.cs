@@ -192,15 +192,16 @@ public sealed class ShiftAdminPageBuilderTests
             Now: TestNow));
     }
 
-    private static ShiftAdminRota MakeRota(params ShiftAdminShift[] shifts) => new(
-        new RotaInfo(Guid.NewGuid(), Event.Id, Department.Id, "Test Rota", null, null,
-            ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event, false, []),
-        shifts);
+    private static ShiftAdminRota MakeRota(params ShiftAdminShift[] shifts) =>
+        new(
+            new RotaInfo(Guid.NewGuid(), Event.Id, Department.Id, "Test Rota", null, null,
+                ShiftPriority.Normal, SignupPolicy.Public, RotaPeriod.Event, false, []),
+            shifts);
 
-    private static ShiftAdminShift MakeShift(params ShiftAdminSignup[] signups) => new(
-        new ShiftInfo(Guid.NewGuid(), Guid.NewGuid(), null, 1, new LocalTime(8, 0), 4, 2, 5, false, false, false),
-        signups);
+    private static ShiftAdminShift MakeShift(params ShiftAdminSignup[] signups) =>
+        new(
+            new ShiftInfo(Guid.NewGuid(), Guid.NewGuid(), null, 1, new LocalTime(8, 0), 4, 2, 5, false, false, false),
+            signups);
 
-    private static ShiftAdminSignup MakePending(Guid userId) =>
-        new(Guid.NewGuid(), userId, null, SignupStatus.Pending, TestNow);
+    private static ShiftAdminSignup MakePending(Guid userId) => new(Guid.NewGuid(), userId, null, SignupStatus.Pending, TestNow);
 }

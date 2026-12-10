@@ -72,13 +72,11 @@ public class ProfileCompletionTests
         ProfileCompletion.ComputePercent(Info(profile), hasShiftTagPreferences: true).Should().Be(100);
     }
 
-    private static ProfileInfo Named() =>
-        UserFixtures.Profile();
+    private static ProfileInfo Named() => UserFixtures.Profile();
 
     private static UserInfo Info(ProfileInfo profile, bool named = true) =>
         UserInfo.Create(
             named ? new User { BurnerName = "x", FirstName = "y", LastName = "z" } : new User(), [], [], profile);
 
-    private static int Percent(ProfileInfo profile, bool named = true) =>
-        ProfileCompletion.ComputePercent(Info(profile, named), hasShiftTagPreferences: false);
+    private static int Percent(ProfileInfo profile, bool named = true) => ProfileCompletion.ComputePercent(Info(profile, named), hasShiftTagPreferences: false);
 }

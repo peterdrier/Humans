@@ -26,8 +26,10 @@ internal interface IEventManagement : IEventService
     Task<int> GetNextCategoryOrderAsync(CancellationToken ct = default);
     Task CreateCategoryAsync(EventCategory category, CancellationToken ct = default);
     Task UpdateCategoryAsync(EventCategory category, CancellationToken ct = default);
+
     /// <summary>Only when no events reference it. Returns (false, count) when linked, (false, -1) when not found.</summary>
     Task<(bool deleted, int linkedCount)> DeleteCategoryAsync(Guid id, CancellationToken ct = default);
+
     Task MoveCategoryAsync(Guid id, int direction, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default);
@@ -36,19 +38,24 @@ internal interface IEventManagement : IEventService
     Task<int> GetNextVenueOrderAsync(CancellationToken ct = default);
     Task CreateVenueAsync(EventVenue venue, CancellationToken ct = default);
     Task UpdateVenueAsync(EventVenue venue, CancellationToken ct = default);
+
     /// <summary>Only when no events reference it. Returns (false, count) when linked, (false, -1) when not found.</summary>
     Task<(bool deleted, int linkedCount)> DeleteVenueAsync(Guid id, CancellationToken ct = default);
+
     Task MoveVenueAsync(Guid id, int direction, CancellationToken ct = default);
 
     Task<EventSubmissionsSummary> GetUserSubmissionsSummaryAsync(Guid userId, CancellationToken ct = default);
     Task<EventInfo?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default);
     Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default);
     Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, CancellationToken ct = default);
+
     /// <summary>Refuses a closed submission window or unavailable category/individual venue without writing or emailing.
     /// A null <paramref name="lifecycleActionUrl"/> skips the submitter's confirmation email.</summary>
     Task<EventSaveResult> SubmitEventAsync(Event guideEvent, string? lifecycleActionUrl = null, CancellationToken ct = default);
+
     /// <summary>Re-queues for moderation; the event's own <c>CampId</c> picks the field set.</summary>
     Task<EventSaveResult> ResubmitAsync(Guid eventId, EventEdit edit, CancellationToken ct = default);
+
     Task WithdrawEventAsync(Guid eventId, CancellationToken ct = default);
 
     /// <summary>
@@ -80,6 +87,7 @@ internal interface IEventManagement : IEventService
     Task<byte[]> BuildBulkUploadTemplateAsync(Guid campId, string campName, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventFavouriteInfo>> GetFavouritesWithEventsAsync(Guid userId, CancellationToken ct = default);
+
     // Null dayOffset means the whole event.
     Task<AddFavouriteOutcome> AddFavouriteAsync(Guid userId, Guid eventId, int? dayOffset, CancellationToken ct = default);
     Task<bool> RemoveFavouriteAsync(Guid userId, Guid eventId, int? dayOffset, CancellationToken ct = default);
@@ -89,10 +97,13 @@ internal interface IEventManagement : IEventService
 
     Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<EventInfo>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default);
+
     Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default);
+
     // Also emails the submitter the outcome; a null submitterEditUrl opts out. Refuses when a reason is missing or
     // the event is not pending.
-    Task<ModerationOutcome> ApplyModerationAsync(Guid eventId, Guid actorUserId, EventModerationActionType actionType, string? reason, string? submitterEditUrl = null, CancellationToken ct = default);
+    Task<ModerationOutcome> ApplyModerationAsync(Guid eventId, Guid actorUserId, EventModerationActionType actionType, string? reason, string? submitterEditUrl = null,
+        CancellationToken ct = default);
 
     // On the interface so the caching decorator, which carries these (erasure edits cached rows), reaches the inner
     // service.
@@ -102,6 +113,7 @@ internal interface IEventManagement : IEventService
     Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct);
 
     Task<IReadOnlyList<EventInfo>> GetAllEventsForDashboardAsync(CancellationToken ct = default);
+
     /// <summary>Audits the expanded row count and recipient.</summary>
     Task<byte[]> GetApprovedEventsForExportAsync(Guid actorUserId, CancellationToken ct = default);
 }

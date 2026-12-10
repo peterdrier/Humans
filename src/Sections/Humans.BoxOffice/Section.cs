@@ -32,6 +32,5 @@ public sealed class Section : SectionBase, ISectionConfiguration, ISectionAdminN
         registry.RegisterEnvironmentVariable(WebhookSecretVariable, "Box Office (Stripe)", isSensitive: true);
     }
 
-    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
-        [TicketsPlatformAdminNav.Group("Box Office", BoxOfficePlatform.PlatformKey, "fa-solid fa-cash-register")];
+    IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() => [TicketsPlatformAdminNav.Group("Box Office", BoxOfficePlatform.PlatformKey, "fa-solid fa-cash-register")];
 }

@@ -151,8 +151,7 @@ public sealed class Section :
         SectionHelpEntry.FromEmbeddedMarkdown(typeof(Section).Assembly, "CityPlanningBarrioMap", 120),
     ];
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Nav_City", Controller: "CityPlanning", Action: "Index", Policy: PolicyNames.AppAccess, Weight: 40)];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Nav_City", Controller: "CityPlanning", Action: "Index", Policy: PolicyNames.AppAccess, Weight: 40)];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
@@ -178,10 +177,13 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Row", "Year", "Event"],
-            [.. (await sp.GetRequiredService<CityPlanningService>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.Id.ToString(), p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
+        [
+            .. (await sp.GetRequiredService<CityPlanningService>().GetEventIdPlanAsync(ct))
+            .Select(p => (IReadOnlyList<string>)
+            [
+                p.Id.ToString(), p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName
+            ])
+        ]);
 
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<CityPlanningService>().StampEventIdsAsync(ct);
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) => sp.GetRequiredService<CityPlanningService>().StampEventIdsAsync(ct);
 }

@@ -34,14 +34,14 @@ public sealed class CultureFormattedAttributeAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Number or date written into an HTML attribute in the member's culture",
         messageFormat: "A view writes a {0} into an HTML attribute, so it formats in the member's culture (60,5 in Spanish): " +
-                       "format it explicitly, with CultureInfo.InvariantCulture for values a browser or script reads, " +
-                       "or a date or currency helper for text people read",
+        "format it explicitly, with CultureInfo.InvariantCulture for values a browser or script reads, " +
+        "or a date or currency helper for text people read",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "CurrentCulture follows the member, so a decimal, double or date written into an attribute renders with " +
-            "a comma or a local date order. Inputs, data-* attributes and URLs need the invariant form.");
+        "CurrentCulture follows the member, so a decimal, double or date written into an attribute renders with " +
+        "a comma or a local date order. Inputs, data-* attributes and URLs need the invariant form.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

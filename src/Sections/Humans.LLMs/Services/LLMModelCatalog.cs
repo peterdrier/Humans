@@ -71,8 +71,7 @@ internal static class LLMModelCatalog
     internal static IEnumerable<LLMModelRow> CurrentModels => Models.Where(m => m.Current);
 
     /// <summary>The current model of <paramref name="family"/>, or null when it is not a family.</summary>
-    internal static LLMModelRow? FindCurrent(string family) =>
-        CurrentModels.FirstOrDefault(m => string.Equals(m.Family, family, StringComparison.Ordinal));
+    internal static LLMModelRow? FindCurrent(string family) => CurrentModels.FirstOrDefault(m => string.Equals(m.Family, family, StringComparison.Ordinal));
 
     /// <summary>
     /// The family a stored default names: a family itself, or a model id saved before defaults were families (any
@@ -101,7 +100,7 @@ internal static class LLMModelCatalog
     internal static LLMModelPrice GetPrice(string model)
     {
         var row = Models.FirstOrDefault(m => IsSnapshotOf(model, m.Id))
-                  ?? Models.First(m => string.Equals(m.Id, FallbackPriceId, StringComparison.Ordinal));
+            ?? Models.First(m => string.Equals(m.Id, FallbackPriceId, StringComparison.Ordinal));
         return new LLMModelPrice(row.Input, row.Output, row.CacheRead);
     }
 

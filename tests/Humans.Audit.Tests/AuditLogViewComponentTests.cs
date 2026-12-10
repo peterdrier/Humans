@@ -33,12 +33,13 @@ public class AuditLogViewComponentTests
         return component;
     }
 
-    private static AuditEntry Entry(Instant occurredAt, string description = "entry") => new(
-        Id: Guid.NewGuid(), OccurredAt: occurredAt, Action: TestActions.StoreProductPriceChanged,
-        ActorUserId: null, ActorDisplayName: null, SubjectType: "StoreProduct", SubjectId: Guid.NewGuid(),
-        PersonUserId: null, PersonDisplayName: null, TeamId: null, TeamName: null,
-        TeamSlug: null, TargetId: null, TargetType: null, Description: description,
-        Kept: AuditKept.Forever);
+    private static AuditEntry Entry(Instant occurredAt, string description = "entry") =>
+        new(
+            Id: Guid.NewGuid(), OccurredAt: occurredAt, Action: TestActions.StoreProductPriceChanged,
+            ActorUserId: null, ActorDisplayName: null, SubjectType: "StoreProduct", SubjectId: Guid.NewGuid(),
+            PersonUserId: null, PersonDisplayName: null, TeamId: null, TeamName: null,
+            TeamSlug: null, TargetId: null, TargetType: null, Description: description,
+            Kept: AuditKept.Forever);
 
     private static (string? ViewName, AuditLogComponentViewModel Model) Unwrap(IViewComponentResult result)
     {
@@ -162,5 +163,4 @@ public class AuditLogViewComponentTests
 
         model.Entries.Should().BeEmpty();
     }
-
 }

@@ -311,7 +311,8 @@ internal sealed class CampaignController(
         else if (string.Equals(result.ErrorKey, "NotEnoughCodes", StringComparison.Ordinal))
             SetError($"Not enough codes available: need {result.CodesNeeded}, have {result.CodesAvailable}.");
         else if (result.EnqueueFailedCount > 0)
-            SetError($"Codes assigned to {result.SentCount} humans; email could not be queued for {result.EnqueueFailedCount} of them. Review the email outbox and use Resend for affected grants.");
+            SetError(
+                $"Codes assigned to {result.SentCount} humans; email could not be queued for {result.EnqueueFailedCount} of them. Review the email outbox and use Resend for affected grants.");
         else
             SetSuccess($"Wave sent to {result.SentCount} humans.");
 

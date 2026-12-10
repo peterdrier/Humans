@@ -7,8 +7,7 @@ namespace Humans.Users.Models.EmailProblems;
 internal sealed class EmailProblemsListViewModel
 {
     public Instant ScannedAt { get; init; }
-    public int TotalProblems =>
-        SingleUserIssues.Count + SystemLevelIssues.Count + LegacyEmailRows.Count + MailDomainRows.Count;
+    public int TotalProblems => SingleUserIssues.Count + SystemLevelIssues.Count + LegacyEmailRows.Count + MailDomainRows.Count;
 
     public IReadOnlyList<SingleUserIssueRow> SingleUserIssues { get; init; } = [];
     public IReadOnlyList<SystemLevelIssueRow> SystemLevelIssues { get; init; } = [];
@@ -19,8 +18,7 @@ internal sealed class EmailProblemsListViewModel
         EmailProblemsReport report,
         IReadOnlyDictionary<Guid, UserInfo> users)
     {
-        string DisplayName(Guid? id) =>
-            id is { } g && users.TryGetValue(g, out var u) ? u.BurnerName : "(unknown)";
+        string DisplayName(Guid? id) => id is { } g && users.TryGetValue(g, out var u) ? u.BurnerName : "(unknown)";
 
         var singleUserMap = new Dictionary<Guid, List<string>>();
         var systemLevel = new List<SystemLevelIssueRow>();

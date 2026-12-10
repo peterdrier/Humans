@@ -21,10 +21,10 @@ public sealed class GoogleDrivePermissionsClientTests
     public async Task ListPermissionsAsync_Mixed_KeepsDirectInheritedRoles()
     {
         using var handler = new RecordingHandler("""
-            {"permissions":[{"id":"perm-1","type":"user","role":"writer","emailAddress":"alice@nobodies.team",
-            "permissionDetails":[{"inherited":true,"role":"reader"},{"inherited":true,"role":"commenter"},
-            {"inherited":false,"role":"writer"}]}]}
-            """);
+                                                 {"permissions":[{"id":"perm-1","type":"user","role":"writer","emailAddress":"alice@nobodies.team",
+                                                 "permissionDetails":[{"inherited":true,"role":"reader"},{"inherited":true,"role":"commenter"},
+                                                 {"inherited":false,"role":"writer"}]}]}
+                                                 """);
         using var drive = CreateDrive(handler);
         var client = CreateClient(drive);
 
@@ -62,9 +62,9 @@ public sealed class GoogleDrivePermissionsClientTests
     public async Task UpdatePermissionAsync_ForbiddenResponse_PreservesFailure()
     {
         using var handler = new RecordingHandler("""
-            {"error":{"code":403,"message":"permission denied",
-            "errors":[{"domain":"global","reason":"forbidden","message":"permission denied"}]}}
-            """, HttpStatusCode.Forbidden);
+                                                 {"error":{"code":403,"message":"permission denied",
+                                                 "errors":[{"domain":"global","reason":"forbidden","message":"permission denied"}]}}
+                                                 """, HttpStatusCode.Forbidden);
         using var drive = CreateDrive(handler);
         var client = CreateClient(drive);
 
@@ -87,13 +87,13 @@ public sealed class GoogleDrivePermissionsClientTests
         var rootDenied = string.Equals(scenario, "root-denied", StringComparison.Ordinal);
         var rootFileDenied = string.Equals(scenario, "root-file-denied", StringComparison.Ordinal);
         const string leafJson = """
-            {"id":"folder-1","name":"Finance","mimeType":"application/vnd.google-apps.folder",
-             "parents":["parent-1"],"driveId":"drive-1","webViewLink":"https://drive.google.com/drive/folders/folder-1"}
-            """;
+                                {"id":"folder-1","name":"Finance","mimeType":"application/vnd.google-apps.folder",
+                                 "parents":["parent-1"],"driveId":"drive-1","webViewLink":"https://drive.google.com/drive/folders/folder-1"}
+                                """;
         const string rootJson = """
-            {"id":"drive-1","name":"Drive","mimeType":"application/vnd.google-apps.folder",
-             "webViewLink":"https://drive.google.com/drive/folders/drive-1"}
-            """;
+                                {"id":"drive-1","name":"Drive","mimeType":"application/vnd.google-apps.folder",
+                                 "webViewLink":"https://drive.google.com/drive/folders/drive-1"}
+                                """;
         using var handler = new RecordingHandler(leafJson, responseForPath: path =>
         {
             if (path.EndsWith("/drives/drive-1", StringComparison.Ordinal))
@@ -150,7 +150,8 @@ public sealed class GoogleDrivePermissionsClientTests
         return client;
     }
 
-    private sealed class RecordingHandler(string responseJson, HttpStatusCode status = HttpStatusCode.OK,
+    private sealed class RecordingHandler(
+        string responseJson, HttpStatusCode status = HttpStatusCode.OK,
         Func<string, (string Json, HttpStatusCode Status)>? responseForPath = null)
         : HttpMessageHandler
     {

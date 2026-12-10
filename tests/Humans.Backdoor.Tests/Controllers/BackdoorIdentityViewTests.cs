@@ -20,8 +20,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using NSubstitute;
-
 using Humans.Backdoor.Controllers;
+
 namespace Humans.Backdoor.Tests.Controllers;
 
 public sealed class BackdoorIdentityViewTests
@@ -40,7 +40,8 @@ public sealed class BackdoorIdentityViewTests
         {
             ShowsOwners = true,
             ShowsKeys = true,
-            Keys = [
+            Keys =
+            [
                 new BackdoorKeyRow(Guid.NewGuid(), known, "laptop", "hum_active", at, null, null, null, true, false, true),
                 new BackdoorKeyRow(Guid.NewGuid(), missing, "retired", "hum_revoked", at, null, at, null, false, false, true),
             ],

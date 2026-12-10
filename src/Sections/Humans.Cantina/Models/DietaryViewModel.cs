@@ -27,23 +27,23 @@ internal sealed class DietaryViewModel
 
     public bool DeclinedToAnswer { get; set; }
 
-    public static DietaryViewModel FromProfile(DietaryProfileInfo? profile) => profile is null ? new() : new()
-    {
-        DeclinedToAnswer = profile.DeclinedToAnswer,
-        DietaryPreference = profile.DietaryPreference ?? string.Empty,
-        Allergies = [.. profile.Allergies],
-        AllergyOtherText = profile.AllergyOtherText,
-        Intolerances = [.. profile.Intolerances],
-        IntoleranceOtherText = profile.IntoleranceOtherText,
-    };
+    public static DietaryViewModel FromProfile(DietaryProfileInfo? profile) =>
+        profile is null ? new() : new()
+        {
+            DeclinedToAnswer = profile.DeclinedToAnswer,
+            DietaryPreference = profile.DietaryPreference ?? string.Empty,
+            Allergies = [.. profile.Allergies],
+            AllergyOtherText = profile.AllergyOtherText,
+            Intolerances = [.. profile.Intolerances],
+            IntoleranceOtherText = profile.IntoleranceOtherText,
+        };
 
     /// <summary>As given; the service normalizes them.</summary>
-    public DietaryProfileInfo ToAnswers(Guid userId) => new(
-        userId, DietaryPreference, Allergies, AllergyOtherText, Intolerances, IntoleranceOtherText);
+    public DietaryProfileInfo ToAnswers(Guid userId) =>
+        new(
+            userId, DietaryPreference, Allergies, AllergyOtherText, Intolerances, IntoleranceOtherText);
 
-    public bool OtherAllergyWithoutText =>
-        Allergies.Contains(DietaryOptions.OtherOption) && string.IsNullOrWhiteSpace(AllergyOtherText);
+    public bool OtherAllergyWithoutText => Allergies.Contains(DietaryOptions.OtherOption) && string.IsNullOrWhiteSpace(AllergyOtherText);
 
-    public bool OtherIntoleranceWithoutText =>
-        Intolerances.Contains(DietaryOptions.OtherOption) && string.IsNullOrWhiteSpace(IntoleranceOtherText);
+    public bool OtherIntoleranceWithoutText => Intolerances.Contains(DietaryOptions.OtherOption) && string.IsNullOrWhiteSpace(IntoleranceOtherText);
 }

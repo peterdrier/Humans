@@ -107,17 +107,24 @@ internal sealed class AssemblyVoteDraftFormViewModel
 
     public Dictionary<string, string> Title { get; set; } = [];
     public Dictionary<string, string> OfficialText { get; set; } = [];
+
     [BindRequired]
     public string OfficialCulture { get; set; } = CultureCatalog.DefaultCultureCode;
+
     public string? InfoUrl { get; set; }
+
     [BindRequired]
     public AssemblyVoteKind Kind { get; set; }
+
     [BindRequired]
     public RequiredMajority RequiredMajority { get; set; }
+
     [BindRequired]
     public IndicativeAudience IndicativeAudience { get; set; }
+
     [BindRequired]
     public BallotDisclosure BallotDisclosure { get; set; }
+
     public DateTime? AssemblyDate { get; set; }
 
     /// <summary>Posted as org-zone local time; converted to an <see cref="Instant"/> in <see cref="ToDraft"/>.</summary>
@@ -260,6 +267,7 @@ internal sealed class AssemblyVoteDraftOptionFormRow
 {
     /// <summary>Blank on a new election candidate; the service fills it.</summary>
     public string? Key { get; set; }
+
     public Dictionary<string, string> Label { get; set; } = [];
     public Guid? UserId { get; set; }
     public string? Url { get; set; }
@@ -286,8 +294,7 @@ internal sealed class AssemblyVotePeekViewModel
     public IReadOnlyList<AssemblyVoteOptionView> Options { get; init; } = [];
 
     /// <summary>The option's label, falling back to its key when the option is gone.</summary>
-    public string LabelFor(string key) =>
-        Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
+    public string LabelFor(string key) => Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
 }
 
 /// <summary>Admin/Board ballots list on a closed vote.</summary>
@@ -300,8 +307,7 @@ internal sealed class AssemblyVoteBallotsViewModel
     public IReadOnlyList<AssemblyVoteOptionView> Options { get; init; } = [];
 
     /// <summary>The option's label, falling back to its key when the option is gone.</summary>
-    public string LabelFor(string key) =>
-        Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
+    public string LabelFor(string key) => Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
 }
 
 /// <summary>Posted Cancel action: a required reason (statutes Art. 8.2 exit).</summary>

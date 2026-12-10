@@ -38,7 +38,8 @@ public sealed class UserRepositoryUserEmailTests : IDisposable
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) => throw failure;
+            CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     private readonly UsersDbContext _dbContext;

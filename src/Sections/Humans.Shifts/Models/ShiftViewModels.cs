@@ -24,10 +24,13 @@ internal sealed class EventSettingsViewModel : IValidatableObject
 
     [BindRequired]
     public int FirstCrewStartOffset { get; set; } = -25;
+
     [BindRequired]
     public int SetupWeekStartOffset { get; set; } = -16;
+
     [BindRequired]
     public int PreEventWeekStartOffset { get; set; } = -9;
+
     [BindRequired]
     public int FinishingWeekendStartOffset { get; set; } = -4;
 
@@ -62,8 +65,10 @@ internal class CreateRotaModel
 
     [BindRequired]
     public ShiftPriority Priority { get; set; }
+
     [BindRequired]
     public SignupPolicy Policy { get; set; }
+
     [BindRequired]
     public RotaPeriod Period { get; set; } = RotaPeriod.Event;
 
@@ -103,8 +108,10 @@ internal class CreateShiftModel
 
     [BindRequired]
     public int MinVolunteers { get; set; } = 1;
+
     [BindRequired]
     public int MaxVolunteers { get; set; } = 5;
+
     public bool AdminOnly { get; set; }
 }
 
@@ -123,8 +130,10 @@ internal sealed class DayStaffingEntry
 {
     [BindRequired]
     public int DayOffset { get; set; }
+
     [BindRequired]
     public int MinVolunteers { get; set; } = 2;
+
     [BindRequired]
     public int MaxVolunteers { get; set; } = 5;
 }
@@ -133,11 +142,15 @@ internal sealed class GenerateEventShiftsModel
 {
     [BindRequired]
     public int StartDayOffset { get; set; }
+
     [BindRequired]
     public int EndDayOffset { get; set; }
+
     public List<TimeSlotEntry> TimeSlots { get; set; } = [];
+
     [BindRequired]
     public int MinVolunteers { get; set; } = 2;
+
     [BindRequired]
     public int MaxVolunteers { get; set; } = 5;
 }
@@ -146,6 +159,7 @@ internal sealed class TimeSlotEntry
 {
     [BindRequired]
     public string StartTime { get; set; } = "08:00";
+
     [BindRequired]
     public double DurationHours { get; set; } = 4;
 }
@@ -241,13 +255,14 @@ internal sealed record DayFilterOption(LocalDate Date, ShiftPeriod Period, Build
 
 internal sealed class ShiftDisplayItem
 {
-    internal static string PeriodLabel(ShiftPeriod period, IStringLocalizer<SharedResource> localizer) => period switch
-    {
-        ShiftPeriod.Build => localizer["Shifts_SetUp"].Value,
-        ShiftPeriod.Event => localizer["Shifts_Event"].Value,
-        ShiftPeriod.Strike => localizer["Shifts_Strike"].Value,
-        _ => string.Empty
-    };
+    internal static string PeriodLabel(ShiftPeriod period, IStringLocalizer<SharedResource> localizer) =>
+        period switch
+        {
+            ShiftPeriod.Build => localizer["Shifts_SetUp"].Value,
+            ShiftPeriod.Event => localizer["Shifts_Event"].Value,
+            ShiftPeriod.Strike => localizer["Shifts_Strike"].Value,
+            _ => string.Empty
+        };
 
     public ShiftInfo Shift { get; set; } = null!;
     public Instant AbsoluteStart { get; set; }
@@ -326,11 +341,14 @@ internal sealed class ShiftAdminViewModel
 internal sealed class ShiftInfoViewModel
 {
     public List<string> SelectedSkills { get; set; } = [];
+
     [StringLength(200, ErrorMessage = "Validation_MaxLength")]
     public string? SkillOtherText { get; set; }
+
     public List<string> SelectedQuirks { get; set; } = [];
     public string? TimePreference { get; set; } // Mutually exclusive; persisted as a quirk value.
     public List<string> SelectedLanguages { get; set; } = [];
+
     [StringLength(200, ErrorMessage = "Validation_MaxLength")]
     public string? LanguageOtherText { get; set; }
 
@@ -407,11 +425,9 @@ internal sealed class ShiftInfoViewModel
         return viewModel;
     }
 
-    internal static string? ExtractTimePreference(IReadOnlyList<string> quirks)
-        => quirks.FirstOrDefault(q => TimePreferenceOptions.Contains(q, StringComparer.Ordinal));
+    internal static string? ExtractTimePreference(IReadOnlyList<string> quirks) => quirks.FirstOrDefault(q => TimePreferenceOptions.Contains(q, StringComparer.Ordinal));
 
-    internal static List<string> ExtractToggleQuirks(IReadOnlyList<string> quirks)
-        => quirks.Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal)).ToList();
+    internal static List<string> ExtractToggleQuirks(IReadOnlyList<string> quirks) => quirks.Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal)).ToList();
 
     internal static List<string> MergeQuirks(string? timePreference, List<string> toggleQuirks)
     {
@@ -421,20 +437,20 @@ internal sealed class ShiftInfoViewModel
         return result;
     }
 
-    internal static List<string> ExtractUnknownSkills(IReadOnlyList<string> skills)
-        => skills
+    internal static List<string> ExtractUnknownSkills(IReadOnlyList<string> skills) =>
+        skills
             .Where(s => !s.StartsWith("Other:", StringComparison.Ordinal) &&
                 !StoredSkillOptions.Contains(s, StringComparer.Ordinal))
             .ToList();
 
-    internal static List<string> ExtractUnknownLanguages(IReadOnlyList<string> languages)
-        => languages
+    internal static List<string> ExtractUnknownLanguages(IReadOnlyList<string> languages) =>
+        languages
             .Where(l => !l.StartsWith("Other:", StringComparison.Ordinal) &&
                 !StoredLanguageOptions.Contains(l, StringComparer.Ordinal))
             .ToList();
 
-    internal static List<string> ExtractUnknownQuirks(IReadOnlyList<string> quirks)
-        => quirks
+    internal static List<string> ExtractUnknownQuirks(IReadOnlyList<string> quirks) =>
+        quirks
             .Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal) &&
                 !ToggleQuirkOptions.Contains(q, StringComparer.Ordinal))
             .ToList();
@@ -572,6 +588,7 @@ internal sealed class BuildStrikeRotaTableViewModel
 
     /// <summary>The cross-section DTO, so the EF entity never reaches a view model.</summary>
     public BurnSettingsInfo EventSettings { get; set; } = null!;
+
     public HashSet<Guid> UserSignupShiftIds { get; set; } = [];
     public Dictionary<Guid, SignupStatus> UserSignupStatuses { get; set; } = new();
     public bool ShowSignups { get; set; }
@@ -591,6 +608,7 @@ internal sealed class BuildStrikeRotaTableViewModel
 
     /// <summary>Defaults to the onboarding widget so its inline rota table posts back into the widget flow.</summary>
     public string SignUpRangeController { get; set; } = "OnboardingWidget";
+
     public string SignUpRangeAction { get; set; } = "SignUpRange";
 
     public ShiftSignupInteraction Interaction { get; set; } = ShiftSignupInteraction.FormPost;
@@ -602,6 +620,7 @@ internal sealed class EventRotaTableViewModel
 
     /// <inheritdoc cref="BuildStrikeRotaTableViewModel.EventSettings" />
     public BurnSettingsInfo EventSettings { get; set; } = null!;
+
     public HashSet<Guid> UserSignupShiftIds { get; set; } = [];
     public Dictionary<Guid, SignupStatus> UserSignupStatuses { get; set; } = new();
     public bool ShowSignups { get; set; }
@@ -619,6 +638,7 @@ internal sealed class EventRotaTableViewModel
 
     /// <summary>FormPost only, which only the onboarding widget uses, hence the default.</summary>
     public string SignUpController { get; set; } = "OnboardingWidget";
+
     public string SignUpAction { get; set; } = "SignUp";
 
     public ShiftSignupInteraction Interaction { get; set; } = ShiftSignupInteraction.FormPost;
@@ -631,11 +651,13 @@ internal sealed class BuildStrikeRotaRowViewModel
 
     /// <inheritdoc cref="BuildStrikeRotaTableViewModel.EventSettings" />
     public BurnSettingsInfo Es { get; set; } = null!;
+
     public bool IsSignedUp { get; set; }
     public SignupStatus? SignupStatus { get; set; }
 
     /// <summary>Combined with <see cref="ShiftInfo.IsEarlyEntry"/> to lock only build shifts.</summary>
     public bool EarlyEntrySignupsClosed { get; set; }
+
     public ShiftSignupInteraction Interaction { get; set; } = ShiftSignupInteraction.FormPost;
 }
 
@@ -661,11 +683,13 @@ internal sealed class EventRotaRowViewModel
 
     /// <inheritdoc cref="BuildStrikeRotaTableViewModel.EventSettings" />
     public BurnSettingsInfo Es { get; set; } = null!;
+
     public bool IsSignedUp { get; set; }
     public SignupStatus? SignupStatus { get; set; }
 
     /// <summary>Combined with <see cref="ShiftInfo.IsEarlyEntry"/> to lock only build shifts.</summary>
     public bool EarlyEntrySignupsClosed { get; set; }
+
     public ShiftSignupInteraction Interaction { get; set; } = ShiftSignupInteraction.FormPost;
 
     // FormPost only, which only the onboarding widget uses, hence the default.

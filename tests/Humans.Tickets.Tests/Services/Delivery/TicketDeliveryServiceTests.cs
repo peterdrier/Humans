@@ -62,12 +62,14 @@ public sealed class TicketDeliveryServiceTests
         _email.SendAsync(Arg.Do<EmailMessage>(_sent.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
     }
 
-    private TicketDeliveryService Create() => new(
-        _checkout, _settings, _users, _email, TestTicketsEmails.Create(), TestTicketCodeImages.Create(), _jobs, _audit,
-        Options.Create(new EmailSettings { BaseUrl = TestTicketsEmails.BaseUrl }), NullLogger<TicketDeliveryService>.Instance);
+    private TicketDeliveryService Create() =>
+        new(
+            _checkout, _settings, _users, _email, TestTicketsEmails.Create(), TestTicketCodeImages.Create(), _jobs, _audit,
+            Options.Create(new EmailSettings { BaseUrl = TestTicketsEmails.BaseUrl }), NullLogger<TicketDeliveryService>.Instance);
 
     private TicketCheckoutTicket Ticket(Guid? holderId, string name, string? email, TicketCheckoutTicketState state = TicketCheckoutTicketState.Valid,
-        TicketHolderKind kind = TicketHolderKind.Adult, Guid? parent = null, Instant? issuedAt = null, Guid? orderId = null) => new()
+        TicketHolderKind kind = TicketHolderKind.Adult, Guid? parent = null, Instant? issuedAt = null, Guid? orderId = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             ParentTicketId = parent,
@@ -115,7 +117,8 @@ public sealed class TicketDeliveryServiceTests
 
         _sent.Where(m => string.Equals(m.TemplateName, "ticket_issued", StringComparison.Ordinal)).Select(m => m.RecipientEmail)
             .Should().BeEquivalentTo(["ana@example.com", "ben@example.com"]);
-        _sent.Should().ContainSingle(m => string.Equals(m.TemplateName, "ticket_order_receipt", StringComparison.Ordinal) && string.Equals(m.RecipientEmail, "ana@example.com", StringComparison.Ordinal));
+        _sent.Should().ContainSingle(m =>
+            string.Equals(m.TemplateName, "ticket_order_receipt", StringComparison.Ordinal) && string.Equals(m.RecipientEmail, "ana@example.com", StringComparison.Ordinal));
         _sent.Single(m => string.Equals(m.RecipientEmail, "ben@example.com", StringComparison.Ordinal)).Culture.Should().Be("de", "a holder reads their ticket in their own language");
         _sent.Single(m => string.Equals(m.RecipientEmail, "ben@example.com", StringComparison.Ordinal)).HtmlBody.Should().Contain("Ana Buyer");
         _sent.Single(m => string.Equals(m.RecipientEmail, "ben@example.com", StringComparison.Ordinal)).HtmlBody.Should().Contain(partner.Barcode);

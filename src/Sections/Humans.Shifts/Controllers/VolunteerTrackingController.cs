@@ -269,21 +269,25 @@ internal sealed class VolunteerTrackingController(
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> SetAvailabilityDay(
-        Guid? userId, int? dayOffset, string? returnUrl)
-        => UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: true);
+        Guid? userId, int? dayOffset, string? returnUrl) =>
+        UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: true);
 
     [HttpPost("ClearAvailabilityDay")]
     [Authorize(Policy = ShiftsPolicies.ManageVolunteers)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> ClearAvailabilityDay(
-        Guid? userId, int? dayOffset, string? returnUrl)
-        => UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: false);
+        Guid? userId, int? dayOffset, string? returnUrl) =>
+        UpdateAvailabilityDayAsync(userId, dayOffset, returnUrl, available: false);
 
     private async Task<IActionResult> UpdateAvailabilityDayAsync(
         Guid? userId, int? dayOffset, string? returnUrl, bool available)
     {
         var es = await burnSettings.GetActiveAsync();
-        if (es is null) { SetError(localizer["Shifts_VolTrack_Err_BadRequest"]); return RedirectBack(returnUrl); }
+        if (es is null)
+        {
+            SetError(localizer["Shifts_VolTrack_Err_BadRequest"]);
+            return RedirectBack(returnUrl);
+        }
 
         if (GetCurrentUserId() is not { } coordinatorId) return Forbid();
 
@@ -308,6 +312,5 @@ internal sealed class VolunteerTrackingController(
         return RedirectBack(returnUrl);
     }
 
-    private IActionResult RedirectBack(string? returnUrl) =>
-        Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+    private IActionResult RedirectBack(string? returnUrl) => Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
 }

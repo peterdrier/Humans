@@ -46,7 +46,7 @@ internal sealed class TermRenewalReminderJob(
             var applicantsById = applicantIds.Count == 0
                 ? new Dictionary<Guid, UserInfo>()
                 : (await userService.GetUserInfosAsync(applicantIds, cancellationToken))
-                    .ToDictionary(kv => kv.Key, kv => kv.Value);
+                .ToDictionary(kv => kv.Key, kv => kv.Value);
 
             var sentCount = 0;
             var failures = new List<Exception>();
@@ -91,13 +91,15 @@ internal sealed class TermRenewalReminderJob(
 
                     // Finish this recipient's enqueue, sent stamp and notice before observing shutdown again.
                     await emailService.SendAsync(emailMessages.TermRenewalReminder(
-                        applicant.Id,
-                        email,
-                        applicant.BurnerName,
-                        application.MembershipTier.ToString(),
-                        application.TermExpiresAt!.Value,
-                        language) with
-                    { DeliveryId = application.Id },
+                                applicant.Id,
+                                email,
+                                applicant.BurnerName,
+                                application.MembershipTier.ToString(),
+                                application.TermExpiresAt!.Value,
+                                language) with
+                    {
+                        DeliveryId = application.Id
+                    },
                         CancellationToken.None);
 
                     await applicationDecisionService.MarkRenewalReminderSentAsync(

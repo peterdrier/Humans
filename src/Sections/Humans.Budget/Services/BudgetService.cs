@@ -143,7 +143,7 @@ internal sealed class BudgetService(
         int vatRate, Guid actorUserId)
     {
         if ((TextRefusal(description, "Description", 500)
-             ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
+                ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
             return new(Refusal: textRefusal);
 
         if (ValidateMoneyAmount(amount) is { } refusal)
@@ -180,7 +180,7 @@ internal sealed class BudgetService(
         int vatRate, Guid actorUserId)
     {
         if ((TextRefusal(description, "Description", 500)
-             ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
+                ?? TextRefusal(notes, "Notes", 2000, required: false)) is { } textRefusal)
             return new(Refusal: textRefusal);
 
         if (ValidateMoneyAmount(amount) is { } refusal)
@@ -233,8 +233,7 @@ internal sealed class BudgetService(
             : null;
     }
 
-    private static string? VatRateRefusal(int vatRate) =>
-        vatRate is < 0 or > 21 ? "VAT rate must be between 0 and 21." : null;
+    private static string? VatRateRefusal(int vatRate) => vatRate is < 0 or > 21 ? "VAT rate must be between 0 and 21." : null;
 
     public async Task<BudgetSaveResult> DeleteLineItemAsync(Guid lineItemId, Guid actorUserId)
     {
@@ -260,10 +259,10 @@ internal sealed class BudgetService(
             return new(Refusal: vatRefusal);
 
         if ((ValidateMoneyAmount(dailySalesRate)
-             ?? ValidateMoneyAmount(averageTicketPrice)
-             ?? ValidateMoneyAmount(stripeFeeFixed)
-             ?? ValidateFeePercentage(stripeFeePercent)
-             ?? ValidateFeePercentage(platformFeePercent)) is { } decimalRefusal)
+                ?? ValidateMoneyAmount(averageTicketPrice)
+                ?? ValidateMoneyAmount(stripeFeeFixed)
+                ?? ValidateFeePercentage(stripeFeePercent)
+                ?? ValidateFeePercentage(platformFeePercent)) is { } decimalRefusal)
             return new(Refusal: decimalRefusal);
 
         var now = clock.GetCurrentInstant();
@@ -494,10 +493,10 @@ internal sealed class BudgetService(
             var notes = item.Notes.TrimStart('~');
             var spaceIdx = notes.IndexOf(' ', StringComparison.Ordinal);
             if (spaceIdx > 0 && int.TryParse(
-                notes.AsSpan(0, spaceIdx),
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture,
-                out var count))
+                    notes.AsSpan(0, spaceIdx),
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var count))
             {
                 total += count;
             }
@@ -689,8 +688,7 @@ internal sealed class BudgetService(
                 .ToList());
     }
 
-    public Task<Guid?> GetLineItemCategoryIdAsync(Guid id, CancellationToken ct = default) =>
-        repository.GetLineItemCategoryIdAsync(id, ct);
+    public Task<Guid?> GetLineItemCategoryIdAsync(Guid id, CancellationToken ct = default) => repository.GetLineItemCategoryIdAsync(id, ct);
 
     public async Task<int> GetProjectedRemainingTicketsAsync(
         Guid budgetGroupId, CancellationToken ct = default)
@@ -703,7 +701,7 @@ internal sealed class BudgetService(
     public async Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(string year, string name, Guid actorUserId)
     {
         if ((TextRefusal(year, "Year identifier", 50)
-             ?? TextRefusal(name, "Name", 256)) is { } textRefusal)
+                ?? TextRefusal(name, "Name", 256)) is { } textRefusal)
             return new(Refusal: textRefusal);
 
         var now = clock.GetCurrentInstant();
@@ -754,8 +752,8 @@ internal sealed class BudgetService(
         platformEventId = string.IsNullOrWhiteSpace(platformEventId) ? null : platformEventId.Trim();
 
         if ((TextRefusal(year, "Year identifier", 50)
-             ?? TextRefusal(name, "Name", 256)
-             ?? TextRefusal(platformEventId, "Ticketing platform event ID", 256, required: false)) is { } textRefusal)
+                ?? TextRefusal(name, "Name", 256)
+                ?? TextRefusal(platformEventId, "Ticketing platform event ID", 256, required: false)) is { } textRefusal)
             return new(Refusal: textRefusal);
 
         var now = clock.GetCurrentInstant();
@@ -782,10 +780,10 @@ internal sealed class BudgetService(
 
     private async Task<List<BudgetableTeamRef>> GetBudgetableTeamsAsync() =>
         (await teamService.GetTeamsAsync()).Values
-            .Where(t => t.IsActive && t.HasBudget)
-            .OrderBy(t => t.Name, StringComparer.Ordinal)
-            .Select(t => new BudgetableTeamRef(t.Id, t.Name))
-            .ToList();
+        .Where(t => t.IsActive && t.HasBudget)
+        .OrderBy(t => t.Name, StringComparer.Ordinal)
+        .Select(t => new BudgetableTeamRef(t.Id, t.Name))
+        .ToList();
 
     public async Task<int> SyncDepartmentsAsync(Guid budgetYearId, Guid actorUserId)
     {

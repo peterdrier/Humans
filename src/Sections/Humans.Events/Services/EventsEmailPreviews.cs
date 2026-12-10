@@ -26,6 +26,5 @@ internal sealed class EventsEmailPreviews(EventsEmails emails) : IEmailPreviewCo
         ];
     }
 
-    private static EventLifecycleNotification Sample(EventStatus status, string name, string culture) =>
-        new(status, name, SampleTitle, SampleReason, SampleActionUrl, culture);
+    private static EventLifecycleNotification Sample(EventStatus status, string name, string culture) => new(status, name, SampleTitle, SampleReason, SampleActionUrl, culture);
 }

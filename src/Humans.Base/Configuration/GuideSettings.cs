@@ -29,6 +29,5 @@ public class GuideSettings
     /// Returns the raw.githubusercontent.com URL prefix for image references inside
     /// guide content: "https://raw.githubusercontent.com/{Owner}/{Repository}/{Branch}/{FolderPath}/".
     /// </summary>
-    public string RawContentBaseUrl =>
-        $"https://raw.githubusercontent.com/{Owner}/{Repository}/{Branch}/{FolderPath.TrimEnd('/')}/";
+    public string RawContentBaseUrl => $"https://raw.githubusercontent.com/{Owner}/{Repository}/{Branch}/{FolderPath.TrimEnd('/')}/";
 }

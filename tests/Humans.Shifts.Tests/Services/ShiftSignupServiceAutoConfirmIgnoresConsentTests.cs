@@ -230,7 +230,5 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
     }
 
     /// <summary>The persisted row a <see cref="SignupResult"/> refers to; the result carries only its id.</summary>
-    private ShiftSignup Saved(SignupResult result) =>
-        ShiftsDb.ShiftSignups.Single(s => s.Id == result.SignupId!.Value);
-
+    private ShiftSignup Saved(SignupResult result) => ShiftsDb.ShiftSignups.Single(s => s.Id == result.SignupId!.Value);
 }

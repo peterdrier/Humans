@@ -12,7 +12,7 @@ public class EarlyEntryServiceTests
     {
         var provider = Substitute.For<IEarlyEntryProvider>();
         provider.GetEarlyEntriesAsync(Arg.Any<CancellationToken>())
-                .Returns(Task.FromResult<IReadOnlyList<EarlyEntryGrant>>(grants));
+            .Returns(Task.FromResult<IReadOnlyList<EarlyEntryGrant>>(grants));
         return provider;
     }
 

@@ -98,7 +98,8 @@ internal sealed class CampDirectoryPageBuilder(
     private static CampCardViewModel MapCampCard(
         CampInfo camp,
         CampSeasonInfo season,
-        IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>? roleSummaries = null) => new()
+        IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>? roleSummaries = null) =>
+        new()
         {
             Id = camp.Id,
             SeasonId = season.Id,
@@ -113,14 +114,13 @@ internal sealed class CampDirectoryPageBuilder(
             Status = season.Status,
             TimesAtNowhere = camp.TimesAtNowhere,
             LeadPositionPills = roleSummaries is not null && roleSummaries.TryGetValue(season.Id, out var summaries)
-            ? summaries.OrderBy(s => s.SortOrder).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(s => new CampLeadPositionPillViewModel
-                {
-                    Name = s.Name,
-                    FilledCount = s.Filled,
-                    SlotCount = s.SlotCount
-                }).ToList()
-            : []
+                ? summaries.OrderBy(s => s.SortOrder).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(s => new CampLeadPositionPillViewModel
+                    {
+                        Name = s.Name,
+                        FilledCount = s.Filled,
+                        SlotCount = s.SlotCount
+                    }).ToList()
+                : []
         };
-
 }

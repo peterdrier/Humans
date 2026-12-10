@@ -130,8 +130,7 @@ public sealed class SearchControllerTests
         return controller;
     }
 
-    private static SearchBucket Bucket(string key, params SearchHit[] hits) =>
-        new(key, 0, $"{key} label", "icon", typeof(object), hits);
+    private static SearchBucket Bucket(string key, params SearchHit[] hits) => new(key, 0, $"{key} label", "icon", typeof(object), hits);
 
     private static SearchHit Hit(string sortKey, int score) => new(Guid.NewGuid(), sortKey, score);
 }

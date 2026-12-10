@@ -86,8 +86,7 @@ internal sealed class TicketBuyController(
         return View("~/Views/Tickets/Buy/Index.cshtml", new[] { ForDisplay(page) });
     }
 
-    private static BuyPage ForDisplay(BuyPage page) =>
-        page with { Orders = page.Orders.OrderByDescending(order => order.CreatedAt).ToList() };
+    private static BuyPage ForDisplay(BuyPage page) => page with { Orders = page.Orders.OrderByDescending(order => order.CreatedAt).ToList() };
 
     [HttpPost("")]
     [ValidateAntiForgeryToken]
@@ -168,13 +167,11 @@ internal sealed class TicketBuyController(
 
     [HttpPost("Mine/{ticketId:guid}/Offer")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Offer(Guid ticketId) =>
-        OnTicketAsync(userId => checkout.OfferForResaleAsync(ticketId, userId), "Tickets_Resale_Offered");
+    public Task<IActionResult> Offer(Guid ticketId) => OnTicketAsync(userId => checkout.OfferForResaleAsync(ticketId, userId), "Tickets_Resale_Offered");
 
     [HttpPost("Mine/{ticketId:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Withdraw(Guid ticketId) =>
-        OnTicketAsync(userId => checkout.WithdrawOfferAsync(ticketId, userId), "Tickets_Resale_Withdrawn");
+    public Task<IActionResult> Withdraw(Guid ticketId) => OnTicketAsync(userId => checkout.WithdrawOfferAsync(ticketId, userId), "Tickets_Resale_Withdrawn");
 
     [HttpPost("Mine/{ticketId:guid}/Invite")]
     [ValidateAntiForgeryToken]
@@ -184,14 +181,13 @@ internal sealed class TicketBuyController(
             .TrimEnd('x'));
         var addresses = (inviteeEmail ?? string.Empty).Split([',', ';', ' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries);
         return OnTicketAsync(userId => checkout.InviteBuyersAsync(
-            ticketId, userId, addresses, claimBase, CultureInfo.CurrentUICulture.Name),
+                ticketId, userId, addresses, claimBase, CultureInfo.CurrentUICulture.Name),
             "Tickets_Resale_Invited");
     }
 
     [HttpPost("Mine/{ticketId:guid}/CancelInvite")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> CancelInvite(Guid ticketId) =>
-        OnTicketAsync(userId => checkout.CancelInviteAsync(ticketId, userId), "Tickets_Resale_InviteCancelled");
+    public Task<IActionResult> CancelInvite(Guid ticketId) => OnTicketAsync(userId => checkout.CancelInviteAsync(ticketId, userId), "Tickets_Resale_InviteCancelled");
 
     [HttpPost("Mine/{ticketId:guid}/Companion")]
     [ValidateAntiForgeryToken]
@@ -201,8 +197,7 @@ internal sealed class TicketBuyController(
 
     [HttpPost("Mine/{ticketId:guid}/Companion/Withdraw")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> WithdrawCompanion(Guid ticketId) =>
-        OnTicketAsync(userId => checkout.WithdrawCompanionRequestAsync(ticketId, userId), "Tickets_Companion_Withdrawn");
+    public Task<IActionResult> WithdrawCompanion(Guid ticketId) => OnTicketAsync(userId => checkout.WithdrawCompanionRequestAsync(ticketId, userId), "Tickets_Companion_Withdrawn");
 
     private async Task<IActionResult> OnTicketAsync(
         Func<Guid, Task<CheckoutMutationResult>> act, string successKey)

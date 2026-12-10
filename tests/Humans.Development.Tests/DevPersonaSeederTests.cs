@@ -57,33 +57,34 @@ public class DevPersonaSeederTests
             .Returns(new ProfileEditResult(true));
     }
 
-    private DevPersonaSeeder BuildSut() => new(
-        _provisioning,
-        _profileEditor,
-        _userEmails,
-        _contactFields,
-        _roleAssignments,
-        _teams,
-        _teamsWrite,
-        _teamSeeding,
-        _roleSeeding,
-        _systemTeamSync,
-        _users,
-        _userWrite,
-        _camps,
-        _campSeeding,
-        _campRoles,
-        _consents,
-        _consentReads,
-        _humanLifecycle,
-        _clock,
-        Options.Create(new CityPlanningOptions()),
-        new RoleCatalog(new RoleDefinition[]
+    private DevPersonaSeeder BuildSut() =>
+        new(
+            _provisioning,
+            _profileEditor,
+            _userEmails,
+            _contactFields,
+            _roleAssignments,
+            _teams,
+            _teamsWrite,
+            _teamSeeding,
+            _roleSeeding,
+            _systemTeamSync,
+            _users,
+            _userWrite,
+            _camps,
+            _campSeeding,
+            _campRoles,
+            _consents,
+            _consentReads,
+            _humanLifecycle,
+            _clock,
+            Options.Create(new CityPlanningOptions()),
+            new RoleCatalog(new RoleDefinition[]
             {
                 new(RoleNames.Admin, "Admin", "", ""),
                 new(RoleNames.Board, "Board", "", ""),
             }),
-        NullLogger<DevPersonaSeeder>.Instance);
+            NullLogger<DevPersonaSeeder>.Instance);
 
     private static UserInfo NamedUserInfo(Guid userId, UserState state) =>
         UserInfo.Create(
@@ -91,8 +92,7 @@ public class DevPersonaSeederTests
             [], [],
             profile: UserFixtures.Profile());
 
-    private static ConsentProgress Snapshot(params Guid[] missingVersionIds) =>
-        new(missingVersionIds.Length, missingVersionIds);
+    private static ConsentProgress Snapshot(params Guid[] missingVersionIds) => new(missingVersionIds.Length, missingVersionIds);
 
     [HumansFact]
     public async Task EnsureActiveAsync_MissingConsents_SubmitsEach()
@@ -275,10 +275,11 @@ public class DevPersonaSeederTests
             Arg.Any<CancellationToken>());
     }
 
-    private static TeamInfo Team(string slug) => new(
-        Guid.NewGuid(), slug, null, slug, IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: true,
-        IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false, CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-        Members: []);
+    private static TeamInfo Team(string slug) =>
+        new(
+            Guid.NewGuid(), slug, null, slug, IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: true,
+            IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false, CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
+            Members: []);
 
     [HumansFact]
     public async Task ResetLegalNamesAsync_KeepsBurnerName()

@@ -26,8 +26,7 @@ public class SectionSeamTests
         public IEnumerable<AdminNavGroup> Groups() => groups;
     }
 
-    private static AdminNavItem Item(string label, int weight = 0) =>
-        new(label, "Some", "Action", null, null, "icon", null, Weight: weight);
+    private static AdminNavItem Item(string label, int weight = 0) => new(label, "Some", "Action", null, null, "icon", null, Weight: weight);
 
     [HumansFact]
     public void Compose_NoContributions_ComposesNothing()
@@ -77,7 +76,7 @@ public class SectionSeamTests
     [
         new Nav(new AdminNavGroup("Barrios", [
             new AdminNavItem("Overview", "CampAdmin", "Index", null, null, "icon", null),
-            new AdminNavItem("Roles",    "CampAdmin", "Roles", null, null, "icon", null)
+            new AdminNavItem("Roles", "CampAdmin", "Roles", null, null, "icon", null)
         ])),
         new Nav(new AdminNavGroup("Governance", [
             new AdminNavItem("Voting", "GovernanceBoardVoting", "BoardVoting", null, null, "icon", null)

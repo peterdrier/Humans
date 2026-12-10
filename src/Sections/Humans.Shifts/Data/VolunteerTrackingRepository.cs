@@ -230,5 +230,4 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
         db.VolunteerBuildStatuses.Add(row);
         return row;
     }
-
 }

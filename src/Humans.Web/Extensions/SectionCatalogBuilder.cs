@@ -77,18 +77,21 @@ internal static class SectionCatalogBuilder
         {
             DependsOn = graph[shipped.Name],
             ConsumedWhileInactiveBy = unmetDependencies.GetValueOrDefault(shipped.Name) ?? [],
-            Seams = [.. own
-                .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISectionContribution).IsAssignableFrom(t))
-                .SelectMany(t => t.GetInterfaces())
-                .Where(i => i != typeof(ISectionContribution) && typeof(ISectionContribution).IsAssignableFrom(i))
-                .Select(i => i.Name)
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal)],
+            Seams =
+            [
+                .. own
+                    .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISectionContribution).IsAssignableFrom(t))
+                    .SelectMany(t => t.GetInterfaces())
+                    .Where(i => i != typeof(ISectionContribution) && typeof(ISectionContribution).IsAssignableFrom(i))
+                    .Select(i => i.Name)
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal)
+            ],
             DbContexts = [.. Named(own, t => t is { IsClass: true, IsAbstract: false } && typeof(DbContext).IsAssignableFrom(t))],
             ServiceInterfaces = [.. Named(surface, t => Marker<IApplicationService>(t))],
             Repositories = [.. Named(own, t => Marker<IRepository>(t))],
             HasContracts = contracts is not null
-                           || own.Any(t => t.IsPublic && string.Equals(t.Namespace, $"Humans.{shipped.Name}.Contracts", StringComparison.Ordinal)),
+                || own.Any(t => t.IsPublic && string.Equals(t.Namespace, $"Humans.{shipped.Name}.Contracts", StringComparison.Ordinal)),
             ResourceType = own.SingleOrDefault(t => SectionDiscoveryExtensions.IsResourceMarker(t, shipped.Name)),
             Annotations = [.. annotations[shipped.Name].OrderBy(a => a.Facet, StringComparer.Ordinal)]
         };
@@ -97,8 +100,7 @@ internal static class SectionCatalogBuilder
     /// <summary>An interface carrying marker <typeparamref name="T"/> — the marker itself excluded.</summary>
     private static bool Marker<T>(Type t) => t.IsInterface && t != typeof(T) && typeof(T).IsAssignableFrom(t);
 
-    private static IEnumerable<string> Named(IEnumerable<Type> types, Func<Type, bool> predicate) =>
-        types.Where(predicate).Select(t => t.Name).Order(StringComparer.Ordinal);
+    private static IEnumerable<string> Named(IEnumerable<Type> types, Func<Type, bool> predicate) => types.Where(predicate).Select(t => t.Name).Order(StringComparer.Ordinal);
 
     /// <summary>
     /// The section's <c>.Contracts</c> leaf, when it ships one. Loaded by name rather than read

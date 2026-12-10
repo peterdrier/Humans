@@ -17,15 +17,15 @@ internal static class RepositoryPlacementRule
         id: DiagnosticId,
         title: "Repository declared under Contracts/",
         messageFormat:
-            "'{0}' is a repository under Contracts/. Move it to the section's Data/ folder — "
-            + "Contracts/ is what other sections may name, and persistence is not that.",
+        "'{0}' is a repository under Contracts/. Move it to the section's Data/ folder — "
+        + "Contracts/ is what other sections may name, and persistence is not that.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Repositories are internal to their section so no other section can reach its "
-            + "tables. Contracts/ is the one folder exempt from that, so a repository placed "
-            + "there silently reopens the boundary.");
+        "Repositories are internal to their section so no other section can reach its "
+        + "tables. Contracts/ is the one folder exempt from that, so a repository placed "
+        + "there silently reopens the boundary.");
 
     public static void Analyze(
         SymbolAnalysisContext context,

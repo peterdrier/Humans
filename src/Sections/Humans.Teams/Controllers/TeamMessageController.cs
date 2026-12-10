@@ -94,6 +94,5 @@ internal sealed class TeamMessageController(
         model.SenderEmail = context.Sender!.Email ?? string.Empty;
     }
 
-    private IActionResult RedirectToProfile(Guid id) =>
-        RedirectToAction(ViewProfileAction, ProfileController, new { id });
+    private IActionResult RedirectToProfile(Guid id) => RedirectToAction(ViewProfileAction, ProfileController, new { id });
 }

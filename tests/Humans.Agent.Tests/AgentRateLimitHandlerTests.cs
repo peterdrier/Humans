@@ -82,8 +82,7 @@ public class AgentRateLimitHandlerTests
         return svc;
     }
 
-    private static IClock FakeClock(int y, int m, int d) =>
-        new FakeClockImpl(Instant.FromUtc(y, m, d, 12, 0));
+    private static IClock FakeClock(int y, int m, int d) => new FakeClockImpl(Instant.FromUtc(y, m, d, 12, 0));
 
     private sealed class FakeClockImpl(Instant now) : IClock
     {

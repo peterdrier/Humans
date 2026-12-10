@@ -16,9 +16,9 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
 
     private static (string Url, string Copy)[] Pages =>
     [
-        ("/Scanner", "Camera tools for ticket staff"),      // Scanner_Index_Intro
-        ("/Scanner/Barcode", "Barcode scanner"),            // Scanner_Barcode_Title
-        ("/Scanner/Tickets", "Scan a ticket to see"),       // Scanner_Tickets_Intro
+        ("/Scanner", "Camera tools for ticket staff"), // Scanner_Index_Intro
+        ("/Scanner/Barcode", "Barcode scanner"), // Scanner_Barcode_Title
+        ("/Scanner/Tickets", "Scan a ticket to see"), // Scanner_Tickets_Intro
     ];
 
     [HumansFact(Timeout = 120000)]
@@ -66,18 +66,18 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Scanner/Barcode");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("digos de barras");            // Scanner_Barcode_Title
-        html.Should().Contain("no se usa para el check-in");  // Scanner_Barcode_NotForCheckIn
+        html.Should().Contain("digos de barras"); // Scanner_Barcode_Title
+        html.Should().Contain("no se usa para el check-in"); // Scanner_Barcode_NotForCheckIn
         html.Should().NotContain("Barcode scanner");
     }
 
@@ -101,7 +101,6 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
     [HumansFact(Timeout = 120000)]
     public async Task StaticAssets_Served_FromOwnRCL()
     {
-
         foreach (var asset in new[] { BarcodeJsPath, TicketsJsPath })
         {
             var response = await Client.GetAsync(asset);
@@ -115,7 +114,7 @@ public class ScannerPageRenderTests(HumansTestDatabase database) : IntegrationTe
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

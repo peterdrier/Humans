@@ -104,7 +104,8 @@ public sealed class GdprCoverageTests : GrantsTestHarness
     private static void Collect(JsonElement element, HashSet<string> filled)
     {
         if (element.ValueKind == JsonValueKind.Array)
-            foreach (var item in element.EnumerateArray()) Collect(item, filled);
+            foreach (var item in element.EnumerateArray())
+                Collect(item, filled);
         if (element.ValueKind != JsonValueKind.Object) return;
         foreach (var property in element.EnumerateObject())
         {

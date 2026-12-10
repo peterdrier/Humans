@@ -31,8 +31,7 @@ public sealed class LLMModelCatalogTests
     }
 
     [HumansFact]
-    public void FallbackFamily_InCatalog_HasCurrentModel() =>
-        LLMModelCatalog.FindCurrent(LLMsService.FallbackFamily).Should().NotBeNull();
+    public void FallbackFamily_InCatalog_HasCurrentModel() => LLMModelCatalog.FindCurrent(LLMsService.FallbackFamily).Should().NotBeNull();
 
     [HumansTheory]
     [Xunit.InlineData("sonnet", "sonnet")]
@@ -41,8 +40,7 @@ public sealed class LLMModelCatalogTests
     [Xunit.InlineData("claude-fable-5", "fable")]
     [Xunit.InlineData("claude-retired", null)]
     [Xunit.InlineData("claude-sonnet-4-6-20260101", null)]
-    public void FamilyOf_Stored_IsTheFamilyOrNone(string stored, string? expected) =>
-        LLMModelCatalog.FamilyOf(stored).Should().Be(expected);
+    public void FamilyOf_Stored_IsTheFamilyOrNone(string stored, string? expected) => LLMModelCatalog.FamilyOf(stored).Should().Be(expected);
 
     [HumansTheory]
     [Xunit.InlineData("claude-opus-4-6", "xhigh", "high")]
@@ -65,8 +63,7 @@ public sealed class LLMModelCatalogTests
     [Xunit.InlineData("claude-haiku-4-5", "high", false)]
     [Xunit.InlineData("claude-opus-5-6", "high", false)]
     [Xunit.InlineData("claude-opus-5-5-20260101", "high", false)]
-    public void IsValidPair_Pair_FollowsTheCatalog(string model, string effort, bool expected) =>
-        LLMModelCatalog.IsValidPair(model, effort).Should().Be(expected);
+    public void IsValidPair_Pair_FollowsTheCatalog(string model, string effort, bool expected) => LLMModelCatalog.IsValidPair(model, effort).Should().Be(expected);
 
     [HumansTheory]
     [Xunit.InlineData("claude-sonnet-4-6", 3, 15, "0.30")]
@@ -91,6 +88,5 @@ public sealed class LLMModelCatalogTests
     [Xunit.InlineData("some-future-model")]
     [Xunit.InlineData("claude-opus-5-6")]
     [Xunit.InlineData("")]
-    public void GetPrice_UnknownModel_IsPricedAsSonnet46(string model) =>
-        LLMModelCatalog.GetPrice(model).Should().Be(LLMModelCatalog.GetPrice("claude-sonnet-4-6"));
+    public void GetPrice_UnknownModel_IsPricedAsSonnet46(string model) => LLMModelCatalog.GetPrice(model).Should().Be(LLMModelCatalog.GetPrice("claude-sonnet-4-6"));
 }

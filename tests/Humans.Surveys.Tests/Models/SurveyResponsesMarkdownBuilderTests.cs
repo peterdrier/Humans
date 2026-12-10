@@ -13,8 +13,7 @@ public sealed class SurveyResponsesMarkdownBuilderTests
     private static SurveyExportQuestion Choice(Guid id, string prompt, params (string Value, string Label)[] opts) =>
         new(id, prompt, SurveyQuestionType.MultiChoice, opts.Select(o => new SurveyExportOption(o.Value, o.Label)).ToList());
 
-    private static SurveyExportQuestion Text(Guid id, string prompt) =>
-        new(id, prompt, SurveyQuestionType.ShortText, []);
+    private static SurveyExportQuestion Text(Guid id, string prompt) => new(id, prompt, SurveyQuestionType.ShortText, []);
 
     private static SurveyExportQuestion Grid(Guid id, string prompt) =>
         new(
@@ -31,9 +30,11 @@ public sealed class SurveyResponsesMarkdownBuilderTests
 
         var markdown = SurveyResponsesMarkdownBuilder.Build(
             [question],
-            [new SurveyExportRow(
-                Guid.NewGuid(), ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en", Submitted,
-                null, null, [new SurveyExportAnswer(id, ["no"], ["No"], "too dear", null)])]);
+            [
+                new SurveyExportRow(
+                    Guid.NewGuid(), ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en", Submitted,
+                    null, null, [new SurveyExportAnswer(id, ["no"], ["No"], "too dear", null)])
+            ]);
 
         markdown.Should().Contain("| Agree? | Agree? (comment) |").And.Contain("| no | too dear |");
     }
@@ -47,9 +48,11 @@ public sealed class SurveyResponsesMarkdownBuilderTests
         var textId = Guid.NewGuid();
         var markdown = SurveyResponsesMarkdownBuilder.Build(
             [Text(textId, value)],
-            [new SurveyExportRow(
-                Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink, "en", Submitted,
-                Guid.NewGuid(), value, [new SurveyExportAnswer(textId, [], [], value, null)])]);
+            [
+                new SurveyExportRow(
+                    Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.UserSpecificLink, "en", Submitted,
+                    Guid.NewGuid(), value, [new SurveyExportAnswer(textId, [], [], value, null)])
+            ]);
         var html = Markdown.ToHtml(markdown, new MarkdownPipelineBuilder().UseAdvancedExtensions().Build());
         using var document = new HtmlParser().ParseDocument(html);
 
@@ -72,7 +75,7 @@ public sealed class SurveyResponsesMarkdownBuilderTests
                     [new SurveyExportAnswer(choiceId, ["a", "b"], ["Apple", "Banana"], null, null)]),
             ]);
 
-        md.Should().Contain("a\\|b");   // pipe inside the joined values is escaped for the MD table
+        md.Should().Contain("a\\|b"); // pipe inside the joined values is escaped for the MD table
         md.Should().NotContain("Apple");
     }
 
@@ -88,8 +91,8 @@ public sealed class SurveyResponsesMarkdownBuilderTests
                     [new SurveyExportAnswer(textId, [], [], "line one\nline | two", null)]),
             ]);
 
-        var dataLine = md.Split('\n')[2];   // header, separator, then the single data row
-        dataLine.Should().Contain("line one line \\| two");   // newline → space, pipe → \|
+        var dataLine = md.Split('\n')[2]; // header, separator, then the single data row
+        dataLine.Should().Contain("line one line \\| two"); // newline → space, pipe → \|
         dataLine.Should().NotContain("\n");
     }
 

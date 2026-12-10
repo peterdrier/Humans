@@ -40,18 +40,13 @@ internal sealed class PreapprovalsPolicyHandler(IPreapprovalManagement preapprov
     }
 
     /// <summary>Sees every program. Board reads and changes nothing; see <see cref="ProgramAuthorizationHandler"/>.</summary>
-    internal static bool IsReadingRole(ClaimsPrincipal user) =>
-        IsAdministeringRole(user) || user.IsInRole(RoleNames.Board);
+    internal static bool IsReadingRole(ClaimsPrincipal user) => IsAdministeringRole(user) || user.IsInRole(RoleNames.Board);
 
-    internal static bool IsAdministeringRole(ClaimsPrincipal user) =>
-        user.IsInRole(RoleNames.Admin) || user.IsInRole(FinanceRoles.FinanceAdmin);
+    internal static bool IsAdministeringRole(ClaimsPrincipal user) => user.IsInRole(RoleNames.Admin) || user.IsInRole(FinanceRoles.FinanceAdmin);
 
-    private async Task<bool> ManagesAsync(ClaimsPrincipal user) =>
-        IsReadingRole(user) || (UserId(user) is { } id && await preapprovals.ManagesAnyProgramAsync(id));
+    private async Task<bool> ManagesAsync(ClaimsPrincipal user) => IsReadingRole(user) || (UserId(user) is { } id && await preapprovals.ManagesAnyProgramAsync(id));
 
-    private async Task<bool> HasAnythingAsync(ClaimsPrincipal user) =>
-        UserId(user) is { } id && await preapprovals.HasAnythingForUserAsync(id);
+    private async Task<bool> HasAnythingAsync(ClaimsPrincipal user) => UserId(user) is { } id && await preapprovals.HasAnythingForUserAsync(id);
 
-    private static Guid? UserId(ClaimsPrincipal user) =>
-        user.GetUserId();
+    private static Guid? UserId(ClaimsPrincipal user) => user.GetUserId();
 }

@@ -39,8 +39,7 @@ public sealed class Section :
     ISectionSettings,
     ISearchContributor
 {
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(EventsGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(EventsGalleryViewComponent))];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -166,6 +165,8 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchEventsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<IEventService>().SearchAsync(query, int.MaxValue, ct))
-            .Select(e => new SearchHit(e.EventId, e.Title, e.Score))];
+    [
+        .. (await sp.GetRequiredService<IEventService>().SearchAsync(query, int.MaxValue, ct))
+        .Select(e => new SearchHit(e.EventId, e.Title, e.Score))
+    ];
 }

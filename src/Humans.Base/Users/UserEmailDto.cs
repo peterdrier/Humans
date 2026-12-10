@@ -1,4 +1,3 @@
-
 namespace Humans.Users.Contracts;
 
 public record UserEmailDto(

@@ -676,19 +676,19 @@ internal sealed class GoogleGroupSyncService(
     }
 
     /// <summary>Group path only: Drive has its own predicate.</summary>
-    internal static bool IsTargetMemberRejection(string rawMessage)
-        => rawMessage.Contains("invalid member", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("invalid input: memberKey", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("invalid email", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("invalid user", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("does not have a google account", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("no google account", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("not a google account", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("not associated with a google account", StringComparison.OrdinalIgnoreCase)
-            // "precondition check failed" is safe HERE (group path) but NOT on Drive (sharing-policy overlap).
-            || rawMessage.Contains("precondition check failed", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("error(4002)", StringComparison.OrdinalIgnoreCase)
-            || rawMessage.Contains("membership cannot be created", StringComparison.OrdinalIgnoreCase);
+    internal static bool IsTargetMemberRejection(string rawMessage) =>
+        rawMessage.Contains("invalid member", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("invalid input: memberKey", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("invalid email", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("invalid user", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("does not have a google account", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("no google account", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("not a google account", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("not associated with a google account", StringComparison.OrdinalIgnoreCase)
+        // "precondition check failed" is safe HERE (group path) but NOT on Drive (sharing-policy overlap).
+        || rawMessage.Contains("precondition check failed", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("error(4002)", StringComparison.OrdinalIgnoreCase)
+        || rawMessage.Contains("membership cannot be created", StringComparison.OrdinalIgnoreCase);
 
     private const string RefusalPrefix = "Google rejected ";
 
@@ -766,7 +766,8 @@ internal sealed class GoogleGroupSyncService(
         GoogleResourceSnapshot? resource,
         string error,
         List<MemberSyncStatus>? members = null,
-        bool knownRejection = false) => new()
+        bool knownRejection = false) =>
+        new()
         {
             ResourceId = resource?.Id ?? Guid.Empty,
             ResourceName = resource?.Name ?? groupKey,
@@ -778,15 +779,13 @@ internal sealed class GoogleGroupSyncService(
             Members = members ?? []
         };
 
-    private static string FormatGoogleError(string prefix, GoogleClientError? error) =>
-        $"{prefix} (HTTP {error?.StatusCode ?? 0}): {error?.RawMessage}";
+    private static string FormatGoogleError(string prefix, GoogleClientError? error) => $"{prefix} (HTTP {error?.StatusCode ?? 0}): {error?.RawMessage}";
 
     /// <summary>
     /// A missed Group lookup returns 404, or sometimes 403 because Google won't confirm a group the caller can't see.
     /// Both trigger auto-provision; a real permission problem fails CreateGroup the same way.
     /// </summary>
-    private static bool IsGroupNotFound(GoogleClientError? error)
-        => error is { StatusCode: 404 } || error is { StatusCode: 403 };
+    private static bool IsGroupNotFound(GoogleClientError? error) => error is { StatusCode: 404 } || error is { StatusCode: 403 };
 
     private sealed record GroupMembershipPlan(
         List<MemberSyncStatus> Members,

@@ -64,5 +64,4 @@ public class AgentPreloadWarmupHostedServiceTests
         // Must not throw despite the corpus builder failing.
         await svc.WarmAsync();
     }
-
 }

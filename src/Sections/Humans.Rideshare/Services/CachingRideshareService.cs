@@ -17,7 +17,7 @@ internal sealed class CachingRideshareService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingRideshareService> logger)
     : TrackedCache<Guid, RideshareSnapshot>("Rideshare.Snapshot", warmOnStartup: false, logger),
-      IRideshareService, IUserDataContributor, IUserMerge, IEventSettingsChangeListener
+        IRideshareService, IUserDataContributor, IUserMerge, IEventSettingsChangeListener
 {
     public const string InnerServiceKey = "rideshare-inner";
 
@@ -28,8 +28,7 @@ internal sealed class CachingRideshareService(
             ? (await GetAsync(id, ct))!
             : await WithInnerAsync(inner => inner.GetSnapshotAsync(null, ct));
 
-    protected override async ValueTask<RideshareSnapshot?> LoadRowAsync(Guid key, CancellationToken ct) =>
-        await WithInnerAsync(inner => inner.GetSnapshotAsync(key, ct));
+    protected override async ValueTask<RideshareSnapshot?> LoadRowAsync(Guid key, CancellationToken ct) => await WithInnerAsync(inner => inner.GetSnapshotAsync(key, ct));
 
     public Task<RideshareMutationResult> CreateOfferAsync(
         Guid userId, Guid? eventSettingsId, TripSave save, CancellationToken ct = default) =>
@@ -83,11 +82,9 @@ internal sealed class CachingRideshareService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
 
     public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
         MutateAsync(inner => inner.ReassignAsync(mergedFromUserId, mergedToUserId, actorUserId, now, ct));

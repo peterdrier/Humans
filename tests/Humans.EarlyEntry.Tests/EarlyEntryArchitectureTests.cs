@@ -21,5 +21,4 @@ public class EarlyEntryArchitectureTests
         registration.ImplementationType.Should().Be(typeof(EarlyEntryService));
         registration.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
-
 }

@@ -176,8 +176,8 @@ public class PersonSearchMatcherTests
     }
 
     [HumansTheory]
-    [InlineData("joel", "Joël")]   // unaccented query finds accented name
-    [InlineData("Joël", "joel")]   // accented query finds unaccented name
+    [InlineData("joel", "Joël")] // unaccented query finds accented name
+    [InlineData("Joël", "joel")] // accented query finds unaccented name
     public void Match_AccentedName_FindsBothSpellings(string query, string burnerName)
     {
         var human = Human(burnerName: burnerName);
@@ -186,10 +186,10 @@ public class PersonSearchMatcherTests
     }
 
     [HumansTheory]
-    [InlineData("Ian", 100)]         // exact
-    [InlineData("Ian Smith", 85)]    // whole-string prefix
-    [InlineData("Bob Ian", 80)]      // token prefix
-    [InlineData("Brian", 60)]        // substring only
+    [InlineData("Ian", 100)] // exact
+    [InlineData("Ian Smith", 85)] // whole-string prefix
+    [InlineData("Bob Ian", 80)] // token prefix
+    [InlineData("Brian", 60)] // substring only
     public void Match_NameScore_ReflectsMatchQuality(string burnerName, int expectedScore)
     {
         // This ranking is what floats the literal "Ian" above "Adrian"/"Brian" instead of
@@ -232,10 +232,10 @@ public class PersonSearchMatcherTests
     }
 
     [HumansTheory]
-    [InlineData("welding")]   // Bio
-    [InlineData("berlin")]    // City
-    [InlineData("kitchen")]   // ContributionInterests
-    [InlineData("they")]      // Pronouns
+    [InlineData("welding")] // Bio
+    [InlineData("berlin")] // City
+    [InlineData("kitchen")] // ContributionInterests
+    [InlineData("they")] // Pronouns
     public void Match_BioFields_MatchUnderBioScope(string query)
     {
         var human = Human(burnerName: "Sparkle", bio: "Loves welding", city: "Berlin",
@@ -342,8 +342,8 @@ public class PersonSearchMatcherTests
     [HumansTheory]
     [InlineData("adminnote")]
     [InlineData("boardnote")]
-    [InlineData("penicillin")]  // medical
-    [InlineData("janedoe")]     // emergency contact name
+    [InlineData("penicillin")] // medical
+    [InlineData("janedoe")] // emergency contact name
     public void Match_PrivateHealthFields_NeverMatch(string query)
     {
         var human = Human(
@@ -375,12 +375,12 @@ public class PersonSearchMatcherTests
     }
 
     [HumansTheory]
-    [InlineData("jose", "José")]   // diacritic + case folded
+    [InlineData("jose", "José")] // diacritic + case folded
     [InlineData("JOSÉ", "josé")]
     [InlineData("istanbul", "İstanbul")]
     [InlineData("İSTANBUL", "istanbul")]
     [InlineData("istanbul", "I\u0307stanbul")]
-    [InlineData("peter pan", "Peter Pan")]  // full multi-token string, exact
+    [InlineData("peter pan", "Peter Pan")] // full multi-token string, exact
     public void ExactName_FoldedFullString_Matches(string query, string burnerName)
     {
         var human = Human(burnerName: burnerName);
@@ -392,10 +392,10 @@ public class PersonSearchMatcherTests
     }
 
     [HumansTheory]
-    [InlineData("Peter", "Peter Pan")]   // substring of name — must NOT match
-    [InlineData("Pan", "Peter Pan")]     // token of name — must NOT match
-    [InlineData("Joseph", "Jose")]       // prefix superset — must NOT match
-    [InlineData("Jose", "Joseph")]       // prefix subset — must NOT match
+    [InlineData("Peter", "Peter Pan")] // substring of name — must NOT match
+    [InlineData("Pan", "Peter Pan")] // token of name — must NOT match
+    [InlineData("Joseph", "Jose")] // prefix superset — must NOT match
+    [InlineData("Jose", "Joseph")] // prefix subset — must NOT match
     public void ExactName_SubstringOrPrefix_DoesNotMatch(string query, string burnerName)
     {
         var human = Human(burnerName: burnerName);

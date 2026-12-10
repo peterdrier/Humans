@@ -30,10 +30,12 @@ public static class EnumLocalizationExtensions
     /// </summary>
     public static List<SelectListItem> EnumSelectItems<TEnum>(this IStringLocalizer localizer, TEnum? selected = null)
         where TEnum : struct, Enum =>
-        [.. Enum.GetValues<TEnum>().Select(v => new SelectListItem(
+    [
+        .. Enum.GetValues<TEnum>().Select(v => new SelectListItem(
             localizer.EnumDisplay(v),
             v.ToString(),
-            selected.HasValue && EqualityComparer<TEnum>.Default.Equals(v, selected.Value)))];
+            selected.HasValue && EqualityComparer<TEnum>.Default.Equals(v, selected.Value)))
+    ];
 
     private static string Humanize(string name)
     {

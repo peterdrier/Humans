@@ -26,6 +26,7 @@ public sealed class EventOccurrenceExpanderTests
 
     private static readonly DateTimeZone Tz = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
     private static readonly LocalDate GateDate = new(2026, 7, 5);
+
     private static readonly ILookup<Guid, int?> EmptyFavourites =
         Array.Empty<(Guid, int?)>().ToLookup(f => f.Item1, f => f.Item2);
 
@@ -134,10 +135,11 @@ public sealed class EventOccurrenceExpanderTests
     }
 
     private static ApprovedEventView Approved(
-        Instant startAt, bool isRecurring, string? recurrenceDays = null) => new(
-        Id: Guid.NewGuid(), CampId: null, GuideSharedVenueId: Guid.NewGuid(), SubmitterUserId: Guid.NewGuid(),
-        CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
-        VenueName: null, Title: "Test Event", Description: "", LocationNote: null, Host: null,
-        StartAt: startAt, DurationMinutes: 60, IsRecurring: isRecurring, RecurrenceDays: recurrenceDays,
-        PriorityRank: 0);
+        Instant startAt, bool isRecurring, string? recurrenceDays = null) =>
+        new(
+            Id: Guid.NewGuid(), CampId: null, GuideSharedVenueId: Guid.NewGuid(), SubmitterUserId: Guid.NewGuid(),
+            CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
+            VenueName: null, Title: "Test Event", Description: "", LocationNote: null, Host: null,
+            StartAt: startAt, DurationMinutes: 60, IsRecurring: isRecurring, RecurrenceDays: recurrenceDays,
+            PriorityRank: 0);
 }

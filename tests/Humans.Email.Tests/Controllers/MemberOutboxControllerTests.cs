@@ -42,9 +42,10 @@ public sealed class MemberOutboxControllerTests
             null, null, null, null, null, null,
             null, null, null, [], [], null));
 
-    private static EmailOutboxMessageDto Message(Guid userId) => new(
-        Guid.NewGuid(), "m@example.org", "Member", "Hello", "<p>Hi</p>", "welcome", userId,
-        Base.Enums.EmailOutboxStatus.Sent, Instant.FromUnixTimeSeconds(1), null, 0, null);
+    private static EmailOutboxMessageDto Message(Guid userId) =>
+        new(
+            Guid.NewGuid(), "m@example.org", "Member", "Hello", "<p>Hi</p>", "welcome", userId,
+            Base.Enums.EmailOutboxStatus.Sent, Instant.FromUnixTimeSeconds(1), null, 0, null);
 
     [HumansFact]
     public async Task MyOutbox_ShowsOnlyTheSignedInMembersMessages()
@@ -83,5 +84,4 @@ public sealed class MemberOutboxControllerTests
         result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("Outbox");
         ((object?)controller.ViewBag.HumanId).Should().Be(target);
     }
-
 }

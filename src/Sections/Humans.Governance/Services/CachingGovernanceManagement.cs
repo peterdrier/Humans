@@ -15,7 +15,7 @@ internal sealed class CachingGovernanceManagement(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingGovernanceManagement> logger)
     : TrackedCache<Guid, int>("Governance.UnvotedApplicationCounts", warmOnStartup: false, logger),
-      IGovernanceManagement
+        IGovernanceManagement
 {
     public const string InnerServiceKey = "governance-management-inner";
 
@@ -23,8 +23,7 @@ internal sealed class CachingGovernanceManagement(
         Guid boardMemberUserId, CancellationToken ct = default) =>
         await GetAsync(boardMemberUserId, ct);
 
-    protected override async ValueTask<int> LoadRowAsync(Guid key, CancellationToken ct) =>
-        await WithInnerAsync(inner => inner.GetUnvotedApplicationCountAsync(key, ct));
+    protected override async ValueTask<int> LoadRowAsync(Guid key, CancellationToken ct) => await WithInnerAsync(inner => inner.GetUnvotedApplicationCountAsync(key, ct));
 
     public Task<IReadOnlyList<UserApplicationSnapshot>> GetUserApplicationsAsync(
         Guid userId, CancellationToken ct = default) =>
@@ -46,11 +45,9 @@ internal sealed class CachingGovernanceManagement(
             return true;
         });
 
-    public Task<ApplicationAdminStats> GetAdminStatsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetAdminStatsAsync(ct));
+    public Task<ApplicationAdminStats> GetAdminStatsAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetAdminStatsAsync(ct));
 
-    public Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetPendingApplicationCountAsync(ct));
+    public Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetPendingApplicationCountAsync(ct));
 
     private async Task<T> WithInnerAsync<T>(Func<IGovernanceManagement, Task<T>> work)
     {

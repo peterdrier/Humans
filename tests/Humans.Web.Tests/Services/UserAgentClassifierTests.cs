@@ -59,8 +59,7 @@ public class UserAgentClassifierTests
     }
 
     [HumansFact]
-    public void Classify_NormalBrowser_HasNoBotName()
-        => UserAgentClassifier.Classify(WinChrome).BotName.Should().BeNull();
+    public void Classify_NormalBrowser_HasNoBotName() => UserAgentClassifier.Classify(WinChrome).BotName.Should().BeNull();
 
     [HumansTheory]
     [InlineData(null)]

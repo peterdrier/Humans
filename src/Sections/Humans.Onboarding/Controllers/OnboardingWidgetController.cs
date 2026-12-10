@@ -30,8 +30,7 @@ internal sealed class OnboardingWidgetController(
     private readonly IUserService _userService = userService;
 
     // [Authorize] guarantees NameIdentifier is present.
-    private Guid CurrentUserId() =>
-        User.GetUserId()!.Value;
+    private Guid CurrentUserId() => User.GetUserId()!.Value;
 
     public async Task<IActionResult> Index()
     {

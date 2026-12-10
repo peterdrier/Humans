@@ -32,7 +32,7 @@ internal sealed class PreapprovalNotices(
     /// <summary>Clears the managers' "application received" prompt (approved, declined, dropped).</summary>
     internal Task ResolveRequestAsync(Guid grantId, Guid? actorUserId, CancellationToken ct) =>
         SafeAsync(() => notificationResolve.ResolveBySourceKeyAsync(
-            PreapprovalsNotificationSources.PreapprovalApplicationReceived, RequestSourceKey(grantId), actorUserId, ct),
+                PreapprovalsNotificationSources.PreapprovalApplicationReceived, RequestSourceKey(grantId), actorUserId, ct),
             "resolve application-received", grantId);
 
     /// <summary>Keyed by the grant, so one resolve clears every variant (issued, released, reminder, deadline moved).</summary>

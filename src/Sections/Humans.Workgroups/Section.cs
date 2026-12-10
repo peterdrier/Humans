@@ -125,8 +125,7 @@ public sealed class Section :
             Summary: $"{pending} working groups waiting on the Secretary");
     }
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new ChromeComponent(ChromeSlots.GovernanceDashboard, typeof(GovernanceWorkgroupsViewComponent), Weight: 20)];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new ChromeComponent(ChromeSlots.GovernanceDashboard, typeof(GovernanceWorkgroupsViewComponent), Weight: 20)];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
@@ -135,8 +134,7 @@ public sealed class Section :
             "Nudges coordinators of workgroups quiet for 30 days, and tells the Board about applications waiting 14 days. Never changes a workgroup itself.");
     }
 
-    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
-        [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MyWorkgroupsViewComponent), Weight: 35)];
+    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() => [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(MyWorkgroupsViewComponent), Weight: 35)];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
         IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)

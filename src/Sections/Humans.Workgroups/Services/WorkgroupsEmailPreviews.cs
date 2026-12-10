@@ -19,7 +19,6 @@ internal sealed class WorkgroupsEmailPreviews(WorkgroupsEmails emails) : IEmailP
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-
         return
         [
             .. Enum.GetValues<WorkgroupNoticeKind>().Select(kind => new EmailPreviewSample(

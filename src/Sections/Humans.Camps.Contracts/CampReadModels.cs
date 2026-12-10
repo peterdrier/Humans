@@ -21,8 +21,7 @@ public sealed record CampSettingsInfo(
     public IReadOnlyDictionary<Guid, LocalDate?> NameLockDates { get; init; } =
         new Dictionary<Guid, LocalDate?>();
 
-    public CampEventRegistration? ActiveEvent =>
-        Events.FirstOrDefault(e => e.EventSettingsId == ActiveEventSettingsId);
+    public CampEventRegistration? ActiveEvent => Events.FirstOrDefault(e => e.EventSettingsId == ActiveEventSettingsId);
 
     /// <summary>Events open for camp registration; callers choose display order.</summary>
     public IReadOnlyList<CampEventRegistration> OpenEvents => [.. Events.Where(e => e.RegistrationOpen)];
@@ -91,7 +90,6 @@ public sealed record CampInfo(
         Seasons
             .Where(season => season.Year == year && season.IsLead(userId))
             .MinBy(season => season.Id)?.Id;
-
 }
 
 public sealed record CampSeasonInfo(
@@ -140,11 +138,9 @@ public sealed record CampSeasonInfo(
     /// <summary>Listed in the directory and open for camp management. Full is informational only.</summary>
     public bool IsPublic => Status is CampSeasonStatus.Active or CampSeasonStatus.Full;
 
-    public IReadOnlyList<CampSeasonMemberInfo> ActiveMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Active).ToList();
+    public IReadOnlyList<CampSeasonMemberInfo> ActiveMembers => Members.Where(member => member.Status == CampMemberStatus.Active).ToList();
 
-    public IReadOnlyList<CampSeasonMemberInfo> PendingMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Pending).ToList();
+    public IReadOnlyList<CampSeasonMemberInfo> PendingMembers => Members.Where(member => member.Status == CampMemberStatus.Pending).ToList();
 
     public CampMembershipState GetMembershipState(Guid userId)
     {
@@ -163,11 +159,9 @@ public sealed record CampSeasonInfo(
 
     public bool IsLead(Guid userId) => LeadUserIds.Contains(userId);
 
-    public bool IsEventManager(Guid userId) =>
-        LeadUserIds.Contains(userId) || WorkshopLeadUserIds.Contains(userId);
+    public bool IsEventManager(Guid userId) => LeadUserIds.Contains(userId) || WorkshopLeadUserIds.Contains(userId);
 
-    public bool IsNameLocked(LocalDate today) =>
-        NameLockDate.HasValue && today >= NameLockDate.Value;
+    public bool IsNameLocked(LocalDate today) => NameLockDate.HasValue && today >= NameLockDate.Value;
 }
 
 public sealed record CampSeasonMemberInfo(
@@ -205,8 +199,7 @@ public sealed record CampUserInfo(
         foreach (var camp in camps)
         {
             var season = camp.GetSeasonForEvent(eventSettingsId);
-            var member = season?.Members.FirstOrDefault(
-                m => m.UserId == userId && m.Status == CampMemberStatus.Active);
+            var member = season?.Members.FirstOrDefault(m => m.UserId == userId && m.Status == CampMemberStatus.Active);
             if (member is not null)
             {
                 return new CampUserInfo(season, member.Roles);
@@ -226,6 +219,7 @@ public record CampMembershipState(
 public enum CampMemberStatusSummary
 {
     NoOpenSeason,
+
     /// <summary>The open season has no row for this human.</summary>
     None,
     Pending,

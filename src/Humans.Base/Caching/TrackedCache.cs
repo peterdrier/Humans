@@ -44,9 +44,10 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
     public long KeyRemovals => Interlocked.Read(ref _keyRemovals);
     public long BulkInvalidations => Interlocked.Read(ref _bulkInvalidations);
 
-    public double HitRatePercent => Hits + Misses > 0
-        ? Math.Round(Hits * 100.0 / (Hits + Misses), 1)
-        : 0;
+    public double HitRatePercent =>
+        Hits + Misses > 0
+            ? Math.Round(Hits * 100.0 / (Hits + Misses), 1)
+            : 0;
 
     /// <summary>True once WarmAllAsync has completed; resets on Clear. Readers use EnsureWarmedAsync, not this directly. Surfaced on <c>/Debug/CacheStats</c> as a "Warmed" indicator.</summary>
     public bool IsWarmedUp => _warmedUp;
@@ -277,6 +278,7 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
                 generation = _mutationGeneration;
             }
             var interrupted = false;
+
             void Publish(TKey key, TValue value)
             {
                 lock (_mutationGate)
@@ -314,8 +316,7 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
         }
     }
 
-    Task IHostedService.StartAsync(CancellationToken ct) =>
-        _warmOnStartup ? StartupWarmAsync(ct) : Task.CompletedTask;
+    Task IHostedService.StartAsync(CancellationToken ct) => _warmOnStartup ? StartupWarmAsync(ct) : Task.CompletedTask;
 
     /// <summary>
     /// Wraps <see cref="EnsureWarmedAsync"/> so warmup exceptions are logged and
@@ -386,6 +387,5 @@ public class TrackedCache<TKey, TValue> : IHostedService, ICacheStats where TKey
     }
 
     /// <summary>Per-key loader for <see cref="GetAsync"/>; the default has no per-key fetch path.</summary>
-    protected virtual ValueTask<TValue?> LoadRowAsync(TKey key, CancellationToken ct) =>
-        ValueTask.FromResult<TValue?>(default);
+    protected virtual ValueTask<TValue?> LoadRowAsync(TKey key, CancellationToken ct) => ValueTask.FromResult<TValue?>(default);
 }

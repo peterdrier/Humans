@@ -101,8 +101,10 @@ internal enum TicketSalesMode
 {
     Closed = 0,
     Open = 1,
+
     /// <summary>Fresh sales stopped; only resale offers sell.</summary>
     ResaleOnly = 2,
+
     /// <summary>
     /// Early sales before general sale opens: only holders of an <see cref="TicketPriceRuleKind.EarlyAccess"/> grant
     /// buy, fresh stock only, no tickets for others and no resale. Also how a few people make a test purchase.
@@ -190,13 +192,16 @@ internal enum TicketPriceRuleKind
 {
     /// <summary>Replaces the wave price; with several, the cheapest wins.</summary>
     ClassPrice = 0,
+
     /// <summary>Taken off whatever the ticket costs; discounts stack.</summary>
     Discount = 1,
+
     /// <summary>
     /// The holder pays the wave that was on sale the day the grant was issued, if cheaper than today's (the low income
     /// pin: an applicant keeps their wave whether or not they get a low income place). The amount is unused.
     /// </summary>
     WavePin = 2,
+
     /// <summary>
     /// The holder may buy while sales are <see cref="TicketSalesMode.InvitedOnly"/>, with the amount (zero for none)
     /// taken off while they do. Does nothing once sales open to everyone.

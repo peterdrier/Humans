@@ -58,14 +58,15 @@ public sealed class OperationTimingRegistry
             _lastAt = SystemClock.Instance.GetCurrentInstant();
         }
 
-        public OperationTimingSnapshot ToSnapshot(string key) => new(
-            Key: key,
-            Count: _count,
-            TotalMs: _totalMs,
-            MinMs: _count > 0 ? _minMs : 0,
-            MaxMs: _maxMs,
-            LastMs: _lastMs,
-            LastAt: _lastAt);
+        public OperationTimingSnapshot ToSnapshot(string key) =>
+            new(
+                Key: key,
+                Count: _count,
+                TotalMs: _totalMs,
+                MinMs: _count > 0 ? _minMs : 0,
+                MaxMs: _maxMs,
+                LastMs: _lastMs,
+                LastAt: _lastAt);
     }
 }
 

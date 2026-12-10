@@ -24,7 +24,6 @@ namespace Humans.Web.Tests.Authorization;
 /// </summary>
 public class MembershipRequiredFilterTests
 {
-
     // Section controllers are internal, so they are resolved by name; a miss throws rather than dropping a row.
     private static readonly Type OnboardingWidgetControllerType =
         SectionDiscoveryExtensions.SectionAssemblies()
@@ -32,18 +31,21 @@ public class MembershipRequiredFilterTests
             .FirstOrDefault(t => t is not null)
         ?? throw new InvalidOperationException(
             "Humans.Onboarding.Controllers.OnboardingWidgetController not found in any section assembly.");
+
     private static readonly Type MemberOutboxControllerType =
         SectionDiscoveryExtensions.SectionAssemblies()
             .Select(a => a.GetType("Humans.Email.Controllers.MemberOutboxController", throwOnError: false))
             .FirstOrDefault(t => t is not null)
         ?? throw new InvalidOperationException(
             "Humans.Email.Controllers.MemberOutboxController not found in any section assembly.");
+
     private static readonly Type CommunicationPreferencesControllerType =
         SectionDiscoveryExtensions.SectionAssemblies()
             .Select(a => a.GetType("Humans.Email.Controllers.CommunicationPreferencesController", throwOnError: false))
             .FirstOrDefault(t => t is not null)
         ?? throw new InvalidOperationException(
             "Humans.Email.Controllers.CommunicationPreferencesController not found in any section assembly.");
+
     private static readonly Type MemberDataControllerType = GdprControllerType("MemberDataController");
     private static readonly Type UserControllerType = GdprControllerType("UserController");
     private static readonly Type MyDataControllerType = SectionControllerType("Humans.Consent", "MyDataController");
@@ -58,6 +60,7 @@ public class MembershipRequiredFilterTests
             .Select(a => a.GetType($"{ns}.Controllers.{name}", throwOnError: false))
             .FirstOrDefault(t => t is not null)
         ?? throw new InvalidOperationException($"{ns}.Controllers.{name} not found in any section assembly.");
+
     [HumansFact]
     public async Task OnAuthorization_ActiveUser_ReachesController()
     {
@@ -125,7 +128,7 @@ public class MembershipRequiredFilterTests
         var (result, nextCalled) = await RunAsync("Issues", "Submit", state: state);
 
         Assert.True(nextCalled, "Issues replaced Feedback as the only in-app report path — a user "
-                                + "stuck in onboarding or on the status wall must still reach it");
+            + "stuck in onboarding or on the status wall must still reach it");
         Assert.Null(result);
     }
 
@@ -148,34 +151,34 @@ public class MembershipRequiredFilterTests
     {
         // The global filter sees the controller identity, whichever section's URL serves the action.
         foreach (var (type, action) in new[]
-        {
-            (typeof(ProfileController), nameof(ProfileController.Index)),
-            (typeof(ProfileController), nameof(ProfileController.Me)),
-            (typeof(ProfileController), nameof(ProfileController.Edit)),
-            (TicketParticipationControllerType, "DeclareNotAttending"),
-            (TicketParticipationControllerType, "UndoNotAttending"),
-            (MemberOutboxControllerType, "MyOutbox"),
-            (MyDataControllerType, "Index"),
-            (typeof(ProfileController), nameof(ProfileController.Medical)),
-            (CantinaProfileControllerType, "Dietary"),
-            (CommunicationPreferencesControllerType, "Index"),
-            (CommunicationPreferencesControllerType, "UpdatePreference"),
-            (MemberDataControllerType, "DownloadData"),
-            (MemberDataControllerType, "RequestDeletion"),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.Emails)),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.AddEmail)),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.SetPrimary)),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.SetEmailVisibility)),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.DeleteEmail)),
-            (WorkspaceIdentityControllerType, "Set"),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.ClearPrimary)),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.Link)),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.Unlink)),
-            (typeof(ProfileEmailsController), nameof(ProfileEmailsController.UnlinkLinkedAccount)),
-            (typeof(UserEmailConfirmationController), nameof(UserEmailConfirmationController.Confirm)),
-            (typeof(UserEmailConfirmationController), nameof(UserEmailConfirmationController.ConfirmAddress)),
-            (typeof(UserEmailConfirmationController), nameof(UserEmailConfirmationController.Merge)),
-        })
+                 {
+                     (typeof(ProfileController), nameof(ProfileController.Index)),
+                     (typeof(ProfileController), nameof(ProfileController.Me)),
+                     (typeof(ProfileController), nameof(ProfileController.Edit)),
+                     (TicketParticipationControllerType, "DeclareNotAttending"),
+                     (TicketParticipationControllerType, "UndoNotAttending"),
+                     (MemberOutboxControllerType, "MyOutbox"),
+                     (MyDataControllerType, "Index"),
+                     (typeof(ProfileController), nameof(ProfileController.Medical)),
+                     (CantinaProfileControllerType, "Dietary"),
+                     (CommunicationPreferencesControllerType, "Index"),
+                     (CommunicationPreferencesControllerType, "UpdatePreference"),
+                     (MemberDataControllerType, "DownloadData"),
+                     (MemberDataControllerType, "RequestDeletion"),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.Emails)),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.AddEmail)),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.SetPrimary)),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.SetEmailVisibility)),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.DeleteEmail)),
+                     (WorkspaceIdentityControllerType, "Set"),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.ClearPrimary)),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.Link)),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.Unlink)),
+                     (typeof(ProfileEmailsController), nameof(ProfileEmailsController.UnlinkLinkedAccount)),
+                     (typeof(UserEmailConfirmationController), nameof(UserEmailConfirmationController.Confirm)),
+                     (typeof(UserEmailConfirmationController), nameof(UserEmailConfirmationController.ConfirmAddress)),
+                     (typeof(UserEmailConfirmationController), nameof(UserEmailConfirmationController.Merge)),
+                 })
         {
             foreach (var method in type.GetMethods().Where(m => string.Equals(m.Name, action, StringComparison.Ordinal)))
             {
@@ -197,12 +200,12 @@ public class MembershipRequiredFilterTests
         // Both filters in registered order: anonymization clears names, and must never send a tombstone back
         // through the onboarding form.
         foreach (var type in new[]
-        {
-            typeof(ProfileController), typeof(ProfileEmailsController), typeof(UserEmailConfirmationController),
-            OnboardingWidgetControllerType, UserControllerType, MemberOutboxControllerType,
-            MemberDataControllerType, MyDataControllerType, CantinaProfileControllerType,
-            CommunicationPreferencesControllerType,
-        })
+                 {
+                     typeof(ProfileController), typeof(ProfileEmailsController), typeof(UserEmailConfirmationController),
+                     OnboardingWidgetControllerType, UserControllerType, MemberOutboxControllerType,
+                     MemberDataControllerType, MyDataControllerType, CantinaProfileControllerType,
+                     CommunicationPreferencesControllerType,
+                 })
         {
             var methods = type.GetMethods().Where(m => m.DeclaringType == type
                 && !m.IsDefined(typeof(AllowAnonymousAttribute), true)
@@ -225,12 +228,12 @@ public class MembershipRequiredFilterTests
     public async Task OnAuthorization_TerminalAccount_ReachesStatusRoutes(UserState state)
     {
         foreach (var (controller, action) in new[]
-        {
-            ("User", "Status"),
-            ("Account", nameof(AccountController.Logout)),
-            ("Language", nameof(LanguageController.SetLanguage)),
-            ("ProfileView", nameof(ProfileViewController.PublicPopover)),
-        })
+                 {
+                     ("User", "Status"),
+                     ("Account", nameof(AccountController.Logout)),
+                     ("Language", nameof(LanguageController.SetLanguage)),
+                     ("ProfileView", nameof(ProfileViewController.PublicPopover)),
+                 })
         {
             var (result, nextCalled) = await RunAsync(
                 controller, action, state, nameGateHasNames: false);
@@ -284,10 +287,10 @@ public class MembershipRequiredFilterTests
     public async Task OnAuthorization_ActiveUser_ReachesProfileAuthorization()
     {
         foreach (var method in typeof(ProfileEmailsController).GetMethods()
-            .Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal))
-            .Concat(typeof(ProfileViewController).GetMethods()
-                .Where(m => m.DeclaringType == typeof(ProfileViewController)
-                    && !m.IsDefined(typeof(AllowAnonymousAttribute), true))))
+                     .Where(m => m.Name.StartsWith("Admin", StringComparison.Ordinal))
+                     .Concat(typeof(ProfileViewController).GetMethods()
+                         .Where(m => m.DeclaringType == typeof(ProfileViewController)
+                             && !m.IsDefined(typeof(AllowAnonymousAttribute), true))))
         {
             var (result, nextCalled) = await RunAsync(
                 method.DeclaringType!.Name[..^"Controller".Length], method.Name,
@@ -476,7 +479,7 @@ public class MembershipRequiredFilterTests
             ActionName = actionName,
             ControllerTypeInfo = controllerType.GetTypeInfo(),
             MethodInfo = actionMethod ?? controllerType.GetMethods()
-                .FirstOrDefault(m => string.Equals(m.Name, actionName, StringComparison.Ordinal))
+                    .FirstOrDefault(m => string.Equals(m.Name, actionName, StringComparison.Ordinal))
                 ?? typeof(MembershipRequiredFilterTests).GetMethod(nameof(BuildExecutingContext),
                     BindingFlags.NonPublic | BindingFlags.Static)!,
         };

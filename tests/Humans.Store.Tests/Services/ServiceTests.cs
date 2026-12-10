@@ -298,8 +298,11 @@ public class ServiceTests
             State = OrderState.Open,
             Lines = new List<OrderLine>
             {
-                new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
+                new()
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
+                    UnitPriceSnapshot = 50m, VatRateSnapshot = 21m
+                }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -331,8 +334,11 @@ public class ServiceTests
             State = OrderState.Open,
             Lines = new List<OrderLine>
             {
-                new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
+                new()
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
+                    UnitPriceSnapshot = 50m, VatRateSnapshot = 21m
+                }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -364,8 +370,11 @@ public class ServiceTests
             State = OrderState.InvoiceIssued,
             Lines = new List<OrderLine>
             {
-                new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m }
+                new()
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
+                    UnitPriceSnapshot = 50m, VatRateSnapshot = 21m
+                }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -519,8 +528,8 @@ public class ServiceTests
         await _repo.AddOrderAsync(Arg.Do<Order>(o => captured = o), Arg.Any<CancellationToken>());
         _campService.GetCampSeasonByIdAsync(campSeasonId, Arg.Any<CancellationToken>())
             .Returns(new CampSeasonInfo(campSeasonId, Guid.NewGuid(), 2026, null,
-                "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
-                YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
+                    "Camp X", string.Empty, string.Empty, [], CampSeasonStatus.Pending,
+                    YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No, 0, null, null, null, 0, null, null)
             { EventSettingsId = _burn.Id });
 
         var creation = await _service.CreateOrderAsync(campSeasonId, actor);
@@ -1488,7 +1497,7 @@ public class ServiceTests
             _repo.UpdateProductAsync(product, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         if (string.Equals(stage, "audit", StringComparison.Ordinal))
             _audit.LogAsync(StoreAuditActions.StoreProductDeactivated, StoreAuditSubjectTypes.Product, product.Id,
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                    Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
                 .Returns(Task.FromException(failure));
         var actor = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
@@ -1790,7 +1799,7 @@ public class ServiceTests
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(new Order { Id = order.Id });
         _stripeService.CreateCheckoutSessionAsync(Arg.Any<Guid>(), Arg.Any<decimal>(), Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(OpenSession("cs_oversized", "https://stripe.test/oversized"));
 
         var result = await _service.CreateStripeCheckoutSessionAsync(order, amount,
@@ -1816,7 +1825,7 @@ public class ServiceTests
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(new Order { Id = order.Id });
         _stripeService.CreateCheckoutSessionAsync(order.Id, amount, Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(OpenSession("cs_cents", "https://stripe.test/session"));
 
         var result = await _service.CreateStripeCheckoutSessionAsync(order, amount,
@@ -1977,7 +1986,7 @@ public class ServiceTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _stripeService.CreateCheckoutSessionAsync(order.Id, 20m, Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(async _ =>
             {
                 entered.TrySetResult();
@@ -2024,7 +2033,7 @@ public class ServiceTests
             new StoreCheckoutSessionData("cs_paid", orderId, "pi_paid", 20m, PaymentStatus: "paid")));
 
         await _repo.Received(1).UpdateOrderAsync(Arg.Is<Order>(o =>
-            o.Id == orderId && o.CheckoutAttemptId == null && o.CheckoutSessionId == null && o.CheckoutAmountEur == null),
+                o.Id == orderId && o.CheckoutAttemptId == null && o.CheckoutSessionId == null && o.CheckoutAmountEur == null),
             Arg.Any<CancellationToken>());
     }
 
@@ -2095,8 +2104,8 @@ public class ServiceTests
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
         var failure = new InvalidOperationException("Private Stripe diagnostic");
         _stripeService.CreateCheckoutSessionAsync(Arg.Any<Guid>(), Arg.Any<decimal>(), Arg.Any<string>(),
-            Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(),
+                Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(Task.FromException<StoreCheckoutSessionData>(failure));
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(
@@ -2108,7 +2117,7 @@ public class ServiceTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
         };
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("https://humans.test/order");
@@ -2205,7 +2214,7 @@ public class ServiceTests
         {
             result.Succeeded.Should().BeTrue(result.Refusal);
             await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p =>
-                p.ExternalRef == (notesField ? "re_123" : value) && p.Notes == (notesField ? value : null)),
+                    p.ExternalRef == (notesField ? "re_123" : value) && p.Notes == (notesField ? value : null)),
                 Arg.Any<CancellationToken>());
         }
     }
@@ -2397,12 +2406,15 @@ public class ServiceTests
             CampSeasonId = Guid.NewGuid(),
             Year = 2025,
             State = OrderState.Open,
-            Lines = { new OrderLine
+            Lines =
             {
-                Id = Guid.NewGuid(), ProductId = product.Id, Qty = 1,
-                UnitPriceSnapshot = 0m, VatRateSnapshot = 0m,
-                DepositAmountSnapshot = depositReturn ? 100m : 0m,
-            } },
+                new OrderLine
+                {
+                    Id = Guid.NewGuid(), ProductId = product.Id, Qty = 1,
+                    UnitPriceSnapshot = 0m, VatRateSnapshot = 0m,
+                    DepositAmountSnapshot = depositReturn ? 100m : 0m,
+                }
+            },
         };
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2025), Arg.Any<CancellationToken>()).Returns([product]);
@@ -2437,7 +2449,8 @@ public class ServiceTests
         // €100 deposited, €30 already returned → at most €70 can still come back.
         var orderId = Guid.NewGuid();
         var order = MakeDepositOrder(orderId, depositTotal: 100m);
-        order.Payments.Add(new Payment { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 30m, Method = PaymentMethod.DepositReturn, Status = PaymentStatus.Paid, ProductId = DepositProductId });
+        order.Payments.Add(new Payment
+        { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 30m, Method = PaymentMethod.DepositReturn, Status = PaymentStatus.Paid, ProductId = DepositProductId });
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 70.01m, null, null, null, Guid.NewGuid(), productId: DepositProductId);
@@ -2466,13 +2479,20 @@ public class ServiceTests
     private static readonly Guid DepositProductId = Guid.NewGuid();
 
     /// <summary>An issued camp order with one line carrying exactly <paramref name="depositTotal"/> in deposit.</summary>
-    private static Order MakeDepositOrder(Guid orderId, decimal depositTotal) => new()
-    {
-        Id = orderId,
-        CampSeasonId = Guid.NewGuid(),
-        State = OrderState.InvoiceIssued,
-        Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = orderId, ProductId = DepositProductId, Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m, DepositAmountSnapshot = depositTotal } },
-    };
+    private static Order MakeDepositOrder(Guid orderId, decimal depositTotal) =>
+        new()
+        {
+            Id = orderId,
+            CampSeasonId = Guid.NewGuid(),
+            State = OrderState.InvoiceIssued,
+            Lines =
+            {
+                new OrderLine
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, ProductId = DepositProductId, Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 21m, DepositAmountSnapshot = depositTotal
+                }
+            },
+        };
 
     [HumansFact]
     public async Task CompletedCheckout_KnownPaymentIntent_IsNoop()
@@ -2736,9 +2756,12 @@ public class ServiceTests
             .Returns(call => real.AddPaymentAsync(call.ArgAt<Payment>(0)));
         intercepted.UpdatePaymentStatusAsync(Arg.Any<Guid>(), Arg.Any<PaymentStatus>(), Arg.Any<CancellationToken>())
             .Returns(call => real.UpdatePaymentStatusAsync(call.ArgAt<Guid>(0), call.ArgAt<PaymentStatus>(1)));
-        Service NewService() => new(intercepted, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts,
-            _stripeService, new CatalogService(intercepted, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
-            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
+
+        Service NewService() =>
+            new(intercepted, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts,
+                _stripeService, new CatalogService(intercepted, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
+                new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
+
         var orderId = Guid.NewGuid();
         db.Orders.Add(new Order
         {
@@ -2977,8 +3000,7 @@ public class ServiceTests
             CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null);
 
-    private static StoreCheckoutSessionData OpenSession(string sessionId, string url) =>
-        new(sessionId, null, null, null, Status: "open", Url: url);
+    private static StoreCheckoutSessionData OpenSession(string sessionId, string url) => new(sessionId, null, null, null, Status: "open", Url: url);
 
     private static OrderDto MakeOrderDto(
         decimal balanceEur,

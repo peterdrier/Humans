@@ -8,8 +8,7 @@ namespace Humans.Preapprovals.Data;
 
 internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbContext> factory) : SectionRepository<PreapprovalsDbContext>(factory), IPreapprovalRepository
 {
-    public async Task<IReadOnlyList<PreapprovalProgram>> GetProgramsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ProgramsWithChildren(ctx).ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<PreapprovalProgram>> GetProgramsAsync(CancellationToken ct = default) => await RunAsync(ctx => ProgramsWithChildren(ctx).ToListAsync(ct), ct);
 
     public async Task<PreapprovalProgram?> GetProgramAsync(Guid id, CancellationToken ct = default) =>
         await RunAsync(ctx => ProgramsWithChildren(ctx).FirstOrDefaultAsync(p => p.Id == id, ct), ct);
@@ -36,8 +35,7 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
             .Where(g => g.Status == status)
             .ToListAsync(ct), ct);
 
-    public async Task AddProgramAsync(PreapprovalProgram program, CancellationToken ct = default) =>
-        await InsertAsync(program, ct);
+    public async Task AddProgramAsync(PreapprovalProgram program, CancellationToken ct = default) => await InsertAsync(program, ct);
 
     public async Task UpdateProgramAsync(
         PreapprovalProgram program, IReadOnlyList<ProgramManager> toAdd, IReadOnlyList<Guid> toRemove,
@@ -91,8 +89,7 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
             .ToListAsync(ct);
     }
 
-    public async Task AddReminderSentAsync(ReminderSent reminder, CancellationToken ct = default) =>
-        await InsertAsync(reminder, ct);
+    public async Task AddReminderSentAsync(ReminderSent reminder, CancellationToken ct = default) => await InsertAsync(reminder, ct);
 
     public async Task<bool> HasGrantsForUsersAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
     {
@@ -206,20 +203,21 @@ internal sealed class PreapprovalRepository(IDbContextFactory<PreapprovalsDbCont
             .Include(p => p.Grants);
 
     /// <summary>Without navigations, so a save never drags a detached program graph along.</summary>
-    private static PreapprovalGrant Scalar(PreapprovalGrant g) => new()
-    {
-        Id = g.Id,
-        ProgramId = g.ProgramId,
-        BeneficiaryUserId = g.BeneficiaryUserId,
-        Label = g.Label,
-        MaxAmount = g.MaxAmount,
-        Status = g.Status,
-        ApplicationNote = g.ApplicationNote,
-        RequestedAmount = g.RequestedAmount,
-        DecidedByUserId = g.DecidedByUserId,
-        DecidedAt = g.DecidedAt,
-        ExpenseReportId = g.ExpenseReportId,
-        CreatedAt = g.CreatedAt,
-        UpdatedAt = g.UpdatedAt
-    };
+    private static PreapprovalGrant Scalar(PreapprovalGrant g) =>
+        new()
+        {
+            Id = g.Id,
+            ProgramId = g.ProgramId,
+            BeneficiaryUserId = g.BeneficiaryUserId,
+            Label = g.Label,
+            MaxAmount = g.MaxAmount,
+            Status = g.Status,
+            ApplicationNote = g.ApplicationNote,
+            RequestedAmount = g.RequestedAmount,
+            DecidedByUserId = g.DecidedByUserId,
+            DecidedAt = g.DecidedAt,
+            ExpenseReportId = g.ExpenseReportId,
+            CreatedAt = g.CreatedAt,
+            UpdatedAt = g.UpdatedAt
+        };
 }

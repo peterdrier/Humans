@@ -17,8 +17,7 @@ namespace Humans.Backdoor.OAuth;
 internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repository, IClock clock)
     : IOpenIddictAuthorizationStore<BackdoorOAuthConnection>
 {
-    public async ValueTask<long> CountAsync(CancellationToken cancellationToken) =>
-        (await repository.GetConnectionsAsync(cancellationToken)).Count;
+    public async ValueTask<long> CountAsync(CancellationToken cancellationToken) => (await repository.GetConnectionsAsync(cancellationToken)).Count;
 
     public async ValueTask<long> CountAsync<TResult>(
         Func<IQueryable<BackdoorOAuthConnection>, IQueryable<TResult>> query, CancellationToken cancellationToken) =>
@@ -38,11 +37,11 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
         string? subject, string? client, string? status, string? type, ImmutableArray<string>? scopes,
         CancellationToken cancellationToken) =>
         WhereAsync(c =>
-            (subject is null || Same(FormatId(c.UserId), subject))
-            && (client is null || Same(c.ClientId, client))
-            && (status is null || Same(c.Status, status))
-            && (type is null || Same(c.Type, type))
-            && (scopes is null || scopes.Value.All(s => ScopesOf(c).Contains(s, StringComparer.Ordinal))),
+                (subject is null || Same(FormatId(c.UserId), subject))
+                && (client is null || Same(c.ClientId, client))
+                && (status is null || Same(c.Status, status))
+                && (type is null || Same(c.Type, type))
+                && (scopes is null || scopes.Value.All(s => ScopesOf(c).Contains(s, StringComparer.Ordinal))),
             cancellationToken);
 
     public IAsyncEnumerable<BackdoorOAuthConnection> FindByApplicationIdAsync(
@@ -55,8 +54,7 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
     public IAsyncEnumerable<BackdoorOAuthConnection> FindBySubjectAsync(string subject, CancellationToken cancellationToken) =>
         WhereAsync(c => Same(FormatId(c.UserId), subject), cancellationToken);
 
-    public ValueTask<string?> GetApplicationIdAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
-        new(authorization.ClientId);
+    public ValueTask<string?> GetApplicationIdAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) => new(authorization.ClientId);
 
     public async ValueTask<TResult?> GetAsync<TState, TResult>(
         Func<IQueryable<BackdoorOAuthConnection>, TState, IQueryable<TResult>> query, TState state,
@@ -67,8 +65,7 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
         BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
         new(authorization.CreatedAt.ToDateTimeOffset());
 
-    public ValueTask<string?> GetIdAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
-        new(FormatId(authorization.Id));
+    public ValueTask<string?> GetIdAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) => new(FormatId(authorization.Id));
 
     public ValueTask<ImmutableDictionary<string, JsonElement>> GetPropertiesAsync(
         BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
@@ -78,17 +75,13 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
         BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
         new([.. ScopesOf(authorization)]);
 
-    public ValueTask<string?> GetStatusAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
-        new(authorization.Status);
+    public ValueTask<string?> GetStatusAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) => new(authorization.Status);
 
-    public ValueTask<string?> GetSubjectAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
-        new(FormatId(authorization.UserId));
+    public ValueTask<string?> GetSubjectAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) => new(FormatId(authorization.UserId));
 
-    public ValueTask<string?> GetTypeAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
-        new(authorization.Type);
+    public ValueTask<string?> GetTypeAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) => new(authorization.Type);
 
-    public ValueTask<BackdoorOAuthConnection> InstantiateAsync(CancellationToken cancellationToken) =>
-        new(new BackdoorOAuthConnection());
+    public ValueTask<BackdoorOAuthConnection> InstantiateAsync(CancellationToken cancellationToken) => new(new BackdoorOAuthConnection());
 
     public async IAsyncEnumerable<BackdoorOAuthConnection> ListAsync(
         int? count, int? offset, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -122,10 +115,10 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
     public async ValueTask<long> RevokeAsync(
         string? subject, string? client, string? status, string? type, CancellationToken cancellationToken) =>
         await RevokeWhereAsync(c =>
-            (subject is null || Same(FormatId(c.UserId), subject))
-            && (client is null || Same(c.ClientId, client))
-            && (status is null || Same(c.Status, status))
-            && (type is null || Same(c.Type, type)),
+                (subject is null || Same(FormatId(c.UserId), subject))
+                && (client is null || Same(c.ClientId, client))
+                && (status is null || Same(c.Status, status))
+                && (type is null || Same(c.Type, type)),
             cancellationToken);
 
     public async ValueTask<long> RevokeByApplicationIdAsync(string identifier, CancellationToken cancellationToken) =>
@@ -185,8 +178,7 @@ internal sealed class BackdoorOAuthConnectionStore(IBackdoorOAuthRepository repo
     public async ValueTask UpdateAsync(BackdoorOAuthConnection authorization, CancellationToken cancellationToken) =>
         await repository.UpdateConnectionAsync(authorization, cancellationToken);
 
-    private static string[] ScopesOf(BackdoorOAuthConnection connection) =>
-        connection.Scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    private static string[] ScopesOf(BackdoorOAuthConnection connection) => connection.Scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     private async IAsyncEnumerable<BackdoorOAuthConnection> WhereAsync(
         Func<BackdoorOAuthConnection, bool> predicate, [EnumeratorCancellation] CancellationToken cancellationToken)

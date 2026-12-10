@@ -550,8 +550,8 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
     private sealed class FailedInsert(Exception failure) : SaveChangesInterceptor
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-            => throw failure;
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     private EmailOutboxMessage BuildMessage(
@@ -561,7 +561,8 @@ public sealed class EmailOutboxRepositoryTests : IDisposable
         Instant? sentAt = null,
         Instant? createdAt = null,
         string templateName = "test",
-        bool? urgent = null) => new()
+        bool? urgent = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             RecipientEmail = $"user-{Guid.NewGuid():N}@example.com",

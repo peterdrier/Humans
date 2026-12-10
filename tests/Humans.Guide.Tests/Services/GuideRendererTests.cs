@@ -16,9 +16,10 @@ public class GuideRendererTests
         FolderPath = "docs/guide"
     };
 
-    private static GuideRenderer CreateRenderer() => new(
-        Options.Create(Settings),
-        new GuideHtmlPostprocessor());
+    private static GuideRenderer CreateRenderer() =>
+        new(
+            Options.Create(Settings),
+            new GuideHtmlPostprocessor());
 
     [HumansFact]
     public void Render_AttributedAppPathCode_IsLinked()
@@ -57,10 +58,10 @@ public class GuideRendererTests
         // The role model must not survive into the HTML as data-guide-* attributes; if one
         // ever comes back, the filter has grown a second home.
         const string markdown = """
-            ## As a Coordinator (Consent Admin)
+                                ## As a Coordinator (Consent Admin)
 
-            Coordinator stuff.
-            """;
+                                Coordinator stuff.
+                                """;
 
         var html = CreateRenderer().Render(markdown);
 

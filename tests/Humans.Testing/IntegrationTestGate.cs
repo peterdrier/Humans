@@ -11,6 +11,5 @@ internal static class IntegrationTestGate
             ? "Humans.Integration.Tests is opt-in; set HUMANS_INTEGRATION_TESTS=1 to run it — not a failure, not a finding (memory/process/integration-tests-are-not-ci-tests.md)."
             : null;
 
-    internal static bool AppliesTo(string? sourceFilePath) =>
-        sourceFilePath?.Contains("Humans.Integration.Tests", StringComparison.Ordinal) == true;
+    internal static bool AppliesTo(string? sourceFilePath) => sourceFilePath?.Contains("Humans.Integration.Tests", StringComparison.Ordinal) == true;
 }

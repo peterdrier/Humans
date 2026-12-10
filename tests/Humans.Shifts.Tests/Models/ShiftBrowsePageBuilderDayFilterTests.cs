@@ -47,20 +47,21 @@ public class ShiftBrowsePageBuilderDayFilterTests
         return new ShiftBrowsePageBuilder(_shiftManagement, _burnSettings, _teamService);
     }
 
-    private static ShiftBrowsePageRequest RequestFor(string? day, string? sort = null) => new(
-        Event,
-        [],
-        [],
-        [],
-        DepartmentId: null,
-        FromDate: null,
-        ToDate: null,
-        Period: null,
-        Day: day,
-        TagIds: null,
-        Sort: sort,
-        Periods: null,
-        IsPrivileged: false);
+    private static ShiftBrowsePageRequest RequestFor(string? day, string? sort = null) =>
+        new(
+            Event,
+            [],
+            [],
+            [],
+            DepartmentId: null,
+            FromDate: null,
+            ToDate: null,
+            Period: null,
+            Day: day,
+            TagIds: null,
+            Sort: sort,
+            Periods: null,
+            IsPrivileged: false);
 
     [HumansTheory]
     [Xunit.InlineData("999")]

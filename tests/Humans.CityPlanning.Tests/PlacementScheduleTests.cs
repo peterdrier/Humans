@@ -76,18 +76,17 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         await CityPlanningDb.SaveChangesAsync();
     }
 
-    private async Task<BarrioPlacementState> StateAsync() =>
-        (await _sut.GetSettingsAsync())!.PlacementState;
+    private async Task<BarrioPlacementState> StateAsync() => (await _sut.GetSettingsAsync())!.PlacementState;
 
     // Each boundary sits on Madrid midnight (22:00 UTC the evening before), so a UTC reading
     // of "today" would land on the wrong side of every one of them.
     [HumansTheory]
-    [InlineData(2026, 5, 31, 21, 59, nameof(BarrioPlacementState.Closed))]     // 31 May 23:59 Madrid: before opening
-    [InlineData(2026, 5, 31, 22, 0, nameof(BarrioPlacementState.Open))]        // 1 Jun 00:00 Madrid: opening day
-    [InlineData(2026, 6, 21, 21, 59, nameof(BarrioPlacementState.Open))]       // 21 Jun 23:59 Madrid: last open day
-    [InlineData(2026, 6, 21, 22, 0, nameof(BarrioPlacementState.Changeable))]  // 22 Jun 00:00 Madrid: adjust only
+    [InlineData(2026, 5, 31, 21, 59, nameof(BarrioPlacementState.Closed))] // 31 May 23:59 Madrid: before opening
+    [InlineData(2026, 5, 31, 22, 0, nameof(BarrioPlacementState.Open))] // 1 Jun 00:00 Madrid: opening day
+    [InlineData(2026, 6, 21, 21, 59, nameof(BarrioPlacementState.Open))] // 21 Jun 23:59 Madrid: last open day
+    [InlineData(2026, 6, 21, 22, 0, nameof(BarrioPlacementState.Changeable))] // 22 Jun 00:00 Madrid: adjust only
     [InlineData(2026, 6, 26, 21, 59, nameof(BarrioPlacementState.Changeable))] // 26 Jun 23:59 Madrid: last adjust day
-    [InlineData(2026, 6, 26, 22, 0, nameof(BarrioPlacementState.Closed))]      // 27 Jun 00:00 Madrid: locked
+    [InlineData(2026, 6, 26, 22, 0, nameof(BarrioPlacementState.Closed))] // 27 Jun 00:00 Madrid: locked
     public async Task GetSettingsAsync_NoOverride_FollowsScheduleInEventZone(
         int year, int month, int day, int hour, int minute, string expected)
     {
@@ -334,7 +333,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year) =>
         new(id, campId, year, null, "Camp", string.Empty, string.Empty,
-            [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-            0, null, null, null, 0, null, null)
+                [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
+                0, null, null, null, 0, null, null)
         { EventSettingsId = EventIdOf(year) };
 }

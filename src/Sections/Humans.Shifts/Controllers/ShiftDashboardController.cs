@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 using NodaTime.Text;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Shifts.Controllers;

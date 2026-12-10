@@ -119,15 +119,15 @@ public class ThingsToDoMedicalPromptTests
         return userId;
     }
 
-    private static ClaimsPrincipal Principal(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
+    private static ClaimsPrincipal Principal(Guid userId) => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
 
-    private static UserInfo UserInfoWith(Guid userId) => UserInfoFactory.Create(
-        user: new User { Id = userId, DisplayName = "Test", PreferredLanguage = "en" },
-        userEmails: [],
-        externalLogins: [],
-        profile: new Profile { UserId = userId },
-        contactFields: [],
-        profileLanguages: [],
-        volunteerHistory: []);
+    private static UserInfo UserInfoWith(Guid userId) =>
+        UserInfoFactory.Create(
+            user: new User { Id = userId, DisplayName = "Test", PreferredLanguage = "en" },
+            userEmails: [],
+            externalLogins: [],
+            profile: new Profile { UserId = userId },
+            contactFields: [],
+            profileLanguages: [],
+            volunteerHistory: []);
 }

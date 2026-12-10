@@ -32,8 +32,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    private static string EscapeLikePattern(string value)
-        => value
+    private static string EscapeLikePattern(string value) =>
+        value
             .Replace("\\", "\\\\", StringComparison.Ordinal)
             .Replace("%", "\\%", StringComparison.Ordinal)
             .Replace("_", "\\_", StringComparison.Ordinal);
@@ -785,7 +785,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         rows = escapedAlternate is null
             ? rows.Where(e => EF.Functions.ILike(e.Email, escaped, "\\"))
             : rows.Where(e => EF.Functions.ILike(e.Email, escaped, "\\") ||
-                              EF.Functions.ILike(e.Email, escapedAlternate, "\\"));
+                EF.Functions.ILike(e.Email, escapedAlternate, "\\"));
         return await rows.ToListAsync(ct);
     }
 
@@ -829,8 +829,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking().ToListAsync(ct), ct);
 
     public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.ErasedAddresses.AsNoTracking()
@@ -938,8 +937,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         return [.. exact, .. aliases];
     }
 
-    public Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) =>
-        InsertAsync(email, ct);
+    public Task AddUserEmailAsync(UserEmail email, CancellationToken ct = default) => InsertAsync(email, ct);
 
     public async Task RemoveUserEmailAsync(UserEmail email, CancellationToken ct = default)
     {
@@ -1004,7 +1002,9 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         }
         catch (DbUpdateException dbex)
             when (dbex.InnerException is Npgsql.PostgresException
-            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email" })
+            {
+                SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email"
+            })
         {
             // The verified-email unique index caught a concurrent cross-user insert. Translated
             // here so callers never see Npgsql types; the sign-in callers swallow and log it so

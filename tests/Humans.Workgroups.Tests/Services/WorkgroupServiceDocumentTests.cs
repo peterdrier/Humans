@@ -170,8 +170,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
             .GetString("Enum_WorkgroupLogKind_DocumentPublished", System.Globalization.CultureInfo.GetCultureInfo(language))!);
 
     [HumansFact]
-    public Task PublishedNotice_UnsupportedLanguage_FallsBackToEnglish() =>
-        AssertPublishedNoticeTitleAsync("invalid!", "Document published");
+    public Task PublishedNotice_UnsupportedLanguage_FallsBackToEnglish() => AssertPublishedNoticeTitleAsync("invalid!", "Document published");
 
     private async Task AssertPublishedNoticeTitleAsync(string language, string title)
     {
@@ -450,7 +449,7 @@ public sealed class WorkgroupServiceDocumentTests : WorkgroupsTestHarness
 
     [HumansTheory]
     [InlineData(-2, -1)] // window already closed
-    [InlineData(1, 2)]   // window not open yet
+    [InlineData(1, 2)] // window not open yet
     public async Task AddComment_OutsideTheWindow_ReturnsARefusal(int openOffsetDays, int closeOffsetDays)
     {
         var workgroup = await SeedWorkgroupAsync();

@@ -13,6 +13,5 @@ public static class SupportedCultures
     public static TheoryData<string> All => [.. CultureCatalog.SupportedCultureCodes];
 
     /// <summary>Every culture but the default (en) — the ones a resx translation must exist for.</summary>
-    public static TheoryData<string> Translated =>
-        [.. CultureCatalog.SupportedCultureCodes.Where(c => !string.Equals(c, CultureCatalog.DefaultCultureCode, StringComparison.Ordinal))];
+    public static TheoryData<string> Translated => [.. CultureCatalog.SupportedCultureCodes.Where(c => !string.Equals(c, CultureCatalog.DefaultCultureCode, StringComparison.Ordinal))];
 }

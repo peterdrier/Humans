@@ -19,10 +19,10 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
 
     private static (string Url, string Copy)[] Pages(Guid eventId) =>
     [
-        ("/CityPlanning", "Barrio zones"),                                          // CityPlanning_BarrioZones
-        ("/CityPlanning/BarrioMap", "Barrio placement map"),                        // CityPlanning_BarrioMapTitle
-        ("/CityPlanning/BarrioMap/Admin", "Barrio Map Admin"),                      // CityPlanning_Admin_Title
-        ($"/CityPlanning/ContainerMap/{eventId}", "Container legend"),              // Containers_MapLegend_Title
+        ("/CityPlanning", "Barrio zones"), // CityPlanning_BarrioZones
+        ("/CityPlanning/BarrioMap", "Barrio placement map"), // CityPlanning_BarrioMapTitle
+        ("/CityPlanning/BarrioMap/Admin", "Barrio Map Admin"), // CityPlanning_Admin_Title
+        ($"/CityPlanning/ContainerMap/{eventId}", "Container legend"), // Containers_MapLegend_Title
         ($"/CityPlanning/BarrioMap/Admin/Containers/{eventId}", "Container placement"), // CityPlanning_Admin_ContainerPlacement
     ];
 
@@ -56,7 +56,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
 
         html.Should().Contain("sectionHelp-CityPlanningBarrioMap",
             because: "the access-matrix component renders a modal id built from the section key; "
-                   + "a component that failed to resolve renders nothing at all");
+            + "a component that failed to resolve renders nothing at all");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -73,18 +73,18 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/CityPlanning/BarrioMap/Admin");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Admin del Mapa de Barrios");   // CityPlanning_Admin_Title
-        html.Should().Contain("Ver Mapa");                    // CityPlanning_Admin_ViewMap
+        html.Should().Contain("Admin del Mapa de Barrios"); // CityPlanning_Admin_Title
+        html.Should().Contain("Ver Mapa"); // CityPlanning_Admin_ViewMap
         html.Should().NotContain("Barrio Map Admin");
     }
 
@@ -114,7 +114,6 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
     [HumansFact(Timeout = 120000)]
     public async Task StaticAssets_Served_FromOwnRCL()
     {
-
         foreach (var asset in new[] { MainJsPath, BarrioMapJsPath, ContainerMapJsPath, AdminImportJsPath, HelpImagePath })
         {
             var response = await Client.GetAsync(asset);
@@ -143,7 +142,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
 
         html.Should().NotContain("CityPlanning_",
             because: "Camp/Details.cshtml resolves the section's carved keys through "
-                   + "IStringLocalizer<CityPlanningResource>, not the ambient SharedResource one");
+            + "IStringLocalizer<CityPlanningResource>, not the ambient SharedResource one");
     }
 
     private static string? ExtractAntiForgeryToken(string html)
@@ -152,7 +151,7 @@ public class CityPlanningPageRenderTests(HumansTestDatabase database) : Integrat
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

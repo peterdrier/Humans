@@ -64,9 +64,11 @@ public class CampAdminControllerTests
         var camps = Substitute.For<ICampManagement>();
         camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026]));
         var roles = Substitute.For<ICampRoleService>();
+
         CampRoleDefinitionInfo Definition(string name, int order, bool active) =>
             new(Guid.NewGuid(), name, "", null, 1, 1, order,
                 active ? null : Instant.FromUtc(2026, 1, 1, 0, 0));
+
         roles.ListDefinitionsAsync(true, Arg.Any<CancellationToken>()).Returns([
             Definition("Zebra", 1, true), Definition("Old Zebra", 1, false),
             Definition("Alpha", 1, true), Definition("Old Alpha", 1, false),
@@ -96,9 +98,12 @@ public class CampAdminControllerTests
         if (hasSeason)
             camp = camp with
             {
-                Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, 2026, null,
-                    "Camp name", "", "en", [], CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.Yes,
-                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }]
+                Seasons =
+                [
+                    new CampSeasonInfo(Guid.NewGuid(), camp.Id, 2026, null,
+                        "Camp name", "", "en", [], CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.Yes,
+                        AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }
+                ]
             };
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
         var ct = controller.HttpContext.RequestAborted;
@@ -418,11 +423,10 @@ public class CampAdminControllerTests
         {
             result.Should().BeOfType<RedirectToActionResult>();
             if (edit)
-                await roles.Received(1).UpdateDefinitionAsync(roleId, Arg.Is<CampRoleDefinitionInput>(
-                    input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0), actorId);
+                await roles.Received(1).UpdateDefinitionAsync(roleId, Arg.Is<CampRoleDefinitionInput>(input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0),
+                    actorId);
             else
-                await roles.Received(1).CreateDefinitionAsync(Arg.Is<CampRoleDefinitionInput>(
-                    input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0), actorId);
+                await roles.Received(1).CreateDefinitionAsync(Arg.Is<CampRoleDefinitionInput>(input => input.SlotCount == 3 && input.MinimumRequired == 0 && input.SortOrder == 0), actorId);
         }
     }
 
@@ -563,14 +567,15 @@ public class CampAdminControllerTests
         }
     }
 
-    private static Task<IActionResult> InvokeActionAsync(CampAdminController controller, string action, Guid targetId) => action switch
-    {
-        "Approve" => controller.Approve(targetId, null),
-        "Reject" => controller.Reject(targetId, "Rejected"),
-        "Reactivate" => controller.Reactivate(targetId, null),
-        "Delete" => controller.Delete(targetId),
-        _ => throw new ArgumentOutOfRangeException(nameof(action)),
-    };
+    private static Task<IActionResult> InvokeActionAsync(CampAdminController controller, string action, Guid targetId) =>
+        action switch
+        {
+            "Approve" => controller.Approve(targetId, null),
+            "Reject" => controller.Reject(targetId, "Rejected"),
+            "Reactivate" => controller.Reactivate(targetId, null),
+            "Delete" => controller.Delete(targetId),
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
 
     private static CampAdminController CreateController(
         ICampManagement camps, ICampRoleService roles, IUserService users, Guid actorId, ILogger<CampAdminController>? logger = null, IAuditLogService? audit = null)
@@ -596,7 +601,8 @@ public class CampAdminControllerTests
         return controller;
     }
 
-    private static UserInfo MakeUser(Guid id) => new(
-        id, "actor", false, "en", SystemClock.Instance.GetCurrentInstant(), null,
-        null, null, null, null, null, null, null, null, [], [], null);
+    private static UserInfo MakeUser(Guid id) =>
+        new(
+            id, "actor", false, "en", SystemClock.Instance.GetCurrentInstant(), null,
+            null, null, null, null, null, null, null, null, [], [], null);
 }

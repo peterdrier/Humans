@@ -68,7 +68,8 @@ internal static class DriveAccessClaims
 
     internal sealed record ClaimLoad(IReadOnlyList<FolderClaim> Claims, bool Partial);
 
-    internal sealed record FolderClaim(string FolderId,
+    internal sealed record FolderClaim(
+        string FolderId,
         GoogleDriveAccessClaim Claim, IReadOnlyList<TeamGoogleResource> Resources, bool Partial = false, string? Path = null)
     {
         public Dictionary<Guid, DrivePermissionLevel> Access => Claim.Access;

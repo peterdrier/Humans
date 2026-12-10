@@ -32,6 +32,5 @@ public class HiEventsWebhookSignatureTests
         HiEventsWebhookSignature.ReadOrder("not json").Should().BeNull();
     }
 
-    private static string Sign(string body) =>
-        Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(Secret), Encoding.UTF8.GetBytes(body)));
+    private static string Sign(string body) => Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(Secret), Encoding.UTF8.GetBytes(body)));
 }

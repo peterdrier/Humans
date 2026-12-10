@@ -95,9 +95,10 @@ internal sealed class DietaryProfileService(
         return null;
     }
 
-    private static DietaryProfileInfo ToInfo(DietaryProfile row) => new(
-        row.UserId, row.DietaryPreference, row.Allergies, row.AllergyOtherText, row.Intolerances, row.IntoleranceOtherText,
-        row.DeclinedToAnswer == true);
+    private static DietaryProfileInfo ToInfo(DietaryProfile row) =>
+        new(
+            row.UserId, row.DietaryPreference, row.Allergies, row.AllergyOtherText, row.Intolerances, row.IntoleranceOtherText,
+            row.DeclinedToAnswer == true);
 
     public async Task ReassignAsync(
         Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
@@ -109,15 +110,18 @@ internal sealed class DietaryProfileService(
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
         var profile = await GetDietaryProfileAsync(userId, ct);
-        return [new UserDataSlice(DietaryProfileSlice, profile is null ? null : new
-        {
-            profile.DietaryPreference,
-            profile.Allergies,
-            profile.AllergyOtherText,
-            profile.Intolerances,
-            profile.IntoleranceOtherText,
-            profile.DeclinedToAnswer,
-        })];
+        return
+        [
+            new UserDataSlice(DietaryProfileSlice, profile is null ? null : new
+            {
+                profile.DietaryPreference,
+                profile.Allergies,
+                profile.AllergyOtherText,
+                profile.Intolerances,
+                profile.IntoleranceOtherText,
+                profile.DeclinedToAnswer,
+            })
+        ];
     }
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
@@ -126,6 +130,5 @@ internal sealed class DietaryProfileService(
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     /// <summary>The legacy <c>user_profiles</c> food columns are erased by Users' profile erasure, which still owns them.</summary>
-    public async Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        await repo.DeleteAsync(userId, ct);
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct) => await repo.DeleteAsync(userId, ct);
 }

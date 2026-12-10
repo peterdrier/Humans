@@ -98,8 +98,7 @@ internal sealed class PleoController(
     [HttpPost("Categories/Unlink")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Unlink(Guid categoryId) =>
-        CategoryActionAsync(userId => pleo.UnlinkCategoryAsync(categoryId, userId), "Category unlinked.");
+    public Task<IActionResult> Unlink(Guid categoryId) => CategoryActionAsync(userId => pleo.UnlinkCategoryAsync(categoryId, userId), "Category unlinked.");
 
     [HttpPost("Categories/Add")]
     [Authorize(Policy = FinancePolicies.Manage)]
@@ -111,7 +110,7 @@ internal sealed class PleoController(
     /// <summary>A refused action redirects with <c>onError</c> as route values, which the Categories page refills its form from.</summary>
     private async Task<IActionResult> CategoryActionAsync(
         Func<Guid, Task<string?>> action, string success,
-         object? onError = null)
+        object? onError = null)
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
         if (await action(userId) is { } error)

@@ -17,8 +17,7 @@ public class OnsiteRosterServiceTests
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
 
-    private OnsiteRosterService NewService() =>
-        new(_users, _camps, _teams, _roles);
+    private OnsiteRosterService NewService() => new(_users, _camps, _teams, _roles);
 
     private static readonly Guid EventId = Guid.NewGuid();
 

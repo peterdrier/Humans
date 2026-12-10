@@ -5,8 +5,7 @@ namespace Humans.Governance.Tests.Domain;
 
 public class GovernanceLocalizedTextTests
 {
-    private static GovernanceLocalizedText Text(params (string Culture, string Value)[] values) =>
-        new(values.ToDictionary(v => v.Culture, v => v.Value, StringComparer.OrdinalIgnoreCase));
+    private static GovernanceLocalizedText Text(params (string Culture, string Value)[] values) => new(values.ToDictionary(v => v.Culture, v => v.Value, StringComparer.OrdinalIgnoreCase));
 
     [HumansFact]
     public void Resolve_WhenTheRequestedCultureHoldsOnlyWhitespace_FallsBackToTheOfficialText()

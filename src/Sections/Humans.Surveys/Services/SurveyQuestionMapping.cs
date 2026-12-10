@@ -5,16 +5,16 @@ namespace Humans.Surveys.Services;
 
 internal static class SurveyQuestionMapping
 {
-    internal static SurveyRankedSettings? ToRankedSettings(RankedQuestionSettings? settings)
-        => settings is null
+    internal static SurveyRankedSettings? ToRankedSettings(RankedQuestionSettings? settings) =>
+        settings is null
             ? null
             : new SurveyRankedSettings(
                 settings.AllowEqualRanks,
                 settings.AllowReject,
                 settings.OfficialMethod.ToString());
 
-    internal static IReadOnlyList<QuestionInput> ToQuestionInputs(Survey survey)
-        => survey.Questions
+    internal static IReadOnlyList<QuestionInput> ToQuestionInputs(Survey survey) =>
+        survey.Questions
             .OrderBy(question => question.PageNumber)
             .ThenBy(question => question.Order)
             .Select(question => new QuestionInput(
@@ -57,8 +57,8 @@ internal static class SurveyQuestionMapping
             .ToList();
 
     /// <summary>Maps builder input to tracked entities, assigning new ids where the input id is null.</summary>
-    internal static List<SurveyQuestion> MapQuestions(Guid surveyId, SurveyEditInput input)
-        => input.Questions.Select(q =>
+    internal static List<SurveyQuestion> MapQuestions(Guid surveyId, SurveyEditInput input) =>
+        input.Questions.Select(q =>
         {
             var questionId = q.Id ?? Guid.NewGuid();
             return new SurveyQuestion

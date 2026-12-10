@@ -33,10 +33,13 @@ public class VolunteerTrackingControllerTests
     private readonly IVolunteerTrackingManagement _service = Substitute.For<IVolunteerTrackingManagement>();
     private readonly IShiftManagement _shiftMgmt = Substitute.For<IShiftManagement>();
     private readonly IBurnSettingsService _burnSettings = Substitute.For<IBurnSettingsService>();
+
     private readonly IVolunteerTrackingExportService _exportService =
         Substitute.For<IVolunteerTrackingExportService>();
+
     private readonly VolunteerTrackingXlsxBuilder _xlsxBuilder = new();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+
     private readonly IStringLocalizer<ShiftsResource> _localizer =
         Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
 
@@ -74,7 +77,8 @@ public class VolunteerTrackingControllerTests
         var http = new DefaultHttpContext();
         if (currentUser is not null)
         {
-            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString())
+            http.User = new ClaimsPrincipal(new ClaimsIdentity([
+                    new Claim(ClaimTypes.NameIdentifier, currentUser.Id.ToString())
                 ],
                 "test"));
         }
@@ -170,7 +174,8 @@ public class VolunteerTrackingControllerTests
     [HumansFact]
     public async Task Index_HideNoGaps_FiltersZeroGapRows()
     {
-        var a = Guid.NewGuid(); var b = Guid.NewGuid();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
         var rows = new List<VolunteerHeatmapRow>
         {
             new(a, -2, null, GapCount: 0, [], []),
@@ -192,7 +197,8 @@ public class VolunteerTrackingControllerTests
     [HumansFact]
     public async Task Index_HideCampSetup_FiltersCampSetupRows()
     {
-        var a = Guid.NewGuid(); var b = Guid.NewGuid();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
         var rows = new List<VolunteerHeatmapRow>
         {
             new(a, -2, BarrioSetupStartDate: new LocalDate(2026, 6, 14),
@@ -443,7 +449,7 @@ public class VolunteerTrackingControllerTests
         var esId = Guid.NewGuid();
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(MakeBurn(esId));
         _service.SetDayAvailabilityAsync(Arg.Is(target.GetValueOrDefault()), Arg.Is(esId), dayOffset.GetValueOrDefault(), adding,
-                Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+            Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         var ctrl = BuildSut(new User { Id = Guid.NewGuid() });
 
         var result = adding

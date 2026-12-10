@@ -284,11 +284,11 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
         var coordinator = Guid.NewGuid();
         var member = Guid.NewGuid();
         foreach (var (team, userId, role) in new[]
-        {
-            (child, coordinator, TeamMemberRole.Coordinator),
-            (child, member, TeamMemberRole.Member),
-            (privateRoleChild, Guid.NewGuid(), TeamMemberRole.Coordinator),
-        })
+                 {
+                     (child, coordinator, TeamMemberRole.Coordinator),
+                     (child, member, TeamMemberRole.Member),
+                     (privateRoleChild, Guid.NewGuid(), TeamMemberRole.Coordinator),
+                 })
             team.Members.Add(new TeamMember
             {
                 Id = Guid.NewGuid(),
@@ -299,18 +299,28 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             });
         SeedTeams(parent, child, privateRoleChild);
         var teams = (await _innerTeamService.GetTeamsAsync()).ToDictionary(pair => pair.Key, pair => pair.Value);
+
         TeamRoleDefinitionSnapshot Definition(string name, int sortOrder, bool management = true, bool visible = true) =>
             new(Guid.NewGuid(), child.Id, child.Name, child.Slug, name, null, 1, null, [], sortOrder,
                 management, RolePeriod.YearRound, visible, []);
+
         teams[child.Id] = teams[child.Id] with
         {
-            RoleDefinitions = [Definition("Private", -2, visible: false), Definition("Ordinary", -1, management: false),
-                Definition("Earlier in input", 2), Definition("Zulu", 1), Definition("Ärea", 1)],
+            RoleDefinitions =
+            [
+                Definition("Private", -2, visible: false), Definition("Ordinary", -1, management: false),
+                Definition("Earlier in input", 2), Definition("Zulu", 1), Definition("Ärea", 1)
+            ],
         };
         teams[privateRoleChild.Id] = teams[privateRoleChild.Id] with
         {
-            RoleDefinitions = [Definition("Private", 0, visible: false) with
-                { TeamId = privateRoleChild.Id, TeamName = privateRoleChild.Name, TeamSlug = privateRoleChild.Slug }],
+            RoleDefinitions =
+            [
+                Definition("Private", 0, visible: false) with
+                {
+                    TeamId = privateRoleChild.Id, TeamName = privateRoleChild.Name, TeamSlug = privateRoleChild.Slug
+                }
+            ],
         };
         _innerTeamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 

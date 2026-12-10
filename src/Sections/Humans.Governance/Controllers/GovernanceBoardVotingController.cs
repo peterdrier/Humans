@@ -35,20 +35,20 @@ internal sealed class GovernanceBoardVotingController(
                 .OrderBy(a => a.MembershipTier)
                 .ThenBy(a => a.SubmittedAt)
                 .Select(a =>
-            {
-                var appVm = new BoardVotingApplicationViewModel
                 {
-                    ApplicationId = a.ApplicationId,
-                    UserId = a.UserId,
-                    MembershipTier = a.MembershipTier,
-                    SubmittedAt = a.SubmittedAt.ToDateTimeUtc()
-                };
-                foreach (var vote in a.Votes)
-                {
-                    appVm.VotesByBoardMember[vote.BoardMemberUserId] = vote;
-                }
-                return appVm;
-            }).ToList(),
+                    var appVm = new BoardVotingApplicationViewModel
+                    {
+                        ApplicationId = a.ApplicationId,
+                        UserId = a.UserId,
+                        MembershipTier = a.MembershipTier,
+                        SubmittedAt = a.SubmittedAt.ToDateTimeUtc()
+                    };
+                    foreach (var vote in a.Votes)
+                    {
+                        appVm.VotesByBoardMember[vote.BoardMemberUserId] = vote;
+                    }
+                    return appVm;
+                }).ToList(),
         };
 
         return View("~/Views/Governance/BoardVoting/Index.cshtml", viewModel);
@@ -173,12 +173,13 @@ internal sealed class GovernanceBoardVotingController(
         return RedirectToAction(nameof(BoardVoting));
     }
 
-    private static (string MessageKey, bool ReturnToDetail) FinalizeErrorMessage(string? errorKey) => errorKey switch
-    {
-        "NotFound" => ("Governance_BoardVoting_ApplicationNotFound", false),
-        "NoVotes" => ("Governance_BoardVoting_NoVotes", true),
-        "DecisionNoteTooLong" => ("Governance_BoardVoting_DecisionNoteTooLong", true),
-        "DecisionNoteRequired" => ("Governance_BoardVoting_DecisionNoteRequired", true),
-        _ => ("Governance_BoardVoting_ApplicationNotVotable", false)
-    };
+    private static (string MessageKey, bool ReturnToDetail) FinalizeErrorMessage(string? errorKey) =>
+        errorKey switch
+        {
+            "NotFound" => ("Governance_BoardVoting_ApplicationNotFound", false),
+            "NoVotes" => ("Governance_BoardVoting_NoVotes", true),
+            "DecisionNoteTooLong" => ("Governance_BoardVoting_DecisionNoteTooLong", true),
+            "DecisionNoteRequired" => ("Governance_BoardVoting_DecisionNoteRequired", true),
+            _ => ("Governance_BoardVoting_ApplicationNotVotable", false)
+        };
 }

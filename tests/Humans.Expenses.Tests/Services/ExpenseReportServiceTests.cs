@@ -68,6 +68,7 @@ public sealed class ExpenseReportServiceTests
     private readonly IPreapprovalService _preapprovals = Substitute.For<IPreapprovalService>();
     private readonly Dictionary<Guid, GrantOption> _grantStore = new();
     private readonly IPreapprovalWrite _preapprovalWrites = Substitute.For<IPreapprovalWrite>();
+
     private Guid AsFinance(Guid userId)
     {
         _roles.HasActiveRoleAsync(userId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
@@ -79,9 +80,12 @@ public sealed class ExpenseReportServiceTests
 
     /// <summary>The Holded account Finance maps the active year's test category to.</summary>
     private const int CategoryAccountNumber = 62900101;
+
     private const string CategoryAccountId = "acc-cat";
+
     /// <summary>A managed account with no budget-category mapping: books straight to Finance.</summary>
     private const int OtherAccountNumber = 62900900;
+
     private const string OtherAccountId = "acc-other";
     private readonly ExpenseReportBackgroundProcessor _backgroundProcessor;
 
@@ -106,26 +110,29 @@ public sealed class ExpenseReportServiceTests
         _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
 
-        _sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
-        _review = new ExpenseReviewService(_expenseRepo, _sut, _budgetService, _permissions, _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
+        _sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        _review = new ExpenseReviewService(_expenseRepo, _sut, _budgetService, _permissions, _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals,
+            _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
         _backgroundProcessor = new ExpenseReportBackgroundProcessor(
             _expenseRepo, _fileStorage, _userService, _holdedService, _holdedWrite, _finance, _financeWrite, _auditLog, _clock,
             NullLogger<ExpenseReportBackgroundProcessor>.Instance);
     }
 
-    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") => UserInfo.Create(
-        user: new User
-        {
-            Id = userId,
-            BurnerName = burnerName,
-            FirstName = firstName,
-            LastName = lastName,
-            PreferredLanguage = "en",
-            CreatedAt = FakeNow,
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile);
+    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") =>
+        UserInfo.Create(
+            user: new User
+            {
+                Id = userId,
+                BurnerName = burnerName,
+                FirstName = firstName,
+                LastName = lastName,
+                PreferredLanguage = "en",
+                CreatedAt = FakeNow,
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile);
 
     [HumansTheory]
     [InlineData(false)]
@@ -235,7 +242,8 @@ public sealed class ExpenseReportServiceTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
-        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
 
         var result = await service.CreateDraftAsync(submitter, actor, CategoryAccountNumber, "Draft");
 
@@ -391,7 +399,6 @@ public sealed class ExpenseReportServiceTests
     }
 
 
-
     [HumansFact]
     public async Task UpdateDraftAsync_ReturnsSuccess_WhenDraftUpdated()
     {
@@ -406,7 +413,6 @@ public sealed class ExpenseReportServiceTests
         var loaded = await _sut.GetAsync(id);
         loaded!.Note.Should().Be("updated note");
     }
-
 
 
     [HumansFact]
@@ -449,7 +455,6 @@ public sealed class ExpenseReportServiceTests
     }
 
 
-
     [HumansFact]
     public async Task AddLineAsync_ReturnsSuccess_WhenLineAdded()
     {
@@ -464,7 +469,6 @@ public sealed class ExpenseReportServiceTests
         var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(25.50m);
     }
-
 
 
     [HumansFact]
@@ -501,7 +505,6 @@ public sealed class ExpenseReportServiceTests
     }
 
 
-
     [HumansFact]
     public async Task UpdateLineAsync_Amount_RecomputesTotal()
     {
@@ -532,7 +535,6 @@ public sealed class ExpenseReportServiceTests
         var loaded = await _sut.GetAsync(id);
         loaded!.Total.Should().Be(15m);
     }
-
 
 
     [HumansFact]
@@ -645,7 +647,8 @@ public sealed class ExpenseReportServiceTests
         string fileName, string contentType, int byteCount, string expectedMessage)
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -747,7 +750,8 @@ public sealed class ExpenseReportServiceTests
         failingRepo.AddLineAsync(Arg.Any<Guid>(), Arg.Any<ExpenseLine>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
-        var sut = new ExpenseReportService(failingRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(failingRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -792,7 +796,6 @@ public sealed class ExpenseReportServiceTests
         download.ContentType.Should().Be("application/pdf");
         download.OriginalFileName.Should().Be("receipt.pdf");
     }
-
 
 
     [HumansFact]
@@ -866,7 +869,8 @@ public sealed class ExpenseReportServiceTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
-        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
 
         var result = removeLine
             ? await service.RemoveLineAsync(reportId, AsFinance(actor), lineId)
@@ -888,7 +892,8 @@ public sealed class ExpenseReportServiceTests
             beforeCommit ? throw failure : ValueTask.FromResult(result);
 
         public override ValueTask<int> SavedChangesAsync(
-            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) => throw failure;
+            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     [HumansFact]
@@ -932,7 +937,8 @@ public sealed class ExpenseReportServiceTests
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions).AddInterceptors(interceptor).Options;
         var factory = new TestDbContextFactory<ExpensesDbContext>(options);
         var repo = new ExpenseRepository(factory);
-        var service = new ExpenseReportService(repo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
         var actor = Guid.NewGuid();
         var id = (await service.CreateDraftAsync(actor, actor, CategoryAccountNumber, "Project X")).ReportId!.Value;
         var lineId = (await service.AddLineAsync(id, actor, "Item", 10m)).LineId!.Value;
@@ -1068,7 +1074,8 @@ public sealed class ExpenseReportServiceTests
             }
             return Task.CompletedTask;
         });
-        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
         using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.AddLineAsync(reportId, AsFinance(actor), "Receipt", 10m,
@@ -1301,10 +1308,15 @@ public sealed class ExpenseReportServiceTests
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions)
             .AddInterceptors(interceptor).Options;
         var repo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(options));
-        var service = new ExpenseReportService(repo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
         string? newKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
-            .Returns(call => { newKey = call.Arg<string>(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                newKey = call.Arg<string>();
+                return Task.CompletedTask;
+            });
         interceptor.Armed = true;
 
         using var content = new MemoryStream([1, 2, 3]);
@@ -1344,11 +1356,11 @@ public sealed class ExpenseReportServiceTests
         var replacements = 0;
         repository.ReplaceLineAttachmentAsync(id, lineId, Arg.Any<ExpenseAttachment?>(), Arg.Any<CancellationToken>(),
             Arg.Any<(Instant, string?, Guid?, Instant?)?>()).Returns(call =>
-            {
-                if (++replacements == 2 && string.Equals(failureStage, "before", StringComparison.Ordinal))
-                    throw new IOException("Rollback unavailable");
-                return inner.ReplaceLineAttachmentAsync(id, lineId, call.Arg<ExpenseAttachment?>(), call.Arg<CancellationToken>());
-            });
+        {
+            if (++replacements == 2 && string.Equals(failureStage, "before", StringComparison.Ordinal))
+                throw new IOException("Rollback unavailable");
+            return inner.ReplaceLineAttachmentAsync(id, lineId, call.Arg<ExpenseAttachment?>(), call.Arg<CancellationToken>());
+        });
         repository.GetReportIdByAttachmentIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
@@ -1358,14 +1370,19 @@ public sealed class ExpenseReportServiceTests
         });
         _auditLog.LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded, Arg.Any<string>(), id,
             Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User).Returns(_ =>
-            {
-                acknowledgement.Armed = !string.Equals(failureStage, "before", StringComparison.Ordinal);
-                throw new IOException("Upload audit unavailable");
-            });
+        {
+            acknowledgement.Armed = !string.Equals(failureStage, "before", StringComparison.Ordinal);
+            throw new IOException("Upload audit unavailable");
+        });
         string? uploadedKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
-            .Returns(call => { uploadedKey = call.Arg<string>(); return Task.CompletedTask; });
-        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+            .Returns(call =>
+            {
+                uploadedKey = call.Arg<string>();
+                return Task.CompletedTask;
+            });
+        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
         using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.AttachFileToLineAsync(id, submitter, lineId,
@@ -1467,14 +1484,15 @@ public sealed class ExpenseReportServiceTests
         await _expenseRepo.ReplaceLineAttachmentAsync(id, proofId, proofAttachment);
 
         using var cancellation = new CancellationTokenSource();
-        _userService.GetUserInfoAsync(submitter, Arg.Any<CancellationToken>()).Returns(
-            call => new ValueTask<UserInfo?>(ReadMemberAsync(call.ArgAt<CancellationToken>(1))));
+        _userService.GetUserInfoAsync(submitter, Arg.Any<CancellationToken>()).Returns(call => new ValueTask<UserInfo?>(ReadMemberAsync(call.ArgAt<CancellationToken>(1))));
+
         async Task<UserInfo?> ReadMemberAsync(CancellationToken readCt)
         {
             if (cancelAtAudit) await cancellation.CancelAsync();
             readCt.ThrowIfCancellationRequested();
             return null;
         }
+
         var fileDeleted = false;
         var auditBeforeCleanup = false;
         _fileStorage.DeleteAsync(
@@ -1761,7 +1779,8 @@ public sealed class ExpenseReportServiceTests
     public async Task SubmitAsync_ValidationFails_LogsWarning()
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -1786,7 +1805,8 @@ public sealed class ExpenseReportServiceTests
     public async Task SubmitAsync_GenuineFault_LogsError()
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
 
         SetupActiveYear();
         var submitter = Guid.NewGuid();
@@ -1820,7 +1840,8 @@ public sealed class ExpenseReportServiceTests
         string operation, bool callerCancelled)
     {
         var logger = new CapturingLogger<ExpenseReportService>();
-        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
+        var sut = new ExpenseReportService(_expenseRepo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, logger, Options.Create(new TravelReimbursementConfig()));
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var id = (await sut.CreateDraftAsync(submitter, submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
@@ -1849,7 +1870,7 @@ public sealed class ExpenseReportServiceTests
                     .Succeeded.Should().BeFalse();
             else
                 (await sut.SaveSubmitterIbanAsync(id, submitter,
-                    "ES9121000418450200051332", cancellation.Token))
+                        "ES9121000418450200051332", cancellation.Token))
                     .Succeeded.Should().BeFalse();
         };
         if (callerCancelled)
@@ -1934,6 +1955,7 @@ public sealed class ExpenseReportServiceTests
             Arg.Any<string>(),
             submitter);
     }
+
     [HumansFact]
     public async Task WithdrawAsync_ReturnsSuccess_WhenReportWithdrawn()
     {
@@ -2203,7 +2225,6 @@ public sealed class ExpenseReportServiceTests
         loaded!.Lines.Should().ContainSingle(l => l.Id == lineId);
         loaded.Total.Should().Be(25m);
     }
-
 
 
     [HumansFact]
@@ -2675,10 +2696,10 @@ public sealed class ExpenseReportServiceTests
             PutGrant(grant);
             _preapprovalWrites.ConsumeAsync(grant.Id, reportId, actor, Arg.Any<CancellationToken>(),
                 Arg.Any<Action<Func<CancellationToken, Task>>>()).Returns(call =>
-                {
-                    call.ArgAt<Action<Func<CancellationToken, Task>>>(4)(_ => Task.FromException(failure));
-                    return new PreapprovalWriteResult();
-                });
+            {
+                call.ArgAt<Action<Func<CancellationToken, Task>>>(4)(_ => Task.FromException(failure));
+                return new PreapprovalWriteResult();
+            });
         }
         else
             await SeedReportWithStatusAsync(reportId, submitter, category.Id, Guid.NewGuid(), ExpenseReportStatus.Submitted);
@@ -2699,7 +2720,7 @@ public sealed class ExpenseReportServiceTests
         repository.GetByIdAsync(reportId, Arg.Any<CancellationToken>()).Returns(call => inner.GetByIdAsync(reportId, call.Arg<CancellationToken>()));
         repository.ApproveAsync(reportId, actor, Arg.Any<ExpenseBooking?>(), Arg.Any<decimal?>(), Arg.Any<Instant>(),
             Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => inner.ApproveAsync(reportId, actor,
-                call.ArgAt<ExpenseBooking?>(2), call.ArgAt<decimal?>(3), call.ArgAt<Instant>(4), call.ArgAt<Guid>(5), call.Arg<CancellationToken>()));
+            call.ArgAt<ExpenseBooking?>(2), call.ArgAt<decimal?>(3), call.ArgAt<Instant>(4), call.ArgAt<Guid>(5), call.Arg<CancellationToken>()));
         repository.GetLatestOutboxForReportAsync(reportId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
@@ -2710,8 +2731,10 @@ public sealed class ExpenseReportServiceTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(ExpensesAuditActions.ExpenseApprove, ExpensesAuditSubjectTypes.Report, reportId, Arg.Any<string>(), actor)
                 .Returns(Task.FromException(failure));
-        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
-        var serviceReview = new ExpenseReviewService(repository, service, _budgetService, _permissions, _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
+        var service = new ExpenseReportService(repository, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var serviceReview = new ExpenseReviewService(repository, service, _budgetService, _permissions, _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog,
+            _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
 
         var result = await serviceReview.ApproveAsync(reportId, actor, null, null);
 
@@ -2945,7 +2968,6 @@ public sealed class ExpenseReportServiceTests
         queue.Should().OnlyContain(r =>
             r.Status != ExpenseReportStatus.Draft && r.Status != ExpenseReportStatus.Withdrawn);
     }
-
 
 
     [HumansFact]
@@ -3450,7 +3472,10 @@ public sealed class ExpenseReportServiceTests
         ExpenseReportDto? atAudit = null;
         _auditLog.LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded,
                 Arg.Any<string>(), reportId, Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User)
-            .Returns(async _ => { atAudit = await _sut.GetAsync(reportId); });
+            .Returns(async _ =>
+            {
+                atAudit = await _sut.GetAsync(reportId);
+            });
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await _sut.AttachFileToLineAsync(
@@ -3478,10 +3503,15 @@ public sealed class ExpenseReportServiceTests
         var options = new DbContextOptionsBuilder<ExpensesDbContext>(_expensesOptions)
             .AddInterceptors(new FailReceiptReacceptance()).Options;
         var repo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(options));
-        var service = new ExpenseReportService(repo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        var service = new ExpenseReportService(repo, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance,
+            _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
         string? newKey = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
-            .Returns(call => { newKey = call.Arg<string>(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                newKey = call.Arg<string>();
+                return Task.CompletedTask;
+            });
 
         await using var stream = new MemoryStream([1, 2, 3]);
         var result = await service.AttachFileToLineAsync(reportId, submitter,
@@ -3857,16 +3887,18 @@ public sealed class ExpenseReportServiceTests
         await ctx.SaveChangesAsync();
     }
 
-    private static ExpenseAttachment MakeAttachment(Guid uploaderId) => new()
-    {
-        Id = Guid.NewGuid(),
-        OriginalFileName = "receipt.pdf",
-        Extension = ".pdf",
-        ContentType = "application/pdf",
-        SizeBytes = 1024,
-        UploadedByUserId = uploaderId,
-        UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
-    };
+    private static ExpenseAttachment MakeAttachment(Guid uploaderId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            OriginalFileName = "receipt.pdf",
+            Extension = ".pdf",
+            ContentType = "application/pdf",
+            SizeBytes = 1024,
+            UploadedByUserId = uploaderId,
+            UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
+        };
+
     private sealed class FailReceiptReacceptance : SaveChangesInterceptor
     {
         private bool _armed = true;
@@ -3875,7 +3907,7 @@ public sealed class ExpenseReportServiceTests
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (_armed && eventData.Context!.ChangeTracker.Entries<ExpenseLine>()
-                .Any(e => !e.Entity.Declined && e.Property(l => l.DeclinedAt).IsModified))
+                    .Any(e => !e.Entity.Declined && e.Property(l => l.DeclinedAt).IsModified))
             {
                 _armed = false;
                 throw new IOException("receipt reacceptance save failed");
@@ -3908,6 +3940,7 @@ public sealed class ExpenseReportServiceTests
             return result;
         }
     }
+
     [HumansTheory]
     [InlineData(false, ExpenseLineType.Receipt, "1.005")]
     [InlineData(false, ExpenseLineType.Invoice, "9.999")]
@@ -4018,10 +4051,13 @@ public sealed class ExpenseReportServiceTests
             return await _expenseRepo.SubmitAsync(id, call.ArgAt<string>(1), call.ArgAt<string>(2),
                 call.ArgAt<Instant>(3), call.ArgAt<ExpenseBooking?>(4), call.ArgAt<decimal?>(5), call.Arg<CancellationToken>());
         });
-        ExpenseReportService ScopedService() => new(repository, _fileStorage, _budgetService,
-            _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(),
-            _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock,
-            NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+
+        ExpenseReportService ScopedService() =>
+            new(repository, _fileStorage, _budgetService,
+                _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(),
+                _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock,
+                NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+
         var first = ScopedService().SubmitAsync(firstId, owner);
         await saving.Task.WaitAsync(TestContext.Current.CancellationToken);
         var next = ScopedService().SubmitAsync(nextId, owner);
@@ -4040,6 +4076,7 @@ public sealed class ExpenseReportServiceTests
 
     private const int GrantAccountNumber = 62900500;
     private const string GrantAccountId = "acc-grant";
+
     /// <summary>FakeNow is 2026-05-10 12:00 UTC: 14:00 in Madrid, so today is the 10th.</summary>
     private static readonly LocalDate GrantToday = new(2026, 5, 10);
 
@@ -4053,8 +4090,7 @@ public sealed class ExpenseReportServiceTests
     }
 
     /// <summary>What Preapprovals publishes for this grant from now on; a status other than Open is never claimable.</summary>
-    private void PutGrant(GrantOption grant) =>
-        _grantStore[grant.Id] = grant with { ClaimableToday = grant.ClaimableToday && grant.Status == GrantStatus.Open };
+    private void PutGrant(GrantOption grant) => _grantStore[grant.Id] = grant with { ClaimableToday = grant.ClaimableToday && grant.Status == GrantStatus.Open };
 
     private void StubNothingClaimable(Guid person)
     {
@@ -4071,6 +4107,7 @@ public sealed class ExpenseReportServiceTests
     private List<bool> TrackPreapprovalCompletions()
     {
         var completed = new List<bool>();
+
         void Collect(NSubstitute.Core.CallInfo call)
         {
             if (System.Transactions.Transaction.Current is not { } current) return;
@@ -4084,6 +4121,7 @@ public sealed class ExpenseReportServiceTests
                 return Task.CompletedTask;
             });
         }
+
         _preapprovalWrites.WhenForAnyArgs(writer => writer.ClaimAsync(default, default, default, default, default!)).Do(Collect);
         _preapprovalWrites.WhenForAnyArgs(writer => writer.ReleaseAsync(default, default, default, default, default!)).Do(Collect);
         _preapprovalWrites.WhenForAnyArgs(writer => writer.ConsumeAsync(default, default, default, default, default!)).Do(Collect);
@@ -4376,7 +4414,8 @@ public sealed class ExpenseReportServiceTests
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Validation_PreapprovalDeadlinePassed");
         result.Error.Arguments.Should().ContainSingle().Which.Should().Be("2026-05-09");
-        await _preapprovalWrites.DidNotReceive().ClaimAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ClaimAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
@@ -4427,7 +4466,8 @@ public sealed class ExpenseReportServiceTests
         var result = await _sut.SubmitAsync(id, submitter);
 
         result.Error!.ResourceKey.Should().Be(expectedKey);
-        await _preapprovalWrites.DidNotReceive().ClaimAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ClaimAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
     }
 
@@ -4530,7 +4570,8 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("150.00");
-        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Submitted);
     }
 
@@ -4547,7 +4588,8 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("locked");
-        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.HoldedAccountNumber.Should().Be(GrantAccountNumber);
@@ -4598,8 +4640,10 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeTrue();
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
-        await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
-        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
     [HumansFact]
@@ -4635,7 +4679,8 @@ public sealed class ExpenseReportServiceTests
         result.Succeeded.Should().BeFalse();
         result.Error!.ResourceKey.Should().Be("Expenses_Flash_WithdrawFailed");
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Approved);
-        await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
     [HumansFact]
@@ -4671,7 +4716,8 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Withdrawn);
-        await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
     [HumansFact]
@@ -4727,7 +4773,8 @@ public sealed class ExpenseReportServiceTests
         var result = await _sut.UpdateHeaderAsync(id, submitter, 0, "Fixed the receipt", grant.Id);
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
-        await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
     [HumansFact]
@@ -4746,7 +4793,8 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeTrue(result.Error?.ResourceKey);
         (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().BeNull();
-        await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive()
+            .ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
     [HumansFact]

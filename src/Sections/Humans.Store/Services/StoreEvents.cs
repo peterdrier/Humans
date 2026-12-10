@@ -53,12 +53,13 @@ internal sealed class StoreEvents(ISettingsService settingsService, IClock clock
 
     /// <summary>Every event an admin can file products or read a summary under, newest first.</summary>
     public async Task<IReadOnlyList<EventSettingsInfo>> ListAsync(CancellationToken ct = default) =>
-        [.. (await settingsService.GetAllEventSettingsAsync(ct))
-            .Where(e => e.Status != EventSettingsStatus.Deleted)
-            .OrderByDescending(e => e.GateOpeningDate)];
+    [
+        .. (await settingsService.GetAllEventSettingsAsync(ct))
+        .Where(e => e.Status != EventSettingsStatus.Deleted)
+        .OrderByDescending(e => e.GateOpeningDate)
+    ];
 
-    private static StoreEventKey KeyFor(IReadOnlyList<EventSettingsInfo> events, EventSettingsInfo evt) =>
-        new(evt.Id, evt.Year, PickEventForYear(events, evt.Year)?.Id == evt.Id);
+    private static StoreEventKey KeyFor(IReadOnlyList<EventSettingsInfo> events, EventSettingsInfo evt) => new(evt.Id, evt.Year, PickEventForYear(events, evt.Year)?.Id == evt.Id);
 
     /// <summary>
     /// The event an unstamped row of <paramref name="year"/> belongs to: the earliest of that year by gate opening,

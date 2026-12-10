@@ -17,6 +17,6 @@ public class ExpensesArchitectureTests
         typeof(IExpenseReportBackgroundProcessor).Assembly.GetReferencedAssemblies()
             .Should().NotContain(a => a.Name == "Humans.Application" || a.Name == "Humans.Domain",
                 because: "a section's contracts leaf references only the bottom of the graph "
-                       + "(memory/architecture/section-project-cycle-fix.md)");
+                + "(memory/architecture/section-project-cycle-fix.md)");
     }
 }

@@ -68,5 +68,4 @@ public sealed class MemberTermStatusViewComponentTests
         model.TermExpired.Should().Be(expired);
         model.HasPendingApplication.Should().BeTrue();
     }
-
 }

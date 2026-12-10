@@ -159,8 +159,7 @@ internal sealed class DebugController(
     }
 
     [HttpGet("Database")]
-    public async Task<IActionResult> Database() =>
-        View(await databaseDiagnostics.GetDatabaseInfoAsync());
+    public async Task<IActionResult> Database() => View(await databaseDiagnostics.GetDatabaseInfoAsync());
 
     [HttpGet("DbStats")]
     public IActionResult DbStats()
@@ -255,8 +254,8 @@ internal sealed class DebugController(
     {
         var snapshot = clientStats.GetSnapshot();
 
-        static IReadOnlyList<ClientStatRow> ToRows(IReadOnlyList<ClientStatCount> items, long total)
-            => items.Select(i => new ClientStatRow(
+        static IReadOnlyList<ClientStatRow> ToRows(IReadOnlyList<ClientStatCount> items, long total) =>
+            items.Select(i => new ClientStatRow(
                     i.Label, i.Count, total > 0 ? Math.Round(i.Count * 100.0 / total, 1) : 0))
                 .ToList();
 
@@ -311,12 +310,13 @@ internal sealed class DebugController(
         bool missing = false) =>
         View(TranslationsPageModelBuilder.Build(shared, localizerFactory, sectionCatalog, set, q, missing));
 
-    private static string StatusCategory(int statusCode) => statusCode switch
-    {
-        >= 200 and < 300 => "Success",
-        >= 300 and < 400 => "Redirect",
-        >= 400 and < 500 => "Client error",
-        >= 500 => "Server error",
-        _ => "Other"
-    };
+    private static string StatusCategory(int statusCode) =>
+        statusCode switch
+        {
+            >= 200 and < 300 => "Success",
+            >= 300 and < 400 => "Redirect",
+            >= 400 and < 500 => "Client error",
+            >= 500 => "Server error",
+            _ => "Other"
+        };
 }

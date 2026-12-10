@@ -15,8 +15,7 @@ internal sealed class TicketReconService(
 {
     private readonly IReadOnlyList<ITicketingPlatform> _platforms = platforms.ToList();
 
-    public IReadOnlyList<PlatformInfo> Platforms =>
-        _platforms.Select(b => new PlatformInfo(b.Key, b.IsConfigured, b.Setup)).ToList();
+    public IReadOnlyList<PlatformInfo> Platforms => _platforms.Select(b => new PlatformInfo(b.Key, b.IsConfigured, b.Setup)).ToList();
 
     public async Task<IReadOnlyList<PlatformFinding>?> CheckPlatformAsync(
         string key, string? platformEventRef, CancellationToken ct = default) =>
@@ -24,8 +23,7 @@ internal sealed class TicketReconService(
             ? await platform.CheckAsync(string.IsNullOrWhiteSpace(platformEventRef) ? null : platformEventRef.Trim(), ct)
             : null;
 
-    private ITicketingPlatform? PlatformFor(string key) =>
-        _platforms.FirstOrDefault(b => string.Equals(b.Key, key, StringComparison.Ordinal));
+    private ITicketingPlatform? PlatformFor(string key) => _platforms.FirstOrDefault(b => string.Equals(b.Key, key, StringComparison.Ordinal));
 
     public async Task<IReadOnlyList<string>> GetPlatformsInUseAsync(CancellationToken ct = default)
     {
@@ -72,7 +70,7 @@ internal sealed class TicketReconService(
         }
         catch (Exception ex) when (ex is TicketingPlatformException or HttpRequestException or ArgumentException
                                        or System.Text.Json.JsonException
-                                       || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+                                   || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning(ex, "Reconciliation could not read {Platform} event {EventRef}", platformKey, eventRef);
             return TicketReconBuilder.Unreadable(platformKey,
@@ -106,7 +104,7 @@ internal sealed class TicketReconService(
                 returnedLater = TicketPaymentReconBuilder.Returned(later);
         }
         catch (Exception ex) when (ex is TicketingPlatformException or HttpRequestException or System.Text.Json.JsonException
-                                       || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+                                   || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning(ex, "Payment reconciliation could not read {Platform}", platformKey);
             return TicketPaymentReconBuilder.Unreadable(platformKey,

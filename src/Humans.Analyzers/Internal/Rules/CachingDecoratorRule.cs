@@ -30,10 +30,10 @@ internal static class CachingDecoratorRule
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Caching decorators are transparent infrastructure wrappers around an application service. " +
-            "They may cache, invalidate, and delegate to the keyed inner service, but must not receive or " +
-            "hold repositories directly; doing so bypasses the inner service's authorization, section " +
-            "boundaries, orchestration, and cache-invalidation behavior.");
+        "Caching decorators are transparent infrastructure wrappers around an application service. " +
+        "They may cache, invalidate, and delegate to the keyed inner service, but must not receive or " +
+        "hold repositories directly; doing so bypasses the inner service's authorization, section " +
+        "boundaries, orchestration, and cache-invalidation behavior.");
 
     public static void Register(CompilationStartAnalysisContext context)
     {

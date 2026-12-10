@@ -30,8 +30,7 @@ internal sealed class ConsentReviewService(
         return row is not null ? ToInfo(row) : ConsentReviewInfo.None();
     }
 
-    public async Task<IReadOnlyDictionary<Guid, ConsentReviewInfo>> GetReviewsAsync(CancellationToken ct = default) =>
-        (await repo.GetAllAsync(ct)).ToDictionary(r => r.UserId, ToInfo);
+    public async Task<IReadOnlyDictionary<Guid, ConsentReviewInfo>> GetReviewsAsync(CancellationToken ct = default) => (await repo.GetAllAsync(ct)).ToDictionary(r => r.UserId, ToInfo);
 
     /// <summary>
     /// Cleared or Flagged only; sets <see cref="ConsentReviewInfo.IsApproved"/> = cleared. <c>NotFound</c> without a
@@ -111,9 +110,10 @@ internal sealed class ConsentReviewService(
         return new OnboardingResult(true);
     }
 
-    private static ConsentReviewInfo ToInfo(ConsentReview r) => new(
-        r.Status, r.Notes,
-        r.IsApproved, r.RejectionReason, r.RejectedAt, r.RejectedByUserId);
+    private static ConsentReviewInfo ToInfo(ConsentReview r) =>
+        new(
+            r.Status, r.Notes,
+            r.IsApproved, r.RejectionReason, r.RejectedAt, r.RejectedByUserId);
 
     /// <summary>Rows of every id in the merge chain.</summary>
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)

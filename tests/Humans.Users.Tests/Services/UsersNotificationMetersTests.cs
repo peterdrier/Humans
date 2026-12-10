@@ -17,8 +17,7 @@ public sealed class UsersNotificationMetersTests : IDisposable
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly UsersNotificationMeters _sut;
 
-    public UsersNotificationMetersTests() =>
-        _sut = new UsersNotificationMeters(_users, _localization.GetRequiredService<IStringLocalizer<UsersResource>>());
+    public UsersNotificationMetersTests() => _sut = new UsersNotificationMeters(_users, _localization.GetRequiredService<IStringLocalizer<UsersResource>>());
 
     public void Dispose() => _localization.Dispose();
 

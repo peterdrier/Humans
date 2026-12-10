@@ -7,10 +7,13 @@ internal enum TicketPaymentIssue
 {
     /// <summary>A payment, refund or chargeback that names no Humans order on this platform.</summary>
     NoOrder,
+
     /// <summary>A payment for an order Humans holds as neither paid nor settling.</summary>
     NotPaidInHumans,
+
     /// <summary>A payment of another amount than the order's total.</summary>
     AmountMismatch,
+
     /// <summary>The fee the provider kept on the payment is not the fee Humans recorded on the order.</summary>
     FeeMismatch,
 }
@@ -19,6 +22,7 @@ internal enum TicketPayoutIssue
 {
     /// <summary>The payout sends another amount than the net of what the provider says it contains.</summary>
     ContentsMismatch,
+
     /// <summary>
     /// The payout failed or was cancelled, so the money is back in the account and goes out again in a later payout.
     /// Shown, but it never unbalances: a failed payout stays failed, so it would hold the nightly alert forever.
@@ -67,9 +71,10 @@ internal sealed record TicketPaymentRecon(
     public IEnumerable<TicketPayoutRow> PayoutProblems => Payouts.Where(p => p.Issues.Any(i => i != TicketPayoutIssue.Failed));
 
     /// <summary>Fees charged on their own or on a chargeback rather than on a payment, listed for the team to check.</summary>
-    public IEnumerable<TicketPaymentRow> OtherFees => Rows.Where(r =>
-        r.Entry.Kind is PaymentLedgerEntryKind.Fee or PaymentLedgerEntryKind.Chargeback or PaymentLedgerEntryKind.Other
-        && (r.Entry.FeeMinor != 0 || r.Entry.Kind == PaymentLedgerEntryKind.Fee));
+    public IEnumerable<TicketPaymentRow> OtherFees =>
+        Rows.Where(r =>
+            r.Entry.Kind is PaymentLedgerEntryKind.Fee or PaymentLedgerEntryKind.Chargeback or PaymentLedgerEntryKind.Other
+            && (r.Entry.FeeMinor != 0 || r.Entry.Kind == PaymentLedgerEntryKind.Fee));
 
     public bool Balanced => Error is null && !Problems.Any() && !PayoutProblems.Any();
 }
@@ -138,8 +143,7 @@ internal static class TicketPaymentReconBuilder
             null);
     }
 
-    public static TicketPaymentRecon Unreadable(string platformKey, string error) =>
-        new(platformKey, new TicketPaymentTotals(0, 0, 0, 0, 0, 0), 0, 0, [], [], [], error);
+    public static TicketPaymentRecon Unreadable(string platformKey, string error) => new(platformKey, new TicketPaymentTotals(0, 0, 0, 0, 0, 0), 0, 0, [], [], [], error);
 
     /// <summary>
     /// Whether a payment in the ledger is on a failed order whose return is not in it, so the return must be looked for
@@ -154,9 +158,10 @@ internal static class TicketPaymentReconBuilder
     }
 
     /// <summary>The orders whose payment came back: a delayed debit that failed shows as its payment and then this.</summary>
-    public static HashSet<Guid> Returned(PaymentLedger ledger) => ledger.Entries
-        .Where(e => e is { Kind: PaymentLedgerEntryKind.Charge, AmountMinor: < 0, HumansOrderId: not null })
-        .Select(e => e.HumansOrderId!.Value).ToHashSet();
+    public static HashSet<Guid> Returned(PaymentLedger ledger) =>
+        ledger.Entries
+            .Where(e => e is { Kind: PaymentLedgerEntryKind.Charge, AmountMinor: < 0, HumansOrderId: not null })
+            .Select(e => e.HumansOrderId!.Value).ToHashSet();
 
     private static Dictionary<Guid, TicketCheckoutOrder> Mine(IReadOnlyCollection<TicketCheckoutOrder> orders, string platformKey) =>
         orders.Where(o => string.Equals(o.PlatformKey, platformKey, StringComparison.Ordinal)).ToDictionary(o => o.Id);
@@ -164,8 +169,7 @@ internal static class TicketPaymentReconBuilder
     /// <summary>Money in from a buyer; a failed debit's reversal is a charge too, but negative.</summary>
     private static bool IsPayment(PaymentLedgerEntry entry) => entry is { Kind: PaymentLedgerEntryKind.Charge, AmountMinor: > 0 };
 
-    private static long Sum(IEnumerable<PaymentLedgerEntry> entries, PaymentLedgerEntryKind kind) =>
-        entries.Where(e => e.Kind == kind).Sum(e => e.AmountMinor);
+    private static long Sum(IEnumerable<PaymentLedgerEntry> entries, PaymentLedgerEntryKind kind) => entries.Where(e => e.Kind == kind).Sum(e => e.AmountMinor);
 
     private static IReadOnlyList<TicketPaymentIssue> Check(PaymentLedgerEntry entry, TicketCheckoutOrder? order, bool returned)
     {

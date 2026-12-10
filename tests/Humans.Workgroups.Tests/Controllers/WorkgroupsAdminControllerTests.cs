@@ -99,8 +99,9 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         var prefix = bootstrap ? "Budget." : "";
         fields[prefix + "Amount"] = "100";
         fields[prefix + "ExistingAccountNum"] = "62900007";
-        if (hasBudget is not null) fields[prefix + "HasBudget"] =
-            string.Equals(hasBudget, "true", StringComparison.Ordinal) ? new StringValues(["true", "false"]) : hasBudget;
+        if (hasBudget is not null)
+            fields[prefix + "HasBudget"] =
+                string.Equals(hasBudget, "true", StringComparison.Ordinal) ? new StringValues(["true", "false"]) : hasBudget;
         if (accountMode is not null) fields[prefix + "AccountMode"] = accountMode;
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(
             bootstrap ? typeof(RegisterExistingViewModel) : typeof(WorkgroupBudgetFormViewModel));
@@ -444,7 +445,8 @@ public sealed class WorkgroupsAdminControllerTests : WorkgroupsTestHarness
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, actor.ToString()),
-                new Claim(ClaimTypes.Role, RoleNames.Board)], "test"))
+                new Claim(ClaimTypes.Role, RoleNames.Board)
+            ], "test"))
         };
         var localizer = Substitute.For<IStringLocalizer<WorkgroupsResource>>().AddFormatting();
         localizer[Arg.Any<string>(), Arg.Any<object[]>()]

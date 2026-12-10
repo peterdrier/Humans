@@ -1,6 +1,5 @@
 using Humans.Shifts.Domain;
 using Humans.Shifts.Contracts;
-
 using Humans.Base.Interfaces;
 
 namespace Humans.Shifts.Services;
@@ -76,7 +75,6 @@ internal enum ShiftSignupTeamProbeScope
     Signup,
     SignupBlock
 }
-
 
 /// <summary>Range-bail refusal key; null indicates success, including an already-empty block.</summary>
 internal sealed record BailRangeResult(string? ErrorKey = null);

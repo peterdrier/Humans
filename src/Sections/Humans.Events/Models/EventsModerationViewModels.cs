@@ -42,6 +42,7 @@ internal sealed class ModerationHistoryItemViewModel
 {
     /// <summary>Rendered via <c>&lt;vc:human&gt;</c>, which owns the erased-user fallback.</summary>
     public Guid ActorUserId { get; set; }
+
     public EventModerationActionType Action { get; set; }
     public string? Reason { get; set; }
     public DateTime CreatedAt { get; set; }

@@ -13,11 +13,9 @@ namespace Humans.Web.Tests.Sections;
 /// </summary>
 public class SectionHelpCorpusTests
 {
-    private static IReadOnlyList<ISectionHelp> Contributions() =>
-        SectionDiscoveryExtensions.DiscoverImplementations<ISectionHelp>();
+    private static IReadOnlyList<ISectionHelp> Contributions() => SectionDiscoveryExtensions.DiscoverImplementations<ISectionHelp>();
 
-    private static IReadOnlyList<SectionHelpEntry> Entries() =>
-        [.. Contributions().SelectMany(c => c.HelpEntries).OrderBy(e => e.Order)];
+    private static IReadOnlyList<SectionHelpEntry> Entries() => [.. Contributions().SelectMany(c => c.HelpEntries).OrderBy(e => e.Order)];
 
     /// <summary>
     /// A <c>Docs/help/</c> file with no entry is content nothing renders; an entry with no file is an empty help modal.
@@ -106,7 +104,7 @@ public class SectionHelpCorpusTests
             .Where(n => n.StartsWith(prefix, StringComparison.Ordinal))
             .Select(n => n[prefix.Length..])
             .Where(stem => stem.EndsWith(".guide.md", StringComparison.Ordinal)
-                        || stem.EndsWith(".glossary.md", StringComparison.Ordinal))
+                || stem.EndsWith(".glossary.md", StringComparison.Ordinal))
             .Select(stem => stem[..stem.IndexOf('.', StringComparison.Ordinal)])
             .Distinct(StringComparer.Ordinal);
     }

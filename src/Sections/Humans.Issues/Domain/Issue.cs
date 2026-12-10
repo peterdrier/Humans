@@ -20,6 +20,7 @@ internal sealed class Issue
 
     /// <summary>Captured by the floating widget. Null for /Issues/New and API submissions.</summary>
     public string? PageUrl { get; set; }
+
     public string? UserAgent { get; set; }
     public string? AdditionalContext { get; set; }
 

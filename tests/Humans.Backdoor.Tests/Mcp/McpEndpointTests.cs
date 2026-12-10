@@ -426,7 +426,8 @@ public sealed class McpEndpointTests : IAsyncDisposable
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
         var authorize = AuthorizeUri(baseUri, Challenge(NewVerifier()));
         var html = await (await http.GetAsync(authorize)).Content.ReadAsStringAsync();
-        var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["token"].Value;
+        var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1))
+            .Groups["token"].Value;
         var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Query)
             .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))
             .Append(new("decision", "allow"))
@@ -446,7 +447,8 @@ public sealed class McpEndpointTests : IAsyncDisposable
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() });
         var authorize = AuthorizeUri(baseUri, Challenge(NewVerifier()));
         var html = await (await http.GetAsync(authorize)).Content.ReadAsStringAsync();
-        var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["token"].Value;
+        var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1))
+            .Groups["token"].Value;
         var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Query)
             .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.ToString()))
             .Append(new("decision", "deny"))
@@ -494,8 +496,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     // initialize fallback then sends a stale MCP-Protocol-Version header.
     private static McpClientOptions ProbeWithoutTimeout => new() { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
 
-    private static string Text(ModelContextProtocol.Protocol.CallToolResult result) =>
-        result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
+    private static string Text(ModelContextProtocol.Protocol.CallToolResult result) => result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
 
     private static Dictionary<string, string> Lines(ModelContextProtocol.Protocol.CallToolResult result) =>
         Text(result).Split('\n').Select(l => l.Split(": ", 2)).Where(p => p.Length == 2)
@@ -507,14 +508,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
         McpClient client, string tool, params (string Name, object? Value)[] args) =>
         client.CallToolAsync(tool, args.ToDictionary(a => a.Name, a => a.Value, StringComparer.Ordinal)).AsTask();
 
-    private static Task<ModelContextProtocol.Protocol.CallToolResult> ReadAsync(McpClient client, string tool) =>
-        CallAsync(client, "read", ("tool", tool));
+    private static Task<ModelContextProtocol.Protocol.CallToolResult> ReadAsync(McpClient client, string tool) => CallAsync(client, "read", ("tool", tool));
 
-    private static async Task<string> FindAsync(McpClient client, string? query = null) =>
-        Text(await CallAsync(client, "find_tools", ("query", query)));
+    private static async Task<string> FindAsync(McpClient client, string? query = null) => Text(await CallAsync(client, "find_tools", ("query", query)));
 
-    private static async Task<McpProtocolException> RefusalAsync(Func<Task> call) =>
-        (await call.Should().ThrowAsync<McpProtocolException>()).Which;
+    private static async Task<McpProtocolException> RefusalAsync(Func<Task> call) => (await call.Should().ThrowAsync<McpProtocolException>()).Which;
 
     /// <summary>A refusal must not tell an existing tool from a missing one.</summary>
     private static void Same(McpProtocolException refused, string tool, McpProtocolException unknown, string missing)
@@ -586,7 +584,8 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var page = await http.GetAsync(authorize);
         page.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await page.Content.ReadAsStringAsync();
-        var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["token"].Value;
+        var antiforgery = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1))
+            .Groups["token"].Value;
 
         var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Query)
             .ToDictionary(p => p.Key, p => p.Value.ToString(), StringComparer.Ordinal);
@@ -692,8 +691,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private sealed class MemberTool
     {
         [McpServerTool(Name = "whoami", ReadOnly = true), Description("Any member.")]
-        public static string Run(RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> context) =>
-            context.User!.GetUserId().ToString()!;
+        public static string Run(RequestContext<ModelContextProtocol.Protocol.CallToolRequestParams> context) => context.User!.GetUserId().ToString()!;
 
         [McpServerTool(Name = "caller", ReadOnly = true), Description("Any member.")]
         public static string Caller(ICurrentUserContext caller) => caller.UserId.ToString()!;

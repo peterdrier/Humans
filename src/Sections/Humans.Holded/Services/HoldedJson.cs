@@ -19,19 +19,16 @@ internal static class HoldedJson
 
     /// <summary>Null when <paramref name="node"/> is not an object. The raw indexer throws there, which on a list
     /// read costs the whole page rather than one field.</summary>
-    internal static JsonNode? Prop(JsonNode? node, string name) =>
-        node is JsonObject obj ? obj[name] : null;
+    internal static JsonNode? Prop(JsonNode? node, string name) => node is JsonObject obj ? obj[name] : null;
 
     /// <summary>Empty when absent or not an array: <see cref="JsonNode.AsArray"/> throws on a non-array, and Holded
     /// will send an absent collection as a scalar.</summary>
     internal static JsonArray Arr(JsonNode? node) => node as JsonArray ?? [];
 
-    internal static IReadOnlyList<string> ReadTags(JsonNode? node) =>
-        Arr(node).Where(t => t is not null).Select(t => t!.GetValue<string>()).ToList();
+    internal static IReadOnlyList<string> ReadTags(JsonNode? node) => Arr(node).Where(t => t is not null).Select(t => t!.GetValue<string>()).ToList();
 
     // v2 sends decimals as strings (e.g. "121.00").
-    internal static decimal ReadDecimalV2(JsonNode? node) =>
-        decimal.Parse(node?.GetValue<string>() ?? "0", CultureInfo.InvariantCulture);
+    internal static decimal ReadDecimalV2(JsonNode? node) => decimal.Parse(node?.GetValue<string>() ?? "0", CultureInfo.InvariantCulture);
 
     // Holded may encode an integer as a JSON float (40000001.0). Accept that shape,
     // but never truncate a fractional identifier onto a different account or ledger row.
@@ -97,7 +94,7 @@ internal static class HoldedJson
                     Prop(item, "bank_id")?.GetValue<string>()));
             }
             catch (Exception ex) when (ex is JsonException or InvalidOperationException
-                or FormatException or OverflowException or UnparsableValueException)
+                                           or FormatException or OverflowException or UnparsableValueException)
             {
                 // A GUI-entered payment in an unexpected shape must not fail the document.
             }

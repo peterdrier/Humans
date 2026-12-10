@@ -8,8 +8,7 @@ public class HumansFactSmokeTest
     public void SyncTest_DefaultTimeout_Runs() => Assert.True(true);
 
     [HumansFact(Timeout = 5000)]
-    public void SyncTest_HigherTimeout_Runs() =>
-        Assert.False(TestContext.Current.CancellationToken.IsCancellationRequested);
+    public void SyncTest_HigherTimeout_Runs() => Assert.False(TestContext.Current.CancellationToken.IsCancellationRequested);
 
     [HumansFact]
     public async Task AsyncTest_DefaultTimeout_Runs()

@@ -85,5 +85,4 @@ public class CampaignControllerTests
             binding.Result.Model.Should().Be(expected, $"a discount must keep its value in {language}");
         }
     }
-
 }

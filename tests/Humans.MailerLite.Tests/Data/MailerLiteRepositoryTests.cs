@@ -10,8 +10,7 @@ public sealed class MailerLiteRepositoryTests
 {
     private readonly IMailerLiteRepository _repo = InMemoryMailerLiteRepository.New();
 
-    private static MailerLiteSyncState State(string key, Instant at, string summary = "") =>
-        new() { Key = key, LastSyncAt = at, Summary = summary };
+    private static MailerLiteSyncState State(string key, Instant at, string summary = "") => new() { Key = key, LastSyncAt = at, Summary = summary };
 
     [HumansFact]
     public async Task Upsert_ConcurrentWritesOnOneKey_ProduceOneRow()

@@ -59,8 +59,7 @@ internal sealed class DemoWorld(
                 && e.Key.StartsWith(keyPrefix, StringComparison.Ordinal))
             .ToDictionary(e => e.Key, e => e.EntityId, StringComparer.Ordinal));
 
-    public Task MarkRetiredAsync(string key, CancellationToken ct) =>
-        MarkAsync(key, DemoLedgerState.Retired, null, ct);
+    public Task MarkRetiredAsync(string key, CancellationToken ct) => MarkAsync(key, DemoLedgerState.Retired, null, ct);
 
     public Task MarkLeftBehindAsync(string key, string reason, CancellationToken ct)
     {

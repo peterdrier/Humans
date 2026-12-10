@@ -36,7 +36,7 @@ public class GuestAccountControllerTests
     {
         var controller = BuildSut(new User { Id = Guid.NewGuid() });
         _commPrefService.UpdatePreferenceAsync(Arg.Any<Guid>(), Arg.Any<MessageCategory>(), Arg.Any<bool>(),
-            Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+                Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(PreferenceUpdateOutcome.UserUnavailable);
 
         Assert.IsType<UnauthorizedResult>(await controller.UpdatePreference(MessageCategory.Marketing, false, false, utoken: null));
@@ -91,15 +91,19 @@ public class GuestAccountControllerTests
             _commPrefService.ValidateUnsubscribeToken("valid-token")
                 .Returns((TokenValidationStatus.Valid, user.Id, MessageCategory.Marketing));
         }
+
         async ValueTask<UserInfo?> ReadViewerAsync(CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
             return UserInfo.Create(user, [], [], profile: null);
         }
+
         _userService.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>())
             .Returns(call => ReadViewerAsync(call.Arg<CancellationToken>()));
-        Task<IActionResult> UpdateAsync() => controller.UpdatePreference(
-            MessageCategory.Marketing, false, false, tokenMode ? "valid-token" : null);
+
+        Task<IActionResult> UpdateAsync() =>
+            controller.UpdatePreference(
+                MessageCategory.Marketing, false, false, tokenMode ? "valid-token" : null);
 
         Assert.IsType<OkResult>(await UpdateAsync());
         await _commPrefService.Received(1).UpdatePreferenceAsync(user.Id, MessageCategory.Marketing,
@@ -219,5 +223,4 @@ public class GuestAccountControllerTests
             Arg.Any<MessageCategory>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
-
 }

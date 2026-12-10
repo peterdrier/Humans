@@ -30,9 +30,9 @@ public sealed class InvalidatorInterfaceRatchetAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "A standalone *Invalidator existing is itself the smell — same doctrine as " +
-            "crosscut-purity: the count must ratchet down. The IInvalidator marker makes " +
-            "the family countable. Interfaces extending IInvalidator are an Error.");
+        "A standalone *Invalidator existing is itself the smell — same doctrine as " +
+        "crosscut-purity: the count must ratchet down. The IInvalidator marker makes " +
+        "the family countable. Interfaces extending IInvalidator are an Error.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

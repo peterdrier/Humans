@@ -49,18 +49,18 @@ public sealed class CronToolTests
         return new CronTool(service, FixedOrgTimeZone.Madrid);
     }
 
-    private static CronRun Run(string jobId, Instant startedAt, CronRunResult result) => new()
-    {
-        Id = Guid.NewGuid(),
-        JobId = jobId,
-        StartedAt = startedAt,
-        FinishedAt = startedAt + Duration.FromSeconds(42),
-        Result = result,
-    };
+    private static CronRun Run(string jobId, Instant startedAt, CronRunResult result) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            JobId = jobId,
+            StartedAt = startedAt,
+            FinishedAt = startedAt + Duration.FromSeconds(42),
+            Result = result,
+        };
 
     [HumansFact]
-    public void Tool_AnyCaller_NeedsBoardOrAdmin() =>
-        typeof(CronTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(PolicyNames.BoardOrAdmin);
+    public void Tool_AnyCaller_NeedsBoardOrAdmin() => typeof(CronTool).GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(PolicyNames.BoardOrAdmin);
 
     [HumansFact]
     public async Task List_FailedThisWeek_CountsPerJob()
@@ -116,6 +116,5 @@ public sealed class CronToolTests
     }
 
     [HumansFact]
-    public async Task Get_UnknownJob_ReturnsNull() =>
-        (await CreateTool().GetAsync("nope", ct: Xunit.TestContext.Current.CancellationToken)).Should().BeNull();
+    public async Task Get_UnknownJob_ReturnsNull() => (await CreateTool().GetAsync("nope", ct: Xunit.TestContext.Current.CancellationToken)).Should().BeNull();
 }

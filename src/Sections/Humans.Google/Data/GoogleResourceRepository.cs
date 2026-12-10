@@ -105,8 +105,7 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
             .Where(r => r.IsActive && r.ResourceType == resourceType)
             .ToListAsync(ct), ct);
 
-    public async Task<int> GetCountAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.GoogleResources.AsNoTracking().CountAsync(ct), ct);
+    public async Task<int> GetCountAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.GoogleResources.AsNoTracking().CountAsync(ct), ct);
 
     public async Task<TeamGoogleResource?> FindActiveByGoogleIdAsync(
         Guid teamId,
@@ -161,8 +160,7 @@ internal sealed class GoogleResourceRepository(IDbContextFactory<GoogleIntegrati
             || (normalizedGroupUrl is not null && string.Equals(r.Url, normalizedGroupUrl, StringComparison.OrdinalIgnoreCase)));
     }
 
-    public async Task AddAsync(TeamGoogleResource resource, CancellationToken ct = default) =>
-        await InsertAsync(resource, ct);
+    public async Task AddAsync(TeamGoogleResource resource, CancellationToken ct = default) => await InsertAsync(resource, ct);
 
     public async Task<TeamGoogleResource?> ReactivateAsync(
         Guid resourceId,

@@ -1,4 +1,3 @@
-
 using NodaTime;
 
 namespace Humans.Shifts.Contracts;
@@ -17,8 +16,7 @@ public sealed record ShiftUserSummary(
     public int ActiveSignupCount => Signups.Count(s => s.IsActive);
 
     /// <summary>Active signups only; the period is resolved inside the section against the event's dates.</summary>
-    public bool HasShiftInPeriod(ShiftPeriod period) =>
-        Signups.Any(s => s.IsActive && s.Period == period);
+    public bool HasShiftInPeriod(ShiftPeriod period) => Signups.Any(s => s.IsActive && s.Period == period);
 
     /// <summary>For unknown ids or no active event.</summary>
     public static ShiftUserSummary Empty() => new([], []);

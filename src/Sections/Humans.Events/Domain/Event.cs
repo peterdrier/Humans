@@ -18,6 +18,7 @@ internal sealed class Event
     /// Settings' event row this entry belongs to. An unassigned row is excluded from configured guide reads.
     /// </summary>
     public Guid? EventSettingsId { get; set; }
+
     public Guid CategoryId { get; set; }
 
     public string Title { get; set; } = string.Empty;
@@ -30,6 +31,7 @@ internal sealed class Event
 
     /// <summary>For individual events, shown in the guide instead of the submitter's name when set.</summary>
     public string? Host { get; set; }
+
     public Instant StartAt { get; set; }
     public int DurationMinutes { get; set; }
     public bool IsRecurring { get; set; }
@@ -41,10 +43,12 @@ internal sealed class Event
 
     /// <summary>For print guide selection: 1 = highest, null = unranked.</summary>
     public int? PriorityRank { get; set; }
+
     public EventStatus Status { get; set; }
 
     /// <summary>Never shown to the submitter.</summary>
     public string? AdminNotes { get; set; }
+
     public Instant SubmittedAt { get; set; }
     public Instant LastUpdatedAt { get; set; }
 
@@ -74,8 +78,7 @@ internal sealed class Event
         || (!isCampEvent && status is EventStatus.Draft);
 
     /// <summary>A null filter is an intentionally unscoped read.</summary>
-    public bool IsInEvent(Guid? eventSettingsId) =>
-        eventSettingsId is null || EventSettingsId == eventSettingsId;
+    public bool IsInEvent(Guid? eventSettingsId) => eventSettingsId is null || EventSettingsId == eventSettingsId;
 
     /// <inheritdoc cref="IsWithdrawableBySubmitter(EventStatus, bool)"/>
     public bool CanBeWithdrawnBySubmitter => IsWithdrawableBySubmitter(Status, CampId is not null);

@@ -137,6 +137,5 @@ internal sealed class FacilitatedMessageController(
         return RedirectToProfile(id);
     }
 
-    private IActionResult RedirectToProfile(Guid id) =>
-        RedirectToAction(ViewProfileAction, ProfileController, new { id });
+    private IActionResult RedirectToProfile(Guid id) => RedirectToAction(ViewProfileAction, ProfileController, new { id });
 }

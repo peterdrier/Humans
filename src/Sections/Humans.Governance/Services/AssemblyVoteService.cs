@@ -74,7 +74,7 @@ internal sealed class AssemblyVoteService(
             : await repository.GetBallotForRosterAsync(voteId, roster.Id, ct);
 
         var disclose = viewerIsBoardOrAdmin
-                       || (vote.BallotDisclosure == BallotDisclosure.RosterSeesNames && roster is not null);
+            || (vote.BallotDisclosure == BallotDisclosure.RosterSeesNames && roster is not null);
 
         var disclosed = disclose ? await DisclosureRowsAsync(voteId, ct) : null;
 
@@ -725,8 +725,7 @@ internal sealed class AssemblyVoteService(
         List<Dictionary<string, string>> all = [title, officialText, .. options.Select(o => o.Label)];
 
         var filled = 0;
-        foreach (var target in targetCultures.Where(
-                     t => !string.Equals(t, source, StringComparison.OrdinalIgnoreCase)))
+        foreach (var target in targetCultures.Where(t => !string.Equals(t, source, StringComparison.OrdinalIgnoreCase)))
         {
             // Blanks only. Authored text is never overwritten — the Board's own wording in any
             // culture outranks a machine's, and the official culture stays the binding version.
@@ -765,11 +764,9 @@ internal sealed class AssemblyVoteService(
 
         return filled;
 
-        static Dictionary<string, string> Copy(GovernanceLocalizedText text) =>
-            new(text.Values, StringComparer.OrdinalIgnoreCase);
+        static Dictionary<string, string> Copy(GovernanceLocalizedText text) => new(text.Values, StringComparer.OrdinalIgnoreCase);
 
-        static bool HasText(Dictionary<string, string> values, string culture) =>
-            values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
+        static bool HasText(Dictionary<string, string> values, string culture) => values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
     }
 
     public async Task<AssemblyVoteActionResult> DeleteDraftAsync(
@@ -859,8 +856,7 @@ internal sealed class AssemblyVoteService(
             : "Two candidates have the same key.";
     }
 
-    private static bool HasName(AssemblyVoteDraftOption option, string culture) =>
-        option.Label.TryGetValue(culture, out var label) && !string.IsNullOrWhiteSpace(label);
+    private static bool HasName(AssemblyVoteDraftOption option, string culture) => option.Label.TryGetValue(culture, out var label) && !string.IsNullOrWhiteSpace(label);
 
     /// <summary>
     /// Fills what the election form leaves blank: a linked member's name in the official culture,
@@ -881,16 +877,19 @@ internal sealed class AssemblyVoteService(
 
         return draft with
         {
-            Options = [.. draft.Options.Select(o =>
-            {
-                var label = o.UserId is { } id && infos is not null && infos.TryGetValue(id, out var info)
-                    ? new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase) { [draft.OfficialCulture] = info.BurnerName }
-                    : o.Label;
-                var key = !string.IsNullOrWhiteSpace(o.Key) ? o.Key
-                    : o.UserId is { } member ? member.ToString("N")
-                    : Slug(label.GetValueOrDefault(draft.OfficialCulture));
-                return o with { Key = key, Label = label };
-            })]
+            Options =
+            [
+                .. draft.Options.Select(o =>
+                {
+                    var label = o.UserId is { } id && infos is not null && infos.TryGetValue(id, out var info)
+                        ? new Dictionary<string, string>(o.Label, StringComparer.OrdinalIgnoreCase) { [draft.OfficialCulture] = info.BurnerName }
+                        : o.Label;
+                    var key = !string.IsNullOrWhiteSpace(o.Key) ? o.Key
+                        : o.UserId is { } member ? member.ToString("N")
+                        : Slug(label.GetValueOrDefault(draft.OfficialCulture));
+                    return o with { Key = key, Label = label };
+                })
+            ]
         };
     }
 
@@ -951,7 +950,7 @@ internal sealed class AssemblyVoteService(
 
         var others = all
             .Where(v => v.Id != vote.Id && v.GeneralAssemblyId == assemblyId
-                        && v.Kind == AssemblyVoteKind.RankedChoice && v.Status != AssemblyVoteStatus.Cancelled)
+                && v.Kind == AssemblyVoteKind.RankedChoice && v.Status != AssemblyVoteStatus.Cancelled)
             .ToList();
 
         if (others.Any(v => v.Status != AssemblyVoteStatus.Draft && AgendaPosition(vote).CompareTo(AgendaPosition(v)) < 0))
@@ -976,11 +975,11 @@ internal sealed class AssemblyVoteService(
     private static AssemblyVoteActionResult CandidateLinks(AssemblyVote vote, IReadOnlyList<AssemblyVote> all)
     {
         IEnumerable<AssemblyVote> items = vote.Kind == AssemblyVoteKind.RankedChoice
-                                          && vote.GeneralAssemblyId is { } assemblyId
-            ? all.Where(v => v.Id != vote.Id && v.GeneralAssemblyId == assemblyId
-                             && v.Kind == AssemblyVoteKind.RankedChoice && v.Status != AssemblyVoteStatus.Cancelled)
-                .Append(vote)
-            : [vote];
+            && vote.GeneralAssemblyId is { } assemblyId
+                ? all.Where(v => v.Id != vote.Id && v.GeneralAssemblyId == assemblyId
+                        && v.Kind == AssemblyVoteKind.RankedChoice && v.Status != AssemblyVoteStatus.Cancelled)
+                    .Append(vote)
+                : [vote];
 
         var links = items
             .SelectMany(v => v.Options)
@@ -997,8 +996,7 @@ internal sealed class AssemblyVoteService(
     }
 
     /// <summary>Where a vote sorts on its assembly's agenda; <see cref="AgendaVotes"/> sorts the same way.</summary>
-    private static (int Order, Instant CreatedAt) AgendaPosition(AssemblyVote vote) =>
-        (vote.AgendaOrder ?? int.MaxValue, vote.CreatedAt);
+    private static (int Order, Instant CreatedAt) AgendaPosition(AssemblyVote vote) => (vote.AgendaOrder ?? int.MaxValue, vote.CreatedAt);
 
     private static List<AssemblyVoteOption> OptionsFor(Guid voteId, AssemblyVoteDraft draft) =>
         draft.Kind != AssemblyVoteKind.RankedChoice
@@ -1210,8 +1208,7 @@ internal sealed class AssemblyVoteService(
     /// Bounded for the email subject (varchar(1000)): only bites on a draft written before
     /// title validation existed, where it would otherwise throw after the vote opened.
     /// </summary>
-    private string EmailTitle(AssemblyVote vote, string language) =>
-        vote.Title.Resolve(language, vote.OfficialCulture).Truncate(MaxTitleLength, "…");
+    private string EmailTitle(AssemblyVote vote, string language) => vote.Title.Resolve(language, vote.OfficialCulture).Truncate(MaxTitleLength, "…");
 
 
     internal async Task NotifyRosterCancelledAsync(AssemblyVote vote, CancellationToken ct)
@@ -1278,8 +1275,7 @@ internal sealed class AssemblyVoteService(
             .ToList();
     }
 
-    private static string VoteUrl(Guid voteId) =>
-        $"/Governance/Votes/{voteId}";
+    private static string VoteUrl(Guid voteId) => $"/Governance/Votes/{voteId}";
 
     /// <summary>
     /// Re-sends the vote-opened email to roster rows it never reached. The Open transition is
@@ -1503,7 +1499,7 @@ internal sealed class AssemblyVoteService(
             // Only when the viewer's culture was actually authored: Resolve falls back to the
             // official text, and labelling the binding text "a translation" would be wrong.
             IsTranslation: vote.OfficialText.HasCulture(culture)
-                           && !culture.Equals(vote.OfficialCulture, StringComparison.OrdinalIgnoreCase),
+            && !culture.Equals(vote.OfficialCulture, StringComparison.OrdinalIgnoreCase),
             AssemblyVoteService.SafeInfoUrl(vote.InfoUrl),
             vote.Kind,
             vote.RequiredMajority,
@@ -1631,8 +1627,7 @@ internal sealed class AssemblyVoteService(
         return true;
     }
 
-    internal static string Resolve(GovernanceLocalizedText text, string officialCulture) =>
-        text.Resolve(CultureInfo.CurrentUICulture.Name, officialCulture);
+    internal static string Resolve(GovernanceLocalizedText text, string officialCulture) => text.Resolve(CultureInfo.CurrentUICulture.Name, officialCulture);
 
     /// <summary>
     /// The roster row entitling this human: their own, or one left on an account merged into
@@ -1725,8 +1720,7 @@ internal sealed class AssemblyVoteService(
             pairs, cast.Count(b => b.Choice == AssemblyBallotChoice.Abstain), support);
     }
 
-    private static List<string> OptionKeys(AssemblyVote vote) =>
-        [.. vote.Options.OrderBy(o => o.Order).Select(o => o.Key)];
+    private static List<string> OptionKeys(AssemblyVote vote) => [.. vote.Options.OrderBy(o => o.Order).Select(o => o.Key)];
 
     /// <summary>
     /// Who a ranked-pairs vote elects, per audience, after the earlier ranked items of its assembly
@@ -2113,8 +2107,8 @@ internal sealed class AssemblyVoteService(
             .ToHashSet();
         var agendas = new List<GeneralAssemblyAgenda>();
         foreach (var assembly in (await repository.GetAssembliesAsync(ct))
-            .Where(a => (a.StartsAt > now || voting.Contains(a.Id)) && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
-            .OrderBy(a => a.StartsAt))
+                 .Where(a => (a.StartsAt > now || voting.Contains(a.Id)) && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
+                 .OrderBy(a => a.StartsAt))
         {
             if (await AgendaForAsync(assembly, viewerIsBoardOrAdmin, ct) is { } agenda) agendas.Add(agenda);
         }
@@ -2217,8 +2211,7 @@ internal sealed class AssemblyVoteService(
             assembly.Id, filled, source, actorUserId);
         return filled;
 
-        static bool HasText(Dictionary<string, string> values, string culture) =>
-            values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
+        static bool HasText(Dictionary<string, string> values, string culture) => values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
     }
 
     public async Task<(AssemblyVoteActionResult Result, int Recipients)> AnnounceAsync(
@@ -2467,8 +2460,7 @@ internal sealed class AssemblyVoteService(
         assemblyId is { } id
         && (await repository.GetAllAsync(ct)).Any(v => v.GeneralAssemblyId == id && v.OpenedAt is not null);
 
-    private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) =>
-        (await repository.GetAssembliesAsync(ct)).FirstOrDefault(a => a.Id == assemblyId);
+    private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) => (await repository.GetAssembliesAsync(ct)).FirstOrDefault(a => a.Id == assemblyId);
 
     private async Task<GeneralAssemblyAgenda?> AgendaForAsync(
         GeneralAssembly assembly, bool viewerIsBoardOrAdmin, CancellationToken ct)
@@ -2486,14 +2478,16 @@ internal sealed class AssemblyVoteService(
                 Resolve(v.OfficialText, v.OfficialCulture),
                 v.OfficialCulture,
                 IsTranslation: v.OfficialText.HasCulture(culture)
-                               && !culture.Equals(v.OfficialCulture, StringComparison.OrdinalIgnoreCase),
+                && !culture.Equals(v.OfficialCulture, StringComparison.OrdinalIgnoreCase),
                 v.Kind,
                 v.RequiredMajority,
                 SafeInfoUrl(v.InfoUrl),
                 v.Status,
-                [.. v.Options.OrderBy(o => o.Order)
-                    .Select(o => new AssemblyVoteOptionView(
-                        o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))],
+                [
+                    .. v.Options.OrderBy(o => o.Order)
+                        .Select(o => new AssemblyVoteOptionView(
+                            o.Key, Resolve(o.Label, v.OfficialCulture), o.Order, o.UserId, SafeInfoUrl(o.Url)))
+                ],
                 v.Seats))
             .ToList();
 
@@ -2531,8 +2525,7 @@ internal sealed class AssemblyVoteService(
             : (true, draft with { AssemblyDate = AssemblyDateOf(assembly), ClosesAt = ItemClosesAt(assembly) });
     }
 
-    private LocalDate AssemblyDateOf(GeneralAssembly assembly) =>
-        assembly.StartsAt.InZone(orgTimeZone.Zone).Date;
+    private LocalDate AssemblyDateOf(GeneralAssembly assembly) => assembly.StartsAt.InZone(orgTimeZone.Zone).Date;
 
     /// <summary>
     /// How long after its assembly starts an agenda item closes by itself. The Board stops the
@@ -2573,12 +2566,13 @@ internal sealed class AssemblyVoteService(
         };
     }
 
-    private static string AudienceName(IndicativeAudience audience) => audience switch
-    {
-        IndicativeAudience.Colaboradores => "Asociados, Board and Colaboradores",
-        IndicativeAudience.AllMembers => "all members",
-        _ => "Asociados and Board"
-    };
+    private static string AudienceName(IndicativeAudience audience) =>
+        audience switch
+        {
+            IndicativeAudience.Colaboradores => "Asociados, Board and Colaboradores",
+            IndicativeAudience.AllMembers => "all members",
+            _ => "Asociados and Board"
+        };
 
     private static string AgendaUrl(Guid assemblyId) => $"/Governance/Assembly/{assemblyId}";
 }

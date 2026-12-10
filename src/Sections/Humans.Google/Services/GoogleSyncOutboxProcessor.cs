@@ -24,9 +24,9 @@ internal sealed class GoogleSyncOutboxProcessor(
     /// Manual reruns use <c>admin-resync:{userId}:{teamId}:{ticks}</c> or
     /// <c>{teamMemberId}:AddUserToTeamResources:resync:{instant}</c>; ordinary joins use <c>{teamMemberId}:{eventType}</c>.
     /// </summary>
-    internal static bool IsManualResync(string deduplicationKey)
-        => deduplicationKey.StartsWith("admin-resync:", StringComparison.Ordinal)
-           || deduplicationKey.Contains(":resync:", StringComparison.Ordinal);
+    internal static bool IsManualResync(string deduplicationKey) =>
+        deduplicationKey.StartsWith("admin-resync:", StringComparison.Ordinal)
+        || deduplicationKey.Contains(":resync:", StringComparison.Ordinal);
 
     public async Task ProcessQueuedAsync(CancellationToken cancellationToken = default)
     {

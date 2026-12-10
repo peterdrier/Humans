@@ -86,7 +86,8 @@ public class MailerLiteAdminControllerAudienceSyncTests
             new AudienceSyncResult("b", "gb", "B", 100, 0, 5, 6, 0, 7, 8),
         ]);
         var controller = BuildSut([
-            Substitute.For<IMailerLiteAudience>(), Substitute.For<IMailerLiteAudience>(), Substitute.For<IMailerLiteAudience>()]);
+            Substitute.For<IMailerLiteAudience>(), Substitute.For<IMailerLiteAudience>(), Substitute.For<IMailerLiteAudience>()
+        ]);
 
         var result = await controller.SyncAll();
 
@@ -104,7 +105,8 @@ public class MailerLiteAdminControllerAudienceSyncTests
 
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
+            User = new ClaimsPrincipal(new ClaimsIdentity([
+                    new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
                 ],
                 "test")),
         };

@@ -40,9 +40,9 @@ public sealed class IdentityColumnReadAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description:
-            "Issue nobodies-collective/Humans#506 — stops application/web from " +
-            "reading the four Identity-derived columns on User. Use UserInfo " +
-            "or IUserEmailService instead.");
+        "Issue nobodies-collective/Humans#506 — stops application/web from " +
+        "reading the four Identity-derived columns on User. Use UserInfo " +
+        "or IUserEmailService instead.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

@@ -23,7 +23,8 @@ internal enum TaskMineAction
 internal sealed class TaskMemberTool(TasksMcpKit kit, ITaskService tasks)
 {
     [McpServerTool(Name = "task_mine", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Your place on a task: claim a free slot (or ask, if it needs approval), release it, withdraw a request, or set the status (people on it any but Cancelled; Blocked needs a note).")]
+    [Description(
+        "Your place on a task: claim a free slot (or ask, if it needs approval), release it, withdraw a request, or set the status (people on it any but Cancelled; Blocked needs a note).")]
     public Task<TaskView> MineAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("What to do.")] TaskMineAction action,

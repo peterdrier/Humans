@@ -338,13 +338,14 @@ internal sealed class BackdoorFinanceController(
                 }),
         });
 
-        static object Transfer(ExpenseReconOpenTransfer t) => new
-        {
-            transferId = t.TransferId,
-            fileName = t.FileName,
-            generatedAt = t.GeneratedAt.ToIso8601(),
-            amount = t.Amount,
-        };
+        static object Transfer(ExpenseReconOpenTransfer t) =>
+            new
+            {
+                transferId = t.TransferId,
+                fileName = t.FileName,
+                generatedAt = t.GeneratedAt.ToIso8601(),
+                amount = t.Amount,
+            };
     }
 
     /// <summary>The one place free text is scrubbed: every string in every JSON body, and the attachment's download
@@ -410,11 +411,9 @@ internal sealed class BackdoorFinanceController(
         return visible;
     }
 
-    private async Task<bool> IsFinanceAdminAsync() =>
-        (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
+    private async Task<bool> IsFinanceAdminAsync() => (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
 
-    private async Task<bool> CanViewAsync(ExpenseReportDto report) =>
-        (await authService.AuthorizeAsync(User, report, PolicyNames.ExpenseReportView)).Succeeded;
+    private async Task<bool> CanViewAsync(ExpenseReportDto report) => (await authService.AuthorizeAsync(User, report, PolicyNames.ExpenseReportView)).Succeeded;
 
     /// <summary>Per distinct year the reports book to: a report can be booked to a year other than the active
     /// one.</summary>
@@ -445,8 +444,7 @@ internal sealed class BackdoorFinanceController(
                 : "(unknown)");
     }
 
-    private static string? CategoryName(BudgetYearDetail? year, Guid? categoryId) =>
-        year?.Groups.SelectMany(g => g.Categories).FirstOrDefault(c => c.Id == categoryId)?.Name;
+    private static string? CategoryName(BudgetYearDetail? year, Guid? categoryId) => year?.Groups.SelectMany(g => g.Categories).FirstOrDefault(c => c.Id == categoryId)?.Name;
 
     /// <summary>Every viewer who passes the <c>View</c> check gets the whole report, payee name and masked IBAN
     /// included, as on <c>ExpensesController.Detail</c>; the push state and Holded ids, which only a finance admin
@@ -549,43 +547,46 @@ internal sealed class BackdoorFinanceController(
         };
     }
 
-    private static object ProjectLine(ExpenseLineDto l, bool isFinanceAdmin) => new
-    {
-        id = l.Id,
-        description = l.Description,
-        amount = l.Amount,
-        lineType = l.LineType.ToString(),
-        parentLineId = l.ParentLineId,
-        sortOrder = l.SortOrder,
-        holdedDocId = isFinanceAdmin ? l.HoldedDocId : null,
-        attachment = l.Attachment is { } a ? new
+    private static object ProjectLine(ExpenseLineDto l, bool isFinanceAdmin) =>
+        new
         {
-            id = a.Id,
-            fileName = a.OriginalFileName,
-            contentType = a.ContentType,
-            sizeBytes = a.SizeBytes,
-        } : null,
-    };
+            id = l.Id,
+            description = l.Description,
+            amount = l.Amount,
+            lineType = l.LineType.ToString(),
+            parentLineId = l.ParentLineId,
+            sortOrder = l.SortOrder,
+            holdedDocId = isFinanceAdmin ? l.HoldedDocId : null,
+            attachment = l.Attachment is { } a ? new
+            {
+                id = a.Id,
+                fileName = a.OriginalFileName,
+                contentType = a.ContentType,
+                sizeBytes = a.SizeBytes,
+            } : null,
+        };
 
-    private static object ProjectBinding(CreditorContactBinding b, IReadOnlyDictionary<Guid, string> names) => new
-    {
-        userId = b.UserId,
-        userName = names.GetValueOrDefault(b.UserId, b.UserId.ToString()),
-        holdedContactId = b.HoldedContactId,
-        source = b.Source.ToString(),
-    };
+    private static object ProjectBinding(CreditorContactBinding b, IReadOnlyDictionary<Guid, string> names) =>
+        new
+        {
+            userId = b.UserId,
+            userName = names.GetValueOrDefault(b.UserId, b.UserId.ToString()),
+            holdedContactId = b.HoldedContactId,
+            source = b.Source.ToString(),
+        };
 
     /// <summary>Never null-forgiving on <see cref="CreditorContactInfo.Iban"/> — masked here, the one
     /// place this DTO crosses into Backdoor's output.</summary>
-    private static object? ProjectContact(CreditorContactInfo? c) => c is null ? null : new
-    {
-        name = c.Name,
-        tradeName = c.TradeName,
-        email = c.Email,
-        phone = c.Phone,
-        mobile = c.Mobile,
-        ibanMasked = IbanFormatter.Mask(c.Iban),
-        taxCode = c.TaxCode,
-        address = c.Address,
-    };
+    private static object? ProjectContact(CreditorContactInfo? c) =>
+        c is null ? null : new
+        {
+            name = c.Name,
+            tradeName = c.TradeName,
+            email = c.Email,
+            phone = c.Phone,
+            mobile = c.Mobile,
+            ibanMasked = IbanFormatter.Mask(c.Iban),
+            taxCode = c.TaxCode,
+            address = c.Address,
+        };
 }

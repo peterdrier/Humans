@@ -12,8 +12,7 @@ internal static class EventRecurrenceDays
     private static readonly string[] DayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
     /// <summary>Preserves the empty-selection fallback.</summary>
-    internal static bool HasOnlyEventOffsets(string? offsets, int eventEndOffset) =>
-        OffsetProblem(offsets, eventEndOffset) is null;
+    internal static bool HasOnlyEventOffsets(string? offsets, int eventEndOffset) => OffsetProblem(offsets, eventEndOffset) is null;
 
     /// <summary>What is wrong with the first bad offset, or null when every one is a distinct day of the event.</summary>
     internal static string? OffsetProblem(string? offsets, int eventEndOffset)

@@ -11,6 +11,5 @@ internal sealed record SystemRoleRow(
     Instant? ValidTo)
 {
     /// <summary>The one active-at rule; the caching decorator uses it rather than restating it.</summary>
-    public bool IsActiveAt(Instant now) =>
-        ValidFrom <= now && (ValidTo is null || ValidTo > now);
+    public bool IsActiveAt(Instant now) => ValidFrom <= now && (ValidTo is null || ValidTo > now);
 }

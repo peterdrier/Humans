@@ -31,6 +31,5 @@ public class TeamEarlyEntryProjectionTests
     }
 
     [HumansFact]
-    public void Project_empty_input_returns_empty()
-        => TeamService.Project([]).Should().BeEmpty();
+    public void Project_empty_input_returns_empty() => TeamService.Project([]).Should().BeEmpty();
 }

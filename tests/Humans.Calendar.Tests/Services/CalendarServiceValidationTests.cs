@@ -261,7 +261,7 @@ public class CalendarServiceValidationTests
     }
 
     [HumansTheory]
-    [InlineData("Europe/Madird")]       // typo'd Madrid, original bug example
+    [InlineData("Europe/Madird")] // typo'd Madrid, original bug example
     [InlineData("Not/A/Real/Zone")]
     [InlineData("")]
     public void GetZoneOrNull_UnknownId_ReturnsNull(string id)
@@ -671,7 +671,7 @@ public class CalendarServiceValidationTests
             RecurrenceTimezone = "UTC",
         });
         repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
-            Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
+                Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
             .Returns((string?)null);
         var audit = Substitute.For<IAuditLogService>();
         audit.LogAsync(
@@ -767,7 +767,7 @@ public class CalendarServiceValidationTests
             ? Task.FromException<Humans.Calendar.Domain.CalendarEvent?>(failure)
             : Task.FromResult<Humans.Calendar.Domain.CalendarEvent?>(ev));
         repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
-            Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
+                Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
             .Returns(Task.FromException<string?>(failure));
         var audit = Substitute.For<IAuditLogService>();
         var logger = Substitute.For<ILogger<CalendarService>>();
@@ -824,7 +824,7 @@ public class CalendarServiceValidationTests
             });
         repo.GetEventByIdAsync(ev.Id, Arg.Any<CancellationToken>()).Returns(ev);
         repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
-            Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
+                Arg.Any<Action<Humans.Calendar.Domain.CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
             .Returns((string?)null);
         var audit = Substitute.For<IAuditLogService>();
         var service = BuildService(repo, audit);

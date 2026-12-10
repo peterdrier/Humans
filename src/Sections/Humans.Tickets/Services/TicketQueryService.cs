@@ -55,10 +55,13 @@ internal sealed class TicketQueryService(
         var events = rows.Any(r => r.EventSettingsId is null)
             ? await settingsService.GetAllEventSettingsAsync(ct)
             : [];
-        return [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
-            r.UserId,
-            r.EventSettingsId ?? EventParticipationService.PickEventForYear(events, r.Year)?.Id,
-            r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
+        return
+        [
+            .. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
+                r.UserId,
+                r.EventSettingsId ?? EventParticipationService.PickEventForYear(events, r.Year)?.Id,
+                r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))
+        ];
     }
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
@@ -194,35 +197,36 @@ internal sealed class TicketQueryService(
 
     private static TicketOrderInfo Project(
         TicketOrder o, string? currentEventId,
-        IReadOnlyDictionary<Guid, TicketTransferRequest> transfersByAttendee) => new(
-        Id: o.Id,
-        BuyerEmail: o.BuyerEmail,
-        TotalAmount: o.TotalAmount,
-        PaymentStatus: o.PaymentStatus,
-        VendorEventId: o.VendorEventId,
-        PurchasedAt: o.PurchasedAt,
-        MatchedUserId: o.MatchedUserId,
-        IsCurrentEvent: !string.IsNullOrEmpty(currentEventId)
+        IReadOnlyDictionary<Guid, TicketTransferRequest> transfersByAttendee) =>
+        new(
+            Id: o.Id,
+            BuyerEmail: o.BuyerEmail,
+            TotalAmount: o.TotalAmount,
+            PaymentStatus: o.PaymentStatus,
+            VendorEventId: o.VendorEventId,
+            PurchasedAt: o.PurchasedAt,
+            MatchedUserId: o.MatchedUserId,
+            IsCurrentEvent: !string.IsNullOrEmpty(currentEventId)
             && string.Equals(o.VendorEventId, currentEventId, StringComparison.Ordinal),
-        Attendees: o.Attendees.Select(a =>
-        {
-            transfersByAttendee.TryGetValue(a.Id, out var tr);
-            var hasTransfer = a.Status == TicketAttendeeStatus.Void && tr is not null;
-            return new TicketAttendeeInfo(
-                Id: a.Id,
-                AttendeeName: a.AttendeeName,
-                AttendeeEmail: a.AttendeeEmail,
-                TicketTypeName: a.TicketTypeName,
-                Status: a.Status,
-                MatchedUserId: a.MatchedUserId,
-                Barcode: a.Barcode,
-                TransferredToName: hasTransfer ? tr!.ReceiverLegalName : null,
-                TransferredAt: hasTransfer ? tr!.DecidedAt : null,
-                CheckedInAt: a.CheckedInAt);
-        }).ToList(),
-        StripeFee: o.StripeFee,
-        ApplicationFee: o.ApplicationFee,
-        FeeTax: o.FeeTax);
+            Attendees: o.Attendees.Select(a =>
+            {
+                transfersByAttendee.TryGetValue(a.Id, out var tr);
+                var hasTransfer = a.Status == TicketAttendeeStatus.Void && tr is not null;
+                return new TicketAttendeeInfo(
+                    Id: a.Id,
+                    AttendeeName: a.AttendeeName,
+                    AttendeeEmail: a.AttendeeEmail,
+                    TicketTypeName: a.TicketTypeName,
+                    Status: a.Status,
+                    MatchedUserId: a.MatchedUserId,
+                    Barcode: a.Barcode,
+                    TransferredToName: hasTransfer ? tr!.ReceiverLegalName : null,
+                    TransferredAt: hasTransfer ? tr!.DecidedAt : null,
+                    CheckedInAt: a.CheckedInAt);
+            }).ToList(),
+            StripeFee: o.StripeFee,
+            ApplicationFee: o.ApplicationFee,
+            FeeTax: o.FeeTax);
 
     private const string SalesRecordRetention =
         "Partially retained: the order/attendee row itself (amount, currency, ticket type, " +
@@ -286,7 +290,7 @@ internal sealed class TicketQueryService(
         var teamsByIdLookup = await teamService.GetTeamsAsync(ct);
         var teamsByUser = new Dictionary<Guid, IReadOnlyList<string>>();
         foreach (var team in teamsByIdLookup.Values
-            .Where(t => t.IsActive && t.SystemTeamType == SystemTeamType.None && !t.IsHidden))
+                     .Where(t => t.IsActive && t.SystemTeamType == SystemTeamType.None && !t.IsHidden))
         {
             foreach (var member in team.Members.Where(m => candidateIdSet.Contains(m.UserId)))
             {
@@ -551,7 +555,8 @@ internal sealed class TicketQueryService(
         var target = breakEvenTarget > int.MaxValue ? int.MaxValue : (int)breakEvenTarget;
 
         var detail = canAccessFinance
-            ? string.Create(CultureInfo.CurrentCulture, $"{currency} {remainingExpenses:N2} remaining expenses / {currency} {grossAverageTicketPrice:N2} gross avg. per ticket = {remainingTicketsToSell:N0} tickets still to sell")
+            ? string.Create(CultureInfo.CurrentCulture,
+                $"{currency} {remainingExpenses:N2} remaining expenses / {currency} {grossAverageTicketPrice:N2} gross avg. per ticket = {remainingTicketsToSell:N0} tickets still to sell")
             : null;
 
         return new BreakEvenResult { Target = target, Detail = detail };
@@ -707,7 +712,7 @@ internal sealed class TicketQueryService(
                     // A refund returns the gross, never the processing fees already charged.
                     StripeFees = paid.Sum(o => o.StripeFee ?? 0m) + refundedRows.Sum(r => r.StripeFee ?? 0m),
                     ApplicationFees = paid.Sum(o => o.ApplicationFee ?? 0m)
-                                      + refundedRows.Sum(r => r.ApplicationFee ?? 0m),
+                        + refundedRows.Sum(r => r.ApplicationFee ?? 0m),
                     FeeTax = paid.Sum(o => o.FeeTax ?? 0m) + refundedRows.Sum(r => r.FeeTax ?? 0m),
                     WithheldTax = paid.Sum(o => o.WithheldTax ?? 0m) + refundedRows.Sum(r => r.WithheldTax ?? 0m),
                     RefundedGross = refundedRows.Sum(r => r.TotalAmount),

@@ -305,8 +305,10 @@ internal enum CampMemberInsertOutcome
 {
     /// <summary>A new pending row was inserted.</summary>
     Created,
+
     /// <summary>Row already existed in Pending status (includes races won by a rival insert).</summary>
     AlreadyPending,
+
     /// <summary>Row already existed in Active status.</summary>
     AlreadyActive
 }

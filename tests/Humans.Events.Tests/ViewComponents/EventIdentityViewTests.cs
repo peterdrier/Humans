@@ -42,7 +42,8 @@ public class EventIdentityViewTests
             .Returns(UserInfo.Create(new User { Id = unusedId, BurnerName = "Unused member" }, [], [], null));
         var moderation = await RenderAsync("/Views/EventsModeration/Index.cshtml", new ModerationQueueViewModel
         {
-            Events = [
+            Events =
+            [
                 new() { Id = Guid.NewGuid(), SubmitterUserId = id, Status = EventStatus.Withdrawn },
                 new() { Id = Guid.NewGuid(), SubmitterUserId = Guid.NewGuid(), Status = EventStatus.Withdrawn },
                 new() { Id = Guid.NewGuid(), SubmitterUserId = unusedId, CampName = "Test Camp", Status = EventStatus.Withdrawn },
@@ -59,11 +60,18 @@ public class EventIdentityViewTests
         users.ClearReceivedCalls();
         var browse = await RenderAsync("/Views/Events/Browse.cshtml", new BrowseViewModel
         {
-            DayGroups = [new() { DayLabel = "Day", Items = [
-                new() { EventId = Guid.NewGuid(), SubmitterUserId = id, DurationMinutes = 60 },
-                new() { EventId = Guid.NewGuid(), SubmitterUserId = unusedId, Host = host, DurationMinutes = 60 },
-                new() { EventId = Guid.NewGuid(), CampName = "Test Camp", DurationMinutes = 60 },
-            ] }]
+            DayGroups =
+            [
+                new()
+                {
+                    DayLabel = "Day", Items =
+                    [
+                        new() { EventId = Guid.NewGuid(), SubmitterUserId = id, DurationMinutes = 60 },
+                        new() { EventId = Guid.NewGuid(), SubmitterUserId = unusedId, Host = host, DurationMinutes = 60 },
+                        new() { EventId = Guid.NewGuid(), CampName = "Test Camp", DurationMinutes = 60 },
+                    ]
+                }
+            ]
         }, users);
         browse.Should().Contain(HtmlEncoder.Default.Encode(name)).And.Contain(HtmlEncoder.Default.Encode(host))
             .And.Contain("Test Camp").And.NotContain("Unused member");

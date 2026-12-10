@@ -5,46 +5,44 @@ namespace Humans.Analyzers.Tests;
 public class EmailMutationPathsAnalyzerTests
 {
     private const string InterfaceStubs = """
-        namespace Humans.Users.Contracts
-        {
-            public interface IUserEmailService
-            {
-                System.Threading.Tasks.Task<int> ReconcileOAuthIdentityAsync(System.Guid userId, string provider, string providerKey, string email, bool emailVerified);
-            }
-        }
+                                          namespace Humans.Users.Contracts
+                                          {
+                                              public interface IUserEmailService
+                                              {
+                                                  System.Threading.Tasks.Task<int> ReconcileOAuthIdentityAsync(System.Guid userId, string provider, string providerKey, string email, bool emailVerified);
+                                              }
+                                          }
 
-        namespace Humans.Users.Data.Repositories
-        {
-            public interface IUserRepository
-            {
-                System.Threading.Tasks.Task ApplyUserEmailReconcilePlanAsync(object? a, object? b, object? c, object? d);
-            }
-        }
-        """;
+                                          namespace Humans.Users.Data.Repositories
+                                          {
+                                              public interface IUserRepository
+                                              {
+                                                  System.Threading.Tasks.Task ApplyUserEmailReconcilePlanAsync(object? a, object? b, object? c, object? d);
+                                              }
+                                          }
+                                          """;
 
-    private static bool IsHum0005(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, EmailMutationPathsAnalyzer.ServiceCallerDiagnosticId, StringComparison.Ordinal);
+    private static bool IsHum0005(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, EmailMutationPathsAnalyzer.ServiceCallerDiagnosticId, StringComparison.Ordinal);
 
-    private static bool IsHum0006(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, EmailMutationPathsAnalyzer.RepositoryCallerDiagnosticId, StringComparison.Ordinal);
+    private static bool IsHum0006(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, EmailMutationPathsAnalyzer.RepositoryCallerDiagnosticId, StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_ServiceFromOtherCaller_FiresHUM0005()
     {
         var source = InterfaceStubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public class SomeOtherController
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Contracts.IUserEmailService svc)
-                    {
-                        await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Web.Controllers
+                                      {
+                                          public class SomeOtherController
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Contracts.IUserEmailService svc)
+                                              {
+                                                  await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -59,18 +57,18 @@ public class EmailMutationPathsAnalyzerTests
     {
         var source = InterfaceStubs + """
 
-            namespace Humans.Users.Services
-            {
-                public class ExternalLoginService
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Contracts.IUserEmailService svc)
-                    {
-                        await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Users.Services
+                                      {
+                                          public class ExternalLoginService
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Contracts.IUserEmailService svc)
+                                              {
+                                                  await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -89,18 +87,18 @@ public class EmailMutationPathsAnalyzerTests
         // the logic could drift back into the controller unnoticed.
         var source = InterfaceStubs + """
 
-            namespace Humans.Web.Controllers
-            {
-                public class AccountController
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Contracts.IUserEmailService svc)
-                    {
-                        await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Web.Controllers
+                                      {
+                                          public class AccountController
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Contracts.IUserEmailService svc)
+                                              {
+                                                  await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -115,18 +113,18 @@ public class EmailMutationPathsAnalyzerTests
     {
         var source = InterfaceStubs + """
 
-            namespace Humans.Application.Services.Other
-            {
-                public class SomeOtherService
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Data.Repositories.IUserRepository repo)
-                    {
-                        await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Application.Services.Other
+                                      {
+                                          public class SomeOtherService
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Data.Repositories.IUserRepository repo)
+                                              {
+                                                  await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -141,18 +139,18 @@ public class EmailMutationPathsAnalyzerTests
     {
         var source = InterfaceStubs + """
 
-            namespace Humans.Users.Services
-            {
-                public class UserEmailService
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Data.Repositories.IUserRepository repo)
-                    {
-                        await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Users.Services
+                                      {
+                                          public class UserEmailService
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Data.Repositories.IUserRepository repo)
+                                              {
+                                                  await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -167,18 +165,18 @@ public class EmailMutationPathsAnalyzerTests
     {
         var source = InterfaceStubs + """
 
-            namespace Humans.Users.Services
-            {
-                public class UserService
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Data.Repositories.IUserRepository repo)
-                    {
-                        await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Users.Services
+                                      {
+                                          public class UserService
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Data.Repositories.IUserRepository repo)
+                                              {
+                                                  await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -196,31 +194,31 @@ public class EmailMutationPathsAnalyzerTests
         // ContainingType was the class, not the interface.
         var source = InterfaceStubs + """
 
-            namespace Humans.Users.Services
-            {
-                public class UserEmailService : Humans.Users.Contracts.IUserEmailService
-                {
-                    public async System.Threading.Tasks.Task<int> ReconcileOAuthIdentityAsync(
-                        System.Guid userId, string provider, string providerKey, string email, bool emailVerified)
-                    {
-                        await System.Threading.Tasks.Task.CompletedTask;
-                        return 0;
-                    }
-                }
-            }
+                                      namespace Humans.Users.Services
+                                      {
+                                          public class UserEmailService : Humans.Users.Contracts.IUserEmailService
+                                          {
+                                              public async System.Threading.Tasks.Task<int> ReconcileOAuthIdentityAsync(
+                                                  System.Guid userId, string provider, string providerKey, string email, bool emailVerified)
+                                              {
+                                                  await System.Threading.Tasks.Task.CompletedTask;
+                                                  return 0;
+                                              }
+                                          }
+                                      }
 
-            namespace Humans.Web.Controllers
-            {
-                public class SomeOtherController
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Services.UserEmailService concrete)
-                    {
-                        await concrete.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Web.Controllers
+                                      {
+                                          public class SomeOtherController
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Services.UserEmailService concrete)
+                                              {
+                                                  await concrete.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -235,30 +233,30 @@ public class EmailMutationPathsAnalyzerTests
     {
         var source = InterfaceStubs + """
 
-            namespace Humans.Infrastructure.Repositories.Users
-            {
-                public class UserRepository : Humans.Users.Data.Repositories.IUserRepository
-                {
-                    public async System.Threading.Tasks.Task ApplyUserEmailReconcilePlanAsync(
-                        object? a, object? b, object? c, object? d)
-                    {
-                        await System.Threading.Tasks.Task.CompletedTask;
-                    }
-                }
-            }
+                                      namespace Humans.Infrastructure.Repositories.Users
+                                      {
+                                          public class UserRepository : Humans.Users.Data.Repositories.IUserRepository
+                                          {
+                                              public async System.Threading.Tasks.Task ApplyUserEmailReconcilePlanAsync(
+                                                  object? a, object? b, object? c, object? d)
+                                              {
+                                                  await System.Threading.Tasks.Task.CompletedTask;
+                                              }
+                                          }
+                                      }
 
-            namespace Humans.Application.Services.Other
-            {
-                public class Sneaky
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Infrastructure.Repositories.Users.UserRepository concrete)
-                    {
-                        await concrete.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Application.Services.Other
+                                      {
+                                          public class Sneaky
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Infrastructure.Repositories.Users.UserRepository concrete)
+                                              {
+                                                  await concrete.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -276,18 +274,18 @@ public class EmailMutationPathsAnalyzerTests
         // is still checked.
         var source = InterfaceStubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public class SomeBackgroundJob
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Contracts.IUserEmailService svc)
-                    {
-                        await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Infrastructure.Jobs
+                                      {
+                                          public class SomeBackgroundJob
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Contracts.IUserEmailService svc)
+                                              {
+                                                  await svc.ReconcileOAuthIdentityAsync(System.Guid.Empty, "p", "k", "e@x", true);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -305,18 +303,18 @@ public class EmailMutationPathsAnalyzerTests
         // here — this case is the canary for that regression.
         var source = InterfaceStubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public class SomeBackgroundJob
-                {
-                    public async System.Threading.Tasks.Task Run(
-                        Humans.Users.Data.Repositories.IUserRepository repo)
-                    {
-                        await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
-                    }
-                }
-            }
-            """;
+                                      namespace Humans.Infrastructure.Jobs
+                                      {
+                                          public class SomeBackgroundJob
+                                          {
+                                              public async System.Threading.Tasks.Task Run(
+                                                  Humans.Users.Data.Repositories.IUserRepository repo)
+                                              {
+                                                  await repo.ApplyUserEmailReconcilePlanAsync(null, null, null, null);
+                                              }
+                                          }
+                                      }
+                                      """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new EmailMutationPathsAnalyzer(),
@@ -325,5 +323,4 @@ public class EmailMutationPathsAnalyzerTests
 
         diagnostics.Should().ContainSingle(d => IsHum0006(d));
     }
-
 }

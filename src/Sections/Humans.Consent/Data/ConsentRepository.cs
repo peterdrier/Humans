@@ -6,8 +6,7 @@ namespace Humans.Consent.Data;
 
 internal sealed class ConsentRepository(IDbContextFactory<LegalDbContext> factory) : SectionRepository<LegalDbContext>(factory), IConsentRepository
 {
-    public async Task AddAsync(ConsentRecord record, CancellationToken ct = default) =>
-        await InsertAsync(record, ct);
+    public async Task AddAsync(ConsentRecord record, CancellationToken ct = default) => await InsertAsync(record, ct);
 
     public async Task<bool> ExistsForVersionAsync(
         IReadOnlyCollection<Guid> userIds, Guid documentVersionId, CancellationToken ct = default)
@@ -45,7 +44,7 @@ internal sealed class ConsentRepository(IDbContextFactory<LegalDbContext> factor
         return await ctx.ConsentRecords
             .AsNoTracking()
             .Include(c => c.DocumentVersion)
-                .ThenInclude(v => v.LegalDocument)
+            .ThenInclude(v => v.LegalDocument)
             .Where(c => userIds.Contains(c.UserId))
             .OrderByDescending(c => c.ConsentedAt) // arch:db-sort-ok consent records chronological stream
             .ToListAsync(ct);
@@ -102,5 +101,4 @@ internal sealed class ConsentRepository(IDbContextFactory<LegalDbContext> factor
 
         return result;
     }
-
 }

@@ -42,11 +42,12 @@ internal sealed class GovernanceAssemblyAdminController(
     }
 
     [HttpGet("Create")]
-    public IActionResult Create() => View(EditView, new GeneralAssemblyFormViewModel
-    {
-        // Today at 19:00, so the picker opens on a real date instead of year 1.
-        StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0)).ToDateTimeUnspecified()
-    });
+    public IActionResult Create() =>
+        View(EditView, new GeneralAssemblyFormViewModel
+        {
+            // Today at 19:00, so the picker opens on a real date instead of year 1.
+            StartsAt = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date.At(new LocalTime(19, 0)).ToDateTimeUnspecified()
+        });
 
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
@@ -238,7 +239,7 @@ internal sealed class GovernanceAssemblyAdminController(
                 break;
             default:
                 SetError($"Opened {opened} item(s), then stopped at “{refusedItem}”: "
-                         + GovernanceVotesAdminController.OpenRefusal(result, earlierItem));
+                    + GovernanceVotesAdminController.OpenRefusal(result, earlierItem));
                 break;
         }
 
@@ -310,8 +311,7 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
-    private static bool IsTranslate(string? submitAction) =>
-        string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
+    private static bool IsTranslate(string? submitAction) => string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
 
     /// <summary>Fills blank intro cultures and flashes what happened. Never throws: the assembly is already saved.</summary>
     private async Task TranslateAsync(Guid assemblyId, Guid actorId, string saved)

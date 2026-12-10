@@ -36,7 +36,8 @@ public sealed class CampRepositoryTests : IDisposable
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) => throw failure;
+            CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     private sealed class MergeTransactionProbe(bool failMemberRemoval) : SaveChangesInterceptor
@@ -497,37 +498,39 @@ public sealed class CampRepositoryTests : IDisposable
         await _dbContext.SaveChangesAsync();
     }
 
-    private Camp BuildCamp(string slug) => new()
-    {
-        Id = Guid.NewGuid(),
-        Slug = slug,
-        ContactEmail = $"{slug}@example.com",
-        ContactPhone = "+34600000000",
-        CreatedByUserId = Guid.NewGuid(),
-        CreatedAt = _clock.GetCurrentInstant(),
-        UpdatedAt = _clock.GetCurrentInstant()
-    };
+    private Camp BuildCamp(string slug) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Slug = slug,
+            ContactEmail = $"{slug}@example.com",
+            ContactPhone = "+34600000000",
+            CreatedByUserId = Guid.NewGuid(),
+            CreatedAt = _clock.GetCurrentInstant(),
+            UpdatedAt = _clock.GetCurrentInstant()
+        };
 
-    private CampSeason BuildSeason(Guid campId, CampSeasonStatus status, int year) => new()
-    {
-        Id = Guid.NewGuid(),
-        CampId = campId,
-        Year = year,
-        Name = $"Season-{year}",
-        Status = status,
-        BlurbLong = "long",
-        BlurbShort = "short",
-        Languages = "EN",
-        AcceptingMembers = YesNoMaybe.Yes,
-        KidsWelcome = YesNoMaybe.No,
-        KidsVisiting = KidsVisitingPolicy.DaytimeOnly,
-        HasPerformanceSpace = PerformanceSpaceStatus.No,
-        Vibes = [],
-        AdultPlayspace = AdultPlayspacePolicy.No,
-        MemberCount = 10,
-        CreatedAt = _clock.GetCurrentInstant(),
-        UpdatedAt = _clock.GetCurrentInstant()
-    };
+    private CampSeason BuildSeason(Guid campId, CampSeasonStatus status, int year) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            CampId = campId,
+            Year = year,
+            Name = $"Season-{year}",
+            Status = status,
+            BlurbLong = "long",
+            BlurbShort = "short",
+            Languages = "EN",
+            AcceptingMembers = YesNoMaybe.Yes,
+            KidsWelcome = YesNoMaybe.No,
+            KidsVisiting = KidsVisitingPolicy.DaytimeOnly,
+            HasPerformanceSpace = PerformanceSpaceStatus.No,
+            Vibes = [],
+            AdultPlayspace = AdultPlayspacePolicy.No,
+            MemberCount = 10,
+            CreatedAt = _clock.GetCurrentInstant(),
+            UpdatedAt = _clock.GetCurrentInstant()
+        };
 
     private async Task<CampRoleDefinition> SeedSpecialRoleDefinitionAsync(CampSpecialRole specialRole)
     {

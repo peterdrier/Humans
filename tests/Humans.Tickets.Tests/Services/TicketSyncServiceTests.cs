@@ -104,6 +104,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         }
         await SaveAllAsync();
         var observed = CancellationToken.None;
+
         void Read(SyncReadBoundary name, CancellationToken ct)
         {
             if (name != boundary) return;
@@ -111,6 +112,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             shutdown.Cancel();
             ct.ThrowIfCancellationRequested();
         }
+
         _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             Read(SyncReadBoundary.Orders, call.Arg<CancellationToken>());
@@ -572,8 +574,8 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             .Returns(new List<VendorTicketDto>());
 
         _campaignService.MarkGrantsRedeemedAsync(
-            Arg.Any<IReadOnlyCollection<DiscountCodeRedemption>>(),
-            Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlyCollection<DiscountCodeRedemption>>(),
+                Arg.Any<CancellationToken>())
             .Returns(1);
 
         var result = await _service.SyncAsync();
@@ -746,7 +748,10 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var orders = new List<VendorOrderDto>
         {
             MakeOrderDto("ord_disc", "Buyer", "buyer@example.com", totalAmount: 100m, discountCode: "CODE")
-                with { DiscountAmount = 215m }
+                with
+                {
+                    DiscountAmount = 215m
+                }
         };
         var tickets = new List<VendorTicketDto>
         {
@@ -1164,8 +1169,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             Status: status);
     }
 
-    private static VendorCheckInDto MakeCheckInDto(string vendorTicketId, Instant checkedInAt) =>
-        new(vendorTicketId, checkedInAt);
+    private static VendorCheckInDto MakeCheckInDto(string vendorTicketId, Instant checkedInAt) => new(vendorTicketId, checkedInAt);
 }
 
 public enum SyncReadBoundary { Orders, Tickets, CheckIns, Stripe }

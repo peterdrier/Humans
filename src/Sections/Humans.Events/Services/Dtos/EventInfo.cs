@@ -61,31 +61,32 @@ internal sealed record EventInfo(
     public IReadOnlyList<CampEventOverlap> DuplicateCandidates { get; init; } = [];
 
     // Project defensively: Category may be null and EventVenue / moderation history unloaded.
-    internal static EventInfo FromEvent(Event e) => new(
-        Id: e.Id,
-        CampId: e.CampId,
-        GuideSharedVenueId: e.GuideSharedVenueId,
-        SubmitterUserId: e.SubmitterUserId,
-        CategoryId: e.CategoryId,
-        CategoryName: e.Category?.Name ?? string.Empty,
-        CategorySlug: e.Category?.Slug ?? string.Empty,
-        CategoryIsSensitive: e.Category?.IsSensitive ?? false,
-        VenueName: e.EventVenue?.Name,
-        Title: e.Title,
-        Description: e.Description,
-        LocationNote: e.LocationNote,
-        Host: e.Host,
-        StartAt: e.StartAt,
-        DurationMinutes: e.DurationMinutes,
-        IsRecurring: e.IsRecurring,
-        RecurrenceDays: e.RecurrenceDays,
-        PriorityRank: e.PriorityRank,
-        Status: e.Status,
-        SubmittedAt: e.SubmittedAt,
-        ModerationHistory: e.EventModerationActions
-            .Select(a => new EventModerationHistoryInfo(a.ActorUserId, a.Action, a.Reason, a.CreatedAt))
-            .ToList())
-    { EventSettingsId = e.EventSettingsId };
+    internal static EventInfo FromEvent(Event e) =>
+        new(
+                Id: e.Id,
+                CampId: e.CampId,
+                GuideSharedVenueId: e.GuideSharedVenueId,
+                SubmitterUserId: e.SubmitterUserId,
+                CategoryId: e.CategoryId,
+                CategoryName: e.Category?.Name ?? string.Empty,
+                CategorySlug: e.Category?.Slug ?? string.Empty,
+                CategoryIsSensitive: e.Category?.IsSensitive ?? false,
+                VenueName: e.EventVenue?.Name,
+                Title: e.Title,
+                Description: e.Description,
+                LocationNote: e.LocationNote,
+                Host: e.Host,
+                StartAt: e.StartAt,
+                DurationMinutes: e.DurationMinutes,
+                IsRecurring: e.IsRecurring,
+                RecurrenceDays: e.RecurrenceDays,
+                PriorityRank: e.PriorityRank,
+                Status: e.Status,
+                SubmittedAt: e.SubmittedAt,
+                ModerationHistory: e.EventModerationActions
+                    .Select(a => new EventModerationHistoryInfo(a.ActorUserId, a.Action, a.Reason, a.CreatedAt))
+                    .ToList())
+        { EventSettingsId = e.EventSettingsId };
 
     public bool CanEdit => Event.IsEditableBySubmitter(Status, CampId is not null);
 
@@ -147,9 +148,10 @@ internal sealed record EventSubmissionsSummary(
     int PendingCount,
     IReadOnlyList<EventInfo> Events)
 {
-    public static EventSubmissionsSummary From(IReadOnlyList<EventInfo> events) => new(
-        events.Count,
-        events.Count(e => e.Status == EventStatus.Approved),
-        events.Count(e => e.Status == EventStatus.Pending),
-        events);
+    public static EventSubmissionsSummary From(IReadOnlyList<EventInfo> events) =>
+        new(
+            events.Count,
+            events.Count(e => e.Status == EventStatus.Approved),
+            events.Count(e => e.Status == EventStatus.Pending),
+            events);
 }

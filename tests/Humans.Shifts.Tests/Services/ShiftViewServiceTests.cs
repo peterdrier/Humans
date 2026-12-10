@@ -23,18 +23,17 @@ public class ShiftViewServiceTests
         _rotaRows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
-    private ShiftViewService CreateSut() =>
-        new(_management, _tracking, _calendarResolver, _rotaRows);
+    private ShiftViewService CreateSut() => new(_management, _tracking, _calendarResolver, _rotaRows);
 
-    private void StubActiveCalendar(EventSettingsInfo? calendar) =>
-        _settingsService.GetActiveEventSettings().Returns(calendar);
+    private void StubActiveCalendar(EventSettingsInfo? calendar) => _settingsService.GetActiveEventSettings().Returns(calendar);
 
-    private static EventSettingsInfo Calendar(Guid id) => new(
-        Id: id, EventName: "Nowhere 2026", Year: 2026, TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new NodaTime.LocalDate(2026, 7, 1), BuildStartOffset: -14, EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        EarlyEntryCapacity: new Dictionary<int, int>(), BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo Calendar(Guid id) =>
+        new(
+            Id: id, EventName: "Nowhere 2026", Year: 2026, TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new NodaTime.LocalDate(2026, 7, 1), BuildStartOffset: -14, EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            EarlyEntryCapacity: new Dictionary<int, int>(), BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     [HumansFact]
     public async Task GetUserAsync_NoActiveEvent_ReturnsEmptyAvailability()

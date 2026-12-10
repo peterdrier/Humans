@@ -415,8 +415,7 @@ public sealed class TaskServiceTests
         var done = await _kit.CreateAsync(Input(title: "Done", eventId: Spring));
         await _kit.SetStatusAsync(done.Id, TaskItemStatus.Done);
 
-        async Task<IEnumerable<Guid>> IdsAsync(TaskListScope scope) =>
-            _kit.Service.Listed(await _kit.Service.GetTasksAsync(), scope).Select(t => t.Id);
+        async Task<IEnumerable<Guid>> IdsAsync(TaskListScope scope) => _kit.Service.Listed(await _kit.Service.GetTasksAsync(), scope).Select(t => t.Id);
 
         (await IdsAsync(new(IncludeFinished: true))).Should().BeEquivalentTo([spring.Id, none.Id, done.Id]);
         (await IdsAsync(new(AnyEvent: true))).Should().BeEquivalentTo([spring.Id, none.Id, autumn.Id]);

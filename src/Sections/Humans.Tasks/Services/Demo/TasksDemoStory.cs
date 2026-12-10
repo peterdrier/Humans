@@ -75,8 +75,8 @@ internal sealed class TasksDemoStory(ITaskService tasks, ISettingsService settin
         TaskSpec spec, Guid teamId, EventSettingsInfo? activeEvent, Guid actorUserId, CancellationToken ct)
     {
         var result = await tasks.CreateAsync(new TaskInput(
-            teamId, spec.Title, spec.Description, spec.NeedsEvent ? activeEvent?.Id : null,
-            spec.Start, spec.Due, spec.Priority, spec.Slots, spec.NeedsApproval, spec.ApprovalReason, spec.IsHidden),
+                teamId, spec.Title, spec.Description, spec.NeedsEvent ? activeEvent?.Id : null,
+                spec.Start, spec.Due, spec.Priority, spec.Slots, spec.NeedsApproval, spec.ApprovalReason, spec.IsHidden),
             actorUserId, ct);
         return result.Task?.Id
             ?? throw new InvalidOperationException($"Could not make demo task '{spec.Title}': {result.Refusal}");
@@ -105,7 +105,7 @@ internal sealed class TasksDemoStory(ITaskService tasks, ISettingsService settin
         }
 
         foreach (var otherId in (spec.WaitsOn ?? []).Where(made.ContainsKey).Select(slug => made[slug])
-                     .Where(id => task.WaitingOn.All(l => l.Id != id)))
+                 .Where(id => task.WaitingOn.All(l => l.Id != id)))
         {
             await tasks.AddDependencyAsync(taskId, otherId, actorUserId, ct);
         }

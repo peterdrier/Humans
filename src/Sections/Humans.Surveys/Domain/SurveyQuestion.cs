@@ -18,7 +18,7 @@ internal sealed class SurveyQuestion
     public LocalizedText RatingMinLabel { get; set; } = LocalizedText.Empty;
     public LocalizedText RatingMaxLabel { get; set; } = LocalizedText.Empty;
     public GridSelectionMode? GridSelectionMode { get; set; }
-    public List<SurveyGridRow>? GridRows { get; set; }           // jsonb; null for non-Grid questions
+    public List<SurveyGridRow>? GridRows { get; set; } // jsonb; null for non-Grid questions
     public List<SurveyInformationImage>? InformationImages { get; set; } // jsonb; null for non-Information items
     public RankedQuestionSettings? RankedSettings { get; set; } // jsonb; null for non-RankedChoice questions
     public List<string>? RankedUnavailableOptionValues { get; set; } // jsonb; post-close availability

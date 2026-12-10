@@ -124,8 +124,8 @@ internal sealed class CachingTeamService(
 
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
         (await GetTeamSnapshotsAsync(ct)).Values
-            .Select(s => new OwnerNode(s.Team.Id, s.Team.ParentTeamId, s.Team.IsActive, s.Team.IsSystemTeam))
-            .ToList();
+        .Select(s => new OwnerNode(s.Team.Id, s.Team.ParentTeamId, s.Team.IsActive, s.Team.IsSystemTeam))
+        .ToList();
 
     /// <summary>
     /// Temporary, until the old roles retire: holders of a team's old management role hold everything on it. Moved
@@ -134,10 +134,10 @@ internal sealed class CachingTeamService(
     /// </summary>
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetTeamsByIdAsync(ct)).Values
-            .Where(t => t.ManagementRoleHolderUserIds is { Count: > 0 })
-            .SelectMany(t => t.ManagementRoleHolderUserIds!
-                .Select(userId => new Holding(userId, new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, [], "Old team role")))
-            .ToList();
+        .Where(t => t.ManagementRoleHolderUserIds is { Count: > 0 })
+        .SelectMany(t => t.ManagementRoleHolderUserIds!
+            .Select(userId => new Holding(userId, new Owner(TeamOwner.Kind, t.Id), IsCoordinator: true, [], "Old team role")))
+        .ToList();
 
     /// <summary>System teams take no roles: their membership is computed, so a role could outlive it.</summary>
     public async Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
@@ -159,8 +159,8 @@ internal sealed class CachingTeamService(
 
     public async Task<IReadOnlyList<RoleOwnerInfo>> ListAsync(CancellationToken ct = default) =>
         (await GetTeamSnapshotsAsync(ct)).Values
-            .Select(s => new RoleOwnerInfo(s.Team.Id, s.Team.Slug, s.Team.Name, s.Team.IsHidden, $"/Teams/{s.Team.Slug}"))
-            .ToList();
+        .Select(s => new RoleOwnerInfo(s.Team.Id, s.Team.Slug, s.Team.Name, s.Team.IsHidden, $"/Teams/{s.Team.Slug}"))
+        .ToList();
 
     public async Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
         string query, int max,
@@ -248,17 +248,19 @@ internal sealed class CachingTeamService(
 
     // Early-entry grants don't touch the team cache.
 
-    public Task<IReadOnlyList<TeamEarlyEntryGrantInfo>> GetEarlyEntryGrantsForTeamAsync(Guid teamId, CancellationToken ct = default)
-        => WithInnerAsync(inner => inner.GetEarlyEntryGrantsForTeamAsync(teamId, ct));
+    public Task<IReadOnlyList<TeamEarlyEntryGrantInfo>> GetEarlyEntryGrantsForTeamAsync(Guid teamId, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetEarlyEntryGrantsForTeamAsync(teamId, ct));
 
-    public Task<TeamEarlyEntryMutationResult> AddEarlyEntryGrantAsync(Guid teamId, Guid userId, LocalDate entryDate, string projectName, Guid actorUserId, Guid eventSettingsId, CancellationToken ct = default)
-        => WithInnerAsync(inner => inner.AddEarlyEntryGrantAsync(teamId, userId, entryDate, projectName, actorUserId, eventSettingsId, ct));
+    public Task<TeamEarlyEntryMutationResult> AddEarlyEntryGrantAsync(Guid teamId, Guid userId, LocalDate entryDate, string projectName, Guid actorUserId, Guid eventSettingsId,
+        CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.AddEarlyEntryGrantAsync(teamId, userId, entryDate, projectName, actorUserId, eventSettingsId, ct));
 
-    public Task<TeamEarlyEntryMutationResult> EditEarlyEntryGrantAsync(Guid teamId, Guid grantId, LocalDate entryDate, string projectName, Guid actorUserId, Guid eventSettingsId, CancellationToken ct = default)
-        => WithInnerAsync(inner => inner.EditEarlyEntryGrantAsync(teamId, grantId, entryDate, projectName, actorUserId, eventSettingsId, ct));
+    public Task<TeamEarlyEntryMutationResult> EditEarlyEntryGrantAsync(Guid teamId, Guid grantId, LocalDate entryDate, string projectName, Guid actorUserId, Guid eventSettingsId,
+        CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.EditEarlyEntryGrantAsync(teamId, grantId, entryDate, projectName, actorUserId, eventSettingsId, ct));
 
-    public Task<TeamEarlyEntryMutationResult> RemoveEarlyEntryGrantAsync(Guid teamId, Guid grantId, Guid actorUserId, CancellationToken ct = default)
-        => WithInnerAsync(inner => inner.RemoveEarlyEntryGrantAsync(teamId, grantId, actorUserId, ct));
+    public Task<TeamEarlyEntryMutationResult> RemoveEarlyEntryGrantAsync(Guid teamId, Guid grantId, Guid actorUserId, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.RemoveEarlyEntryGrantAsync(teamId, grantId, actorUserId, ct));
 
     public Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.DeleteTeamAsync(teamId, actorUserId, cancellationToken), static result => result.Succeeded);
@@ -269,11 +271,9 @@ internal sealed class CachingTeamService(
     public Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.RemoveGovernanceBodyRolesAsync(actorUserId, cancellationToken), static removed => removed > 0);
 
-    public Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.GetRoleMoveRowsAsync(cancellationToken));
+    public Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default) => WithInnerAsync(inner => inner.GetRoleMoveRowsAsync(cancellationToken));
 
-    public Task<int> MoveRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => inner.MoveRolesAsync(actorUserId, cancellationToken));
+    public Task<int> MoveRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default) => MutateAsync(inner => inner.MoveRolesAsync(actorUserId, cancellationToken));
 
     public Task<TeamJoinResult> JoinTeamAsync(
         Guid teamId,
@@ -651,12 +651,10 @@ internal sealed class CachingTeamService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
 
     /// <summary>Evicts even when a later step of the inner erase throws.</summary>
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
 
     private async Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamsByIdAsync(CancellationToken ct)
     {

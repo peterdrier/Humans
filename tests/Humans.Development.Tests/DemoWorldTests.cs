@@ -36,6 +36,7 @@ public class DemoWorldTests
         var rows = new HashSet<Guid>();
         var creates = 0;
         Task<bool> ExistsAsync(Guid id, CancellationToken _) => Task.FromResult(rows.Contains(id));
+
         Task<Guid> CreateAsync(Guid planned, CancellationToken _)
         {
             creates++;
@@ -62,8 +63,7 @@ public class DemoWorldTests
         repository.Entries.Single().State.Should().Be(DemoLedgerState.Made);
     }
 
-    private static DemoWorld World(MemoryLedger repository) =>
-        new(1, Guid.NewGuid(), [.. repository.Entries], repository, Clock, []);
+    private static DemoWorld World(MemoryLedger repository) => new(1, Guid.NewGuid(), [.. repository.Entries], repository, Clock, []);
 
     private sealed class Story(string key, params string[] after) : IDemoStory
     {
@@ -77,8 +77,7 @@ public class DemoWorldTests
     {
         public List<DemoLedgerEntry> Entries { get; } = [];
 
-        public Task<IReadOnlyList<DemoLedgerEntry>> GetAllAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<DemoLedgerEntry>>([.. Entries]);
+        public Task<IReadOnlyList<DemoLedgerEntry>> GetAllAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<DemoLedgerEntry>>([.. Entries]);
 
         public Task SaveAsync(DemoLedgerEntry entry, CancellationToken ct = default)
         {

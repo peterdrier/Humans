@@ -26,16 +26,17 @@ public class CalendarServiceAuditTests
     public CalendarServiceAuditTests()
     {
         _repo.UpsertExceptionAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<Guid>(), Arg.Any<Instant>(),
-            Arg.Any<Action<CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
+                Arg.Any<Action<CalendarEventException>>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>())
             .Returns((string?)null);
     }
 
-    private CalendarService CreateSut() => new(
-        _repo,
-        CalendarServiceValidationTests.ActiveTeams(),
-        new FakeClock(Now),
-        _audit,
-        NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
+    private CalendarService CreateSut() =>
+        new(
+            _repo,
+            CalendarServiceValidationTests.ActiveTeams(),
+            new FakeClock(Now),
+            _audit,
+            NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
 
     [HumansFact]
     public async Task CreateEventWithResultAsync_Created_AuditsOwningTeam()

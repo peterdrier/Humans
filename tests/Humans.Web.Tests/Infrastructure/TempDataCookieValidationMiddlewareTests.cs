@@ -46,12 +46,10 @@ public class TempDataCookieValidationMiddlewareTests
             provider.GetRequiredService<IOptions<CookieTempDataProviderOptions>>());
     }
 
-    private static IList<SetCookieHeaderValue> ParseSetCookies(HttpResponse response)
-        => SetCookieHeaderValue.ParseList(response.Headers.SetCookie.OfType<string>().ToList());
+    private static IList<SetCookieHeaderValue> ParseSetCookies(HttpResponse response) => SetCookieHeaderValue.ParseList(response.Headers.SetCookie.OfType<string>().ToList());
 
     /// <summary>The Cookie request header a browser would send back for a real provider's Set-Cookie headers.</summary>
-    private static string ToRequestCookieHeader(HttpResponse response)
-        => string.Join("; ", ParseSetCookies(response).Select(c => $"{c.Name}={c.Value}"));
+    private static string ToRequestCookieHeader(HttpResponse response) => string.Join("; ", ParseSetCookies(response).Select(c => $"{c.Name}={c.Value}"));
 
     [HumansFact]
     public async Task NoTempDataCookie_PassesThrough_NoLogging()
@@ -303,6 +301,7 @@ public class TempDataCookieValidationMiddlewareTests
             .Which.Message.Should().Contain("HasChunkSiblings=True",
                 "no marker survived to parse, so this must come from the siblings actually present");
     }
+
     [HumansFact]
     public async Task OrphanChunkSiblings_NoMainCookie_AreStripped()
     {
@@ -350,6 +349,7 @@ public class TempDataCookieValidationMiddlewareTests
         logger.Entries.Should().ContainSingle()
             .Which.Exception.Should().BeNull();
     }
+
     [HumansFact]
     public async Task DifferentlyCasedCookie_Malformed_DeletedUnderSentName()
     {

@@ -30,8 +30,7 @@ public class HttpStatusTrackerTests
 
         await tracker.StopAsync(CancellationToken.None);
 
-        static void Record(Histogram<double> h, int statusCode)
-            => h.Record(0.01, new KeyValuePair<string, object?>("http.response.status_code", statusCode));
+        static void Record(Histogram<double> h, int statusCode) => h.Record(0.01, new KeyValuePair<string, object?>("http.response.status_code", statusCode));
     }
 
     [HumansFact]

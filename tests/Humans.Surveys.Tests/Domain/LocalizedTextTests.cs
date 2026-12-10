@@ -16,9 +16,9 @@ public class LocalizedTextTests
     public void Resolve_CultureMissing_UsesDefaultThenAny()
     {
         var t = new LocalizedText(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Hello" });
-        t.Resolve("de", "en").Should().Be("Hello");           // default-culture fallback
+        t.Resolve("de", "en").Should().Be("Hello"); // default-culture fallback
         new LocalizedText(new Dictionary<string, string>(StringComparer.Ordinal) { ["it"] = "Ciao" })
-            .Resolve("de", "en").Should().Be("Ciao");          // any-present fallback
+            .Resolve("de", "en").Should().Be("Ciao"); // any-present fallback
     }
 
     [HumansFact]

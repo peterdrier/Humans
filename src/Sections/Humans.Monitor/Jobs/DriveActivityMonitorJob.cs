@@ -28,7 +28,6 @@ internal sealed class DriveActivityMonitorJob(
             {
                 logger.LogInformation("Drive activity monitor completed: no anomalies detected");
             }
-
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

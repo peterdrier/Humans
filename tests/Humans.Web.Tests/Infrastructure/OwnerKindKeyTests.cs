@@ -20,8 +20,7 @@ public sealed class OwnerKindKeyTests
     }
 
     [HumansFact]
-    public async Task OwnerKindKeys_IgnoringCase_AreUnique() =>
-        (await KindsAsync()).Should().OnlyHaveUniqueItems(k => k.ToUpperInvariant());
+    public async Task OwnerKindKeys_IgnoringCase_AreUnique() => (await KindsAsync()).Should().OnlyHaveUniqueItems(k => k.ToUpperInvariant());
 
     private static async Task<List<string>> KindsAsync()
     {

@@ -24,8 +24,7 @@ public sealed record SectionHelpEntry(string Key, int Order, string? Guide, stri
     /// renders synchronously on every section landing page and must not depend on the
     /// network-backed doc readers. A file the section does not ship yields null for that tab.
     /// </summary>
-    public static SectionHelpEntry FromEmbeddedMarkdown(Assembly assembly, string key, int order) =>
-        new(key, order, Read(assembly, key, "guide"), Read(assembly, key, "glossary"));
+    public static SectionHelpEntry FromEmbeddedMarkdown(Assembly assembly, string key, int order) => new(key, order, Read(assembly, key, "guide"), Read(assembly, key, "glossary"));
 
     private static string? Read(Assembly assembly, string key, string kind)
     {

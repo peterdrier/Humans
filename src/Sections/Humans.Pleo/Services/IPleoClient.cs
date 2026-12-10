@@ -16,11 +16,13 @@ internal interface IPleoClient
     Task<IReadOnlyList<JsonElement>> SearchEntriesAsync(CancellationToken ct = default);
 
     Task<IReadOnlyList<PleoAccountWire>> SearchAccountsAsync(CancellationToken ct = default);
+
     /// <summary>Every spending category, archived ones included: old entries still carry them.</summary>
     Task<IReadOnlyList<PleoCategoryWire>> SearchCategoriesAsync(CancellationToken ct = default);
 
     /// <summary>Active and deleted cardholders, so historical entries retain their names.</summary>
     Task<IReadOnlyList<PleoEmployeeWire>> ListEmployeesAsync(CancellationToken ct = default);
+
     Task<PleoBalanceWire> GetBalanceAsync(CancellationToken ct = default);
 
     /// <summary>The entry's receipts, each with a short-lived signed download URL.</summary>
@@ -67,4 +69,3 @@ internal sealed record PleoEmployeeWire(string Id, string? FirstName, string? La
 internal sealed record PleoBalanceWire(string Currency, long Current, long Available, long PendingDebits);
 
 internal sealed record PleoReceiptWire(string Id, string? MimeType, string? Url);
-

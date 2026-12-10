@@ -99,15 +99,16 @@ internal sealed class BackdoorAgentController(IAgentTranscriptRead agent, IUserS
         };
     }
 
-    private static object ToMessageDto(AgentMessageSnapshot m) => new
-    {
-        m.Id,
-        Role = m.Role.ToString(),
-        m.Content,
-        CreatedAt = m.CreatedAt.ToDateTimeUtc(),
-        m.Model,
-        m.Outcome,
-        m.HandedOffToFeedbackId,
-        m.FetchedDocs
-    };
+    private static object ToMessageDto(AgentMessageSnapshot m) =>
+        new
+        {
+            m.Id,
+            Role = m.Role.ToString(),
+            m.Content,
+            CreatedAt = m.CreatedAt.ToDateTimeUtc(),
+            m.Model,
+            m.Outcome,
+            m.HandedOffToFeedbackId,
+            m.FetchedDocs
+        };
 }

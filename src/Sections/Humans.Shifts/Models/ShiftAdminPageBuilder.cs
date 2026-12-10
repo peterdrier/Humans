@@ -134,8 +134,8 @@ internal sealed class ShiftAdminPageBuilder(
     {
         return (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null
-                        && t.SystemTeamType == SystemTeamType.None
-                        && t.Id != currentDepartment.Id)
+                && t.SystemTeamType == SystemTeamType.None
+                && t.Id != currentDepartment.Id)
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
             .Select(t => new DepartmentOption { TeamId = t.Id, Name = t.Name })
             .ToList();

@@ -160,12 +160,10 @@ public class ViewComponentTagHelperBindingTests
         }
     }
 
-    private static int LineNumber(string text, int index) =>
-        1 + text.AsSpan(0, index).Count('\n');
+    private static int LineNumber(string text, int index) => 1 + text.AsSpan(0, index).Count('\n');
 
     /// <summary>Keeps the comments' newlines so line numbers still match the file.</summary>
-    private static string StripComments(string text) =>
-        RazorComment.Replace(text, m => new string('\n', m.Value.Count(c => c == '\n')));
+    private static string StripComments(string text) => RazorComment.Replace(text, m => new string('\n', m.Value.Count(c => c == '\n')));
 
     // Razor applies every _ViewImports.cshtml from the project root down. Comments are stripped because some
     // _ViewImports quote the directive inside @* *@, and counting a quote would let the real one be deleted unnoticed.
@@ -183,14 +181,13 @@ public class ViewComponentTagHelperBindingTests
         return false;
     }
 
-    private static string ActiveDirectives(string importsPath) =>
-        StripComments(File.ReadAllText(importsPath));
+    private static string ActiveDirectives(string importsPath) => StripComments(File.ReadAllText(importsPath));
 
     private static IEnumerable<string> RazorFiles(string srcRoot) =>
         Directory
             .EnumerateFiles(srcRoot, "*.cshtml", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
     private static string SrcRoot()
     {

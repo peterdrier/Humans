@@ -168,8 +168,10 @@ public sealed class ConsentReviewQueueServiceTests
         var pending = MakeUserInfo(pendingId, UserFixtures.Profile(
             createdAt: now), burnerName: "Burner", firstName: "In", lastName: "Pending");
         var rejected = MakeUserInfo(rejectedId, UserFixtures.Profile(
-            createdAt: now), burnerName: "Burner", firstName: "Out", lastName: "Rejected") with
-        { State = UserState.Rejected };
+                createdAt: now), burnerName: "Burner", firstName: "Out", lastName: "Rejected") with
+        {
+            State = UserState.Rejected
+        };
         Review(rejectedId, ConsentCheckStatus.Flagged, rejectedAt: now);
         var unselected = MakeUserInfo(unselectedId, UserFixtures.Profile(
             createdAt: now), burnerName: "Burner", firstName: "Out", lastName: "Unselected");
@@ -215,6 +217,14 @@ public sealed class ConsentReviewQueueServiceTests
 
     private static UserInfo MakeUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") =>
         UserInfo.Create(
-            new User { Id = userId, PreferredLanguage = "en", BurnerName = burnerName, FirstName = firstName, LastName = lastName, State = UserFixtures.StateFor(profile, burnerName, firstName, lastName) },
+            new User
+            {
+                Id = userId,
+                PreferredLanguage = "en",
+                BurnerName = burnerName,
+                FirstName = firstName,
+                LastName = lastName,
+                State = UserFixtures.StateFor(profile, burnerName, firstName, lastName)
+            },
             [], [], profile: profile);
 }

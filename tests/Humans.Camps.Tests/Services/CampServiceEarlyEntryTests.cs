@@ -7,7 +7,6 @@ using NodaTime;
 using NSubstitute;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
-
 using Humans.Teams.Contracts;
 
 namespace Humans.Camps.Tests.Services;
@@ -114,8 +113,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         // Existing grants persist — no auto-revoke.
         var grantedCount = await CampsDb.CampMembers
             .CountAsync(m => m.CampSeasonId == season.Id
-                          && m.HasEarlyEntry
-                          && m.Status == CampMemberStatus.Active);
+                && m.HasEarlyEntry
+                && m.Status == CampMemberStatus.Active);
         grantedCount.Should().Be(5);
     }
 
@@ -369,8 +368,10 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
     private void SetUserParticipation(Guid userId, Guid? eventSettingsId, ParticipationStatus status) =>
         _tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([new EventParticipationInfo(
-                userId, eventSettingsId, 2026, status, ParticipationSource.TicketSync, null, null)]);
+            .Returns([
+                new EventParticipationInfo(
+                    userId, eventSettingsId, 2026, status, ParticipationSource.TicketSync, null, null)
+            ]);
 
     [HumansFact]
     public async Task SetEarlyEntryAsync_RevokeAfterAttending_ReturnsAlreadyEntered()

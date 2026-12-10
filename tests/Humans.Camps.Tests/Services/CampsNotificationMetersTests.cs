@@ -70,8 +70,11 @@ public sealed class CampsNotificationMetersTests : IDisposable
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026])
         {
             ActiveEventSettingsId = CurrentEventId,
-            Events = [new(CurrentEventId, "Active", 2026, activeRegistrationOpen),
-                new(otherOpenId, "Open", 2026, true), new(closedId, "Closed", 2026, false)]
+            Events =
+            [
+                new(CurrentEventId, "Active", 2026, activeRegistrationOpen),
+                new(otherOpenId, "Open", 2026, true), new(closedId, "Closed", 2026, false)
+            ]
         });
         _camps.GetCampsForEventAsync(CurrentEventId, Arg.Any<CancellationToken>()).Returns([CampWithPendingRequest(leadId)]);
         _camps.GetCampsForEventAsync(otherOpenId, Arg.Any<CancellationToken>())

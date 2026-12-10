@@ -26,22 +26,23 @@ public class EnumStringStabilityTests
         }
     }
 
-    public static TheoryData<Type, string[]> StringStoredEnumData => new()
-    {
+    public static TheoryData<Type, string[]> StringStoredEnumData =>
+        new()
         {
-            typeof(GoogleResourceType), ["DriveFolder", "SharedDrive", "Group", "DriveFile"]
-        },
-        {
-            typeof(SyncMode), ["None", "AddOnly", "AddAndRemove"]
-        },
-        {
-            typeof(SyncServiceType), ["GoogleDrive", "GoogleGroups", "Discord"]
-        },
-        {
-            typeof(SyncAction), ["Preview", "Execute"]
-        },
-        {
-            typeof(DrivePermissionLevel), ["None", "Viewer", "Commenter", "Contributor", "ContentManager", "Manager"]
-        }
-    };
+            {
+                typeof(GoogleResourceType), ["DriveFolder", "SharedDrive", "Group", "DriveFile"]
+            },
+            {
+                typeof(SyncMode), ["None", "AddOnly", "AddAndRemove"]
+            },
+            {
+                typeof(SyncServiceType), ["GoogleDrive", "GoogleGroups", "Discord"]
+            },
+            {
+                typeof(SyncAction), ["Preview", "Execute"]
+            },
+            {
+                typeof(DrivePermissionLevel), ["None", "Viewer", "Commenter", "Contributor", "ContentManager", "Manager"]
+            }
+        };
 }

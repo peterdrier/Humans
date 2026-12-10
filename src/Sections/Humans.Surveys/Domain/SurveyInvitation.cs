@@ -11,7 +11,7 @@ internal sealed class SurveyInvitation
     public Instant? SentAt { get; set; }
     public EmailOutboxStatus? LatestEmailStatus { get; set; }
     public Instant? ReminderSentAt { get; set; }
-    public bool Completed { get; set; }   // flag only — NO completion timestamp (a precise time would correlate with an anon/completion-tracked response's SubmittedAt and unmask)
-    public bool Started { get; set; }     // funnel "started" — set on first advance past intro; bool only, no timestamp
+    public bool Completed { get; set; } // flag only — NO completion timestamp (a precise time would correlate with an anon/completion-tracked response's SubmittedAt and unmask)
+    public bool Started { get; set; } // funnel "started" — set on first advance past intro; bool only, no timestamp
     public Instant CreatedAt { get; init; }
 }

@@ -22,22 +22,23 @@ public class ExpensesIndexViewModelTests
             AccountLedger = ledger
         };
 
-    private static ExpenseReportDto Report(string? holdedDocId) => new()
-    {
-        Id = Guid.NewGuid(),
-        SubmitterUserId = Guid.NewGuid(),
-        HoldedAccountNumber = 0,
-        BudgetCategoryId = Guid.NewGuid(),
-        BudgetYearId = Guid.NewGuid(),
-        Status = ExpenseReportStatus.Approved,
-        PayeeName = "Test Payee",
-        PayeeIban = "ES9121000418450200051332",
-        Total = 100m,
-        HoldedDocId = holdedDocId,
-        CreatedAt = Instant.MinValue,
-        UpdatedAt = Instant.MinValue,
-        Lines = []
-    };
+    private static ExpenseReportDto Report(string? holdedDocId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            SubmitterUserId = Guid.NewGuid(),
+            HoldedAccountNumber = 0,
+            BudgetCategoryId = Guid.NewGuid(),
+            BudgetYearId = Guid.NewGuid(),
+            Status = ExpenseReportStatus.Approved,
+            PayeeName = "Test Payee",
+            PayeeIban = "ES9121000418450200051332",
+            Total = 100m,
+            HoldedDocId = holdedDocId,
+            CreatedAt = Instant.MinValue,
+            UpdatedAt = Instant.MinValue,
+            Lines = []
+        };
 
     [HumansFact]
     public void AwaitingActivity_BoundNoLines_IsTrue()

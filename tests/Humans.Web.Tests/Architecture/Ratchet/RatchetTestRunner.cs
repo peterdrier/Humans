@@ -123,7 +123,8 @@ public static class RatchetTestRunner
     {
         var line = 1;
         for (var i = 0; i < offset && i < source.Length; i++)
-            if (source[i] == '\n') line++;
+            if (source[i] == '\n')
+                line++;
         return line;
     }
 }

@@ -126,11 +126,14 @@ internal sealed class EventParticipationService(
     internal async Task<IReadOnlyList<(int Year, EventSettingsInfo Event)>> GetEventIdPlanAsync(CancellationToken ct = default)
     {
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedYearsAsync(ct))
+        return
+        [
+            .. (await repo.GetUnstampedYearsAsync(ct))
             .Order()
             .Select(year => (Year: year, Event: PickEventForYear(events, year)))
             .Where(p => p.Event is not null)
-            .Select(p => (p.Year, p.Event!))];
+            .Select(p => (p.Year, p.Event!))
+        ];
     }
 
     internal async Task<int> StampEventIdsAsync(CancellationToken ct = default) =>

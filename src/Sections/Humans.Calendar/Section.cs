@@ -19,8 +19,7 @@ namespace Humans.Calendar;
 /// <summary>The keyed inner service and the Singleton decorator move as a unit.</summary>
 public sealed class Section : SectionBase, ISectionChrome, ISectionNav, IUserPart
 {
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(CalendarGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(CalendarGalleryViewComponent))];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
@@ -48,8 +47,7 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionNav, IUserPar
         services.AddScoped<IICalFeedService>(sp => sp.GetRequiredService<ICalFeedService>());
     }
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Calendar", Controller: "Calendar", Action: "Index", Weight: 1, IconCssClass: "fa-solid fa-calendar-days")];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Calendar", Controller: "Calendar", Action: "Index", Weight: 1, IconCssClass: "fa-solid fa-calendar-days")];
 
     IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.AdminDetail, typeof(UserCalendarViewComponent))];
 }

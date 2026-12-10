@@ -140,7 +140,8 @@ public class VolunteerTrackingServiceTests
     private sealed class FailTrackingAcknowledgement(IOException failure) : SaveChangesInterceptor
     {
         public override ValueTask<int> SavedChangesAsync(
-            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) => throw failure;
+            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     [HumansFact]
@@ -603,7 +604,7 @@ public class VolunteerTrackingServiceTests
             Id = Guid.NewGuid(),
             UserId = userId,
             EventSettingsId = es.Id,
-            BarrioSetupStartDate = es.GateOpeningDate.PlusDays(-3),  // span = -3..-1
+            BarrioSetupStartDate = es.GateOpeningDate.PlusDays(-3), // span = -3..-1
         };
         var trackingRepo = new FakeVolunteerTrackingRepository(
             [bs], []);
@@ -665,7 +666,7 @@ public class VolunteerTrackingServiceTests
     [HumansFact]
     public async Task GetUserBuildStrip_DeclaredDays_AreAvailable()
     {
-        var es = MakeEvent(buildStartOffset: -3);          // offsets -3,-2,-1
+        var es = MakeEvent(buildStartOffset: -3); // offsets -3,-2,-1
         var userId = Guid.NewGuid();
         // Harness default: GateOpening 2026-06-16, clock 2026-06-15 → todayOffset = -1.
         var sut = BuildSut(es,
@@ -918,8 +919,8 @@ public class VolunteerTrackingServiceTests
             "DayOffset=-3; cleared by coordinator", coordId);
     }
 
-    private static GeneralAvailability Availability(Guid userId, Guid eventSettingsId, IReadOnlyList<int> days)
-        => new()
+    private static GeneralAvailability Availability(Guid userId, Guid eventSettingsId, IReadOnlyList<int> days) =>
+        new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -929,8 +930,8 @@ public class VolunteerTrackingServiceTests
             UpdatedAt = TestNow,
         };
 
-    private static EventParticipationInfo Participation(Guid userId, ParticipationStatus status, Guid eventSettingsId)
-        => new(userId, eventSettingsId, 2026, status, ParticipationSource.UserDeclared, null, null);
+    private static EventParticipationInfo Participation(Guid userId, ParticipationStatus status, Guid eventSettingsId) =>
+        new(userId, eventSettingsId, 2026, status, ParticipationSource.UserDeclared, null, null);
 
     private static VolunteerTrackingService BuildSut(
         TestEventCalendar? activeEvent,
@@ -992,8 +993,8 @@ public class VolunteerTrackingServiceTests
             audit ?? Substitute.For<IAuditLogService>());
     }
 
-    private static TestEventCalendar MakeEvent(int buildStartOffset = -5, LocalDate? gateOpening = null)
-        => new()
+    private static TestEventCalendar MakeEvent(int buildStartOffset = -5, LocalDate? gateOpening = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             EventName = "Test Event",
@@ -1015,13 +1016,14 @@ public class VolunteerTrackingServiceTests
 
         public List<(Guid UserId, Guid EventSettingsId, LocalDate? Date, string? Notes, Guid? SetByUserId, Instant? SetAt)> UpsertCalls { get; } =
             [];
+
         public List<(Guid UserId, Guid EventSettingsId, DayOffEntry Entry)> UpsertDayOffCalls { get; } = [];
 
         public Task<IReadOnlyList<VolunteerBuildStatus>> GetBuildStatusesForEventAsync(
             Guid? eventSettingsId,
             IReadOnlyCollection<Guid>? userIds = null,
-            CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<VolunteerBuildStatus>>(
+            CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<VolunteerBuildStatus>>(
                 BuildStatuses
                     .Where(b => (eventSettingsId is null || b.EventSettingsId == eventSettingsId)
                         && (userIds is null || userIds.Contains(b.UserId)))
@@ -1030,8 +1032,8 @@ public class VolunteerTrackingServiceTests
         public Task<IReadOnlyList<GeneralAvailability>> GetAvailabilityForEventAsync(
             Guid eventSettingsId,
             IReadOnlyCollection<Guid>? userIds = null,
-            CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<GeneralAvailability>>(
+            CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<GeneralAvailability>>(
                 Availabilities
                     .Where(a => a.EventSettingsId == eventSettingsId
                         && (userIds is null || userIds.Contains(a.UserId)))
@@ -1040,15 +1042,15 @@ public class VolunteerTrackingServiceTests
         public Task<int> DeleteVolunteerTrackingForUserAsync(Guid userId, CancellationToken ct = default)
         {
             var removed = Availabilities.RemoveAll(a => a.UserId == userId)
-                        + BuildStatuses.RemoveAll(b => b.UserId == userId);
+                + BuildStatuses.RemoveAll(b => b.UserId == userId);
             return Task.FromResult(removed);
         }
 
         public Task<IReadOnlyList<GeneralAvailability>> GetAvailabilityForUserAsync(
             Guid userId,
             Guid? eventSettingsId = null,
-            CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<GeneralAvailability>>(
+            CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<GeneralAvailability>>(
                 Availabilities
                     .Where(a => a.UserId == userId
                         && (!eventSettingsId.HasValue || a.EventSettingsId == eventSettingsId.Value))
@@ -1084,8 +1086,8 @@ public class VolunteerTrackingServiceTests
         }
 
         public Task ReassignAvailabilityToUserAsync(
-            Guid sourceUserId, Guid targetUserId, Instant updatedAt, CancellationToken ct = default)
-            => Task.CompletedTask;
+            Guid sourceUserId, Guid targetUserId, Instant updatedAt, CancellationToken ct = default) =>
+            Task.CompletedTask;
 
         public Task<IReadOnlyList<int>> UpsertCampSetupAsync(
             Guid userId, Guid eventSettingsId, LocalDate? barrioSetupStartDate,

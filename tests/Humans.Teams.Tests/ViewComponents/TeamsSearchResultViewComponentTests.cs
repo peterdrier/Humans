@@ -41,17 +41,19 @@ public class TeamsSearchResultViewComponentTests
             .Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
     }
 
-    private TeamsSearchResultViewComponent CreateComponent() => new(_teams)
-    {
-        ViewComponentContext = new ViewComponentContext
+    private TeamsSearchResultViewComponent CreateComponent() =>
+        new(_teams)
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
-        },
-    };
+            ViewComponentContext = new ViewComponentContext
+            {
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
+            },
+        };
 
-    private static TeamInfo Team(Guid id, string name, string slug) => new(
-        id, name, null, slug,
-        IsActive: true, IsSystemTeam: false, SystemTeamType: Base.Enums.SystemTeamType.None,
-        RequiresApproval: false, IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false,
-        CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0), Members: []);
+    private static TeamInfo Team(Guid id, string name, string slug) =>
+        new(
+            id, name, null, slug,
+            IsActive: true, IsSystemTeam: false, SystemTeamType: Base.Enums.SystemTeamType.None,
+            RequiresApproval: false, IsPublicPage: true, IsHidden: false, IsPromotedToDirectory: false,
+            CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0), Members: []);
 }

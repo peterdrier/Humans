@@ -30,9 +30,9 @@ internal sealed class ShiftsController(
     ShiftBrowsePageBuilder browsePageBuilder,
     ILogger<ShiftsController> logger) : HumansControllerBase(userService)
 {
-
     [HttpGet("")]
-    public async Task<IActionResult> Index(Guid? departmentId, string? fromDate, string? toDate, string? period, string? day = null, [FromQuery(Name = "tags")] List<Guid>? tagIds = null, string? sort = null, [FromQuery(Name = "periods")] List<string>? periods = null)
+    public async Task<IActionResult> Index(Guid? departmentId, string? fromDate, string? toDate, string? period, string? day = null, [FromQuery(Name = "tags")] List<Guid>? tagIds = null,
+        string? sort = null, [FromQuery(Name = "periods")] List<string>? periods = null)
     {
         if (await GetCurrentUserInfoAsync() is not { } user) return Challenge();
 
@@ -91,8 +91,7 @@ internal sealed class ShiftsController(
 
     [HttpGet("Summary/{teamSlug}/{rotaGuid:guid}")]
     [Authorize(Policy = ShiftsPolicies.DepartmentRead)]
-    public Task<IActionResult> SummaryRota(string teamSlug, Guid rotaGuid) =>
-        RenderSummaryAsync(teamSlug, rotaGuid);
+    public Task<IActionResult> SummaryRota(string teamSlug, Guid rotaGuid) => RenderSummaryAsync(teamSlug, rotaGuid);
 
     private async Task<IActionResult> RenderSummaryAsync(string? teamSlug, Guid? rotaId)
     {
@@ -293,7 +292,7 @@ internal sealed class ShiftsController(
 
         foreach (var item in buckets.Upcoming.Concat(buckets.Pending))
             item.BailLocked = item.Signup.Shift.IsEarlyEntry &&
-                              bailLockedTeamIds.Contains(item.Signup.Rota.TeamId);
+                bailLockedTeamIds.Contains(item.Signup.Rota.TeamId);
 
         model.Upcoming = buckets.Upcoming;
         model.Pending = buckets.Pending;
@@ -426,5 +425,3 @@ internal sealed class ShiftsController(
         return items;
     }
 }
-
-

@@ -34,7 +34,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
         html.Should().NotContain("id=\"anonIdentified\"");
         html.Should().NotContain("Surveys_",
             because: "an unresolved key renders as its own literal name and survives an English-only "
-                   + "eyeball check of the page");
+            + "eyeball check of the page");
     }
 
     [HumansFact(Timeout = 60000)]
@@ -103,8 +103,8 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
         var html = await response.Content.ReadAsStringAsync();
 
         // HtmlEncoder escapes non-ASCII ("está" becomes "est&#xE1;"), so the checks stay on ASCII runs.
-        html.Should().Contain("Encuesta no disponible");   // Surveys_Closed_Title
-        html.Should().Contain("Esta encuesta est");        // Surveys_Closed_Heading
+        html.Should().Contain("Encuesta no disponible"); // Surveys_Closed_Title
+        html.Should().Contain("Esta encuesta est"); // Surveys_Closed_Heading
         html.Should().NotContain("This survey is closed");
     }
 

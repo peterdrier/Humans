@@ -85,9 +85,9 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
         await using var ctx = await CreateDbContextAsync(ct);
         var notifications = await ctx.Notifications
             .Where(n => notificationIds.Contains(n.Id) &&
-                        n.Class == expectedClass &&
-                        n.ResolvedAt == null &&
-                        n.Recipients.Any(r => r.UserId == userId))
+                n.Class == expectedClass &&
+                n.ResolvedAt == null &&
+                n.Recipients.Any(r => r.UserId == userId))
             .ToListAsync(ct);
 
         await PersistResolutionAsync(ctx, notifications, now, userId, ct);
@@ -119,9 +119,9 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
         await using var ctx = await CreateDbContextAsync(ct);
         var notifications = await ctx.Notifications
             .Where(n => n.Source == source
-                        && (sourceKey == null || n.SourceKey == sourceKey)
-                        && n.ResolvedAt == null
-                        && n.Recipients.Any(r => r.UserId == userId))
+                && (sourceKey == null || n.SourceKey == sourceKey)
+                && n.ResolvedAt == null
+                && n.Recipients.Any(r => r.UserId == userId))
             .ToListAsync(ct);
 
         await PersistResolutionAsync(ctx, notifications, now, userId, ct);
@@ -134,8 +134,8 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
         await using var ctx = await CreateDbContextAsync(ct);
         var notifications = await ctx.Notifications
             .Where(n => n.Source == source
-                        && n.SourceKey == sourceKey
-                        && n.ResolvedAt == null)
+                && n.SourceKey == sourceKey
+                && n.ResolvedAt == null)
             .ToListAsync(ct);
 
         await PersistResolutionAsync(ctx, notifications, now, resolvedByUserId, ct);
@@ -195,8 +195,8 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
         var toDelete = await ctx.Notifications
             .Include(n => n.Recipients)
             .Where(n => n.ResolvedAt == null &&
-                        n.Class == NotificationClass.Informational &&
-                        n.CreatedAt < createdCutoff)
+                n.Class == NotificationClass.Informational &&
+                n.CreatedAt < createdCutoff)
             .ToListAsync(ct);
 
         if (toDelete.Count == 0) return 0;
@@ -255,8 +255,8 @@ internal sealed class NotificationRepository(IDbContextFactory<NotificationsDbCo
         {
             var term = search.Trim();
             return recipients.Where(nr =>
-                nr.Notification.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                nr.Notification.Body?.Contains(term, StringComparison.OrdinalIgnoreCase) == true)
+                    nr.Notification.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    nr.Notification.Body?.Contains(term, StringComparison.OrdinalIgnoreCase) == true)
                 .ToList();
         }
 

@@ -45,12 +45,15 @@ public enum ExpenseReconLineStatus
 {
     /// <summary>A purchase line on the member's account carries the line's description and amount.</summary>
     Booked,
+
     /// <summary>No ledger line yet and nothing has gone wrong: the push is queued or retrying, or it landed after
     /// the ledger mirror's last sweep. Not a problem.</summary>
     Pending,
+
     /// <summary>Approved, but no purchase line on the member's account carries it: see
     /// <see cref="ExpenseReconLine.PushState"/>.</summary>
     Missing,
+
     /// <summary>Booked, and the account carries more purchase lines with its description and amount than there are
     /// expense lines.</summary>
     Duplicated,
@@ -87,6 +90,7 @@ public enum ExpenseReconOrphanKind
 {
     /// <summary>On an account a member is bound to, but no expense line claims it.</summary>
     NoMatchingLine,
+
     /// <summary>On an account no member is bound to.</summary>
     UnboundContact,
 }
@@ -106,9 +110,11 @@ public enum ExpenseReconMemberStatus
 {
     /// <summary>Every line matched, every marked purchase claimed, every booked SEPA transfer found.</summary>
     Balanced,
+
     /// <summary>A real mismatch: see <see cref="ExpenseReconMember.MissingLines"/>,
     /// <see cref="ExpenseReconMember.UnclaimedPurchaseCount"/> and <see cref="ExpenseReconMember.UnmatchedTransfers"/>.</summary>
     Off,
+
     /// <summary>No creditor binding resolving to an account, so there is no ledger to compare.</summary>
     NoAccount,
 }
@@ -139,8 +145,9 @@ public sealed record ExpenseReconMember(
     public decimal OtherTotal => OtherMovements.Sum(m => m.Amount);
 
     /// <summary>A warning, not a problem. An account-less member counts only when a line of theirs is Missing.</summary>
-    public bool IsWarning => Status == ExpenseReconMemberStatus.Off
-                             || (Status == ExpenseReconMemberStatus.NoAccount && MissingLines > 0);
+    public bool IsWarning =>
+        Status == ExpenseReconMemberStatus.Off
+        || (Status == ExpenseReconMemberStatus.NoAccount && MissingLines > 0);
 }
 
 /// <summary>A ledger line the expense check does not account for. <paramref name="Amount"/> is debit − credit.</summary>

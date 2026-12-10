@@ -22,31 +22,33 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
         id: ServiceCallerDiagnosticId,
         title: "IUserEmailService.ReconcileOAuthIdentityAsync may only be called from ExternalLoginService",
         messageFormat:
-            "IUserEmailService.ReconcileOAuthIdentityAsync may only be called from ExternalLoginService " +
-            "(the OAuth sign-in callback's decision service). See memory/architecture/email-mutation-paths.md.",
+        "IUserEmailService.ReconcileOAuthIdentityAsync may only be called from ExternalLoginService " +
+        "(the OAuth sign-in callback's decision service). See memory/architecture/email-mutation-paths.md.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "The OAuth callback is the only path that holds the authoritative (Provider, " +
-            "ProviderKey, email, email_verified) tuple at the moment the IdP asserts it. " +
-            "Every other surface operates on stale state and cannot produce a correct reconcile.");
+        "The OAuth callback is the only path that holds the authoritative (Provider, " +
+        "ProviderKey, email, email_verified) tuple at the moment the IdP asserts it. " +
+        "Every other surface operates on stale state and cannot produce a correct reconcile.");
 
     public static readonly DiagnosticDescriptor RepositoryCallerRule = new(
         id: RepositoryCallerDiagnosticId,
         title: "IUserRepository.ApplyUserEmailReconcilePlanAsync may only be called from approved user-email storage services",
         messageFormat:
-            "IUserRepository.ApplyUserEmailReconcilePlanAsync may only be called from UserService " +
-            "or UserEmailService. " +
-            "See memory/architecture/email-mutation-paths.md.",
+        "IUserRepository.ApplyUserEmailReconcilePlanAsync may only be called from UserService " +
+        "or UserEmailService. " +
+        "See memory/architecture/email-mutation-paths.md.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "The repository primitive is the atomic apply step. UserEmailService owns OAuth " +
-            "policy and audit writes; UserService owns storage mutation and invariant repair.");
+        "The repository primitive is the atomic apply step. UserEmailService owns OAuth " +
+        "policy and audit writes; UserService owns storage mutation and invariant repair.");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [ServiceCallerRule, RepositoryCallerRule
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
+    [
+        ServiceCallerRule, RepositoryCallerRule
     ];
 
     private const string ServiceInterface = "Humans.Users.Contracts.IUserEmailService";
@@ -54,6 +56,7 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
     private const string ServiceMethodName = "ReconcileOAuthIdentityAsync";
     private const string RepositoryMethodName = "ApplyUserEmailReconcilePlanAsync";
     private const string AllowedServiceCaller = "Humans.Users.Services.ExternalLoginService";
+
     private static readonly ImmutableHashSet<string> AllowedRepositoryCallers =
         ImmutableHashSet.Create(
             StringComparer.Ordinal,

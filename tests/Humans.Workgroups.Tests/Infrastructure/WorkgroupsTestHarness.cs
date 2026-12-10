@@ -120,17 +120,18 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected INotificationService RoleNotifications { get; }
 
     /// <summary>Every notification the service sent, personal and role-addressed.</summary>
-    private protected IEnumerable<ICall> NotificationCalls() =>
-        Notifications.ReceivedCalls().Concat(RoleNotifications.ReceivedCalls());
+    private protected IEnumerable<ICall> NotificationCalls() => Notifications.ReceivedCalls().Concat(RoleNotifications.ReceivedCalls());
+
     private protected IEmailService Email { get; }
     private protected WorkgroupsEmails EmailFactory { get; }
     private protected IAuditLogService AuditLog { get; }
     private protected CapturingLogger<WorkgroupService> Logger { get; }
 
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
-    private protected WorkgroupService NewService(IWorkgroupRepository? repository = null) => new(
-        repository ?? new WorkgroupRepository(DbFactory), Users, Surveys, Roles, Settings, GoogleSyncRead,
-        GoogleSync, GoogleGroupSync, Finance, Holded, RoleNotifications, Notifications, Email, EmailFactory, AuditLog, Clock, Logger);
+    private protected WorkgroupService NewService(IWorkgroupRepository? repository = null) =>
+        new(
+            repository ?? new WorkgroupRepository(DbFactory), Users, Surveys, Roles, Settings, GoogleSyncRead,
+            GoogleSync, GoogleGroupSync, Finance, Holded, RoleNotifications, Notifications, Email, EmailFactory, AuditLog, Clock, Logger);
 
     /// <summary>A fresh context over the same store — what a test reads back through.</summary>
     private protected WorkgroupsDbContext OpenContext() => DbFactory.CreateDbContext();
@@ -321,11 +322,12 @@ public abstract class WorkgroupsTestHarness : IDisposable
     }
 
     private static UserInfo UserInfoFor(
-        Guid id, string burnerName, ProfileInfo? profile, string language) => new(
-        id, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
-        null, null, null, null, null, null,
-        null, null, $"{id}@example.org", [], [],
-        profile ?? UserFixtures.Profile());
+        Guid id, string burnerName, ProfileInfo? profile, string language) =>
+        new(
+            id, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
+            null, null, null, null, null, null,
+            null, null, $"{id}@example.org", [], [],
+            profile ?? UserFixtures.Profile());
 
     public void Dispose()
     {

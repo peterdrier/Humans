@@ -59,25 +59,27 @@ public class CantinaDailyRosterServiceTests
         IReadOnlyList<string>? allergies = null,
         string? allergyOther = null,
         IReadOnlyList<string>? intolerances = null,
-        string? intoleranceOther = null) => (
+        string? intoleranceOther = null) =>
+    (
         userId,
         UserFixtures.Profile(), burner,
         dietary is null && allergies is null && intolerances is null
             ? null
             : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther));
 
-    private static EventSettingsInfo ActiveEvent() => new(
-        Id: Guid.NewGuid(),
-        EventName: EventName,
-        Year: GateOpening.Year,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: GateOpening,
-        BuildStartOffset: 0,
-        EventEndOffset: 0,
-        StrikeEndOffset: 0,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo ActiveEvent() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: EventName,
+            Year: GateOpening.Year,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: GateOpening,
+            BuildStartOffset: 0,
+            EventEndOffset: 0,
+            StrikeEndOffset: 0,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     /// <summary>
     /// Active event with an explicit build→strike offset range so the
@@ -85,8 +87,7 @@ public class CantinaDailyRosterServiceTests
     /// days outside the viewed day. The default <see cref="ActiveEvent"/>
     /// leaves both offsets at 0, which would scan only day 0.
     /// </summary>
-    private static EventSettingsInfo ActiveEventWithRange(int buildStart, int strikeEnd) =>
-        ActiveEvent() with { BuildStartOffset = buildStart, StrikeEndOffset = strikeEnd };
+    private static EventSettingsInfo ActiveEventWithRange(int buildStart, int strikeEnd) => ActiveEvent() with { BuildStartOffset = buildStart, StrikeEndOffset = strikeEnd };
 
     [HumansFact]
     public async Task GetDailyRoster_IncludesNextDayArrivals()
@@ -186,8 +187,7 @@ public class CantinaDailyRosterServiceTests
 
         // The daily page and its CSV count the chip columns off People, so the
         // rows have to carry every value those totals are derived from.
-        int WithPreference(string pref) =>
-            result.People.Count(p => string.Equals(p.DietaryPreference, pref, StringComparison.Ordinal));
+        int WithPreference(string pref) => result.People.Count(p => string.Equals(p.DietaryPreference, pref, StringComparison.Ordinal));
         WithPreference("Vegan").Should().Be(1);
         WithPreference("Omnivore").Should().Be(1);
         WithPreference("Vegetarian").Should().Be(0);
@@ -259,7 +259,7 @@ public class CantinaDailyRosterServiceTests
         // medical rides on the cached UserInfo (its Profile). GDPR Art.9 boundary.
         typeof(DailyPersonRowDto)
             .GetProperty("MedicalConditions").Should().BeNull(
-            "DailyPersonRowDto must not expose MedicalConditions — GDPR Art.9 boundary.");
+                "DailyPersonRowDto must not expose MedicalConditions — GDPR Art.9 boundary.");
 
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);

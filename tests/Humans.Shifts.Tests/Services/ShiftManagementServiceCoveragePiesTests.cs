@@ -309,7 +309,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
 
         // AllDayWindowStart=08:00, AllDayWindowEnd=18:00 → 10h per slot
         result[0].RequestedHours.Should().Be(40m); // 4 × 10
-        result[0].FilledHours.Should().Be(20m);    // 2 × 10
+        result[0].FilledHours.Should().Be(20m); // 2 × 10
     }
 
     [HumansFact]

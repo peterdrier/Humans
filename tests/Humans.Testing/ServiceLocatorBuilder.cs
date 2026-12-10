@@ -16,8 +16,7 @@ public sealed class ServiceLocatorBuilder
         return this;
     }
 
-    public ServiceLocatorBuilder With<T>() where T : class =>
-        With(Substitute.For<T>());
+    public ServiceLocatorBuilder With<T>() where T : class => With(Substitute.For<T>());
 
     public IServiceProvider Build() => _provider;
 }

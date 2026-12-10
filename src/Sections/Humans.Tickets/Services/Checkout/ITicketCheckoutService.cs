@@ -279,7 +279,6 @@ internal sealed record StartCheckout(
 
     /// <summary>The token from a directed-resale link.</summary>
     public string? DirectedToken { get; init; }
-
 }
 
 /// <summary>
@@ -291,8 +290,7 @@ internal sealed record StartCheckoutResult(Guid? OrderId, Uri? PaymentUrl, strin
     /// <summary>What the refusal is about, such as the address of a person who already holds a ticket.</summary>
     public string? RefusalArgument { get; init; }
 
-    public static StartCheckoutResult Refused(string key, string? argument = null) =>
-        new(null, null, key) { RefusalArgument = argument };
+    public static StartCheckoutResult Refused(string key, string? argument = null) => new(null, null, key) { RefusalArgument = argument };
 }
 
 /// <summary>A buyer sees all lines and tickets; a holder sees only their own. Totals and payment URL are buyer-only.</summary>

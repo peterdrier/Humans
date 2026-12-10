@@ -61,8 +61,10 @@ public sealed class CalendarRepositoryTests : IDisposable
     {
         var ev = BuildEvent();
         ev.IsAllDay = true;
-        ev.StartUtc = null; ev.EndUtc = null;
-        ev.StartDate = new LocalDate(2026, 3, 28); ev.EndDateExclusive = ev.StartDate.Value.PlusDays(1);
+        ev.StartUtc = null;
+        ev.EndUtc = null;
+        ev.StartDate = new LocalDate(2026, 3, 28);
+        ev.EndDateExclusive = ev.StartDate.Value.PlusDays(1);
         ev.RecurrenceRule = "FREQ=DAILY";
         await _repo.AddAsync(ev);
         var service = CreateService();
@@ -213,7 +215,7 @@ public sealed class CalendarRepositoryTests : IDisposable
 
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!;
         var occurrence = CalendarOccurrenceExpander.Expand([CalendarOccurrenceExpander.ToInfo(stored)],
-            original, original.Plus(Duration.FromDays(1)), new Dictionary<Guid, string>(), NullLogger.Instance)
+                original, original.Plus(Duration.FromDays(1)), new Dictionary<Guid, string>(), NullLogger.Instance)
             .Should().ContainSingle().Subject;
         occurrence.OccurrenceStartUtc.Should().Be(moveStart ? moved : original);
         occurrence.OccurrenceEndUtc.Should().Be(setEnd
@@ -225,8 +227,11 @@ public sealed class CalendarRepositoryTests : IDisposable
     public async Task AllDayService_MoveThenCancel_UpdatesOneRow()
     {
         var ev = BuildEvent();
-        ev.IsAllDay = true; ev.StartUtc = null; ev.EndUtc = null;
-        ev.StartDate = new LocalDate(2026, 3, 28); ev.EndDateExclusive = ev.StartDate.Value.PlusDays(1);
+        ev.IsAllDay = true;
+        ev.StartUtc = null;
+        ev.EndUtc = null;
+        ev.StartDate = new LocalDate(2026, 3, 28);
+        ev.EndDateExclusive = ev.StartDate.Value.PlusDays(1);
         ev.RecurrenceRule = "FREQ=DAILY";
         await _repo.AddAsync(ev);
         var service = CreateService();
@@ -244,7 +249,9 @@ public sealed class CalendarRepositoryTests : IDisposable
     public async Task AllDayService_CancelLegacyException_DoesNotDuplicate()
     {
         var ev = BuildEvent();
-        ev.IsAllDay = true; ev.RecurrenceRule = "FREQ=DAILY"; ev.RecurrenceTimezone = "Europe/Madrid";
+        ev.IsAllDay = true;
+        ev.RecurrenceRule = "FREQ=DAILY";
+        ev.RecurrenceTimezone = "Europe/Madrid";
         var date = new LocalDate(2026, 3, 29);
         var old = date.AtStartOfDayInZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant();
         await _repo.AddAsync(ev);
@@ -264,7 +271,9 @@ public sealed class CalendarRepositoryTests : IDisposable
         var zone = DateTimeZoneProviders.Tzdb["Asia/Tokyo"];
         var day = new LocalDate(2026, 3, 29);
         var ev = BuildEvent();
-        ev.IsAllDay = true; ev.RecurrenceRule = "FREQ=DAILY"; ev.RecurrenceTimezone = zone.Id;
+        ev.IsAllDay = true;
+        ev.RecurrenceRule = "FREQ=DAILY";
+        ev.RecurrenceTimezone = zone.Id;
         ev.StartUtc = day.AtStartOfDayInZone(zone).ToInstant();
         ev.EndUtc = day.PlusDays(1).AtStartOfDayInZone(zone).ToInstant();
         await _repo.AddAsync(ev);
@@ -280,7 +289,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         stored.RecurrenceTimezone.Should().BeNull();
         stored.Exceptions.Should().ContainSingle().Subject.OriginalOccurrenceDate.Should().Be(day);
         var changeType = await service.UpdateEventWithResultAsync(ev.Id, new CreateCalendarEventDto(
-            "Timed", null, null, null, ev.OwningTeamId, ev.StartUtc, ev.EndUtc, false, "FREQ=DAILY", zone.Id),
+                "Timed", null, null, null, ev.OwningTeamId, ev.StartUtc, ev.EndUtc, false, "FREQ=DAILY", zone.Id),
             Guid.NewGuid());
         changeType.Succeeded.Should().BeFalse();
         changeType.ErrorMessage.Should().Be("Calendar_CannotChangeEventType");
@@ -298,17 +307,18 @@ public sealed class CalendarRepositoryTests : IDisposable
     public async Task AllDayService_RejectsRulesThatIntroduceTimes(string rule)
     {
         var result = await CreateService().CreateEventWithResultAsync(new CreateCalendarEventDto(
-            "All day", null, null, null, Guid.NewGuid(), null, null, true, rule, null,
-            new LocalDate(2026, 3, 28), new LocalDate(2026, 3, 29)),
+                "All day", null, null, null, Guid.NewGuid(), null, null, true, rule, null,
+                new LocalDate(2026, 3, 28), new LocalDate(2026, 3, 29)),
             Guid.NewGuid());
         result.Succeeded.Should().BeFalse();
         (await _repo.GetAllAsync()).Should().BeEmpty();
     }
 
-    private CalendarService CreateService() => new(_repo, Services.CalendarServiceValidationTests.ActiveTeams(),
-        new FakeClock(Instant.FromUtc(2026, 3, 1, 0, 0)),
-        Substitute.For<IAuditLogService>(),
-        NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
+    private CalendarService CreateService() =>
+        new(_repo, Services.CalendarServiceValidationTests.ActiveTeams(),
+            new FakeClock(Instant.FromUtc(2026, 3, 1, 0, 0)),
+            Substitute.For<IAuditLogService>(),
+            NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
 
     public void Dispose()
     {
@@ -421,7 +431,9 @@ public sealed class CalendarRepositoryTests : IDisposable
     [HumansFact]
     public async Task UpdateAsync_ReturnsFalseForMissingId()
     {
-        var updated = await _repo.UpdateAsync(Guid.NewGuid(), _ => { });
+        var updated = await _repo.UpdateAsync(Guid.NewGuid(), _ =>
+        {
+        });
         updated.Should().BeFalse();
     }
 
@@ -510,7 +522,9 @@ public sealed class CalendarRepositoryTests : IDisposable
             ev.StartUtc,
             createdByUserId: Guid.NewGuid(),
             now: Instant.FromUtc(2026, 4, 10, 0, 0),
-            apply: _ => { });
+            apply: _ =>
+            {
+            });
 
         refusal.Should().StartWith("Exception is invalid:");
         (await _repo.GetEventByIdAsync(ev.Id))!.Exceptions.Should().BeEmpty();
@@ -544,7 +558,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         (await _dbContext.CalendarEventExceptions.CountAsync())
             .Should().Be(0, because: "the exception filter mirrors its parent's soft delete");
         (await _dbContext.CalendarEventExceptions.IgnoreQueryFilters()
-            .CountAsync())
+                .CountAsync())
             .Should().Be(1, because: "the row is filtered, not deleted");
     }
 
@@ -581,7 +595,8 @@ public sealed class CalendarRepositoryTests : IDisposable
     private static CalendarEvent BuildEvent(
         Guid? teamId = null,
         Instant? start = null,
-        Instant? end = null) => new()
+        Instant? end = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             Title = "Test event",

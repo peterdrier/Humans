@@ -14,8 +14,8 @@ using NSubstitute;
 using Humans.Google.Data;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-
 using Humans.Teams.Contracts;
+
 namespace Humans.Teams.Tests.Infrastructure;
 
 public abstract class TeamsTestHarness : IDisposable
@@ -111,8 +111,7 @@ public abstract class TeamsTestHarness : IDisposable
 
     protected User SeedUser(string displayName) => SeedUser(null, displayName);
 
-    private protected Team SeedTeam(Guid teamId, string name) =>
-        SeedTeam(name, SystemTeamType.None, teamId);
+    private protected Team SeedTeam(Guid teamId, string name) => SeedTeam(name, SystemTeamType.None, teamId);
 
     private protected Team SeedTeam(
         string name,

@@ -36,8 +36,7 @@ internal sealed class ConsentReminderService(
         return lastSent;
     }
 
-    public Task RecordSentAsync(Guid userId, Instant sentAt, CancellationToken ct = default) =>
-        repo.UpsertAsync(userId, sentAt, ct);
+    public Task RecordSentAsync(Guid userId, Instant sentAt, CancellationToken ct = default) => repo.UpsertAsync(userId, sentAt, ct);
 
     /// <summary>Survivor first, then merged-away ids.</summary>
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)

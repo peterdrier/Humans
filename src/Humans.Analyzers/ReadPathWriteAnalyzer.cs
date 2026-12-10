@@ -69,16 +69,16 @@ public sealed class ReadPathWriteAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Read path calls a write",
         messageFormat:
-            "'{0}' answers GET (or renders a view component) and calls '{1}', which writes. " +
-            "Move the write behind a state-changing action ([HttpPost]) or into the service " +
-            "flow that owns the change; a read path may change how a fact looks, never what it is.",
+        "'{0}' answers GET (or renders a view component) and calls '{1}', which writes. " +
+        "Move the write behind a state-changing action ([HttpPost]) or into the service " +
+        "flow that owns the change; a read path may change how a fact looks, never what it is.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Browsers prefetch links, crawlers follow them, and a GET carries no antiforgery token. " +
-            "A write reached from a GET action or a view component runs whenever anyone loads the page. " +
-            "A write here is a member of an I*Write interface or a method marked [ExternalWrite].");
+        "Browsers prefetch links, crawlers follow them, and a GET carries no antiforgery token. " +
+        "A write reached from a GET action or a view component runs whenever anyone loads the page. " +
+        "A write here is a member of an I*Write interface or a method marked [ExternalWrite].");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
@@ -151,7 +151,7 @@ public sealed class ReadPathWriteAnalyzer : DiagnosticAnalyzer
 
             if (ReadVerbAttributes.Contains(attributeClass.Name) ||
                 (string.Equals(attributeClass.Name, "AcceptVerbsAttribute", StringComparison.Ordinal) &&
-                 AcceptsReadVerb(attr)))
+                    AcceptsReadVerb(attr)))
             {
                 return true;
             }

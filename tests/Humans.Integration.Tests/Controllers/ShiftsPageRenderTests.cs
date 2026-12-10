@@ -107,16 +107,16 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         // One page per renderer: a section view, the two actions from ProfileController, and the moved controller.
         foreach (var (url, spanish) in new[]
                  {
-                     ("/Shifts/Dashboard", "Panel de turnos"),                    // Shifts_ShiftDash_Title
-                     ("/Shifts/ShiftInfo", "Preferencias de turnos"),         // Shifts_ShiftInfo_Title
+                     ("/Shifts/Dashboard", "Panel de turnos"), // Shifts_ShiftDash_Title
+                     ("/Shifts/ShiftInfo", "Preferencias de turnos"), // Shifts_ShiftInfo_Title
                      ("/Shifts/Dashboard/VolunteerTracking", "Seguimiento de Voluntarios"), // Shifts_VolTrack_Title
                  })
         {
@@ -137,7 +137,7 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }
@@ -168,9 +168,9 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
             .GetRequiredService<IActionDescriptorCollectionProvider>()
             .ActionDescriptors.Items
             .Where(a => a.RouteValues.TryGetValue("controller", out var c)
-                        && string.Equals(c, "ShiftProfile", StringComparison.Ordinal)
-                        && a.RouteValues.TryGetValue("action", out var m)
-                        && string.Equals(m, "ShiftInfo", StringComparison.Ordinal))
+                && string.Equals(c, "ShiftProfile", StringComparison.Ordinal)
+                && a.RouteValues.TryGetValue("action", out var m)
+                && string.Equals(m, "ShiftInfo", StringComparison.Ordinal))
             .ToList();
 
         // Host startup is the slow part; stop here if it used the budget.
@@ -196,12 +196,12 @@ public class ShiftsPageRenderTests(HumansTestDatabase database) : IntegrationTes
         var stale = Directory
             .EnumerateFiles(Path.Combine(root.FullName, "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase)
-                        || f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+                || f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(f => File.ReadLines(f).Any(line =>
                 (line.Contains("asp-action=\"ShiftInfo\"", StringComparison.Ordinal)
-                 && line.Contains("asp-controller=\"Profile\"", StringComparison.Ordinal))
+                    && line.Contains("asp-controller=\"Profile\"", StringComparison.Ordinal))
                 || line.Contains("Url.Action(\"ShiftInfo\", \"Profile\")", StringComparison.Ordinal)))
             .Select(f => Path.GetRelativePath(root.FullName, f))
             .ToList();

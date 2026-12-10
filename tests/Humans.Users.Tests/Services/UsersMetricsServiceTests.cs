@@ -38,7 +38,8 @@ public class UsersMetricsServiceTests
                 pendingVolunteers = value;
             else
                 foreach (var tag in tags)
-                    if (tag.Key is "status") totals[(string)tag.Value!] = value;
+                    if (tag.Key is "status")
+                        totals[(string)tag.Value!] = value;
         });
         listener.Start();
         using var service = new UsersMetricsService(

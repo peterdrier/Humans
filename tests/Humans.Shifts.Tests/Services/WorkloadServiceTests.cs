@@ -14,8 +14,8 @@ using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Users.Domain;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Tests.Services;
 
 public sealed class WorkloadServiceTests : ShiftsTestHarness
@@ -325,9 +325,11 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
 
         StubTeams(
             TeamWithRoles(oldTeam.Id, "OldTeam", "oldteam",
-                Role(oldTeam.Id, "OldTeam", "oldteam", RolePeriod.YearRound, estimatedHours: 40, slotCount: 1, alice.Id))
-            with
-            { IsActive = false });
+                    Role(oldTeam.Id, "OldTeam", "oldteam", RolePeriod.YearRound, estimatedHours: 40, slotCount: 1, alice.Id))
+                with
+            {
+                IsActive = false
+            });
 
         var report = await _service.GetForActiveEventAsync();
         report.Should().NotBeNull();
@@ -434,8 +436,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
         report!.ByPerson.Should().BeEmpty();
     }
 
-    private void StubRoles(params RoleInfo[] roles) =>
-        _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(roles);
+    private void StubRoles(params RoleInfo[] roles) => _roleService.GetRolesAsync(Arg.Any<CancellationToken>()).Returns(roles);
 
     private static RoleInfo MovedRole(
         Guid teamId, Humans.Roles.Contracts.RolePeriod period, int? estimatedHours, int slotCount, params Guid[] holders) =>

@@ -1,5 +1,6 @@
 using Humans.Base.Interfaces;
 using Humans.Base.Attributes;
+
 namespace Humans.Google.Contracts;
 
 /// <summary>

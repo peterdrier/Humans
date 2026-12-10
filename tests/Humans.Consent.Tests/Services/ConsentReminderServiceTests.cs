@@ -52,8 +52,7 @@ public sealed class ConsentReminderServiceTests : IDisposable
         _db.ChangeTracker.Clear();
     }
 
-    private Task<ConsentReminder?> RowAsync(Guid userId) =>
-        _db.ConsentReminders.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
+    private Task<ConsentReminder?> RowAsync(Guid userId) => _db.ConsentReminders.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
 
     [HumansFact]
     public async Task GetLastSent_ReturnsOwnedRows_NeverRemindedIsAbsent()

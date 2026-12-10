@@ -27,19 +27,20 @@ public class HoldedClientSalesDocumentTests
             new HoldedCallLog(),
             new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), FixedOrgTimeZone.Madrid);
 
-    private static HoldedSalesDocumentInput Input() => new()
-    {
-        ContactId = "contact-1",
-        ContactName = "Camp Frio SL",
-        Date = Instant.FromUtc(2026, 9, 1, 0, 0),
-        Description = "Store order",
-        Tags = ["humans-order-1"],
-        Lines =
-        [
-            new() { Name = "Ice", Units = 20m, Price = 5m, Taxes = ["s_iva_21"], AccountId = "acct-ice" },
-            new() { Name = "Ice — refundable deposit", Units = 20m, Price = 3m, Taxes = ["s_iva_0"], AccountId = "acct-dep" },
-        ],
-    };
+    private static HoldedSalesDocumentInput Input() =>
+        new()
+        {
+            ContactId = "contact-1",
+            ContactName = "Camp Frio SL",
+            Date = Instant.FromUtc(2026, 9, 1, 0, 0),
+            Description = "Store order",
+            Tags = ["humans-order-1"],
+            Lines =
+            [
+                new() { Name = "Ice", Units = 20m, Price = 5m, Taxes = ["s_iva_21"], AccountId = "acct-ice" },
+                new() { Name = "Ice — refundable deposit", Units = 20m, Price = 3m, Taxes = ["s_iva_0"], AccountId = "acct-dep" },
+            ],
+        };
 
     [HumansTheory]
     [InlineData(HoldedSalesDocumentKind.Invoice, "/api/v2/invoices")]
@@ -81,13 +82,13 @@ public class HoldedClientSalesDocumentTests
     {
         // v2 has no server-side tag filter, so the whole collection is walked and matched here.
         const string json = """
-        {"items":[
-          {"id":"doc-1","tags":["humans-order-1"]},
-          {"id":"doc-2","tags":["humans-order-2"]},
-          {"id":"doc-3","tags":[]},
-          {"id":"doc-4","tags":["other","humans-order-2"]}
-        ],"has_more":false}
-        """;
+                            {"items":[
+                              {"id":"doc-1","tags":["humans-order-1"]},
+                              {"id":"doc-2","tags":["humans-order-2"]},
+                              {"id":"doc-3","tags":[]},
+                              {"id":"doc-4","tags":["other","humans-order-2"]}
+                            ],"has_more":false}
+                            """;
         var handler = new StubHandler(req =>
         {
             req.Method.Method.Should().Be("GET");
@@ -142,9 +143,9 @@ public class HoldedClientSalesDocumentTests
     {
         // Decimals arrive as strings, per the connector invariant.
         const string json = """
-        {"id":"doc-9","document_number":"2026-0007","subtotal":"160.00","tax":"21.00",
-         "total":"181.00","status":"pending"}
-        """;
+                            {"id":"doc-9","document_number":"2026-0007","subtotal":"160.00","tax":"21.00",
+                             "total":"181.00","status":"pending"}
+                            """;
         var handler = new StubHandler(req =>
         {
             req.RequestUri!.PathAndQuery.Should().Be("/api/v2/invoices/doc-9");
@@ -168,10 +169,10 @@ public class HoldedClientSalesDocumentTests
         // v2 returns `lines` (not v1's `products`), every number a string. 10 x EUR 5 at 21% keeps the line's
         // rate (21) apart from the document's tax amount (10.50).
         const string json = """
-        {"id":"doc-9","subtotal":"80.00","tax":"10.50","total":"90.50","lines":[
-          {"name":"Ice","units":"10","price":"5.00","tax":"21","taxes":["s_iva_21"]},
-          {"name":"Ice — refundable deposit","units":"10","price":"3.00","tax":"0","taxes":["s_iva_0"]}]}
-        """;
+                            {"id":"doc-9","subtotal":"80.00","tax":"10.50","total":"90.50","lines":[
+                              {"name":"Ice","units":"10","price":"5.00","tax":"21","taxes":["s_iva_21"]},
+                              {"name":"Ice — refundable deposit","units":"10","price":"3.00","tax":"0","taxes":["s_iva_0"]}]}
+                            """;
 
         var doc = await Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json))).GetSalesDocumentAsync(
             HoldedSalesDocumentKind.Invoice, "doc-9");
@@ -189,7 +190,7 @@ public class HoldedClientSalesDocumentTests
         var logger = new CapturingLogger<HoldedClient>();
         var client = new HoldedClient(
             new HttpClient(new StubHandler(_ => Respond(HttpStatusCode.OK,
-                """{"id":"doc-9","total":"6.05","lines":[{"name":"Ice","units":"1","price":"5.00","taxes":["s_iva_21"]}]}""")))
+                    """{"id":"doc-9","total":"6.05","lines":[{"name":"Ice","units":"1","price":"5.00","taxes":["s_iva_21"]}]}""")))
             { BaseAddress = new Uri("https://api.holded.com") },
             Options.Create(new HoldedClientOptions { ApiKey = "test-key" }),
             logger, new HoldedCallLog(), new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), FixedOrgTimeZone.Madrid);
@@ -265,8 +266,7 @@ public class HoldedClientSalesDocumentTests
         body.Should().Contain("\"contact_name\":\"Camp Frio SL\"");
     }
 
-    private static HttpResponseMessage Respond(HttpStatusCode status, string body) =>
-        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    private static HttpResponseMessage Respond(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
         : HttpMessageHandler

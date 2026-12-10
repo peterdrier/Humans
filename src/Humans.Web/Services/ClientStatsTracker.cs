@@ -89,28 +89,29 @@ public sealed class ClientStatsTracker : IClientStatsTracker
         }
     }
 
-    public ClientErrorsSnapshot GetErrorsSnapshot(int count) => new(
-        TotalErrors: _errorCounts.Values.Sum(),
-        LifetimeCounts: _errorCounts.ToDictionary(kv => kv.Key, kv => kv.Value),
-        // Queue enumeration is oldest-first; reverse for newest-first display.
-        Recent: _errors.Reverse().Take(count).ToList());
+    public ClientErrorsSnapshot GetErrorsSnapshot(int count) =>
+        new(
+            TotalErrors: _errorCounts.Values.Sum(),
+            LifetimeCounts: _errorCounts.ToDictionary(kv => kv.Key, kv => kv.Value),
+            // Queue enumeration is oldest-first; reverse for newest-first display.
+            Recent: _errors.Reverse().Take(count).ToList());
 
-    public ClientStatsSnapshot GetSnapshot() => new(
-        TotalPageViews: Interlocked.Read(ref _totalPageViews),
-        OperatingSystems: Rank(_operatingSystems),
-        Browsers: Rank(_browsers),
-        DeviceTypes: Rank(_deviceTypes),
-        Bots: Rank(_bots),
-        TotalResolutionSamples: Interlocked.Read(ref _totalResolutionSamples),
-        Resolutions: Rank(_resolutions));
+    public ClientStatsSnapshot GetSnapshot() =>
+        new(
+            TotalPageViews: Interlocked.Read(ref _totalPageViews),
+            OperatingSystems: Rank(_operatingSystems),
+            Browsers: Rank(_browsers),
+            DeviceTypes: Rank(_deviceTypes),
+            Bots: Rank(_bots),
+            TotalResolutionSamples: Interlocked.Read(ref _totalResolutionSamples),
+            Resolutions: Rank(_resolutions));
 
-    private static void Bump(ConcurrentDictionary<string, long> map, string key)
-        => map.AddOrUpdate(key, 1, static (_, v) => v + 1);
+    private static void Bump(ConcurrentDictionary<string, long> map, string key) => map.AddOrUpdate(key, 1, static (_, v) => v + 1);
 
 
-    private static IReadOnlyList<ClientStatCount> Rank(ConcurrentDictionary<string, long> map)
-        => map.Select(kv => new ClientStatCount(kv.Key, kv.Value))
-              .OrderByDescending(c => c.Count)
-              .ThenBy(c => c.Label, StringComparer.Ordinal)
-              .ToList();
+    private static IReadOnlyList<ClientStatCount> Rank(ConcurrentDictionary<string, long> map) =>
+        map.Select(kv => new ClientStatCount(kv.Key, kv.Value))
+            .OrderByDescending(c => c.Count)
+            .ThenBy(c => c.Label, StringComparer.Ordinal)
+            .ToList();
 }

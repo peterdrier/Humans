@@ -7,17 +7,16 @@ internal sealed class StubGoogleDriveActivityClient(ILogger<StubGoogleDriveActiv
 {
     public bool IsConfigured => false;
 
-    public Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default)
-        => Task.FromResult("stub-service-account@example.iam.gserviceaccount.com");
+    public Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default) => Task.FromResult("stub-service-account@example.iam.gserviceaccount.com");
 
-    public Task<string?> GetServiceAccountClientIdAsync(CancellationToken ct = default)
-        => Task.FromResult<string?>(null);
+    public Task<string?> GetServiceAccountClientIdAsync(CancellationToken ct = default) => Task.FromResult<string?>(null);
 
 #pragma warning disable CS1998 // async lacks await — required to match IAsyncEnumerable contract
     public async IAsyncEnumerable<DriveActivityEvent> QueryActivityAsync(
         string googleItemId,
         string sinceIsoTimestamp,
-        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+        [System.Runtime.CompilerServices.EnumeratorCancellation]
+        CancellationToken ct = default)
     {
         logger.LogDebug(
             "[Stub] Drive activity query for {GoogleItemId} since {Since} — no Google credentials configured",

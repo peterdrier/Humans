@@ -99,10 +99,10 @@ public sealed class CampaignRepositoryTests
         var grantB = await SeedGrantAsync(second, "MULTI");
 
         var count = await _repository.MarkGrantsRedeemedAsync(
-            [
-                new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant()),
-                new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant())
-            ]);
+        [
+            new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant()),
+            new DiscountCodeRedemption("MULTI", _clock.GetCurrentInstant())
+        ]);
 
         count.Should().Be(2);
         (await ReloadGrantAsync(grantA.Id)).RedeemedAt.Should().NotBeNull();
@@ -173,7 +173,7 @@ public sealed class CampaignRepositoryTests
         (await _db.CampaignGrants.CountAsync(g => g.UserId == target))
             .Should().Be(1);
         (await _db.CampaignGrants.AsNoTracking()
-            .CountAsync(g => g.UserId == source))
+                .CountAsync(g => g.UserId == source))
             .Should().Be(0);
     }
 
@@ -274,14 +274,15 @@ public sealed class CampaignRepositoryTests
         return grant;
     }
 
-    private CampaignCode NewCode(Campaign campaign, string code, int importOrder) => new()
-    {
-        Id = Guid.NewGuid(),
-        CampaignId = campaign.Id,
-        Code = code,
-        ImportOrder = importOrder,
-        ImportedAt = _clock.GetCurrentInstant()
-    };
+    private CampaignCode NewCode(Campaign campaign, string code, int importOrder) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            CampaignId = campaign.Id,
+            Code = code,
+            ImportOrder = importOrder,
+            ImportedAt = _clock.GetCurrentInstant()
+        };
 
     private async Task<CampaignGrant> ReloadGrantAsync(Guid grantId) =>
         await _db.CampaignGrants.AsNoTracking()

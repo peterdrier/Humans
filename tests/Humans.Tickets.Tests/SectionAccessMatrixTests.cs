@@ -6,8 +6,7 @@ namespace Humans.Tickets.Tests;
 
 public class SectionAccessMatrixTests
 {
-    private static AccessMatrixData Matrix() =>
-        ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
+    private static AccessMatrixData Matrix() => ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
 
     [HumansFact]
     public void AccessMatrix_Tickets_UsesPageKey()

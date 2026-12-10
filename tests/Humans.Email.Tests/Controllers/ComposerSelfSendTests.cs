@@ -84,7 +84,7 @@ public sealed class ComposerSelfSendTests
         GivenAddress("me@example.com");
         var failure = new InvalidOperationException("Audit unavailable");
         _audit.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(Task.FromException(failure));
 
         var result = await BuildController(signedIn: true)
@@ -149,5 +149,4 @@ public sealed class ComposerSelfSendTests
         result.Should().BeOfType<UnprocessableEntityResult>();
         await _email.DidNotReceiveWithAnyArgs().SendAsync(default!);
     }
-
 }

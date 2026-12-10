@@ -41,8 +41,7 @@ internal sealed class InMemoryWorkspaceIdentityRepository : IWorkspaceIdentityRe
 {
     public Dictionary<Guid, WorkspaceIdentityRecord> Rows { get; } = [];
 
-    public Task<WorkspaceIdentityRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        Task.FromResult(Rows.TryGetValue(userId, out var row) ? Copy(row) : null);
+    public Task<WorkspaceIdentityRecord?> GetAsync(Guid userId, CancellationToken ct = default) => Task.FromResult(Rows.TryGetValue(userId, out var row) ? Copy(row) : null);
 
     public Task<IReadOnlyList<WorkspaceIdentityRecord>> GetAllAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<WorkspaceIdentityRecord>>(Rows.Values.Select(Copy).ToList());

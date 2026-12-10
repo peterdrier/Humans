@@ -23,8 +23,7 @@ internal sealed class SurveyService(
     IGoogleTranslationService translation,
     IFileStorage fileStorage) : ISurveyService, IUserDataContributor, IUserMerge
 {
-    public Task<bool> HasSavedAnswersAsync(Guid surveyId, CancellationToken ct = default)
-        => repo.HasSavedAnswersAsync(surveyId, ct);
+    public Task<bool> HasSavedAnswersAsync(Guid surveyId, CancellationToken ct = default) => repo.HasSavedAnswersAsync(surveyId, ct);
 
     public async Task<int> PreFillTranslationsAsync(
         Guid surveyId, IReadOnlyList<string> targetCultures, SurveyViewer viewer, CancellationToken ct = default)
@@ -134,8 +133,8 @@ internal sealed class SurveyService(
     /// pipeline erases each account in that chain.
     /// </summary>
     public Task ReassignAsync(
-        Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
-        => repo.ReassignAuthorshipAsync(mergedFromUserId, mergedToUserId, now, ct);
+        Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
+        repo.ReassignAuthorshipAsync(mergedFromUserId, mergedToUserId, now, ct);
 
     public async Task<SurveyReviewResult> OpenAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default)
     {
@@ -342,6 +341,7 @@ internal sealed class SurveyService(
             ? null
             : new SurveyOfficialLink(null, survey.PublicSlug);
     }
+
     public async Task<SurveyDetail?> GetForEditAsync(Guid surveyId, CancellationToken ct = default)
     {
         var s = await repo.GetByIdAsync(surveyId, ct);
@@ -349,12 +349,13 @@ internal sealed class SurveyService(
         return new SurveyDetail(s.Id, s.Status, ToEditInput(s), s.CreatedByUserId, s.RejectionNote);
     }
 
-    private static SurveyEditInput ToEditInput(Survey s) => new(
-        s.Title, s.Intro, s.ThankYou, s.InvitationEmailSubject, s.InvitationEmailMessage,
-        s.DefaultCulture, s.AllowAnonymous, s.OpensAt, s.ClosesAt,
-        s.AudienceType, s.AudienceTeamId, s.AudienceLoggedInSince, s.PublicSlug,
-        SurveyQuestionMapping.ToQuestionInputs(s),
-        s.IsAsociadoVote == true);
+    private static SurveyEditInput ToEditInput(Survey s) =>
+        new(
+            s.Title, s.Intro, s.ThankYou, s.InvitationEmailSubject, s.InvitationEmailMessage,
+            s.DefaultCulture, s.AllowAnonymous, s.OpensAt, s.ClosesAt,
+            s.AudienceType, s.AudienceTeamId, s.AudienceLoggedInSince, s.PublicSlug,
+            SurveyQuestionMapping.ToQuestionInputs(s),
+            s.IsAsociadoVote == true);
 
     internal const string SurveyResponses = "SurveyResponses";
     internal const string AuthoredSurveys = "AuthoredSurveys";
@@ -510,8 +511,8 @@ internal sealed class SurveyService(
     }
 
     public Task<SurveySaveResult> UpdateAsync(
-        Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default, string? changeSource = null)
-        => UpdateCoreAsync(surveyId, input, viewer, allowRankedAvailabilityChanges: false, ct, changeSource);
+        Guid surveyId, SurveyEditInput input, SurveyViewer viewer, CancellationToken ct = default, string? changeSource = null) =>
+        UpdateCoreAsync(surveyId, input, viewer, allowRankedAvailabilityChanges: false, ct, changeSource);
 
     internal async Task<SurveySaveResult> UpdateCoreAsync(
         Guid surveyId,
@@ -636,8 +637,8 @@ internal sealed class SurveyService(
         survey.Questions = questions;
     }
 
-    private static LocalizedText NormalizeLocalizedText(LocalizedText text)
-        => new(text.Values.ToDictionary(
+    private static LocalizedText NormalizeLocalizedText(LocalizedText text) =>
+        new(text.Values.ToDictionary(
             pair => pair.Key,
             pair => pair.Value?.Trim() ?? string.Empty,
             StringComparer.OrdinalIgnoreCase));
@@ -663,8 +664,10 @@ internal sealed class SurveyService(
     internal const int MaxInformationImages = 5;
     private const int MaxInformationImageFileNameLength = 256;
     private const long MaxInformationImageBytes = 10 * 1024 * 1024;
+
     private static readonly HashSet<string> AllowedInformationImageContentTypes =
         new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/webp" };
+
     private static readonly HashSet<string> AllowedInformationImageExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
 
@@ -675,8 +678,8 @@ internal sealed class SurveyService(
         CancellationToken ct)
     {
         var existingImages = existing?.Questions
-            .SelectMany(question => question.InformationImages ?? [])
-            .ToDictionary(image => image.Id)
+                .SelectMany(question => question.InformationImages ?? [])
+                .ToDictionary(image => image.Id)
             ?? new Dictionary<Guid, SurveyInformationImage>();
         var newStoragePaths = new List<string>();
         var preparedQuestions = new List<QuestionInput>(input.Questions.Count);
@@ -861,7 +864,6 @@ internal sealed class SurveyService(
             ? (e, 0)
             : (SurveyTexts.Map(e, text => new LocalizedText(texts[text.Key])), filled);
 
-        static bool HasText(Dictionary<string, string> values, string culture)
-            => values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
+        static bool HasText(Dictionary<string, string> values, string culture) => values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
     }
 }

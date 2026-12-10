@@ -35,8 +35,7 @@ internal sealed class BackdoorIssuesController(
     /// Passed on every call, so the key reaches exactly the issues its owner reaches in the browser: an id outside
     /// the queue is a 404 to read, comment on and patch.
     /// </summary>
-    private IssueViewer Viewer =>
-        new(ActorUserId, User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList());
+    private IssueViewer Viewer => new(ActorUserId, User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList());
 
     [HttpGet]
     public async Task<IActionResult> List(
@@ -236,7 +235,8 @@ internal sealed class BackdoorIssuesController(
     private static object MapDetail(
         IssueDetail i,
         IReadOnlyList<IssueThreadEvent> thread,
-        IReadOnlyDictionary<Guid, UserInfo> displayUsers) => new
+        IReadOnlyDictionary<Guid, UserInfo> displayUsers) =>
+        new
         {
             issue = new
             {

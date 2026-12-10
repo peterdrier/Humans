@@ -1,4 +1,3 @@
-
 using NodaTime;
 
 namespace Humans.Shifts.Contracts;
@@ -18,7 +17,6 @@ internal interface IShiftSeeding
 
     /// <summary>Validates rota ownership, the period's DayOffset range and the volunteer counts.</summary>
     Task<ShiftMutationResult> CreateShiftAsync(CreateShiftInput input);
-
 }
 
 /// <summary>The rota fields a seeded fixture sets; everything else takes its schema default.</summary>

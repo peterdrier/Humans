@@ -205,7 +205,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
         {
             b.WithSourceVolunteerHistory(2024, "Nowhere 2024");
             b.WithTargetVolunteerHistory(2024, "Nowhere 2024"); // dup — drop source
-            b.WithSourceVolunteerHistory(2023, "Build 2023");   // unique to source — moves
+            b.WithSourceVolunteerHistory(2023, "Build 2023"); // unique to source — moves
             b.WithTargetVolunteerHistory(2025, "Cleanup 2025"); // unique to target — stays
         });
         var requestId = await Factory.SeedMergeRequestAsync(sourceId, targetId);

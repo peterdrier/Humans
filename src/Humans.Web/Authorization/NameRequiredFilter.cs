@@ -20,7 +20,7 @@ public sealed class NameRequiredFilter(IUserService userService) : IAsyncActionF
     // gate redirects to itself / locks the user out of escaping it.
     private static readonly HashSet<string> ExemptControllers = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Account",  // Login / logout / OAuth + magic-link callbacks.
+        "Account", // Login / logout / OAuth + magic-link callbacks.
         "Language", // Language switching while on the gate.
     };
 

@@ -16,6 +16,5 @@ public enum IssueStatus
 
 public static class IssueStatusExtensions
 {
-    public static bool IsTerminal(this IssueStatus s) =>
-        s is IssueStatus.Resolved or IssueStatus.WontFix or IssueStatus.Duplicate;
+    public static bool IsTerminal(this IssueStatus s) => s is IssueStatus.Resolved or IssueStatus.WontFix or IssueStatus.Duplicate;
 }

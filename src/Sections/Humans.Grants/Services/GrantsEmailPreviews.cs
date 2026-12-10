@@ -7,7 +7,6 @@ internal sealed class GrantsEmailPreviews(GrantsEmails emails) : IEmailPreviewCo
 {
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-
         return
         [
             new EmailPreviewSample("grant-issued", "Grant — Issued",

@@ -51,13 +51,13 @@ public sealed class TicketReconTests
         return order;
     }
 
-    private static PlatformOrderSummary Mirror(TicketCheckoutOrder order) => new(
-        order.PlatformOrderId!, order.Id, order.CreatedAt + Duration.FromSeconds(1),
-        order.State == TicketCheckoutOrderState.Paid ? PlatformOrderState.Paid : PlatformOrderState.Expired,
-        order.TotalMinor, order.Lines.Count(l => l.Kind == OrderLineKind.Ticket), order.RefundedMinor, 0);
+    private static PlatformOrderSummary Mirror(TicketCheckoutOrder order) =>
+        new(
+            order.PlatformOrderId!, order.Id, order.CreatedAt + Duration.FromSeconds(1),
+            order.State == TicketCheckoutOrderState.Paid ? PlatformOrderState.Paid : PlatformOrderState.Expired,
+            order.TotalMinor, order.Lines.Count(l => l.Kind == OrderLineKind.Ticket), order.RefundedMinor, 0);
 
-    private TicketRecon Build(bool sharedAccount = false) =>
-        TicketReconBuilder.Build(Key, From, To, _orders, _platform, _tickets, sharedAccount);
+    private TicketRecon Build(bool sharedAccount = false) => TicketReconBuilder.Build(Key, From, To, _orders, _platform, _tickets, sharedAccount);
 
     [HumansTheory]
     [InlineData(false)]

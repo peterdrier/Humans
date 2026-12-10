@@ -76,9 +76,13 @@ public class SettingsTabCompositionTests
     }
 
     private sealed class FirstPanel;
+
     private sealed class SecondPanel;
+
     private sealed class HeavyPanel;
+
     private sealed class GatedPanel;
+
     private sealed class OpenPanel;
 
     private static IAuthorizationService AlwaysAllow()

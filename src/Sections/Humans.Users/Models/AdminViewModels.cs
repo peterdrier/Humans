@@ -10,12 +10,12 @@ internal sealed class AdminHumanListViewModel : PagedListViewModel
     /// are not a search result's.
     /// </summary>
     public List<AdminHumanRow> Humans { get; set; } = [];
+
     public string? SearchTerm { get; set; }
     public string? StatusFilter { get; set; }
     public string SortBy { get; set; } = "name";
     public string SortDir { get; set; } = "asc";
 }
-
 
 internal sealed class AdminHumanDetailViewModel
 {
@@ -51,6 +51,7 @@ internal sealed class AccountMergeRowViewModel
 {
     /// <summary>Null for a pair picked by hand.</summary>
     public string? SharedEmail { get; set; }
+
     public ProfileSummaryViewModel AccountA { get; set; } = new();
     public ProfileSummaryViewModel AccountB { get; set; } = new();
     public bool AlreadyMerged { get; set; }

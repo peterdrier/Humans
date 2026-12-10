@@ -135,7 +135,7 @@ internal sealed class GoogleDriveActivityClient(
                 throw new DriveActivityResourceNotFoundException($"Drive item '{googleItemId}' not found (404)", ex);
             }
             catch (global::Google.GoogleApiException ex) when (attempt < TransientRetryBackoff.Length
-                && new GoogleClientError(ex.Error?.Code ?? (int)ex.HttpStatusCode, ex.Error?.Message).IsTransient)
+                                                               && new GoogleClientError(ex.Error?.Code ?? (int)ex.HttpStatusCode, ex.Error?.Message).IsTransient)
             {
                 var backoff = TransientRetryBackoff[attempt];
                 logger.LogWarning("Transient Google Drive Activity error (HTTP {StatusCode}), retrying in {Backoff}: {Error}",

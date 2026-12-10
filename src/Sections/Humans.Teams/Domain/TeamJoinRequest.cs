@@ -1,4 +1,5 @@
 using NodaTime;
+
 namespace Humans.Teams.Domain;
 
 internal sealed class TeamJoinRequest
@@ -14,5 +15,4 @@ internal sealed class TeamJoinRequest
     public Guid? ReviewedByUserId { get; set; }
     public string? ReviewNotes { get; set; }
     public ICollection<TeamJoinRequestStateHistory> StateHistory { get; } = new List<TeamJoinRequestStateHistory>();
-
 }

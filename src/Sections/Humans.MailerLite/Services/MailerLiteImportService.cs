@@ -39,7 +39,8 @@ internal sealed class MailerLiteImportService(
             .OfType<Guid>()
             .Distinct();
         foreach (var userId in activeUserIds)
-            if (await prefs.IsOptedOutAsync(userId, MessageCategory.Marketing, ct)) humansOutMlIn++;
+            if (await prefs.IsOptedOutAsync(userId, MessageCategory.Marketing, ct))
+                humansOutMlIn++;
 
         return new DriftReport(HumansOptedOutMlActive: humansOutMlIn, HumansOptedInMlAbsent: null);
     }
@@ -150,7 +151,7 @@ internal sealed class MailerLiteImportService(
         var mlActionAt = ml.UnsubscribedAt ?? ml.SubscribedAt;
 
         bool isBounceOrJunk = string.Equals(ml.Status, "bounced", StringComparison.OrdinalIgnoreCase)
-                           || string.Equals(ml.Status, "junk", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(ml.Status, "junk", StringComparison.OrdinalIgnoreCase);
         bool isUserAction = existingMarketing is not null
             && (existingMarketing.UpdateSource is "Profile" or "Guest" or "MagicLink" or "OneClick");
         bool humansNewerThanMl = existingMarketing is not null
@@ -176,8 +177,15 @@ internal sealed class MailerLiteImportService(
         ImportPlan plan, Guid actorUserId, int? maxPerOutcome = null, CancellationToken ct = default)
     {
         var start = clock.GetCurrentInstant();
-        int created = 0, flippedIn = 0, flippedOut = 0, preserved = 0,
-            replacedUnverified = 0, vanishedBetweenPlanAndApply = 0, marketingReset = 0, erasedSkipped = 0, errors = 0;
+        int created = 0,
+            flippedIn = 0,
+            flippedOut = 0,
+            preserved = 0,
+            replacedUnverified = 0,
+            vanishedBetweenPlanAndApply = 0,
+            marketingReset = 0,
+            erasedSkipped = 0,
+            errors = 0;
         var pulledIds = new HashSet<string>(StringComparer.Ordinal);
 
         var websiteGroupId = await ResolveWebsiteGroupIdAsync(ct);
@@ -259,8 +267,7 @@ internal sealed class MailerLiteImportService(
                             var governing = GoverningSubscriber(addressDecisions
                                 .Select(decision => subsByEmail.GetValueOrDefault(decision.Email))
                                 .OfType<MailerLiteSubscriber>());
-                            var provisioningDecision = addressDecisions.FirstOrDefault(
-                                decision => decision.Outcome == SubscriberOutcome.ReplaceUnverifiedEmail) ?? d;
+                            var provisioningDecision = addressDecisions.FirstOrDefault(decision => decision.Outcome == SubscriberOutcome.ReplaceUnverifiedEmail) ?? d;
                             var replacing = provisioningDecision.Outcome == SubscriberOutcome.ReplaceUnverifiedEmail;
                             // A replacement provisions a separate contact, so target its returned id, not TargetUserId.
                             var (provUserId, provCreated) = replacing
@@ -339,8 +346,8 @@ internal sealed class MailerLiteImportService(
         {
             // No-write outcomes bypass the throttle to avoid double-counting against plan.Counts.
             if (d.Outcome is SubscriberOutcome.UnconfirmedSkipped
-                          or SubscriberOutcome.AmbiguousEmailMatches
-                          or SubscriberOutcome.VerifiedPrefsAlreadyMatch)
+                or SubscriberOutcome.AmbiguousEmailMatches
+                or SubscriberOutcome.VerifiedPrefsAlreadyMatch)
             {
                 toProcess.Add(d);
                 continue;
@@ -360,11 +367,12 @@ internal sealed class MailerLiteImportService(
         return (toProcess, throttled);
     }
 
-    private static bool IsVerifiedMatch(SubscriberOutcome outcome) => outcome
-        is SubscriberOutcome.VerifiedPrefsAlreadyMatch
-        or SubscriberOutcome.VerifiedFlipToOptIn
-        or SubscriberOutcome.VerifiedFlipToOptOut
-        or SubscriberOutcome.VerifiedKeepHumansPref;
+    private static bool IsVerifiedMatch(SubscriberOutcome outcome) =>
+        outcome
+            is SubscriberOutcome.VerifiedPrefsAlreadyMatch
+            or SubscriberOutcome.VerifiedFlipToOptIn
+            or SubscriberOutcome.VerifiedFlipToOptOut
+            or SubscriberOutcome.VerifiedKeepHumansPref;
 
     /// <summary>
     /// Decides a member's one Marketing preference when several of their addresses are in the Website group. Any
@@ -374,7 +382,7 @@ internal sealed class MailerLiteImportService(
     private static MailerLiteSubscriber GoverningSubscriber(IEnumerable<MailerLiteSubscriber> subs) =>
         subs.OrderBy(s => string.Equals(s.Status, "active", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
             .ThenBy(s => s.Status.Equals("bounced", StringComparison.OrdinalIgnoreCase)
-                      || s.Status.Equals("junk", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                || s.Status.Equals("junk", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ThenByDescending(s => s.UnsubscribedAt ?? s.SubscribedAt)
             .ThenBy(s => s.Email, StringComparer.OrdinalIgnoreCase)
             .ThenBy(s => s.Id, StringComparer.Ordinal)

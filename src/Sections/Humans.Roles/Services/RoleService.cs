@@ -38,8 +38,7 @@ internal sealed class RoleService(
     internal const string AuditSubjectType = "Role";
     internal const string ImportJobName = "RoleImport";
 
-    public async Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) =>
-        (await repository.GetAllAsync(ct)).Select(ToInfo).ToList();
+    public async Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) => (await repository.GetAllAsync(ct)).Select(ToInfo).ToList();
 
     public async Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
@@ -78,8 +77,8 @@ internal sealed class RoleService(
 
         return roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
-                        && ((r.IsPublic && !o.IsHidden) || seesAll
-                            || Coordinates(o.Owner, trees[o.Owner.Kind], CoordinatorOf(roles, o.Owner.Kind, userId))))
+                && ((r.IsPublic && !o.IsHidden) || seesAll
+                    || Coordinates(o.Owner, trees[o.Owner.Kind], CoordinatorOf(roles, o.Owner.Kind, userId))))
             .Select(ToInfo)
             .ToList();
     }
@@ -89,7 +88,8 @@ internal sealed class RoleService(
         var roles = await repository.GetAllAsync(ct);
         var tree = await GetTreeAsync(owner.Kind, ct);
         var visited = new HashSet<Guid>();
-        for (var node = tree.GetValueOrDefault(owner.Id); node is not null && visited.Add(node.Id);
+        for (var node = tree.GetValueOrDefault(owner.Id);
+             node is not null && visited.Add(node.Id);
              node = node.ParentId is { } parentId ? tree.GetValueOrDefault(parentId) : null)
         {
             var holders = roles
@@ -116,8 +116,8 @@ internal sealed class RoleService(
     private static HashSet<Guid> CoordinatorOf(IEnumerable<Role> roles, string kind, Guid userId) =>
         roles
             .Where(r => r.IsCoordinator
-                        && string.Equals(r.OwnerKind, kind, StringComparison.Ordinal)
-                        && r.Assignments.Any(a => a.UserId == userId))
+                && string.Equals(r.OwnerKind, kind, StringComparison.Ordinal)
+                && r.Assignments.Any(a => a.UserId == userId))
             .Select(r => r.OwnerId)
             .ToHashSet();
 
@@ -125,7 +125,8 @@ internal sealed class RoleService(
     private static bool Coordinates(Owner owner, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> coordinatorOf)
     {
         var visited = new HashSet<Guid>();
-        for (var node = tree.GetValueOrDefault(owner.Id); node is not null && visited.Add(node.Id);
+        for (var node = tree.GetValueOrDefault(owner.Id);
+             node is not null && visited.Add(node.Id);
              node = node.ParentId is { } parentId ? tree.GetValueOrDefault(parentId) : null)
         {
             if (node.IsActive && !node.IsSystem && coordinatorOf.Contains(node.Id))
@@ -401,22 +402,26 @@ internal sealed class RoleService(
         var taken = role.Assignments.Select(a => a.Slot).ToHashSet();
         var free = Enumerable.Range(0, role.SlotCount + missing.Count).Where(slot => !taken.Contains(slot)).Take(missing.Count).ToList();
         role.SlotCount = Math.Max(Math.Max(role.SlotCount, 1), free.Count == 0 ? 0 : free[^1] + 1);
-        role.Priorities = [.. Enumerable.Range(0, role.SlotCount)
-            .Select(i => i < role.Priorities.Count ? role.Priorities[i] : SlotPriority.None)];
+        role.Priorities =
+        [
+            .. Enumerable.Range(0, role.SlotCount)
+                .Select(i => i < role.Priorities.Count ? role.Priorities[i] : SlotPriority.None)
+        ];
         role.UpdatedAt = now;
 
         await repository.SaveWithAssignmentsAsync(role, isNew,
             [.. missing.Select((id, i) => NewAssignment(role.Id, id, free[i], now))], ct);
     }
 
-    private static RoleAssignment NewAssignment(Guid roleId, Guid userId, int slot, Instant assignedAt) => new()
-    {
-        Id = Guid.NewGuid(),
-        RoleId = roleId,
-        UserId = userId,
-        Slot = slot,
-        AssignedAt = assignedAt,
-    };
+    private static RoleAssignment NewAssignment(Guid roleId, Guid userId, int slot, Instant assignedAt) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RoleId = roleId,
+            UserId = userId,
+            Slot = slot,
+            AssignedAt = assignedAt,
+        };
 
     private Task AuditAsync(AuditActionDefinition action, Guid roleId, string description, Guid? actorUserId,
         Guid targetId, string targetType) =>
@@ -443,8 +448,7 @@ internal sealed class RoleService(
         ];
     }
 
-    public async Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        await repository.RemoveAssignmentsAsync(userId, roleIds: null, ct);
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct) => await repository.RemoveAssignmentsAsync(userId, roleIds: null, ct);
 
     public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
     {
@@ -536,8 +540,11 @@ internal sealed class RoleService(
         role.CustomSlug = string.IsNullOrWhiteSpace(input.CustomSlug) ? null : SlugHelper.GenerateSlug(input.CustomSlug);
         role.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description;
         role.SlotCount = input.SlotCount;
-        role.Priorities = [.. Enumerable.Range(0, input.SlotCount)
-            .Select(i => i < input.Priorities.Count ? input.Priorities[i] : SlotPriority.None)];
+        role.Priorities =
+        [
+            .. Enumerable.Range(0, input.SlotCount)
+                .Select(i => i < input.Priorities.Count ? input.Priorities[i] : SlotPriority.None)
+        ];
         role.SortOrder = input.SortOrder;
         role.Period = input.Period;
         role.EstimatedHours = input.EstimatedHours;
@@ -547,8 +554,7 @@ internal sealed class RoleService(
         role.UpdatedAt = now;
     }
 
-    private IRoleOwner? FindOwnerSection(string kind) =>
-        roleOwners.FirstOrDefault(o => string.Equals(o.Kind, kind, StringComparison.Ordinal));
+    private IRoleOwner? FindOwnerSection(string kind) => roleOwners.FirstOrDefault(o => string.Equals(o.Kind, kind, StringComparison.Ordinal));
 
     private async Task<Dictionary<Guid, OwnerNode>> GetTreeAsync(string kind, CancellationToken ct)
     {
@@ -556,8 +562,7 @@ internal sealed class RoleService(
         return ownerKind is null ? [] : (await ownerKind.GetOwnersAsync(ct)).ToDictionary(n => n.Id);
     }
 
-    private async Task<string> OwnerNameAsync(Owner owner, CancellationToken ct) =>
-        (await ResolveNamesAsync([owner.Id], ct)).GetValueOrDefault(owner.Id) ?? $"{owner.Kind} {owner.Id}";
+    private async Task<string> OwnerNameAsync(Owner owner, CancellationToken ct) => (await ResolveNamesAsync([owner.Id], ct)).GetValueOrDefault(owner.Id) ?? $"{owner.Kind} {owner.Id}";
 
     private async Task<Dictionary<Guid, string>> ResolveNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct)
     {
@@ -573,11 +578,9 @@ internal sealed class RoleService(
         return result;
     }
 
-    private static string PermissionText(Role role) =>
-        role.PermissionKeys.Count == 0 ? string.Empty : $" with {string.Join(", ", role.PermissionKeys)}";
+    private static string PermissionText(Role role) => role.PermissionKeys.Count == 0 ? string.Empty : $" with {string.Join(", ", role.PermissionKeys)}";
 
-    private static bool OwnedBy(Role role, Owner owner) =>
-        role.OwnerId == owner.Id && string.Equals(role.OwnerKind, owner.Kind, StringComparison.Ordinal);
+    private static bool OwnedBy(Role role, Owner owner) => role.OwnerId == owner.Id && string.Equals(role.OwnerKind, owner.Kind, StringComparison.Ordinal);
 
     private static Owner OwnerOf(Role role) => new(role.OwnerKind, role.OwnerId);
 
@@ -585,20 +588,21 @@ internal sealed class RoleService(
 
     private string Title(Permission permission) => localizers.Create(permission.Resource)[permission.Title].Value;
 
-    internal static RoleInfo ToInfo(Role role) => new(
-        role.Id,
-        OwnerOf(role),
-        role.Name,
-        role.Slug,
-        role.CustomSlug,
-        role.Description,
-        role.SlotCount,
-        [.. role.Priorities],
-        role.SortOrder,
-        role.Period,
-        role.EstimatedHours,
-        role.IsPublic,
-        role.IsCoordinator,
-        [.. role.PermissionKeys],
-        role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot)).ToList());
+    internal static RoleInfo ToInfo(Role role) =>
+        new(
+            role.Id,
+            OwnerOf(role),
+            role.Name,
+            role.Slug,
+            role.CustomSlug,
+            role.Description,
+            role.SlotCount,
+            [.. role.Priorities],
+            role.SortOrder,
+            role.Period,
+            role.EstimatedHours,
+            role.IsPublic,
+            role.IsCoordinator,
+            [.. role.PermissionKeys],
+            role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot)).ToList());
 }

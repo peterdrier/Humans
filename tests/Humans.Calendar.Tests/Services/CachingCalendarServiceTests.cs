@@ -83,6 +83,7 @@ public sealed class CachingCalendarServiceTests
     {
         public bool Fail { get; set; }
         public DbUpdateException Failure { get; } = new("Save acknowledgement lost");
+
         public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData,
             int result, CancellationToken cancellationToken = default) =>
             Fail ? throw Failure : ValueTask.FromResult(result);
@@ -121,8 +122,7 @@ public sealed class CachingCalendarServiceTests
         return new CachingCalendarService(scopeFactory, _logger);
     }
 
-    private static Task WarmAsync(CachingCalendarService sut) =>
-        ((IHostedService)sut).StartAsync(CancellationToken.None);
+    private static Task WarmAsync(CachingCalendarService sut) => ((IHostedService)sut).StartAsync(CancellationToken.None);
 
     [HumansFact]
     public async Task DateOccurrenceCancellation_Forwarded_RefreshesDates()
@@ -140,8 +140,11 @@ public sealed class CachingCalendarServiceTests
         };
         var after = before with
         {
-            Exceptions = [new CalendarEventExceptionInfo(Guid.NewGuid(), null, true, null, null,
-                null, null, null, null, day)],
+            Exceptions =
+            [
+                new CalendarEventExceptionInfo(Guid.NewGuid(), null, true, null, null,
+                    null, null, null, null, day)
+            ],
         };
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([before]);
         _inner.GetEventInfoAsync(before.Id, Arg.Any<CancellationToken>()).Returns(after);
@@ -360,8 +363,10 @@ public sealed class CachingCalendarServiceTests
         var contributor = Substitute.For<ICalendarFeedContributor>();
         var first = Instant.FromUtc(2026, 5, 4, 17, 0);
         contributor.GetPublicItemsForWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns([new CalendarFeedItem("wg@humans", "Workgroups", "Sync", null, first, first.Plus(Duration.FromHours(1)),
-                null, null, "FREQ=WEEKLY", "Europe/Madrid")]);
+            .Returns([
+                new CalendarFeedItem("wg@humans", "Workgroups", "Sync", null, first, first.Plus(Duration.FromHours(1)),
+                    null, null, "FREQ=WEEKLY", "Europe/Madrid")
+            ]);
         var sut = CreateSut(contributor);
 
         var results = await sut.GetOccurrencesInWindowAsync(Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 15, 0, 0),
@@ -437,15 +442,16 @@ public sealed class CachingCalendarServiceTests
             Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
-    private static CalendarFeedItem MakeItem(string source, Instant start) => new(
-        Uid: $"{source}-1@humans.nobodies.team",
-        Source: source,
-        Summary: $"{source} meeting",
-        Description: null,
-        Start: start,
-        End: start.Plus(Duration.FromHours(1)),
-        Location: null,
-        Url: "/Workgroups/Mine");
+    private static CalendarFeedItem MakeItem(string source, Instant start) =>
+        new(
+            Uid: $"{source}-1@humans.nobodies.team",
+            Source: source,
+            Summary: $"{source} meeting",
+            Description: null,
+            Start: start,
+            End: start.Plus(Duration.FromHours(1)),
+            Location: null,
+            Url: "/Workgroups/Mine");
 
     private sealed class FakeContributor : ICalendarFeedContributor
     {
@@ -460,8 +466,7 @@ public sealed class CachingCalendarServiceTests
             _throw = throwOnCall;
         }
 
-        public Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<CalendarFeedItem>>(_items);
+        public Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct) => Task.FromResult<IReadOnlyList<CalendarFeedItem>>(_items);
 
         public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct)
         {
@@ -495,13 +500,20 @@ public sealed class CachingCalendarServiceTests
         _inner.CreateEventWithResultAsync(dto, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(CalendarEventMutationResult.Success(created));
         _inner.GetEventInfoAsync(created.Id, Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return CalendarOccurrenceExpander.ToInfo(created); });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return CalendarOccurrenceExpander.ToInfo(created);
+            });
 
         var sut = CreateSut();
         await WarmAsync(sut);
 
         _inner.When(inner => inner.CreateEventWithResultAsync(dto, Arg.Any<Guid>(), cancellation.Token))
-            .Do(_ => { if (abortAfterCommit) cancellation.Cancel(); });
+            .Do(_ =>
+            {
+                if (abortAfterCommit) cancellation.Cancel();
+            });
         await sut.CreateEventWithResultAsync(dto, Guid.NewGuid(), cancellation.Token);
         sut.IsWarmedUp.Should().BeTrue();
 
@@ -522,7 +534,11 @@ public sealed class CachingCalendarServiceTests
             before.StartUtc, before.EndUtc, false, null, null);
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([before]);
         _inner.GetEventInfoAsync(before.Id, Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return after; });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return after;
+            });
         _inner.UpdateEventWithResultAsync(before.Id, dto, Arg.Any<Guid>(), cancellation.Token)
             .Returns(_ =>
             {
@@ -552,14 +568,21 @@ public sealed class CachingCalendarServiceTests
         var before = BuildInfo(title: "Weekly standup");
         var after = before with { Title = "Weekly standup (one cancelled)" };
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([before]);
-        _inner.GetEventInfoAsync(before.Id, Arg.Any<CancellationToken>()).Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return after; });
+        _inner.GetEventInfoAsync(before.Id, Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+            return after;
+        });
 
         var sut = CreateSut();
         await WarmAsync(sut);
 
         var occurrence = Instant.FromUtc(2026, 6, 8, 10, 0);
         _inner.When(inner => inner.CancelOccurrenceAsync(before.Id, occurrence, Arg.Any<Guid>(), cancellation.Token))
-            .Do(_ => { if (abortAfterCommit) cancellation.Cancel(); });
+            .Do(_ =>
+            {
+                if (abortAfterCommit) cancellation.Cancel();
+            });
         await sut.CancelOccurrenceAsync(before.Id, occurrence, Guid.NewGuid(), cancellation.Token);
         sut.IsWarmedUp.Should().BeTrue();
 
@@ -578,7 +601,11 @@ public sealed class CachingCalendarServiceTests
         var before = BuildInfo(title: "Weekly standup");
         var after = before with { Title = "Weekly standup (one moved)" };
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([before]);
-        _inner.GetEventInfoAsync(before.Id, Arg.Any<CancellationToken>()).Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return after; });
+        _inner.GetEventInfoAsync(before.Id, Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+            return after;
+        });
 
         var sut = CreateSut();
         await WarmAsync(sut);
@@ -588,7 +615,10 @@ public sealed class CachingCalendarServiceTests
             Instant.FromUtc(2026, 6, 8, 14, 0), Instant.FromUtc(2026, 6, 8, 15, 0),
             null, null, null, null);
         _inner.When(inner => inner.OverrideOccurrenceAsync(before.Id, occurrence, dto, Arg.Any<Guid>(), cancellation.Token))
-            .Do(_ => { if (abortAfterCommit) cancellation.Cancel(); });
+            .Do(_ =>
+            {
+                if (abortAfterCommit) cancellation.Cancel();
+            });
         await sut.OverrideOccurrenceAsync(before.Id, occurrence, dto, Guid.NewGuid(), cancellation.Token);
         sut.IsWarmedUp.Should().BeTrue();
 
@@ -608,13 +638,20 @@ public sealed class CachingCalendarServiceTests
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>())
             .Returns([info]);
         _inner.GetEventInfoAsync(info.Id, Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return (CalendarEventInfo?)null; });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return (CalendarEventInfo?)null;
+            });
 
         var sut = CreateSut();
         await WarmAsync(sut);
 
         _inner.When(inner => inner.DeleteEventAsync(info.Id, Arg.Any<Guid>(), cancellation.Token))
-            .Do(_ => { if (abortAfterCommit) cancellation.Cancel(); });
+            .Do(_ =>
+            {
+                if (abortAfterCommit) cancellation.Cancel();
+            });
         await sut.DeleteEventAsync(info.Id, Guid.NewGuid(), cancellation.Token);
         sut.IsWarmedUp.Should().BeTrue();
 
@@ -627,7 +664,8 @@ public sealed class CachingCalendarServiceTests
         Guid? teamId = null,
         string title = "Test",
         Instant? start = null,
-        Instant? end = null) => new(
+        Instant? end = null) =>
+        new(
             Id: id ?? Guid.NewGuid(),
             Title: title,
             Description: null,

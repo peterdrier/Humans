@@ -4,8 +4,7 @@ public static class CacheKeys
 {
     public const string SepaStuckBankLines = "SepaStuckBankLines";
 
-    public static string CampContactRateLimit(Guid userId, Guid campId) =>
-        $"CampContactRateLimit:{userId:N}:{campId:N}";
+    public static string CampContactRateLimit(Guid userId, Guid campId) => $"CampContactRateLimit:{userId:N}:{campId:N}";
 
     public static string LegalDocument(string slug) => $"Legal:{slug}";
 

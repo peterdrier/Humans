@@ -132,15 +132,15 @@ internal static class TicketSupportReports
     }
 
     /// <summary>The class an adult ticket was priced at, else its wave; a child by its child type; companions by kind.</summary>
-    public static string PriceLabel(TicketCheckoutTicket ticket) => ticket.Kind switch
-    {
-        TicketHolderKind.Adult => ticket.ClassLabel ?? (ticket.WaveName.Length > 0 ? ticket.WaveName : "Unpriced"),
-        TicketHolderKind.Child when ticket.WaveName.Length > 0 => $"Child: {ticket.WaveName}",
-        _ => ticket.Kind.ToString(),
-    };
+    public static string PriceLabel(TicketCheckoutTicket ticket) =>
+        ticket.Kind switch
+        {
+            TicketHolderKind.Adult => ticket.ClassLabel ?? (ticket.WaveName.Length > 0 ? ticket.WaveName : "Unpriced"),
+            TicketHolderKind.Child when ticket.WaveName.Length > 0 => $"Child: {ticket.WaveName}",
+            _ => ticket.Kind.ToString(),
+        };
 
-    private static bool Same(string? value, string query) =>
-        value is not null && string.Equals(value.Trim(), query, StringComparison.OrdinalIgnoreCase);
+    private static bool Same(string? value, string query) => value is not null && string.Equals(value.Trim(), query, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Accent-insensitive, so "Garcia" finds "García".</summary>
     private static bool Contains(string? value, string query) =>

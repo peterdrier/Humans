@@ -22,8 +22,7 @@ public sealed class HttpStatusTracker : IHttpStatusTracker, IHostedService, IDis
 
     public long Total => Interlocked.Read(ref _total);
 
-    public IReadOnlyDictionary<int, long> GetCounts()
-        => _counts.ToDictionary(kv => kv.Key, kv => kv.Value);
+    public IReadOnlyDictionary<int, long> GetCounts() => _counts.ToDictionary(kv => kv.Key, kv => kv.Value);
 
     public Task StartAsync(CancellationToken cancellationToken)
     {

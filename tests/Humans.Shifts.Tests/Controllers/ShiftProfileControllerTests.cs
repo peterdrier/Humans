@@ -36,7 +36,10 @@ public class ShiftProfileControllerTests
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null)));
         ShiftVolunteerProfileInfo? saved = null;
-        await shifts.UpdateShiftProfileAsync(Arg.Do<ShiftVolunteerProfileInfo>(p => { saved = p; }));
+        await shifts.UpdateShiftProfileAsync(Arg.Do<ShiftVolunteerProfileInfo>(p =>
+        {
+            saved = p;
+        }));
         var http = new DefaultHttpContext
         {
             RequestServices = services,

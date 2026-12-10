@@ -42,6 +42,7 @@ internal sealed class CachingUserService(
     /// hiding a newly merged id from consent reads and GDPR fan-outs until the next mutation.
     /// </remarks>
     private Dictionary<Guid, Guid[]>? _mergeIndex;
+
     private readonly Lock _mergeIndexLock = new();
 
     /// <summary>A merge lands as a per-entry <c>Set</c>, not only at warmup, so every mutation drops the index.</summary>
@@ -99,8 +100,7 @@ internal sealed class CachingUserService(
     /// Stamps <see cref="UserInfo.MergedUserIds"/> from the merge index. Allocates only
     /// for a row that absorbed something, which is rare.
     /// </summary>
-    private UserInfo Stamp(UserInfo row) =>
-        MergeIndex.TryGetValue(row.Id, out var ids) ? row with { MergedUserIds = ids } : row;
+    private UserInfo Stamp(UserInfo row) => MergeIndex.TryGetValue(row.Id, out var ids) ? row with { MergedUserIds = ids } : row;
 
     /// <summary>
     /// Follows a merge tombstone forward to its terminus — the first row on the chain
@@ -238,7 +238,8 @@ internal sealed class CachingUserService(
                 && !byId.IsTombstone
                 && !byId.IsRejected)
             {
-                return [
+                return
+                [
                     new HumanSearchResult(
                         UserId: byId.Id,
                         BurnerName: byId.BurnerName,
@@ -285,8 +286,7 @@ internal sealed class CachingUserService(
     /// Rebuilds the cache entry for <paramref name="userId"/> directly from
     /// repositories. If the user no longer exists, the entry is removed.
     /// </summary>
-    private Task RefreshEntryAsync(Guid userId) =>
-        ReplaceAsync(userId, CancellationToken.None);
+    private Task RefreshEntryAsync(Guid userId) => ReplaceAsync(userId, CancellationToken.None);
 
     /// <summary>
     /// Bulk-loads each contributing table once. An empty system is a legitimate warm state.
@@ -420,8 +420,7 @@ internal sealed class CachingUserService(
         Instant now, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetAccountsDueForAnonymizationAsync(now, ct));
 
-    public Task<IReadOnlyList<Guid>> GetLoginUsersWithoutEmailsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetLoginUsersWithoutEmailsAsync(ct));
+    public Task<IReadOnlyList<Guid>> GetLoginUsersWithoutEmailsAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetLoginUsersWithoutEmailsAsync(ct));
 
     public Task<IReadOnlyDictionary<Guid, IReadOnlyList<(string Provider, string ProviderKey)>>>
         GetExternalLoginsByUserIdsAsync(
@@ -676,5 +675,4 @@ internal sealed class CachingUserService(
             await mutation();
             return true;
         });
-
 }

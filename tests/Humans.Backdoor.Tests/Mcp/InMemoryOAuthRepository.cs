@@ -10,14 +10,12 @@ internal sealed class InMemoryOAuthRepository : IBackdoorOAuthRepository
     private readonly ConcurrentDictionary<Guid, BackdoorOAuthConnection> _connections = new();
     private readonly ConcurrentDictionary<Guid, BackdoorOAuthToken> _tokens = new();
 
-    public Task<BackdoorOAuthConnection?> GetConnectionAsync(Guid id, CancellationToken ct = default) =>
-        Task.FromResult(_connections.TryGetValue(id, out var c) ? Copy(c) : null);
+    public Task<BackdoorOAuthConnection?> GetConnectionAsync(Guid id, CancellationToken ct = default) => Task.FromResult(_connections.TryGetValue(id, out var c) ? Copy(c) : null);
 
     public Task<IReadOnlyList<BackdoorOAuthConnection>> GetConnectionsAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<BackdoorOAuthConnection>>([.. _connections.Values.Select(Copy)]);
 
-    public Task AddConnectionAsync(BackdoorOAuthConnection connection, CancellationToken ct = default) =>
-        UpdateConnectionAsync(connection, ct);
+    public Task AddConnectionAsync(BackdoorOAuthConnection connection, CancellationToken ct = default) => UpdateConnectionAsync(connection, ct);
 
     public Task UpdateConnectionAsync(BackdoorOAuthConnection connection, CancellationToken ct = default)
     {
@@ -45,14 +43,12 @@ internal sealed class InMemoryOAuthRepository : IBackdoorOAuthRepository
         return Task.FromResult(changed);
     }
 
-    public Task<BackdoorOAuthToken?> GetTokenAsync(Guid id, CancellationToken ct = default) =>
-        Task.FromResult(_tokens.TryGetValue(id, out var t) ? Copy(t) : null);
+    public Task<BackdoorOAuthToken?> GetTokenAsync(Guid id, CancellationToken ct = default) => Task.FromResult(_tokens.TryGetValue(id, out var t) ? Copy(t) : null);
 
     public Task<BackdoorOAuthToken?> FindTokenByReferenceAsync(string referenceId, CancellationToken ct = default) =>
         Task.FromResult(_tokens.Values.Where(t => string.Equals(t.ReferenceId, referenceId, StringComparison.Ordinal)).Select(Copy).FirstOrDefault());
 
-    public Task<IReadOnlyList<BackdoorOAuthToken>> GetTokensAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<BackdoorOAuthToken>>([.. _tokens.Values.Select(Copy)]);
+    public Task<IReadOnlyList<BackdoorOAuthToken>> GetTokensAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<BackdoorOAuthToken>>([.. _tokens.Values.Select(Copy)]);
 
     public Task AddTokenAsync(BackdoorOAuthToken token, CancellationToken ct = default) => UpdateTokenAsync(token, ct);
 
@@ -62,8 +58,7 @@ internal sealed class InMemoryOAuthRepository : IBackdoorOAuthRepository
         return Task.CompletedTask;
     }
 
-    public Task<int> DeleteTokensAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
-        Task.FromResult(ids.Count(id => _tokens.TryRemove(id, out _)));
+    public Task<int> DeleteTokensAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) => Task.FromResult(ids.Count(id => _tokens.TryRemove(id, out _)));
 
     public Task<int> SetTokenStatusAsync(IReadOnlyCollection<Guid> ids, string status, CancellationToken ct = default)
     {
@@ -86,31 +81,33 @@ internal sealed class InMemoryOAuthRepository : IBackdoorOAuthRepository
     }
 
     // Copies stand in for the database's detached rows: a caller's later edits never leak into the store.
-    private static BackdoorOAuthConnection Copy(BackdoorOAuthConnection c) => new()
-    {
-        Id = c.Id,
-        UserId = c.UserId,
-        ClientId = c.ClientId,
-        Status = c.Status,
-        Type = c.Type,
-        Scopes = c.Scopes,
-        CreatedAt = c.CreatedAt,
-        Properties = c.Properties,
-    };
+    private static BackdoorOAuthConnection Copy(BackdoorOAuthConnection c) =>
+        new()
+        {
+            Id = c.Id,
+            UserId = c.UserId,
+            ClientId = c.ClientId,
+            Status = c.Status,
+            Type = c.Type,
+            Scopes = c.Scopes,
+            CreatedAt = c.CreatedAt,
+            Properties = c.Properties,
+        };
 
-    private static BackdoorOAuthToken Copy(BackdoorOAuthToken t) => new()
-    {
-        Id = t.Id,
-        ConnectionId = t.ConnectionId,
-        ClientId = t.ClientId,
-        UserId = t.UserId,
-        Type = t.Type,
-        Status = t.Status,
-        CreatedAt = t.CreatedAt,
-        ExpiresAt = t.ExpiresAt,
-        RedeemedAt = t.RedeemedAt,
-        ReferenceId = t.ReferenceId,
-        Payload = t.Payload,
-        Properties = t.Properties,
-    };
+    private static BackdoorOAuthToken Copy(BackdoorOAuthToken t) =>
+        new()
+        {
+            Id = t.Id,
+            ConnectionId = t.ConnectionId,
+            ClientId = t.ClientId,
+            UserId = t.UserId,
+            Type = t.Type,
+            Status = t.Status,
+            CreatedAt = t.CreatedAt,
+            ExpiresAt = t.ExpiresAt,
+            RedeemedAt = t.RedeemedAt,
+            ReferenceId = t.ReferenceId,
+            Payload = t.Payload,
+            Properties = t.Properties,
+        };
 }

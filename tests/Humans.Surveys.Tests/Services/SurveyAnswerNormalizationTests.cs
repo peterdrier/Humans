@@ -7,15 +7,15 @@ namespace Humans.Surveys.Tests.Services;
 
 public sealed class SurveyAnswerNormalizationTests
 {
-    private static QuestionInput ChoiceWithComment(params string[] triggers) => new(
-        Guid.NewGuid(), 1, 1, SurveyQuestionType.SingleChoice,
-        new LocalizedText(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Agree?" }), LocalizedText.Empty,
-        false, null, null, LocalizedText.Empty, LocalizedText.Empty, null,
-        [new OptionInput(null, 0, "yes", LocalizedText.Empty), new OptionInput(null, 1, "no", LocalizedText.Empty)],
-        Comment: new SurveyCommentSettings(LocalizedText.Empty, triggers));
+    private static QuestionInput ChoiceWithComment(params string[] triggers) =>
+        new(
+            Guid.NewGuid(), 1, 1, SurveyQuestionType.SingleChoice,
+            new LocalizedText(new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Agree?" }), LocalizedText.Empty,
+            false, null, null, LocalizedText.Empty, LocalizedText.Empty, null,
+            [new OptionInput(null, 0, "yes", LocalizedText.Empty), new OptionInput(null, 1, "no", LocalizedText.Empty)],
+            Comment: new SurveyCommentSettings(LocalizedText.Empty, triggers));
 
-    private static SurveyAnswerInput Answer(QuestionInput question, string choice) =>
-        new(question.Id!.Value, [choice], "because", null, null, null);
+    private static SurveyAnswerInput Answer(QuestionInput question, string choice) => new(question.Id!.Value, [choice], "because", null, null, null);
 
     [HumansTheory]
     [Xunit.InlineData("no", "because")]

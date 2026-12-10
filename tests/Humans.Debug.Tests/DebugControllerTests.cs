@@ -142,13 +142,14 @@ public class DebugControllerTests
         return controller;
     }
 
-    private static ConfigurationEntry Entry(string key, bool isSensitive, string? value) => new()
-    {
-        Section = "Email",
-        Key = key,
-        IsSensitive = isSensitive,
-        Importance = ConfigurationImportance.Recommended,
-        IsSet = value is not null,
-        Value = value,
-    };
+    private static ConfigurationEntry Entry(string key, bool isSensitive, string? value) =>
+        new()
+        {
+            Section = "Email",
+            Key = key,
+            IsSensitive = isSensitive,
+            Importance = ConfigurationImportance.Recommended,
+            IsSet = value is not null,
+            Value = value,
+        };
 }

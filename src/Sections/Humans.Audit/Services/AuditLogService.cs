@@ -10,7 +10,8 @@ using Humans.Users.Contracts;
 namespace Humans.Audit.Services;
 
 [DontFix(
-    reason: "Audit (crosscut) reads merged-account source IDs via IUserService so queries follow merged identities. Extracting merge-id resolution to a standalone leaf is deferred and Peter-owned.",
+    reason:
+    "Audit (crosscut) reads merged-account source IDs via IUserService so queries follow merged identities. Extracting merge-id resolution to a standalone leaf is deferred and Peter-owned.",
     since: "2026-05-25")]
 internal sealed class AuditLogService(
     IAuditLogRepository repo,
@@ -19,7 +20,7 @@ internal sealed class AuditLogService(
     IClock clock,
     ILogger<AuditLogService> logger)
     : IAuditLogService, IAuditLogReader, IUserDataContributor, IRetentionPeriodContributor,
-      ITemporaryAuditImport
+        ITemporaryAuditImport
 {
     internal const string Audit = "Audit";
     internal const string AuditTemporary = "AuditTemporary";
@@ -160,11 +161,9 @@ internal sealed class AuditLogService(
     public string Label => "temporary audit entries";
 
     /// <summary>Temporary side only: the permanent table's triggers refuse every delete.</summary>
-    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
-        repo.DeleteTemporaryBeforeAsync(cutoff, ct);
+    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) => repo.DeleteTemporaryBeforeAsync(cutoff, ct);
 
-    public Task<IReadOnlySet<Guid>> GetImportedIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
-        repo.GetTemporaryIdsAsync(ids, ct);
+    public Task<IReadOnlySet<Guid>> GetImportedIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) => repo.GetTemporaryIdsAsync(ids, ct);
 
     public async Task<int> ImportAsync(IReadOnlyList<TemporaryAuditImportRow> rows, CancellationToken ct = default)
     {

@@ -5,6 +5,7 @@ using NodaTime;
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Settings.Contracts;
+
 namespace Humans.Shifts.Data;
 
 /// <summary>
@@ -31,8 +32,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == id, ct), ct);
 
-    public async Task<IReadOnlyList<EventSettings>> GetAllEventSettingsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventSettings.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<EventSettings>> GetAllEventSettingsAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.EventSettings.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task SaveEventSettingsAsync(EventSettings entity, EntityMutationMode mode, CancellationToken ct = default)
     {
@@ -127,7 +127,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         await using var ctx = await CreateDbContextAsync(ct);
         var rota = await ctx.Rotas
             .Include(r => r.Shifts)
-                .ThenInclude(s => s.ShiftSignups)
+            .ThenInclude(s => s.ShiftSignups)
             .FirstOrDefaultAsync(r => r.Id == rotaId, ct);
 
         if (rota is null) return;
@@ -160,8 +160,8 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         return await q.ToListAsync(ct);
     }
 
-    private static string EscapeLikePattern(string value)
-        => value
+    private static string EscapeLikePattern(string value) =>
+        value
             .Replace("\\", "\\\\", StringComparison.Ordinal)
             .Replace("%", "\\%", StringComparison.Ordinal)
             .Replace("_", "\\_", StringComparison.Ordinal);
@@ -478,7 +478,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
         return await _dbContext.ShiftSignups
             .AsNoTracking()
             .Where(s => s.UserId == userId && shiftIds.Contains(s.ShiftId) &&
-                        (s.Status == SignupStatus.Pending || s.Status == SignupStatus.Confirmed))
+                (s.Status == SignupStatus.Pending || s.Status == SignupStatus.Confirmed))
             .Select(s => s.ShiftId)
             .ToHashSetAsync(ct);
     }
@@ -554,7 +554,7 @@ internal sealed class ShiftRepository : SectionRepository<ShiftsDbContext>, IShi
     {
         var activeSignups = await _dbContext.ShiftSignups
             .Where(d => d.UserId == userId &&
-                        (d.Status == SignupStatus.Confirmed || d.Status == SignupStatus.Pending))
+                (d.Status == SignupStatus.Confirmed || d.Status == SignupStatus.Pending))
             .ToListAsync(ct);
 
         if (activeSignups.Count == 0)

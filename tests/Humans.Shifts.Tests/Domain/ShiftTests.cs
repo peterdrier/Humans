@@ -2,8 +2,8 @@ using Humans.Shifts.Domain;
 using Humans.Settings.Contracts;
 using AwesomeAssertions;
 using NodaTime;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Tests.Domain;
 
 public class ShiftTests
@@ -11,7 +11,8 @@ public class ShiftTests
     private static EventSettingsInfo CreateEventSettings(
         int eventEndOffset = 6,
         string timeZoneId = "Europe/Madrid",
-        int year = 2026, int month = 7, int day = 6) => new(
+        int year = 2026, int month = 7, int day = 6) =>
+        new(
             Id: Guid.NewGuid(),
             EventName: "Test Event",
             Year: year,
@@ -24,18 +25,19 @@ public class ShiftTests
             BarriosEarlyEntryAllocation: null,
             EarlyEntryClose: null);
 
-    private static Shift CreateShift(int dayOffset = 0, int hour = 10, int minute = 0, long durationSeconds = 4 * 3600) => new()
-    {
-        Id = Guid.NewGuid(),
-        RotaId = Guid.NewGuid(),
-        DayOffset = dayOffset,
-        StartTime = new LocalTime(hour, minute),
-        Duration = Duration.FromSeconds(durationSeconds),
-        MinVolunteers = 2,
-        MaxVolunteers = 5,
-        CreatedAt = Instant.MinValue,
-        UpdatedAt = Instant.MinValue
-    };
+    private static Shift CreateShift(int dayOffset = 0, int hour = 10, int minute = 0, long durationSeconds = 4 * 3600) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RotaId = Guid.NewGuid(),
+            DayOffset = dayOffset,
+            StartTime = new LocalTime(hour, minute),
+            Duration = Duration.FromSeconds(durationSeconds),
+            MinVolunteers = 2,
+            MaxVolunteers = 5,
+            CreatedAt = Instant.MinValue,
+            UpdatedAt = Instant.MinValue
+        };
 
     [HumansFact]
     public void GetAbsoluteStart_ResolvesCorrectly()

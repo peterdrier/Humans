@@ -27,7 +27,8 @@ internal static class HoldedMatcher
         if (string.IsNullOrEmpty(raw)) return "";
         var sb = new StringBuilder(raw.Length);
         foreach (var c in raw)
-            if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+            if (char.IsLetterOrDigit(c))
+                sb.Append(char.ToLowerInvariant(c));
         return sb.ToString();
     }
 
@@ -42,8 +43,16 @@ internal static class HoldedMatcher
         foreach (var c in decomposed)
         {
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            if (char.IsWhiteSpace(c)) { pendingSpace = sb.Length > 0; continue; }
-            if (pendingSpace) { sb.Append(' '); pendingSpace = false; }
+            if (char.IsWhiteSpace(c))
+            {
+                pendingSpace = sb.Length > 0;
+                continue;
+            }
+            if (pendingSpace)
+            {
+                sb.Append(' ');
+                pendingSpace = false;
+            }
             sb.Append(char.ToLowerInvariant(c));
         }
         return sb.ToString();

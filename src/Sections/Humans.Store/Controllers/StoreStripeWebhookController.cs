@@ -45,7 +45,4 @@ internal sealed class StoreStripeWebhookController(
 
         return Ok();
     }
-
 }
-
-

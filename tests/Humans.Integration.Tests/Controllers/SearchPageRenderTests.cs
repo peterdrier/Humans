@@ -46,7 +46,7 @@ public class SearchPageRenderTests(HumansTestDatabase database) : IntegrationTes
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         var empty = await (await Client.GetAsync("/Search")).Content.ReadAsStringAsync();
-        empty.Should().Contain("Type at least 2 characters to search across Humans, Teams");  // Search_GlobalHint + labels
+        empty.Should().Contain("Type at least 2 characters to search across Humans, Teams"); // Search_GlobalHint + labels
 
         var tooShort = await (await Client.GetAsync("/Search?q=a")).Content.ReadAsStringAsync();
         tooShort.Should().Contain("Enter at least 2 characters to search."); // Search_MinChars
@@ -65,7 +65,7 @@ public class SearchPageRenderTests(HumansTestDatabase database) : IntegrationTes
         html.Should().Contain("Dev Admin", because: "the Humans bucket must render its rows");
         html.Should().Contain("Matched in",
             because: "Search_MatchedIn is written by <vc:user-search-result>'s own markup and by "
-                   + "nothing else on this page");
+            + "nothing else on this page");
         html.Should().Contain(">Humans<", because: "the per-type filter chips must render");
         html.Should().Contain("Camps", because: "Camps_Search_Category must resolve");
         html.Should().Contain("Shifts", because: "Shifts_Search_Category must resolve");
@@ -102,12 +102,12 @@ public class SearchPageRenderTests(HumansTestDatabase database) : IntegrationTes
 
         var personReads = queryStats.GetSnapshot()
             .Where(e => string.Equals(e.Operation, "SELECT", StringComparison.Ordinal)
-                     && e.Table is "users" or "user_profiles" or "user_emails" or "user_contact_fields")
+                && e.Table is "users" or "user_profiles" or "user_emails" or "user_contact_fields")
             .Sum(e => e.Count);
 
         personReads.Should().Be(0,
             because: "one <vc:user-search-result> per row must not mean one query per row — "
-                   + "every read is a UserInfo cache hit");
+            + "every read is a UserInfo cache hit");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -140,7 +140,6 @@ public class SearchPageRenderTests(HumansTestDatabase database) : IntegrationTes
     [HumansFact(Timeout = 120000)]
     public async Task Search_Anonymous_IsDenied()
     {
-
         var response = await Client.GetAsync("/Search?q=Dev");
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
@@ -171,19 +170,19 @@ public class SearchPageRenderTests(HumansTestDatabase database) : IntegrationTes
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Search?q=Dev");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Buscar");    // Search_GlobalTitle
-        html.Should().Contain("Barrios");   // Camps_Search_Category
-        html.Should().Contain("Turnos");    // Shifts_Search_Category
+        html.Should().Contain("Buscar"); // Search_GlobalTitle
+        html.Should().Contain("Barrios"); // Camps_Search_Category
+        html.Should().Contain("Turnos"); // Shifts_Search_Category
         html.Should().NotContain("Search_");
     }
 
@@ -193,7 +192,7 @@ public class SearchPageRenderTests(HumansTestDatabase database) : IntegrationTes
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

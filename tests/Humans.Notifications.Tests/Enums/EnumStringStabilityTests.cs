@@ -25,13 +25,14 @@ public class EnumStringStabilityTests
         }
     }
 
-    public static TheoryData<Type, string[]> StringStoredEnumData => new()
-    {
+    public static TheoryData<Type, string[]> StringStoredEnumData =>
+        new()
         {
-            typeof(NotificationClass), ["Informational", "Actionable"]
-        },
-        {
-            typeof(NotificationPriority), ["Normal", "High", "Critical"]
-        }
-    };
+            {
+                typeof(NotificationClass), ["Informational", "Actionable"]
+            },
+            {
+                typeof(NotificationPriority), ["Normal", "High", "Critical"]
+            }
+        };
 }

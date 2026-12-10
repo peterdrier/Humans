@@ -25,19 +25,20 @@ public class EnumStringStabilityTests
         }
     }
 
-    public static TheoryData<Type, string[]> StringStoredEnumData => new()
-    {
+    public static TheoryData<Type, string[]> StringStoredEnumData =>
+        new()
         {
-            typeof(ShiftPriority), ["Normal", "Important", "Essential"]
-        },
-        {
-            typeof(SignupPolicy), ["Public", "RequireApproval"]
-        },
-        {
-            typeof(SignupStatus), ["Pending", "Confirmed", "Refused", "Bailed", "Cancelled", "NoShow"]
-        },
-        {
-            typeof(RotaPeriod), ["Build", "Event", "Strike", "All"]
-        }
-    };
+            {
+                typeof(ShiftPriority), ["Normal", "Important", "Essential"]
+            },
+            {
+                typeof(SignupPolicy), ["Public", "RequireApproval"]
+            },
+            {
+                typeof(SignupStatus), ["Pending", "Confirmed", "Refused", "Bailed", "Cancelled", "NoShow"]
+            },
+            {
+                typeof(RotaPeriod), ["Build", "Event", "Strike", "All"]
+            }
+        };
 }

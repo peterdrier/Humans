@@ -39,8 +39,7 @@ internal sealed class SurveyAdminController(
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
 
-    private SurveyViewer CurrentViewer(Guid actorId) =>
-        new(actorId, SurveysRoles.SeesEverySurvey(User), SurveysRoles.ManagesEverySurvey(User));
+    private SurveyViewer CurrentViewer(Guid actorId) => new(actorId, SurveysRoles.SeesEverySurvey(User), SurveysRoles.ManagesEverySurvey(User));
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -118,11 +117,9 @@ internal sealed class SurveyAdminController(
     }
 
     // The builder and Send pages post approve/reject too; send the reviewer back where they were.
-    private IActionResult ReturnOrQueue(string? returnUrl) =>
-        IsLocalReturnUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Queue));
+    private IActionResult ReturnOrQueue(string? returnUrl) => IsLocalReturnUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Queue));
 
-    private bool IsLocalReturnUrl([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? returnUrl) =>
-        !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl);
+    private bool IsLocalReturnUrl([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? returnUrl) => !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl);
 
     [HttpPost("Submit/{id:guid}")]
     [ValidateAntiForgeryToken]
@@ -465,17 +462,18 @@ internal sealed class SurveyAdminController(
         // Send is for readers of every survey: an author who posts save-review anyway lands back
         // on the builder rather than on a 403.
         return string.Equals(submitAction, "save-review", StringComparison.Ordinal)
-                && SurveysRoles.SeesEverySurvey(User)
-            ? RedirectToAction(nameof(Send), new { id })
-            : RedirectToAction(nameof(Edit), new { id });
+            && SurveysRoles.SeesEverySurvey(User)
+                ? RedirectToAction(nameof(Send), new { id })
+                : RedirectToAction(nameof(Edit), new { id });
     }
 
-    private static string ErrorField(SurveyAuthoringError? error) => error?.Key switch
-    {
-        "Surveys_Admin_Builder_Error_TeamRequired" => nameof(SurveyBuilderViewModel.AudienceTeamId),
-        "Surveys_Admin_Builder_Error_LoggedInSinceRequired" => nameof(SurveyBuilderViewModel.AudienceLoggedInSince),
-        _ => string.Empty,
-    };
+    private static string ErrorField(SurveyAuthoringError? error) =>
+        error?.Key switch
+        {
+            "Surveys_Admin_Builder_Error_TeamRequired" => nameof(SurveyBuilderViewModel.AudienceTeamId),
+            "Surveys_Admin_Builder_Error_LoggedInSinceRequired" => nameof(SurveyBuilderViewModel.AudienceLoggedInSince),
+            _ => string.Empty,
+        };
 
     [HttpGet("Translate/{id:guid}")]
     public async Task<IActionResult> Translate(Guid id, string? culture)
@@ -769,5 +767,4 @@ internal sealed class SurveyAdminController(
         model.CanSubmit = detail is not null && (await authorizationService.AuthorizeAsync(
             User, detail, new SurveyOperationRequirement(SurveyOperation.Submit))).Succeeded;
     }
-
 }

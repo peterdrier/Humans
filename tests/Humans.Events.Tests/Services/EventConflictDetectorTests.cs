@@ -10,10 +10,10 @@ public sealed class EventConflictDetectorTests
     private static readonly Instant T0 = Instant.FromUtc(2026, 7, 1, 10, 0);
 
     [HumansTheory]
-    [InlineData(0, 60, 30, 60, true)]    // partial overlap
-    [InlineData(0, 60, 0, 30, true)]     // containment
-    [InlineData(0, 60, 60, 60, false)]   // back-to-back: half-open, no conflict
-    [InlineData(0, 60, 90, 60, false)]   // disjoint
+    [InlineData(0, 60, 30, 60, true)] // partial overlap
+    [InlineData(0, 60, 0, 30, true)] // containment
+    [InlineData(0, 60, 60, 60, false)] // back-to-back: half-open, no conflict
+    [InlineData(0, 60, 90, 60, false)] // disjoint
     public void Overlaps_HalfOpenIntervalSemantics(
         int aOffsetMinutes, int aDuration, int bOffsetMinutes, int bDuration, bool expected)
     {

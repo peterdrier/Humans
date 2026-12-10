@@ -56,8 +56,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.RedeemedAt))
             .ToListAsync(ct), ct);
 
-    public async Task AddCampaignAsync(Campaign campaign, CancellationToken ct = default) =>
-        await InsertAsync(campaign, ct);
+    public async Task AddCampaignAsync(Campaign campaign, CancellationToken ct = default) => await InsertAsync(campaign, ct);
 
     public async Task UpdateCampaignAsync(Campaign campaign, CancellationToken ct = default)
     {
@@ -146,8 +145,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
         return list.ToHashSet();
     }
 
-    public async Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) =>
-        await InsertAsync(grant, ct);
+    public async Task AddGrantAsync(CampaignGrant grant, CancellationToken ct = default) => await InsertAsync(grant, ct);
 
     public async Task<int> MarkGrantsRedeemedAsync(
         IReadOnlyCollection<DiscountCodeRedemption> redemptions,
@@ -168,10 +166,10 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
 
         // Filter by code in memory so the query stays simple and collation-independent.
         var matchingGrants = (await ctx.CampaignGrants
-            .Include(g => g.Code)
-            .Include(g => g.Campaign)
-            .Where(g => g.Campaign.Status == CampaignStatus.Active || g.Campaign.Status == CampaignStatus.Completed)
-            .ToListAsync(ct))
+                .Include(g => g.Code)
+                .Include(g => g.Campaign)
+                .Where(g => g.Campaign.Status == CampaignStatus.Active || g.Campaign.Status == CampaignStatus.Completed)
+                .ToListAsync(ct))
             .Where(g => codeStrings.Contains(g.Code.Code))
             .ToList();
 

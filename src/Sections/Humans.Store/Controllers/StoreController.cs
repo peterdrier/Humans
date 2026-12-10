@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using NodaTime;
-
 using Humans.Users.Contracts;
 using Humans.Holded.Contracts;
 using System.Globalization;
@@ -49,9 +48,9 @@ internal sealed class StoreController(
             var (resource, requirement) = cp.Orders.Count > 0
                 ? ((object)cp.Orders[0], OrderOperationRequirement.Delete)
                 : (new OrderCreateContext(
-                       CampSeasonId: cp.CounterpartyType == OrderCounterpartyType.Camp ? cp.CounterpartyId : null,
-                       TeamId: cp.CounterpartyType == OrderCounterpartyType.Team ? cp.CounterpartyId : null),
-                   OrderOperationRequirement.Create);
+                        CampSeasonId: cp.CounterpartyType == OrderCounterpartyType.Camp ? cp.CounterpartyId : null,
+                        TeamId: cp.CounterpartyType == OrderCounterpartyType.Team ? cp.CounterpartyId : null),
+                    OrderOperationRequirement.Create);
             canManage[cp.CounterpartyId] = (await authService.AuthorizeAsync(User, resource, requirement)).Succeeded;
         }
 
@@ -486,5 +485,4 @@ internal sealed class StoreController(
 
         return RedirectToAction(nameof(Order), new { id });
     }
-
 }

@@ -8,8 +8,7 @@ namespace Humans.Events.Data;
 
 internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> factory) : SectionRepository<EventGuideDbContext>(factory), IEventRepository
 {
-    public Task<EventGuideSettings?> GetGuideSettingsAsync(CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.EventGuideSettings.AsNoTracking().FirstOrDefaultAsync(ct), ct);
+    public Task<EventGuideSettings?> GetGuideSettingsAsync(CancellationToken ct = default) => RunAsync(ctx => ctx.EventGuideSettings.AsNoTracking().FirstOrDefaultAsync(ct), ct);
 
     public async Task UpsertGuideSettingsAsync(EventGuideSettings settings, CancellationToken ct = default)
     {
@@ -43,8 +42,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
             .Include(c => c.Events)
             .ToListAsync(ct), ct);
 
-    public Task<EventCategory?> GetCategoryAsync(Guid id, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.EventCategories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct), ct);
+    public Task<EventCategory?> GetCategoryAsync(Guid id, CancellationToken ct = default) => RunAsync(ctx => ctx.EventCategories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
     public async Task<bool> CategorySlugExistsAsync(string slug, Guid? excludeId, CancellationToken ct = default)
     {
@@ -60,8 +58,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         return await ctx.EventCategories.AsNoTracking().Select(c => (int?)c.DisplayOrder).MaxAsync(ct) ?? 0;
     }
 
-    public Task AddCategoryAsync(EventCategory category, CancellationToken ct = default) =>
-        InsertAsync(category, ct);
+    public Task AddCategoryAsync(EventCategory category, CancellationToken ct = default) => InsertAsync(category, ct);
 
     public async Task SaveCategoryAsync(EventCategory category, CancellationToken ct = default)
     {
@@ -113,8 +110,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
             .Include(v => v.Events)
             .ToListAsync(ct), ct);
 
-    public Task<EventVenue?> GetVenueAsync(Guid id, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.EventVenues.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id, ct), ct);
+    public Task<EventVenue?> GetVenueAsync(Guid id, CancellationToken ct = default) => RunAsync(ctx => ctx.EventVenues.AsNoTracking().FirstOrDefaultAsync(v => v.Id == id, ct), ct);
 
     public async Task<int> GetMaxVenueOrderAsync(CancellationToken ct = default)
     {
@@ -122,8 +118,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         return await ctx.EventVenues.AsNoTracking().Select(v => (int?)v.DisplayOrder).MaxAsync(ct) ?? 0;
     }
 
-    public Task AddVenueAsync(EventVenue venue, CancellationToken ct = default) =>
-        InsertAsync(venue, ct);
+    public Task AddVenueAsync(EventVenue venue, CancellationToken ct = default) => InsertAsync(venue, ct);
 
     public async Task SaveVenueAsync(EventVenue venue, CancellationToken ct = default)
     {
@@ -186,8 +181,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         RunAsync(ctx => WithDetails(ctx.Events.AsNoTracking()).FirstOrDefaultAsync(
             e => e.Id == eventId && e.CampId == campId, ct), ct);
 
-    public Task AddEventAsync(Event guideEvent, CancellationToken ct = default) =>
-        InsertAsync(guideEvent, ct);
+    public Task AddEventAsync(Event guideEvent, CancellationToken ct = default) => InsertAsync(guideEvent, ct);
 
     public async Task SaveEventAsync(Event guideEvent, CancellationToken ct = default)
     {
@@ -231,7 +225,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         {
             var pattern = "%" + EscapeLikePattern(q.Trim()) + "%";
             query = query.Where(e => EF.Functions.ILike(e.Title, pattern, "\\") ||
-                                     EF.Functions.ILike(e.Description, pattern, "\\"));
+                EF.Functions.ILike(e.Description, pattern, "\\"));
         }
 
         return await query.ToListAsync(ct);
@@ -289,10 +283,11 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         RunAsync(ctx => WithDetails(ctx.Events.AsNoTracking()).FirstOrDefaultAsync(e => e.Id == eventId, ct), ct);
 
     // Write loads stay nav-free so Attach on save never drags a stale Category/EventVenue graph along.
-    private static IQueryable<Event> WithDetails(IQueryable<Event> query) => query
-        .Include(e => e.Category)
-        .Include(e => e.EventVenue)
-        .Include(e => e.EventModerationActions);
+    private static IQueryable<Event> WithDetails(IQueryable<Event> query) =>
+        query
+            .Include(e => e.Category)
+            .Include(e => e.EventVenue)
+            .Include(e => e.EventModerationActions);
 
     public async Task<IReadOnlyList<CampEventOverlap>> GetActiveCampEventsAsync(Guid? eventSettingsId, CancellationToken ct = default)
     {
@@ -300,13 +295,13 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         var rows = await ctx.Events
             .AsNoTracking()
             .Where(e => e.CampId != null &&
-                        (e.Status == EventStatus.Pending || e.Status == EventStatus.Approved))
+                (e.Status == EventStatus.Pending || e.Status == EventStatus.Approved))
             .Where(e => eventSettingsId == null || e.EventSettingsId == eventSettingsId)
             .Select(e => new { e.Id, e.CampId, e.Title, e.StartAt, e.DurationMinutes, e.Status, e.IsRecurring, e.RecurrenceDays })
             .ToListAsync(ct);
 
         return rows.Select(r => new CampEventOverlap(r.Id, r.CampId, r.Title, r.StartAt, r.DurationMinutes, r.Status, r.IsRecurring, r.RecurrenceDays))
-                   .ToList();
+            .ToList();
     }
 
     public async Task SaveModeratedEventAsync(Event guideEvent, EventModerationAction action, CancellationToken ct = default)

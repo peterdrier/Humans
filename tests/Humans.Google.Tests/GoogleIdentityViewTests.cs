@@ -39,15 +39,19 @@ public sealed class GoogleIdentityViewTests
             ResourceType = "DriveFolder",
             Result = new SyncPreviewResult
             {
-                Diffs = [new ResourceSyncDiff
-                {
-                    ResourceId = Guid.NewGuid(), ResourceName = "Folder", PermissionLevel = "reader",
-                    Members = [
-                        new MemberSyncStatus("known@example.com", "", MemberSyncState.Downgrade, [], "writer", "reader", known),
-                        new MemberSyncStatus("missing@example.com", "missing@example.com", MemberSyncState.Downgrade, [], "writer", "reader", missing),
-                        new MemberSyncStatus("external@example.com", "External <b>&", MemberSyncState.Downgrade, [], "writer", "reader"),
-                    ],
-                }],
+                Diffs =
+                [
+                    new ResourceSyncDiff
+                    {
+                        ResourceId = Guid.NewGuid(), ResourceName = "Folder", PermissionLevel = "reader",
+                        Members =
+                        [
+                            new MemberSyncStatus("known@example.com", "", MemberSyncState.Downgrade, [], "writer", "reader", known),
+                            new MemberSyncStatus("missing@example.com", "missing@example.com", MemberSyncState.Downgrade, [], "writer", "reader", missing),
+                            new MemberSyncStatus("external@example.com", "External <b>&", MemberSyncState.Downgrade, [], "writer", "reader"),
+                        ],
+                    }
+                ],
             },
         };
         var html = await RenderAsync("_SyncTabContent", sync, users);
@@ -64,7 +68,8 @@ public sealed class GoogleIdentityViewTests
         var renames = new EmailRenameDetectionResult
         {
             TotalUsersChecked = 2,
-            Renames = [
+            Renames =
+            [
                 new EmailRenameInfo { UserId = known, OldEmail = "old@example.com", NewEmail = "new@example.com", AffectedResourceCount = 2 },
                 new EmailRenameInfo { UserId = missing, OldEmail = "missing-old@example.com", NewEmail = "missing-new@example.com" },
             ],

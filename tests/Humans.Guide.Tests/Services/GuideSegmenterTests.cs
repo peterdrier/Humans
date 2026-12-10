@@ -71,18 +71,18 @@ public class GuideSegmenterTests
     public void Segment_VolunteerBlock_CarriesTheVolunteerRole()
     {
         const string input = """
-            # Profiles
+                             # Profiles
 
-            ## What this section is for
+                             ## What this section is for
 
-            Intro.
+                             Intro.
 
-            ## As a Volunteer
+                             ## As a Volunteer
 
-            Do volunteer things.
+                             Do volunteer things.
 
-            ## Related sections
-            """;
+                             ## Related sections
+                             """;
 
         var segment = Scoped(input, GuideDocument.Volunteer);
 
@@ -96,12 +96,12 @@ public class GuideSegmenterTests
     public void Segment_CoordinatorWithParenthetical_CapturesRoles()
     {
         const string input = """
-            ## As a Coordinator (Consent Admin)
+                             ## As a Coordinator (Consent Admin)
 
-            Do consent-coordinator things.
+                             Do consent-coordinator things.
 
-            ## Related sections
-            """;
+                             ## Related sections
+                             """;
 
         Scoped(input, GuideDocument.Coordinator)
             .Privileges.Should().ContainSingle().Which.Should().Be("ConsentAdmin");
@@ -111,10 +111,10 @@ public class GuideSegmenterTests
     public void Segment_BoardAdminWithParenthetical_CapturesSystemRole()
     {
         const string input = """
-            ## As a Board member / Admin (Camps Admin)
+                             ## As a Board member / Admin (Camps Admin)
 
-            Do camp admin things.
-            """;
+                             Do camp admin things.
+                             """;
 
         Scoped(input, GuideDocument.BoardAdmin)
             .Privileges.Should().ContainSingle().Which.Should().Be("CampsAdmin");
@@ -124,10 +124,10 @@ public class GuideSegmenterTests
     public void Segment_HeadingWithGlossaryLink_StillMatches()
     {
         const string input = """
-            ## As a [Volunteer](Glossary.md#volunteer)
+                             ## As a [Volunteer](Glossary.md#volunteer)
 
-            Content.
-            """;
+                             Content.
+                             """;
 
         Scoped(input, GuideDocument.Volunteer).Privileges.Should().BeEmpty();
     }
@@ -136,14 +136,14 @@ public class GuideSegmenterTests
     public void Segment_EndsBlockAtNextRoleHeading()
     {
         const string input = """
-            ## As a Volunteer
+                             ## As a Volunteer
 
-            Volunteer stuff.
+                             Volunteer stuff.
 
-            ## As a Coordinator
+                             ## As a Coordinator
 
-            Coordinator stuff.
-            """;
+                             Coordinator stuff.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -157,14 +157,14 @@ public class GuideSegmenterTests
     public void Segment_EndsBlockAtRelatedSectionsHeading()
     {
         const string input = """
-            ## As a Volunteer
+                             ## As a Volunteer
 
-            Content.
+                             Content.
 
-            ## Related sections
+                             ## Related sections
 
-            See other stuff.
-            """;
+                             See other stuff.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -178,16 +178,16 @@ public class GuideSegmenterTests
     public void Segment_NoAsAHeadings_IsOneUnscopedSegment()
     {
         const string input = """
-            # Glossary
+                             # Glossary
 
-            ## Admin
+                             ## Admin
 
-            A human with full access.
+                             A human with full access.
 
-            ## Board
+                             ## Board
 
-            The governance body.
-            """;
+                             The governance body.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -200,10 +200,10 @@ public class GuideSegmenterTests
     public void Segment_ParentheticalWithUnknownToken_OmitsItButKeepsHeading()
     {
         const string input = """
-            ## As a Board member / Admin (Camps Admin, Mystery Role)
+                             ## As a Board member / Admin (Camps Admin, Mystery Role)
 
-            Content.
-            """;
+                             Content.
+                             """;
 
         var segment = Scoped(input, GuideDocument.BoardAdmin);
 
@@ -223,10 +223,10 @@ public class GuideSegmenterTests
         // link's URL must survive so Markdig can render it, and the captured
         // parenthetical must be the trailing role, never the link target.
         const string input = """
-            ## As a [Coordinator](Glossary.md#coordinator) (Camp Lead)
+                             ## As a [Coordinator](Glossary.md#coordinator) (Camp Lead)
 
-            Content.
-            """;
+                             Content.
+                             """;
 
         var segment = Scoped(input, GuideDocument.Coordinator);
 
@@ -297,16 +297,16 @@ public class GuideSegmenterTests
         // An untracked "## …" inside a fence must not close the Board/Admin block, or everything
         // after it goes out unscoped — to anonymous readers included.
         const string input = """
-            ## As a Board member / Admin (Teams Admin)
+                             ## As a Board member / Admin (Teams Admin)
 
-            Board-only guidance.
+                             Board-only guidance.
 
-            ```markdown
-            ## Example
-            ```
+                             ```markdown
+                             ## Example
+                             ```
 
-            Still board-only guidance.
-            """;
+                             Still board-only guidance.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -324,16 +324,16 @@ public class GuideSegmenterTests
         // grammar, not an instance of it. Opening a block there would scope prose that follows
         // it to a role nobody wrote it for.
         const string input = """
-            # Writing guide pages
+                             # Writing guide pages
 
-            Scope a section to a role by opening it with a heading like this:
+                             Scope a section to a role by opening it with a heading like this:
 
-            ```markdown
-            ## As a Coordinator (Consent Admin)
-            ```
+                             ```markdown
+                             ## As a Coordinator (Consent Admin)
+                             ```
 
-            The parenthetical must name a mapped privilege.
-            """;
+                             The parenthetical must name a mapped privilege.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -346,16 +346,16 @@ public class GuideSegmenterTests
     public void Segment_TildeFence_IsTrackedToo()
     {
         const string input = """
-            ## As a Coordinator
+                             ## As a Coordinator
 
-            Coordinator-only guidance.
+                             Coordinator-only guidance.
 
-            ~~~
-            ## Example
-            ~~~
+                             ~~~
+                             ## Example
+                             ~~~
 
-            Still coordinator-only guidance.
-            """;
+                             Still coordinator-only guidance.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -369,18 +369,18 @@ public class GuideSegmenterTests
         // Fence bookkeeping must actually reopen, or everything after the first fence in a file
         // becomes one unscoped segment and the role model quietly stops applying.
         const string input = """
-            ## As a Volunteer
+                             ## As a Volunteer
 
-            Volunteer guidance.
+                             Volunteer guidance.
 
-            ```
-            ## Not a heading
-            ````
+                             ```
+                             ## Not a heading
+                             ````
 
-            ## Related sections
+                             ## Related sections
 
-            Everyone sees this.
-            """;
+                             Everyone sees this.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -398,14 +398,14 @@ public class GuideSegmenterTests
         // heading below it is a real heading. A segmenter that entered fence state here would
         // swallow that heading and serve the Board/Admin block to everyone.
         const string input = """
-            # Page
+                             # Page
 
-            ```md`x
+                             ```md`x
 
-            ## As a Board member / Admin (Teams Admin)
+                             ## As a Board member / Admin (Teams Admin)
 
-            Board-only guidance.
-            """;
+                             Board-only guidance.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 
@@ -422,16 +422,16 @@ public class GuideSegmenterTests
         // The backtick restriction is backtick-fences-only; a tilde fence's info string may
         // carry one. Rejecting it here would let a fenced sample heading end a tilde block.
         const string input = """
-            ## As a Coordinator
+                             ## As a Coordinator
 
-            Coordinator-only guidance.
+                             Coordinator-only guidance.
 
-            ~~~md`x
-            ## Example
-            ~~~
+                             ~~~md`x
+                             ## Example
+                             ~~~
 
-            Still coordinator-only guidance.
-            """;
+                             Still coordinator-only guidance.
+                             """;
 
         var document = GuideTestRoles.Segmenter.Segment(input);
 

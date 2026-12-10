@@ -97,5 +97,4 @@ public class MyDataControllerTests
 
         view.Model.Should().BeOfType<MyDataViewModel>().Which.DeletionScheduledFor.Should().Be(expected);
     }
-
 }

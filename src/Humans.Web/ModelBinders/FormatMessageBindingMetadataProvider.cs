@@ -28,8 +28,7 @@ public sealed class FormatMessageBindingMetadataProvider(IStringLocalizer<Shared
         messages.SetNonPropertyValueMustBeANumberAccessor(() => localizer[key]);
     }
 
-    private string Unreadable(string value, string key) =>
-        localizer["Validation_Format_Unreadable", value] + " " + localizer[key];
+    private string Unreadable(string value, string key) => localizer["Validation_Format_Unreadable", value] + " " + localizer[key];
 
     private static string? FormatKey(Type type)
     {

@@ -17,14 +17,12 @@ public sealed class CronRunnerTests
 
     private sealed class FailingJob : IRecurringJob
     {
-        public Task ExecuteAsync(CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("contains someone@example.org");
+        public Task ExecuteAsync(CancellationToken cancellationToken = default) => throw new InvalidOperationException("contains someone@example.org");
     }
 
     private sealed class WaitingJob(CronRunnerTests test) : IRecurringJob
     {
-        public async Task ExecuteAsync(CancellationToken cancellationToken = default) =>
-            await test._release.Task.WaitAsync(cancellationToken);
+        public async Task ExecuteAsync(CancellationToken cancellationToken = default) => await test._release.Task.WaitAsync(cancellationToken);
     }
 
     private (CronRunner Runner, CronJob Job) Create<TJob>() where TJob : class, IRecurringJob
@@ -77,7 +75,11 @@ public sealed class CronRunnerTests
         var (runner, job) = Create<FailingJob>();
         var ran = false;
 
-        runner.TryStart(job, CronRunTrigger.RunNow, async (_, token) => { ran = true; await _release.Task.WaitAsync(token); })
+        runner.TryStart(job, CronRunTrigger.RunNow, async (_, token) =>
+            {
+                ran = true;
+                await _release.Task.WaitAsync(token);
+            })
             .Should().NotBeNull();
         runner.TryStart(job, CronRunTrigger.RunNow).Should().BeNull();
         _release.SetResult();

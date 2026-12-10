@@ -337,7 +337,9 @@ public class MailerLiteClientRetryTests
         await groupRead.Should().ThrowAsync<HttpRequestException>();
         var subscriberRead = async () =>
         {
-            await foreach (var _ in client.ListSubscribersAsync()) { }
+            await foreach (var _ in client.ListSubscribersAsync())
+            {
+            }
         };
         await subscriberRead.Should().ThrowAsync<HttpRequestException>();
 
@@ -367,8 +369,7 @@ public class MailerLiteClientRetryTests
         CapturingLogger<MailerLiteClient> inner, CancellationTokenSource cts)
         : ILogger<MailerLiteClient>
     {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
-            => inner.BeginScope(state);
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => inner.BeginScope(state);
 
         public bool IsEnabled(LogLevel logLevel) => inner.IsEnabled(logLevel);
 
@@ -393,8 +394,8 @@ public class MailerLiteClientRetryTests
 
         public void Clear() => _responses.Clear();
 
-        public void EnqueueJson(HttpStatusCode status, string body)
-            => _responses.Enqueue(new HttpResponseMessage(status)
+        public void EnqueueJson(HttpStatusCode status, string body) =>
+            _responses.Enqueue(new HttpResponseMessage(status)
             {
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
             });
@@ -411,8 +412,8 @@ public class MailerLiteClientRetryTests
         }
 
         // A 429 with no Retry-After at all — ML omits it on some rate-limit responses.
-        public void Enqueue429NoRetryAfter()
-            => _responses.Enqueue(new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+        public void Enqueue429NoRetryAfter() =>
+            _responses.Enqueue(new HttpResponseMessage(HttpStatusCode.TooManyRequests)
             {
                 Content = new StringContent("""{"message":"Too Many Attempts."}""",
                     System.Text.Encoding.UTF8, "application/json"),
@@ -432,7 +433,6 @@ public class MailerLiteClientRetryTests
 
     private sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) =>
-            new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.test/") };
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.test/") };
     }
 }

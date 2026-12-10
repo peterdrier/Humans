@@ -128,9 +128,9 @@ public class OnboardingLocalizerBindingTests
         Directory
             .EnumerateFiles(Path.Combine(src, "Sections", "Humans.Onboarding"), "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal)
-                     || f.EndsWith(".cshtml", StringComparison.Ordinal))
+                || f.EndsWith(".cshtml", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
     private static HashSet<string> KeysIn(string resxPath) =>
         XDocument.Load(resxPath)

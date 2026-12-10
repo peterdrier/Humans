@@ -472,8 +472,7 @@ public sealed class PleoSyncTests
     {
         _entries = [Entry("a")];
         await SyncAsync();
-        _client.GetBalanceAsync(Arg.Any<CancellationToken>()).Returns<PleoBalanceWire>(
-            _ => throw new PleoPermanentException("Pleo balance: 403 Forbidden"));
+        _client.GetBalanceAsync(Arg.Any<CancellationToken>()).Returns<PleoBalanceWire>(_ => throw new PleoPermanentException("Pleo balance: 403 Forbidden"));
         _entries = [];
 
         await _service.Invoking(s => s.SyncAsync()).Should().ThrowAsync<PleoPermanentException>();
@@ -493,8 +492,7 @@ public sealed class PleoSyncTests
         Exception failure = unexpected
             ? new InvalidOperationException("Unexpected category failure")
             : new PleoPermanentException("Pleo bookkeeping-categories:search: 403 Forbidden");
-        _client.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<PleoCategoryWire>>(
-            _ => throw failure);
+        _client.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<PleoCategoryWire>>(_ => throw failure);
         _entries = [Entry("a")];
 
         (await SyncAsync()).Should().Be(PleoSyncOutcome.SyncedWithoutCategories);

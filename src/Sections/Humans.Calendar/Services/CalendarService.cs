@@ -23,8 +23,7 @@ internal sealed class CalendarService(
     IServiceScopeFactory scopeFactory) : ICalendarService
 {
     /// <summary>Forms use an inclusive last day; storage uses an exclusive date.</summary>
-    public static (LocalDate Start, LocalDate End) AllDayWindow(LocalDate startDate, LocalDate inclusiveEndDate) =>
-        (startDate, inclusiveEndDate.PlusDays(1));
+    public static (LocalDate Start, LocalDate End) AllDayWindow(LocalDate startDate, LocalDate inclusiveEndDate) => (startDate, inclusiveEndDate.PlusDays(1));
 
     public static LocalDate AllDayInclusiveEndDate(LocalDate exclusiveEndDate) => exclusiveEndDate.PlusDays(-1);
 
@@ -311,20 +310,21 @@ internal sealed class CalendarService(
             : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
                 .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true));
 
-    private static CalendarOccurrence ToOccurrence(CalendarFeedItem item, Instant start, Instant end, bool recurring) => new(
-        EventId: Guid.Empty,
-        OccurrenceStartUtc: start,
-        OccurrenceEndUtc: end,
-        IsAllDay: false,
-        Title: item.Summary,
-        Description: item.Description,
-        Location: item.Location,
-        LocationUrl: item.LocationUrl,
-        OwningTeamName: string.Empty,
-        IsRecurring: recurring,
-        OriginalOccurrenceStartUtc: recurring ? start : null,
-        Source: item.Source,
-        Url: item.Url);
+    private static CalendarOccurrence ToOccurrence(CalendarFeedItem item, Instant start, Instant end, bool recurring) =>
+        new(
+            EventId: Guid.Empty,
+            OccurrenceStartUtc: start,
+            OccurrenceEndUtc: end,
+            IsAllDay: false,
+            Title: item.Summary,
+            Description: item.Description,
+            Location: item.Location,
+            LocationUrl: item.LocationUrl,
+            OwningTeamName: string.Empty,
+            IsRecurring: recurring,
+            OriginalOccurrenceStartUtc: recurring ? start : null,
+            Source: item.Source,
+            Url: item.Url);
 
     private async Task<IReadOnlyDictionary<Guid, string>> ResolveTeamNamesAsync(
         IReadOnlyList<CalendarEventInfo> events, CancellationToken ct)
@@ -346,7 +346,8 @@ internal sealed class CalendarService(
             auditDescription: $"Cancelled occurrence {(originalDate is { } date ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : originalOccurrenceStartUtc.ToIso8601())}",
             ct, originalDate);
 
-    public Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null) =>
+    public Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default,
+        LocalDate? originalDate = null) =>
         UpsertExceptionAsync(eventId, originalOccurrenceStartUtc, userId,
             apply: x =>
             {
@@ -420,14 +421,14 @@ internal sealed class CalendarService(
     {
         // Existing exceptions remain editable after a recurrence-rule change.
         if (info.Exceptions.Any(x => info.IsAllDay
-            ? x.OriginalOccurrenceDate == originalDate
-            : x.OriginalOccurrenceStartUtc == originalUtc)) return true;
+                ? x.OriginalOccurrenceDate == originalDate
+                : x.OriginalOccurrenceStartUtc == originalUtc)) return true;
         try
         {
             var from = info.IsAllDay ? originalDate!.Value.AtMidnight().InUtc().ToInstant() : originalUtc!.Value;
             var to = from.Plus(info.IsAllDay ? Duration.FromDays(1) : Duration.FromTicks(1));
             return CalendarOccurrenceExpander.Expand([info with { Exceptions = [] }], from, to,
-                new Dictionary<Guid, string>(), logger, DateTimeZone.Utc)
+                    new Dictionary<Guid, string>(), logger, DateTimeZone.Utc)
                 .Any(x => info.IsAllDay
                     ? x.OriginalOccurrenceDate == originalDate
                     : x.OriginalOccurrenceStartUtc == originalUtc);

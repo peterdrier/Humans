@@ -74,11 +74,9 @@ internal sealed class CommunicationPreferenceService(
         MessageCategory category, bool optedOut, CancellationToken cancellationToken = default) =>
         (await GetPreferencesForCategoryAsync(category, cancellationToken)).Values.Count(p => p.OptedOut == optedOut);
 
-    private static List<CommunicationPreference> Recorded(IReadOnlyList<CommunicationPreference> rows) =>
-        [.. rows.Where(r => r.OptedOut is not null)];
+    private static List<CommunicationPreference> Recorded(IReadOnlyList<CommunicationPreference> rows) => [.. rows.Where(r => r.OptedOut is not null)];
 
-    private static CommunicationPreferenceSnapshot ToSnapshot(CommunicationPreference p) =>
-        new(p.Category, p.OptedOut!.Value, p.InboxEnabled, p.UpdateSource, p.UpdatedAt, p.SubscribedAt);
+    private static CommunicationPreferenceSnapshot ToSnapshot(CommunicationPreference p) => new(p.Category, p.OptedOut!.Value, p.InboxEnabled, p.UpdateSource, p.UpdatedAt, p.SubscribedAt);
 
     public Task UpdatePreferenceAsync(
         Guid userId, MessageCategory category, bool optedOut, string source,
@@ -197,16 +195,13 @@ internal sealed class CommunicationPreferenceService(
     /// <summary>Keyed by the raw id, without merge resolution.</summary>
     private async Task<CommunicationPreference?> CurrentAsync(Guid userId, MessageCategory category, CancellationToken ct) =>
         (await repository.GetByUserIdAsync(userId, ct))
-            .FirstOrDefault(r => r.Category == category && r.OptedOut is not null);
+        .FirstOrDefault(r => r.Category == category && r.OptedOut is not null);
 
-    public (TokenValidationStatus Status, Guid UserId, MessageCategory Category) ValidateUnsubscribeToken(string token) =>
-        tokenProvider.ValidateToken(token);
+    public (TokenValidationStatus Status, Guid UserId, MessageCategory Category) ValidateUnsubscribeToken(string token) => tokenProvider.ValidateToken(token);
 
-    public Dictionary<string, string> GenerateUnsubscribeHeaders(Guid userId, MessageCategory category) =>
-        tokenProvider.GenerateUnsubscribeHeaders(userId, category);
+    public Dictionary<string, string> GenerateUnsubscribeHeaders(Guid userId, MessageCategory category) => tokenProvider.GenerateUnsubscribeHeaders(userId, category);
 
-    public string GenerateBrowserUnsubscribeUrl(Guid userId, MessageCategory category) =>
-        tokenProvider.GenerateBrowserUnsubscribeUrl(userId, category);
+    public string GenerateBrowserUnsubscribeUrl(Guid userId, MessageCategory category) => tokenProvider.GenerateBrowserUnsubscribeUrl(userId, category);
 
     /// <summary>
     /// Per category the later <c>UpdatedAt</c> wins; a source-only category moves across; every row touched
@@ -269,6 +264,5 @@ internal sealed class CommunicationPreferenceService(
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     /// <summary>Deletes every row owned by Email.</summary>
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.DeleteAllForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.DeleteAllForUserAsync(userId, ct);
 }

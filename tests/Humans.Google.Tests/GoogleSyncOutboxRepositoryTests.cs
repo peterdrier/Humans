@@ -222,22 +222,22 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
         return id;
     }
 
-    private static GoogleSyncOutboxEvent CreateEvent() => new()
-    {
-        Id = Guid.NewGuid(),
-        EventType = "test",
-        TeamId = Guid.NewGuid(),
-        UserId = Guid.NewGuid(),
-        OccurredAt = Instant.FromUtc(2026, 4, 22, 10, 0),
-        DeduplicationKey = Guid.NewGuid().ToString(),
-    };
+    private static GoogleSyncOutboxEvent CreateEvent() =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            EventType = "test",
+            TeamId = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            OccurredAt = Instant.FromUtc(2026, 4, 22, 10, 0),
+            DeduplicationKey = Guid.NewGuid().ToString(),
+        };
 
     private sealed class SingleContextFactory(DbContextOptions<GoogleIntegrationDbContext> options)
         : IDbContextFactory<GoogleIntegrationDbContext>
     {
         public GoogleIntegrationDbContext CreateDbContext() => new(options);
 
-        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) =>
-            Task.FromResult(new GoogleIntegrationDbContext(options));
+        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) => Task.FromResult(new GoogleIntegrationDbContext(options));
     }
 }

@@ -77,6 +77,7 @@ public sealed class EmailPreviewServiceTests
 
         composer.Received(1).Compose(Arg.Any<string>(), null, CultureInfo.CurrentUICulture.Name);
     }
+
     [HumansFact]
     public void Compose_MarkdownTable_KeepsCellsInPlainText()
     {
@@ -110,5 +111,4 @@ public sealed class EmailPreviewServiceTests
             .And.NotContain(resources.GetString("Email_UnsubscribeFooter", CultureInfo.InvariantCulture));
         preview.HtmlBody.Should().Contain("href=\"#\"");
     }
-
 }

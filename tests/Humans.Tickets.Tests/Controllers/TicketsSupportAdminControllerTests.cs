@@ -439,6 +439,7 @@ public class TicketsSupportAdminControllerTests
     {
         CompanionRequestRow Row(TicketCompanionRequestState state, Instant requested) =>
             new(new TicketCompanionRequest { Id = Guid.NewGuid(), State = state, RequestedAt = requested }, "", "", "", Guid.Empty);
+
         var pendingOld = Row(TicketCompanionRequestState.Pending, Now);
         var pendingNew = Row(TicketCompanionRequestState.Pending, Now + Duration.FromHours(1));
         var approved = Row(TicketCompanionRequestState.Approved, Now + Duration.FromHours(2));

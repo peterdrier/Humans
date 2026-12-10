@@ -1,4 +1,3 @@
-
 using Humans.Base.Interfaces;
 
 namespace Humans.Camps.Contracts;
@@ -9,6 +8,7 @@ public interface ICampService : IApplicationService
 
     /// <summary>Camps with a season for the event, each carrying only that season.</summary>
     Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(Guid eventSettingsId, CancellationToken cancellationToken = default);
+
     Task<CampInfo?> GetCampBySlugAsync(string slug, CancellationToken cancellationToken = default);
 
     Task<CampInfo?> GetCampByIdAsync(Guid campId, CancellationToken cancellationToken = default);

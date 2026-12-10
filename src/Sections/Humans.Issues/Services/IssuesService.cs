@@ -683,13 +683,13 @@ internal sealed class IssuesService(
             {
                 var language = reporter.PreferredLanguage;
                 await email.SendAsync(emailMessages.IssueComment(
-                    reporter.Id,
-                    to,
-                    reporter.BurnerName,
-                    issue.Title,
-                    comment.Content,
-                    $"/Issues/{issue.Id}",
-                    language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode),
+                        reporter.Id,
+                        to,
+                        reporter.BurnerName,
+                        issue.Title,
+                        comment.Content,
+                        $"/Issues/{issue.Id}",
+                        language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode),
                     ct);
             }
             else
@@ -821,8 +821,7 @@ internal sealed class IssuesService(
         }
     }
 
-    private static string Notice(CultureInfo culture, string key, params object[] arguments) =>
-        string.Format(culture, NoticeResources.GetString(key, culture)!, arguments);
+    private static string Notice(CultureInfo culture, string key, params object[] arguments) => string.Format(culture, NoticeResources.GetString(key, culture)!, arguments);
 
     private async Task SendLocalizedNotificationAsync(
         NotificationSourceDefinition source,
@@ -906,12 +905,10 @@ internal sealed class IssuesService(
         return content is null ? null : new IssueScreenshot(content, issue.ScreenshotContentType ?? "application/octet-stream");
     }
 
-    internal bool CanHandle(Issue issue, IssueViewer viewer) =>
-        routing.CanHandle(issue.Section, viewer.Roles);
+    internal bool CanHandle(Issue issue, IssueViewer viewer) => routing.CanHandle(issue.Section, viewer.Roles);
 
     /// <summary>The same test the queue applies row by row: a handler, or the reporter.</summary>
-    internal bool CanSee(Issue issue, IssueViewer viewer) =>
-        CanHandle(issue, viewer) || issue.ReporterUserId == viewer.UserId;
+    internal bool CanSee(Issue issue, IssueViewer viewer) => CanHandle(issue, viewer) || issue.ReporterUserId == viewer.UserId;
 
 
     /// <summary>

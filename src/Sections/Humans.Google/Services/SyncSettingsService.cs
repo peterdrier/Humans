@@ -19,8 +19,7 @@ internal sealed class SyncSettingsService(ISyncSettingsRepository repository, IC
             .ToList();
     }
 
-    public Task<SyncMode> GetModeAsync(SyncServiceType serviceType, CancellationToken ct = default)
-        => repository.GetModeAsync(serviceType, ct);
+    public Task<SyncMode> GetModeAsync(SyncServiceType serviceType, CancellationToken ct = default) => repository.GetModeAsync(serviceType, ct);
 
     public async Task UpdateModeAsync(
         SyncServiceType serviceType, SyncMode mode, Guid actorUserId, CancellationToken ct = default)

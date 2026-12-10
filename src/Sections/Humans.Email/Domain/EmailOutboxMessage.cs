@@ -21,6 +21,7 @@ internal sealed class EmailOutboxMessage
 
     /// <summary>Null on rows queued before the column existed; null and false both mean not urgent.</summary>
     public bool? Urgent { get; set; }
+
     public EmailOutboxStatus Status { get; set; }
     public Instant CreatedAt { get; set; }
     public Instant? SentAt { get; set; }

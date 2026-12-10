@@ -40,5 +40,4 @@ public sealed class StoreAdminControllerTests
 
         result.Succeeded.Should().Be(allowed);
     }
-
 }

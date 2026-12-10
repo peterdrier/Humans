@@ -14,7 +14,10 @@ public class RateLimitRejectionAggregatorTests
 
         public IReadOnlyList<string> Messages
         {
-            get { lock (_messages) return [.. _messages]; }
+            get
+            {
+                lock (_messages) return [.. _messages];
+            }
         }
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;

@@ -22,6 +22,5 @@ internal sealed record DeletionRequestFlash(bool Success, string ResourceKey, In
             result.EffectiveDeletionDate);
     }
 
-    public string Format(IStringLocalizer<GdprResource> localizer) =>
-        localizer[ResourceKey, EffectiveDeletionDate.ToDate() ?? string.Empty];
+    public string Format(IStringLocalizer<GdprResource> localizer) => localizer[ResourceKey, EffectiveDeletionDate.ToDate() ?? string.Empty];
 }

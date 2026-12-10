@@ -34,13 +34,11 @@ internal interface IBurnSettingsInfo
     /// The one home of the early-entry clock rule; callers AND it with privilege and <c>Shift.IsEarlyEntry</c>.
     /// Sealed so no implementer can override it, and so the entity's forwarding method can't recurse into itself.
     /// </summary>
-    public sealed bool IsEarlyEntryClosed(Instant now) =>
-        EarlyEntryClose.HasValue && now >= EarlyEntryClose.Value;
+    public sealed bool IsEarlyEntryClosed(Instant now) => EarlyEntryClose.HasValue && now >= EarlyEntryClose.Value;
 
     /// <summary>
     /// Page-level eligibility for the browse and onboarding UI. The server gates compose
     /// <see cref="IsEarlyEntryClosed"/> with per-team privilege instead. Sealed for the same reason.
     /// </summary>
-    public sealed bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) =>
-        !isPrivileged && IsEarlyEntryClosed(now);
+    public sealed bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) => !isPrivileged && IsEarlyEntryClosed(now);
 }

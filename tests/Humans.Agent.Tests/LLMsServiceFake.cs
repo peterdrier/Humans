@@ -14,6 +14,7 @@ internal sealed class LLMsServiceFake : ILLMsService
 
     /// <summary>Value returned by <see cref="CountTokensAsync"/>; set <see cref="CountTokensFailure"/> to simulate a failure.</summary>
     public int CountTokensResult { get; set; } = 1234;
+
     public Exception? CountTokensFailure { get; set; }
 
     public void EnqueueTurn(params LLMStreamEvent[] tokens) => _scripted.Enqueue(tokens);

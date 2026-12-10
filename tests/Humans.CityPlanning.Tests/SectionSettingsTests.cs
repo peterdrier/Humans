@@ -22,6 +22,6 @@ public sealed class SectionSettingsTests
         tab.Label.Should().Be("Settings_TabCityPlanning");
         tab.Policy.Should().Be(PolicyNames.CityPlanningMapAdmin,
             because: "these controls moved off a page that admitted city-planning team "
-                     + "members too, so the tab must admit the same audience");
+            + "members too, so the tab must admit the same audience");
     }
 }

@@ -113,7 +113,10 @@ internal sealed class PreapprovalService(
     {
         async Task CompleteAsync(CancellationToken token)
         {
-            try { await completion(token); }
+            try
+            {
+                await completion(token);
+            }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Failed to finish notices for committed pre-approval {GrantId}", grantId);
@@ -135,6 +138,7 @@ internal sealed class PreapprovalService(
     }
 
     internal static string Euros(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture) + " €";
+
     internal Task AuditGrantAsync(
         AuditActionDefinition action, PreapprovalGrant grant, string description, Guid actorUserId,
         Guid? expenseReportId = null) =>
@@ -153,8 +157,7 @@ internal sealed class PreapprovalService(
 
     internal LocalDate Today => clock.GetCurrentInstant().InZone(OrgZone).Date;
 
-    public async Task<IReadOnlyList<ProgramInfo>> GetProgramsAsync(CancellationToken ct = default) =>
-        (await repository.GetProgramsAsync(ct)).Select(ToInfo).ToList();
+    public async Task<IReadOnlyList<ProgramInfo>> GetProgramsAsync(CancellationToken ct = default) => (await repository.GetProgramsAsync(ct)).Select(ToInfo).ToList();
 
     public async Task<ProgramInfo?> GetProgramAsync(Guid programId, CancellationToken ct = default)
     {
@@ -181,26 +184,28 @@ internal sealed class PreapprovalService(
             || await repository.AnyProgramAcceptsApplicationsAsync(Today, ct);
     }
 
-    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
-        await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
+    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) => await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
 
-    internal static ProgramInfo ToInfo(PreapprovalProgram p) => new(
-        p.Id, p.Name, p.Description, p.Kind, p.PerPersonAmount, p.TotalCeiling, p.HoldedAccountNumber,
-        p.AcceptsApplications, p.ClaimBy, p.Status,
-        p.Managers.Select(m => m.UserId).ToList(),
-        p.Grants.Select(g => ToInfo(g, p)).ToList());
+    internal static ProgramInfo ToInfo(PreapprovalProgram p) =>
+        new(
+            p.Id, p.Name, p.Description, p.Kind, p.PerPersonAmount, p.TotalCeiling, p.HoldedAccountNumber,
+            p.AcceptsApplications, p.ClaimBy, p.Status,
+            p.Managers.Select(m => m.UserId).ToList(),
+            p.Grants.Select(g => ToInfo(g, p)).ToList());
 
     internal static GrantInfo ToInfo(PreapprovalGrant g) => ToInfo(g, g.Program);
 
-    internal static GrantInfo ToInfo(PreapprovalGrant g, PreapprovalProgram p) => new(
-        g.Id, g.ProgramId, p.Name, g.BeneficiaryUserId, g.Label, g.MaxAmount, g.Status,
-        g.ApplicationNote, g.RequestedAmount, g.DecidedByUserId, g.DecidedAt, g.ExpenseReportId,
-        p.ClaimBy, g.CreatedAt, g.UpdatedAt);
+    internal static GrantInfo ToInfo(PreapprovalGrant g, PreapprovalProgram p) =>
+        new(
+            g.Id, g.ProgramId, p.Name, g.BeneficiaryUserId, g.Label, g.MaxAmount, g.Status,
+            g.ApplicationNote, g.RequestedAmount, g.DecidedByUserId, g.DecidedAt, g.ExpenseReportId,
+            p.ClaimBy, g.CreatedAt, g.UpdatedAt);
 
-    internal static GrantOption ToOption(PreapprovalGrant g, PreapprovalProgram p, LocalDate today) => new(
-        g.Id, g.BeneficiaryUserId, p.Managers.Select(m => m.UserId).ToList(), p.Name, g.Label, g.MaxAmount,
-        p.HoldedAccountNumber, p.HoldedAccountId, p.ClaimBy, g.Status,
-        g.Status == GrantStatus.Open && today <= p.ClaimBy);
+    internal static GrantOption ToOption(PreapprovalGrant g, PreapprovalProgram p, LocalDate today) =>
+        new(
+            g.Id, g.BeneficiaryUserId, p.Managers.Select(m => m.UserId).ToList(), p.Name, g.Label, g.MaxAmount,
+            p.HoldedAccountNumber, p.HoldedAccountId, p.ClaimBy, g.Status,
+            g.Status == GrantStatus.Open && today <= p.ClaimBy);
 
     /// <summary>So a grant under a since-merged id is still theirs.</summary>
     internal async Task<IReadOnlyList<Guid>> AllIdsAsync(Guid userId, CancellationToken ct)
@@ -362,8 +367,7 @@ internal sealed class PreapprovalService(
         : decimal.Round(amount, 2) != amount ? new(PreapprovalErrorKeys.AmountPrecision)
         : null;
 
-    private static string? Trimmed(string? text) =>
-        string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private static PreapprovalRefusal? Validate(ProgramSave save, PreapprovalProgram? existing)
     {
@@ -710,8 +714,7 @@ internal sealed class PreapprovalService(
             UpdatedAt = now
         };
 
-    private static string LabelSuffix(PreapprovalGrant grant) =>
-        grant.Label is null ? "" : $" ({grant.Label})";
+    private static string LabelSuffix(PreapprovalGrant grant) => grant.Label is null ? "" : $" ({grant.Label})";
 
     private async Task AnnounceIssuedAsync(GrantInfo info, CancellationToken ct)
     {

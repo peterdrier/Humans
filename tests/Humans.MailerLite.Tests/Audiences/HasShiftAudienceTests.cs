@@ -63,6 +63,5 @@ public class HasShiftAudienceTests
         return new HasShiftAudience(shiftView, users, MarketingPreferenceStubs.For());
     }
 
-    private static ShiftUserSummary ViewWith(SignupStatus status) =>
-        ShiftFixtures.UserSummary([ShiftFixtures.Signup(status: status)]);
+    private static ShiftUserSummary ViewWith(SignupStatus status) => ShiftFixtures.UserSummary([ShiftFixtures.Signup(status: status)]);
 }

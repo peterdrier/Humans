@@ -64,6 +64,7 @@ internal sealed class TicketsAuditActions : AuditActionContributor
 
     /// <summary>The ticketing team approved or declined a holder's companion request.</summary>
     public static readonly AuditActionDefinition TicketCompanionRequestDecided = new("TicketCompanionRequestDecided", AuditKept.Forever);
+
     /// <summary>Ticket emails and the receipt, queued automatically once an order's tickets were issued.</summary>
     public static readonly AuditActionDefinition TicketDeliverySent = new("TicketDeliverySent", AuditKept.Forever);
 

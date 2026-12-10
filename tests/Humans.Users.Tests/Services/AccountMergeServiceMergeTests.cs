@@ -161,6 +161,7 @@ public class AccountMergeServiceMergeTests
             seed.ContactFields.Add(field);
             await seed.SaveChangesAsync();
         }
+
         async Task<IReadOnlyCollection<UserInfo>> ReadUsersAsync(CancellationToken token)
         {
             await using var read = new UsersDbContext(options);
@@ -169,12 +170,12 @@ public class AccountMergeServiceMergeTests
                 .Select(pair => UserInfoFactory.Create(pair.Item1, [], [], pair.Item2,
                     fields.Where(f => f.UserId == pair.Item1.Id).ToList(), [], [])).ToList();
         }
+
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(call => ReadUsersAsync(call.Arg<CancellationToken>()));
         _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<UserInfo?>(ReadUserAsync(call.Arg<Guid>(), call.Arg<CancellationToken>())));
-        async Task<UserInfo?> ReadUserAsync(Guid id, CancellationToken token) =>
-            (await ReadUsersAsync(token)).Single(u => u.Id == id);
+        async Task<UserInfo?> ReadUserAsync(Guid id, CancellationToken token) => (await ReadUsersAsync(token)).Single(u => u.Id == id);
         var services = new ServiceCollection();
         services.AddKeyedScoped<IUserManagement>(CachingUserService.InnerServiceKey, (_, _) => _userService);
         var cache = new CachingUserService(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
@@ -212,7 +213,8 @@ public class AccountMergeServiceMergeTests
     private sealed class LostContactMergeAcknowledgement(IOException failure) : SaveChangesInterceptor
     {
         public override ValueTask<int> SavedChangesAsync(
-            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) => throw failure;
+            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     [HumansFact]
@@ -378,7 +380,9 @@ public class AccountMergeServiceMergeTests
     [HumansFact]
     public async Task MergeAsync_Valid_RunsFanOutThenTombstone()
     {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var admin = Guid.NewGuid();
+        var src = Guid.NewGuid();
+        var tgt = Guid.NewGuid();
+        var admin = Guid.NewGuid();
         SetupUsers(src, tgt);
         var merger = Substitute.For<IUserMerge>();
         _userMerges.Add(merger);
@@ -407,7 +411,9 @@ public class AccountMergeServiceMergeTests
     [InlineData(false)]
     public async Task MergeAsync_CompletesStartedFoldDespiteRequestCancellation(bool cancelDuringFanOut)
     {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var admin = Guid.NewGuid();
+        var src = Guid.NewGuid();
+        var tgt = Guid.NewGuid();
+        var admin = Guid.NewGuid();
         var pendingEmailId = Guid.NewGuid();
         using var request = new CancellationTokenSource();
         SetupUsers(src, tgt);
@@ -473,7 +479,8 @@ public class AccountMergeServiceMergeTests
     [HumansFact]
     public async Task MergeAsync_ArchivedMissing_ReturnsRefusal()
     {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid();
+        var src = Guid.NewGuid();
+        var tgt = Guid.NewGuid();
         _userService.GetRawUserInfoAsync(tgt, Arg.Any<CancellationToken>())
             .Returns(UserInfoFactory.Create(new User { Id = tgt }, [], [], null, [], [], []));
         // archived (src) returns null by default — Substitute.For<>'s default for ValueTask<UserInfo?> is null
@@ -484,7 +491,8 @@ public class AccountMergeServiceMergeTests
     [HumansFact]
     public async Task MergeAsync_ArchivedAlreadyTombstoned_ReturnsRefusal()
     {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid();
+        var src = Guid.NewGuid();
+        var tgt = Guid.NewGuid();
         SetupUsers(src, tgt, sourceTombstoned: true);
         var act = () => BuildSut().MergeAsync(tgt, src, Guid.NewGuid());
         (await act()).Refusal.Should().Contain("tombstoned");
@@ -497,7 +505,8 @@ public class AccountMergeServiceMergeTests
     [InlineData(false)]
     public async Task MergeAsync_DeletedSide_RefusesWithoutTouchingEitherAccount(bool survivorDeleted)
     {
-        var survivor = Guid.NewGuid(); var archived = Guid.NewGuid();
+        var survivor = Guid.NewGuid();
+        var archived = Guid.NewGuid();
         var merger = SetupDeletedPair(survivor, archived, survivorDeleted);
 
         var result = await BuildSut().MergeAsync(
@@ -538,7 +547,9 @@ public class AccountMergeServiceMergeTests
     [HumansFact]
     public async Task MergeAsync_FanOutThrows_SkipsTombstone()
     {
-        var src = Guid.NewGuid(); var tgt = Guid.NewGuid(); var admin = Guid.NewGuid();
+        var src = Guid.NewGuid();
+        var tgt = Guid.NewGuid();
+        var admin = Guid.NewGuid();
         SetupUsers(src, tgt);
         var merger = Substitute.For<IUserMerge>();
         merger.ReassignAsync(src, tgt, admin, Arg.Any<NodaTime.Instant>(), Arg.Any<CancellationToken>())

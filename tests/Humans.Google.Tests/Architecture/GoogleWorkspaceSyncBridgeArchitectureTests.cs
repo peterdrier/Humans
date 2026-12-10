@@ -20,16 +20,14 @@ public class GoogleWorkspaceSyncBridgeArchitectureTests
         typeof(IGoogleDirectoryClient)
     ];
 
-    public static IEnumerable<object[]> BridgeInterfaceCases =>
-        BridgeInterfaces.Select(t => new object[] { t });
+    public static IEnumerable<object[]> BridgeInterfaceCases => BridgeInterfaces.Select(t => new object[] { t });
 
     /// <summary>
     /// The interface and its implementation share an assembly, so what the bridge buys is asserted
     /// here: no type in the section's service namespace names an SDK type.
     /// </summary>
     [HumansFact]
-    public void SectionServiceLayer_NamesNoGoogleSdkType() =>
-        GoogleSdkContainment.AssertNoGoogleSdkTypes();
+    public void SectionServiceLayer_NamesNoGoogleSdkType() => GoogleSdkContainment.AssertNoGoogleSdkTypes();
 
     [HumansTheory]
     [MemberData(nameof(BridgeInterfaceCases))]

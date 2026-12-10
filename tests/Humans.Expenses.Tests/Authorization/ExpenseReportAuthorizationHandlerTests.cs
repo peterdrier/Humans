@@ -39,7 +39,7 @@ public sealed class ExpenseReportAuthorizationHandlerTests
 
         _permissions.HasAsync(Arg.Any<Guid>(), ExpensesPermissions.Endorse, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
             .Returns(call => (call.ArgAt<Guid>(0), call.ArgAt<Owner>(2).Id) == (CoordinatorId, TeamId)
-                             || (call.ArgAt<Guid>(0), call.ArgAt<Owner>(2).Id) == (OtherCoordinatorId, OtherTeamId));
+                || (call.ArgAt<Guid>(0), call.ArgAt<Owner>(2).Id) == (OtherCoordinatorId, OtherTeamId));
     }
 
     [HumansFact]
@@ -550,9 +550,10 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"));
     }
 
-    private static GrantOption ManagedGrant(Guid grantId, Guid manager) => new(
-        grantId, Guid.NewGuid(), [manager], "Program", null, 100m, 62900500, "acc-grant",
-        new LocalDate(2026, 12, 31), GrantStatus.Claimed, false);
+    private static GrantOption ManagedGrant(Guid grantId, Guid manager) =>
+        new(
+            grantId, Guid.NewGuid(), [manager], "Program", null, 100m, 62900500, "acc-grant",
+            new LocalDate(2026, 12, 31), GrantStatus.Claimed, false);
 
     private void StubManagedGrant(Guid grantId, Guid manager) =>
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>())

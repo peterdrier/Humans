@@ -49,12 +49,12 @@ public sealed class OrchestratorRepositoryInjectionAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "An IOrchestrator coordinates ≥2 sections through their public service interfaces " +
-            "and owns no tables — by definition it must not inject any I*Repository, " +
-            "an application DbContext, or IDbContextFactory<TContext> parameterized on one. " +
-            "A type that needs that access is a Section, not an orchestrator: relocate the access into the owning " +
-            "section's Section service. No grandfather machinery — a violation here means " +
-            "the role marker is wrong, not that the rule is wrong.");
+        "An IOrchestrator coordinates ≥2 sections through their public service interfaces " +
+        "and owns no tables — by definition it must not inject any I*Repository, " +
+        "an application DbContext, or IDbContextFactory<TContext> parameterized on one. " +
+        "A type that needs that access is a Section, not an orchestrator: relocate the access into the owning " +
+        "section's Section service. No grandfather machinery — a violation here means " +
+        "the role marker is wrong, not that the rule is wrong.");
 
     public static readonly DiagnosticDescriptor RoleConflictRule = new(
         id: RoleConflictDiagnosticId,
@@ -64,13 +64,12 @@ public sealed class OrchestratorRepositoryInjectionAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "The role axis is exclusive: IApplicationService grants own-lane repository " +
-            "access; IOrchestrator forbids it. A service that carries both markers has a " +
-            "self-contradicting role declaration. Pick one — Section (owns a lane) or " +
-            "Orchestrator (coordinates other sections).");
+        "The role axis is exclusive: IApplicationService grants own-lane repository " +
+        "access; IOrchestrator forbids it. A service that carries both markers has a " +
+        "self-contradicting role declaration. Pick one — Section (owns a lane) or " +
+        "Orchestrator (coordinates other sections).");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [RepositoryInjectionRule, RoleConflictRule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [RepositoryInjectionRule, RoleConflictRule];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -143,7 +142,9 @@ public sealed class OrchestratorRepositoryInjectionAnalyzer : DiagnosticAnalyzer
 
                 var paramLocation = parameter.Locations.Length > 0
                     ? parameter.Locations[0]
-                    : ctor.Locations.Length > 0 ? ctor.Locations[0] : FirstLocation(type);
+                    : ctor.Locations.Length > 0
+                        ? ctor.Locations[0]
+                        : FirstLocation(type);
 
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: RepositoryInjectionRule,
@@ -185,9 +186,8 @@ public sealed class OrchestratorRepositoryInjectionAnalyzer : DiagnosticAnalyzer
             return true;
         // Only complain when the factory is parameterized on a Humans persistence context.
         return named.TypeArguments.Length == 1 &&
-               SectionDbContexts.ReferencesSectionDbContext(named.TypeArguments[0], efDbContext);
+            SectionDbContexts.ReferencesSectionDbContext(named.TypeArguments[0], efDbContext);
     }
 
-    private static Location FirstLocation(INamedTypeSymbol type) =>
-        type.Locations.Length > 0 ? type.Locations[0] : Location.None;
+    private static Location FirstLocation(INamedTypeSymbol type) => type.Locations.Length > 0 ? type.Locations[0] : Location.None;
 }

@@ -65,9 +65,11 @@ public sealed class GoogleSyncLogServiceGdprTests
     {
         var survivor = new User { Id = survivorId, PreferredLanguage = "en" };
         var info = UserInfoFixtures.FromUser(survivor, [
-            new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = "survivor@nobodies.team", IsVerified = true }
-        ]) with
-        { MergedUserIds = mergedUserIds };
+                new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = "survivor@nobodies.team", IsVerified = true }
+            ]) with
+        {
+            MergedUserIds = mergedUserIds
+        };
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(info));
     }
@@ -166,15 +168,17 @@ public sealed class GoogleSyncLogServiceGdprTests
         var resourceId = Guid.NewGuid();
         _repo.GetAllByUserIdsContributorAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns([new GoogleSyncLogEntry
-            {
-                Id = Guid.NewGuid(), UserId = archived, ResourceId = resourceId,
-                Action = GoogleSyncLogAction.AccessRevoked,
-                OccurredAt = Instant.FromUtc(2026, 4, 21, 12, 0),
-                Description = "Sync: revoked access", UserEmail = "alice@example.com",
-                Role = "reader", Source = GoogleSyncSource.ScheduledSync,
-                Success = false, ErrorMessage = "Permission denied"
-            }]);
+            .Returns([
+                new GoogleSyncLogEntry
+                {
+                    Id = Guid.NewGuid(), UserId = archived, ResourceId = resourceId,
+                    Action = GoogleSyncLogAction.AccessRevoked,
+                    OccurredAt = Instant.FromUtc(2026, 4, 21, 12, 0),
+                    Description = "Sync: revoked access", UserEmail = "alice@example.com",
+                    Role = "reader", Source = GoogleSyncSource.ScheduledSync,
+                    Success = false, ErrorMessage = "Permission denied"
+                }
+            ]);
         _teamResources.GetResourceNamesByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [resourceId] = "Shared folder" });
 

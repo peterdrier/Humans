@@ -76,8 +76,7 @@ internal static class RenderedTextScanner
             stack.Push(child);
     }
 
-    public static bool HasMarker(string run) =>
-        run.Contains(PseudoStringLocalizer.Open, StringComparison.Ordinal) || run.Contains(PseudoStringLocalizer.Close, StringComparison.Ordinal);
+    public static bool HasMarker(string run) => run.Contains(PseudoStringLocalizer.Open, StringComparison.Ordinal) || run.Contains(PseudoStringLocalizer.Close, StringComparison.Ordinal);
 
     private static bool ContainsLetter(string value)
     {

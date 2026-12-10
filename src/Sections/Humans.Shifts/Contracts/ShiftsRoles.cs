@@ -15,11 +15,9 @@ public static class ShiftsRoles
     /// </summary>
     public const string ShiftsAdmin = "ShiftsAdmin";
 
-    public static bool IsPrivilegedSignupApprover(ClaimsPrincipal user) =>
-        RoleChecks.IsAdmin(user) || user.IsInRole(ShiftsAdmin);
+    public static bool IsPrivilegedSignupApprover(ClaimsPrincipal user) => RoleChecks.IsAdmin(user) || user.IsInRole(ShiftsAdmin);
 
     public static bool CanManageDepartment(ClaimsPrincipal user) => IsPrivilegedSignupApprover(user);
 
-    public static bool IsVolunteerManager(ClaimsPrincipal user) =>
-        RoleChecks.IsAdmin(user) || user.IsInRole(ShiftsAdmin);
+    public static bool IsVolunteerManager(ClaimsPrincipal user) => RoleChecks.IsAdmin(user) || user.IsInRole(ShiftsAdmin);
 }

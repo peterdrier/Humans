@@ -50,8 +50,7 @@ public sealed record SepaPayoutTransferRow(
     public bool IsWithdrawn => WithdrawnAt is not null;
 
     /// <summary>Booked, against a known bank line, and Holded has not been told they match yet.</summary>
-    public bool ReconcilePending =>
-        IsBooked && HoldedBankMovementId is { Length: > 0 } && ReconciledAt is null;
+    public bool ReconcilePending => IsBooked && HoldedBankMovementId is { Length: > 0 } && ReconciledAt is null;
 
     /// <summary>Records a journal-entry remainder in <see cref="HoldedPaymentRefs"/>, e.g. <c>entry:12.50</c>. Not a
     /// Holded id: never send it in a reconcile.</summary>
@@ -66,11 +65,11 @@ public sealed record SepaPayoutTransferRow(
             var token = (HoldedPaymentRefs ?? "").Split(',')
                 .FirstOrDefault(r => r.StartsWith(JournalEntryRefPrefix, StringComparison.Ordinal));
             return token is not null
-                   && decimal.TryParse(token[JournalEntryRefPrefix.Length..],
-                       System.Globalization.NumberStyles.Number,
-                       System.Globalization.CultureInfo.InvariantCulture, out var amount)
-                ? amount
-                : null;
+                && decimal.TryParse(token[JournalEntryRefPrefix.Length..],
+                    System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var amount)
+                    ? amount
+                    : null;
         }
     }
 
@@ -80,8 +79,7 @@ public sealed record SepaPayoutTransferRow(
 
     /// <summary>The <c>CandidateBankMovement*</c> fields describe the found line so the treasurer can recognise it before
     /// clicking Book; they are filled together with the id.</summary>
-    public bool CanBook =>
-        !IsBooked && !IsWithdrawn && NotBookableReason is null && CandidateBankMovementId is { Length: > 0 };
+    public bool CanBook => !IsBooked && !IsWithdrawn && NotBookableReason is null && CandidateBankMovementId is { Length: > 0 };
 }
 
 /// <summary>A Sabadell line that looks like the bank debited a whole multi-transfer file at once. The sweep never books

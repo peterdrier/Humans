@@ -56,6 +56,7 @@ public sealed record QuestionAggregate(
     /// <see cref="AskedWhen"/> holds that clause's option labels.
     /// </summary>
     public Guid? FollowUpOf { get; init; }
+
     public IReadOnlyList<string> AskedWhen { get; init; } = [];
 
     /// <summary>A free-text follow-up's answers grouped by what each respondent chose on <see cref="FollowUpOf"/>.</summary>

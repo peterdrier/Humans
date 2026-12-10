@@ -19,6 +19,5 @@ internal sealed class Repository(IDbContextFactory<LLMsDbContext> factory)
             .OrderByDescending(c => c.StartedAt) // arch:db-sort-ok picks the newest call
             .FirstOrDefaultAsync(ct), ct);
 
-    public Task<int> DeleteStartedBeforeAsync(Instant cutoff, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.LLMCalls.Where(c => c.StartedAt < cutoff).ExecuteDeleteAsync(ct), ct);
+    public Task<int> DeleteStartedBeforeAsync(Instant cutoff, CancellationToken ct = default) => RunAsync(ctx => ctx.LLMCalls.Where(c => c.StartedAt < cutoff).ExecuteDeleteAsync(ct), ct);
 }

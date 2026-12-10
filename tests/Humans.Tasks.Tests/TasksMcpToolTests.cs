@@ -43,9 +43,12 @@ public sealed class TasksMcpToolTests
             .BuildServiceProvider()
             .GetRequiredService<IAuthorizationService>();
 
-    private static ClaimsPrincipal Principal(Guid id, params string[] roles) => new(new ClaimsIdentity(
-        [new Claim(ClaimTypes.NameIdentifier, id.ToString()), new Claim(RoleChecks.UserStateClaimType, nameof(UserState.Active)),
-            .. roles.Select(r => new Claim(ClaimTypes.Role, r))], "test"));
+    private static ClaimsPrincipal Principal(Guid id, params string[] roles) =>
+        new(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.NameIdentifier, id.ToString()), new Claim(RoleChecks.UserStateClaimType, nameof(UserState.Active)),
+            .. roles.Select(r => new Claim(ClaimTypes.Role, r))
+        ], "test"));
 
     private static RequestContext<CallToolRequestParams> Context(ClaimsPrincipal user) =>
         new(Substitute.For<McpServer>(), new JsonRpcRequest { Method = RequestMethods.ToolsCall }, new CallToolRequestParams { Name = "test" }) { User = user };
@@ -61,8 +64,9 @@ public sealed class TasksMcpToolTests
         return Context(Principal(_me, roles ?? []));
     }
 
-    private TasksMcpKit NewKit() => new(
-        _kit.Service, _permissions, BuildAuthorization(_permissions), _kit.Teams, _kit.Settings, _kit.Users);
+    private TasksMcpKit NewKit() =>
+        new(
+            _kit.Service, _permissions, BuildAuthorization(_permissions), _kit.Teams, _kit.Settings, _kit.Users);
 
     private TasksTool Reads() => new(NewKit(), _kit.Service);
 
@@ -70,8 +74,7 @@ public sealed class TasksMcpToolTests
 
     private TaskManagerTool Managers() => new(NewKit(), _kit.Service);
 
-    private async Task<TaskView> GetAsync(RequestContext<CallToolRequestParams> context, Guid id) =>
-        (TaskView)await Reads().TasksAsync(context, id);
+    private async Task<TaskView> GetAsync(RequestContext<CallToolRequestParams> context, Guid id) => (TaskView)await Reads().TasksAsync(context, id);
 
     private async Task<List<TaskRow>> ListAsync(
         RequestContext<CallToolRequestParams> context, string? team = null, bool mine = false, bool openSlotsOnly = false) =>

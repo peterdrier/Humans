@@ -3,8 +3,8 @@ using NodaTime;
 using Humans.Base.Data;
 using Humans.Teams.Domain;
 using Humans.Base.Enums;
-
 using Humans.Teams.Contracts;
+
 namespace Humans.Teams.Data;
 
 internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) : SectionRepository<TeamsDbContext>(factory), ITeamRepository
@@ -77,7 +77,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         var definitions = await db.Set<TeamRoleDefinition>()
             .AsNoTracking()
             .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
+            .ThenInclude(a => a.TeamMember)
             .ToListAsync(ct);
 
         return definitions
@@ -128,8 +128,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         return dict;
     }
 
-    public Task<bool> HasActiveChildrenAsync(Guid teamId, CancellationToken ct = default) =>
-        RunAsync(db => db.Teams.AnyAsync(t => t.ParentTeamId == teamId && t.IsActive, ct), ct);
+    public Task<bool> HasActiveChildrenAsync(Guid teamId, CancellationToken ct = default) => RunAsync(db => db.Teams.AnyAsync(t => t.ParentTeamId == teamId && t.IsActive, ct), ct);
 
     public async Task<IReadOnlyList<(Guid ChildId, Guid ParentId)>> GetActiveChildIdsByParentsAsync(
         IReadOnlyCollection<Guid> parentTeamIds, CancellationToken ct = default)
@@ -257,7 +256,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .AsNoTracking()
             .Where(tm => tm.UserId == userId && tm.LeftAt == null)
             .Include(tm => tm.Team)
-                .ThenInclude(t => t.ParentTeam)
+            .ThenInclude(t => t.ParentTeam)
             .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyList<Guid>> GetUserCoordinatorTeamIdsAsync(
@@ -324,8 +323,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         RunAsync(db => db.TeamMembers
             .FirstOrDefaultAsync(tm => tm.TeamId == teamId && tm.UserId == userId && tm.LeftAt == null, ct), ct);
 
-    public Task AddMemberAsync(TeamMember member, CancellationToken ct = default) =>
-        InsertAsync(member, ct);
+    public Task AddMemberAsync(TeamMember member, CancellationToken ct = default) => InsertAsync(member, ct);
 
     public Task<TeamJoinRequest?> FindUserPendingRequestAsync(
         Guid teamId, Guid userId, CancellationToken ct = default) =>
@@ -370,8 +368,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         return result;
     }
 
-    public Task AddRequestAsync(TeamJoinRequest request, CancellationToken ct = default) =>
-        InsertAsync(request, ct);
+    public Task AddRequestAsync(TeamJoinRequest request, CancellationToken ct = default) => InsertAsync(request, ct);
 
     public async Task ReassignActiveJoinRequestsAsync(
         Guid sourceUserId, Guid targetUserId, CancellationToken ct = default)
@@ -410,7 +407,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         Guid teamId, CancellationToken ct = default) =>
         await RunAsync(db => db.Set<TeamRoleDefinition>()
             .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
+            .ThenInclude(a => a.TeamMember)
             .Where(d => d.TeamId == teamId)
             .AsNoTracking()
             .ToListAsync(ct), ct);
@@ -420,7 +417,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         RunAsync(db => db.Set<TeamRoleDefinition>()
             .Include(d => d.Team)
             .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
+            .ThenInclude(a => a.TeamMember)
             .FirstOrDefaultAsync(d => d.Id == roleDefinitionId, ct), ct);
 
     public async Task<bool> RoleDefinitionNameExistsAsync(
@@ -474,7 +471,9 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        {
+            SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique"
+        })
         {
             return false;
         }
@@ -496,7 +495,9 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        {
+            SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique"
+        })
         {
             return false;
         }
@@ -511,14 +512,14 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
 
         var roleAssignments = await db.Set<TeamRoleAssignment>()
             .Include(a => a.TeamRoleDefinition)
-                .ThenInclude(d => d.Team)
+            .ThenInclude(d => d.Team)
             .Where(a => a.TeamMemberId == teamMemberId)
             .ToListAsync(ct);
 
         if (mergeIntoMemberId is { } targetId)
         {
             var target = await db.TeamMembers.FirstOrDefaultAsync(
-                m => m.Id == targetId && m.Id != member.Id && m.TeamId == member.TeamId && m.LeftAt == null, ct)
+                    m => m.Id == targetId && m.Id != member.Id && m.TeamId == member.TeamId && m.LeftAt == null, ct)
                 ?? throw new InvalidOperationException("Active survivor membership not found on the same team");
             var targetDefinitions = (await db.Set<TeamRoleAssignment>()
                     .Where(a => a.TeamMemberId == targetId)
@@ -803,8 +804,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         return await db.TeamEarlyEntryGrants.FindAsync([grantId], ct);
     }
 
-    public Task AddEarlyEntryGrantAsync(TeamEarlyEntryGrant grant, CancellationToken ct = default) =>
-        InsertAsync(grant, ct);
+    public Task AddEarlyEntryGrantAsync(TeamEarlyEntryGrant grant, CancellationToken ct = default) => InsertAsync(grant, ct);
 
     public async Task UpdateEarlyEntryGrantAsync(TeamEarlyEntryGrant grant, CancellationToken ct = default)
     {
@@ -839,7 +839,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .AsNoTracking()
             .Include(tm => tm.Team)
             .Include(tm => tm.RoleAssignments)
-                .ThenInclude(tra => tra.TeamRoleDefinition)
+            .ThenInclude(tra => tra.TeamRoleDefinition)
             .Where(tm => tm.UserId == userId)
             .ToListAsync(ct), ct);
 
@@ -874,7 +874,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .AsNoTracking()
             .Include(tm => tm.Team)
             .Include(tm => tm.RoleAssignments)
-                .ThenInclude(ra => ra.TeamRoleDefinition)
+            .ThenInclude(ra => ra.TeamRoleDefinition)
             .Where(tm => tm.LeftAt == null)
             .ToListAsync(ct), ct);
 

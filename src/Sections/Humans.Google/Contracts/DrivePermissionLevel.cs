@@ -19,14 +19,15 @@ public enum DrivePermissionLevel
 
 public static class DrivePermissionLevelExtensions
 {
-    public static string ToApiRole(this DrivePermissionLevel level) => level switch
-    {
-        DrivePermissionLevel.Viewer => "reader",
-        DrivePermissionLevel.Commenter => "commenter",
-        DrivePermissionLevel.Contributor => "writer",
-        DrivePermissionLevel.ContentManager => "fileOrganizer",
-        DrivePermissionLevel.Manager => "organizer",
-        DrivePermissionLevel.None => throw new ArgumentOutOfRangeException(nameof(level), level, "DrivePermissionLevel.None has no API role"),
-        _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Not a defined DrivePermissionLevel")
-    };
+    public static string ToApiRole(this DrivePermissionLevel level) =>
+        level switch
+        {
+            DrivePermissionLevel.Viewer => "reader",
+            DrivePermissionLevel.Commenter => "commenter",
+            DrivePermissionLevel.Contributor => "writer",
+            DrivePermissionLevel.ContentManager => "fileOrganizer",
+            DrivePermissionLevel.Manager => "organizer",
+            DrivePermissionLevel.None => throw new ArgumentOutOfRangeException(nameof(level), level, "DrivePermissionLevel.None has no API role"),
+            _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Not a defined DrivePermissionLevel")
+        };
 }

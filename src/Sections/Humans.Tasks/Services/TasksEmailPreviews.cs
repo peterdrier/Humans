@@ -10,9 +10,9 @@ internal sealed class TasksEmailPreviews(TasksEmails emails) : IEmailPreviewCont
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-
-        TaskAnswerEmail Sample(string? reason = null) => new(
-            Guid.Empty, persona.Email, persona.Name, Guid.Empty, SampleTask, SampleTeam, reason, persona.Culture);
+        TaskAnswerEmail Sample(string? reason = null) =>
+            new(
+                Guid.Empty, persona.Email, persona.Name, Guid.Empty, SampleTask, SampleTeam, reason, persona.Culture);
 
         return
         [

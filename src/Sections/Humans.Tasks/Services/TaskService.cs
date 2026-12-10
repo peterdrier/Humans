@@ -315,8 +315,7 @@ internal sealed class TaskService(
     }
 
     /// <summary>Assignments and requests go. Free text on a task is not tied to a person and stays.</summary>
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.RemoveUserAssignmentsAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.RemoveUserAssignmentsAsync(userId, ct);
 
     public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct)
     {
@@ -336,10 +335,11 @@ internal sealed class TaskService(
 
     private sealed record StoredDate(LocalDate? Fixed, int? DayOffset);
 
-    private async Task<Snapshot> LoadAsync(CancellationToken ct) => new(
-        (await repository.GetAllAsync(ct)).ToDictionary(t => t.Id),
-        await teams.GetTeamsAsync(ct),
-        (await settings.GetAllEventSettingsAsync(ct)).ToDictionary(e => e.Id));
+    private async Task<Snapshot> LoadAsync(CancellationToken ct) =>
+        new(
+            (await repository.GetAllAsync(ct)).ToDictionary(t => t.Id),
+            await teams.GetTeamsAsync(ct),
+            (await settings.GetAllEventSettingsAsync(ct)).ToDictionary(e => e.Id));
 
     private async Task<string?> TeamRefusalAsync(Guid teamId, CancellationToken ct)
     {
@@ -375,8 +375,7 @@ internal sealed class TaskService(
             : "Tasks_Refusal_NoEvent";
     }
 
-    private static EventSettingsInfo? EventOf(Guid? eventId, Snapshot snapshot) =>
-        eventId is { } id && snapshot.Events.TryGetValue(id, out var e) ? e : null;
+    private static EventSettingsInfo? EventOf(Guid? eventId, Snapshot snapshot) => eventId is { } id && snapshot.Events.TryGetValue(id, out var e) ? e : null;
 
     private (StoredDate Date, string? Refusal) ResolveDate(
         TaskDateInput? input, int? currentOffset, EventSettingsInfo? oldEvent, EventSettingsInfo? newEvent)
@@ -424,12 +423,12 @@ internal sealed class TaskService(
         task.UpdatedAt = now;
     }
 
-    private static string? ApprovalReasonOf(TaskInput input) =>
-        input.NeedsApproval && !string.IsNullOrWhiteSpace(input.ApprovalReason) ? input.ApprovalReason.Trim() : null;
+    private static string? ApprovalReasonOf(TaskInput input) => input.NeedsApproval && !string.IsNullOrWhiteSpace(input.ApprovalReason) ? input.ApprovalReason.Trim() : null;
 
     private static List<string> Changes(TaskItem task, TaskInput input, StoredDate start, StoredDate due)
     {
         var changes = new List<string>();
+
         void Check(bool changed, string name)
         {
             if (changed)
@@ -450,8 +449,7 @@ internal sealed class TaskService(
         return changes;
     }
 
-    private static string TeamName(TaskItem task, Snapshot snapshot) =>
-        snapshot.Teams.TryGetValue(task.OwnerId, out var team) ? team.Name : $"{task.OwnerKind} {task.OwnerId}";
+    private static string TeamName(TaskItem task, Snapshot snapshot) => snapshot.Teams.TryGetValue(task.OwnerId, out var team) ? team.Name : $"{task.OwnerKind} {task.OwnerId}";
 
     private static bool Reaches(IReadOnlyDictionary<Guid, TaskItem> tasks, Guid from, Guid to)
     {
@@ -635,8 +633,7 @@ internal sealed class TaskService(
         return new(ToInfo(task, snapshot));
     }
 
-    private static TaskAssignment? RequestOf(TaskItem task, Guid userId) =>
-        task.Assignments.FirstOrDefault(a => a.UserId == userId && a.State == TaskAssignmentState.Requested);
+    private static TaskAssignment? RequestOf(TaskItem task, Guid userId) => task.Assignments.FirstOrDefault(a => a.UserId == userId && a.State == TaskAssignmentState.Requested);
 
     /// <summary>The answer is already saved and audited: a failed email is logged, never undoes it.</summary>
     private async Task SendAnswerAsync(
@@ -669,8 +666,7 @@ internal sealed class TaskService(
     private static readonly LocalDate FirstFormDate = new(1, 1, 1);
     private static readonly LocalDate LastFormDate = new(9999, 12, 31);
 
-    private static string English(string resourceKey) =>
-        EnglishText.GetString(resourceKey, CultureInfo.InvariantCulture) ?? resourceKey;
+    private static string English(string resourceKey) => EnglishText.GetString(resourceKey, CultureInfo.InvariantCulture) ?? resourceKey;
 
     public async Task<BulkLoadResult> BulkLoadAsync(BulkLoadRequest request, Guid actorUserId, CancellationToken ct = default)
     {
@@ -842,8 +838,7 @@ internal sealed class TaskService(
     }
 
     /// <summary>The payload keys a task names as what it waits on, each once.</summary>
-    private static IEnumerable<string> DependencyKeys(BulkLoadTask task) =>
-        (task.DependsOn ?? []).Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.Ordinal);
+    private static IEnumerable<string> DependencyKeys(BulkLoadTask task) => (task.DependsOn ?? []).Select(k => k?.Trim() ?? string.Empty).Distinct(StringComparer.Ordinal);
 
     /// <summary>Unknown keys, a task waiting on itself, and circles.</summary>
     private static void CheckDependencies(

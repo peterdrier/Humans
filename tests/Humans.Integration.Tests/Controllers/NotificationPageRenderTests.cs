@@ -73,9 +73,9 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
 
         html.Should().NotContain("Notifications_", "GET /Notifications rendered a raw resource key");
 
-        html.Should().Contain("All notifications");        // Notifications_PageTitle
-        html.Should().Contain("Needs your attention");     // Notifications_Section_NeedsAttention
-        html.Should().Contain("Search notifications...");  // Notifications_SearchPlaceholder
+        html.Should().Contain("All notifications"); // Notifications_PageTitle
+        html.Should().Contain("Needs your attention"); // Notifications_Section_NeedsAttention
+        html.Should().Contain("Search notifications..."); // Notifications_SearchPlaceholder
         html.Should().Contain(ActionableTitle);
         html.Should().Contain(InformationalTitle);
     }
@@ -93,7 +93,7 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         var html = await response.Content.ReadAsStringAsync();
 
         html.Should().NotContain("Notifications_", "the popup partial rendered a raw resource key");
-        html.Should().Contain("Notifications");   // Notifications_Popup_Title
+        html.Should().Contain("Notifications"); // Notifications_Popup_Title
         html.Should().Contain(ActionableTitle);
     }
 
@@ -128,19 +128,19 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Notifications?tab=all");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Todas las notificaciones");   // Notifications_PageTitle
-        html.Should().Contain("Buscar notificaciones");      // Notifications_SearchPlaceholder
-        html.Should().Contain("Requiere tu atenci");         // Notifications_Section_NeedsAttention
+        html.Should().Contain("Todas las notificaciones"); // Notifications_PageTitle
+        html.Should().Contain("Buscar notificaciones"); // Notifications_SearchPlaceholder
+        html.Should().Contain("Requiere tu atenci"); // Notifications_Section_NeedsAttention
         html.Should().NotContain("All notifications");
         html.Should().NotContain("Notifications_");
     }
@@ -151,7 +151,7 @@ public class NotificationPageRenderTests(HumansTestDatabase database) : Integrat
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

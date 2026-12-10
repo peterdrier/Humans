@@ -64,7 +64,7 @@ public class ShiftsControllerUserActiveSignupsTests
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>()).Returns([]);
         _shiftMgmt.GetTagsAsync().Returns([]);
         _shiftMgmt.GetDepartmentCoveragePiesAsync(
-            Arg.Any<Guid>(), Arg.Any<LocalDate?>(), Arg.Any<LocalDate?>(), ct: Arg.Any<CancellationToken>())
+                Arg.Any<Guid>(), Arg.Any<LocalDate?>(), Arg.Any<LocalDate?>(), ct: Arg.Any<CancellationToken>())
             .Returns([]);
         _shiftMgmt.HasQualifyingCantinaSignupAsync(_userId, Arg.Any<CancellationToken>()).Returns(false);
         _teamService.GetTeamsAsync().Returns(new Dictionary<Guid, TeamInfo>());

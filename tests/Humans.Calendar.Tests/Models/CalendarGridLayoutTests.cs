@@ -74,16 +74,17 @@ public sealed class CalendarGridLayoutTests
         layout.SingleDayOccurrencesByDow.Skip(2).Should().AllSatisfy(day => day.Should().BeEmpty());
     }
 
-    private static CalendarOccurrence Occurrence(string title, int day, int endDay) => new(
-        EventId: Guid.NewGuid(),
-        OccurrenceStartUtc: WeekStart.PlusDays(day).At(new LocalTime(10, 0)).InUtc().ToInstant(),
-        OccurrenceEndUtc: WeekStart.PlusDays(endDay).At(new LocalTime(11, 0)).InUtc().ToInstant(),
-        IsAllDay: false,
-        Title: title,
-        Description: null,
-        Location: null,
-        LocationUrl: null,
-        OwningTeamName: "Calendar team",
-        IsRecurring: false,
-        OriginalOccurrenceStartUtc: null);
+    private static CalendarOccurrence Occurrence(string title, int day, int endDay) =>
+        new(
+            EventId: Guid.NewGuid(),
+            OccurrenceStartUtc: WeekStart.PlusDays(day).At(new LocalTime(10, 0)).InUtc().ToInstant(),
+            OccurrenceEndUtc: WeekStart.PlusDays(endDay).At(new LocalTime(11, 0)).InUtc().ToInstant(),
+            IsAllDay: false,
+            Title: title,
+            Description: null,
+            Location: null,
+            LocationUrl: null,
+            OwningTeamName: "Calendar team",
+            IsRecurring: false,
+            OriginalOccurrenceStartUtc: null);
 }

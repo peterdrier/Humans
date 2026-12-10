@@ -50,5 +50,4 @@ public sealed class UserCalendarViewComponentTests
         model.Items.Select(i => i.Uid).Should().Equal("early", "late");
         model.HasFeedToken.Should().BeTrue();
     }
-
 }

@@ -20,9 +20,11 @@ internal sealed class AgentRateLimitStore : IAgentRateLimitStore
         // Evict buckets older than yesterday; yesterday stays for turns spanning midnight.
         var staleBefore = day.PlusDays(-1);
         foreach (var key in _daily.Keys)
-            if (key.Day < staleBefore) _daily.TryRemove(key, out _);
+            if (key.Day < staleBefore)
+                _daily.TryRemove(key, out _);
         foreach (var key in _hourly.Keys)
-            if (key.Day < staleBefore) _hourly.TryRemove(key, out _);
+            if (key.Day < staleBefore)
+                _hourly.TryRemove(key, out _);
 
         _daily.AddOrUpdate(
             (userId, day),

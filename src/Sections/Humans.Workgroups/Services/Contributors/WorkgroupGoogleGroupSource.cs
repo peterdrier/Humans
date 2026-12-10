@@ -25,6 +25,5 @@ internal sealed class WorkgroupGoogleGroupSource(IWorkgroupService workgroups) :
                 StringComparer.OrdinalIgnoreCase);
     }
 
-    internal static bool IsClaimed(WorkgroupStatus status) =>
-        status is WorkgroupStatus.Active or WorkgroupStatus.Dormant;
+    internal static bool IsClaimed(WorkgroupStatus status) => status is WorkgroupStatus.Active or WorkgroupStatus.Dormant;
 }

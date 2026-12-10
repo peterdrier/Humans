@@ -19,11 +19,13 @@ public sealed class HangfireSyncSchedulerTests
     private readonly IBackgroundJobClient _backgroundJobs = Substitute.For<IBackgroundJobClient>();
     private readonly IGoogleDriveActivityClient _googleClient = Substitute.For<IGoogleDriveActivityClient>();
 
-    private HangfireGoogleGroupSyncScheduler GroupScheduler() => new(
-        _backgroundJobs, _googleClient, NullLogger<HangfireGoogleGroupSyncScheduler>.Instance);
+    private HangfireGoogleGroupSyncScheduler GroupScheduler() =>
+        new(
+            _backgroundJobs, _googleClient, NullLogger<HangfireGoogleGroupSyncScheduler>.Instance);
 
-    private HangfireGoogleDriveAccessSyncScheduler DriveScheduler() => new(
-        _backgroundJobs, _googleClient, NullLogger<HangfireGoogleDriveAccessSyncScheduler>.Instance);
+    private HangfireGoogleDriveAccessSyncScheduler DriveScheduler() =>
+        new(
+            _backgroundJobs, _googleClient, NullLogger<HangfireGoogleDriveAccessSyncScheduler>.Instance);
 
     [HumansFact]
     public void GroupScheduler_WithoutCredentials_EnqueuesNothing()

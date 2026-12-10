@@ -49,54 +49,55 @@ public class EndpointAuthorizationTests
             "[ValidateAntiForgeryToken]; an anchor that resolves to few or no controllers " +
             "makes them pass vacuously");
 
-    public static TheoryData<Type, string?, string> CriticalEndpointPolicies => new()
-    {
-        { typeof(UsersAdminController), "PurgeHuman", "AdminOnly" },
-        { typeof(UsersAdminController), "RequestDeletionOnBehalf", "AdminOnly" },
-        { SectionType("Humans.Debug.Controllers.DebugController"), "Logs", "BoardOrAdmin" },
-        { SectionType("Humans.Debug.Controllers.DebugController"), "Configuration", "BoardOrAdmin" },
-        { SectionType("Humans.Debug.Controllers.DebugController"), "DbStats", "BoardOrAdmin" },
-        { SectionType("Humans.Debug.Controllers.DebugController"), "CacheStats", "BoardOrAdmin" },
-        { typeof(UsersAdminController), "Audience", "AdminOnly" },
-        { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
-        { typeof(UsersAdminErasedAddressesController), null, "AdminOnly" },
-        { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
-        { typeof(AdminController), "Index", "AnyAdminRole" },
-        { SectionType("Humans.Audit.Controllers.AuditController"), "Index", "BoardOrAdmin" },
-        { SectionType("Humans.Monitor.Controllers.MonitorController"), "CheckDriveActivity", "AdminOnly" },
-        { SectionType("Humans.Google.Controllers.GoogleController"), "Resource", "BoardOrAdmin" },
-        { SectionType("Humans.Google.Controllers.GoogleController"), "Human", UsersPolicies.Read },
-        { SectionType("Humans.Google.Controllers.GoogleController"), "UpdateSyncSetting", "AdminOnly" },
-        { SectionType("Humans.Google.Controllers.GoogleController"), "SyncSystemTeams", "AdminOnly" },
-        { SectionType("Humans.Google.Controllers.GoogleController"), "SyncResults", "AdminOnly" },
-        { SectionType("Humans.Google.Controllers.GoogleController"), "CheckGroupSettings", "AdminOnly" },
-        { SectionType("Humans.Google.Controllers.GoogleController"), "GroupSettingsResults", "AdminOnly" },
-        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), null, "ReviewQueueAccess" },
-        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Clear", "ConsentAdminBoardOrAdmin" },
-        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Flag", "ConsentAdminBoardOrAdmin" },
-        { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Reject", "ConsentAdminBoardOrAdmin" },
-        { SectionType("Humans.Budget.Controllers.BudgetAdminController"), null, FinancePolicies.Read },
-        { SectionType("Humans.Scanner.Controllers.ScannerController"), null, "ScannerAccess" },
-        { SectionType("Humans.Tickets.Controllers.TicketsOnsiteAdminController"), null, "ScannerAccess" },
-        { SectionType("Humans.Tickets.Controllers.TicketsGateAdminController"), null, TicketsPolicies.Read },
-        { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), null, ShiftsPolicies.DepartmentRead },
-        { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "SearchVolunteers", ShiftsPolicies.Manage },
-        { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "Voluntell", ShiftsPolicies.Manage },
-        { SectionType("Humans.Email.Controllers.MemberOutboxController"), "AdminOutbox", UsersPolicies.Read },
-        { SectionType("Humans.Users.Controllers.ProfileViewController"), "RevealMedical", UsersPolicies.MedicalDataViewer },
-        { SectionType("Humans.Tickets.Controllers.TicketController"), "ExportDonations", "AdminOnly" },
-        { SectionType("Humans.LowIncome.Controllers.LowIncomeAdminController"), null, "AdminOnly" },
-        { SectionType("Humans.Preapprovals.Controllers.PreapprovalsAdminController"), "New", FinancePolicies.Manage },
-        { SectionType("Humans.Settings.Controllers.SettingsAdminController"), null, "AdminOnly" },
-        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Approve", SurveysPolicies.Manage },
-        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Reject", SurveysPolicies.Manage },
-        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Open", SurveysPolicies.Manage },
-        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Close", SurveysPolicies.Manage },
-        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "SendInvites", SurveysPolicies.Manage },
-        { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "RankedAvailability", SurveysPolicies.Manage },
-        { SectionType("Humans.Finance.Controllers.FinanceController"), null, FinancePolicies.Read },
-        { SectionType("Humans.Finance.Controllers.PaymentDetailsAdminController"), null, "AdminOnly" },
-    };
+    public static TheoryData<Type, string?, string> CriticalEndpointPolicies =>
+        new()
+        {
+            { typeof(UsersAdminController), "PurgeHuman", "AdminOnly" },
+            { typeof(UsersAdminController), "RequestDeletionOnBehalf", "AdminOnly" },
+            { SectionType("Humans.Debug.Controllers.DebugController"), "Logs", "BoardOrAdmin" },
+            { SectionType("Humans.Debug.Controllers.DebugController"), "Configuration", "BoardOrAdmin" },
+            { SectionType("Humans.Debug.Controllers.DebugController"), "DbStats", "BoardOrAdmin" },
+            { SectionType("Humans.Debug.Controllers.DebugController"), "CacheStats", "BoardOrAdmin" },
+            { typeof(UsersAdminController), "Audience", "AdminOnly" },
+            { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
+            { typeof(UsersAdminErasedAddressesController), null, "AdminOnly" },
+            { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
+            { typeof(AdminController), "Index", "AnyAdminRole" },
+            { SectionType("Humans.Audit.Controllers.AuditController"), "Index", "BoardOrAdmin" },
+            { SectionType("Humans.Monitor.Controllers.MonitorController"), "CheckDriveActivity", "AdminOnly" },
+            { SectionType("Humans.Google.Controllers.GoogleController"), "Resource", "BoardOrAdmin" },
+            { SectionType("Humans.Google.Controllers.GoogleController"), "Human", UsersPolicies.Read },
+            { SectionType("Humans.Google.Controllers.GoogleController"), "UpdateSyncSetting", "AdminOnly" },
+            { SectionType("Humans.Google.Controllers.GoogleController"), "SyncSystemTeams", "AdminOnly" },
+            { SectionType("Humans.Google.Controllers.GoogleController"), "SyncResults", "AdminOnly" },
+            { SectionType("Humans.Google.Controllers.GoogleController"), "CheckGroupSettings", "AdminOnly" },
+            { SectionType("Humans.Google.Controllers.GoogleController"), "GroupSettingsResults", "AdminOnly" },
+            { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), null, "ReviewQueueAccess" },
+            { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Clear", "ConsentAdminBoardOrAdmin" },
+            { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Flag", "ConsentAdminBoardOrAdmin" },
+            { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Reject", "ConsentAdminBoardOrAdmin" },
+            { SectionType("Humans.Budget.Controllers.BudgetAdminController"), null, FinancePolicies.Read },
+            { SectionType("Humans.Scanner.Controllers.ScannerController"), null, "ScannerAccess" },
+            { SectionType("Humans.Tickets.Controllers.TicketsOnsiteAdminController"), null, "ScannerAccess" },
+            { SectionType("Humans.Tickets.Controllers.TicketsGateAdminController"), null, TicketsPolicies.Read },
+            { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), null, ShiftsPolicies.DepartmentRead },
+            { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "SearchVolunteers", ShiftsPolicies.Manage },
+            { SectionType("Humans.Shifts.Controllers.ShiftDashboardController"), "Voluntell", ShiftsPolicies.Manage },
+            { SectionType("Humans.Email.Controllers.MemberOutboxController"), "AdminOutbox", UsersPolicies.Read },
+            { SectionType("Humans.Users.Controllers.ProfileViewController"), "RevealMedical", UsersPolicies.MedicalDataViewer },
+            { SectionType("Humans.Tickets.Controllers.TicketController"), "ExportDonations", "AdminOnly" },
+            { SectionType("Humans.LowIncome.Controllers.LowIncomeAdminController"), null, "AdminOnly" },
+            { SectionType("Humans.Preapprovals.Controllers.PreapprovalsAdminController"), "New", FinancePolicies.Manage },
+            { SectionType("Humans.Settings.Controllers.SettingsAdminController"), null, "AdminOnly" },
+            { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Approve", SurveysPolicies.Manage },
+            { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Reject", SurveysPolicies.Manage },
+            { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Open", SurveysPolicies.Manage },
+            { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "Close", SurveysPolicies.Manage },
+            { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "SendInvites", SurveysPolicies.Manage },
+            { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "RankedAvailability", SurveysPolicies.Manage },
+            { SectionType("Humans.Finance.Controllers.FinanceController"), null, FinancePolicies.Read },
+            { SectionType("Humans.Finance.Controllers.PaymentDetailsAdminController"), null, "AdminOnly" },
+        };
 
     [HumansTheory]
     [MemberData(nameof(CriticalEndpointPolicies))]
@@ -217,10 +218,10 @@ public class EndpointAuthorizationTests
 
             var actions = controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .Where(m => m.GetCustomAttribute<HttpGetAttribute>() != null ||
-                            m.GetCustomAttribute<HttpPostAttribute>() != null ||
-                            m.GetCustomAttribute<HttpPutAttribute>() != null ||
-                            m.GetCustomAttribute<HttpDeleteAttribute>() != null ||
-                            m.GetCustomAttribute<RouteAttribute>() != null);
+                    m.GetCustomAttribute<HttpPostAttribute>() != null ||
+                    m.GetCustomAttribute<HttpPutAttribute>() != null ||
+                    m.GetCustomAttribute<HttpDeleteAttribute>() != null ||
+                    m.GetCustomAttribute<RouteAttribute>() != null);
 
             foreach (var action in actions)
             {
@@ -376,5 +377,4 @@ public class EndpointAuthorizationTests
         attr.Policy.Should().Be(expectedPolicy,
             $"{controllerType.Name}{(actionName is not null ? "." + actionName : "")} should have Policy='{expectedPolicy}'");
     }
-
 }

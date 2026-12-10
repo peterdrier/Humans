@@ -17,14 +17,16 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using Humans.Users.Contracts;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Tests.Services;
 
 public sealed class RotaCoordinatorMessageServiceTests
 {
     public enum EnqueueFailure { Fault, Cancellation }
+
     public enum MessageScope { Rota, Team }
+
     public enum RecipientAccount { Deleted, Merged, Legacy }
 
     private readonly IShiftManagementRepository _repo = Substitute.For<IShiftManagementRepository>();
@@ -66,7 +68,8 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         var rotas = new List<Rota>();
         foreach (var id in rotaIds)
-            if (await _repo.GetRotaAsync(id, RotaReadShape.View) is { } rota) rotas.Add(rota);
+            if (await _repo.GetRotaAsync(id, RotaReadShape.View) is { } rota)
+                rotas.Add(rota);
         return rotas;
     }
 
@@ -187,7 +190,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         StubUsers(sender, recipient);
         var failure = new InvalidOperationException("Audit unavailable");
         _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(Task.FromException(failure));
         var logger = Substitute.For<ILogger<RotaCoordinatorMessageService>>();
         var service = CreateSut(logger);
@@ -319,7 +322,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         StubUsers(sender, userA, userB);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA)), Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA)), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
                 [userA] = MakeUserInfoWithEmail(userA, "a@example.com", "Usera", language),
@@ -351,7 +354,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         var midShift = MakeShift(rota.Id, dayOffset: 2, startHour: 12);
 
         AddSignups(rota, [
-            MakeSignup(userA, lateShift),  // userA: late + early (should sort)
+            MakeSignup(userA, lateShift), // userA: late + early (should sort)
             MakeSignup(userA, earlyShift),
             MakeSignup(userB, midShift) // userB: only midShift
         ]);
@@ -461,8 +464,8 @@ public sealed class RotaCoordinatorMessageServiceTests
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [sender] = MakeUserInfoWithEmail(sender, "sender@example.com", "Sender") }));
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.Intersect(new[] { withEmail, noEmail }).Any()),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(c => c.Intersect(new[] { withEmail, noEmail }).Any()),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
                 {
@@ -694,7 +697,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         StubUsers(sender, userA);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA)), Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA)), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
             {
                 [userA] = MakeUserInfoWithEmail(userA, "a@example.com", "Usera", language),
@@ -797,7 +800,8 @@ public sealed class RotaCoordinatorMessageServiceTests
             ShiftsAuditActions.CoordinatorTeamRotasMessageSent,
             nameof(Team),
             teamId,
-            Arg.Is<string>(d => d.StartsWith("Requested team-wide rota message", StringComparison.Ordinal) && d.Contains($"'{expectedSnippet}'", StringComparison.Ordinal) && d.Contains("Test Team")),
+            Arg.Is<string>(d =>
+                d.StartsWith("Requested team-wide rota message", StringComparison.Ordinal) && d.Contains($"'{expectedSnippet}'", StringComparison.Ordinal) && d.Contains("Test Team")),
             sender,
             Arg.Any<Guid?>(),
             Arg.Any<string?>());
@@ -858,8 +862,8 @@ public sealed class RotaCoordinatorMessageServiceTests
             .Returns([rota1, rota2]);
 
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.ToHashSet().IsSupersetOf(new[] { userA, userB })),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(c => c.ToHashSet().IsSupersetOf(new[] { userA, userB })),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>
                 {
@@ -890,7 +894,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         result.Succeeded.Should().BeTrue();
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => !m.HtmlBody.Contains("ShiftsIntro", StringComparison.Ordinal)
-                                      && !m.HtmlBody.Contains("<li>", StringComparison.Ordinal)),
+                && !m.HtmlBody.Contains("<li>", StringComparison.Ordinal)),
             Arg.Any<CancellationToken>());
     }
 
@@ -965,7 +969,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         _repo.GetRotaRowsAsync(null, Arg.Any<CancellationToken>())
             .Returns([rota]);
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA)), Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(c => c.Contains(userA)), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userA] = MakeUserInfoWithEmail(userA, "a@example.com", "Alice") }));
 
@@ -1099,29 +1103,31 @@ public sealed class RotaCoordinatorMessageServiceTests
         return rota;
     }
 
-    private static Shift MakeShift(Guid rotaId, int dayOffset, int startHour) => new()
-    {
-        Id = Guid.NewGuid(),
-        RotaId = rotaId,
-        DayOffset = dayOffset,
-        StartTime = new LocalTime(startHour, 0),
-        Duration = Duration.FromHours(4),
-        MinVolunteers = 1,
-        MaxVolunteers = 10,
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static Shift MakeShift(Guid rotaId, int dayOffset, int startHour) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RotaId = rotaId,
+            DayOffset = dayOffset,
+            StartTime = new LocalTime(startHour, 0),
+            Duration = Duration.FromHours(4),
+            MinVolunteers = 1,
+            MaxVolunteers = 10,
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 
-    private static ShiftSignup MakeSignup(Guid userId, Shift shift) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        ShiftId = shift.Id,
-        Status = SignupStatus.Confirmed,
-        Shift = shift,
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static ShiftSignup MakeSignup(Guid userId, Shift shift) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ShiftId = shift.Id,
+            Status = SignupStatus.Confirmed,
+            Shift = shift,
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 
     private static UserInfo MakeUserInfoWithEmail(Guid id, string email, string displayName, string language = "en")
     {
@@ -1162,14 +1168,14 @@ public sealed class RotaCoordinatorMessageServiceTests
         }
 
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => c.ToHashSet().SetEquals(new[] { sender })),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(c => c.ToHashSet().SetEquals(new[] { sender })),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [sender] = senderInfo }));
 
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(c => recipients.All(c.Contains)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(c => recipients.All(c.Contains)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(recipientInfos));
     }
 

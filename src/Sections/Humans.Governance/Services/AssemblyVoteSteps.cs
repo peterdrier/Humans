@@ -21,10 +21,12 @@ internal sealed class AssemblyVoteSteps
     public static AssemblyVoteSteps For(GeneralAssemblyAgenda agenda, IEnumerable<AssemblyVoteListItem> mine)
     {
         var onRoster = mine.Where(v => v.IsOnRoster).ToDictionary(v => v.Id);
-        return new([.. agenda.Items
-            .Select((item, i) => (Item: item, Number: i + 1))
-            .Where(x => x.Item.Status == AssemblyVoteStatus.Open && onRoster.ContainsKey(x.Item.VoteId))
-            .Select(x => new AssemblyVoteStep(x.Item.VoteId, x.Number, x.Item.Title, onRoster[x.Item.VoteId].HasBallot))]);
+        return new([
+            .. agenda.Items
+                .Select((item, i) => (Item: item, Number: i + 1))
+                .Where(x => x.Item.Status == AssemblyVoteStatus.Open && onRoster.ContainsKey(x.Item.VoteId))
+                .Select(x => new AssemblyVoteStep(x.Item.VoteId, x.Number, x.Item.Title, onRoster[x.Item.VoteId].HasBallot))
+        ]);
     }
 
     public AssemblyVoteStep? Find(Guid voteId) => All.FirstOrDefault(s => s.VoteId == voteId);

@@ -176,7 +176,9 @@ public sealed class ProgramTests : PreapprovalsTestHarness
     [HumansFact]
     public async Task Edit_ManagersChanged_AuditsEach()
     {
-        var old = SeedUser("Old"); var kept = SeedUser("Kept"); var added = SeedUser("Added");
+        var old = SeedUser("Old");
+        var kept = SeedUser("Kept");
+        var added = SeedUser("Added");
         var program = await SeedProgramAsync(managers: [old, kept]);
         var actor = SeedUser("Board");
 
@@ -186,8 +188,10 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await using var db = OpenContext();
         (await db.Managers.Where(m => m.ProgramId == program.Id).Select(m => m.UserId).ToListAsync())
             .Should().BeEquivalentTo([kept, added]);
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerAdded, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor, added, AuditSubjectTypes.User);
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerRemoved, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor, old, AuditSubjectTypes.User);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerAdded, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor, added,
+            AuditSubjectTypes.User);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerRemoved, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor, old,
+            AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -277,13 +281,19 @@ public sealed class ProgramTests : PreapprovalsTestHarness
                     PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor)
                 .Returns(async _ => await request.CancelAsync());
         Email.SendAsync(Arg.Any<Humans.Email.Contracts.EmailMessage>(), Arg.Any<CancellationToken>())
-            .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            });
 
         await NewService().UpdateProgramAsync(program.Id, Save(claimBy: newDate), actor, request.Token);
 
         request.IsCancellationRequested.Should().Be(cancelAfterSave);
-        await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(open.Id), actor, CancellationToken.None);
-        await NotificationResolve.DidNotReceive().ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(claimed.Id), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await NotificationResolve.Received(1)
+            .ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(open.Id), actor, CancellationToken.None);
+        await NotificationResolve.DidNotReceive().ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(claimed.Id), Arg.Any<Guid?>(),
+            Arg.Any<CancellationToken>());
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.High,
             Arg.Is<string>(t => t.Contains("2026 Creativity")), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == open.BeneficiaryUserId),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(open.Id), Arg.Any<CancellationToken>());
@@ -299,7 +309,8 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await using (var db = OpenContext())
         {
             var p = await db.Programs.SingleAsync();
-            p.HoldedAccountNumber = 99; p.HoldedAccountId = "acc-retired";
+            p.HoldedAccountNumber = 99;
+            p.HoldedAccountId = "acc-retired";
             await db.SaveChangesAsync();
         }
 

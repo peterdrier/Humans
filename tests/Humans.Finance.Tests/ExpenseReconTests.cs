@@ -54,10 +54,11 @@ public class ExpenseReconTests
         decimal amount = 100m, string description = "ER: Train", int account = AliceAccount, LocalDate? date = null) =>
         Ledger(account, "purchase", $"Purchase, Alice Example, {description}, 10/10/2026", credit: amount, date: date);
 
-    private static SepaPayoutTransferRow Transfer(int account, decimal amount, bool booked, bool withdrawn = false) => new(
-        Guid.NewGuid(), Guid.NewGuid(), "payout-1.xml", Instant.FromUtc(2026, 10, 12, 9, 0), Guid.NewGuid(), Alice,
-        account, "c-alice", "ALICE", "ES** **** 1234", amount, booked ? Instant.FromUtc(2026, 10, 15, 9, 0) : null,
-        null, null, null, null, null, null, WithdrawnAt: withdrawn ? Submitted : null);
+    private static SepaPayoutTransferRow Transfer(int account, decimal amount, bool booked, bool withdrawn = false) =>
+        new(
+            Guid.NewGuid(), Guid.NewGuid(), "payout-1.xml", Instant.FromUtc(2026, 10, 12, 9, 0), Guid.NewGuid(), Alice,
+            account, "c-alice", "ALICE", "ES** **** 1234", amount, booked ? Instant.FromUtc(2026, 10, 15, 9, 0) : null,
+            null, null, null, null, null, null, WithdrawnAt: withdrawn ? Submitted : null);
 
     private static readonly Dictionary<Guid, int> Accounts = new() { [Alice] = AliceAccount, [Bob] = BobAccount };
 
@@ -251,13 +252,14 @@ public class ExpenseReconTests
     private readonly IExpenseHoldedBookingService _expenses = Substitute.For<IExpenseHoldedBookingService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
 
-    private Service MakeService() => new(
-        FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, Substitute.For<IHoldedWrite>(), _expenses, new FakeClock(SyncedAt),
-        Substitute.For<IAuditLogService>(), _users,
-        Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
-        Options.Create(new SepaOptions()),
-        new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
+    private Service MakeService() =>
+        new(
+            FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, Substitute.For<IHoldedWrite>(), _expenses, new FakeClock(SyncedAt),
+            Substitute.For<IAuditLogService>(), _users,
+            Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
+            Options.Create(new SepaOptions()),
+            new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
+            Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
 
     [HumansFact]
     public async Task GetExpenseRecon_BoundContact_UsesItsLiveAccount()

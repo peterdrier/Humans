@@ -50,10 +50,10 @@ internal interface IFinanceAdminService : IApplicationService
     /// rides every booking posted from the view, so the booking re-validates under the window the page paired
     /// under.</para></summary>
     Task<(IReadOnlyList<SepaPayoutTransferRow> Rows,
-          string? UnavailableReason,
-          IReadOnlyList<SepaBankMovementVm> UnmatchedMovements,
-          string? BankFeedError,
-          Instant? BankFeedSyncedAt)>
+            string? UnavailableReason,
+            IReadOnlyList<SepaBankMovementVm> UnmatchedMovements,
+            string? BankFeedError,
+            Instant? BankFeedSyncedAt)>
         GetSepaPayoutsAsync(int toleranceDays = DefaultSepaMatchToleranceDays, CancellationToken ct = default);
 
     /// <summary>Also the slack the sweep reads the feed back by.</summary>

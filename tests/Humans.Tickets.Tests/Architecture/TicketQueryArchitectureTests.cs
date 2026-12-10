@@ -50,8 +50,14 @@ public class TicketQueryArchitectureTests
             .Where(d => d.ServiceType == typeof(T) && !d.IsKeyedService && d.ImplementationFactory is not null)
             .Select(d =>
             {
-                try { return d.ImplementationFactory!(sp); }
-                catch (InvalidOperationException) { return null; } // another fan-out member's unregistered deps
+                try
+                {
+                    return d.ImplementationFactory!(sp);
+                }
+                catch (InvalidOperationException)
+                {
+                    return null;
+                } // another fan-out member's unregistered deps
             })
             .OfType<object>()
             .ToList();

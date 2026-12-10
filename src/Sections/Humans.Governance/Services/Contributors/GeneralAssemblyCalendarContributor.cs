@@ -23,21 +23,23 @@ internal sealed class GeneralAssemblyCalendarContributor(
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(
         Instant from, Instant to, CancellationToken ct) =>
-        [.. (await AnnouncedAsync(ct))
-            .Where(a => a.StartsAt < to && a.StartsAt + AssumedLength > from)
-            .Select(ToItem)];
+    [
+        .. (await AnnouncedAsync(ct))
+        .Where(a => a.StartsAt < to && a.StartsAt + AssumedLength > from)
+        .Select(ToItem)
+    ];
 
-    private async Task<IEnumerable<GeneralAssemblyListItem>> AnnouncedAsync(CancellationToken ct) =>
-        (await votes.GetAssembliesAsync(ct)).Where(a => a.AnnouncedAt is not null);
+    private async Task<IEnumerable<GeneralAssemblyListItem>> AnnouncedAsync(CancellationToken ct) => (await votes.GetAssembliesAsync(ct)).Where(a => a.AnnouncedAt is not null);
 
-    private CalendarFeedItem ToItem(GeneralAssemblyListItem a) => new(
-        $"general-assembly-{a.Id}@humans.nobodies.team",
-        SourceName,
-        localizer["Governance_Assembly_Title"].Value,
-        string.IsNullOrWhiteSpace(a.Intro) ? null : a.Intro,
-        a.StartsAt,
-        a.StartsAt + AssumedLength,
-        a.MeetingUrl is null ? a.Location : null,
-        $"/Governance/Assembly/{a.Id}",
-        LocationUrl: a.MeetingUrl);
+    private CalendarFeedItem ToItem(GeneralAssemblyListItem a) =>
+        new(
+            $"general-assembly-{a.Id}@humans.nobodies.team",
+            SourceName,
+            localizer["Governance_Assembly_Title"].Value,
+            string.IsNullOrWhiteSpace(a.Intro) ? null : a.Intro,
+            a.StartsAt,
+            a.StartsAt + AssumedLength,
+            a.MeetingUrl is null ? a.Location : null,
+            $"/Governance/Assembly/{a.Id}",
+            LocationUrl: a.MeetingUrl);
 }

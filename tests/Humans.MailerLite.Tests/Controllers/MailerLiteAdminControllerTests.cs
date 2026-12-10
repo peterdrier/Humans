@@ -50,7 +50,8 @@ public class MailerLiteAdminControllerTests
 
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString())
+            User = new ClaimsPrincipal(new ClaimsIdentity([
+                    new Claim(ClaimTypes.NameIdentifier, _actorUserId.ToString())
                 ],
                 "test")),
         };
@@ -65,8 +66,7 @@ public class MailerLiteAdminControllerTests
         return ctrl;
     }
 
-    private static SubscriberDecision Decision(SubscriberOutcome outcome) =>
-        new("a@b.com", "active", outcome, null, null, null);
+    private static SubscriberDecision Decision(SubscriberOutcome outcome) => new("a@b.com", "active", outcome, null, null, null);
 
     private static ImportResult StubResult() =>
         new(TotalPulled: 10, HumansCreated: 2,
@@ -382,16 +382,19 @@ public class MailerLiteAdminControllerTests
                 PreferredLanguage = "en",
                 CreatedAt = now,
             },
-            userEmails: [new UserEmail
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                Email = email,
-                IsVerified = true,
-                IsPrimary = true,
-                CreatedAt = now,
-                UpdatedAt = now,
-            }],
+            userEmails:
+            [
+                new UserEmail
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    Email = email,
+                    IsVerified = true,
+                    IsPrimary = true,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                }
+            ],
             externalLogins: [],
             profile: null);
     }

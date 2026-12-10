@@ -45,9 +45,9 @@ public sealed class VolunteerTrackingXlsxBuilderTests
     {
         var days = new[]
         {
-            new LocalDate(2026, 7, 7),  // Tue
-            new LocalDate(2026, 7, 8),  // Wed
-            new LocalDate(2026, 7, 9),  // Thu
+            new LocalDate(2026, 7, 7), // Tue
+            new LocalDate(2026, 7, 8), // Wed
+            new LocalDate(2026, 7, 9), // Thu
         };
         var model = NewEmptyModel(days);
         var sut = new VolunteerTrackingXlsxBuilder();
@@ -135,7 +135,7 @@ public sealed class VolunteerTrackingXlsxBuilderTests
         var humans = new[]
         {
             new HumanRow("Alice", [CellState.Worked("#1F77B4"), CellState.Empty]),
-            new HumanRow("Bob",   [CellState.Worked("#1F77B4"), CellState.Worked("#1F77B4")]),
+            new HumanRow("Bob", [CellState.Worked("#1F77B4"), CellState.Worked("#1F77B4")]),
         };
         var group = new DepartmentGroup("Cantina", "#1F77B4", humans);
         var model = NewEmptyModel(days) with { Groups = [group], TotalsPerDay = [2, 1] };
@@ -162,8 +162,8 @@ public sealed class VolunteerTrackingXlsxBuilderTests
         var sheet = workbook.Worksheets.First();
 
         sheet.Cell("A7").GetString().Should().Be("No confirmed humans in this range.");
-        sheet.Cell("B7").GetString().Should().BeEmpty();      // no stray totals row
-        sheet.Cell("A8").GetString().Should().BeEmpty();      // no totals row at all when empty
+        sheet.Cell("B7").GetString().Should().BeEmpty(); // no stray totals row
+        sheet.Cell("A8").GetString().Should().BeEmpty(); // no totals row at all when empty
         sheet.Column(1).Width.Should().BeGreaterThan(0);
     }
 
@@ -198,13 +198,14 @@ public sealed class VolunteerTrackingXlsxBuilderTests
         sheet.Cell("B15").GetDouble().Should().Be(5);
     }
 
-    private static VolunteerExportModel NewEmptyModel(IReadOnlyList<LocalDate> days) => new(
-        MethodologyBlurb: "M.",
-        FilterSummary: "F.",
-        GeneratedAtUtc: TestNow,
-        GeneratedByName: "Tester",
-        Days: days,
-        Groups: [],
-        TotalsPerDay: Enumerable.Repeat(0, days.Count).ToArray(),
-        SuggestedFileName: "x.xlsx");
+    private static VolunteerExportModel NewEmptyModel(IReadOnlyList<LocalDate> days) =>
+        new(
+            MethodologyBlurb: "M.",
+            FilterSummary: "F.",
+            GeneratedAtUtc: TestNow,
+            GeneratedByName: "Tester",
+            Days: days,
+            Groups: [],
+            TotalsPerDay: Enumerable.Repeat(0, days.Count).ToArray(),
+            SuggestedFileName: "x.xlsx");
 }

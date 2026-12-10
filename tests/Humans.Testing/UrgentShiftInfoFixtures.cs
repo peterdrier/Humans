@@ -1,5 +1,4 @@
 using Humans.Shifts.Contracts;
-
 using NodaTime;
 using Humans.Settings.Contracts;
 
@@ -89,7 +88,9 @@ public static class UrgentShiftFixtures
             date,
             period ?? (s.DayOffset < 0
                 ? ShiftPeriod.Build
-                : s.DayOffset <= (burn?.EventEndOffset ?? 6) ? ShiftPeriod.Event : ShiftPeriod.Strike),
+                : s.DayOffset <= (burn?.EventEndOffset ?? 6)
+                    ? ShiftPeriod.Event
+                    : ShiftPeriod.Strike),
             start,
             end,
             urgencyScore,

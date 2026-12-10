@@ -63,4 +63,3 @@ internal sealed class GateScanEvent
 
     public bool IsLiveAdmit => AdmitDedupeKey is not null;
 }
-

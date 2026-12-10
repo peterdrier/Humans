@@ -375,8 +375,10 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
         StubTeams(
             (firstTeam, true, []),
             (secondTeam, true,
-            [new TeamMemberInfo(Guid.NewGuid(), memberId, "Second-team human", email,
-                TeamMemberRole.Member, Clock.GetCurrentInstant())]));
+            [
+                new TeamMemberInfo(Guid.NewGuid(), memberId, "Second-team human", email,
+                    TeamMemberRole.Member, Clock.GetCurrentInstant())
+            ]));
         // Teams' source unions both links' claims; the connector reconciles that union once.
         _driveSource.GetExpectedAccessAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<string, GoogleDriveAccessClaim>(StringComparer.Ordinal)
@@ -390,8 +392,11 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             {
                 [memberId] = UserInfoFixtures.FromUser(new User { Id = memberId, DisplayName = "Second-team human", CreatedAt = Clock.GetCurrentInstant() }) with
                 {
-                    UserEmails = [new UserEmailInfo(Guid.NewGuid(), email, true, false, null, null, null, null,
-                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())]
+                    UserEmails =
+                    [
+                        new UserEmailInfo(Guid.NewGuid(), email, true, false, null, null, null, null,
+                            Clock.GetCurrentInstant(), Clock.GetCurrentInstant())
+                    ]
                 }
             });
 

@@ -12,9 +12,10 @@ internal sealed record UsersDebugViewModel(
     string SortBy,
     bool SortDesc)
 {
-    public int TotalPages => PageSize > 0
-        ? (int)Math.Ceiling((double)TotalCount / PageSize)
-        : 0;
+    public int TotalPages =>
+        PageSize > 0
+            ? (int)Math.Ceiling((double)TotalCount / PageSize)
+            : 0;
 }
 
 internal sealed record UserDebugRow(
@@ -29,17 +30,18 @@ internal sealed record UserDebugRow(
     Instant CreatedAt,
     Instant? LastSignInAt)
 {
-    public static UserDebugRow From(UserInfo info, ConsentReviewInfo? review, bool hasTicket, bool? marketingOptedOut) => new(
-        UserId: info.Id,
-        HasProfile: info.Profile is not null,
-        HasTicket: hasTicket,
-        MarketingOptedOut: marketingOptedOut,
-        BurnerName: info.BurnerName,
-        LegalName: info.FullName,
-        HasName: info.Profile is null ? null : info.HasRequiredNameFields,
-        HasConsent: info.Profile is null
-            ? null
-            : review?.Status == ConsentCheckStatus.Cleared,
-        CreatedAt: info.CreatedAt,
-        LastSignInAt: info.LastSignInAt);
+    public static UserDebugRow From(UserInfo info, ConsentReviewInfo? review, bool hasTicket, bool? marketingOptedOut) =>
+        new(
+            UserId: info.Id,
+            HasProfile: info.Profile is not null,
+            HasTicket: hasTicket,
+            MarketingOptedOut: marketingOptedOut,
+            BurnerName: info.BurnerName,
+            LegalName: info.FullName,
+            HasName: info.Profile is null ? null : info.HasRequiredNameFields,
+            HasConsent: info.Profile is null
+                ? null
+                : review?.Status == ConsentCheckStatus.Cleared,
+            CreatedAt: info.CreatedAt,
+            LastSignInAt: info.LastSignInAt);
 }

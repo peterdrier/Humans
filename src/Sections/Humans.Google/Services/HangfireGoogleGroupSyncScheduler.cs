@@ -19,8 +19,7 @@ internal sealed class HangfireGoogleGroupSyncScheduler(
             return;
         }
 
-        backgroundJobs.Enqueue<IGoogleGroupSyncManagement>(
-            sync => sync.ReconcileOneAsync(groupKey, SyncAction.Execute, CancellationToken.None, 0, true, syncSource));
+        backgroundJobs.Enqueue<IGoogleGroupSyncManagement>(sync => sync.ReconcileOneAsync(groupKey, SyncAction.Execute, CancellationToken.None, 0, true, syncSource));
     }
 
     public void Schedule(string groupKey, TimeSpan delay, int retryAttempt, GoogleSyncSource syncSource = GoogleSyncSource.ScheduledSync)

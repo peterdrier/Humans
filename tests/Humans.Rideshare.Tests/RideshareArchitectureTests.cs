@@ -93,5 +93,4 @@ public class RideshareArchitectureTests
         new Section().Register(services, new ConfigurationBuilder().Build());
         return services;
     }
-
 }

@@ -14,7 +14,6 @@ using Microsoft.Extensions.Options;
 using Humans.Users.Contracts;
 using Humans.Base;
 using Humans.Base.Authorization;
-
 using Humans.Google.Contracts;
 
 namespace Humans.Users.Controllers;
@@ -35,6 +34,7 @@ internal sealed class ProfileEmailsController(
 {
     private readonly EmailsViewModelBuilder _emailsViewModelBuilder = new(
         userService, userManager, userEmailService, emailLocks, googleWorkspaceOptions.Value);
+
     private readonly IUserManagement _userService = userService;
 
     [HttpGet("Me/Emails")]
@@ -124,7 +124,7 @@ internal sealed class ProfileEmailsController(
 
     private static ContactFieldVisibility? ParseEmailVisibility(string? visibility) =>
         !string.IsNullOrEmpty(visibility) && Enum.TryParse<ContactFieldVisibility>(visibility, ignoreCase: true, out var parsed)
-            && Enum.IsDefined(parsed)
+        && Enum.IsDefined(parsed)
             ? parsed
             : null;
 
@@ -374,6 +374,7 @@ internal sealed class ProfileEmailsController(
         SetSuccess(localizer["Users_EmailGrid_AdminAddSentVerification"].Value);
         return RedirectToAction(nameof(AdminEmails), new { id });
     }
+
     // Admin recovery: a verified row without a verification email.
     [HttpPost("{id:guid}/Admin/Emails/AddVerified")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
@@ -503,6 +504,7 @@ internal sealed class ProfileEmailsController(
 
         SetSuccess(localizer["Users_Profile_EmailDeleted"].Value);
     }
+
     [HttpPost("{id:guid}/Admin/Emails/SetVisibility")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AdminSetVisibility(
@@ -531,5 +533,4 @@ internal sealed class ProfileEmailsController(
     private Task<EmailsViewModel> BuildEmailsViewModelAsync(
         User user, bool isAdminContext = false) =>
         _emailsViewModelBuilder.BuildAsync(user, isAdminContext, User.IsInRole(RoleNames.Admin));
-
 }

@@ -11,51 +11,49 @@ namespace Humans.Analyzers.Tests;
 public class ExpiresOnAnalyzerTests
 {
     private const string AttributeStub = """
-        namespace Humans.Base.Attributes
-        {
-            [System.AttributeUsage(System.AttributeTargets.All)]
-            public sealed class ExpiresOnAttribute : System.Attribute
-            {
-                public ExpiresOnAttribute(string date, int graceDays = 7, string? reason = null)
-                {
-                    Date = date;
-                    GraceDays = graceDays;
-                    Reason = reason;
-                }
-                public string Date { get; }
-                public int GraceDays { get; }
-                public string? Reason { get; }
-            }
-        }
-        """;
+                                         namespace Humans.Base.Attributes
+                                         {
+                                             [System.AttributeUsage(System.AttributeTargets.All)]
+                                             public sealed class ExpiresOnAttribute : System.Attribute
+                                             {
+                                                 public ExpiresOnAttribute(string date, int graceDays = 7, string? reason = null)
+                                                 {
+                                                     Date = date;
+                                                     GraceDays = graceDays;
+                                                     Reason = reason;
+                                                 }
+                                                 public string Date { get; }
+                                                 public int GraceDays { get; }
+                                                 public string? Reason { get; }
+                                             }
+                                         }
+                                         """;
 
     private const string SampleSource = AttributeStub + """
 
-        namespace Sample
-        {
-            using Humans.Base.Attributes;
+                                                        namespace Sample
+                                                        {
+                                                            using Humans.Base.Attributes;
 
-            public class Container
-            {
-                [ExpiresOn("2026-05-26", 7, "use NewMethod instead")]
-                public int Foo { get; set; }
+                                                            public class Container
+                                                            {
+                                                                [ExpiresOn("2026-05-26", 7, "use NewMethod instead")]
+                                                                public int Foo { get; set; }
 
-                public void NewMethod() { }
-            }
+                                                                public void NewMethod() { }
+                                                            }
 
-            public class Caller
-            {
-                public int Read(Container c) => c.Foo;
-                public void Write(Container c) => c.Foo = 1;
-            }
-        }
-        """;
+                                                            public class Caller
+                                                            {
+                                                                public int Read(Container c) => c.Foo;
+                                                                public void Write(Container c) => c.Foo = 1;
+                                                            }
+                                                        }
+                                                        """;
 
-    private static bool IsUsage(Diagnostic d) =>
-        string.Equals(d.Id, ExpiresOnAnalyzer.UsageDiagnosticId, StringComparison.Ordinal);
+    private static bool IsUsage(Diagnostic d) => string.Equals(d.Id, ExpiresOnAnalyzer.UsageDiagnosticId, StringComparison.Ordinal);
 
-    private static bool IsDeclaration(Diagnostic d) =>
-        string.Equals(d.Id, ExpiresOnAnalyzer.DeclarationDiagnosticId, StringComparison.Ordinal);
+    private static bool IsDeclaration(Diagnostic d) => string.Equals(d.Id, ExpiresOnAnalyzer.DeclarationDiagnosticId, StringComparison.Ordinal);
 
     private static async Task<System.Collections.Immutable.ImmutableArray<Diagnostic>> RunAtAsync(
         DateTime today,
@@ -128,17 +126,17 @@ public class ExpiresOnAnalyzerTests
     {
         var source = AttributeStub + """
 
-            namespace Sample
-            {
-                using Humans.Base.Attributes;
+                                     namespace Sample
+                                     {
+                                         using Humans.Base.Attributes;
 
-                public class Container
-                {
-                    [ExpiresOn("2026-05-26", graceDays: 30)]
-                    public void Old() { }
-                }
-            }
-            """;
+                                         public class Container
+                                         {
+                                             [ExpiresOn("2026-05-26", graceDays: 30)]
+                                             public void Old() { }
+                                         }
+                                     }
+                                     """;
 
         var diagnostics = await RunAtAsync(new DateTime(2026, 6, 20), source);
 
@@ -153,22 +151,22 @@ public class ExpiresOnAnalyzerTests
     {
         var source = AttributeStub + """
 
-            namespace Sample
-            {
-                using Humans.Base.Attributes;
+                                     namespace Sample
+                                     {
+                                         using Humans.Base.Attributes;
 
-                [ExpiresOn("2026-05-26")]
-                public class LegacyService
-                {
-                    public void DoThing() { }
-                }
+                                         [ExpiresOn("2026-05-26")]
+                                         public class LegacyService
+                                         {
+                                             public void DoThing() { }
+                                         }
 
-                public class Caller
-                {
-                    public void Use() => new LegacyService().DoThing();
-                }
-            }
-            """;
+                                         public class Caller
+                                         {
+                                             public void Use() => new LegacyService().DoThing();
+                                         }
+                                     }
+                                     """;
 
         var diagnostics = await RunAtAsync(new DateTime(2026, 5, 12), source);
 
@@ -183,19 +181,19 @@ public class ExpiresOnAnalyzerTests
     {
         var source = AttributeStub + """
 
-            namespace Sample
-            {
-                public class Plain
-                {
-                    public int Foo { get; set; }
-                }
+                                     namespace Sample
+                                     {
+                                         public class Plain
+                                         {
+                                             public int Foo { get; set; }
+                                         }
 
-                public class Caller
-                {
-                    public int Use(Plain p) => p.Foo;
-                }
-            }
-            """;
+                                         public class Caller
+                                         {
+                                             public int Use(Plain p) => p.Foo;
+                                         }
+                                     }
+                                     """;
 
         var diagnostics = await RunAtAsync(new DateTime(2026, 5, 26), source);
 
@@ -209,23 +207,23 @@ public class ExpiresOnAnalyzerTests
         // on its containing type — the loop should `continue`, not `return`.
         var source = AttributeStub + """
 
-            namespace Sample
-            {
-                using Humans.Base.Attributes;
+                                     namespace Sample
+                                     {
+                                         using Humans.Base.Attributes;
 
-                [ExpiresOn("2026-05-26")]
-                public class LegacyService
-                {
-                    [ExpiresOn("not-a-date")]
-                    public void DoThing() { }
-                }
+                                         [ExpiresOn("2026-05-26")]
+                                         public class LegacyService
+                                         {
+                                             [ExpiresOn("not-a-date")]
+                                             public void DoThing() { }
+                                         }
 
-                public class Caller
-                {
-                    public void Use(LegacyService s) => s.DoThing();
-                }
-            }
-            """;
+                                         public class Caller
+                                         {
+                                             public void Use(LegacyService s) => s.DoThing();
+                                         }
+                                     }
+                                     """;
 
         var diagnostics = await RunAtAsync(new DateTime(2026, 5, 12), source);
 
@@ -241,22 +239,22 @@ public class ExpiresOnAnalyzerTests
     {
         var source = AttributeStub + """
 
-            namespace Sample
-            {
-                using Humans.Base.Attributes;
+                                     namespace Sample
+                                     {
+                                         using Humans.Base.Attributes;
 
-                public class Container
-                {
-                    [ExpiresOn("not-a-date")]
-                    public void Old() { }
-                }
+                                         public class Container
+                                         {
+                                             [ExpiresOn("not-a-date")]
+                                             public void Old() { }
+                                         }
 
-                public class Caller
-                {
-                    public void Use(Container c) => c.Old();
-                }
-            }
-            """;
+                                         public class Caller
+                                         {
+                                             public void Use(Container c) => c.Old();
+                                         }
+                                     }
+                                     """;
 
         var diagnostics = await RunAtAsync(new DateTime(2026, 5, 26), source);
 

@@ -4,8 +4,8 @@ using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Testing;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Tests.Repositories;
 
 public class ShiftRepositorySignupTests : IDisposable
@@ -121,15 +121,16 @@ public class ShiftRepositorySignupTests : IDisposable
         pendingOrConfirmed.Should().BeEquivalentTo([user1, user2, pendingUser]);
     }
 
-    private static ShiftSignup MakeSignup(Guid userId, Guid shiftId, SignupStatus status) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        ShiftId = shiftId,
-        Status = status,
-        CreatedAt = TestNow,
-        UpdatedAt = TestNow
-    };
+    private static ShiftSignup MakeSignup(Guid userId, Guid shiftId, SignupStatus status) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ShiftId = shiftId,
+            Status = status,
+            CreatedAt = TestNow,
+            UpdatedAt = TestNow
+        };
 
     private Guid SeedShiftWithRota(Guid esId, int dayOffset)
     {

@@ -46,5 +46,4 @@ internal static class SurveyJsonExportBuilder
 
         return JsonSerializer.SerializeToUtf8Bytes(compact, Options);
     }
-
 }

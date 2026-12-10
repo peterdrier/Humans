@@ -15,12 +15,10 @@ internal sealed class CronController(
     ICronService cron) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromQuery] CronTab tab) =>
-        View(await cron.GetOverviewAsync() with { Tab = tab });
+    public async Task<IActionResult> Index([FromQuery] CronTab tab) => View(await cron.GetOverviewAsync() with { Tab = tab });
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> Job(string id) =>
-        await cron.GetJobRunsAsync(id) is { } runs ? View(runs) : NotFound();
+    public async Task<IActionResult> Job(string id) => await cron.GetJobRunsAsync(id) is { } runs ? View(runs) : NotFound();
 
     [HttpPost("{id}/RunNow")]
     [Authorize(Policy = PolicyNames.AdminOnly)]

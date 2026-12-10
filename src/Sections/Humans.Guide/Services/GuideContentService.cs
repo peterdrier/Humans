@@ -49,8 +49,7 @@ internal sealed class GuideContentService(
         }
     }
 
-    public Task<IReadOnlyList<string>> RefreshAllAsync(CancellationToken cancellationToken = default) =>
-        PopulateAsync(requestedStem: null, cancellationToken);
+    public Task<IReadOnlyList<string>> RefreshAllAsync(CancellationToken cancellationToken = default) => PopulateAsync(requestedStem: null, cancellationToken);
 
     private async Task<GuideDocument> GetDocumentAsync(string canonical, CancellationToken cancellationToken)
     {

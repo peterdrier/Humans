@@ -1,8 +1,8 @@
 using JetBrains.Annotations;
 using System.ComponentModel.DataAnnotations;
 using NodaTime;
-
 using Humans.Camps.Contracts;
+
 namespace Humans.CityPlanning.Services;
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
@@ -45,7 +45,8 @@ internal sealed record GeoJsonUploadResult(
 internal sealed record SaveCampPolygonRequest(
     string GeoJson,
     double AreaSqm,
-    [StringLength(512, ErrorMessage = "Validation_MaxLength")] string? Note = null);
+    [StringLength(512, ErrorMessage = "Validation_MaxLength")]
+    string? Note = null);
 
 /// <summary>
 /// <c>PlacementState</c> is the window in effect now: <c>PlacementOverride</c> when set (true = forced open,

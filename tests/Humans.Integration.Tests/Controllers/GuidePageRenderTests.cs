@@ -22,22 +22,22 @@ namespace Humans.Integration.Tests.Controllers;
 public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     private const string Markdown = """
-        # Fixture page
+                                    # Fixture page
 
-        Intro copy, always visible.
+                                    Intro copy, always visible.
 
-        ## As a Volunteer
+                                    ## As a Volunteer
 
-        Volunteer-scoped copy.
+                                    Volunteer-scoped copy.
 
-        ## As a Board member / Admin (Teams Admin)
+                                    ## As a Board member / Admin (Teams Admin)
 
-        Board-scoped copy.
+                                    Board-scoped copy.
 
-        ## Related sections
+                                    ## Related sections
 
-        Trailer copy, always visible.
-        """;
+                                    Trailer copy, always visible.
+                                    """;
 
     private void SeedRenderedPages(params string[] stems)
     {
@@ -80,7 +80,6 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task RoleBlocks_Rendered_FilteredPerViewer()
     {
-
         // Anonymous sees Volunteer blocks only, which also proves the controller routes without a principal.
         SeedRenderedPages("README");
         var anonymous = await Client.GetAsync("/Guide");
@@ -104,7 +103,6 @@ public class GuidePageRenderTests(HumansTestDatabase database) : IntegrationTest
     [HumansFact(Timeout = 120000)]
     public async Task Guide_UnknownStem_RendersNotFound()
     {
-
         var response = await Client.GetAsync("/Guide/NoSuchPage");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);

@@ -69,7 +69,9 @@ public class DemoStoryCoverageTests
                 .Build());
 
     private static IReadOnlyList<Type> StoryTypes(IServiceCollection services) =>
-        [.. services.Where(d => d.ServiceType == typeof(IDemoStory))
+    [
+        .. services.Where(d => d.ServiceType == typeof(IDemoStory))
             .Select(d => d.ImplementationType)
-            .OfType<Type>()];
+            .OfType<Type>()
+    ];
 }

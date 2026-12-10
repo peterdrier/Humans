@@ -11,6 +11,6 @@ internal sealed class EventPreference
 
     /// <summary>JSON array of opted-out category slugs, e.g. ["adult","spiritual"].</summary>
     public string ExcludedCategorySlugs { get; set; } = "[]";
-    public Instant UpdatedAt { get; set; }
 
+    public Instant UpdatedAt { get; set; }
 }

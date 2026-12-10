@@ -91,10 +91,11 @@ internal sealed class TasksMcpKit(
         };
     }
 
-    public static TaskRow Row(TaskInfo task, TasksAccess access) => new(
-        task.Id, task.Title, task.TeamSlug, task.Status.ToString(), task.Priority.ToString(),
-        Iso(task.Start), Iso(task.Due), task.SlotCount, task.OpenSlots, task.NeedsApproval, task.IsEffectivelyHidden,
-        task.IsWaiting, access.PlaceOn(task)?.ToString());
+    public static TaskRow Row(TaskInfo task, TasksAccess access) =>
+        new(
+            task.Id, task.Title, task.TeamSlug, task.Status.ToString(), task.Priority.ToString(),
+            Iso(task.Start), Iso(task.Due), task.SlotCount, task.OpenSlots, task.NeedsApproval, task.IsEffectivelyHidden,
+            task.IsWaiting, access.PlaceOn(task)?.ToString());
 
     /// <summary>The details page: requests show only to managers; a task waited on that the caller cannot see is "hidden task".</summary>
     public async Task<TaskView> ViewAsync(TaskInfo task, TasksAccess access, CancellationToken ct)
@@ -133,8 +134,7 @@ internal sealed class TasksMcpKit(
     public async Task<TaskView> AnswerAsync(TaskResult result, TasksAccess access, CancellationToken ct) =>
         result.Succeeded ? await ViewAsync(result.Task!, access, ct) : throw Fail(result.Refusal!);
 
-    private static string? Iso(TaskDateInfo? date) =>
-        date?.Resolved is { } d ? (date.IsRelative ? "~" : "") + LocalDatePattern.Iso.Format(d) : null;
+    private static string? Iso(TaskDateInfo? date) => date?.Resolved is { } d ? (date.IsRelative ? "~" : "") + LocalDatePattern.Iso.Format(d) : null;
 }
 
 /// <summary>One line of a list. Team is its slug; status, priority and place are names; dates are <c>yyyy-MM-dd</c>, <c>~</c> first when relative. Place is Confirmed, Requested or CanClaim.</summary>

@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Integration.Tests.Repositories.Shifts;
 
 /// <summary><see cref="VolunteerTrackingRepository"/> against real PostgreSQL.</summary>
@@ -87,7 +87,7 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
         var teamsDb = scope.ServiceProvider.GetRequiredService<TeamsDbContext>();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
-        var es = await SeedActiveEventAsync(shiftsDb);   // BuildStartOffset = -10
+        var es = await SeedActiveEventAsync(shiftsDb); // BuildStartOffset = -10
         var sut = scope.ServiceProvider.GetRequiredService<IShiftManagementRepository>();
 
         var teamId = (await SeedTeamAsync(teamsDb)).Id;

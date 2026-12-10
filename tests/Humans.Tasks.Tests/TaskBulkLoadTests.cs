@@ -21,10 +21,10 @@ public sealed class TaskBulkLoadTests
         Guid? eventId = null,
         BulkLoadDate? start = null,
         BulkLoadDate? due = null,
-        params string[] dependsOn) => new(key, team ?? Production, title, EventId: eventId, Start: start, Due: due, DependsOn: dependsOn);
+        params string[] dependsOn) =>
+        new(key, team ?? Production, title, EventId: eventId, Start: start, Due: due, DependsOn: dependsOn);
 
-    private Task<BulkLoadResult> LoadAsync(bool dryRun, params BulkLoadTask[] tasks) =>
-        _kit.Service.BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor);
+    private Task<BulkLoadResult> LoadAsync(bool dryRun, params BulkLoadTask[] tasks) => _kit.Service.BulkLoadAsync(new BulkLoadRequest(tasks, dryRun), _kit.Actor);
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 

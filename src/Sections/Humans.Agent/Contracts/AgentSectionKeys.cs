@@ -57,6 +57,5 @@ public static class AgentSectionKeys
     /// Accepts a canonical key in any casing, or an alias. Casing matters: GitHub paths are case-sensitive and models
     /// routinely lowercase the key.
     /// </summary>
-    public static bool TryResolve(string key, [NotNullWhen(true)] out string? canonicalKey) =>
-        Canonical.TryGetValue(key, out canonicalKey) || Aliases.TryGetValue(key, out canonicalKey);
+    public static bool TryResolve(string key, [NotNullWhen(true)] out string? canonicalKey) => Canonical.TryGetValue(key, out canonicalKey) || Aliases.TryGetValue(key, out canonicalKey);
 }

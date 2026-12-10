@@ -11,8 +11,8 @@ namespace Humans.Base.Extensions;
 public static partial class LoggerSwitchExtensions
 {
     public static void SwitchDefaultWarn(
-        this ILogger logger, object value, [CallerMemberName] string site = "")
-        => LogSwitchDefault(logger, site, value.GetType().Name, value.ToString() ?? "null");
+        this ILogger logger, object value, [CallerMemberName] string site = "") =>
+        LogSwitchDefault(logger, site, value.GetType().Name, value.ToString() ?? "null");
 
     [LoggerMessage(
         Level = LogLevel.Warning,

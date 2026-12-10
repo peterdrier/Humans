@@ -26,17 +26,18 @@ public class EnumStringStabilityTests
         }
     }
 
-    public static TheoryData<Type, string[]> StringStoredEnumData => new()
-    {
+    public static TheoryData<Type, string[]> StringStoredEnumData =>
+        new()
         {
-            typeof(ApplicationStatus), ["Submitted", "Approved", "Rejected", "Withdrawn"]
-        },
-        {
-            typeof(VoteChoice), ["Yay", "Maybe", "No", "Abstain"]
-        },
-        {
-            // governance_applications.MembershipTier and governance_membership_tiers.Tier.
-            typeof(MembershipTier), ["Volunteer", "Colaborador", "Asociado"]
-        }
-    };
+            {
+                typeof(ApplicationStatus), ["Submitted", "Approved", "Rejected", "Withdrawn"]
+            },
+            {
+                typeof(VoteChoice), ["Yay", "Maybe", "No", "Abstain"]
+            },
+            {
+                // governance_applications.MembershipTier and governance_membership_tiers.Tier.
+                typeof(MembershipTier), ["Volunteer", "Colaborador", "Asociado"]
+            }
+        };
 }

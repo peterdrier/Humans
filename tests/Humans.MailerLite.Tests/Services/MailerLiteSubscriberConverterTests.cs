@@ -19,17 +19,17 @@ public class MailerLiteSubscriberConverterTests
     public void Read_V2Response_MapsTopLevelFields()
     {
         const string json = """
-        {
-          "id": "187280337252910686",
-          "email": "mail@example.com",
-          "status": "active",
-          "source": "webform",
-          "subscribed_at": "2026-05-12 16:47:51",
-          "unsubscribed_at": null,
-          "opted_in_at": "2026-05-12 16:47:51",
-          "fields": { "name": null, "last_name": null }
-        }
-        """;
+                            {
+                              "id": "187280337252910686",
+                              "email": "mail@example.com",
+                              "status": "active",
+                              "source": "webform",
+                              "subscribed_at": "2026-05-12 16:47:51",
+                              "unsubscribed_at": null,
+                              "opted_in_at": "2026-05-12 16:47:51",
+                              "fields": { "name": null, "last_name": null }
+                            }
+                            """;
         var s = JsonSerializer.Deserialize<MailerLiteSubscriber>(json, Opts)!;
         s.Id.Should().Be("187280337252910686");
         s.Email.Should().Be("mail@example.com");

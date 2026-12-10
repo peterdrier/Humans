@@ -15,8 +15,7 @@ public sealed class TicketsNotificationMetersTests : IDisposable
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly TicketsNotificationMeters _sut;
 
-    public TicketsNotificationMetersTests() =>
-        _sut = new TicketsNotificationMeters(_sync, _localization.GetRequiredService<IStringLocalizer<TicketsResource>>());
+    public TicketsNotificationMetersTests() => _sut = new TicketsNotificationMeters(_sync, _localization.GetRequiredService<IStringLocalizer<TicketsResource>>());
 
     public void Dispose() => _localization.Dispose();
 
@@ -49,6 +48,5 @@ public sealed class TicketsNotificationMetersTests : IDisposable
         await _sync.DidNotReceiveWithAnyArgs().IsInErrorStateAsync();
     }
 
-    private static ClaimsPrincipal Viewer(string role) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
+    private static ClaimsPrincipal Viewer(string role) => new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
 }

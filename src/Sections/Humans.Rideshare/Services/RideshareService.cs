@@ -347,11 +347,9 @@ internal sealed class RideshareService(
         return events.FirstOrDefault(e => e.Id == id);
     }
 
-    private RideshareRefusal NotSetUp(int? year = null) =>
-        new("Rideshare_Error_NotSetUp", year ?? clock.GetCurrentInstant().InUtc().Year);
+    private RideshareRefusal NotSetUp(int? year = null) => new("Rideshare_Error_NotSetUp", year ?? clock.GetCurrentInstant().InUtc().Year);
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.DeleteUserRowsAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.DeleteUserRowsAsync(userId, ct);
 
     /// <summary>Must stay idempotent.</summary>
     public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
@@ -423,33 +421,33 @@ internal sealed class RideshareService(
         request.Notes = Clean(save.Notes);
     }
 
-    private static RideshareDirection Flip(RideshareDirection direction) =>
-        direction == RideshareDirection.Inbound ? RideshareDirection.Outbound : RideshareDirection.Inbound;
+    private static RideshareDirection Flip(RideshareDirection direction) => direction == RideshareDirection.Inbound ? RideshareDirection.Outbound : RideshareDirection.Inbound;
 
-    private static string? Clean(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static IReadOnlyList<Waypoint> ParseWaypoints(string? json) =>
         string.IsNullOrWhiteSpace(json)
             ? []
             : JsonSerializer.Deserialize<List<Waypoint>>(json, WaypointJsonOptions) ?? [];
 
-    private static TripView ToView(RideshareTrip t) => new(
-        t.Id, t.UserId, t.Direction, t.MemberPlaceLabel, t.MemberLatitude, t.MemberLongitude,
-        ParseWaypoints(t.WaypointsJson), t.RouteGeoJson, t.DepartureDate, t.ExpectedDurationDays, t.OvernightPlan,
-        t.VehicleType, t.SeatsOffered, AcceptedSeats(t), t.LuggageCapacity, t.CapacityNote, t.Restrictions,
-        t.WillingToDetour, t.CostSharing, t.CostNote, t.LinkedTripId, t.Status, t.CreatedAt);
+    private static TripView ToView(RideshareTrip t) =>
+        new(
+            t.Id, t.UserId, t.Direction, t.MemberPlaceLabel, t.MemberLatitude, t.MemberLongitude,
+            ParseWaypoints(t.WaypointsJson), t.RouteGeoJson, t.DepartureDate, t.ExpectedDurationDays, t.OvernightPlan,
+            t.VehicleType, t.SeatsOffered, AcceptedSeats(t), t.LuggageCapacity, t.CapacityNote, t.Restrictions,
+            t.WillingToDetour, t.CostSharing, t.CostNote, t.LinkedTripId, t.Status, t.CreatedAt);
 
     // Matched only by a ride that fits the request: same direction, travelling on its date.
     private static RequestView ToView(
-        RideshareRequest r, IReadOnlyList<InterestView> interests, IReadOnlyDictionary<Guid, RideshareTrip> activeTrips) => new(
-        r.Id, r.UserId, r.Direction, r.PickupPlaceLabel, r.PickupLatitude, r.PickupLongitude,
-        r.DesiredDate, r.PartySize, r.LuggageLoad, r.CanContributeToFuel, r.Notes, r.Status,
-        IsMatched: interests.Any(i => i.Status == InterestStatus.Accepted
-            && (i.RequestId is { } requestId ? requestId == r.Id : i.FromUserId == r.UserId)
-            && activeTrips.TryGetValue(i.TripId, out var trip)
-            && trip.Direction == r.Direction && RideshareTrip.CoversDate(trip.DepartureDate, trip.ExpectedDurationDays, r.DesiredDate)),
-        r.CreatedAt);
+        RideshareRequest r, IReadOnlyList<InterestView> interests, IReadOnlyDictionary<Guid, RideshareTrip> activeTrips) =>
+        new(
+            r.Id, r.UserId, r.Direction, r.PickupPlaceLabel, r.PickupLatitude, r.PickupLongitude,
+            r.DesiredDate, r.PartySize, r.LuggageLoad, r.CanContributeToFuel, r.Notes, r.Status,
+            IsMatched: interests.Any(i => i.Status == InterestStatus.Accepted
+                && (i.RequestId is { } requestId ? requestId == r.Id : i.FromUserId == r.UserId)
+                && activeTrips.TryGetValue(i.TripId, out var trip)
+                && trip.Direction == r.Direction && RideshareTrip.CoversDate(trip.DepartureDate, trip.ExpectedDurationDays, r.DesiredDate)),
+            r.CreatedAt);
 
     public async Task<RideshareMutationResult> ExpressInterestAsync(
         Guid fromUserId, Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default)
@@ -596,11 +594,9 @@ internal sealed class RideshareService(
     }
 
     /// <summary>Who answers: the rider when the interest answered their request, else the driver.</summary>
-    private static Guid PostingOwner(RideshareInterest interest) =>
-        interest.Request?.UserId ?? interest.Trip.UserId;
+    private static Guid PostingOwner(RideshareInterest interest) => interest.Request?.UserId ?? interest.Trip.UserId;
 
-    internal static int AcceptedSeats(RideshareTrip trip) =>
-        trip.Interests.Where(i => i.Status == InterestStatus.Accepted).Sum(i => i.Seats);
+    internal static int AcceptedSeats(RideshareTrip trip) => trip.Interests.Where(i => i.Status == InterestStatus.Accepted).Sum(i => i.Seats);
 
     internal static int SeatsRemaining(RideshareTrip trip) => trip.SeatsOffered - AcceptedSeats(trip);
 
@@ -705,12 +701,12 @@ internal sealed class RideshareService(
                     : "Rideshare_NoticeDeclinedRider", name)));
     }
 
-    private static string SeatsText(int seats, CultureInfo culture) => seats == 1
-        ? Notice(culture, "Rideshare_NoticeSeat")
-        : Notice(culture, "Rideshare_NoticeSeats", seats);
+    private static string SeatsText(int seats, CultureInfo culture) =>
+        seats == 1
+            ? Notice(culture, "Rideshare_NoticeSeat")
+            : Notice(culture, "Rideshare_NoticeSeats", seats);
 
-    private static string Notice(CultureInfo culture, string key, params object[] args) =>
-        string.Format(culture, NoticeResources.GetString(key, culture)!, args);
+    private static string Notice(CultureInfo culture, string key, params object[] args) => string.Format(culture, NoticeResources.GetString(key, culture)!, args);
 
     // The interest write is committed: browser cancellation must not interrupt its notification.
     private async Task NotifyAsync(

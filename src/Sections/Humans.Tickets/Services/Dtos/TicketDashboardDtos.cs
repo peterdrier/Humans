@@ -96,6 +96,7 @@ internal sealed class MonthlySalesAggregate
 {
     /// <summary>ISO year-month, e.g. "2026-03".</summary>
     public string MonthLabel { get; init; } = string.Empty;
+
     public int OrderCount { get; init; }
     public int TicketsSold { get; init; }
     public decimal GrossRevenue { get; init; }
@@ -104,10 +105,13 @@ internal sealed class MonthlySalesAggregate
     public decimal VatAmount { get; init; }
     public decimal StripeFees { get; init; }
     public decimal ApplicationFees { get; init; }
+
     /// <summary>VAT Stripe charged on its fees.</summary>
     public decimal FeeTax { get; init; }
+
     /// <summary>Tax Stripe withheld from the payout.</summary>
     public decimal WithheldTax { get; init; }
+
     public decimal RefundedGross { get; init; }
 
     /// <summary>
@@ -118,21 +122,22 @@ internal sealed class MonthlySalesAggregate
 
     public decimal TicketIncomeExVat => TicketIncomeInclVat - VatAmount;
 
-    internal static MonthlySalesAggregate Total(IReadOnlyCollection<MonthlySalesAggregate> months) => new()
-    {
-        OrderCount = months.Sum(m => m.OrderCount),
-        TicketsSold = months.Sum(m => m.TicketsSold),
-        GrossRevenue = months.Sum(m => m.GrossRevenue),
-        Donations = months.Sum(m => m.Donations),
-        VipDonations = months.Sum(m => m.VipDonations),
-        VatAmount = months.Sum(m => m.VatAmount),
-        StripeFees = months.Sum(m => m.StripeFees),
-        ApplicationFees = months.Sum(m => m.ApplicationFees),
-        FeeTax = months.Sum(m => m.FeeTax),
-        WithheldTax = months.Sum(m => m.WithheldTax),
-        RefundedGross = months.Sum(m => m.RefundedGross),
-        TicketIncomeInclVat = months.Sum(m => m.TicketIncomeInclVat),
-    };
+    internal static MonthlySalesAggregate Total(IReadOnlyCollection<MonthlySalesAggregate> months) =>
+        new()
+        {
+            OrderCount = months.Sum(m => m.OrderCount),
+            TicketsSold = months.Sum(m => m.TicketsSold),
+            GrossRevenue = months.Sum(m => m.GrossRevenue),
+            Donations = months.Sum(m => m.Donations),
+            VipDonations = months.Sum(m => m.VipDonations),
+            VatAmount = months.Sum(m => m.VatAmount),
+            StripeFees = months.Sum(m => m.StripeFees),
+            ApplicationFees = months.Sum(m => m.ApplicationFees),
+            FeeTax = months.Sum(m => m.FeeTax),
+            WithheldTax = months.Sum(m => m.WithheldTax),
+            RefundedGross = months.Sum(m => m.RefundedGross),
+            TicketIncomeInclVat = months.Sum(m => m.TicketIncomeInclVat),
+        };
 }
 
 internal sealed class TicketTypeSalesAggregate
@@ -312,6 +317,7 @@ internal sealed class PaidOrderSalesRow
     /// and adds a live replacement at the same price on the same order.
     /// </summary>
     public decimal LiveSeatGross { get; init; }
+
     public decimal DiscountAmount { get; init; }
     public decimal? StripeFee { get; init; }
     public decimal? ApplicationFee { get; init; }

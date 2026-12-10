@@ -10,6 +10,5 @@ public static class EventsRoles
     public const string EventsAdmin = "EventsAdmin";
 
     /// <summary>Admin or Events Admin.</summary>
-    public static bool IsEventsAdmin(ClaimsPrincipal user) =>
-        RoleChecks.IsAdmin(user) || user.IsInRole(EventsAdmin);
+    public static bool IsEventsAdmin(ClaimsPrincipal user) => RoleChecks.IsAdmin(user) || user.IsInRole(EventsAdmin);
 }

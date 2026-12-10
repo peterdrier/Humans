@@ -42,8 +42,10 @@ public sealed class MyWorkgroupsViewComponentTests
         var group = new WorkgroupInfo(Guid.NewGuid(), "group", "Group", "Purpose", "Report",
             WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, WorkgroupStatus.Active,
             null, null, null, null, joined, joined, null,
-            [new WorkgroupMemberInfo(survivorId, WorkgroupMemberRole.Coordinator, joined, null),
-                new WorkgroupMemberInfo(Guid.NewGuid(), WorkgroupMemberRole.Member, joined, null, true)],
+            [
+                new WorkgroupMemberInfo(survivorId, WorkgroupMemberRole.Coordinator, joined, null),
+                new WorkgroupMemberInfo(Guid.NewGuid(), WorkgroupMemberRole.Member, joined, null, true)
+            ],
             [], [], [], null, null, null);
         var workgroups = Substitute.For<IWorkgroupService>();
         workgroups.GetForMemberAsync(survivorId).Returns(new[] { group });
@@ -52,6 +54,7 @@ public sealed class MyWorkgroupsViewComponentTests
         using var services = new ServiceCollection().AddSingleton(users).AddSingleton(workgroups)
             .AddSingleton<IClock>(SystemClock.Instance).AddSingleton(localizer).BuildServiceProvider();
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString())], "test"));
+
         async Task ReadAsync()
         {
             if (surface == MemberSurface.Tasks)
@@ -78,8 +81,8 @@ public sealed class MyWorkgroupsViewComponentTests
                 else result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
             }
         }
+
         await ReadAsync();
         if (account != AccountScenario.Merged) workgroups.ReceivedCalls().Should().BeEmpty();
     }
-
 }

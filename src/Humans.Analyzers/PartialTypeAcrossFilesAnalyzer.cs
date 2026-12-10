@@ -20,7 +20,7 @@ public sealed class PartialTypeAcrossFilesAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Hand-written type declared across several files",
         messageFormat: "'{0}' is declared in {1} hand-written files; a type lives in one file — fold it back, or split " +
-                       "a real job out into its own service (memory/architecture/one-service-class-no-helpers.md)",
+        "a real job out into its own service (memory/architecture/one-service-class-no-helpers.md)",
         category: AnalyzerCategories.Structure,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

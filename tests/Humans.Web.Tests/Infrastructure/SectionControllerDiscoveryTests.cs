@@ -34,7 +34,7 @@ public sealed class SectionControllerDiscoveryTests
 
         declared.Should().BeSubsetOf(discovered,
             because: "internal section controllers route only because Shell registers "
-                   + "SectionControllerFeatureProvider; without it they 404 in silence");
+            + "SectionControllerFeatureProvider; without it they 404 in silence");
     }
 
     [HumansFact]

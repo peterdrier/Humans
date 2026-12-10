@@ -28,24 +28,24 @@ public sealed class SectionServiceResolutionTests
         var current = "(none)";
         var failures = new List<string>();
         var worker = new Thread(() =>
-        {
-            using var scope = provider.CreateScope();
-            foreach (var d in factory.Registrations.Where(IsHumansService))
             {
-                current = Describe(d);
-                try
+                using var scope = provider.CreateScope();
+                foreach (var d in factory.Registrations.Where(IsHumansService))
                 {
-                    _ = d.IsKeyedService
-                        ? scope.ServiceProvider.GetRequiredKeyedService(d.ServiceType, d.ServiceKey)
-                        : scope.ServiceProvider.GetRequiredService(d.ServiceType);
+                    current = Describe(d);
+                    try
+                    {
+                        _ = d.IsKeyedService
+                            ? scope.ServiceProvider.GetRequiredKeyedService(d.ServiceType, d.ServiceKey)
+                            : scope.ServiceProvider.GetRequiredService(d.ServiceType);
+                    }
+                    catch (Exception ex)
+                    {
+                        failures.Add($"{current}: {ex.GetBaseException().Message}");
+                    }
                 }
-                catch (Exception ex)
-                {
-                    failures.Add($"{current}: {ex.GetBaseException().Message}");
-                }
-            }
-            current = null!;
-        })
+                current = null!;
+            })
         { IsBackground = true };
         worker.Start();
 
@@ -60,11 +60,9 @@ public sealed class SectionServiceResolutionTests
         && (IsHumans(d.ServiceType)
             || IsHumans(d.IsKeyedService ? d.KeyedImplementationType : d.ImplementationType));
 
-    private static bool IsHumans(Type? t) =>
-        t?.Assembly.GetName().Name?.StartsWith("Humans.", StringComparison.Ordinal) == true;
+    private static bool IsHumans(Type? t) => t?.Assembly.GetName().Name?.StartsWith("Humans.", StringComparison.Ordinal) == true;
 
-    private static string Describe(ServiceDescriptor d) =>
-        d.IsKeyedService ? $"{d.ServiceType.FullName} [{d.ServiceKey}]" : d.ServiceType.FullName!;
+    private static string Describe(ServiceDescriptor d) => d.IsKeyedService ? $"{d.ServiceType.FullName} [{d.ServiceKey}]" : d.ServiceType.FullName!;
 }
 
 /// <summary>Boots the real app without a database or background jobs; HTTP smoke tests and service-resolution checks share it.</summary>

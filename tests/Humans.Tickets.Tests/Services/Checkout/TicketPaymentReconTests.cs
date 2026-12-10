@@ -21,8 +21,7 @@ public sealed class TicketPaymentReconTests
     [InlineData("payout", PaymentLedgerEntryKind.Payout)]
     [InlineData("payout_reversal", PaymentLedgerEntryKind.Payout)]
     [InlineData("adjustment", PaymentLedgerEntryKind.Other)]
-    public void KindOf_ReportingCategory_ClassifiesMovement(string category, PaymentLedgerEntryKind expected) =>
-        PaymentLedgerEntry.KindOf(category).Should().Be(expected);
+    public void KindOf_ReportingCategory_ClassifiesMovement(string category, PaymentLedgerEntryKind expected) => PaymentLedgerEntry.KindOf(category).Should().Be(expected);
 
     private const string Key = "boxoffice";
     private static readonly Instant From = Instant.FromUtc(2027, 1, 1, 0, 0);
@@ -52,8 +51,7 @@ public sealed class TicketPaymentReconTests
     private void Entry(PaymentLedgerEntryKind kind, long amount, long fee = 0, Guid? orderId = null) =>
         _entries.Add(new PaymentLedgerEntry($"txn_{_entries.Count}", Mid, kind, amount, fee, orderId, null));
 
-    private TicketPaymentRecon Build(bool sharedAccount = false) =>
-        TicketPaymentReconBuilder.Build(Key, new PaymentLedger(_entries, _payouts), _orders, sharedAccount: sharedAccount);
+    private TicketPaymentRecon Build(bool sharedAccount = false) => TicketPaymentReconBuilder.Build(Key, new PaymentLedger(_entries, _payouts), _orders, sharedAccount: sharedAccount);
 
     [HumansFact]
     public void Recon_UnknownOrderOutsideProduction_IsSetApart()

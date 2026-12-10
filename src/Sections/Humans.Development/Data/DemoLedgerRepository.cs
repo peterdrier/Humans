@@ -6,8 +6,7 @@ namespace Humans.Development.Data;
 
 internal sealed class DemoLedgerRepository(IDbContextFactory<DevelopmentDbContext> factory) : SectionRepository<DevelopmentDbContext>(factory), IDemoLedgerRepository
 {
-    public async Task<IReadOnlyList<DemoLedgerEntry>> GetAllAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.DemoLedger.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<DemoLedgerEntry>> GetAllAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.DemoLedger.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task SaveAsync(DemoLedgerEntry entry, CancellationToken ct = default)
     {

@@ -133,7 +133,6 @@ public sealed class MembershipTierExpiryJobTests
         rows[fallsBack].Tier.Should().Be(MembershipTier.Colaborador);
         rows[unknown].Tier.Should().Be(MembershipTier.Volunteer);
         await _tiers.Received(3).UpsertAsync(Arg.Any<MembershipTierRecord>(), Arg.Any<CancellationToken>());
-
     }
 }
 

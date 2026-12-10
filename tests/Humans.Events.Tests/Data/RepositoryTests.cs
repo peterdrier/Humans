@@ -213,7 +213,8 @@ public sealed class EventRepositoryTests : IDisposable
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) => throw failure;
+            CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     [HumansFact]
@@ -509,8 +510,8 @@ public sealed class EventRepositoryTests : IDisposable
         return guideEvent;
     }
 
-    private EventFavourite BuildFavourite(Guid userId, Guid guideEventId, int? dayOffset = null)
-        => new()
+    private EventFavourite BuildFavourite(Guid userId, Guid guideEventId, int? dayOffset = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -519,8 +520,8 @@ public sealed class EventRepositoryTests : IDisposable
             CreatedAt = _clock.GetCurrentInstant()
         };
 
-    private EventPreference BuildPreference(Guid userId, string excludedSlugsJson)
-        => new()
+    private EventPreference BuildPreference(Guid userId, string excludedSlugsJson) =>
+        new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -528,8 +529,8 @@ public sealed class EventRepositoryTests : IDisposable
             UpdatedAt = _clock.GetCurrentInstant()
         };
 
-    private EventModerationAction BuildModerationAction(Guid guideEventId, Guid actorUserId, EventModerationActionType action)
-        => new()
+    private EventModerationAction BuildModerationAction(Guid guideEventId, Guid actorUserId, EventModerationActionType action) =>
+        new()
         {
             Id = Guid.NewGuid(),
             GuideEventId = guideEventId,

@@ -222,7 +222,7 @@ internal sealed class VolunteerTrackingService(
 
     private async Task<BurnSettingsInfo> RequireActiveEventAsync(CancellationToken ct) =>
         await calendarResolver.GetActiveAsync(ct).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("No active event");
+        ?? throw new InvalidOperationException("No active event");
 
     public async Task<VolunteerTrackingViewModel> GetTrackingDataAsync(CancellationToken ct = default)
     {
@@ -266,17 +266,17 @@ internal sealed class VolunteerTrackingService(
 
     private static Dictionary<Guid, ParticipationStatus> BuildParticipationStatusMap(
         IEnumerable<EventParticipationInfo> participations,
-        Guid eventSettingsId)
-        => participations
+        Guid eventSettingsId) =>
+        participations
             .Where(p => p.EventSettingsId == eventSettingsId)
             .Where(p => p.Status == ParticipationStatus.NotAttending
-                     || p.Status == ParticipationStatus.Ticketed
-                     || p.Status == ParticipationStatus.Attended)
+                || p.Status == ParticipationStatus.Ticketed
+                || p.Status == ParticipationStatus.Attended)
             .ToDictionary(p => p.UserId, p => p.Status);
 
     private static Dictionary<Guid, Dictionary<int, VolunteerDaySignup>> BuildPerUserSignupMap(
-        IEnumerable<EligibleBuildSignup> signups)
-        => signups
+        IEnumerable<EligibleBuildSignup> signups) =>
+        signups
             .GroupBy(s => s.UserId)
             .ToDictionary(g => g.Key, g => g
                 .GroupBy(x => x.DayOffset)
@@ -458,8 +458,8 @@ internal sealed class VolunteerTrackingService(
 
     private static List<DayOffSummary> BuildDayOffSummaries(VolunteerBuildStatus? buildStatus) =>
         (buildStatus?.DayOffs ?? [])
-            .Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))
-            .ToList();
+        .Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))
+        .ToList();
 
     public async Task<VolunteerBuildStripDto?> GetUserBuildStripAsync(
         Guid userId, CancellationToken ct = default)
@@ -531,8 +531,7 @@ internal sealed class VolunteerTrackingService(
         return new VolunteerBuildStripDto(es.BuildStartOffset, es.GateOpeningDate, row);
     }
 
-    private static int OffsetOf(BurnSettingsInfo es, LocalDate date) =>
-        Period.Between(es.GateOpeningDate, date, PeriodUnits.Days).Days;
+    private static int OffsetOf(BurnSettingsInfo es, LocalDate date) => Period.Between(es.GateOpeningDate, date, PeriodUnits.Days).Days;
 
     private sealed record VolunteerDaySignup(
         SignupStatus Status,

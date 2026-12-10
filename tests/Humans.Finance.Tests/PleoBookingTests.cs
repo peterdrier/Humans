@@ -18,14 +18,14 @@ namespace Humans.Finance.Tests;
 
 internal static class TestPleo
 {
-    public static PleoBooking Booking() => new(
-        FixedOrgTimeZone.Madrid,
-        Substitute.For<IPleoService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
-        Substitute.For<IFinanceRepository>(), Substitute.For<IAuditLogService>(), new PleoBookingState(),
-        SystemClock.Instance, NullLogger<PleoBooking>.Instance);
+    public static PleoBooking Booking() =>
+        new(
+            FixedOrgTimeZone.Madrid,
+            Substitute.For<IPleoService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
+            Substitute.For<IFinanceRepository>(), Substitute.For<IAuditLogService>(), new PleoBookingState(),
+            SystemClock.Instance, NullLogger<PleoBooking>.Instance);
 
-    public static PleoBookingRunner Runner() =>
-        new(Substitute.For<IServiceScopeFactory>(), NullLogger<PleoBookingRunner>.Instance);
+    public static PleoBookingRunner Runner() => new(Substitute.For<IServiceScopeFactory>(), NullLogger<PleoBookingRunner>.Instance);
 }
 
 public class PleoBookingTests
@@ -36,6 +36,7 @@ public class PleoBookingTests
     private const string Treasury = "treasury-pleo";
     private static readonly DateTimeZone Madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
     private static readonly IReadOnlySet<int> Open = new HashSet<int> { Food, Geeks, PleoBooking.PleoTreasury };
+
     private static readonly HoldedChartAccountInfo[] Chart =
     [
         new(Food, "Comida", null, false, 0m),
@@ -80,10 +81,18 @@ public class PleoBookingTests
         _repo.GetPleoBookingClaimsAsync().ReturnsForAnyArgs(_ => _claims.ToHashSet(StringComparer.Ordinal));
         _repo.TryClaimPleoBookingAsync(default!, default).ReturnsForAnyArgs(c => _claims.Add(c.Arg<string>()));
         _repo.ReleasePleoBookingClaimAsync(default!)
-            .ReturnsForAnyArgs(c => { _claims.Remove(c.Arg<string>()); return Task.CompletedTask; });
+            .ReturnsForAnyArgs(c =>
+            {
+                _claims.Remove(c.Arg<string>());
+                return Task.CompletedTask;
+            });
         _repo.GetPleoReceiptUploadsAsync().ReturnsForAnyArgs(_ => _uploads.ToList());
         _repo.AddPleoReceiptUploadAsync(default!)
-            .ReturnsForAnyArgs(c => { _uploads.Add(c.Arg<PleoReceiptUpload>()); return Task.CompletedTask; });
+            .ReturnsForAnyArgs(c =>
+            {
+                _uploads.Add(c.Arg<PleoReceiptUpload>());
+                return Task.CompletedTask;
+            });
 
         _write.EnsureExpenseAccountAsync(default, default!)
             .ReturnsForAnyArgs(c => new HoldedExpenseAccountOutcome("acc-" + c.Arg<int>().ToString(CultureInfo.InvariantCulture), false));
@@ -99,11 +108,11 @@ public class PleoBookingTests
             .ReturnsForAnyArgs(new PleoReceiptFile([1, 2, 3], "application/pdf"));
     }
 
-    private PleoBooking Booking() => new(FixedOrgTimeZone.Madrid, _pleo, _holded, _write, _repo, Substitute.For<IAuditLogService>(), _state,
-        new FakeClock(Instant.FromUtc(2026, 11, 5, 12, 0)), NullLogger<PleoBooking>.Instance);
+    private PleoBooking Booking() =>
+        new(FixedOrgTimeZone.Madrid, _pleo, _holded, _write, _repo, Substitute.For<IAuditLogService>(), _state,
+            new FakeClock(Instant.FromUtc(2026, 11, 5, 12, 0)), NullLogger<PleoBooking>.Instance);
 
-    private void GivenEntries(params PleoEntryInfo[] entries) =>
-        _pleo.GetSettledEntriesAsync(default, default).ReturnsForAnyArgs(entries);
+    private void GivenEntries(params PleoEntryInfo[] entries) => _pleo.GetSettledEntriesAsync(default, default).ReturnsForAnyArgs(entries);
 
     private static Instant Day(int month, int day) => new LocalDate(2026, month, day).AtStartOfDayInZone(Madrid).ToInstant();
 
@@ -121,8 +130,7 @@ public class PleoBookingTests
             null, new LocalDate(2026, 6, 10), total, approved, null, [], null,
             "https://app.holded.com/doc-" + pleoId, pending));
 
-    private PleoSnapshot Snapshot(params PleoEntryInfo[] entries) =>
-        new(entries, _ledger, new HashSet<int>(), Chart, _docs, _expenseLines, _claims, _uploads);
+    private PleoSnapshot Snapshot(params PleoEntryInfo[] entries) => new(entries, _ledger, new HashSet<int>(), Chart, _docs, _expenseLines, _claims, _uploads);
 
     [HumansFact]
     public void Readiness_NoReceipt_IsStillReady()
@@ -289,7 +297,11 @@ public class PleoBookingTests
         GivenEntries(Entry("a", -10m));
         using var release = new SemaphoreSlim(0);
         _write.CreatePurchaseDocumentAsync(default!)
-            .ReturnsForAnyArgs(async _ => { await release.WaitAsync(); return "doc-1"; });
+            .ReturnsForAnyArgs(async _ =>
+            {
+                await release.WaitAsync();
+                return "doc-1";
+            });
 
         var first = Booking().RunAsync(PleoRunKind.Book, 1, null, CancellationToken.None);
         var second = await Booking().RunAsync(PleoRunKind.Corrections, 1, null, CancellationToken.None);

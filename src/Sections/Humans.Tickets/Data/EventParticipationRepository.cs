@@ -12,8 +12,7 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
     public async Task<IReadOnlyList<EventParticipation>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.EventParticipations.AsNoTracking().Where(ep => ep.UserId == userId).ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<EventParticipation>> GetAllAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EventParticipations.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<EventParticipation>> GetAllAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.EventParticipations.AsNoTracking().ToListAsync(ct), ct);
 
     public async Task<bool> UpsertAsync(
         Guid userId, ParticipationEventKey key, ParticipationStatus status, ParticipationSource source,
@@ -213,15 +212,15 @@ internal sealed class EventParticipationRepository(IDbContextFactory<TicketsDbCo
             || (key.OwnsUnstampedRows && ep.EventSettingsId == null && ep.Year == key.Year));
 
     /// <summary>A stamped row's event, else its year: the merge folds rows of the same event.</summary>
-    private static (Guid? EventSettingsId, int Year) EventOf(EventParticipation ep) =>
-        (ep.EventSettingsId, ep.EventSettingsId is null ? ep.Year : 0);
+    private static (Guid? EventSettingsId, int Year) EventOf(EventParticipation ep) => (ep.EventSettingsId, ep.EventSettingsId is null ? ep.Year : 0);
 
-    private static int StatusPrecedence(ParticipationStatus? status) => status switch
-    {
-        ParticipationStatus.Attended => 4,
-        ParticipationStatus.Ticketed => 3,
-        ParticipationStatus.NoShow => 2,
-        ParticipationStatus.NotAttending => 1,
-        _ => 0
-    };
+    private static int StatusPrecedence(ParticipationStatus? status) =>
+        status switch
+        {
+            ParticipationStatus.Attended => 4,
+            ParticipationStatus.Ticketed => 3,
+            ParticipationStatus.NoShow => 2,
+            ParticipationStatus.NotAttending => 1,
+            _ => 0
+        };
 }

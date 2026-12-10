@@ -398,7 +398,7 @@ internal sealed class TicketController(
     private static void WriteAccountantRow(CsvWriter csv, string label, int orders, int tickets, decimal gross,
         decimal donations, decimal vipDonations, decimal ticketIncomeInclVat, decimal vat,
         decimal ticketIncomeExVat, decimal stripeFees, decimal ttFees, decimal feeTax, decimal withheldTax,
-        decimal refundedGross)
-        => csv.WriteRow(label, orders, tickets, gross, donations, vipDonations,
+        decimal refundedGross) =>
+        csv.WriteRow(label, orders, tickets, gross, donations, vipDonations,
             ticketIncomeInclVat, vat, ticketIncomeExVat, stripeFees, ttFees, feeTax, withheldTax, refundedGross);
 }

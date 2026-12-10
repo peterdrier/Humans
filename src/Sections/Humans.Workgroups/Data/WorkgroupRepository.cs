@@ -31,18 +31,15 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         return new WorkgroupsGraph(workgroups);
     }
 
-    public Task<Workgroup?> GetWorkgroupAsync(Guid id, CancellationToken ct = default) =>
-        RunAsync(ctx => Register(ctx).FirstOrDefaultAsync(w => w.Id == id, ct), ct);
+    public Task<Workgroup?> GetWorkgroupAsync(Guid id, CancellationToken ct = default) => RunAsync(ctx => Register(ctx).FirstOrDefaultAsync(w => w.Id == id, ct), ct);
 
     public Task<bool> SlugTakenAsync(string slug, Guid? exceptId = null, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.Workgroups.AsNoTracking()
             .AnyAsync(w => w.Slug == slug && (exceptId == null || w.Id != exceptId), ct), ct);
 
-    public Task<WorkgroupMeeting?> GetMeetingAsync(Guid id, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.Meetings.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct), ct);
+    public Task<WorkgroupMeeting?> GetMeetingAsync(Guid id, CancellationToken ct = default) => RunAsync(ctx => ctx.Meetings.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct), ct);
 
-    public Task<WorkgroupLogEntry?> GetLogEntryAsync(Guid id, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.LogEntries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct), ct);
+    public Task<WorkgroupLogEntry?> GetLogEntryAsync(Guid id, CancellationToken ct = default) => RunAsync(ctx => ctx.LogEntries.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct), ct);
 
     public Task<WorkgroupDocument?> GetDocumentAsync(Guid id, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.Documents.AsNoTrackingWithIdentityResolution()
@@ -54,8 +51,7 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
             .Include(c => c.Document)
             .FirstOrDefaultAsync(c => c.Id == id, ct), ct);
 
-    public Task AddWorkgroupAsync(Workgroup workgroup, CancellationToken ct = default) =>
-        InsertAsync(workgroup, ct);
+    public Task AddWorkgroupAsync(Workgroup workgroup, CancellationToken ct = default) => InsertAsync(workgroup, ct);
 
     public async Task UpdateWorkgroupAsync(
         Workgroup workgroup, CancellationToken ct = default, IReadOnlyList<WorkgroupLogEntry>? logEntries = null,
@@ -94,8 +90,7 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public Task AddMeetingAsync(WorkgroupMeeting meeting, CancellationToken ct = default) =>
-        InsertAsync(meeting, ct);
+    public Task AddMeetingAsync(WorkgroupMeeting meeting, CancellationToken ct = default) => InsertAsync(meeting, ct);
 
     public async Task UpdateMeetingAsync(WorkgroupMeeting meeting, CancellationToken ct = default)
     {
@@ -105,8 +100,7 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public Task AddLogEntryAsync(WorkgroupLogEntry entry, CancellationToken ct = default) =>
-        InsertAsync(entry, ct);
+    public Task AddLogEntryAsync(WorkgroupLogEntry entry, CancellationToken ct = default) => InsertAsync(entry, ct);
 
     public async Task UpdateLogEntryAsync(WorkgroupLogEntry entry, CancellationToken ct = default)
     {
@@ -128,8 +122,7 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public Task AddDocumentAsync(WorkgroupDocument document, CancellationToken ct = default) =>
-        InsertAsync(document, ct);
+    public Task AddDocumentAsync(WorkgroupDocument document, CancellationToken ct = default) => InsertAsync(document, ct);
 
     public async Task UpdateDocumentAsync(
         WorkgroupDocument document, CancellationToken ct = default, IReadOnlyList<WorkgroupLogEntry>? logEntries = null)
@@ -141,8 +134,7 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         await ctx.SaveChangesAsync(ct);
     }
 
-    public Task AddCommentAsync(WorkgroupDocumentComment comment, CancellationToken ct = default) =>
-        InsertAsync(comment, ct);
+    public Task AddCommentAsync(WorkgroupDocumentComment comment, CancellationToken ct = default) => InsertAsync(comment, ct);
 
     public async Task UpdateCommentsAsync(
         IReadOnlyList<WorkgroupDocumentComment> comments, CancellationToken ct = default)
@@ -211,10 +203,10 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         }
 
         foreach (var d in await ctx.Documents
-            .Where(d => d.CreatedByUserId == userId
-                || d.UpdatedByUserId == userId
-                || d.DispositionByUserId == userId)
-            .ToListAsync(ct))
+                     .Where(d => d.CreatedByUserId == userId
+                         || d.UpdatedByUserId == userId
+                         || d.DispositionByUserId == userId)
+                     .ToListAsync(ct))
         {
             if (d.CreatedByUserId == userId) d.CreatedByUserId = null;
             if (d.UpdatedByUserId == userId) d.UpdatedByUserId = null;
@@ -224,10 +216,10 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
 
         // Content stays as the association's record; only the attribution goes.
         foreach (var c in await ctx.Comments
-            .Where(c => c.AuthorUserId == userId
-                || c.RespondedByUserId == userId
-                || c.HiddenByUserId == userId)
-            .ToListAsync(ct))
+                     .Where(c => c.AuthorUserId == userId
+                         || c.RespondedByUserId == userId
+                         || c.HiddenByUserId == userId)
+                     .ToListAsync(ct))
         {
             if (c.AuthorUserId == userId) c.AuthorUserId = null;
             if (c.RespondedByUserId == userId) c.RespondedByUserId = null;
@@ -261,10 +253,10 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         }
 
         foreach (var d in await ctx.Documents
-            .Where(d => d.CreatedByUserId == sourceUserId
-                || d.UpdatedByUserId == sourceUserId
-                || d.DispositionByUserId == sourceUserId)
-            .ToListAsync(ct))
+                     .Where(d => d.CreatedByUserId == sourceUserId
+                         || d.UpdatedByUserId == sourceUserId
+                         || d.DispositionByUserId == sourceUserId)
+                     .ToListAsync(ct))
         {
             if (d.CreatedByUserId == sourceUserId) d.CreatedByUserId = targetUserId;
             if (d.UpdatedByUserId == sourceUserId) d.UpdatedByUserId = targetUserId;
@@ -273,10 +265,10 @@ internal sealed class WorkgroupRepository(IDbContextFactory<WorkgroupsDbContext>
         }
 
         foreach (var c in await ctx.Comments
-            .Where(c => c.AuthorUserId == sourceUserId
-                || c.RespondedByUserId == sourceUserId
-                || c.HiddenByUserId == sourceUserId)
-            .ToListAsync(ct))
+                     .Where(c => c.AuthorUserId == sourceUserId
+                         || c.RespondedByUserId == sourceUserId
+                         || c.HiddenByUserId == sourceUserId)
+                     .ToListAsync(ct))
         {
             if (c.AuthorUserId == sourceUserId) c.AuthorUserId = targetUserId;
             if (c.RespondedByUserId == sourceUserId) c.RespondedByUserId = targetUserId;

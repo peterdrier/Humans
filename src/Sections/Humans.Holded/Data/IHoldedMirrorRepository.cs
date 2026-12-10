@@ -60,6 +60,7 @@ internal interface IHoldedMirrorRepository : IRepository
 
     Task<HoldedSyncState> GetOrCreateSyncStateAsync(
         HoldedSyncKind kind, string scope = "", CancellationToken ct = default);
+
     Task SaveSyncStateAsync(HoldedSyncState state, CancellationToken ct = default);
     Task<IReadOnlyList<HoldedSyncState>> GetSyncStatesAsync(CancellationToken ct = default);
 }

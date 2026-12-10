@@ -259,8 +259,10 @@ public class AgentAdminStatusServiceTests
         });
     }
 
-    private static AgentDbContext InMemoryDb() =>
-        new(TestDbOptions.InMemory<AgentDbContext>());
+    private static AgentDbContext InMemoryDb() => new(TestDbOptions.InMemory<AgentDbContext>());
 
-    private sealed class FakeClock(Instant now) : IClock { public Instant GetCurrentInstant() => now; }
+    private sealed class FakeClock(Instant now) : IClock
+    {
+        public Instant GetCurrentInstant() => now;
+    }
 }

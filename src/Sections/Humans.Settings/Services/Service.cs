@@ -16,11 +16,9 @@ internal sealed class Service(
     IClock clock,
     ILogger<Service> logger) : ISettingsWriteService, IEventSettingsSeeding
 {
-    public Task<string?> GetValueAsync(string key, CancellationToken cancellationToken = default) =>
-        repository.GetValueAsync(key, cancellationToken);
+    public Task<string?> GetValueAsync(string key, CancellationToken cancellationToken = default) => repository.GetValueAsync(key, cancellationToken);
 
-    public Task<IReadOnlyDictionary<string, string>> GetAllValuesAsync(CancellationToken cancellationToken = default) =>
-        repository.GetAllValuesAsync(cancellationToken);
+    public Task<IReadOnlyDictionary<string, string>> GetAllValuesAsync(CancellationToken cancellationToken = default) => repository.GetAllValuesAsync(cancellationToken);
 
     public async Task SetValueAsync(
         string key,
@@ -41,8 +39,7 @@ internal sealed class Service(
     private const string DefaultTimeZoneId = "Europe/Madrid";
 
     /// <summary>Only the cache answers this: <see cref="CachingSettingsService"/> holds every event from startup.</summary>
-    public EventSettingsInfo GetActiveEventSettings() =>
-        throw new NotSupportedException("The active event is read from CachingSettingsService.");
+    public EventSettingsInfo GetActiveEventSettings() => throw new NotSupportedException("The active event is read from CachingSettingsService.");
 
     public async Task<EventSettingsInfo?> GetEventSettingsByIdAsync(
         Guid id, CancellationToken cancellationToken = default) =>
@@ -254,8 +251,11 @@ internal sealed class Service(
             return "Strike end must be on or after event end.";
         }
 
-        int[] offsets = [0, settings.BuildStartOffset, settings.EventEndOffset, settings.StrikeEndOffset,
-            settings.EarlyEntryStartOffset ?? 0];
+        int[] offsets =
+        [
+            0, settings.BuildStartOffset, settings.EventEndOffset, settings.StrikeEndOffset,
+            settings.EarlyEntryStartOffset ?? 0
+        ];
         foreach (var offset in offsets)
         {
             try
@@ -288,39 +288,41 @@ internal sealed class Service(
                 listener.EventSettingsChanged(id);
     }
 
-    private static EventSettingsInfo? ToDto(EventSettings? src, string timeZoneId) => src is null ? null : new EventSettingsInfo(
-        Id: src.Id,
-        EventName: src.EventName,
-        Year: src.Year,
-        TimeZoneId: timeZoneId,
-        GateOpeningDate: src.GateOpeningDate,
-        BuildStartOffset: src.BuildStartOffset,
-        EventEndOffset: src.EventEndOffset,
-        StrikeEndOffset: src.StrikeEndOffset,
-        EarlyEntryCapacity: new Dictionary<int, int>(src.EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation: src.BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(src.BarriosEarlyEntryAllocation),
-        EarlyEntryClose: src.EarlyEntryClose,
-        Status: src.Status,
-        EarlyEntryStartOffset: src.EarlyEntryStartOffset,
-        IsOffSeason: src.IsOffSeason ?? false);
+    private static EventSettingsInfo? ToDto(EventSettings? src, string timeZoneId) =>
+        src is null ? null : new EventSettingsInfo(
+            Id: src.Id,
+            EventName: src.EventName,
+            Year: src.Year,
+            TimeZoneId: timeZoneId,
+            GateOpeningDate: src.GateOpeningDate,
+            BuildStartOffset: src.BuildStartOffset,
+            EventEndOffset: src.EventEndOffset,
+            StrikeEndOffset: src.StrikeEndOffset,
+            EarlyEntryCapacity: new Dictionary<int, int>(src.EarlyEntryCapacity),
+            BarriosEarlyEntryAllocation: src.BarriosEarlyEntryAllocation is null
+                ? null : new Dictionary<int, int>(src.BarriosEarlyEntryAllocation),
+            EarlyEntryClose: src.EarlyEntryClose,
+            Status: src.Status,
+            EarlyEntryStartOffset: src.EarlyEntryStartOffset,
+            IsOffSeason: src.IsOffSeason ?? false);
 
-    private static EventSettings ToEntity(EventSettingsInfo src) => new()
-    {
-        Id = src.Id,
-        EventName = src.EventName,
-        Year = src.Year,
-        TimeZoneId = src.TimeZoneId,
-        GateOpeningDate = src.GateOpeningDate,
-        BuildStartOffset = src.BuildStartOffset,
-        EventEndOffset = src.EventEndOffset,
-        StrikeEndOffset = src.StrikeEndOffset,
-        EarlyEntryCapacity = new Dictionary<int, int>(src.EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation = src.BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(src.BarriosEarlyEntryAllocation),
-        EarlyEntryClose = src.EarlyEntryClose,
-        Status = src.Status,
-        EarlyEntryStartOffset = src.EarlyEntryStartOffset,
-        IsOffSeason = src.IsOffSeason,
-    };
+    private static EventSettings ToEntity(EventSettingsInfo src) =>
+        new()
+        {
+            Id = src.Id,
+            EventName = src.EventName,
+            Year = src.Year,
+            TimeZoneId = src.TimeZoneId,
+            GateOpeningDate = src.GateOpeningDate,
+            BuildStartOffset = src.BuildStartOffset,
+            EventEndOffset = src.EventEndOffset,
+            StrikeEndOffset = src.StrikeEndOffset,
+            EarlyEntryCapacity = new Dictionary<int, int>(src.EarlyEntryCapacity),
+            BarriosEarlyEntryAllocation = src.BarriosEarlyEntryAllocation is null
+                ? null : new Dictionary<int, int>(src.BarriosEarlyEntryAllocation),
+            EarlyEntryClose = src.EarlyEntryClose,
+            Status = src.Status,
+            EarlyEntryStartOffset = src.EarlyEntryStartOffset,
+            IsOffSeason = src.IsOffSeason,
+        };
 }

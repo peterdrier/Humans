@@ -55,8 +55,9 @@ public class CommunicationPreferencesControllerTests
         _controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
     }
 
-    private UserInfo Viewer() => UserInfo.Create(
-        new User { Id = _userId, DisplayName = "Human", PreferredLanguage = "en" }, [], [], profile: null);
+    private UserInfo Viewer() =>
+        UserInfo.Create(
+            new User { Id = _userId, DisplayName = "Human", PreferredLanguage = "en" }, [], [], profile: null);
 
     [HumansFact]
     public async Task Index_RendersForTheSignedInMember()
@@ -74,6 +75,7 @@ public class CommunicationPreferencesControllerTests
             ct.ThrowIfCancellationRequested();
             return Viewer();
         }
+
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(call => ReadViewerAsync(call.Arg<CancellationToken>()));
 
@@ -100,7 +102,7 @@ public class CommunicationPreferencesControllerTests
     public async Task UpdatePreference_UnavailableAccount_ReturnsUnauthorized()
     {
         _commPrefService.UpdatePreferenceAsync(Arg.Any<Guid>(), Arg.Any<MessageCategory>(), Arg.Any<bool>(),
-            Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+                Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(PreferenceUpdateOutcome.UserUnavailable);
 
         var result = await _controller.UpdatePreference(MessageCategory.Marketing, false, false);

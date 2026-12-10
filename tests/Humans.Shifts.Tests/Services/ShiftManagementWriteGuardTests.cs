@@ -273,8 +273,8 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (eventData.Context!.ChangeTracker.Entries().Any(e =>
-                string.Equals(e.Metadata.GetTableName(), "shift_rota_tags", StringComparison.Ordinal)
-                && e.State is EntityState.Added or EntityState.Deleted))
+                    string.Equals(e.Metadata.GetTableName(), "shift_rota_tags", StringComparison.Ordinal)
+                    && e.State is EntityState.Added or EntityState.Deleted))
                 throw new IOException("Rota tag persistence failed.");
             return base.SavingChangesAsync(eventData, result, cancellationToken);
         }
@@ -335,9 +335,10 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         updated.Should().BeFalse();
     }
 
-    private static UpdateRotaInput EditOf(Rota rota, string name, IReadOnlyList<Guid>? tagIds) => new(
-        rota.Id, name, rota.Description, rota.PracticalInfo, rota.Priority, rota.Policy,
-        rota.Period, rota.IsVisibleToVolunteers, tagIds);
+    private static UpdateRotaInput EditOf(Rota rota, string name, IReadOnlyList<Guid>? tagIds) =>
+        new(
+            rota.Id, name, rota.Description, rota.PracticalInfo, rota.Priority, rota.Policy,
+            rota.Period, rota.IsVisibleToVolunteers, tagIds);
 
     [HumansFact]
     public async Task MoveRotaToTeamAsync_Fails_WhenRotaMissing()
@@ -763,9 +764,15 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var succeeded = action switch
         {
             "create" => (await _service.CreateShiftAsync(NewShiftInput(rota, 0) with
-            { MinVolunteers = minimum, MaxVolunteers = maximum })).Succeeded,
+            {
+                MinVolunteers = minimum,
+                MaxVolunteers = maximum
+            })).Succeeded,
             "update" => (await _service.UpdateShiftAsync(NewUpdateInput(original!, rota.TeamId, 0) with
-            { MinVolunteers = minimum, MaxVolunteers = maximum })).Succeeded,
+            {
+                MinVolunteers = minimum,
+                MaxVolunteers = maximum
+            })).Succeeded,
             "event" => (await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(
                 rota.Id, rota.TeamId, 0, 0, [new ShiftTimeSlotInput(new LocalTime(8, 0), 4)], minimum, maximum))).Succeeded,
             _ => (await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
@@ -808,7 +815,10 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         {
             "create" => (await _service.CreateShiftAsync(NewShiftInput(rota, 0) with { DurationHours = hours })).Succeeded,
             "update" => (await _service.UpdateShiftAsync(NewUpdateInput(original!, rota.TeamId, 0) with
-            { DurationHours = hours, Description = "Attempted invalid edit" })).Succeeded,
+            {
+                DurationHours = hours,
+                Description = "Attempted invalid edit"
+            })).Succeeded,
             _ => (await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(rota.Id, rota.TeamId, 0, 0,
                 [new ShiftTimeSlotInput(new LocalTime(8, 0), 4), new ShiftTimeSlotInput(new LocalTime(14, 0), hours)], 1, 2))).Succeeded
         };
@@ -857,7 +867,10 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         {
             "create" => (await _service.CreateShiftAsync(NewShiftInput(rota, 0) with { DurationHours = hours })).Succeeded,
             "update" => (await _service.UpdateShiftAsync(NewUpdateInput(original!, rota.TeamId, 0) with
-            { DurationHours = hours, Description = "Changed schedule" })).Succeeded,
+            {
+                DurationHours = hours,
+                Description = "Changed schedule"
+            })).Succeeded,
             _ => (await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(rota.Id, rota.TeamId, 0, 0,
                 [new ShiftTimeSlotInput(new LocalTime(8, 0), 4), new ShiftTimeSlotInput(new LocalTime(8, 0), hours)], 1, 2))).Succeeded
         };
@@ -902,7 +915,10 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         var result = update
             ? await _service.UpdateShiftAsync(NewUpdateInput(shift!, rota.TeamId, -3) with
-            { DurationHours = hours, Description = "Attempted invalid edit" })
+            {
+                DurationHours = hours,
+                Description = "Attempted invalid edit"
+            })
             : await _service.CreateShiftAsync(NewShiftInput(rota, -3) with { IsAllDay = true, DurationHours = hours });
 
         result.Succeeded.Should().BeFalse();
@@ -946,7 +962,11 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.CreateShiftAsync(NewShiftInput(rota, 0) with
-        { MinVolunteers = 0, MaxVolunteers = 1, DurationHours = hours });
+        {
+            MinVolunteers = 0,
+            MaxVolunteers = 1,
+            DurationHours = hours
+        });
 
         result.Succeeded.Should().BeTrue();
         var shift = await ShiftsDb.Shifts.SingleAsync();
@@ -1071,8 +1091,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         new(rota.Id, rota.TeamId, "Gate crew", dayOffset, new LocalTime(8, 0), 4, 2, 5,
             AdminOnly: false, IsAllDay: false);
 
-    private static UpdateShiftInput NewUpdateInput(Shift shift, Guid teamId, int dayOffset) =>
-        new(shift.Id, teamId, "Gate crew", dayOffset, new LocalTime(8, 0), 4, 2, 5, AdminOnly: false);
+    private static UpdateShiftInput NewUpdateInput(Shift shift, Guid teamId, int dayOffset) => new(shift.Id, teamId, "Gate crew", dayOffset, new LocalTime(8, 0), 4, 2, 5, AdminOnly: false);
 
     private static Rota NewRota(Guid eventSettingsId, Guid teamId) =>
         new()

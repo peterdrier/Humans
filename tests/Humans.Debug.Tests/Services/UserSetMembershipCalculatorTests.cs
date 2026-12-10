@@ -98,40 +98,42 @@ public class UserSetMembershipCalculatorTests
                 return new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(dict);
             });
 
-    private static ShiftSignupSummary MakeActiveSignup() => new(
-        Id: Guid.NewGuid(),
-        ShiftId: Guid.NewGuid(),
-        SignupBlockId: null,
-        Status: SignupStatus.Confirmed,
-        RotaName: "Rota",
-        RotaDescription: null,
-        RotaPracticalInfo: null,
-        TeamId: Guid.NewGuid(),
-        EventSettingsId: Guid.NewGuid(),
-        Date: new LocalDate(2026, 8, 1),
-        Period: ShiftPeriod.Event,
-        IsAllDay: true,
-        WindowStart: LocalTime.Midnight,
-        WindowEnd: LocalTime.Midnight,
-        DurationHours: 8,
-        ShiftDescription: null,
-        AbsoluteStart: Instant.FromUtc(2026, 8, 1, 0, 0),
-        AbsoluteEnd: Instant.FromUtc(2026, 8, 1, 8, 0));
+    private static ShiftSignupSummary MakeActiveSignup() =>
+        new(
+            Id: Guid.NewGuid(),
+            ShiftId: Guid.NewGuid(),
+            SignupBlockId: null,
+            Status: SignupStatus.Confirmed,
+            RotaName: "Rota",
+            RotaDescription: null,
+            RotaPracticalInfo: null,
+            TeamId: Guid.NewGuid(),
+            EventSettingsId: Guid.NewGuid(),
+            Date: new LocalDate(2026, 8, 1),
+            Period: ShiftPeriod.Event,
+            IsAllDay: true,
+            WindowStart: LocalTime.Midnight,
+            WindowEnd: LocalTime.Midnight,
+            DurationHours: 8,
+            ShiftDescription: null,
+            AbsoluteStart: Instant.FromUtc(2026, 8, 1, 0, 0),
+            AbsoluteEnd: Instant.FromUtc(2026, 8, 1, 8, 0));
 
     private static Guid EventIdOf(int year) => new(year, 0, 0, new byte[8]);
 
-    private static EventSettingsInfo MakeBurnSettings(int year) => new(
-        Id: EventIdOf(year),
-        EventName: "Elsewhere " + year.ToString(CultureInfo.InvariantCulture),
-        Year: year,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(year, 7, 1),
-        BuildStartOffset: -7,
-        EventEndOffset: 5,
-        StrikeEndOffset: 8,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo MakeBurnSettings(int year) =>
+        new(
+            Id: EventIdOf(year),
+            EventName: "Elsewhere " + year.ToString(CultureInfo.InvariantCulture),
+            Year: year,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(year, 7, 1),
+            BuildStartOffset: -7,
+            EventEndOffset: 5,
+            StrikeEndOffset: 8,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     private UserInfo MakeUserInfo(bool hasProfile, int? ticketYear, bool? marketingOptedOut)
     {

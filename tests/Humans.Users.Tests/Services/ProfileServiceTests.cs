@@ -35,8 +35,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
 
     // Delegate to the production helper (made internal for test access)
     // so the test can't drift from the real key construction.
-    private static string PicKey(Guid profileId, string contentType) =>
-        ProfilePictureStorageKeys.ProfilePictureKey(profileId, contentType);
+    private static string PicKey(Guid profileId, string contentType) => ProfilePictureStorageKeys.ProfilePictureKey(profileId, contentType);
 
     public ProfileServiceTests()
     {
@@ -152,7 +151,9 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         await SeedUserAsync(userId);
         var request = MakeRequest(pictureData: PictureBytes(), pictureContentType: "application/octet-stream")
             with
-        { ProfilePictureFileName = "photo.HEIC" };
+        {
+            ProfilePictureFileName = "photo.HEIC"
+        };
 
         var result = await _editor.SaveProfileAsync(userId, request);
 
@@ -463,8 +464,8 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     private sealed class LoseProfileSaveAcknowledgement : SaveChangesInterceptor
     {
         public override ValueTask<int> SavedChangesAsync(
-            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
-            => throw new InvalidOperationException("Profile save acknowledgement lost");
+            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Profile save acknowledgement lost");
     }
 
     [HumansFact]
@@ -758,11 +759,12 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         result.Should().BeNull("DB content-type is null after anonymization, so the stale on-disk file must not be served");
     }
 
-    private UserService BuildUserServiceWith(IUserRepository userRepository) => new(
-        userRepository,
-        Substitute.For<IFileStorage>(),
-        Clock,
-        NullLogger<UserService>.Instance, AuditLog);
+    private UserService BuildUserServiceWith(IUserRepository userRepository) =>
+        new(
+            userRepository,
+            Substitute.For<IFileStorage>(),
+            Clock,
+            NullLogger<UserService>.Instance, AuditLog);
 
     [HumansTheory]
     [Xunit.InlineData(double.NaN, 0)]
@@ -1012,5 +1014,4 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             ProfilePictureData: pictureData, ProfilePictureContentType: pictureContentType,
             RemoveProfilePicture: removeProfilePicture);
     }
-
 }

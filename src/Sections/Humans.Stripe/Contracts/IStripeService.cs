@@ -163,6 +163,7 @@ public enum StoreCheckoutEventKind
 {
     /// <summary>Subscribed but not categorized.</summary>
     Other,
+
     /// <summary>Card payments settle here; async methods only capture the mandate.</summary>
     CheckoutSessionCompleted,
     CheckoutSessionAsyncPaymentSucceeded,

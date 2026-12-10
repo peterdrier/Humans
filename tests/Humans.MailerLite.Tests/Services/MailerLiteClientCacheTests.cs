@@ -17,7 +17,10 @@ public class MailerLiteClientCacheTests
         var callsAfterFirst = handler.Calls;
         _ = await client.GetAccountSummaryAsync();
         _ = await client.ListGroupsAsync();
-        await foreach (var _ in client.ListSubscribersAsync()) { /* drain */ }
+        await foreach (var _ in client.ListSubscribersAsync())
+        {
+            /* drain */
+        }
 
         handler.Calls.Should().Be(callsAfterFirst, "every read after the first must be served from the cache");
     }
@@ -74,7 +77,6 @@ public class MailerLiteClientCacheTests
 
     private sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) =>
-            new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.test/") };
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.test/") };
     }
 }

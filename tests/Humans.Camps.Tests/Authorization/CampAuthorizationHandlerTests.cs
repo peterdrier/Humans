@@ -36,7 +36,6 @@ public sealed class CampAuthorizationHandlerTests
                 CreateCampInfo("lead"),
                 CreateCampInfo("other")
             });
-
     }
 
     [HumansTheory]
@@ -62,16 +61,17 @@ public sealed class CampAuthorizationHandlerTests
         allowed.Should().Be(accountExists && survivorAuthorized);
     }
 
-    public static TheoryData<string, string, bool> CampAuthorizationCases => new()
-    {
-        { "admin", "other", true },
-        { "camp-admin", "other", true },
-        { "lead", "lead", true },
-        { "lead", "other", false },
-        { "regular", "lead", false },
-        { "anonymous", "lead", false },
-        { "invalid-id", "lead", false },
-    };
+    public static TheoryData<string, string, bool> CampAuthorizationCases =>
+        new()
+        {
+            { "admin", "other", true },
+            { "camp-admin", "other", true },
+            { "lead", "lead", true },
+            { "lead", "other", false },
+            { "regular", "lead", false },
+            { "anonymous", "lead", false },
+            { "invalid-id", "lead", false },
+        };
 
     [HumansTheory]
     [MemberData(nameof(CampAuthorizationCases))]
@@ -95,18 +95,19 @@ public sealed class CampAuthorizationHandlerTests
         idResult.Should().Be(expected);
     }
 
-    public static TheoryData<string, string, bool> SubmitEventCases => new()
-    {
-        { "admin", "other", true },
-        { "camp-admin", "other", true },
-        { "lead", "lead", true },          // Lead role holder
-        { "lead", "other", false },
-        { "workshop", "lead", true },      // Workshop role holder for the camp
-        { "workshop", "other", false },    // Workshop role holder, but not for THIS camp
-        { "regular", "lead", false },      // role holder for a non-Lead/Workshop role
-        { "anonymous", "lead", false },
-        { "invalid-id", "lead", false },
-    };
+    public static TheoryData<string, string, bool> SubmitEventCases =>
+        new()
+        {
+            { "admin", "other", true },
+            { "camp-admin", "other", true },
+            { "lead", "lead", true }, // Lead role holder
+            { "lead", "other", false },
+            { "workshop", "lead", true }, // Workshop role holder for the camp
+            { "workshop", "other", false }, // Workshop role holder, but not for THIS camp
+            { "regular", "lead", false }, // role holder for a non-Lead/Workshop role
+            { "anonymous", "lead", false },
+            { "invalid-id", "lead", false },
+        };
 
     [HumansTheory]
     [MemberData(nameof(SubmitEventCases))]

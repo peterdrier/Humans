@@ -20,6 +20,5 @@ public interface IIssueQueueOwner : ISectionAnnotations
     /// <summary>First URL path segments whose issue reports belong to this queue.</summary>
     IReadOnlyList<string> PathSegments { get; }
 
-    IEnumerable<SectionAnnotation> ISectionAnnotations.Annotations() =>
-        [new SectionAnnotation(QueueKey, "Issue queue", string.Join(", ", OwningRoles))];
+    IEnumerable<SectionAnnotation> ISectionAnnotations.Annotations() => [new SectionAnnotation(QueueKey, "Issue queue", string.Join(", ", OwningRoles))];
 }

@@ -32,14 +32,12 @@ public interface IEventSettingsInfo
     /// <c>sealed</c> so implementers cannot override the clock rule, and so <c>EventSettingsInfo</c>'s same-named method
     /// can forward here without dispatching back into itself.
     /// </remarks>
-    public sealed bool IsEarlyEntryClosed(Instant now) =>
-        EarlyEntryClose.HasValue && now >= EarlyEntryClose.Value;
+    public sealed bool IsEarlyEntryClosed(Instant now) => EarlyEntryClose.HasValue && now >= EarlyEntryClose.Value;
 
     /// <summary>
     /// Page-level eligibility: the close has passed and the viewer is not privileged. Per-team server gates compose
     /// <see cref="IsEarlyEntryClosed"/> with privilege directly instead.
     /// </summary>
     /// <remarks><c>sealed</c> for the same reason as <see cref="IsEarlyEntryClosed"/>.</remarks>
-    public sealed bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) =>
-        !isPrivileged && IsEarlyEntryClosed(now);
+    public sealed bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) => !isPrivileged && IsEarlyEntryClosed(now);
 }

@@ -112,11 +112,9 @@ internal sealed class BackdoorController(
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<bool> SeesEveryKeyAsync() =>
-        (await authorization.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded;
+    private async Task<bool> SeesEveryKeyAsync() => (await authorization.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded;
 
-    private async Task<bool> IsAdminAsync() =>
-        (await authorization.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
+    private async Task<bool> IsAdminAsync() => (await authorization.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
 
     private async Task<BackdoorKeysViewModel> BuildViewModelAsync(
         Guid viewerId, string? newPlaintextKey)
@@ -145,9 +143,12 @@ internal sealed class BackdoorController(
         var eligibleIds = await keys.GetOwnerCandidatesAsync();
         var infos = await UserService.GetUserInfosAsync(eligibleIds);
 
-        return [.. infos
-            .Select(kv => new BackdoorKeyCandidate(kv.Key, kv.Value.BurnerName))
-            .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)];
+        return
+        [
+            .. infos
+                .Select(kv => new BackdoorKeyCandidate(kv.Key, kv.Value.BurnerName))
+                .OrderBy(c => c.DisplayName, StringComparer.CurrentCulture)
+        ];
     }
 }
 

@@ -209,7 +209,8 @@ public sealed class Section :
             AdminLink<UsersAdminController>("Humans", nameof(UsersAdminController.AdminList), "fa-solid fa-users", UsersPolicies.Read, weight: 0),
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
-            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45),
+            AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly,
+                weight: 45),
             AdminLink<UsersAdminController>("Audience segmentation", nameof(UsersAdminController.Audience), "fa-solid fa-chart-pie", PolicyNames.AdminOnly, weight: 50)
         ])
     ];
@@ -232,18 +233,16 @@ public sealed class Section :
         return new AdminTileValue(count.ToString(CultureInfo.CurrentCulture), Summary: $"{count} with profile");
     }
 
-    private static Task<IReadOnlyCollection<UserInfo>> SnapshotAsync(IServiceProvider sp, CancellationToken ct) =>
-        sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct);
+    private static Task<IReadOnlyCollection<UserInfo>> SnapshotAsync(IServiceProvider sp, CancellationToken ct) => sp.GetRequiredService<IUserService>().GetAllUserInfosAsync(ct);
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [
-            new(ChromeSlots.AdminDashboard, typeof(PreferredLanguageCardViewComponent), Weight: 40),
-            new(ChromeSlots.AdminDashboard, typeof(HighContrastCardViewComponent), Weight: 41),
-            new(ChromeSlots.WidgetGallery, typeof(UsersGalleryViewComponent)),
-        ];
+    [
+        new(ChromeSlots.AdminDashboard, typeof(PreferredLanguageCardViewComponent), Weight: 40),
+        new(ChromeSlots.AdminDashboard, typeof(HighContrastCardViewComponent), Weight: 41),
+        new(ChromeSlots.WidgetGallery, typeof(UsersGalleryViewComponent)),
+    ];
 
-    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
-        [new(ChromeSlots.MemberDashboard, typeof(HumansDirectoryCardsViewComponent), Weight: 90)];
+    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() => [new(ChromeSlots.MemberDashboard, typeof(HumansDirectoryCardsViewComponent), Weight: 90)];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
@@ -270,12 +269,14 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Address", "Asked by", "Already on", "Asked"],
-            [.. (await sp.GetRequiredService<IAccountMergeService>().GetPendingRequestsAsync(ct))
-                .Select(r => (IReadOnlyList<string>)
-                [
-                    r.Email, r.TargetUser.Id.ToString(), r.SourceUser.Id.ToString(),
-                    r.CreatedAt.ToInvariantTimestamp(),
-                ])]);
+        [
+            .. (await sp.GetRequiredService<IAccountMergeService>().GetPendingRequestsAsync(ct))
+            .Select(r => (IReadOnlyList<string>)
+            [
+                r.Email, r.TargetUser.Id.ToString(), r.SourceUser.Id.ToString(),
+                r.CreatedAt.ToInvariantTimestamp(),
+            ])
+        ]);
 
     private static async Task<int> ApplyLeftoverMergeRequestsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
     {
@@ -292,12 +293,14 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> LegacyEmailsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["User", "Legacy User.Email"],
-            [.. (await sp.GetRequiredService<IEmailProblemsService>().ScanAsync(ct)).Problems
-                .Where(p => p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails && p.UserId is not null)
-                .Select(p => (IReadOnlyList<string>)
-                [
-                    p.UserId!.Value.ToString(), p.Email ?? string.Empty,
-                ])]);
+        [
+            .. (await sp.GetRequiredService<IEmailProblemsService>().ScanAsync(ct)).Problems
+            .Where(p => p.Kind == EmailProblemKind.LegacyIdentityEmailNotInUserEmails && p.UserId is not null)
+            .Select(p => (IReadOnlyList<string>)
+            [
+                p.UserId!.Value.ToString(), p.Email ?? string.Empty,
+            ])
+        ]);
 
     private static async Task<int> ApplyLegacyEmailsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
         (await sp.GetRequiredService<IEmailProblemsService>().BackfillLegacyIdentityEmailsAsync(actorUserId, ct)).Count;
@@ -442,6 +445,8 @@ public sealed class Section :
     // Public surface only: admin fields never reach /Search, whatever the viewer's role.
     private static async Task<IReadOnlyList<SearchHit>> SearchHumansAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<IUserService>().SearchUsersAsync(query, PersonSearchFields.PublicAll, int.MaxValue, ct))
-            .Select(h => new SearchHit(h.UserId, h.BurnerName, h.Score, h.MatchField, h.MatchSnippet))];
+    [
+        .. (await sp.GetRequiredService<IUserService>().SearchUsersAsync(query, PersonSearchFields.PublicAll, int.MaxValue, ct))
+        .Select(h => new SearchHit(h.UserId, h.BurnerName, h.Score, h.MatchField, h.MatchSnippet))
+    ];
 }

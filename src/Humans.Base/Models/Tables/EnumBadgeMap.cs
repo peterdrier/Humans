@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-
 using Humans.Base.Enums;
-
 using Serilog;
 using ILogger = Serilog.ILogger;
 

@@ -142,30 +142,30 @@ internal sealed class OrderAuthorizationHandler(
         }
     }
 
-    private static bool IsTeamBillingBlocked(OrderOperationRequirement requirement)
-        => requirement == OrderOperationRequirement.EditCounterparty
-            || requirement == OrderOperationRequirement.Pay
-            || requirement == OrderOperationRequirement.IssueInvoice
-            || requirement == OrderOperationRequirement.RecordPayment
-            || requirement == OrderOperationRequirement.RecordFinancePayment
-            || requirement == OrderOperationRequirement.DeletePayment;
+    private static bool IsTeamBillingBlocked(OrderOperationRequirement requirement) =>
+        requirement == OrderOperationRequirement.EditCounterparty
+        || requirement == OrderOperationRequirement.Pay
+        || requirement == OrderOperationRequirement.IssueInvoice
+        || requirement == OrderOperationRequirement.RecordPayment
+        || requirement == OrderOperationRequirement.RecordFinancePayment
+        || requirement == OrderOperationRequirement.DeletePayment;
 
     /// <summary>Only the lead/coordinator block applies this, so a TeamsAdmin still reaches Delete on a team
     /// order.</summary>
-    private static bool IsStoreAdminOnly(OrderOperationRequirement requirement)
-        => requirement == OrderOperationRequirement.Delete
-            || requirement == OrderOperationRequirement.IssueInvoice
-            || requirement == OrderOperationRequirement.RecordPayment
-            || requirement == OrderOperationRequirement.RecordFinancePayment
-            || requirement == OrderOperationRequirement.DeletePayment;
+    private static bool IsStoreAdminOnly(OrderOperationRequirement requirement) =>
+        requirement == OrderOperationRequirement.Delete
+        || requirement == OrderOperationRequirement.IssueInvoice
+        || requirement == OrderOperationRequirement.RecordPayment
+        || requirement == OrderOperationRequirement.RecordFinancePayment
+        || requirement == OrderOperationRequirement.DeletePayment;
 
-    private static bool IsLineEdit(OrderOperationRequirement requirement)
-        => requirement == OrderOperationRequirement.AddLine
-            || requirement == OrderOperationRequirement.RemoveLine;
+    private static bool IsLineEdit(OrderOperationRequirement requirement) =>
+        requirement == OrderOperationRequirement.AddLine
+        || requirement == OrderOperationRequirement.RemoveLine;
 
-    private static bool IsMutating(OrderOperationRequirement requirement)
-        => IsLineEdit(requirement)
-            || requirement == OrderOperationRequirement.EditCounterparty;
+    private static bool IsMutating(OrderOperationRequirement requirement) =>
+        IsLineEdit(requirement)
+        || requirement == OrderOperationRequirement.EditCounterparty;
 
     private static bool CanManageNonStoreAdminOrder(
         OrderOperationRequirement requirement,
@@ -179,8 +179,7 @@ internal sealed class OrderAuthorizationHandler(
         return !IsLineEdit(requirement) || !pastDeadline;
     }
 
-    private static bool IsOpenOrCreate(StoreOrderAuthorizationResource resource)
-        => resource.State is null or OrderState.Open;
+    private static bool IsOpenOrCreate(StoreOrderAuthorizationResource resource) => resource.State is null or OrderState.Open;
 
     private sealed record StoreOrderAuthorizationResource(
         Guid? CampSeasonId,

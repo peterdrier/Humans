@@ -68,9 +68,12 @@ public static class TranslationsGalleryModelBuilder
         // Keys a language file defines that en no longer does — stale leftovers worth deleting.
         var orphans = languages.ToDictionary(
             l => l,
-            l => (IReadOnlyList<string>)[.. perLanguage[l].Keys
-                .Where(k => !english.ContainsKey(k))
-                .OrderBy(k => k, StringComparer.Ordinal)],
+            l => (IReadOnlyList<string>)
+            [
+                .. perLanguage[l].Keys
+                    .Where(k => !english.ContainsKey(k))
+                    .OrderBy(k => k, StringComparer.Ordinal)
+            ],
             StringComparer.Ordinal);
 
         return new TranslationsGalleryViewModel(

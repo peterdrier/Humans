@@ -18,8 +18,7 @@ internal sealed class UsersAdminErasedAddressesController(
     ErasedAddressService erasedAddresses) : HumansControllerBase(userService)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index() =>
-        View(await BuildAsync(check: null));
+    public async Task<IActionResult> Index() => View(await BuildAsync(check: null));
 
     [HttpPost("Check")]
     [ValidateAntiForgeryToken]

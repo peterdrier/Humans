@@ -11,6 +11,7 @@ public sealed record ExpenseAttachmentDto
     public required long SizeBytes { get; init; }
     public required Guid UploadedByUserId { get; init; }
     public required Instant UploadedAt { get; init; }
+
     /// <summary>Null until pushed.</summary>
     public Instant? HoldedUploadedAt { get; init; }
 

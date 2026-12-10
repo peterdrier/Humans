@@ -54,26 +54,27 @@ public sealed class BudgetAuthorizationHandlerTests
         allowed.Should().Be(accountExists && survivorAuthorized);
     }
 
-    public static TheoryData<string, string, bool, bool, bool, bool, bool> BudgetAuthorizationCases => new()
-    {
-        { "admin", "other", false, false, false, true, true },
-        { "admin", "other", true, false, false, true, true },
-        { "admin", "other", false, true, false, true, true },
-        { "finance-admin", "other", false, false, false, true, true },
-        { "finance-admin", "other", true, false, false, true, true },
-        { "finance-admin", "other", false, false, true, true, true },
-        { "finance-admin", "none", false, false, false, true, true },
-        { "editor", "editor", false, false, false, true, true },
-        { "editor", "other", false, false, false, true, false },
-        { "editor", "editor", true, false, false, true, false },
-        { "editor", "editor", false, true, false, true, false },
-        { "editor", "editor", false, false, true, true, false },
-        { "editor", "none", false, false, false, true, false },
-        { "regular", "editor", false, false, false, true, false },
-        { "anonymous", "editor", false, false, false, true, false },
-        { "invalid-id", "editor", false, false, false, true, false },
-        { "editor", "editor", false, false, false, false, true },
-    };
+    public static TheoryData<string, string, bool, bool, bool, bool, bool> BudgetAuthorizationCases =>
+        new()
+        {
+            { "admin", "other", false, false, false, true, true },
+            { "admin", "other", true, false, false, true, true },
+            { "admin", "other", false, true, false, true, true },
+            { "finance-admin", "other", false, false, false, true, true },
+            { "finance-admin", "other", true, false, false, true, true },
+            { "finance-admin", "other", false, false, true, true, true },
+            { "finance-admin", "none", false, false, false, true, true },
+            { "editor", "editor", false, false, false, true, true },
+            { "editor", "other", false, false, false, true, false },
+            { "editor", "editor", true, false, false, true, false },
+            { "editor", "editor", false, true, false, true, false },
+            { "editor", "editor", false, false, true, true, false },
+            { "editor", "none", false, false, false, true, false },
+            { "regular", "editor", false, false, false, true, false },
+            { "anonymous", "editor", false, false, false, true, false },
+            { "invalid-id", "editor", false, false, false, true, false },
+            { "editor", "editor", false, false, false, false, true },
+        };
 
     [HumansTheory]
     [MemberData(nameof(BudgetAuthorizationCases))]

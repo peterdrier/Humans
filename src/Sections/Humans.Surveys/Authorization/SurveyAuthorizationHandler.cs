@@ -42,6 +42,5 @@ internal sealed class SurveyAuthorizationHandler(IUserService users) : Authoriza
         {
             context.Succeed(requirement);
         }
-
     }
 }

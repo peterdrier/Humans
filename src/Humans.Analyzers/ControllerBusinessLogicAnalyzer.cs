@@ -45,10 +45,10 @@ public sealed class ControllerBusinessLogicAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Controllers are the display layer: parse, delegate, format. A method this large or this " +
-            "branchy is making decisions that belong in an application service. Thresholds are " +
-            "hardcoded and fixed at 40/15 as a backstop, never ratcheted. Below the thresholds, " +
-            "controller intent is judged by section-doctor, not by this analyzer.");
+        "Controllers are the display layer: parse, delegate, format. A method this large or this " +
+        "branchy is making decisions that belong in an application service. Thresholds are " +
+        "hardcoded and fixed at 40/15 as a backstop, never ratcheted. Below the thresholds, " +
+        "controller intent is judged by section-doctor, not by this analyzer.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

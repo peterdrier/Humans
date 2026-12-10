@@ -20,30 +20,30 @@ public class WordingCheckParserTests
             LocalizedText.Empty, LocalizedText.Empty, showIf, options);
 
     /// <summary>Item 1 is information, 2 a choice, 3 shows only when 2 is "red".</summary>
-    private static SurveyEditInput Survey() => new(
-        L("Team survey"), L("Tell us"), L("Thanks"), LocalizedText.Empty, LocalizedText.Empty,
-        "en", false, null, null, null, null, null, null,
-        [
-            Question(IntroId, 0, SurveyQuestionType.Information, "About this survey") with { HelpText = L("Two minutes.") },
-            Question(ColourId, 1, SurveyQuestionType.SingleChoice, "Which colour?", null,
-                new OptionInput(Guid.NewGuid(), 0, "red", L("Red")),
-                new OptionInput(Guid.NewGuid(), 1, "blue", L("Blue"))),
-            Question(WhyId, 2, SurveyQuestionType.LongText, "Why red?", new BranchCondition
-            {
-                Clauses = [new BranchClause { QuestionId = ColourId, Operator = BranchOperator.Is, OptionValues = ["red"] }],
-            }),
-        ]);
+    private static SurveyEditInput Survey() =>
+        new(
+            L("Team survey"), L("Tell us"), L("Thanks"), LocalizedText.Empty, LocalizedText.Empty,
+            "en", false, null, null, null, null, null, null,
+            [
+                Question(IntroId, 0, SurveyQuestionType.Information, "About this survey") with { HelpText = L("Two minutes.") },
+                Question(ColourId, 1, SurveyQuestionType.SingleChoice, "Which colour?", null,
+                    new OptionInput(Guid.NewGuid(), 0, "red", L("Red")),
+                    new OptionInput(Guid.NewGuid(), 1, "blue", L("Blue"))),
+                Question(WhyId, 2, SurveyQuestionType.LongText, "Why red?", new BranchCondition
+                {
+                    Clauses = [new BranchClause { QuestionId = ColourId, Operator = BranchOperator.Is, OptionValues = ["red"] }],
+                }),
+            ]);
 
-    private static QuestionRewrite Choice(params string[] options) =>
-        new(SurveyQuestionType.SingleChoice, "Which colour do you like most?", null, false, options, null, null, null, null);
+    private static QuestionRewrite Choice(params string[] options) => new(SurveyQuestionType.SingleChoice, "Which colour do you like most?", null, false, options, null, null, null, null);
 
     [HumansFact]
     public void Parse_UnknownFindingCode_DropsFinding()
     {
         const string json = """
-            {"questions":[{"number":2,"hears":"Pick one.","offPurpose":null,"rewrite":null,
-              "findings":[{"code":"leading","why":"Signals."},{"code":"made_up","why":"No."}]}]}
-            """;
+                            {"questions":[{"number":2,"hears":"Pick one.","offPurpose":null,"rewrite":null,
+                              "findings":[{"code":"leading","why":"Signals."},{"code":"made_up","why":"No."}]}]}
+                            """;
 
         var result = WordingCheckParser.Parse(json, Survey());
 
@@ -74,10 +74,10 @@ public class WordingCheckParserTests
     public void Parse_RewriteThatDoesNotSave_DropsRewrite()
     {
         const string json = """
-            {"questions":[{"number":2,"hears":"x","findings":[],
-              "rewrite":{"type":"rating","prompt":"How much?","helpText":null,"required":true,"options":[],
-                         "ratingMin":null,"ratingMax":null,"ratingMinLabel":null,"ratingMaxLabel":null}}]}
-            """;
+                            {"questions":[{"number":2,"hears":"x","findings":[],
+                              "rewrite":{"type":"rating","prompt":"How much?","helpText":null,"required":true,"options":[],
+                                         "ratingMin":null,"ratingMax":null,"ratingMinLabel":null,"ratingMaxLabel":null}}]}
+                            """;
 
         var result = WordingCheckParser.Parse(json, Survey());
 

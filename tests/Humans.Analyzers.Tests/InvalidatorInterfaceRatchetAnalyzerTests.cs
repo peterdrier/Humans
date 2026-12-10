@@ -6,28 +6,27 @@ namespace Humans.Analyzers.Tests;
 public class InvalidatorInterfaceRatchetAnalyzerTests
 {
     private const string Stubs = """
-        namespace Humans.Base.Interfaces
-        {
-            public interface IInvalidator { }
-        }
-        """;
+                                 namespace Humans.Base.Interfaces
+                                 {
+                                     public interface IInvalidator { }
+                                 }
+                                 """;
 
-    private static bool IsHum0028(Diagnostic d) =>
-        string.Equals(d.Id, InvalidatorInterfaceRatchetAnalyzer.DiagnosticId, StringComparison.Ordinal);
+    private static bool IsHum0028(Diagnostic d) => string.Equals(d.Id, InvalidatorInterfaceRatchetAnalyzer.DiagnosticId, StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_NewInvalidatorInterface_Fires()
     {
         var source = Stubs + """
 
-            namespace Humans.Base.Interfaces.Demo
-            {
-                public interface INewSomethingInvalidator : Humans.Base.Interfaces.IInvalidator
-                {
-                    void Invalidate();
-                }
-            }
-            """;
+                             namespace Humans.Base.Interfaces.Demo
+                             {
+                                 public interface INewSomethingInvalidator : Humans.Base.Interfaces.IInvalidator
+                                 {
+                                     void Invalidate();
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new InvalidatorInterfaceRatchetAnalyzer(),
@@ -56,14 +55,14 @@ public class InvalidatorInterfaceRatchetAnalyzerTests
     {
         var source = Stubs + """
 
-            namespace Humans.Base.Interfaces.Demo
-            {
-                public interface IPlainService
-                {
-                    void Do();
-                }
-            }
-            """;
+                             namespace Humans.Base.Interfaces.Demo
+                             {
+                                 public interface IPlainService
+                                 {
+                                     void Do();
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new InvalidatorInterfaceRatchetAnalyzer(),
@@ -72,5 +71,4 @@ public class InvalidatorInterfaceRatchetAnalyzerTests
 
         diagnostics.Where(IsHum0028).Should().BeEmpty();
     }
-
 }

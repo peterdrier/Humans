@@ -34,6 +34,5 @@ internal sealed class PleoCategoryConfiguration : IEntityTypeConfiguration<PleoC
             Seed("cde2932c-849a-44c4-8118-2eec7997f862", "WG - ALM 2026", "62900141"));
     }
 
-    private static PleoCategory Seed(string id, string name, string holdedCode) =>
-        new() { Id = Guid.Parse(id), Name = name, HoldedCode = holdedCode };
+    private static PleoCategory Seed(string id, string name, string holdedCode) => new() { Id = Guid.Parse(id), Name = name, HoldedCode = holdedCode };
 }

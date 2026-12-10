@@ -42,24 +42,20 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
     /// <summary>A manager adds tasks only to a team that can hold them: active, and not a system team.</summary>
     public bool CanAddTo(TeamInfo team) => Manages(team.Id) && team.IsActive && !team.IsSystemTeam;
 
-    public bool Manages(TaskInfo task) =>
-        string.Equals(task.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal) && Manages(task.Owner.Id);
+    public bool Manages(TaskInfo task) => string.Equals(task.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal) && Manages(task.Owner.Id);
 
     /// <summary>Moving a task needs <c>Tasks.Manage</c> on both teams.</summary>
     public bool CanMove(TaskInfo task, Guid toTeamId) => Manages(task) && Manages(toTeamId);
 
-    public bool IsConfirmedOn(TaskInfo task) =>
-        task.Assignments.Any(a => a.IsConfirmed && a.UserId == UserId);
+    public bool IsConfirmedOn(TaskInfo task) => task.Assignments.Any(a => a.IsConfirmed && a.UserId == UserId);
 
-    public bool HasRequestOn(TaskInfo task) =>
-        task.Assignments.Any(a => !a.IsConfirmed && a.UserId == UserId);
+    public bool HasRequestOn(TaskInfo task) => task.Assignments.Any(a => !a.IsConfirmed && a.UserId == UserId);
 
     /// <summary>
     /// Whether the claim button shows: an active account, a task the person can see, not done or cancelled, with a free
     /// slot, that they are not already on or waiting on. The service enforces the same state rules; seeing the task is only checked here.
     /// </summary>
-    public bool CanClaim(TaskInfo task) =>
-        IsActive && CanSee(task) && !task.IsFinished && task.OpenSlots > 0 && task.Assignments.All(a => a.UserId != UserId);
+    public bool CanClaim(TaskInfo task) => IsActive && CanSee(task) && !task.IsFinished && task.OpenSlots > 0 && task.Assignments.All(a => a.UserId != UserId);
 
     /// <summary>The person's own part in a task, for the buttons a page shows. Null when they have none and cannot claim.</summary>
     public MyPlace? PlaceOn(TaskInfo task) =>
@@ -91,17 +87,14 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
     /// Everyone sees a task that is not hidden. A hidden one shows to its managers, the people on it or asking to join
     /// it (so they can take the request back), and those who see all.
     /// </summary>
-    public bool CanSee(TaskInfo task) =>
-        !task.IsEffectivelyHidden || SeesAll || Manages(task) || task.Assignments.Any(a => a.UserId == UserId);
+    public bool CanSee(TaskInfo task) => !task.IsEffectivelyHidden || SeesAll || Manages(task) || task.Assignments.Any(a => a.UserId == UserId);
 
     /// <summary>
     /// A hidden team's tasks page is found only by those who see all, its managers, and people confirmed on one of
     /// its tasks. Every other team's page is found by everyone.
     /// </summary>
-    public bool CanSeeTeam(Guid teamId, bool teamIsHidden, IEnumerable<TaskInfo> tasksOnTeam) =>
-        !teamIsHidden || SeesAll || Manages(teamId) || tasksOnTeam.Any(IsConfirmedOn);
+    public bool CanSeeTeam(Guid teamId, bool teamIsHidden, IEnumerable<TaskInfo> tasksOnTeam) => !teamIsHidden || SeesAll || Manages(teamId) || tasksOnTeam.Any(IsConfirmedOn);
 
     /// <summary>A manager sets any status. A person confirmed on the task sets any but cancelled.</summary>
-    public bool CanSetStatus(TaskInfo task, TaskItemStatus status) =>
-        Manages(task) || (IsConfirmedOn(task) && status != TaskItemStatus.Cancelled);
+    public bool CanSetStatus(TaskInfo task, TaskItemStatus status) => Manages(task) || (IsConfirmedOn(task) && status != TaskItemStatus.Cancelled);
 }

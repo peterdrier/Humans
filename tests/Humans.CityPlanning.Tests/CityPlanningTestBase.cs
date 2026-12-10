@@ -33,11 +33,9 @@ public abstract class CityPlanningTestBase : IDisposable
     }
 
     /// <summary>The test event of <paramref name="year"/>: one per year, with a fixed id.</summary>
-    private protected static EventSettingsInfo EventOf(int year) =>
-        BurnFixtures.Burn(id: EventIdOf(year), eventName: $"Burn {year}", year: year);
+    private protected static EventSettingsInfo EventOf(int year) => BurnFixtures.Burn(id: EventIdOf(year), eventName: $"Burn {year}", year: year);
 
-    private protected static Guid EventIdOf(int year) =>
-        new(0, 0, 0, [0, 0x99, 0, 0, 0, 0, (byte)(year / 100), (byte)(year % 100)]);
+    private protected static Guid EventIdOf(int year) => new(0, 0, 0, [0, 0x99, 0, 0, 0, 0, (byte)(year / 100), (byte)(year % 100)]);
 
     /// <summary>
     /// An <see cref="ISettingsService"/> knowing one event per year from 2024 to 2028, whose active event

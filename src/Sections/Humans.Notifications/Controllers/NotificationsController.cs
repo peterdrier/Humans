@@ -65,13 +65,11 @@ internal sealed class NotificationsController(
 
     [HttpPost("Resolve/{id}")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Resolve(Guid id) =>
-        DecideAsync(id, (n, userId) => inboxService.ResolveAsync(n, userId));
+    public Task<IActionResult> Resolve(Guid id) => DecideAsync(id, (n, userId) => inboxService.ResolveAsync(n, userId));
 
     [HttpPost("Dismiss/{id}")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Dismiss(Guid id) =>
-        DecideAsync(id, (n, userId) => inboxService.DismissAsync(n, userId));
+    public Task<IActionResult> Dismiss(Guid id) => DecideAsync(id, (n, userId) => inboxService.DismissAsync(n, userId));
 
     private async Task<IActionResult> DecideAsync(
         Guid id, Func<Guid, Guid, Task<NotificationMutationOutcome>> decide)
@@ -110,13 +108,11 @@ internal sealed class NotificationsController(
 
     [HttpPost("BulkResolve")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> BulkResolve(List<Guid> selectedIds) =>
-        MutateSelectionAsync(selectedIds, "bulk-resolve", (ids, userId) => inboxService.BulkResolveAsync(ids, userId));
+    public Task<IActionResult> BulkResolve(List<Guid> selectedIds) => MutateSelectionAsync(selectedIds, "bulk-resolve", (ids, userId) => inboxService.BulkResolveAsync(ids, userId));
 
     [HttpPost("BulkDismiss")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> BulkDismiss(List<Guid> selectedIds) =>
-        MutateSelectionAsync(selectedIds, "bulk-dismiss", (ids, userId) => inboxService.BulkDismissAsync(ids, userId));
+    public Task<IActionResult> BulkDismiss(List<Guid> selectedIds) => MutateSelectionAsync(selectedIds, "bulk-dismiss", (ids, userId) => inboxService.BulkDismissAsync(ids, userId));
 
     private async Task<IActionResult> MutateSelectionAsync(
         List<Guid> selectedIds, string operation, Func<List<Guid>, Guid, Task> mutate)
@@ -136,8 +132,7 @@ internal sealed class NotificationsController(
         return MutationResponse();
     }
 
-    private IActionResult MutationResponse() =>
-        Request.Headers.XRequestedWith == "XMLHttpRequest" ? Ok() : RedirectToAction(nameof(Index));
+    private IActionResult MutationResponse() => Request.Headers.XRequestedWith == "XMLHttpRequest" ? Ok() : RedirectToAction(nameof(Index));
 
     [HttpGet("ClickThrough/{id}")]
     public async Task<IActionResult> ClickThrough(Guid id)

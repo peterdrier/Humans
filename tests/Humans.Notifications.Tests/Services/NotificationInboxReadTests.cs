@@ -103,6 +103,5 @@ public sealed class NotificationInboxReadTests
         await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default!, default!);
     }
 
-    private static ClaimsPrincipal Principal(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], authenticationType: "Test"));
+    private static ClaimsPrincipal Principal(Guid userId) => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], authenticationType: "Test"));
 }

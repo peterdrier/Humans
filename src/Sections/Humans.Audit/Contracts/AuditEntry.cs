@@ -47,7 +47,9 @@ public sealed record AuditEntry(
             ? actorIsViewer
                 ? "You"
                 : (ActorDisplayName ?? "Someone")
-            : JobName is null ? "System" : $"System ({JobName})";
+            : JobName is null
+                ? "System"
+                : $"System ({JobName})";
 
         string? person = null;
         if (PersonUserId.HasValue && !actorIsPerson)

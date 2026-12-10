@@ -10,8 +10,7 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
 {
     internal const string MergeRevokeReason = "Duplicate after account merge";
 
-    public async Task<IReadOnlyList<GrantProgram>> GetProgramsAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ProgramsWithChildren(ctx).ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<GrantProgram>> GetProgramsAsync(CancellationToken ct = default) => await RunAsync(ctx => ProgramsWithChildren(ctx).ToListAsync(ct), ct);
 
     public async Task<GrantProgram?> GetProgramAsync(Guid id, CancellationToken ct = default) =>
         await RunAsync(ctx => ProgramsWithChildren(ctx).FirstOrDefaultAsync(p => p.Id == id, ct), ct);
@@ -39,8 +38,7 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
         return await ctx.Managers.AsNoTracking().AnyAsync(m => userIds.Contains(m.UserId), ct);
     }
 
-    public async Task AddProgramAsync(GrantProgram program, CancellationToken ct = default) =>
-        await InsertAsync(program, ct);
+    public async Task AddProgramAsync(GrantProgram program, CancellationToken ct = default) => await InsertAsync(program, ct);
 
     public async Task UpdateProgramAsync(
         GrantProgram program, IReadOnlyList<GrantProgramManager> toAdd, IReadOnlyList<Guid> toRemove,
@@ -181,18 +179,19 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
             .Include(p => p.Grants);
 
     /// <summary>A copy without navigations, so a save never drags a detached program graph along.</summary>
-    private static Grant Scalar(Grant g) => new()
-    {
-        Id = g.Id,
-        ProgramId = g.ProgramId,
-        UserId = g.UserId,
-        SourceRef = g.SourceRef,
-        ExpiresOn = g.ExpiresOn,
-        IssuedAt = g.IssuedAt,
-        IssuedByUserId = g.IssuedByUserId,
-        NotifiedAt = g.NotifiedAt,
-        RevokedAt = g.RevokedAt,
-        RevokedByUserId = g.RevokedByUserId,
-        RevokeReason = g.RevokeReason
-    };
+    private static Grant Scalar(Grant g) =>
+        new()
+        {
+            Id = g.Id,
+            ProgramId = g.ProgramId,
+            UserId = g.UserId,
+            SourceRef = g.SourceRef,
+            ExpiresOn = g.ExpiresOn,
+            IssuedAt = g.IssuedAt,
+            IssuedByUserId = g.IssuedByUserId,
+            NotifiedAt = g.NotifiedAt,
+            RevokedAt = g.RevokedAt,
+            RevokedByUserId = g.RevokedByUserId,
+            RevokeReason = g.RevokeReason
+        };
 }

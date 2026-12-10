@@ -22,7 +22,11 @@ public sealed class GatedUploadsFileProviderTests : IDisposable
 
     public GatedUploadsFileProviderTests()
     {
-        foreach (var file in new[] { "css/site.css", "uploads/issues/x/y.png", "uploads/profile-pictures/p.jpg", "uploads/expense-attachments/a.pdf", "uploads/expense-attachments/a.jpg", "uploads/camps/c.jpg" })
+        foreach (var file in new[]
+                 {
+                     "css/site.css", "uploads/issues/x/y.png", "uploads/profile-pictures/p.jpg", "uploads/expense-attachments/a.pdf", "uploads/expense-attachments/a.jpg",
+                     "uploads/camps/c.jpg"
+                 })
         {
             var full = Path.Combine(_root, file.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
@@ -40,7 +44,11 @@ public sealed class GatedUploadsFileProviderTests : IDisposable
         env.WebRootFileProvider.Returns(provider);
         var options = new StaticFileOptions { FileProvider = provider, ServeUnknownFileTypes = true };
         var middleware = new StaticFileMiddleware(
-            ctx => { ctx.Response.StatusCode = StatusCodes.Status404NotFound; return Task.CompletedTask; },
+            ctx =>
+            {
+                ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            },
             env,
             Options.Create(options),
             NullLoggerFactory.Instance);

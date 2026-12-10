@@ -43,8 +43,9 @@ public sealed class ServiceTests
 
     private readonly CachingSettingsService _cache;
 
-    private Service BuildSut() => new(_repository, _auditLog, [_listenerOne, _listenerTwo], _cache, _clock,
-        Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
+    private Service BuildSut() =>
+        new(_repository, _auditLog, [_listenerOne, _listenerTwo], _cache, _clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
     [HumansFact]
     public async Task TimeZoneSave_WithNoEvents_StillClearsTheSnapshot()
@@ -117,21 +118,22 @@ public sealed class ServiceTests
         (await _cache.GetValueAsync(SettingKeys.IsEmailSendingPaused)).Should().Be("true");
     }
 
-    private static EventSettings MakeEntity(Guid id, bool isActive = true) => new()
-    {
-        Id = id,
-        EventName = "Nowhere 2026",
-        Year = 2026,
-        TimeZoneId = "Etc/UTC",
-        GateOpeningDate = new LocalDate(2026, 7, 9),
-        BuildStartOffset = -25,
-        EventEndOffset = 6,
-        StrikeEndOffset = 9,
-        EarlyEntryCapacity = new Dictionary<int, int> { [-14] = 50, [-7] = 100 },
-        BarriosEarlyEntryAllocation = new Dictionary<int, int> { [-7] = 20 },
-        EarlyEntryClose = Instant.FromUtc(2026, 7, 4, 12, 0),
-        Status = isActive ? EventSettingsStatus.Active : EventSettingsStatus.Inactive,
-    };
+    private static EventSettings MakeEntity(Guid id, bool isActive = true) =>
+        new()
+        {
+            Id = id,
+            EventName = "Nowhere 2026",
+            Year = 2026,
+            TimeZoneId = "Etc/UTC",
+            GateOpeningDate = new LocalDate(2026, 7, 9),
+            BuildStartOffset = -25,
+            EventEndOffset = 6,
+            StrikeEndOffset = 9,
+            EarlyEntryCapacity = new Dictionary<int, int> { [-14] = 50, [-7] = 100 },
+            BarriosEarlyEntryAllocation = new Dictionary<int, int> { [-7] = 20 },
+            EarlyEntryClose = Instant.FromUtc(2026, 7, 4, 12, 0),
+            Status = isActive ? EventSettingsStatus.Active : EventSettingsStatus.Inactive,
+        };
 
     [HumansTheory]
     [Xunit.InlineData("save", 1)]
@@ -157,14 +159,26 @@ public sealed class ServiceTests
             _auditLog, [_listenerOne, _listenerTwo], _cache, _clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
-        { GateOpeningDate = next.GateOpeningDate, EventName = "Revised" };
+        {
+            GateOpeningDate = next.GateOpeningDate,
+            EventName = "Revised"
+        };
         Func<Task> write = operation switch
         {
-            "save" => async () => { await service.SaveEventSettingsAsync(draft, Actor); }
+            "save" => async () =>
+            {
+                await service.SaveEventSettingsAsync(draft, Actor);
+            }
             ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary", Actor); }
+            "timezone" => async () =>
+            {
+                await service.SaveTimeZoneAsync("Atlantic/Canary", Actor);
+            }
             ,
-            "activate" => async () => { await service.ActivateEventSettingsAsync(next.Id, Actor); }
+            "activate" => async () =>
+            {
+                await service.ActivateEventSettingsAsync(next.Id, Actor);
+            }
             ,
             _ => () => service.CreateActiveEventAsync(draft),
         };
@@ -231,12 +245,18 @@ public sealed class ServiceTests
             "save" => async () =>
             {
                 await service.SaveEventSettingsAsync(
-                MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate }, Actor);
+                    MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate }, Actor);
             }
             ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary", Actor); }
+            "timezone" => async () =>
+            {
+                await service.SaveTimeZoneAsync("Atlantic/Canary", Actor);
+            }
             ,
-            _ => async () => { await service.ActivateEventSettingsAsync(next.Id, Actor); }
+            _ => async () =>
+            {
+                await service.ActivateEventSettingsAsync(next.Id, Actor);
+            }
         };
 
         (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -401,20 +421,21 @@ public sealed class ServiceTests
 
     // At most one Active row: no DB constraint backs it, so the service is where it holds.
 
-    private static EventSettingsInfo MakeDto(Guid id, EventSettingsStatus status, int? earlyEntryStartOffset = null) => new(
-        Id: id,
-        EventName: "Nowhere 2026",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(2026, 7, 9),
-        BuildStartOffset: -25,
-        EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null,
-        Status: status,
-        EarlyEntryStartOffset: earlyEntryStartOffset);
+    private static EventSettingsInfo MakeDto(Guid id, EventSettingsStatus status, int? earlyEntryStartOffset = null) =>
+        new(
+            Id: id,
+            EventName: "Nowhere 2026",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(2026, 7, 9),
+            BuildStartOffset: -25,
+            EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null,
+            Status: status,
+            EarlyEntryStartOffset: earlyEntryStartOffset);
 
     [HumansTheory]
     [Xunit.InlineData(false, false)]

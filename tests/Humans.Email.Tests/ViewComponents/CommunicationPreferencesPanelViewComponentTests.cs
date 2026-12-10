@@ -71,8 +71,7 @@ public class CommunicationPreferencesPanelViewComponentTests
         Item(model, MessageCategory.Marketing).EmailEnabled.Should().BeFalse();
     }
 
-    private static CategoryPreferenceItem Item(CommunicationPreferencesViewModel model, MessageCategory category) =>
-        model.Categories.Single(c => c.Category == category);
+    private static CategoryPreferenceItem Item(CommunicationPreferencesViewModel model, MessageCategory category) => model.Categories.Single(c => c.Category == category);
 
     private static async Task<CommunicationPreferencesViewModel> InvokeWithAsync(
         IReadOnlyList<CommunicationPreferenceSnapshot> prefs, bool ticketingLocked = false)

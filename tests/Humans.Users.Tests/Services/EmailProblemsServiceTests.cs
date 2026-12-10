@@ -30,9 +30,10 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_allInfos.ToArray()));
     }
 
-    private EmailProblemsService Sut => new(
-        _userEmailService, _userService, _audit, Clock, _dns,
-        NullLogger<EmailProblemsService>.Instance);
+    private EmailProblemsService Sut =>
+        new(
+            _userEmailService, _userService, _audit, Clock, _dns,
+            NullLogger<EmailProblemsService>.Instance);
 
     private static UserEmail Email(Guid userId, string address,
         bool isVerified = true, bool isPrimary = false) =>
@@ -503,6 +504,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Any<string>(), Arg.Any<Guid>());
     }
+
     [HumansFact]
     public async Task BackfillLegacyIdentityEmails_RefusedAdd_ContinuesWithRest()
     {
@@ -601,11 +603,9 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         _dns.QueryAsync(domain, type, Arg.Any<QueryClass>(), Arg.Any<CancellationToken>()).Returns(response);
     }
 
-    private static MxRecord Mx(string domain, string exchange) =>
-        new(new ResourceRecordInfo(domain, ResourceRecordType.MX, QueryClass.IN, 300, 0), 10, DnsString.Parse(exchange));
+    private static MxRecord Mx(string domain, string exchange) => new(new ResourceRecordInfo(domain, ResourceRecordType.MX, QueryClass.IN, 300, 0), 10, DnsString.Parse(exchange));
 
-    private static ARecord A(string domain) =>
-        new(new ResourceRecordInfo(domain, ResourceRecordType.A, QueryClass.IN, 300, 0), IPAddress.Loopback);
+    private static ARecord A(string domain) => new(new ResourceRecordInfo(domain, ResourceRecordType.A, QueryClass.IN, 300, 0), IPAddress.Loopback);
 
     private Guid AddLiveEmail(string address)
     {

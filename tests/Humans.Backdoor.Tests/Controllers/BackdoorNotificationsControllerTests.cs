@@ -21,8 +21,7 @@ public class BackdoorNotificationsControllerTests
     private readonly INotificationInboxRead _inbox = Substitute.For<INotificationInboxRead>();
     private readonly BackdoorNotificationsController _sut;
 
-    public BackdoorNotificationsControllerTests() =>
-        _sut = new BackdoorNotificationsController(_inbox, Substitute.For<IUserService>());
+    public BackdoorNotificationsControllerTests() => _sut = new BackdoorNotificationsController(_inbox, Substitute.For<IUserService>());
 
     [HumansFact]
     public async Task Get_KeyOwner_GetsRowsWithMeters()

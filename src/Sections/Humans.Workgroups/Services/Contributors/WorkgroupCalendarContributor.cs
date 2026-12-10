@@ -35,16 +35,17 @@ internal sealed class WorkgroupCalendarContributor(IWorkgroupService workgroups)
             .ToList();
     }
 
-    private static CalendarFeedItem ToItem(WorkgroupInfo w, WorkgroupMeetingInfo m) => new(
-        $"workgroup-meeting-{m.Id}@humans.nobodies.team",
-        SourceName,
-        $"{w.Name}: {m.Title}",
-        m.Description ?? w.Deliverable,
-        m.StartUtc,
-        m.EndUtc,
-        m.Location,
-        $"/Workgroups/{w.Slug}",
-        m.RecurrenceRule,
-        m.RecurrenceTimezone,
-        m.LocationUrl);
+    private static CalendarFeedItem ToItem(WorkgroupInfo w, WorkgroupMeetingInfo m) =>
+        new(
+            $"workgroup-meeting-{m.Id}@humans.nobodies.team",
+            SourceName,
+            $"{w.Name}: {m.Title}",
+            m.Description ?? w.Deliverable,
+            m.StartUtc,
+            m.EndUtc,
+            m.Location,
+            $"/Workgroups/{w.Slug}",
+            m.RecurrenceRule,
+            m.RecurrenceTimezone,
+            m.LocationUrl);
 }

@@ -72,6 +72,5 @@ internal sealed record WordingCheckResult(
     WordingCheckFailure? Failure = null,
     string? FailureDetail = null)
 {
-    public static WordingCheckResult Failed(WordingCheckFailure failure, string? detail = null) =>
-        new(null, null, [], failure, detail);
+    public static WordingCheckResult Failed(WordingCheckFailure failure, string? detail = null) => new(null, null, [], failure, detail);
 }

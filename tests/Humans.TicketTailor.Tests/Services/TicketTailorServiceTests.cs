@@ -19,8 +19,14 @@ public class TicketTailorServiceTests
         for (var page = 1; page <= 501; page++)
             handler.EnqueueResponse(HttpStatusCode.OK, new
             {
-                data = new[] { new { id = $"row_{page}", issued_ticket_id = $"ticket_{page}", quantity = 1,
-                    total = 100, currency = new { code = "eur" }, status = "completed", created_at = 1716811200L } },
+                data = new[]
+                {
+                    new
+                    {
+                        id = $"row_{page}", issued_ticket_id = $"ticket_{page}", quantity = 1,
+                        total = 100, currency = new { code = "eur" }, status = "completed", created_at = 1716811200L
+                    }
+                },
                 links = new { next = page == 501 ? null : "more" },
             });
         var service = TicketTailorTestHost.CreateService(handler);
@@ -496,8 +502,11 @@ public class TicketTailorServiceTests
         {
             data = new[]
             {
-                new { id = "ci_bad", issued_ticket_id = "it_bad", check_in_at = scanTimestamp ? long.MaxValue : (long?)null,
-                    created_at = long.MaxValue, quantity = 1 }
+                new
+                {
+                    id = "ci_bad", issued_ticket_id = "it_bad", check_in_at = scanTimestamp ? long.MaxValue : (long?)null,
+                    created_at = long.MaxValue, quantity = 1
+                }
             },
             links = new { next = (string?)null }
         });

@@ -26,11 +26,9 @@ public class GuideContentServiceTests
             return Task.FromResult(MarkdownFor(fileStem));
         }
 
-        public Task<string> GetMarkdownAsync(string folderPath, string fileStem, CancellationToken cancellationToken = default) =>
-            GetMarkdownAsync(fileStem, cancellationToken);
+        public Task<string> GetMarkdownAsync(string folderPath, string fileStem, CancellationToken cancellationToken = default) => GetMarkdownAsync(fileStem, cancellationToken);
 
-        public Task<IReadOnlyList<string>> ListMarkdownStemsAsync(string folderPath, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<string>>([]);
+        public Task<IReadOnlyList<string>> ListMarkdownStemsAsync(string folderPath, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
 
         public Task<(IReadOnlyList<string> Paths, bool IsComplete)> ListMarkdownPathsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<(IReadOnlyList<string>, bool)>(([], true));
@@ -46,8 +44,7 @@ public class GuideContentServiceTests
         public string Render(string markdown) => throw toThrow;
     }
 
-    private static GuideContentService CreateService(IGuideContentSource source, out IMemoryCache cache) =>
-        CreateService(source, new StubRenderer(), out cache);
+    private static GuideContentService CreateService(IGuideContentSource source, out IMemoryCache cache) => CreateService(source, new StubRenderer(), out cache);
 
     private static GuideContentService CreateService(
         IGuideContentSource source,

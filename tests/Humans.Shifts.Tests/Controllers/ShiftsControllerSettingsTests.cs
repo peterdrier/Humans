@@ -78,7 +78,7 @@ public sealed class ShiftsControllerSettingsTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
+                [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         var services = new ServiceCollection();
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);

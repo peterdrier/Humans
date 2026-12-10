@@ -1,4 +1,3 @@
-
 namespace Humans.Google.Contracts;
 
 public record TeamLink(string Name, string Slug, string? PermissionLevel = null);
@@ -18,8 +17,10 @@ public enum MemberSyncState
     Missing,
     Extra,
     Inherited,
+
     /// <summary>Has access at a lower level than expected (multi-team max resolution).</summary>
     WrongRole,
+
     /// <summary>
     /// Drive only: member holds a direct role above what the sources claim (e.g. raised by
     /// hand). AddAndRemove lowers it to the expected role; Preview lists it beforehand.
@@ -45,12 +46,16 @@ public class ResourceSyncDiff
 
     public List<MemberSyncStatus> Members { get; init; } = [];
 
-    public List<string> MembersToAdd => Members
-        .Where(m => m.State == MemberSyncState.Missing)
-        .Select(m => m.Email).ToList();
-    public List<string> MembersToRemove => Members
-        .Where(m => m.State == MemberSyncState.Extra)
-        .Select(m => m.Email).ToList();
+    public List<string> MembersToAdd =>
+        Members
+            .Where(m => m.State == MemberSyncState.Missing)
+            .Select(m => m.Email).ToList();
+
+    public List<string> MembersToRemove =>
+        Members
+            .Where(m => m.State == MemberSyncState.Extra)
+            .Select(m => m.Email).ToList();
+
     public bool IsInSync => !Members.Any(m => m.State is MemberSyncState.Missing or MemberSyncState.Extra or MemberSyncState.WrongRole or MemberSyncState.Downgrade) && ErrorMessage is null;
 }
 

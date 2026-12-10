@@ -24,7 +24,9 @@ public class EventServiceCalendarFeedTests
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
 
     private readonly Guid _eventEditionId = Guid.NewGuid();
+
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 6, 15, 12, 0);
+
     // 19:00 Europe/Madrid on 2026-07-01 = 17:00 UTC (CEST).
     private static readonly Instant EventStart = Instant.FromUtc(2026, 7, 1, 17, 0);
 
@@ -34,7 +36,8 @@ public class EventServiceCalendarFeedTests
 
     public EventServiceCalendarFeedTests()
     {
-        _service = new EventService(_repo, _burnSettings, Substitute.For<IUserService>(), Substitute.For<ICampService>(), Substitute.For<IAuditLogService>(), Substitute.For<IEmailService>(), new EventsEmails(_localizer, NullLogger<EventsEmails>.Instance), new FakeClock(FixedNow), NullLogger<EventService>.Instance, _localizer);
+        _service = new EventService(_repo, _burnSettings, Substitute.For<IUserService>(), Substitute.For<ICampService>(), Substitute.For<IAuditLogService>(), Substitute.For<IEmailService>(),
+            new EventsEmails(_localizer, NullLogger<EventsEmails>.Instance), new FakeClock(FixedNow), NullLogger<EventService>.Instance, _localizer);
         // Default: no guide settings → no recurrence expansion context.
         _repo.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns((EventGuideSettings?)null);
@@ -43,7 +46,8 @@ public class EventServiceCalendarFeedTests
     private Event MakeEvent(
         EventStatus status,
         bool isRecurring = false,
-        string? recurrenceDays = null) => new()
+        string? recurrenceDays = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             SubmitterUserId = Guid.NewGuid(),
@@ -62,8 +66,7 @@ public class EventServiceCalendarFeedTests
             LastUpdatedAt = FixedNow,
         };
 
-    private void StubFavourites(Guid userId, params Event[] events) =>
-        StubFavourites(userId, dayOffset: null, events);
+    private void StubFavourites(Guid userId, params Event[] events) => StubFavourites(userId, dayOffset: null, events);
 
     private void StubFavourites(Guid userId, int? dayOffset, params Event[] events)
     {

@@ -9,8 +9,7 @@ namespace Humans.Issues.Data;
 
 internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factory) : SectionRepository<IssuesDbContext>(factory), IIssuesRepository
 {
-    public async Task AddIssueAsync(Issue issue, CancellationToken ct = default) =>
-        await InsertAsync(issue, ct);
+    public async Task AddIssueAsync(Issue issue, CancellationToken ct = default) => await InsertAsync(issue, ct);
 
     public async Task<Issue?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         await RunAsync(db => db.Issues
@@ -39,7 +38,7 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
             // ILike, not Contains: Contains is case-sensitive on Postgres. Escape first so % and _ match literally.
             var term = "%" + EscapeLikePattern(f.SearchText) + "%";
             q = q.Where(i => EF.Functions.ILike(i.Title, term, "\\")
-                          || EF.Functions.ILike(i.Description, term, "\\"));
+                || EF.Functions.ILike(i.Description, term, "\\"));
         }
 
         if (sectionFilter is not null)
@@ -56,8 +55,8 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
             .ToListAsync(ct);
     }
 
-    private static string EscapeLikePattern(string value)
-        => value
+    private static string EscapeLikePattern(string value) =>
+        value
             .Replace("\\", "\\\\", StringComparison.Ordinal)
             .Replace("%", "\\%", StringComparison.Ordinal)
             .Replace("_", "\\_", StringComparison.Ordinal);

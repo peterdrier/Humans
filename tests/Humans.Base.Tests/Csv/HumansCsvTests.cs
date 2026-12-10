@@ -88,6 +88,5 @@ public sealed class HumansCsvTests
         csv.GetString(1).Should().Be("3");
     }
 
-    private static string Text(Action<CsvWriter> write) =>
-        Encoding.UTF8.GetString(HumansCsv.WriteBytes(write)).TrimStart('﻿');
+    private static string Text(Action<CsvWriter> write) => Encoding.UTF8.GetString(HumansCsv.WriteBytes(write)).TrimStart('﻿');
 }

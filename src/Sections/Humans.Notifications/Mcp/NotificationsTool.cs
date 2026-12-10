@@ -21,7 +21,8 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
     public async Task<NotificationsResult> ListAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("Only this source.")] string? source = null,
-        [Description("Newest items to include, 0 to 100. Default 20.")] int limit = 20,
+        [Description("Newest items to include, 0 to 100. Default 20.")]
+        int limit = 20,
         CancellationToken ct = default)
     {
         var user = context.User ?? throw new InvalidOperationException("The MCP endpoint let an anonymous call through.");
@@ -32,12 +33,16 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
 
         return new NotificationsResult(
             rows.Count,
-            [.. rows.GroupBy(n => n.Source, StringComparer.Ordinal)
-                .Select(g => new SourceCount(g.Key, g.Count()))
-                .OrderByDescending(s => s.Count)],
-            [.. rows.OrderByDescending(n => n.CreatedAt)
-                .Take(Math.Clamp(limit, 0, MaxItems))
-                .Select(n => new Item(Instant.FromDateTimeUtc(n.CreatedAt).ToIso8601(), n.Source, n.Title, n.ActionUrl, n.Priority.ToString()))],
+            [
+                .. rows.GroupBy(n => n.Source, StringComparer.Ordinal)
+                    .Select(g => new SourceCount(g.Key, g.Count()))
+                    .OrderByDescending(s => s.Count)
+            ],
+            [
+                .. rows.OrderByDescending(n => n.CreatedAt)
+                    .Take(Math.Clamp(limit, 0, MaxItems))
+                    .Select(n => new Item(Instant.FromDateTimeUtc(n.CreatedAt).ToIso8601(), n.Source, n.Title, n.ActionUrl, n.Priority.ToString()))
+            ],
             [.. snapshot.Meters.OrderByDescending(m => m.Priority).Select(m => new Counter(m.Title, m.Count, m.ActionUrl))]);
     }
 }

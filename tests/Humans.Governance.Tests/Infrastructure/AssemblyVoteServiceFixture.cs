@@ -96,7 +96,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
 
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));
-
     }
 
     /// <summary>
@@ -113,12 +112,11 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 (((IEnumerable<Guid>)call[0]))
-                    .Where(map.ContainsKey)
-                    .ToDictionary(id => id, id => map[id])));
+                .Where(map.ContainsKey)
+                .ToDictionary(id => id, id => map[id])));
         Users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<UserInfo?>(
                 map.TryGetValue((Guid)call[0], out var info) ? info : null));
-
     }
 
     private UserInfo TombstoneInfo(Guid id, Guid? mergedTo) =>
@@ -206,8 +204,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             [.. optionKeys.Select((key, order) => new AssemblyVoteDraftOption(key, order, Text(key)))]);
     }
 
-    private static Dictionary<string, string> Text(string value) =>
-        new(StringComparer.OrdinalIgnoreCase) { ["en"] = value };
+    private static Dictionary<string, string> Text(string value) => new(StringComparer.OrdinalIgnoreCase) { ["en"] = value };
 
     /// <summary>Adds a frozen electorate row for a test vote.</summary>
     /// <remarks>

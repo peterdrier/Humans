@@ -34,6 +34,7 @@ public class OnboardingWidgetControllerConsentsTests
 
     private readonly IStringLocalizer<OnboardingResource> _localizer =
         Substitute.For<IStringLocalizer<OnboardingResource>>().AddFormatting();
+
     private readonly DefaultHttpContext _http = new();
 
     public OnboardingWidgetControllerConsentsTests()
@@ -50,7 +51,8 @@ public class OnboardingWidgetControllerConsentsTests
         // doesn't divert tests that exercise the consent flow itself.
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(isStub ? StubUserInfo(userId) : NonStubUserInfo(userId));
-        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, NullLogger<OnboardingWidgetController>.Instance);
+        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer,
+            NullLogger<OnboardingWidgetController>.Instance);
         ctrl.ControllerContext = new ControllerContext
         {
             HttpContext = _http,
@@ -61,29 +63,32 @@ public class OnboardingWidgetControllerConsentsTests
         return ctrl;
     }
 
-    private static UserInfo NonStubUserInfo(Guid userId) => WrapInUserInfo(
-        userId,
-        UserFixtures.Profile(), burnerName: "Burner", firstName: "First", lastName: "Last");
+    private static UserInfo NonStubUserInfo(Guid userId) =>
+        WrapInUserInfo(
+            userId,
+            UserFixtures.Profile(), burnerName: "Burner", firstName: "First", lastName: "Last");
 
-    private static UserInfo StubUserInfo(Guid userId) => WrapInUserInfo(
-        userId,
-        UserFixtures.Profile());
+    private static UserInfo StubUserInfo(Guid userId) =>
+        WrapInUserInfo(
+            userId,
+            UserFixtures.Profile());
 
-    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") => UserInfo.Create(
-        user: new User
-        {
-            Id = userId,
-            DisplayName = "Test",
-            PreferredLanguage = "en",
-            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            BurnerName = burnerName,
-            FirstName = firstName,
-            LastName = lastName,
-            State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile);
+    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "") =>
+        UserInfo.Create(
+            user: new User
+            {
+                Id = userId,
+                DisplayName = "Test",
+                PreferredLanguage = "en",
+                CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+                BurnerName = burnerName,
+                FirstName = firstName,
+                LastName = lastName,
+                State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile);
 
     [HumansFact]
     public async Task ConsentsGet_StubProfile_RedirectsToNames()
@@ -131,7 +136,7 @@ public class OnboardingWidgetControllerConsentsTests
         var vm = Assert.IsType<ConsentsStepViewModel>(view.Model);
         Assert.Equal(unsignedId, vm.Document.DocumentVersionId);
         Assert.Equal("Privacy Policy", vm.Document.DocumentName);
-        Assert.Equal(2, vm.CurrentIndex);   // signed (1), unsigned (2)
+        Assert.Equal(2, vm.CurrentIndex); // signed (1), unsigned (2)
         Assert.Equal(2, vm.TotalRequired);
     }
 

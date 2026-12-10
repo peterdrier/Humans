@@ -77,7 +77,9 @@ internal sealed class ICalFeedService(
                 // Google and Outlook ignore URL and don't link LOCATION, but every client links a URL in DESCRIPTION.
                 Description = item.LocationUrl is null
                     ? item.Description
-                    : string.IsNullOrWhiteSpace(item.Description) ? item.LocationUrl : $"{item.LocationUrl}\n\n{item.Description}",
+                    : string.IsNullOrWhiteSpace(item.Description)
+                        ? item.LocationUrl
+                        : $"{item.LocationUrl}\n\n{item.Description}",
                 Location = string.IsNullOrWhiteSpace(item.Location) ? item.LocationUrl : item.Location,
                 // ToDateTimeUtc keeps Kind=Utc so DTSTART gets its Z suffix (Ical.Net version-sensitive; a test guards it).
                 DtStart = new CalDateTime(item.Start.ToDateTimeUtc()),
@@ -106,6 +108,5 @@ internal sealed class ICalFeedService(
         return new CalendarSerializer().SerializeToString(calendar);
     }
 
-    private string BuildAbsoluteUrl(string path) =>
-        $"{emailSettings.Value.BaseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
+    private string BuildAbsoluteUrl(string path) => $"{emailSettings.Value.BaseUrl.TrimEnd('/')}/{path.TrimStart('/')}";
 }

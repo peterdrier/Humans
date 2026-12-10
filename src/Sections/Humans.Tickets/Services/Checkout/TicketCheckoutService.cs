@@ -48,9 +48,11 @@ internal sealed partial class TicketCheckoutService(
 
     /// <summary>Child type names and donation purposes, as the buyer sees them.</summary>
     private const int MaxTypeNameLength = 64;
+
     private const int MaxEmailLength = 320;
 
     internal const string AuditSubjectType = "TicketCheckoutOrder";
+
     // Stored on audit rows, so it keeps the name from before the glossary.
     internal const string TicketingSettingsAuditSubjectType = "TicketSalesEvent";
     private const string JobName = "TicketCheckout";
@@ -63,14 +65,11 @@ internal sealed partial class TicketCheckoutService(
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_ ./-]*$", RegexOptions.None, 1000)]
     private static partial Regex TermsFolderPattern();
 
-    private ITicketingPlatform? PlatformFor(string key) =>
-        _platforms.FirstOrDefault(b => string.Equals(b.Key, key, StringComparison.Ordinal));
+    private ITicketingPlatform? PlatformFor(string key) => _platforms.FirstOrDefault(b => string.Equals(b.Key, key, StringComparison.Ordinal));
 
-    public Task<IReadOnlyList<TicketingSettings>> ListTicketingSettingsAsync(CancellationToken ct = default) =>
-        repository.ListTicketingSettingsAsync(ct);
+    public Task<IReadOnlyList<TicketingSettings>> ListTicketingSettingsAsync(CancellationToken ct = default) => repository.ListTicketingSettingsAsync(ct);
 
-    public Task<TicketingSettings?> GetTicketingSettingsAsync(Guid id, CancellationToken ct = default) =>
-        repository.GetTicketingSettingsAsync(id, ct);
+    public Task<TicketingSettings?> GetTicketingSettingsAsync(Guid id, CancellationToken ct = default) => repository.GetTicketingSettingsAsync(id, ct);
 
     public async Task<CheckoutMutationResult> SaveTicketingSettingsAsync(
         TicketingSettingsSave save, Guid actorUserId, CancellationToken ct = default)
@@ -248,24 +247,25 @@ internal sealed partial class TicketCheckoutService(
     /// A ticket in resale sells at the resale price, so a page that can only sell one (directed, resale only, or fresh
     /// stock sold out) shows that price.
     /// </summary>
-    private static BuyPage ToBuyPage(BuyContext context, TicketRules? rules, string? directedRefusal, bool directed) => new(
-        context.Ticketing, context.Event.EventName,
-        directed || context.Ticketing.Mode == TicketSalesMode.ResaleOnly || context.FreshSoldOut ? context.ResalePrice : context.OwnPrice,
-        context.PublicPrice,
-        directedRefusal ?? context.Unavailable ?? (context.Ticketing.TermsFolder is not null && rules is null ? "Tickets_Buy_TermsUnavailable" : null),
-        context.AlreadyHoldsTicket, context.Buyer?.FullName ?? string.Empty,
-        context.UserOrders.Where(o => o.TicketingSettingsId == context.Ticketing.Id).ToList())
-    {
-        GateOpeningDate = context.Event.GateOpeningDate,
-        Terms = rules,
-        AskMarketing = context.AskMarketing,
-        OffersOthers = context.Ticketing.EffectiveSwitches.PartnerTickets && context.Ticketing.Mode != TicketSalesMode.InvitedOnly,
-        OffersDonations = context.Ticketing.EffectiveSwitches.Donations,
-        OpenOrder = context.UserOrders
-            .Where(o => o.TicketingSettingsId == context.Ticketing.Id && o.BuyerUserId == context.Buyer?.Id
-                && o.State is TicketCheckoutOrderState.Created or TicketCheckoutOrderState.Pending && o.HoldsTickets(context.Now))
-            .MaxBy(o => o.CreatedAt),
-    };
+    private static BuyPage ToBuyPage(BuyContext context, TicketRules? rules, string? directedRefusal, bool directed) =>
+        new(
+            context.Ticketing, context.Event.EventName,
+            directed || context.Ticketing.Mode == TicketSalesMode.ResaleOnly || context.FreshSoldOut ? context.ResalePrice : context.OwnPrice,
+            context.PublicPrice,
+            directedRefusal ?? context.Unavailable ?? (context.Ticketing.TermsFolder is not null && rules is null ? "Tickets_Buy_TermsUnavailable" : null),
+            context.AlreadyHoldsTicket, context.Buyer?.FullName ?? string.Empty,
+            context.UserOrders.Where(o => o.TicketingSettingsId == context.Ticketing.Id).ToList())
+        {
+            GateOpeningDate = context.Event.GateOpeningDate,
+            Terms = rules,
+            AskMarketing = context.AskMarketing,
+            OffersOthers = context.Ticketing.EffectiveSwitches.PartnerTickets && context.Ticketing.Mode != TicketSalesMode.InvitedOnly,
+            OffersDonations = context.Ticketing.EffectiveSwitches.Donations,
+            OpenOrder = context.UserOrders
+                .Where(o => o.TicketingSettingsId == context.Ticketing.Id && o.BuyerUserId == context.Buyer?.Id
+                    && o.State is TicketCheckoutOrderState.Created or TicketCheckoutOrderState.Pending && o.HoldsTickets(context.Now))
+                .MaxBy(o => o.CreatedAt),
+        };
 
     public async Task<StartCheckoutResult> StartCheckoutAsync(
         StartCheckout command, Guid userId, CancellationToken ct = default)
@@ -472,8 +472,7 @@ internal sealed partial class TicketCheckoutService(
         }
     }
 
-    public Task<IReadOnlyList<TicketCheckoutOrder>> GetOrdersForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
-        repository.GetOrdersForSettingsAsync(settingsId, ct);
+    public Task<IReadOnlyList<TicketCheckoutOrder>> GetOrdersForSettingsAsync(Guid settingsId, CancellationToken ct = default) => repository.GetOrdersForSettingsAsync(settingsId, ct);
 
     public async Task<OrderDetail?> GetOrderDetailAsync(Guid orderId, CancellationToken ct = default)
     {
@@ -747,8 +746,8 @@ internal sealed partial class TicketCheckoutService(
             // A replay may still mutate the platform; finish this refund before honoring shutdown on the next one.
             var own = refund is { State: RefundState.Pending, PlatformRefundId: not null }
                 && order.PlatformOrderId is not null && PlatformFor(order.PlatformKey) is { } platform
-                ? await OwnRefundStateAsync(platform, order, refund, CancellationToken.None)
-                : null;
+                    ? await OwnRefundStateAsync(platform, order, refund, CancellationToken.None)
+                    : null;
             if (own is { State: RefundState.Succeeded }
                 || (refund.State == RefundState.ManualRequired && refund.AmountMinor <= covered))
             {
@@ -1111,14 +1110,14 @@ internal sealed partial class TicketCheckoutService(
         }
         foreach (var settingsId in held.Select(t => t.TicketingSettingsId).Distinct())
             foreach (var offer in (await repository.GetOffersForSettingsAsync(settingsId, ct))
-                         .Where(o => o.HolderUserId == userId && o.State is TicketResaleOfferState.Open or TicketResaleOfferState.Reserved))
+                     .Where(o => o.HolderUserId == userId && o.State is TicketResaleOfferState.Open or TicketResaleOfferState.Reserved))
             {
                 offer.State = TicketResaleOfferState.Withdrawn;
                 offer.WithdrawnAt = now;
                 await repository.UpdateOfferAsync(offer, ct);
             }
         foreach (var request in (await repository.GetCompanionRequestsForUserAsync(userId, ct))
-                     .Where(r => r.State == TicketCompanionRequestState.Pending))
+                 .Where(r => r.State == TicketCompanionRequestState.Pending))
         {
             request.State = TicketCompanionRequestState.Withdrawn;
             request.DecidedAt = now;
@@ -1224,14 +1223,14 @@ internal sealed partial class TicketCheckoutService(
     }
 
     /// <summary>The line's name on the payment page, in the buyer's language (the request culture at checkout).</summary>
-    private string PaymentPageLabel(TicketCheckoutOrderLine line) => line.Kind == OrderLineKind.Donation
-        ? localizer["Tickets_Buy_Line_Donation", line.DonationPurpose ?? localizer["Tickets_Buy_Purpose_General"].Value]
-        : line.HolderKind == TicketHolderKind.Child
-            ? $"{localizer["Tickets_Buy_Line_Child"].Value} ({line.WaveName})"
-            : $"{localizer["Tickets_Buy_Line_Ticket"].Value} ({line.ClassLabel ?? line.WaveName})";
+    private string PaymentPageLabel(TicketCheckoutOrderLine line) =>
+        line.Kind == OrderLineKind.Donation
+            ? localizer["Tickets_Buy_Line_Donation", line.DonationPurpose ?? localizer["Tickets_Buy_Purpose_General"].Value]
+            : line.HolderKind == TicketHolderKind.Child
+                ? $"{localizer["Tickets_Buy_Line_Child"].Value} ({line.WaveName})"
+                : $"{localizer["Tickets_Buy_Line_Ticket"].Value} ({line.ClassLabel ?? line.WaveName})";
 
-    private static bool IsDiscounted(BuyContext context) =>
-        context.OwnPrice!.ClassPrice is not null || !ReferenceEquals(context.OwnPrice.Wave, context.PublicPrice!.Wave);
+    private static bool IsDiscounted(BuyContext context) => context.OwnPrice!.ClassPrice is not null || !ReferenceEquals(context.OwnPrice.Wave, context.PublicPrice!.Wave);
 
     /// <summary>An adult ticket held, in resale, or on an unpaid order that has not lapsed.</summary>
     private async Task<bool> HoldsTicketAsync(Guid settingsId, Guid userId, Instant now, CancellationToken ct)
@@ -1273,7 +1272,8 @@ internal sealed partial class TicketCheckoutService(
     }
 
     private static TicketCheckoutOrderLine TicketLine(
-        TicketingSettings ticketing, TicketPrice price, string name, string email, Guid? userId, Guid? resaleOfferId) => new()
+        TicketingSettings ticketing, TicketPrice price, string name, string email, Guid? userId, Guid? resaleOfferId) =>
+        new()
         {
             Kind = OrderLineKind.Ticket,
             HolderKind = TicketHolderKind.Adult,
@@ -1296,25 +1296,27 @@ internal sealed partial class TicketCheckoutService(
             ? ticketing.ChildTypes.Count == 1 ? ticketing.ChildTypes[0] : null
             : ticketing.ChildTypes.FirstOrDefault(c => string.Equals(c.Name, name.Trim(), StringComparison.Ordinal));
 
-    private static TicketCheckoutOrderLine ChildLine(TicketingSettings ticketing, TicketChildType type, string name) => new()
-    {
-        Kind = OrderLineKind.Ticket,
-        HolderKind = TicketHolderKind.Child,
-        Description = $"Child ticket: {type.Name}",
-        AmountMinor = type.PriceMinor,
-        VatRate = ticketing.TicketVatRate,
-        HolderName = name,
-        WaveName = type.Name,
-    };
+    private static TicketCheckoutOrderLine ChildLine(TicketingSettings ticketing, TicketChildType type, string name) =>
+        new()
+        {
+            Kind = OrderLineKind.Ticket,
+            HolderKind = TicketHolderKind.Child,
+            Description = $"Child ticket: {type.Name}",
+            AmountMinor = type.PriceMinor,
+            VatRate = ticketing.TicketVatRate,
+            HolderName = name,
+            WaveName = type.Name,
+        };
 
-    private static TicketCheckoutOrderLine DonationLine(long amountMinor, string? purpose) => new()
-    {
-        Kind = OrderLineKind.Donation,
-        Description = purpose is null ? "Donation" : $"Donation: {purpose}",
-        AmountMinor = amountMinor,
-        VatRate = 0m,
-        DonationPurpose = purpose,
-    };
+    private static TicketCheckoutOrderLine DonationLine(long amountMinor, string? purpose) =>
+        new()
+        {
+            Kind = OrderLineKind.Donation,
+            Description = purpose is null ? "Donation" : $"Donation: {purpose}",
+            AmountMinor = amountMinor,
+            VatRate = 0m,
+            DonationPurpose = purpose,
+        };
 
     /// <summary>
     /// The person behind an address someone gives for another person (on an order, as a companion), or the problem:
@@ -1370,7 +1372,7 @@ internal sealed partial class TicketCheckoutService(
     private async Task EndInvitationsAsync(Guid settingsId, Guid actorUserId, CancellationToken ct)
     {
         foreach (var offer in (await repository.GetOffersForSettingsAsync(settingsId, ct))
-                     .Where(o => o.State == TicketResaleOfferState.Open && o.HasLiveInvite))
+                 .Where(o => o.State == TicketResaleOfferState.Open && o.HasLiveInvite))
         {
             offer.Invites = [];
             await repository.UpdateOfferAsync(offer, ct);
@@ -1388,7 +1390,7 @@ internal sealed partial class TicketCheckoutService(
     private async Task WithdrawOpenOffersAsync(Guid settingsId, Guid actorUserId, CancellationToken ct)
     {
         foreach (var offer in (await repository.GetOffersForSettingsAsync(settingsId, ct))
-                     .Where(o => o.State == TicketResaleOfferState.Open))
+                 .Where(o => o.State == TicketResaleOfferState.Open))
             await WithdrawSwitchedOffAsync(offer, actorUserId, ct);
     }
 
@@ -1426,8 +1428,7 @@ internal sealed partial class TicketCheckoutService(
     private static readonly Duration DeliveryGrace = Duration.FromMinutes(30);
     private static readonly Duration DeliveryRepairWindow = Duration.FromDays(7);
 
-    public Task<TicketCheckoutTicket?> GetTicketAsync(Guid id, CancellationToken ct = default) =>
-        repository.GetTicketAsync(id, ct);
+    public Task<TicketCheckoutTicket?> GetTicketAsync(Guid id, CancellationToken ct = default) => repository.GetTicketAsync(id, ct);
 
     public Task RecordDeliveryAsync(
         Guid orderId, TicketCheckoutOrderEventKind kind, string detail, Guid? actorUserId, CancellationToken ct = default)
@@ -1438,8 +1439,7 @@ internal sealed partial class TicketCheckoutService(
         return TimelineAsync(orderId, kind, detail.Truncate(MaxReasonLength), actorUserId, ct);
     }
 
-    public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForHolderAsync(Guid userId, CancellationToken ct = default) =>
-        repository.GetTicketsForHolderAsync(userId, ct);
+    public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForHolderAsync(Guid userId, CancellationToken ct = default) => repository.GetTicketsForHolderAsync(userId, ct);
 
     public async Task<int> GetHeldTicketCountAsync(Guid userId, CancellationToken ct = default)
     {
@@ -1451,22 +1451,19 @@ internal sealed partial class TicketCheckoutService(
             .Count(t => t.IsHeld && forEvent.Contains(t.TicketingSettingsId));
     }
 
-    public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
-        repository.GetTicketsForSettingsAsync(settingsId, ct);
+    public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) => repository.GetTicketsForSettingsAsync(settingsId, ct);
 
-    public Task<IReadOnlyList<TicketResaleOffer>> GetOffersForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
-        repository.GetOffersForSettingsAsync(settingsId, ct);
+    public Task<IReadOnlyList<TicketResaleOffer>> GetOffersForSettingsAsync(Guid settingsId, CancellationToken ct = default) => repository.GetOffersForSettingsAsync(settingsId, ct);
 
-    public Task<IReadOnlyList<TicketCheckoutRefund>> GetRefundsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
-        repository.GetRefundsForSettingsAsync(settingsId, ct);
+    public Task<IReadOnlyList<TicketCheckoutRefund>> GetRefundsForSettingsAsync(Guid settingsId, CancellationToken ct = default) => repository.GetRefundsForSettingsAsync(settingsId, ct);
 
     public async Task<IReadOnlyList<HeldTicket>> GetHeldTicketsAsync(Guid userId, CancellationToken ct = default)
     {
         var held = new List<HeldTicket>();
         var now = clock.GetCurrentInstant();
         foreach (var group in (await repository.GetTicketsForHolderAsync(userId, ct))
-                     .Where(t => t.IsHeld)
-                     .GroupBy(t => t.TicketingSettingsId))
+                 .Where(t => t.IsHeld)
+                 .GroupBy(t => t.TicketingSettingsId))
         {
             var ticketing = await repository.GetTicketingSettingsAsync(group.Key, ct);
             var eventName = ticketing is null ? string.Empty
@@ -1482,7 +1479,7 @@ internal sealed partial class TicketCheckoutService(
                 var hasDependents = eventTickets.Any(t => t.ParentTicketId == ticket.Id && t.State == TicketCheckoutTicketState.Valid);
                 held.Add(new HeldTicket(ticket, eventName, offer, offer is null ? null : positions[offer.Id],
                     CanOffer: ticketing is { Mode: not TicketSalesMode.InvitedOnly } && !ticketing.IsClosed(now)
-                        && ticketing.EffectiveSwitches.Resale != ResaleScheme.Off && offer is null && ticket.Kind == TicketHolderKind.Adult,
+                    && ticketing.EffectiveSwitches.Resale != ResaleScheme.Off && offer is null && ticket.Kind == TicketHolderKind.Adult,
                     HasDependents: hasDependents,
                     DirectedActive: offer?.HasLiveInvite == true)
                 {
@@ -1585,7 +1582,7 @@ internal sealed partial class TicketCheckoutService(
             return new("Tickets_Resale_InviteAlready");
         // Counted over all of the ticket's offers, so withdrawing and offering again does not start a fresh allowance.
         if ((await repository.GetOffersForSettingsAsync(ticket.TicketingSettingsId, ct))
-                .Where(o => o.TicketId == ticket.Id).Sum(o => o.DirectedInviteCount) + addresses.Count > MaxInvitesPerTicket)
+            .Where(o => o.TicketId == ticket.Id).Sum(o => o.DirectedInviteCount) + addresses.Count > MaxInvitesPerTicket)
             return new("Tickets_Resale_InviteLimit");
         var now = clock.GetCurrentInstant();
         if (ticketing.IsClosed(now))
@@ -1635,8 +1632,7 @@ internal sealed partial class TicketCheckoutService(
         return (await gateAdmissions.GetAdmittedAsync([ticket.Barcode, .. dependents], ct)).Count > 0;
     }
 
-    private async Task<bool> IsAdmittedAsync(Guid ticketId, CancellationToken ct) =>
-        await repository.GetTicketAsync(ticketId, ct) is { } ticket && await IsAdmittedAsync(ticket, ct);
+    private async Task<bool> IsAdmittedAsync(Guid ticketId, CancellationToken ct) => await repository.GetTicketAsync(ticketId, ct) is { } ticket && await IsAdmittedAsync(ticket, ct);
 
     private async Task<(TicketCheckoutTicket? Ticket, TicketResaleOffer? Offer)> OwnOfferAsync(
         Guid ticketId, Guid userId, CancellationToken ct)
@@ -1658,7 +1654,9 @@ internal sealed partial class TicketCheckoutService(
             ? "Tickets_Resale_InviteNotFound"
             : !string.Equals(invite.Email, context.Buyer?.Email, StringComparison.OrdinalIgnoreCase)
                 ? "Tickets_Resale_InviteOtherEmail"
-                : !context.Ticketing.IsResaleSelling(context.Now) ? "Tickets_Resale_NotSelling" : null;
+                : !context.Ticketing.IsResaleSelling(context.Now)
+                    ? "Tickets_Resale_NotSelling"
+                    : null;
 
     /// <summary>The linked offer while it can still sell to this buyer: the link is theirs and the queue is open.</summary>
     private static TicketResaleOffer? DirectedOfferFor(TicketResaleOffer? offer, string tokenHash, BuyContext context) =>
@@ -1666,8 +1664,7 @@ internal sealed partial class TicketCheckoutService(
             ? offer
             : null;
 
-    internal static string HashToken(string token) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    internal static string HashToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     private async Task ReserveOfferAsync(TicketResaleOffer offer, Guid orderId, CancellationToken ct)
     {
@@ -1749,8 +1746,7 @@ internal sealed partial class TicketCheckoutService(
             await HandOffToDeliveryAsync(order.Id, ct);
     }
 
-    private Task HandOffToDeliveryAsync(Guid orderId, CancellationToken ct) =>
-        TellDeliveryAsync(d => d.TicketsIssuedAsync(orderId, ct), orderId);
+    private Task HandOffToDeliveryAsync(Guid orderId, CancellationToken ct) => TellDeliveryAsync(d => d.TicketsIssuedAsync(orderId, ct), orderId);
 
     /// <summary>A mail that cannot be queued is logged and never undoes the change it reports. False when one failed.</summary>
     private async Task<bool> TellDeliveryAsync(Func<ITicketDelivery, Task> tell, Guid subjectId)
@@ -1868,7 +1864,7 @@ internal sealed partial class TicketCheckoutService(
                 $"; {FormatMinor(offer.RefundOwedMinor)} goes back in the evening refund batch once the buyer's payment holds", null, ct);
         }
         foreach (var child in (await repository.GetTicketsForSettingsAsync(old.TicketingSettingsId, ct))
-                     .Where(t => t.ParentTicketId == old.Id && t.State == TicketCheckoutTicketState.Valid))
+                 .Where(t => t.ParentTicketId == old.Id && t.State == TicketCheckoutTicketState.Valid))
         {
             child.State = TicketCheckoutTicketState.Void;
             child.VoidedAt = now;
@@ -1944,8 +1940,8 @@ internal sealed partial class TicketCheckoutService(
         {
             var (started, startedMinor, heldBack, waiting) = (0, 0L, 0, 0);
             foreach (var offer in (await repository.GetOffersForSettingsAsync(ticketing.Id, ct))
-                         .Where(o => o is { State: TicketResaleOfferState.Sold, RefundId: null, RefundOwedMinor: > 0 })
-                         .OrderBy(o => o.SoldAt))
+                     .Where(o => o is { State: TicketResaleOfferState.Sold, RefundId: null, RefundOwedMinor: > 0 })
+                     .OrderBy(o => o.SoldAt))
             {
                 if (offer.SoldAt > cutoff)
                 {
@@ -2063,7 +2059,7 @@ internal sealed partial class TicketCheckoutService(
 
             // A refund whose platform call threw may or may not exist there; repeating it under its id settles which.
             foreach (var unsent in (await repository.GetRefundsForSettingsAsync(ticketing.Id, ct))
-                         .Where(r => r is { State: RefundState.Pending, PlatformRefundId: null }))
+                     .Where(r => r is { State: RefundState.Pending, PlatformRefundId: null }))
             {
                 try
                 {
@@ -2099,8 +2095,8 @@ internal sealed partial class TicketCheckoutService(
                     && await NotifyUnsoldAsync(offer, now, ct))
                     changed++;
                 if (offer is { State: TicketResaleOfferState.Reserved, ReservedByOrderId: { } orderId }
-                         && await repository.GetOrderAsync(orderId, ct) is { } holder
-                         && !holder.IsOpen)
+                    && await repository.GetOrderAsync(orderId, ct) is { } holder
+                    && !holder.IsOpen)
                 {
                     if (holder.State == TicketCheckoutOrderState.Paid)
                         await CompletePaidAsync(holder, ct);
@@ -2775,8 +2771,7 @@ internal sealed partial class TicketCheckoutService(
 
         private List<TicketCheckoutOrder> Paid => orders.Where(o => o.State == TicketCheckoutOrderState.Paid).ToList();
 
-        public long Refundable(TicketCheckoutOrder order) =>
-            new OrderDetail(order, refunds[order.Id].ToList(), [], tickets[order.Id].ToList()).RefundableMinor;
+        public long Refundable(TicketCheckoutOrder order) => new OrderDetail(order, refunds[order.Id].ToList(), [], tickets[order.Id].ToList()).RefundableMinor;
 
         /// <summary>
         /// The cancellation's own refund of an order has a fixed id, so a refund the team makes meanwhile never stands in for
@@ -2791,11 +2786,9 @@ internal sealed partial class TicketCheckoutService(
         }
 
         /// <summary>The cancellation email's delivery id: a repeat after a stop before the order was marked emailed reuses it.</summary>
-        public static Guid CancelNoticeId(Guid settingsId, Guid orderId) =>
-            new(SHA256.HashData(CancelRefundId(settingsId, orderId).ToByteArray())[..16]);
+        public static Guid CancelNoticeId(Guid settingsId, Guid orderId) => new(SHA256.HashData(CancelRefundId(settingsId, orderId).ToByteArray())[..16]);
 
-        public TicketCheckoutRefund? CancelRefund(TicketCheckoutOrder order) =>
-            refunds[order.Id].FirstOrDefault(r => r.Id == CancelRefundId(ticketing.Id, order.Id));
+        public TicketCheckoutRefund? CancelRefund(TicketCheckoutOrder order) => refunds[order.Id].FirstOrDefault(r => r.Id == CancelRefundId(ticketing.Id, order.Id));
 
         public bool HasCancelRefund(TicketCheckoutOrder order) => CancelRefund(order) is not null;
 
@@ -2803,10 +2796,11 @@ internal sealed partial class TicketCheckoutService(
         /// Paid orders not yet emailed (donation only orders too), with a ticket still working, or with money still owed
         /// that the cancellation has not asked for.
         /// </summary>
-        public IReadOnlyList<TicketCheckoutOrder> ToDo => Paid
-            .Where(o => o.CancellationEmailedAt is null || tickets[o.Id].Any(t => t.IsHeld) || (Refundable(o) > 0 && !HasCancelRefund(o)))
-            .OrderBy(o => o.PaidAt)
-            .ToList();
+        public IReadOnlyList<TicketCheckoutOrder> ToDo =>
+            Paid
+                .Where(o => o.CancellationEmailedAt is null || tickets[o.Id].Any(t => t.IsHeld) || (Refundable(o) > 0 && !HasCancelRefund(o)))
+                .OrderBy(o => o.PaidAt)
+                .ToList();
 
         public CancellationProgress Progress
         {

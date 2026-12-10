@@ -20,11 +20,12 @@ public sealed class EventSettingsViewModelTests
     }
 
     /// <summary>The defaults plus the `[Required]` fields the operator always fills in.</summary>
-    private static EventSettingsViewModel FilledForm() => new()
-    {
-        EventName = "Nowhere 2026",
-        GateOpeningDate = "2026-07-09",
-    };
+    private static EventSettingsViewModel FilledForm() =>
+        new()
+        {
+            EventName = "Nowhere 2026",
+            GateOpeningDate = "2026-07-09",
+        };
 
     [HumansFact]
     public void TheShippedDefaults_PassFullModelValidation()
@@ -32,19 +33,20 @@ public sealed class EventSettingsViewModelTests
         Validate(FilledForm()).Should().BeEmpty();
     }
 
-    private static EventSettingsInfo SavedRow() => new(
-        Id: Guid.NewGuid(),
-        EventName: "Nowhere 2026",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(2026, 7, 9),
-        BuildStartOffset: -25,
-        EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        EarlyEntryCapacity: new Dictionary<int, int> { [-14] = 50 },
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null,
-        Status: EventSettingsStatus.Active);
+    private static EventSettingsInfo SavedRow() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Nowhere 2026",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(2026, 7, 9),
+            BuildStartOffset: -25,
+            EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            EarlyEntryCapacity: new Dictionary<int, int> { [-14] = 50 },
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null,
+            Status: EventSettingsStatus.Active);
 
     [HumansFact]
     public void IsOffSeason_RoundTripsThroughTheForm()

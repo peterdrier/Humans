@@ -77,8 +77,8 @@ internal sealed class StubGoogleDrivePermissionsClient(ILogger<StubGoogleDrivePe
             }
 
             if (perms.Any(p =>
-                string.Equals(p.Type, "user", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(p.EmailAddress, userEmail, StringComparison.OrdinalIgnoreCase)))
+                    string.Equals(p.Type, "user", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(p.EmailAddress, userEmail, StringComparison.OrdinalIgnoreCase)))
             {
                 return Task.FromResult(new DrivePermissionMutationResult(
                     DrivePermissionCreateOutcome.AlreadyExists, Error: null));

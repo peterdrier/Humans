@@ -73,12 +73,11 @@ public class StorePricesViewTests
     {
         using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
-        OrderPaymentDto PaymentDto(decimal amount, PaymentMethod method) =>
-            new(Guid.NewGuid(), amount, method, PaymentStatus.Paid, null, "ref", now, null);
+        OrderPaymentDto PaymentDto(decimal amount, PaymentMethod method) => new(Guid.NewGuid(), amount, method, PaymentStatus.Paid, null, "ref", now, null);
         var order = new OrderDto(Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026,
-            OrderState.Open, null, null, null, null, null, null, [],
-            [PaymentDto(130m, PaymentMethod.BankTransfer), PaymentDto(20m, PaymentMethod.DepositReturn), PaymentDto(-30m, PaymentMethod.Refund)],
-            100m, 21m, 20m, 120m, 21m, now)
+                OrderState.Open, null, null, null, null, null, null, [],
+                [PaymentDto(130m, PaymentMethod.BankTransfer), PaymentDto(20m, PaymentMethod.DepositReturn), PaymentDto(-30m, PaymentMethod.Refund)],
+                100m, 21m, 20m, 120m, 21m, now)
         { TotalDueEur = 141m };
 
         var html = await RenderAsync("Order", new OrderViewModel { Order = order });
@@ -144,10 +143,12 @@ public class StorePricesViewTests
         using var inputCulture = new CultureScope(CultureCatalog.DefaultCultureCode);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(CultureCatalog.CanonicalLegalCultureCode);
         var model = new SummaryDto(2026,
-                [new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Camp, "Camp",
-                    OrderState.Open, 2469m, 1234.5m, 1234.5m),
-                 new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Team, "Team",
-                    OrderState.Open, 9000m, 0m, 0m)], [], new CrossTabDto([], []));
+        [
+            new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Camp, "Camp",
+                OrderState.Open, 2469m, 1234.5m, 1234.5m),
+            new OrderSummaryDto(Guid.NewGuid(), OrderCounterpartyType.Team, "Team",
+                OrderState.Open, 9000m, 0m, 0m)
+        ], [], new CrossTabDto([], []));
 
         var html = await RenderAsync("Summary", new SummaryViewModel(model, []), viewPath: "/Views/StoreAdmin/Summary.cshtml");
 
@@ -225,7 +226,7 @@ public class StorePricesViewTests
         builder.Services.AddLocalization();
         var audit = _lastAudit = Substitute.For<IAuditViewerService>();
         audit.GetFilteredAsync(Arg.Any<string?>(), Arg.Any<Guid?>(), Arg.Any<Guid?>(),
-            Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(history ?? []);
         builder.Services.AddSingleton(audit);
         var authorization = Substitute.For<IAuthorizationService>();

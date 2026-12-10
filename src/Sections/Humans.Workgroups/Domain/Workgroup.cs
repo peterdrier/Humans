@@ -37,9 +37,10 @@ internal sealed class Workgroup
     /// <summary>Local part only; null means the group has no email group.</summary>
     public string? GoogleGroupPrefix { get; set; }
 
-    public string? GoogleGroupEmail => GoogleGroupPrefix is not null
-        ? $"{GoogleGroupPrefix}@{DomainConstants.GoogleGroupDomain}"
-        : null;
+    public string? GoogleGroupEmail =>
+        GoogleGroupPrefix is not null
+            ? $"{GoogleGroupPrefix}@{DomainConstants.GoogleGroupDomain}"
+            : null;
 
     /// <summary>Nullable so the column adds no physical default; null reads as not sensitive.</summary>
     public bool? IsSensitive { get; set; }

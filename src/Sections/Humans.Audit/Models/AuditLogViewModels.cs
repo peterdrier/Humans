@@ -16,6 +16,5 @@ internal sealed class AuditLogListViewModel : PagedListViewModel
     /// <summary>Rows per alert action over the whole log, keyed by name.</summary>
     public IReadOnlyDictionary<string, int> AlertCounts { get; set; } = new Dictionary<string, int>(StringComparer.Ordinal);
 
-    public int AlertCount(AuditActionDefinition action) =>
-        AlertCounts.TryGetValue(action.Name, out var count) ? count : 0;
+    public int AlertCount(AuditActionDefinition action) => AlertCounts.TryGetValue(action.Name, out var count) ? count : 0;
 }

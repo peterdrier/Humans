@@ -3,7 +3,6 @@ using Humans.Search.Services;
 using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Search.Controllers;

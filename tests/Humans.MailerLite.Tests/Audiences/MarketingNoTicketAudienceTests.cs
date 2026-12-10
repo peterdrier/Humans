@@ -13,10 +13,10 @@ public class MarketingNoTicketAudienceTests
     [HumansFact]
     public async Task ComputeMemberUserIdsAsync_TicketHolder_IsExcluded()
     {
-        var optInNoTicket = Guid.NewGuid();   // OptedOut=false, no ticket   → IN
+        var optInNoTicket = Guid.NewGuid(); // OptedOut=false, no ticket   → IN
         var optInWithTicket = Guid.NewGuid(); // OptedOut=false, has ticket  → OUT
-        var optedOut = Guid.NewGuid();        // OptedOut=true               → OUT
-        var noPrefRow = Guid.NewGuid();       // no row                      → OUT
+        var optedOut = Guid.NewGuid(); // OptedOut=true               → OUT
+        var noPrefRow = Guid.NewGuid(); // no row                      → OUT
 
         var audience = NewAudience(
             users: [User(optInNoTicket), User(optInWithTicket), User(optedOut), User(noPrefRow)],
@@ -71,14 +71,16 @@ public class MarketingNoTicketAudienceTests
             PurchasedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
             MatchedUserId: null,
             IsCurrentEvent: true,
-            Attendees: [new TicketAttendeeInfo(
-                Id: Guid.NewGuid(),
-                AttendeeName: null,
-                AttendeeEmail: null,
-                TicketTypeName: null,
-                Status: TicketAttendeeStatus.Valid,
-                MatchedUserId: userId)])).ToList();
+            Attendees:
+            [
+                new TicketAttendeeInfo(
+                    Id: Guid.NewGuid(),
+                    AttendeeName: null,
+                    AttendeeEmail: null,
+                    TicketTypeName: null,
+                    Status: TicketAttendeeStatus.Valid,
+                    MatchedUserId: userId)
+            ])).ToList();
 
-    private static UserInfo User(Guid userId) =>
-        UserFixtures.MakeUserInfo(userId);
+    private static UserInfo User(Guid userId) => UserFixtures.MakeUserInfo(userId);
 }

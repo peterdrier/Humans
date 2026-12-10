@@ -84,11 +84,11 @@ internal sealed class CampContactService(
             }
 
             var languageGroups = leadUserIds.Select(id =>
-            {
-                var person = leadUsers.GetValueOrDefault(id);
-                var language = person?.PreferredLanguage;
-                return (UserId: person?.Id ?? id, Language: language.IsSupportedCultureCode() ? language! : "en");
-            }).DistinctBy(recipient => recipient.UserId)
+                {
+                    var person = leadUsers.GetValueOrDefault(id);
+                    var language = person?.PreferredLanguage;
+                    return (UserId: person?.Id ?? id, Language: language.IsSupportedCultureCode() ? language! : "en");
+                }).DistinctBy(recipient => recipient.UserId)
                 .GroupBy(recipient => recipient.Language, StringComparer.Ordinal);
             foreach (var group in languageGroups)
             {

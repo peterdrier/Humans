@@ -85,12 +85,13 @@ public sealed class ProfileShiftsViewComponentTests
         };
     }
 
-    private static UserInfo MakeUserInfo(Guid userId) => UserInfoFactory.Create(
-        user: new User { Id = userId, DisplayName = "Viewer", PreferredLanguage = "en" },
-        userEmails: [],
-        externalLogins: [],
-        profile: new Profile { UserId = userId },
-        contactFields: [],
-        profileLanguages: [],
-        volunteerHistory: []);
+    private static UserInfo MakeUserInfo(Guid userId) =>
+        UserInfoFactory.Create(
+            user: new User { Id = userId, DisplayName = "Viewer", PreferredLanguage = "en" },
+            userEmails: [],
+            externalLogins: [],
+            profile: new Profile { UserId = userId },
+            contactFields: [],
+            profileLanguages: [],
+            volunteerHistory: []);
 }

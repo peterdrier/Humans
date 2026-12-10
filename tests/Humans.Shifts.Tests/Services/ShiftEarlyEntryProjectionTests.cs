@@ -9,8 +9,7 @@ public class ShiftEarlyEntryProjectionTests
 {
     private static readonly DateTimeZone Madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
 
-    private static Instant At(int y, int m, int d, int h) =>
-        Madrid.AtLeniently(new LocalDateTime(y, m, d, h, 0)).ToInstant();
+    private static Instant At(int y, int m, int d, int h) => Madrid.AtLeniently(new LocalDateTime(y, m, d, h, 0)).ToInstant();
 
     [HumansFact]
     public void Project_EarliestShift_SetsEntryDayBefore()

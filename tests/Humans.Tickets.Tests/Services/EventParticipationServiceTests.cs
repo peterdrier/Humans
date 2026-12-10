@@ -90,8 +90,7 @@ public sealed class EventParticipationServiceTests : IDisposable
         return info;
     }
 
-    private Task<List<TicketRow>> RowsAsync(Guid userId) =>
-        _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
+    private Task<List<TicketRow>> RowsAsync(Guid userId) => _db.EventParticipations.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
 
     [HumansFact]
     public async Task Read_LegacyRows_ReadAsTheirYearsEvent()
@@ -301,7 +300,9 @@ public sealed class EventParticipationServiceTests : IDisposable
     {
         var deleted = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 3, 1))
             with
-        { Status = EventSettingsStatus.Deleted };
+        {
+            Status = EventSettingsStatus.Deleted
+        };
         var first = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 5, 1));
         var second = BurnFixtures.Burn(id: Guid.NewGuid(), gateOpeningDate: new LocalDate(2026, 8, 1));
 

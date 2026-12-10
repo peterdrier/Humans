@@ -46,8 +46,7 @@ public class HomeControllerTests
         return ctrl;
     }
 
-    private static ClaimsPrincipal Authenticated(Guid userId) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
+    private static ClaimsPrincipal Authenticated(Guid userId) => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"));
 
     private void StubUserInfo(Guid userId)
     {
@@ -76,6 +75,7 @@ public class HomeControllerTests
         var view = Assert.IsType<ViewResult>(result);
         Assert.Null(view.ViewName);
     }
+
     private static HomeController WithException(HomeController ctrl)
     {
         ctrl.HttpContext.Response.StatusCode = 500;

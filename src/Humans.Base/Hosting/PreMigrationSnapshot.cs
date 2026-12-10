@@ -275,8 +275,7 @@ internal sealed class PreMigrationSnapshot(string connectionString, ILogger logg
     /// Renames every unfinished snapshot of the database to its final name and returns the new
     /// paths.
     /// </summary>
-    internal static List<string> PromoteUnfinishedSnapshots(string directory, string database) =>
-        [.. UnfinishedSnapshots(directory, database).Select(Retire)];
+    internal static List<string> PromoteUnfinishedSnapshots(string directory, string database) => [.. UnfinishedSnapshots(directory, database).Select(Retire)];
 
     /// <summary>
     /// Renames one unfinished snapshot to its final name, retiring it to plain history, and drops its
@@ -294,9 +293,11 @@ internal sealed class PreMigrationSnapshot(string connectionString, ILogger logg
     /// Every snapshot of the database whose deploy has not finished migrating, oldest first.
     /// </summary>
     internal static List<string> UnfinishedSnapshots(string directory, string database) =>
-        [.. Directory
+    [
+        .. Directory
             .GetFiles(directory, database + "-*.dump" + UnfinishedSuffix)
-            .OrderBy(Path.GetFileName, StringComparer.Ordinal)];
+            .OrderBy(Path.GetFileName, StringComparer.Ordinal)
+    ];
 
     /// <summary>
     /// Records the migrations pending, across every context, when <paramref name="unfinishedPath"/> was taken: one

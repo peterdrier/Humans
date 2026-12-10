@@ -99,9 +99,9 @@ public sealed class PhysicalDefaultParityTests(HumansTestDatabase database)
 
                 mismatches.Add(dbHas
                     ? $"{key.Item1}.{key.Item2}: physical DEFAULT exists but the model declares none " +
-                      "(scaffolded AddColumn default was never realigned)"
+                    "(scaffolded AddColumn default was never realigned)"
                     : $"{key.Item1}.{key.Item2}: model declares a default but the baseline-built database has none " +
-                      "(missing migration for the configured default)");
+                    "(missing migration for the configured default)");
             }
         }
 
@@ -139,6 +139,5 @@ public sealed class PhysicalDefaultParityTests(HumansTestDatabase database)
         ];
     }
 
-    private Task<string> CreateDatabaseAsync(string name) =>
-        database.CreateEmptyDatabaseAsync(name, CancellationToken.None);
+    private Task<string> CreateDatabaseAsync(string name) => database.CreateEmptyDatabaseAsync(name, CancellationToken.None);
 }

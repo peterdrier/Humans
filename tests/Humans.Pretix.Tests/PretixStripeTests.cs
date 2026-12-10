@@ -20,9 +20,10 @@ public sealed class PretixStripeTests
         new(id, Now, category, amount, fee, null, new StripeLedgerPayment(intent, description,
             new Dictionary<string, string>(StringComparer.Ordinal) { ["order"] = "1", ["event"] = "3", ["code"] = code }));
 
-    private static object PaidWithStripe(object? details) => Order(
-        Code, status: "p", total: 1000m,
-        payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe", payment_date = "2027-01-02T09:59:00Z", details }]);
+    private static object PaidWithStripe(object? details) =>
+        Order(
+            Code, status: "p", total: 1000m,
+            payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe", payment_date = "2027-01-02T09:59:00Z", details }]);
 
     [HumansFact]
     public async Task Ledger_EachPayment_NamesHumansOrder()

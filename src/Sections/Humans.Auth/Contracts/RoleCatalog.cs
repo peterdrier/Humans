@@ -50,21 +50,17 @@ public sealed class RoleCatalog
     public RoleDefinition? Find(string roleName) => _byName.GetValueOrDefault(roleName);
 
     /// <summary>The role's current name for a stored name, which may be a former name; unknown names pass through.</summary>
-    public string Canonical(string storedName) =>
-        _byStoredName.TryGetValue(storedName, out var role) ? role.Name : storedName;
+    public string Canonical(string storedName) => _byStoredName.TryGetValue(storedName, out var role) ? role.Name : storedName;
 
     /// <summary>Every name rows of this role may be stored under: the current name first, then the former ones.</summary>
-    public IReadOnlyList<string> StoredNames(string roleName) =>
-        _byName.TryGetValue(roleName, out var role) ? [role.Name, .. role.FormerNames] : [roleName];
+    public IReadOnlyList<string> StoredNames(string roleName) => _byName.TryGetValue(roleName, out var role) ? [role.Name, .. role.FormerNames] : [roleName];
 
     /// <summary>Every former name any role still answers to.</summary>
-    public IReadOnlyList<string> AllFormerNames =>
-        [.. Roles.SelectMany(r => r.FormerNames)];
+    public IReadOnlyList<string> AllFormerNames => [.. Roles.SelectMany(r => r.FormerNames)];
 
     /// <summary>The role's short label, or the name itself for an unknown role.</summary>
     public string Title(string roleName) => Find(roleName)?.Title ?? roleName;
 
     /// <summary>Resolves a title as written in prose ("Camps Admin"), ignoring case.</summary>
-    public RoleDefinition? FindByTitle(string title) =>
-        _byTitle.GetValueOrDefault(title.Trim());
+    public RoleDefinition? FindByTitle(string title) => _byTitle.GetValueOrDefault(title.Trim());
 }

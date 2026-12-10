@@ -118,9 +118,9 @@ internal sealed class ApplyHarness
     public ApplyHarness()
     {
         _audit.LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<string>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
+                Arg.Any<string>(), Arg.Any<string>(),
+                Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(Task.CompletedTask);
 
         // ApplyAsync resolves + filters by the Website group.
@@ -201,4 +201,3 @@ internal sealed class PrefsVerifier(ICommunicationPreferenceWrite mock)
             userId, category, Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 }
-

@@ -86,9 +86,11 @@ internal static class WordingCheckParser
             return null;
 
         var culture = survey.DefaultCulture;
-        LocalizedText Text(string? value) => string.IsNullOrWhiteSpace(value)
-            ? LocalizedText.Empty
-            : new LocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [culture] = value.Trim() });
+
+        LocalizedText Text(string? value) =>
+            string.IsNullOrWhiteSpace(value)
+                ? LocalizedText.Empty
+                : new LocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [culture] = value.Trim() });
 
         var isChoice = rewrite.Type is SurveyQuestionType.SingleChoice or SurveyQuestionType.MultiChoice;
         var unused = old.Options.ToList();
@@ -196,7 +198,7 @@ internal static class WordingCheckParser
 
     private static string? String(JsonElement parent, string name) =>
         parent.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
-            && value.GetString() is { Length: > 0 } text
+        && value.GetString() is { Length: > 0 } text
             ? text
             : null;
 

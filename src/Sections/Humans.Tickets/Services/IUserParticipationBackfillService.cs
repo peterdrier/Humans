@@ -14,8 +14,7 @@ internal interface IUserParticipationBackfillService : IApplicationService
 
 internal sealed record ParticipationBackfillResult(bool Succeeded, string Message, int Count = 0, string? PreviewCsv = null)
 {
-    public static ParticipationBackfillResult Success(int count, string eventName) =>
-        new(true, $"Successfully backfilled {count} participation records for {eventName}.", count);
+    public static ParticipationBackfillResult Success(int count, string eventName) => new(true, $"Successfully backfilled {count} participation records for {eventName}.", count);
 
     public static ParticipationBackfillResult Failure(string message) => new(false, message);
 }

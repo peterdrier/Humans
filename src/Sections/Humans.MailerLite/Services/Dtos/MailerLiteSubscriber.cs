@@ -6,9 +6,9 @@ namespace Humans.MailerLite.Services.Dtos;
 internal sealed record MailerLiteSubscriber(
     string Id,
     string Email,
-    string Status,            // "active" | "unsubscribed" | "unconfirmed" | "bounced" | "junk"
-    Instant? SubscribedAt,    // UTC; null for unconfirmed
-    Instant? UnsubscribedAt,  // UTC; null when not unsubscribed
+    string Status, // "active" | "unsubscribed" | "unconfirmed" | "bounced" | "junk"
+    Instant? SubscribedAt, // UTC; null for unconfirmed
+    Instant? UnsubscribedAt, // UTC; null when not unsubscribed
     IReadOnlyList<string> GroupIds) // IDs of groups this subscriber currently belongs to
 {
     private static readonly HashSet<string> SuppressedStatuses =

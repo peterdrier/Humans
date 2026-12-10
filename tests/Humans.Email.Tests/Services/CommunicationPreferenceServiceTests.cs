@@ -53,9 +53,10 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private static UserInfo Info(Guid id) => UserInfo.Create(
-        new User { Id = id, DisplayName = "", PreferredLanguage = "en", CreatedAt = Instant.MinValue },
-        [], [], profile: null);
+    private static UserInfo Info(Guid id) =>
+        UserInfo.Create(
+            new User { Id = id, DisplayName = "", PreferredLanguage = "en", CreatedAt = Instant.MinValue },
+            [], [], profile: null);
 
     private async Task SeedRowAsync(Guid userId, MessageCategory category, bool? optedOut,
         bool inboxEnabled = true, Instant? updatedAt = null, string source = "Profile", Instant? subscribedAt = null)
@@ -75,8 +76,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         _db.ChangeTracker.Clear();
     }
 
-    private Task<List<CommunicationPreference>> RowsAsync(Guid userId) =>
-        _db.CommunicationPreferences.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
+    private Task<List<CommunicationPreference>> RowsAsync(Guid userId) => _db.CommunicationPreferences.AsNoTracking().Where(r => r.UserId == userId).ToListAsync();
 
     [HumansFact]
     public async Task Update_UnavailableUser_WritesNothing()
@@ -238,7 +238,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         LockTicketing(userId, locked: true);
 
         (await _service.UpdatePreferenceAsync(userId, MessageCategory.Marketing,
-            optedOut: true, inboxEnabled: false, source: "Guest", actorUserId: userId))
+                optedOut: true, inboxEnabled: false, source: "Guest", actorUserId: userId))
             .Should().Be(PreferenceUpdateOutcome.Success);
     }
 

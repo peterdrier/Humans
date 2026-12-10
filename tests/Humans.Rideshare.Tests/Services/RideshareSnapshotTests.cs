@@ -22,7 +22,8 @@ public sealed class RideshareSnapshotTests
         var snapshot = Snapshot(trips: [trip]);
 
         foreach (var day in new[] { July3, July3.PlusDays(1), July3.PlusDays(2) })
-            snapshot.JoinableTrips(day, RideshareDirection.Inbound).Should().ContainSingle(t => t.Id == trip.Id, because: string.Create(CultureInfo.InvariantCulture, $"{day} is within the trip"));
+            snapshot.JoinableTrips(day, RideshareDirection.Inbound).Should()
+                .ContainSingle(t => t.Id == trip.Id, because: string.Create(CultureInfo.InvariantCulture, $"{day} is within the trip"));
 
         snapshot.JoinableTrips(July3.PlusDays(-1), RideshareDirection.Inbound).Should().BeEmpty();
         snapshot.JoinableTrips(July3.PlusDays(3), RideshareDirection.Inbound).Should().BeEmpty();
@@ -112,6 +113,5 @@ public sealed class RideshareSnapshotTests
         new(Guid.NewGuid(), Guid.NewGuid(), direction, "Lyon", 45.76, 4.84, desiredDate ?? July3,
             1, LuggageSize.Minimal, true, null, status, isMatched, Now);
 
-    private static InterestView Interest(Guid tripId, int seats, InterestStatus status) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), tripId, null, seats, null, status, Now);
+    private static InterestView Interest(Guid tripId, int seats, InterestStatus status) => new(Guid.NewGuid(), Guid.NewGuid(), tripId, null, seats, null, status, Now);
 }

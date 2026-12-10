@@ -18,8 +18,8 @@ internal sealed class ExpensesEmails(
     /// <summary><paramref name="ibanMasked"/> is already masked: the raw IBAN never leaves the section.</summary>
     public EmailMessage ReportApproved(
         Guid userId, string userEmail, string userName, Guid reportId, decimal payable, string ibanMasked,
-        string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+        string? culture = null) =>
+        Localized(culture, () => new EmailMessage(
             userEmail, userName, userId,
             localizer["Expenses_Email_Approved_Subject"].Value,
             localizer["Expenses_Email_Approved_Body",

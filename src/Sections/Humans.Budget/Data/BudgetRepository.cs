@@ -25,7 +25,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         var query = ctx.BudgetYears
             .AsNoTracking()
             .Include(y => y.Groups)
-                .ThenInclude(g => g.Categories)
+            .ThenInclude(g => g.Categories)
             .AsQueryable();
 
         if (!includeArchived)
@@ -42,10 +42,10 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         return await ctx.BudgetYears
             .AsNoTracking()
             .Include(y => y.Groups)
-                .ThenInclude(g => g.Categories)
-                    .ThenInclude(c => c.LineItems)
+            .ThenInclude(g => g.Categories)
+            .ThenInclude(c => c.LineItems)
             .Include(y => y.Groups)
-                .ThenInclude(g => g.TicketingProjection)
+            .ThenInclude(g => g.TicketingProjection)
             .FirstOrDefaultAsync(y => y.Id == id, ct);
     }
 
@@ -270,10 +270,10 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
         var deptGroup = await ctx.BudgetGroups
-            .Include(g => g.Categories)
-            // arch:db-sort-ok deterministic singleton selector
-            .OrderBy(g => g.Id)
-            .FirstOrDefaultAsync(g => g.BudgetYearId == budgetYearId && g.IsDepartmentGroup, ct)
+                .Include(g => g.Categories)
+                // arch:db-sort-ok deterministic singleton selector
+                .OrderBy(g => g.Id)
+                .FirstOrDefaultAsync(g => g.BudgetYearId == budgetYearId && g.IsDepartmentGroup, ct)
             ?? throw new InvalidOperationException("No Departments group found for this budget year");
 
         var existingTeamIds = deptGroup.Categories
@@ -486,7 +486,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         return await ctx.BudgetCategories
             .AsNoTracking()
             .Include(c => c.BudgetGroup)
-                .ThenInclude(g => g!.BudgetYear)
+            .ThenInclude(g => g!.BudgetYear)
             .Include(c => c.LineItems)
             .FirstOrDefaultAsync(c => c.Id == id, ct);
     }
@@ -628,8 +628,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         await using var ctx = await CreateDbContextAsync(ct);
 
         var category = await ctx.BudgetCategories
-            .Include(c => c.BudgetGroup)
-            .FirstOrDefaultAsync(c => c.Id == draft.BudgetCategoryId, ct)
+                .Include(c => c.BudgetGroup)
+                .FirstOrDefaultAsync(c => c.Id == draft.BudgetCategoryId, ct)
             ?? throw new InvalidOperationException($"Budget category {draft.BudgetCategoryId} not found");
 
         var budgetYearId = category.BudgetGroup!.BudgetYearId;
@@ -671,7 +671,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         var lineItem = await ctx.BudgetLineItems
             .Include(li => li.BudgetCategory)
-                .ThenInclude(c => c!.BudgetGroup)
+            .ThenInclude(c => c!.BudgetGroup)
             .FirstOrDefaultAsync(li => li.Id == update.LineItemId, ct);
         if (lineItem is null)
             return false;
@@ -747,7 +747,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         var lineItem = await ctx.BudgetLineItems
             .Include(li => li.BudgetCategory)
-                .ThenInclude(c => c!.BudgetGroup)
+            .ThenInclude(c => c!.BudgetGroup)
             .FirstOrDefaultAsync(li => li.Id == lineItemId, ct);
         if (lineItem is null)
             return false;
@@ -784,9 +784,9 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         await using var ctx = await CreateDbContextAsync(ct);
 
         var group = await ctx.BudgetGroups
-            .Include(g => g.Categories).ThenInclude(category => category.LineItems)
-            .Include(g => g.TicketingProjection)
-            .FirstOrDefaultAsync(g => g.Id == update.BudgetGroupId, ct)
+                .Include(g => g.Categories).ThenInclude(category => category.LineItems)
+                .Include(g => g.TicketingProjection)
+                .FirstOrDefaultAsync(g => g.Id == update.BudgetGroupId, ct)
             ?? throw new InvalidOperationException($"Budget group {update.BudgetGroupId} not found");
 
         if (!group.IsTicketingGroup)
@@ -839,7 +839,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         var ticketingGroup = await ctx.BudgetGroups
             .Include(g => g.Categories)
-                .ThenInclude(c => c.LineItems)
+            .ThenInclude(c => c.LineItems)
             .Include(g => g.TicketingProjection)
             .FirstOrDefaultAsync(g => g.BudgetYearId == budgetYearId && g.IsTicketingGroup, ct);
         if (ticketingGroup is null)
@@ -957,10 +957,10 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         BudgetDbContext ctx, Guid ticketingGroupId, Instant now)
     {
         foreach (var (name, sortOrder) in new[]
-        {
-            (Name: TicketRevenueCategoryName, SortOrder: 0),
-            (Name: ProcessingFeesCategoryName, SortOrder: 1)
-        })
+                 {
+                     (Name: TicketRevenueCategoryName, SortOrder: 0),
+                     (Name: ProcessingFeesCategoryName, SortOrder: 1)
+                 })
         {
             ctx.BudgetCategories.Add(new BudgetCategory
             {
@@ -990,10 +990,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     }
 
     private static (BudgetCategory? Revenue, BudgetCategory? Fees) FindTicketingCategories(BudgetGroup ticketingGroup) =>
-        (ticketingGroup.Categories.FirstOrDefault(
-            c => string.Equals(c.Name, TicketRevenueCategoryName, StringComparison.Ordinal)),
-         ticketingGroup.Categories.FirstOrDefault(
-            c => string.Equals(c.Name, ProcessingFeesCategoryName, StringComparison.Ordinal)));
+        (ticketingGroup.Categories.FirstOrDefault(c => string.Equals(c.Name, TicketRevenueCategoryName, StringComparison.Ordinal)),
+            ticketingGroup.Categories.FirstOrDefault(c => string.Equals(c.Name, ProcessingFeesCategoryName, StringComparison.Ordinal)));
 
     private static void UpdateProjectionFromActuals(
         TicketingProjection projection,

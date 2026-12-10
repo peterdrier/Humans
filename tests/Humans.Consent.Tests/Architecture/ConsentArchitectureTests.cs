@@ -54,15 +54,15 @@ public sealed class ConsentArchitectureTests
         var offenders = typeof(Section).Assembly.GetTypes()
             .SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters()
                 .Where(p => p.ParameterType.IsGenericType
-                         && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
-                         && !allowed.Contains(p.ParameterType.GetGenericArguments()[0]))
+                    && p.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
+                    && !allowed.Contains(p.ParameterType.GetGenericArguments()[0]))
                 .Select(p => $"{t.FullName} takes IStringLocalizer<{p.ParameterType.GetGenericArguments()[0].Name}>")))
             .Order(StringComparer.Ordinal)
             .ToList();
 
         offenders.Should().BeEmpty(
             because: "the section's copy lives in ConsentResource and Nav_Consents in "
-                   + "SharedResource; resolving a key through any third set renders the key "
-                   + "itself and no error");
+            + "SharedResource; resolving a key through any third set renders the key "
+            + "itself and no error");
     }
 }

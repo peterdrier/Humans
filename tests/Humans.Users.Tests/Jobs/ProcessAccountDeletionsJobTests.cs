@@ -97,7 +97,11 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         var failure = new IOException("Erasure failed");
         GivenUser(first);
         _gdprService.EraseForUserAsync(first, shutdown.Token)
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         var logger = new CapturingLogger<ProcessAccountDeletionsJob>();
         var job = new ProcessAccountDeletionsJob(_userService, _accountDeletionService, _emailService,
             _emailMessages, _auditLogService, logger, _clock);
@@ -360,5 +364,4 @@ public class ProcessAccountDeletionsJobTests : IDisposable
         });
         _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
     }
-
 }

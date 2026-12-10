@@ -34,9 +34,9 @@ internal sealed class ProgramAuthorizationHandler(IUserService users)
             context.Succeed(requirement);
         }
         else if (requirement != ProgramOperationRequirement.Administer
-            && context.User.GetUserId() is { } userId
-            && await users.GetUserInfoAsync(userId) is { } viewer
-            && viewer.AllUserIds.Any(resource.IsManager))
+                 && context.User.GetUserId() is { } userId
+                 && await users.GetUserInfoAsync(userId) is { } viewer
+                 && viewer.AllUserIds.Any(resource.IsManager))
         {
             context.Succeed(requirement);
         }

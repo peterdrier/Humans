@@ -59,12 +59,12 @@ internal sealed class ShiftsEmails(
                     .OrderBy(g => g.RotaName, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(g => g.RotaName, StringComparer.Ordinal)
                     .Select(g =>
-                {
-                    var lines = g.Shifts.Count == 0
-                        ? string.Empty
-                        : ShiftListHtml(g.Shifts);
-                    return $"<p><strong>{WebUtility.HtmlEncode(g.RotaName)}</strong></p>{lines}";
-                }));
+                    {
+                        var lines = g.Shifts.Count == 0
+                            ? string.Empty
+                            : ShiftListHtml(g.Shifts);
+                        return $"<p><strong>{WebUtility.HtmlEncode(g.RotaName)}</strong></p>{lines}";
+                    }));
             }
 
             shiftGroupsHtml = ShiftSection(
@@ -85,8 +85,7 @@ internal sealed class ShiftsEmails(
     }
 
     /// <summary>Nothing when the shift list is opted out: a bare lead-in over no list reads worse than no section.</summary>
-    private string ShiftSection(bool include, string introKey, string listHtml) =>
-        include ? $"<p>{WebUtility.HtmlEncode(localizer[introKey].Value)}</p>{listHtml}" : string.Empty;
+    private string ShiftSection(bool include, string introKey, string listHtml) => include ? $"<p>{WebUtility.HtmlEncode(localizer[introKey].Value)}</p>{listHtml}" : string.Empty;
 
     private static string ShiftListHtml(IReadOnlyList<(ZonedDateTime Start, bool IsAllDay)> shifts) =>
         "<ul>" + string.Concat(shifts.OrderBy(shift => shift.Start.ToInstant()).Select(shift =>
@@ -100,8 +99,7 @@ internal sealed class ShiftsEmails(
             return $"<li>{WebUtility.HtmlEncode(line)}</li>";
         })) + "</ul>";
 
-    private string NoShifts() =>
-        $"<p><em>{WebUtility.HtmlEncode(localizer["Shifts_Email_CoordinatorRotaMessage_NoShifts"].Value)}</em></p>";
+    private string NoShifts() => $"<p><em>{WebUtility.HtmlEncode(localizer["Shifts_Email_CoordinatorRotaMessage_NoShifts"].Value)}</em></p>";
 
     /// <summary>A mailto link when the coordinator shared an address.</summary>
     private static string SenderLine(string senderName, string? senderEmail) =>

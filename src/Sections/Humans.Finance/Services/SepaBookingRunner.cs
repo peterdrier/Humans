@@ -15,7 +15,10 @@ internal sealed class SepaBookingRunner(IServiceScopeFactory scopes, IClock cloc
 
     public SepaBookingRunVm? Run
     {
-        get { lock (_lock) return _run; }
+        get
+        {
+            lock (_lock) return _run;
+        }
     }
 
     public bool TryStart(string what, Func<IFinanceAdminService, Task<SepaBookingResult>> booking)

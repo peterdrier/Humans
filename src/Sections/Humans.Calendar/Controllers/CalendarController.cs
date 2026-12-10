@@ -9,7 +9,6 @@ using Humans.Calendar.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Calendar.Controllers;
@@ -341,10 +340,11 @@ internal sealed class CalendarController : HumansControllerBase
         return View(form);
     }
 
-    private static CreateCalendarEventDto ToDto(CalendarEventFormViewModel form, CalendarEventTimes times) => new(
-        form.Title, form.Description, form.Location, form.LocationUrl,
-        form.OwningTeamId, times.Start, times.End, form.IsAllDay,
-        times.RecurrenceRule, times.RecurrenceTimezone, times.StartDate, times.EndDateExclusive);
+    private static CreateCalendarEventDto ToDto(CalendarEventFormViewModel form, CalendarEventTimes times) =>
+        new(
+            form.Title, form.Description, form.Location, form.LocationUrl,
+            form.OwningTeamId, times.Start, times.End, form.IsAllDay,
+            times.RecurrenceRule, times.RecurrenceTimezone, times.StartDate, times.EndDateExclusive);
 
     [HttpPost("Event/{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
@@ -463,11 +463,11 @@ internal sealed class CalendarController : HumansControllerBase
 
     /// <summary>All-day dates stay floating; timed items sort by their viewer-local date, then instant.</summary>
     private static IReadOnlyList<CalendarOccurrence> OrderForDisplay(
-        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) => occurrences
-        .OrderBy(o => o.StartDate ?? o.OccurrenceStartUtc!.Value.InZone(viewerZone).Date)
-        .ThenBy(o => o.OccurrenceStartUtc)
-        .ToList();
+        IEnumerable<CalendarOccurrence> occurrences, DateTimeZone viewerZone) =>
+        occurrences
+            .OrderBy(o => o.StartDate ?? o.OccurrenceStartUtc!.Value.InZone(viewerZone).Date)
+            .ThenBy(o => o.OccurrenceStartUtc)
+            .ToList();
 
-    private DateTimeZone GetViewerZone() =>
-        HttpContext.Session.GetUserTimeZone(_orgTimeZone.Zone.Id);
+    private DateTimeZone GetViewerZone() => HttpContext.Session.GetUserTimeZone(_orgTimeZone.Zone.Id);
 }

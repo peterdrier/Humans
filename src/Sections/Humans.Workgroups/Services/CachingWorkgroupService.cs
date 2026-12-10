@@ -18,7 +18,7 @@ internal sealed class CachingWorkgroupService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingWorkgroupService> logger)
     : TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>("Workgroups.Register", warmOnStartup: false, logger),
-      IWorkgroupService, IUserDataContributor, IUserMerge
+        IWorkgroupService, IUserDataContributor, IUserMerge
 {
     public const string InnerServiceKey = "workgroups-inner";
 
@@ -26,27 +26,22 @@ internal sealed class CachingWorkgroupService(
 
     public ICacheStats RegisterCacheStats => this;
 
-    public async Task<IReadOnlyList<WorkgroupInfo>> GetRegisterAsync(CancellationToken ct = default) =>
-        (await GetAsync(RegisterKey, ct))!;
+    public async Task<IReadOnlyList<WorkgroupInfo>> GetRegisterAsync(CancellationToken ct = default) => (await GetAsync(RegisterKey, ct))!;
 
-    protected override async ValueTask<IReadOnlyList<WorkgroupInfo>?> LoadRowAsync(byte key, CancellationToken ct) =>
-        await WithInnerAsync(inner => inner.GetRegisterAsync(ct));
+    protected override async ValueTask<IReadOnlyList<WorkgroupInfo>?> LoadRowAsync(byte key, CancellationToken ct) => await WithInnerAsync(inner => inner.GetRegisterAsync(ct));
 
     public async Task<WorkgroupInfo?> GetBySlugAsync(string slug, CancellationToken ct = default) =>
         (await GetRegisterAsync(ct)).FirstOrDefault(w => string.Equals(w.Slug, slug, StringComparison.Ordinal));
 
-    public async Task<WorkgroupInfo?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        (await GetRegisterAsync(ct)).FirstOrDefault(w => w.Id == id);
+    public async Task<WorkgroupInfo?> GetByIdAsync(Guid id, CancellationToken ct = default) => (await GetRegisterAsync(ct)).FirstOrDefault(w => w.Id == id);
 
-    public async Task<IReadOnlyList<WorkgroupInfo>> GetForMemberAsync(Guid userId, CancellationToken ct = default) =>
-        (await GetRegisterAsync(ct)).Where(w => w.IsMember(userId)).ToList();
+    public async Task<IReadOnlyList<WorkgroupInfo>> GetForMemberAsync(Guid userId, CancellationToken ct = default) => (await GetRegisterAsync(ct)).Where(w => w.IsMember(userId)).ToList();
 
     public Task<WorkgroupMutationResult<Guid>> ApplyAsync(
         Guid actorUserId, WorkgroupApplication application, CancellationToken ct = default) =>
         MutateAsync(inner => inner.ApplyAsync(actorUserId, application, ct));
 
-    public Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, Guid userId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.JoinAsync(workgroupId, userId, ct));
+    public Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, Guid userId, CancellationToken ct = default) => MutateAsync(inner => inner.JoinAsync(workgroupId, userId, ct));
 
     public Task<WorkgroupMutationResult> ApproveMemberAsync(
         Guid workgroupId, Guid actorUserId, Guid userId, CancellationToken ct = default) =>
@@ -200,8 +195,7 @@ internal sealed class CachingWorkgroupService(
         Guid workgroupId, Guid actorUserId, string? prefix, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SetGoogleGroupAsync(workgroupId, actorUserId, prefix, ct));
 
-    public Task<IReadOnlyList<HoldedChartAccountInfo>> ListExpenseAccountsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.ListExpenseAccountsAsync(ct));
+    public Task<IReadOnlyList<HoldedChartAccountInfo>> ListExpenseAccountsAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.ListExpenseAccountsAsync(ct));
 
     public Task<WorkgroupMutationResult> RecordDispositionAsync(
         Guid documentId,
@@ -211,14 +205,12 @@ internal sealed class CachingWorkgroupService(
         CancellationToken ct = default) =>
         MutateAsync(inner => inner.RecordDispositionAsync(documentId, actorUserId, disposition, note, ct));
 
-    public Task<string?> GetRootDriveFolderIdAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetRootDriveFolderIdAsync(ct));
+    public Task<string?> GetRootDriveFolderIdAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetRootDriveFolderIdAsync(ct));
 
     public Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, Guid actorUserId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.SetRootDriveFolderIdAsync(folderId, actorUserId, ct));
 
-    public Task RunDailyRhythmAsync(CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RunDailyRhythmAsync(ct));
+    public Task RunDailyRhythmAsync(CancellationToken ct = default) => MutateAsync(inner => inner.RunDailyRhythmAsync(ct));
 
     // Static: the erasure-coverage architecture test reads it from an uninitialized instance.
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
@@ -248,11 +240,9 @@ internal sealed class CachingWorkgroupService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
 
     public Task ReassignAsync(
         Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>

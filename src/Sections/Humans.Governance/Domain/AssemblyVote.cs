@@ -99,6 +99,5 @@ internal sealed class AssemblyVote
     /// ballot gate both read this, so a lapsed vote stops accepting ballots on its deadline
     /// rather than when the hourly job gets to it.
     /// </summary>
-    public bool AcceptsBallotsAt(Instant now) =>
-        Status == AssemblyVoteStatus.Open && now < ClosesAt;
+    public bool AcceptsBallotsAt(Instant now) => Status == AssemblyVoteStatus.Open && now < ClosesAt;
 }

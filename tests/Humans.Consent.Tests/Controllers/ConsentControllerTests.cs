@@ -38,8 +38,10 @@ public sealed class ConsentControllerTests
     private readonly IConsentManagement _consentService = Substitute.For<IConsentManagement>();
     private readonly IOnboardingIntake _onboardingService = Substitute.For<IOnboardingIntake>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+
     private readonly IStringLocalizer<ConsentResource> _localizer =
         Substitute.For<IStringLocalizer<ConsentResource>>().AddFormatting();
+
     private readonly DefaultHttpContext _http = new();
 
     public ConsentControllerTests()
@@ -207,20 +209,21 @@ public sealed class ConsentControllerTests
     private static ProfileInfo ActiveProfile() => UserFixtures.Profile();
 
     private static UserInfo WrapInUserInfo(
-        Guid userId, ProfileInfo profile, string burnerName = "Burner", string firstName = "First", string lastName = "Last") => UserInfo.Create(
-        user: new User
-        {
-            Id = userId,
-            BurnerName = burnerName,
-            FirstName = firstName,
-            LastName = lastName,
-            PreferredLanguage = "en",
-            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile);
+        Guid userId, ProfileInfo profile, string burnerName = "Burner", string firstName = "First", string lastName = "Last") =>
+        UserInfo.Create(
+            user: new User
+            {
+                Id = userId,
+                BurnerName = burnerName,
+                FirstName = firstName,
+                LastName = lastName,
+                PreferredLanguage = "en",
+                CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+                State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile);
 
     [HumansFact]
     public async Task Index_PendingRows_RenderFirst()
@@ -229,14 +232,19 @@ public sealed class ConsentControllerTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(userId, ActiveProfile()));
         var stamp = Instant.FromUtc(2026, 1, 31, 23, 30);
-        ConsentDashboardDocument Document(string name, bool signed) => new(
-            Guid.NewGuid(), name, "v1", stamp, signed, signed ? stamp : null, "Changes", stamp);
+
+        ConsentDashboardDocument Document(string name, bool signed) =>
+            new(
+                Guid.NewGuid(), name, "v1", stamp, signed, signed ? stamp : null, "Changes", stamp);
+
         _consentService.GetConsentDashboardAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ConsentDashboard([
                 new("Z-complete-team", [Document("Completed-document", true)]),
                 new("B-pending-team", [Document("Other-document", false)]),
-                new("A-pending-team", [Document("0-signed-document", true),
-                    Document("Zulu-pending-document", false), Document("Alpha-pending-document", false)])
+                new("A-pending-team", [
+                    Document("0-signed-document", true),
+                    Document("Zulu-pending-document", false), Document("Alpha-pending-document", false)
+                ])
             ], Enumerable.Range(0, 11).Select(i => new ConsentDashboardHistoryItem(
                 Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"History{i:D2}"), "v1", stamp)).ToList()));
 

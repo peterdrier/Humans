@@ -45,8 +45,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .ToListAsync(ct);
     }
 
-    public async Task AddProductAsync(Product product, CancellationToken ct = default) =>
-        await InsertAsync(product, ct);
+    public async Task AddProductAsync(Product product, CancellationToken ct = default) => await InsertAsync(product, ct);
 
     public async Task UpdateProductAsync(Product product, CancellationToken ct = default)
     {
@@ -125,8 +124,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Include(o => o.Payments)
             .ToListAsync(ct), ct);
 
-    public async Task AddOrderAsync(Order order, CancellationToken ct = default) =>
-        await InsertAsync(order, ct);
+    public async Task AddOrderAsync(Order order, CancellationToken ct = default) => await InsertAsync(order, ct);
 
     public async Task UpdateOrderAsync(Order order, CancellationToken ct = default)
     {
@@ -144,8 +142,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task AddLineAsync(OrderLine line, CancellationToken ct = default) =>
-        await InsertAsync(line, ct);
+    public async Task AddLineAsync(OrderLine line, CancellationToken ct = default) => await InsertAsync(line, ct);
 
     public async Task RemoveLineAsync(Guid lineId, CancellationToken ct = default)
     {
@@ -173,8 +170,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
         return row;
     }
 
-    public async Task AddPaymentAsync(Payment payment, CancellationToken ct = default) =>
-        await InsertAsync(payment, ct);
+    public async Task AddPaymentAsync(Payment payment, CancellationToken ct = default) => await InsertAsync(payment, ct);
 
     public async Task<bool> StripePaymentIntentExistsAsync(string paymentIntentId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.Payments.AnyAsync(p => p.StripePaymentIntentId == paymentIntentId, ct), ct);
@@ -302,8 +298,11 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .GroupBy(o => o.Year)
             .Select(g => new { Year = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Year, g => g.Count, ct);
-        return [.. products.Keys.Union(orders.Keys).Order()
-            .Select(y => (y, products.GetValueOrDefault(y), orders.GetValueOrDefault(y)))];
+        return
+        [
+            .. products.Keys.Union(orders.Keys).Order()
+                .Select(y => (y, products.GetValueOrDefault(y), orders.GetValueOrDefault(y)))
+        ];
     }
 
     public async Task<int> StampEventIdsAsync(IReadOnlyDictionary<int, Guid> eventByYear, CancellationToken ct = default)

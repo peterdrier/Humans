@@ -21,7 +21,8 @@ public sealed class HtmlPlainTextConverterTests
         "Plain & encoded &lt;text&gt;\n\nLabel")]
     [InlineData("<table><tr><th>Name</th><th>Shift</th></tr><tr><td>Alice</td><td>Gate</td></tr></table>",
         "Name\tShift\nAlice\tGate")]
-    [InlineData("<table>\n<caption>Roster</caption>\n<tr>\n<th> Name </th>\n<th>Shift</th>\n</tr>\n<tr><td>Alice</td><td><a href='https://humans.example/shift'>Gate</a></td></tr>\n</table><p>See you there.</p>",
+    [InlineData(
+        "<table>\n<caption>Roster</caption>\n<tr>\n<th> Name </th>\n<th>Shift</th>\n</tr>\n<tr><td>Alice</td><td><a href='https://humans.example/shift'>Gate</a></td></tr>\n</table><p>See you there.</p>",
         "Roster\nName\tShift\nAlice\tGate (https://humans.example/shift)\n\nSee you there.")]
     [InlineData("Before<table><tr><td>First</td><td>Second</td></tr></table>After",
         "Before\n\nFirst\tSecond\n\nAfter")]

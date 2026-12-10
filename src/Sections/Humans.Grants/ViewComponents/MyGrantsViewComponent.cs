@@ -32,6 +32,5 @@ internal sealed class MyGrantsViewComponent(IGrantManagement grants, IUserServic
     }
 
     /// <summary>Its revocation, else its expiry.</summary>
-    private int? EndedIn(GrantInfo grant) =>
-        grant.RevokedAt is { } revoked ? revoked.InZone(orgTimeZone.Zone).Year : grant.ExpiresOn?.Year;
+    private int? EndedIn(GrantInfo grant) => grant.RevokedAt is { } revoked ? revoked.InZone(orgTimeZone.Zone).Year : grant.ExpiresOn?.Year;
 }

@@ -43,6 +43,7 @@ internal sealed class BoxOfficePlatform(
 
     /// <summary>Stripe's bounds on a Checkout Session's <c>expires_at</c>, with a margin for clock skew.</summary>
     private static readonly Duration MinLifetime = Duration.FromMinutes(31);
+
     private static readonly Duration MaxLifetime = Duration.FromHours(23);
 
     /// <summary>Checkout locales Stripe has for Humans' cultures; Catalan falls back to Stripe's own choice.</summary>
@@ -56,9 +57,10 @@ internal sealed class BoxOfficePlatform(
 
     internal bool IsWebhookConfigured => _settings.IsWebhookConfigured;
 
-    private StripeClient Client() => _settings.IsConfigured
-        ? new StripeClient(_settings.SecretKey, httpClient: httpClient)
-        : throw new TicketingPlatformException("Box Office is not configured: STRIPE_TICKETS_KEY is unset.");
+    private StripeClient Client() =>
+        _settings.IsConfigured
+            ? new StripeClient(_settings.SecretKey, httpClient: httpClient)
+            : throw new TicketingPlatformException("Box Office is not configured: STRIPE_TICKETS_KEY is unset.");
 
     public async Task<PlatformOrderSession> CreateOrderAsync(PlatformOrderRequest request, CancellationToken ct = default)
     {
@@ -226,9 +228,9 @@ internal sealed class BoxOfficePlatform(
         return new PaymentLedger(account.Lines.Select(line => new PaymentLedgerEntry(
             line.Id, line.CreatedAt, PaymentLedgerEntry.KindOf(line.ReportingCategory), line.AmountMinor, line.FeeMinor,
             line.Payment is { } payment && payment.Metadata.TryGetValue(OrderMetadataKey, out var value)
-                && Guid.TryParse(value, out var id) ? id : null,
+            && Guid.TryParse(value, out var id) ? id : null,
             line.Description)).ToList(), account.Payouts.Select(p => new PaymentPayout(
-                p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount)).ToList());
+            p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount)).ToList());
     }
 
     private static Instant InstantOf(DateTime utc) => Instant.FromDateTimeUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc));
@@ -249,8 +251,7 @@ internal sealed class BoxOfficePlatform(
     private static bool IsFailed(PaymentIntent? intent) => intent?.Status is "canceled" or "requires_payment_method";
 
     /// <summary>An inquiry (<c>warning_*</c>) takes nothing; any other dispute holds the money until it is won.</summary>
-    private static bool TakesMoney(Dispute dispute) =>
-        dispute.Status is not ("won" or "warning_needs_response" or "warning_under_review" or "warning_closed");
+    private static bool TakesMoney(Dispute dispute) => dispute.Status is not ("won" or "warning_needs_response" or "warning_under_review" or "warning_closed");
 
     private async Task<IReadOnlyList<Refund>> ListRefundsAsync(string paymentIntentId, CancellationToken ct)
     {
@@ -265,12 +266,13 @@ internal sealed class BoxOfficePlatform(
         }
     }
 
-    private static RefundState StateOf(Refund refund) => refund.Status switch
-    {
-        "succeeded" => RefundState.Succeeded,
-        "failed" or "canceled" => RefundState.Failed,
-        _ => RefundState.Pending,
-    };
+    private static RefundState StateOf(Refund refund) =>
+        refund.Status switch
+        {
+            "succeeded" => RefundState.Succeeded,
+            "failed" or "canceled" => RefundState.Failed,
+            _ => RefundState.Pending,
+        };
 
     public async Task<RefundResult> RefundAsync(RefundRequest request, CancellationToken ct = default)
     {
@@ -313,7 +315,7 @@ internal sealed class BoxOfficePlatform(
             return new RefundResult(state, refund.Id, state == RefundState.Failed ? refund.FailureReason : null);
         }
         catch (StripeException ex) when ((int)ex.HttpStatusCode is 400 or 401 or 402 or 403 or 404
-            && ex.StripeError?.Type is "invalid_request_error" or "authentication_error" or "permission_error" or "card_error")
+                                         && ex.StripeError?.Type is "invalid_request_error" or "authentication_error" or "permission_error" or "card_error")
         {
             logger.LogWarning("Stripe refused refund {RefundId}: {Message}", request.RefundId, ex.Message);
             return new RefundResult(RefundState.Failed, null, ex.StripeError.Message ?? ex.Message);
@@ -345,31 +347,31 @@ internal sealed class BoxOfficePlatform(
     /// Stripe keeps Checkout Session and payment records as the payment processor under its own legal obligations, and offers
     /// no way to strip them from a session; Humans holds nothing else here.
     /// </summary>
-    public Task ErasePersonalDataAsync(string platformOrderId, string email, CancellationToken ct = default) =>
-        Task.CompletedTask;
+    public Task ErasePersonalDataAsync(string platformOrderId, string email, CancellationToken ct = default) => Task.CompletedTask;
 
     /// <summary>Box Office keeps nothing per event; Stripe's records stay as above.</summary>
-    public Task EraseEventPersonalDataAsync(string? platformEventRef, CancellationToken ct = default) =>
-        Task.CompletedTask;
+    public Task EraseEventPersonalDataAsync(string? platformEventRef, CancellationToken ct = default) => Task.CompletedTask;
 
-    public PlatformSetup Setup => new(
-        "Box Office (Stripe)",
-        $"Stripe, Humans' ticket account ({ModeLabel})",
-        new Uri(IsTestKey ? "https://dashboard.stripe.com/test/payments" : "https://dashboard.stripe.com/payments"),
-        [
-            new(Section.KeyVariable, "Tickets account restricted key: Checkout Sessions write, PaymentIntents, Charges and Disputes read, Refunds write",
-                IsSecret: true, _settings.IsConfigured, null),
-            new(Section.WebhookSecretVariable, "Signing secret of the webhook endpoint below", IsSecret: true,
-                _settings.IsWebhookConfigured, null),
-        ],
-        "/BoxOffice/StripeWebhook",
-        [
-            "Webhook events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired, charge.refunded, refund.updated, refund.failed, charge.dispute.created, charge.dispute.closed, charge.dispute.funds_withdrawn, charge.dispute.funds_reinstated.",
-            "Payment methods (card, iDEAL, Klarna) are switched on in the Stripe dashboard; Humans never lists them.",
-            "Needs no event id in the ticketing settings.",
-        ]);
+    public PlatformSetup Setup =>
+        new(
+            "Box Office (Stripe)",
+            $"Stripe, Humans' ticket account ({ModeLabel})",
+            new Uri(IsTestKey ? "https://dashboard.stripe.com/test/payments" : "https://dashboard.stripe.com/payments"),
+            [
+                new(Section.KeyVariable, "Tickets account restricted key: Checkout Sessions write, PaymentIntents, Charges and Disputes read, Refunds write",
+                    IsSecret: true, _settings.IsConfigured, null),
+                new(Section.WebhookSecretVariable, "Signing secret of the webhook endpoint below", IsSecret: true,
+                    _settings.IsWebhookConfigured, null),
+            ],
+            "/BoxOffice/StripeWebhook",
+            [
+                "Webhook events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired, charge.refunded, refund.updated, refund.failed, charge.dispute.created, charge.dispute.closed, charge.dispute.funds_withdrawn, charge.dispute.funds_reinstated.",
+                "Payment methods (card, iDEAL, Klarna) are switched on in the Stripe dashboard; Humans never lists them.",
+                "Needs no event id in the ticketing settings.",
+            ]);
 
-    private bool IsTestKey => _settings.SecretKey.StartsWith("sk_test_", StringComparison.Ordinal)
+    private bool IsTestKey =>
+        _settings.SecretKey.StartsWith("sk_test_", StringComparison.Ordinal)
         || _settings.SecretKey.StartsWith("rk_test_", StringComparison.Ordinal);
 
     private string ModeLabel => !_settings.IsConfigured ? "key unset" : IsTestKey ? "test mode" : "live mode";
@@ -402,7 +404,7 @@ internal sealed class BoxOfficePlatform(
             stripeEvent = EventUtility.ConstructEvent(body, signature, _settings.WebhookSecret, throwOnApiVersionMismatch: false);
         }
         catch (Exception ex) when (ex is StripeException or JsonException or ArgumentException or InvalidOperationException
-            or FormatException or OverflowException)
+                                       or FormatException or OverflowException)
         {
             logger.LogWarning("Invalid Box Office webhook ({ExceptionType})", ex.GetType().Name);
             return null;

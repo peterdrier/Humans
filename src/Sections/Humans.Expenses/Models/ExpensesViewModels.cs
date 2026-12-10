@@ -13,12 +13,14 @@ internal sealed class ExpensesIndexViewModel
     public required IReadOnlyList<ExpenseReportDto> Reports { get; init; }
     public bool HasActiveYear { get; init; }
     public bool HasIban { get; init; }
+
     /// <summary>The account, or legacy category, each report books to.</summary>
     public IReadOnlyDictionary<Guid, string> BookingLabels { get; init; } =
         new Dictionary<Guid, string>();
 
     /// <summary>Soonest deadline first.</summary>
     public IReadOnlyList<GrantOption> OpenGrants { get; init; } = [];
+
     /// <summary>The org time zone, the zone claim deadlines are read in.</summary>
     public LocalDate Today { get; init; }
 
@@ -33,8 +35,7 @@ internal sealed class ExpensesIndexViewModel
 
     /// <summary>Unbound although a report already reached Holded: auto-bind failed and only a manual bind clears it.
     /// Unbound with no pushed report is just "not yet".</summary>
-    public bool CreditorBindingFailed =>
-        BoundAccountNum is null && Reports.Any(r => r.HoldedDocIds.Count > 0);
+    public bool CreditorBindingFailed => BoundAccountNum is null && Reports.Any(r => r.HoldedDocIds.Count > 0);
 
     /// <summary>Regardless of queue depth.</summary>
     public bool IsCoordinator { get; init; }
@@ -58,8 +59,10 @@ internal sealed class ExpenseNewViewModel
 
     /// <summary>When set, the service takes the account from the grant and ignores the posted one.</summary>
     public Guid? PreapprovalGrantId { get; set; }
+
     /// <summary>The viewer's claimable grants, plus the one <c>?grant=</c> preselected when it is not among them.</summary>
     public IReadOnlyList<GrantOption> Grants { get; set; } = [];
+
     public LocalDate Today { get; set; }
 }
 
@@ -76,9 +79,12 @@ internal sealed class ExpenseEditViewModel
 
     /// <summary>Changeable on a Draft only.</summary>
     public Guid? PreapprovalGrantId { get; set; }
+
     /// <summary>The submitter's claimable grants plus the one the report already holds.</summary>
     public IReadOnlyList<GrantOption> Grants { get; set; } = [];
+
     public LocalDate Today { get; set; }
+
     /// <summary>For the deadline banner; null when none or missing.</summary>
     public GrantOption? HeldGrant => Report?.PreapprovalGrantId is { } id ? Grants.FirstOrDefault(g => g.Id == id) : null;
 }
@@ -87,8 +93,10 @@ internal sealed class ExpenseDetailViewModel
 {
     public required ExpenseReportDto Report { get; init; }
     public required string BookingLabel { get; init; }
+
     /// <summary>In whatever state it is now; null when none.</summary>
     public GrantOption? PreapprovalGrant { get; init; }
+
     public LocalDate Today { get; init; }
     public bool CanEdit { get; init; }
     public bool CanSubmit { get; init; }
@@ -98,15 +106,19 @@ internal sealed class ExpenseDetailViewModel
 
     /// <summary>The submitter's profile IBAN state, not the viewer's, masked.</summary>
     public bool HasIban { get; init; }
+
     public string? MaskedIban { get; init; }
+
     /// <summary>Mirrors what the Iban action accepts, so nobody is offered a button that 403s.</summary>
     public bool CanEditIban => IsSubmitter || CanEdit;
 
     /// <summary>Submitter and reviewers (category coordinator, finance admin). Set explicitly even though only those
     /// hold View.</summary>
     public bool CanSeeNames { get; init; }
+
     public Guid? VisibleSubmitterUserId => CanSeeNames ? Report.SubmitterUserId : null;
     public string? VisibleLegalName => CanSeeNames ? SubmitterLegalName : null;
+
     /// <summary>The frozen snapshot once submitted, else their current profile.</summary>
     public string? SubmitterLegalName { get; init; }
 
@@ -120,17 +132,23 @@ internal sealed class ExpenseDetailViewModel
 
     public bool CanBindCreditor { get; init; }
     public int? BoundAccountNum { get; init; }
+
     /// <summary>Blank when Holded has no contact for it.</summary>
     public string? BoundAccountName { get; init; }
+
     /// <summary>With or without a 400000xx yet. False means the push will create one, the normal new-member state.</summary>
     public bool HasCreditorContact { get; init; }
+
     public IReadOnlyList<CreditorAccountRow> CreditorAccounts { get; init; } = [];
+
     /// <summary>Set when Holded's contact list is unreadable: no account is known, so none can be bound.</summary>
     public string? CreditorAccountsUnavailable { get; init; }
 
     public bool CanApprove { get; init; }
+
     /// <summary>Returns the report to the submitter as a draft.</summary>
     public bool CanFinanceReject { get; init; }
+
     public bool CanEndorse { get; init; }
     public bool CanCoordinatorReject { get; init; }
 
@@ -143,6 +161,7 @@ internal sealed class ExpenseDetailViewModel
 internal sealed class ExpenseLineNewViewModel
 {
     public required Guid ReportId { get; init; }
+
     /// <summary>The payee is a business invoicing the association (VAT-recoverable).</summary>
     public required bool IsInvoice { get; init; }
 }
@@ -200,19 +219,20 @@ internal sealed class ExpenseReviewViewModel
 {
     public required IReadOnlyList<ExpenseReportDto> Reports { get; init; }
     public required IReadOnlyDictionary<Guid, string> BookingLabels { get; init; }
+
     /// <summary>Written-off pushes. Empty hides the banner and the Holded column.</summary>
     public required IReadOnlySet<Guid> FailedHoldedPushReportIds { get; init; }
+
     /// <summary>Empty hides the column; a revoked grant flags its row from the moment of revocation.</summary>
     public required IReadOnlyDictionary<Guid, GrantOption> Grants { get; init; }
+
     /// <summary>Shows the Creditor column, linking to each report's creditor statement.</summary>
     public bool IsFinanceAdmin { get; init; }
 
-    public bool IsRevoked(Guid reportId) =>
-        Grants.TryGetValue(reportId, out var grant) && grant.Status == GrantStatus.Revoked;
+    public bool IsRevoked(Guid reportId) => Grants.TryGetValue(reportId, out var grant) && grant.Status == GrantStatus.Revoked;
 
     /// <summary>One table per status, in workflow order.</summary>
-    public IEnumerable<IGrouping<ExpenseReportStatus, ExpenseReportDto>> ByStatus =>
-        Reports.GroupBy(r => r.Status).OrderBy(g => g.Key);
+    public IEnumerable<IGrouping<ExpenseReportStatus, ExpenseReportDto>> ByStatus => Reports.GroupBy(r => r.Status).OrderBy(g => g.Key);
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
@@ -246,8 +266,7 @@ internal sealed class ExpenseIbanViewModel
     public ExpenseReportStatus ReportStatus { get; set; }
 
     /// <summary>A report awaiting payment still needs an IBAN, so the service refuses to clear one.</summary>
-    public bool CanRemoveIban =>
-        ReportStatus is not (ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed);
+    public bool CanRemoveIban => ReportStatus is not (ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed);
 
     [StringLength(34, ErrorMessage = "Validation_MaxLength")]
     public string? Iban { get; set; }
@@ -257,10 +276,13 @@ internal sealed record PreapprovalBannerModel(GrantOption Grant, LocalDate Today
 {
     /// <summary>Negative once it has passed.</summary>
     public int DaysLeft => Period.DaysBetween(Today, Grant.ClaimBy);
+
     /// <summary>Filed in time and holds the grant: the deadline no longer applies.</summary>
     public bool FiledInTime => Grant.Status == GrantStatus.Claimed;
+
     /// <summary>The report can no longer be approved against the grant.</summary>
     public bool Revoked => Grant.Status == GrantStatus.Revoked;
+
     public bool Urgent => Revoked || (ShowDeadline && !FiledInTime && DaysLeft <= 7);
 }
 

@@ -22,10 +22,10 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
 
     private static (string Url, string Copy)[] Pages =>
     [
-        ("/Teams", "My Teams"),                    // MyTeams_Title, on the directory's nav strip
-        ("/Teams/My", "My Teams"),                 // MyTeams_Title
-        ("/Teams/Summary", "Teams Summary"),       // Shell-era literal, not a carved key
-        ("/Teams/Create", "Create Team"),          // AdminCreateTeam_Title
+        ("/Teams", "My Teams"), // MyTeams_Title, on the directory's nav strip
+        ("/Teams/My", "My Teams"), // MyTeams_Title
+        ("/Teams/Summary", "Teams Summary"), // Shell-era literal, not a carved key
+        ("/Teams/Create", "Create Team"), // AdminCreateTeam_Title
     ];
 
     [HumansFact(Timeout = 120000)]
@@ -105,17 +105,17 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Teams");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Mis equipos");   // MyTeams_Title
+        html.Should().Contain("Mis equipos"); // MyTeams_Title
         html.Should().NotContain(">My Teams<");
     }
 
@@ -125,7 +125,7 @@ public class TeamsPageRenderTests(HumansTestDatabase database) : IntegrationTest
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

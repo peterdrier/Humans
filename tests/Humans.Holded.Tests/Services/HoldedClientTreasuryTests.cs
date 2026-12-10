@@ -48,9 +48,9 @@ public class HoldedClientTreasuryTests
     public async Task ListBankMovementsAsync_Status_IsLowercased()
     {
         var json = $$"""
-        {"items":[{{Line("m1", "-120.00", "PENDING", booking: "2026-08-18T00:00:00+00:00", description: "12345678 - NCA - Alice", origin: "bank")}}],
-         "cursor":null,"has_more":false}
-        """;
+                     {"items":[{{Line("m1", "-120.00", "PENDING", booking: "2026-08-18T00:00:00+00:00", description: "12345678 - NCA - Alice", origin: "bank")}}],
+                      "cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
@@ -71,13 +71,13 @@ public class HoldedClientTreasuryTests
         // The real record behind every "undated" Sabadell line: the
         // v2 feed has no `date` key at all, only booking_date and value_date, ISO 8601 with an offset.
         var json = $$"""
-        {"items":[
-          {{Line("6ad250e8219fce7fbb0c18d3", "-17.00", "pending",
-              booking: "2026-10-16T00:00:00+00:00", value: "2026-10-16T00:00:00+00:00")}},
-          {{Line("stripe-1", "40.00", "reconciled",
-              booking: "2026-10-20T16:13:31+00:00", value: "2026-10-20T16:13:31+00:00", origin: "gateway")}}
-        ],"cursor":null,"has_more":false}
-        """;
+                     {"items":[
+                       {{Line("6ad250e8219fce7fbb0c18d3", "-17.00", "pending",
+                           booking: "2026-10-16T00:00:00+00:00", value: "2026-10-16T00:00:00+00:00")}},
+                       {{Line("stripe-1", "40.00", "reconciled",
+                           booking: "2026-10-20T16:13:31+00:00", value: "2026-10-20T16:13:31+00:00", origin: "gateway")}}
+                     ],"cursor":null,"has_more":false}
+                     """;
         var logger = new CapturingLogger<HoldedClient>();
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), logger);
 
@@ -93,9 +93,9 @@ public class HoldedClientTreasuryTests
     {
         // A Stripe gateway line's booking_date is the charge's `created`: the only key, with the amount, to match it.
         var json = $$"""
-        {"items":[{{Line("stripe-1", "40.00", "pending", booking: "2026-10-20T18:13:31+02:00", origin: "gateway")}}],
-         "cursor":null,"has_more":false}
-        """;
+                     {"items":[{{Line("stripe-1", "40.00", "pending", booking: "2026-10-20T18:13:31+02:00", origin: "gateway")}}],
+                      "cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
@@ -128,11 +128,11 @@ public class HoldedClientTreasuryTests
     public async Task ListBankMovementsAsync_NoBookingDate_UsesValueDate()
     {
         var json = $$"""
-        {"items":[
-          {{Line("m1", "-10.00", "pending", booking: null, value: "2026-10-13T00:00:00+00:00")}},
-          {{Line("m2", "-10.00", "pending", booking: "", value: "2026-10-14T00:00:00+00:00")}}
-        ],"cursor":null,"has_more":false}
-        """;
+                     {"items":[
+                       {{Line("m1", "-10.00", "pending", booking: null, value: "2026-10-13T00:00:00+00:00")}},
+                       {{Line("m2", "-10.00", "pending", booking: "", value: "2026-10-14T00:00:00+00:00")}}
+                     ],"cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
@@ -147,9 +147,9 @@ public class HoldedClientTreasuryTests
         // A Sabadell line is midnight UTC; shifting it to Europe/Madrid would not move the day, but a
         // late-evening gateway line would land on the next day, and Holded books it on the UTC date.
         var json = $$"""
-        {"items":[{{Line("m1", "40.00", "pending", booking: "2026-07-20T23:30:00+00:00", value: null)}}],
-         "cursor":null,"has_more":false}
-        """;
+                     {"items":[{{Line("m1", "40.00", "pending", booking: "2026-07-20T23:30:00+00:00", value: null)}}],
+                      "cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
@@ -162,11 +162,11 @@ public class HoldedClientTreasuryTests
     public async Task ListBankMovementsAsync_FiltersOutsideTheWindow_ClientSide()
     {
         var json = $$"""
-        {"items":[
-          {{Line("m1", "-10.00", "pending", booking: "2026-07-31T00:00:00+00:00")}},
-          {{Line("m2", "-10.00", "pending", booking: "2026-08-15T00:00:00+00:00")}}
-        ],"cursor":null,"has_more":false}
-        """;
+                     {"items":[
+                       {{Line("m1", "-10.00", "pending", booking: "2026-07-31T00:00:00+00:00")}},
+                       {{Line("m2", "-10.00", "pending", booking: "2026-08-15T00:00:00+00:00")}}
+                     ],"cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
@@ -182,11 +182,11 @@ public class HoldedClientTreasuryTests
         // The feed is already scoped to one account by its URL, and nothing reads a line's
         // `account`. One Sabadell line without it failed every SEPA sweep.
         var json = $$"""
-        {"items":[
-          {{Line("m1", "-10.00", "pending", booking: "2026-08-18T00:00:00+00:00")}},
-          {{Line("m2", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}
-        ],"cursor":null,"has_more":false}
-        """;
+                     {"items":[
+                       {{Line("m1", "-10.00", "pending", booking: "2026-08-18T00:00:00+00:00")}},
+                       {{Line("m2", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}
+                     ],"cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var movements = await client.ListBankMovementsAsync(
@@ -201,12 +201,12 @@ public class HoldedClientTreasuryTests
         // A line with neither booking_date nor value_date, or an unparsable one, cannot be windowed.
         // Incoming or already-touched lines can never be a SEPA candidate, so they are skipped.
         var json = $$"""
-        {"items":[
-          {{Line("m1", "10.00", "pending", booking: null, value: null)}},
-          {{Line("m2", "-10.00", "reconciled", booking: "not-a-date", value: "not-a-date")}},
-          {{Line("m3", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}
-        ],"cursor":null,"has_more":false}
-        """;
+                     {"items":[
+                       {{Line("m1", "10.00", "pending", booking: null, value: null)}},
+                       {{Line("m2", "-10.00", "reconciled", booking: "not-a-date", value: "not-a-date")}},
+                       {{Line("m3", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}
+                     ],"cursor":null,"has_more":false}
+                     """;
         var logger = new CapturingLogger<HoldedClient>();
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), logger);
 
@@ -224,11 +224,11 @@ public class HoldedClientTreasuryTests
         // Dropping the undated line would leave m2 with no visible rival, so the sweep could book the
         // transfer against the wrong one of two same-amount lines. The page fails instead.
         var json = $$"""
-        {"items":[
-          {{Line("m1", "-20.00", "pending", booking: null, value: null)}},
-          {{Line("m2", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}
-        ],"cursor":null,"has_more":false}
-        """;
+                     {"items":[
+                       {{Line("m1", "-20.00", "pending", booking: null, value: null)}},
+                       {{Line("m2", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}
+                     ],"cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var act = async () => await client.ListBankMovementsAsync(
@@ -244,12 +244,12 @@ public class HoldedClientTreasuryTests
         // Once Finance has given up on a genuinely undated line, it asks for
         // that one id to be skipped. Another undated pending line still fails.
         var json = $$"""
-        {"items":[
-          {{Line("m1", "-20.00", "pending", booking: null, value: null)}},
-          {{Line("m2", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}},
-          {{Line("m3", "-5.00", "pending", booking: null, value: null)}}
-        ],"cursor":null,"has_more":false}
-        """;
+                     {"items":[
+                       {{Line("m1", "-20.00", "pending", booking: null, value: null)}},
+                       {{Line("m2", "-20.00", "pending", booking: "2026-08-18T00:00:00+00:00")}},
+                       {{Line("m3", "-5.00", "pending", booking: null, value: null)}}
+                     ],"cursor":null,"has_more":false}
+                     """;
         var logger = new CapturingLogger<HoldedClient>();
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)), logger);
         var from = new LocalDate(2026, 8, 1);
@@ -276,9 +276,9 @@ public class HoldedClientTreasuryTests
         // "pending" is the one status the SEPA sweep reads as bookable, so a manufactured one could
         // book a transfer against a line Holded has already settled. Absent means unreadable.
         var json = $$"""
-        {"items":[{{Line("m1", "-10.00", null, booking: "2026-08-18T00:00:00+00:00")}}],
-         "cursor":null,"has_more":false}
-        """;
+                     {"items":[{{Line("m1", "-10.00", null, booking: "2026-08-18T00:00:00+00:00")}}],
+                      "cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var act = async () => await client.ListBankMovementsAsync(
@@ -294,9 +294,9 @@ public class HoldedClientTreasuryTests
         // A blank id would still pass a null check, persist as HoldedBankMovementId, and send the
         // sweep's reconcile call to an invalid URL — same bug class as an absent status.
         var json = $$"""
-        {"items":[{{Line("", "-10.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}],
-         "cursor":null,"has_more":false}
-        """;
+                     {"items":[{{Line("", "-10.00", "pending", booking: "2026-08-18T00:00:00+00:00")}}],
+                      "cursor":null,"has_more":false}
+                     """;
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
 
         var act = async () => await client.ListBankMovementsAsync(
@@ -361,15 +361,15 @@ public class HoldedClientTreasuryTests
             if (callCount == 1)
             {
                 return Respond(HttpStatusCode.OK, $$"""
-                {"items":[{{Line("m1", "-10.00", "pending", booking: "2026-08-01T00:00:00+00:00")}}],
-                 "cursor":"c1","has_more":true}
-                """);
+                                                    {"items":[{{Line("m1", "-10.00", "pending", booking: "2026-08-01T00:00:00+00:00")}}],
+                                                     "cursor":"c1","has_more":true}
+                                                    """);
             }
             secondQuery = req.RequestUri!.Query;
             return Respond(HttpStatusCode.OK, $$"""
-            {"items":[{{Line("m2", "-20.00", "pending", booking: "2026-08-02T00:00:00+00:00")}}],
-             "cursor":null,"has_more":false}
-            """);
+                                                {"items":[{{Line("m2", "-20.00", "pending", booking: "2026-08-02T00:00:00+00:00")}}],
+                                                 "cursor":null,"has_more":false}
+                                                """);
         });
 
         var client = Make(handler);
@@ -437,8 +437,7 @@ public class HoldedClientTreasuryTests
             + $"\"reconciled_amount\":\"0.00\",\"origin\":{J(origin)},\"flagged_at\":null}}";
     }
 
-    private static HttpResponseMessage Respond(HttpStatusCode status, string body) =>
-        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    private static HttpResponseMessage Respond(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
         : HttpMessageHandler

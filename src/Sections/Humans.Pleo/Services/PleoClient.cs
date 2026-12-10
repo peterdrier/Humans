@@ -33,11 +33,9 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
 
     protected override int ErrorBodyLength => 300;
 
-    protected override Exception Transient(string message, Exception? inner = null) =>
-        inner is null ? new PleoTransientException(message) : new PleoTransientException(message, inner);
+    protected override Exception Transient(string message, Exception? inner = null) => inner is null ? new PleoTransientException(message) : new PleoTransientException(message, inner);
 
-    protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>
-        new PleoPermanentException(message);
+    protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) => new PleoPermanentException(message);
 
     protected override void Authorize(HttpRequestMessage request) =>
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
@@ -141,11 +139,9 @@ internal sealed class PleoClient(HttpClient http, IOptions<PleoClientOptions> op
         return new PleoReceiptFile(content, type);
     }
 
-    private static string After(string? cursor) =>
-        cursor is null ? "" : $"&after={Uri.EscapeDataString(cursor)}";
+    private static string After(string? cursor) => cursor is null ? "" : $"&after={Uri.EscapeDataString(cursor)}";
 
-    private static HttpRequestMessage Post(string pathAndQuery, string json) =>
-        new(HttpMethod.Post, pathAndQuery) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+    private static HttpRequestMessage Post(string pathAndQuery, string json) => new(HttpMethod.Post, pathAndQuery) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
     private static T Read<T>(JsonElement item) where T : class
     {

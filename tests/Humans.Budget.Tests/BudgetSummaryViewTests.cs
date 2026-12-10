@@ -61,8 +61,10 @@ public class BudgetSummaryViewTests
         {
             Category = new BudgetCategorySnapshot(id, Guid.NewGuid(), "Category", 100m,
                 ExpenditureType.OpEx, null, 0, null,
-                [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", 1234m,
-                    null, null, null, null, 0, false, false, 0)]),
+                [
+                    new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", 1234m,
+                        null, null, null, null, 0, false, false, 0)
+                ]),
             Teams = [],
         };
 
@@ -118,7 +120,7 @@ public class BudgetSummaryViewTests
                     fields[name] = StringValues.Concat(fields.GetValueOrDefault(name), input.GetValueOrDefault("value", ""));
                 }
                 foreach (var input in inputs.Where(i => i.GetValueOrDefault("name") is "amount" or "allocatedAmount"
-                    or "dailySalesRate" or "averageTicketPrice" or "stripeFeePercent" or "stripeFeeFixed" or "platformFeePercent"))
+                             or "dailySalesRate" or "averageTicketPrice" or "stripeFeePercent" or "stripeFeeFixed" or "platformFeePercent"))
                 {
                     var name = input["name"];
                     var value = input["value"];
@@ -148,8 +150,10 @@ public class BudgetSummaryViewTests
         using var culture = new CultureScope("en");
         var category = new BudgetCategorySnapshot(Guid.NewGuid(), Guid.NewGuid(), "Category", 12.34m,
             ExpenditureType.OpEx, null, 0, null,
-            [new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null,
-                new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0)]);
+            [
+                new BudgetCategoryLineItemSnapshot(Guid.NewGuid(), "Line", -12.34m, null, null, null,
+                    new NodaTime.LocalDate(2027, 3, 1), 21, false, false, 0)
+            ]);
 
         var member = await RenderAsync("CategoryDetail", new CategoryDetailViewModel { Category = category, Teams = [] });
         var admin = await RenderAsync("CategoryDetail", category, "BudgetAdmin");

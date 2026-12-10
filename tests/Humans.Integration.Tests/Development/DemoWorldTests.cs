@@ -64,14 +64,15 @@ public class DemoWorldTests(HumansTestDatabase database) : IntegrationTestBase(d
         return await scope.ServiceProvider.GetRequiredService<DemoWorldRunner>().RunAsync(reset, actorId, CancellationToken.None);
     }
 
-    private async Task<IReadOnlyList<DemoLedgerEntry>> LedgerAsync() =>
-        await _demoHost.Services.GetRequiredService<IDemoLedgerRepository>().GetAllAsync(CancellationToken.None);
+    private async Task<IReadOnlyList<DemoLedgerEntry>> LedgerAsync() => await _demoHost.Services.GetRequiredService<IDemoLedgerRepository>().GetAllAsync(CancellationToken.None);
 
     private async Task<List<Guid>> MadeCrowdAsync(int generation) =>
-        [.. (await LedgerAsync())
-            .Where(e => e.Generation == generation && e.State == DemoLedgerState.Made
-                && e.Key.StartsWith(DemoCast.HumanKeyPrefix, StringComparison.Ordinal))
-            .Select(e => e.EntityId)];
+    [
+        .. (await LedgerAsync())
+        .Where(e => e.Generation == generation && e.State == DemoLedgerState.Made
+            && e.Key.StartsWith(DemoCast.HumanKeyPrefix, StringComparison.Ordinal))
+        .Select(e => e.EntityId)
+    ];
 
     private async Task<List<UserInfo?>> UserInfosAsync(IEnumerable<Guid> ids)
     {

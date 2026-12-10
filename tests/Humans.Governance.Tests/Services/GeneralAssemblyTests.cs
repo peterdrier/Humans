@@ -212,11 +212,11 @@ public sealed class GeneralAssemblyTests : IDisposable
             AssemblyVoteStatus.Closed, AssemblyVoteKind.RankedChoice, options: [("a", 0), ("b", 1)]);
         var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id);
         stored.ResultJson = """
-            {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
-            "Rounds":[{"Number":1,"Counts":{"a":2,"b":1},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"a"}],
-            "WinnerKey":"a","Verdict":"Passed","Notes":[]},
-            "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
-            """;
+                            {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
+                            "Rounds":[{"Number":1,"Counts":{"a":2,"b":1},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"a"}],
+                            "WinnerKey":"a","Verdict":"Passed","Notes":[]},
+                            "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
+                            """;
         await _fx.Db.SaveChangesAsync();
 
         var results = await _fx.Service.GetResultsAsync(vote.Id, _actorId, viewerIsBoardOrAdmin: false);
@@ -309,11 +309,11 @@ public sealed class GeneralAssemblyTests : IDisposable
         var secretary = await AddElectionAsync(assemblyId, "Secretary", 1, 1, AssemblyVoteStatus.Closed);
         var stored = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == secretary);
         stored.ResultJson = """
-            {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
-            "Rounds":[{"Number":1,"Counts":{"ana":1,"ben":2,"carla":0},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"ben"}],
-            "WinnerKey":"ben","Verdict":"Passed","Notes":[]},
-            "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
-            """;
+                            {"Official":{"RosterSize":3,"BallotsCast":3,"YesNo":null,
+                            "Rounds":[{"Number":1,"Counts":{"ana":1,"ben":2,"carla":0},"Exhausted":0,"EliminatedKey":null,"WinnerKey":"ben"}],
+                            "WinnerKey":"ben","Verdict":"Passed","Notes":[]},
+                            "Indicative":null,"Method":"InstantRunoff","ComputedAt":"2026-09-01T10:00:00Z"}
+                            """;
         await _fx.Db.SaveChangesAsync();
         _fx.Db.ChangeTracker.Clear();
         var vocal = await AddElectionAsync(assemblyId, "Vocal", 2, 1, AssemblyVoteStatus.Open);
@@ -718,8 +718,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         (await _fx.Service.FindDraftProblemAsync(draft)).Should().BeNull();
     }
 
-    private async Task<AssemblyVoteStatus> StatusOfAsync(Guid voteId) =>
-        (await _fx.Db.AssemblyVotes.AsNoTracking().SingleAsync(v => v.Id == voteId)).Status;
+    private async Task<AssemblyVoteStatus> StatusOfAsync(Guid voteId) => (await _fx.Db.AssemblyVotes.AsNoTracking().SingleAsync(v => v.Id == voteId)).Status;
 
     private Instant AssemblyStart => _fx.Clock.GetCurrentInstant() + Duration.FromDays(15);
 
@@ -810,6 +809,5 @@ public sealed class GeneralAssemblyTests : IDisposable
         return (asociado, colaborador);
     }
 
-    private List<EmailMessage> SentMessages() =>
-        [.. _fx.Email.ReceivedCalls().Select(c => c.GetArguments()[0]).OfType<EmailMessage>()];
+    private List<EmailMessage> SentMessages() => [.. _fx.Email.ReceivedCalls().Select(c => c.GetArguments()[0]).OfType<EmailMessage>()];
 }

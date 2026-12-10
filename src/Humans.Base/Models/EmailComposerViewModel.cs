@@ -40,6 +40,7 @@ public class EmailComposerViewModel
 
     /// <summary>Posted field name for the Markdown body (matches the receiving action's parameter/property).</summary>
     public required string BodyName { get; init; }
+
     public string? BodyValue { get; init; }
     public required string BodyLabel { get; init; }
     public int BodyRows { get; init; } = 8;
@@ -57,6 +58,7 @@ public class EmailComposerViewModel
     /// fixed, server-generated subject line and only let the human edit the body.
     /// </summary>
     public string? SubjectName { get; init; }
+
     public string? SubjectValue { get; init; }
     public string? SubjectLabel { get; init; }
     public bool SubjectRequired { get; init; }

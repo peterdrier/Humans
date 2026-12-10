@@ -42,8 +42,8 @@ internal static class ShiftFilterResolver
         var parsedEnd = period.HasValue ? null : TryParseLocalDate(endDate);
         if (!period.HasValue &&
             ((!string.IsNullOrWhiteSpace(startDate) && parsedStart is null)
-             || (!string.IsNullOrWhiteSpace(endDate) && parsedEnd is null)
-             || parsedStart.HasValue != parsedEnd.HasValue))
+                || (!string.IsNullOrWhiteSpace(endDate) && parsedEnd is null)
+                || parsedStart.HasValue != parsedEnd.HasValue))
             return null;
         var (activeStart, activeEnd) = Resolve(period, parsedStart, parsedEnd);
         try

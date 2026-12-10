@@ -111,5 +111,4 @@ internal sealed class DatabaseMigrationHostedService(
 
         return new PreMigrationSnapshot(connectionString, _logger);
     }
-
 }

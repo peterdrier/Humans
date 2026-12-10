@@ -29,18 +29,19 @@ public class EnumStringStabilityTests
         // This catches both renames (old name missing) and deletions
     }
 
-    public static TheoryData<Type, string[]> StringStoredEnumData => new()
-    {
+    public static TheoryData<Type, string[]> StringStoredEnumData =>
+        new()
         {
-            typeof(SystemTeamType), ["None", "Volunteers", "Coordinators", "Board", "Asociados", "Colaboradors"]
-        },
-        {
-            // Guarded centrally rather than per section: three sections persist this one
-            // enum as a string — campaign_grants.LatestEmailStatus
-            // (CampaignGrantConfiguration), survey_invitations.LatestEmailStatus
-            // (SurveyInvitationConfiguration), and the Email outbox's own Status
-            // (EmailOutboxMessageConfiguration). A rename strands the old string in all three.
-            typeof(EmailOutboxStatus), ["Queued", "Sent", "Failed"]
-        }
-    };
+            {
+                typeof(SystemTeamType), ["None", "Volunteers", "Coordinators", "Board", "Asociados", "Colaboradors"]
+            },
+            {
+                // Guarded centrally rather than per section: three sections persist this one
+                // enum as a string — campaign_grants.LatestEmailStatus
+                // (CampaignGrantConfiguration), survey_invitations.LatestEmailStatus
+                // (SurveyInvitationConfiguration), and the Email outbox's own Status
+                // (EmailOutboxMessageConfiguration). A rename strands the old string in all three.
+                typeof(EmailOutboxStatus), ["Queued", "Sent", "Failed"]
+            }
+        };
 }

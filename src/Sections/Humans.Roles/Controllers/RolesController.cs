@@ -52,7 +52,8 @@ internal sealed class RolesController(
         // Board reads but doesn't manage, so its links go to the team's own page instead of the manage page.
         var manageable = new HashSet<Owner>();
         foreach (var o in owners.Where(o => o.IsActive))
-            if (await roles.CanManageAsync(o.Owner, userId)) manageable.Add(o.Owner);
+            if (await roles.CanManageAsync(o.Owner, userId))
+                manageable.Add(o.Owner);
         var rows = owners
             .Where(o => o.IsActive)
             .Select(o =>
@@ -178,7 +179,7 @@ internal sealed class RolesController(
 
     private async Task<IActionResult> ChangeAsync(
         string kind, string key, string slug,
-         Func<RoleInfo, Guid, Task<RoleResult>> change, string successKey)
+        Func<RoleInfo, Guid, Task<RoleResult>> change, string successKey)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
@@ -233,8 +234,7 @@ internal sealed class RolesController(
             && string.Equals(o.Key, key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Only the owner in the route: a slug from another owner never resolves.</summary>
-    private async Task<RoleInfo?> FindRoleAsync(OwnerView owner, string slug) =>
-        (await roles.GetRolesAsync()).FirstOrDefault(r => r.Owner == owner.Owner && Matches(r, slug));
+    private async Task<RoleInfo?> FindRoleAsync(OwnerView owner, string slug) => (await roles.GetRolesAsync()).FirstOrDefault(r => r.Owner == owner.Owner && Matches(r, slug));
 
     private static bool Matches(RoleInfo role, string slug) =>
         string.Equals(role.Slug, slug, StringComparison.OrdinalIgnoreCase)
@@ -242,8 +242,7 @@ internal sealed class RolesController(
 
     private bool IsRolesAdmin() => User.IsInRole(RoleNames.Admin) || User.IsInRole(RolesSystemRoles.RolesAdmin);
 
-    private string RoleUrl(OwnerView owner, RoleInfo role) =>
-        Url.Action(nameof(Role), new { kind = owner.Owner.Kind, key = owner.Key, slug = role.CustomSlug ?? role.Slug })!;
+    private string RoleUrl(OwnerView owner, RoleInfo role) => Url.Action(nameof(Role), new { kind = owner.Owner.Kind, key = owner.Key, slug = role.CustomSlug ?? role.Slug })!;
 
     /// <summary>"Parent › Child", leaving out a hidden parent so the board never names it.</summary>
     internal static string OwnerLabel(OwnerView owner, IReadOnlyList<OwnerView> owners) =>

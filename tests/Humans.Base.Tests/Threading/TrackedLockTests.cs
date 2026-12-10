@@ -35,7 +35,10 @@ public class TrackedLockTests
         var releaser = await sut.AcquireAsync(NullLogger.Instance);
         releaser.Dispose();
 
-        var act = () => { releaser.Dispose(); };
+        var act = () =>
+        {
+            releaser.Dispose();
+        };
         act.Should().NotThrow("second dispose must be silently ignored");
 
         // Lock should be acquirable exactly once after a single release.
@@ -68,8 +71,8 @@ public class TrackedLockTests
     }
 
     [HumansTheory]
-    [InlineData(0, null)]          // below debug → no log
-    [InlineData(500, null)]        // 500ms < 1s debug threshold → no log
+    [InlineData(0, null)] // below debug → no log
+    [InlineData(500, null)] // 500ms < 1s debug threshold → no log
     [InlineData(1000, LogLevel.Debug)]
     [InlineData(4999, LogLevel.Debug)]
     [InlineData(5000, LogLevel.Information)]

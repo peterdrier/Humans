@@ -68,8 +68,10 @@ public sealed class ProfileCardViewComponentTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(claim is null ? [] :
-                            [new Claim(ClaimTypes.NameIdentifier,
-                                string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)], "test"))
+                        [
+                            new Claim(ClaimTypes.NameIdentifier,
+                                string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)
+                        ], "test"))
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
                 }
@@ -106,10 +108,13 @@ public sealed class ProfileCardViewComponentTests
         var html = await RenderAsync(new ProfileCardViewModel
         {
             ViewMode = ProfileCardViewMode.Public,
-            VolunteerHistory = [new VolunteerHistoryEntryViewModel
+            VolunteerHistory =
+            [
+                new VolunteerHistoryEntryViewModel
                 {
                     EventName = "Example", Date = new LocalDate(2026, 7, 1), Description = prefix + "😀tail",
-                }],
+                }
+            ],
         }, Substitute.For<IUserService>());
 
         html.Should().Contain(HtmlEncoder.Default.Encode(prefix + (fits ? "😀" : "") + "..."));
@@ -221,8 +226,10 @@ public sealed class ProfileCardViewComponentTests
         preferences.AcceptsFacilitatedMessagesAsync(userId, Arg.Any<CancellationToken>()).Returns(true);
         var emails = Substitute.For<IUserEmailService>();
         emails.GetVisibleEmailsAsync(userId, Arg.Any<ContactFieldVisibility>(), Arg.Any<CancellationToken>())
-            .Returns([new UserEmailDto("board@example.com", true,
-                ContactFieldVisibility.BoardOnly)]);
+            .Returns([
+                new UserEmailDto("board@example.com", true,
+                    ContactFieldVisibility.BoardOnly)
+            ]);
         var component = new ProfileCardViewComponent(users, Substitute.For<IContactFieldService>(),
             emails, teams, Substitute.For<ISystemRoleService>(), preferences)
         {
@@ -313,5 +320,4 @@ public sealed class ProfileCardViewComponentTests
         await result.View!.RenderAsync(context);
         return writer.ToString();
     }
-
 }

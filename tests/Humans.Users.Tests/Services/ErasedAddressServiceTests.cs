@@ -12,8 +12,7 @@ public sealed class ErasedAddressServiceTests : ServiceTestHarness
 {
     private readonly ErasedAddressService _service;
 
-    public ErasedAddressServiceTests() =>
-        _service = new ErasedAddressService(new UserRepository(DbFactory, Clock), AuditLog);
+    public ErasedAddressServiceTests() => _service = new ErasedAddressService(new UserRepository(DbFactory, Clock), AuditLog);
 
     [HumansFact]
     public async Task RemoveAsync_Listed_AuditsWithoutTheAddress()

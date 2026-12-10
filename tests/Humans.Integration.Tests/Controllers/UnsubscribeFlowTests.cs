@@ -139,8 +139,8 @@ public class UnsubscribeFlowTests(HumansTestDatabase database) : IntegrationTest
                 $"GET {url} did not emit any Set-Cookie headers (antiforgery cookie required).");
 
         var antiforgeryCookie = setCookieValues
-            .Select(h => h.Split(';', 2)[0])
-            .FirstOrDefault(c => c.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal))
+                .Select(h => h.Split(';', 2)[0])
+                .FirstOrDefault(c => c.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal))
             ?? throw new InvalidOperationException(
                 "No .AspNetCore.Antiforgery.* cookie was set on the GET response.");
 

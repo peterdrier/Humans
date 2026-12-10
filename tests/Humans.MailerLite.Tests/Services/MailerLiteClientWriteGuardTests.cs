@@ -99,13 +99,15 @@ public class MailerLiteClientWriteGuardTests
     private sealed class ScriptedHandler : HttpMessageHandler
     {
         private readonly Queue<HttpResponseMessage> _responses = new();
-        public void EnqueueJson(HttpStatusCode status, string body)
-            => _responses.Enqueue(new HttpResponseMessage(status)
+
+        public void EnqueueJson(HttpStatusCode status, string body) =>
+            _responses.Enqueue(new HttpResponseMessage(status)
             {
                 Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
             });
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
-            => Task.FromResult(_responses.Count > 0
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct) =>
+            Task.FromResult(_responses.Count > 0
                 ? _responses.Dequeue()
                 : new HttpResponseMessage(HttpStatusCode.OK)
                 {
@@ -115,7 +117,6 @@ public class MailerLiteClientWriteGuardTests
 
     private sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) =>
-            new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.test/") };
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false) { BaseAddress = new Uri("https://example.test/") };
     }
 }

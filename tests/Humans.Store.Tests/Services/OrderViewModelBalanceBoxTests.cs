@@ -13,13 +13,14 @@ namespace Humans.Store.Tests.Services;
 /// </summary>
 public class OrderViewModelBalanceBoxTests
 {
-    private static OrderViewModel Vm(decimal balance, params OrderPaymentDto[] payments) => new()
-    {
-        Order = new OrderDto(
-            Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026, OrderState.Open,
-            null, null, null, null, null, null, [], payments,
-            0m, 0m, 0m, 0m, balance, Instant.FromUtc(2026, 1, 1, 0, 0)),
-    };
+    private static OrderViewModel Vm(decimal balance, params OrderPaymentDto[] payments) =>
+        new()
+        {
+            Order = new OrderDto(
+                Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026, OrderState.Open,
+                null, null, null, null, null, null, [], payments,
+                0m, 0m, 0m, 0m, balance, Instant.FromUtc(2026, 1, 1, 0, 0)),
+        };
 
     private static OrderPaymentDto Payment(decimal amount, PaymentMethod method, PaymentStatus status = PaymentStatus.Paid) =>
         new(Guid.NewGuid(), amount, method, status, null, null, Instant.FromUtc(2026, 1, 1, 0, 0), null);

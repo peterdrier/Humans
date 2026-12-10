@@ -294,8 +294,7 @@ public class CommunityFaqReaderTests
         public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, int> RawFetches { get; } = new(StringComparer.Ordinal);
 
-        public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<string> GetMarkdownAsync(string folderPath, string fileStem, CancellationToken cancellationToken = default)
         {

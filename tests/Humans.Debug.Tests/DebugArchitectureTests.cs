@@ -18,9 +18,9 @@ public class DebugArchitectureTests
         var boundLocalizers = typeof(Section).Assembly.GetTypes()
             .SelectMany(t =>
                 t.GetConstructors(all).SelectMany(c => c.GetParameters().Select(p => p.ParameterType))
-                .Concat(t.GetMethods(all).SelectMany(m => m.GetParameters().Select(p => p.ParameterType)))
-                .Concat(t.GetProperties(all).Select(p => p.PropertyType))
-                .Concat(t.GetFields(all).Select(f => f.FieldType)))
+                    .Concat(t.GetMethods(all).SelectMany(m => m.GetParameters().Select(p => p.ParameterType)))
+                    .Concat(t.GetProperties(all).Select(p => p.PropertyType))
+                    .Concat(t.GetFields(all).Select(f => f.FieldType)))
             .Where(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IStringLocalizer<>))
             .Select(type => type.GetGenericArguments()[0])
             .Distinct()

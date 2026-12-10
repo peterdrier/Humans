@@ -15,8 +15,7 @@ public sealed record ConsentReviewInfo(
     Instant? RejectedAt,
     Guid? RejectedByUserId)
 {
-    public static ConsentReviewInfo None() =>
-        new(null, null, false, null, null, null);
+    public static ConsentReviewInfo None() => new(null, null, false, null, null, null);
 
     public bool IsRejected => RejectedAt is not null;
 

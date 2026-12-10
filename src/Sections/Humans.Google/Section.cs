@@ -88,7 +88,7 @@ public sealed class Section :
 
         var googleWorkspaceConfig = configuration.GetSection(GoogleWorkspaceSettings.SectionName);
         var hasGoogleCredentials = !string.IsNullOrEmpty(googleWorkspaceConfig["ServiceAccountKeyPath"]) ||
-                                   !string.IsNullOrEmpty(googleWorkspaceConfig["ServiceAccountKeyJson"]);
+            !string.IsNullOrEmpty(googleWorkspaceConfig["ServiceAccountKeyJson"]);
 
         services.AddSectionDbContext<GoogleIntegrationDbContext>(sentinelTable: "google_resources");
 
@@ -246,8 +246,7 @@ public sealed class Section :
         new SettingsTab("google-sync", "Settings_TabGoogleSync", typeof(GoogleSyncSettingsTabViewComponent), PolicyNames.AdminOnly)
     ];
 
-    IEnumerable<UserPart> IUserPart.Parts() =>
-        [new(UserPartSlots.AdminDetailSidebar, typeof(WorkspaceIdentityCardViewComponent), Weight: 110)];
+    IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.AdminDetailSidebar, typeof(WorkspaceIdentityCardViewComponent), Weight: 110)];
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [

@@ -111,15 +111,18 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Year", "Products", "Orders", "Event"],
-            [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.Year.ToString(CultureInfo.InvariantCulture),
-                    p.Products.ToString(CultureInfo.InvariantCulture),
-                    p.Orders.ToString(CultureInfo.InvariantCulture),
-                    p.Event.EventName])]);
+        [
+            .. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
+            .Select(p => (IReadOnlyList<string>)
+            [
+                p.Year.ToString(CultureInfo.InvariantCulture),
+                p.Products.ToString(CultureInfo.InvariantCulture),
+                p.Orders.ToString(CultureInfo.InvariantCulture),
+                p.Event.EventName
+            ])
+        ]);
 
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) => sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [

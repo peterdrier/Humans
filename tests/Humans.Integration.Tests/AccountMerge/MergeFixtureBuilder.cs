@@ -24,7 +24,6 @@ using Humans.Notifications.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-
 using MemberApplication = Humans.Governance.Domain.Application;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
@@ -94,15 +93,15 @@ public sealed class MergeFixtureBuilder
         string email,
         bool verified = false,
         bool isPrimary = false,
-        bool isGoogle = false)
-        => AddEmail(SourceUserId, email, verified, isPrimary, isGoogle);
+        bool isGoogle = false) =>
+        AddEmail(SourceUserId, email, verified, isPrimary, isGoogle);
 
     public MergeFixtureBuilder WithTargetEmail(
         string email,
         bool verified = false,
         bool isPrimary = false,
-        bool isGoogle = false)
-        => AddEmail(TargetUserId, email, verified, isPrimary, isGoogle);
+        bool isGoogle = false) =>
+        AddEmail(TargetUserId, email, verified, isPrimary, isGoogle);
 
     private MergeFixtureBuilder AddEmail(
         Guid userId, string email, bool verified, bool isPrimary, bool isGoogle)
@@ -122,11 +121,9 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceContactField(ContactFieldType type, string value)
-        => AddContactField(SourceUserId, type, value);
+    public MergeFixtureBuilder WithSourceContactField(ContactFieldType type, string value) => AddContactField(SourceUserId, type, value);
 
-    public MergeFixtureBuilder WithTargetContactField(ContactFieldType type, string value)
-        => AddContactField(TargetUserId, type, value);
+    public MergeFixtureBuilder WithTargetContactField(ContactFieldType type, string value) => AddContactField(TargetUserId, type, value);
 
     private MergeFixtureBuilder AddContactField(Guid userId, ContactFieldType type, string value)
     {
@@ -147,11 +144,9 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceVolunteerHistory(int year, string eventName)
-        => AddVolunteerHistory(SourceUserId, year, eventName);
+    public MergeFixtureBuilder WithSourceVolunteerHistory(int year, string eventName) => AddVolunteerHistory(SourceUserId, year, eventName);
 
-    public MergeFixtureBuilder WithTargetVolunteerHistory(int year, string eventName)
-        => AddVolunteerHistory(TargetUserId, year, eventName);
+    public MergeFixtureBuilder WithTargetVolunteerHistory(int year, string eventName) => AddVolunteerHistory(TargetUserId, year, eventName);
 
     private MergeFixtureBuilder AddVolunteerHistory(Guid userId, int year, string eventName)
     {
@@ -171,11 +166,9 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceLanguage(string code, LanguageProficiency proficiency)
-        => AddLanguage(SourceUserId, code, proficiency);
+    public MergeFixtureBuilder WithSourceLanguage(string code, LanguageProficiency proficiency) => AddLanguage(SourceUserId, code, proficiency);
 
-    public MergeFixtureBuilder WithTargetLanguage(string code, LanguageProficiency proficiency)
-        => AddLanguage(TargetUserId, code, proficiency);
+    public MergeFixtureBuilder WithTargetLanguage(string code, LanguageProficiency proficiency) => AddLanguage(TargetUserId, code, proficiency);
 
     private MergeFixtureBuilder AddLanguage(Guid userId, string code, LanguageProficiency proficiency)
     {
@@ -193,11 +186,9 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceCommPref(MessageCategory category, bool optedOut, Instant? updatedAt = null)
-        => AddCommPref(SourceUserId, category, optedOut, updatedAt);
+    public MergeFixtureBuilder WithSourceCommPref(MessageCategory category, bool optedOut, Instant? updatedAt = null) => AddCommPref(SourceUserId, category, optedOut, updatedAt);
 
-    public MergeFixtureBuilder WithTargetCommPref(MessageCategory category, bool optedOut, Instant? updatedAt = null)
-        => AddCommPref(TargetUserId, category, optedOut, updatedAt);
+    public MergeFixtureBuilder WithTargetCommPref(MessageCategory category, bool optedOut, Instant? updatedAt = null) => AddCommPref(TargetUserId, category, optedOut, updatedAt);
 
     private MergeFixtureBuilder AddCommPref(Guid userId, MessageCategory category, bool optedOut, Instant? updatedAt)
     {
@@ -213,11 +204,9 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceLogin(string loginProvider, string providerKey)
-        => AddLogin(SourceUserId, loginProvider, providerKey);
+    public MergeFixtureBuilder WithSourceLogin(string loginProvider, string providerKey) => AddLogin(SourceUserId, loginProvider, providerKey);
 
-    public MergeFixtureBuilder WithTargetLogin(string loginProvider, string providerKey)
-        => AddLogin(TargetUserId, loginProvider, providerKey);
+    public MergeFixtureBuilder WithTargetLogin(string loginProvider, string providerKey) => AddLogin(TargetUserId, loginProvider, providerKey);
 
     private MergeFixtureBuilder AddLogin(Guid userId, string loginProvider, string providerKey)
     {
@@ -232,11 +221,9 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceEventParticipation(int year, ParticipationStatus status)
-        => AddEventParticipation(SourceUserId, year, status);
+    public MergeFixtureBuilder WithSourceEventParticipation(int year, ParticipationStatus status) => AddEventParticipation(SourceUserId, year, status);
 
-    public MergeFixtureBuilder WithTargetEventParticipation(int year, ParticipationStatus status)
-        => AddEventParticipation(TargetUserId, year, status);
+    public MergeFixtureBuilder WithTargetEventParticipation(int year, ParticipationStatus status) => AddEventParticipation(TargetUserId, year, status);
 
     private MergeFixtureBuilder AddEventParticipation(Guid userId, int year, ParticipationStatus status)
     {
@@ -253,11 +240,9 @@ public sealed class MergeFixtureBuilder
     }
 
     // Needs an existing Shift; the caller seeds the Shift and Rota.
-    public MergeFixtureBuilder WithSourceShiftSignup(Guid shiftId)
-        => AddShiftSignup(SourceUserId, shiftId);
+    public MergeFixtureBuilder WithSourceShiftSignup(Guid shiftId) => AddShiftSignup(SourceUserId, shiftId);
 
-    public MergeFixtureBuilder WithTargetShiftSignup(Guid shiftId)
-        => AddShiftSignup(TargetUserId, shiftId);
+    public MergeFixtureBuilder WithTargetShiftSignup(Guid shiftId) => AddShiftSignup(TargetUserId, shiftId);
 
     private MergeFixtureBuilder AddShiftSignup(Guid userId, Guid shiftId)
     {
@@ -274,11 +259,9 @@ public sealed class MergeFixtureBuilder
     }
 
     // Needs an existing Notification row.
-    public MergeFixtureBuilder WithSourceNotificationRecipient(Guid notificationId)
-        => AddNotificationRecipient(SourceUserId, notificationId);
+    public MergeFixtureBuilder WithSourceNotificationRecipient(Guid notificationId) => AddNotificationRecipient(SourceUserId, notificationId);
 
-    public MergeFixtureBuilder WithTargetNotificationRecipient(Guid notificationId)
-        => AddNotificationRecipient(TargetUserId, notificationId);
+    public MergeFixtureBuilder WithTargetNotificationRecipient(Guid notificationId) => AddNotificationRecipient(TargetUserId, notificationId);
 
     private MergeFixtureBuilder AddNotificationRecipient(Guid userId, Guid notificationId)
     {
@@ -290,11 +273,9 @@ public sealed class MergeFixtureBuilder
         return this;
     }
 
-    public MergeFixtureBuilder WithSourceApplication(MembershipTier tier = MembershipTier.Colaborador)
-        => AddApplication(SourceUserId, tier);
+    public MergeFixtureBuilder WithSourceApplication(MembershipTier tier = MembershipTier.Colaborador) => AddApplication(SourceUserId, tier);
 
-    public MergeFixtureBuilder WithTargetApplication(MembershipTier tier = MembershipTier.Colaborador)
-        => AddApplication(TargetUserId, tier);
+    public MergeFixtureBuilder WithTargetApplication(MembershipTier tier = MembershipTier.Colaborador) => AddApplication(TargetUserId, tier);
 
     private MergeFixtureBuilder AddApplication(Guid userId, MembershipTier tier)
     {
@@ -327,12 +308,12 @@ public sealed class MergeFixtureBuilder
     }
 
     public MergeFixtureBuilder WithSourceSystemRole(
-        string roleName, Instant? validFrom = null, Instant? validTo = null)
-        => AddSystemRole(SourceUserId, roleName, validFrom, validTo);
+        string roleName, Instant? validFrom = null, Instant? validTo = null) =>
+        AddSystemRole(SourceUserId, roleName, validFrom, validTo);
 
     public MergeFixtureBuilder WithTargetSystemRole(
-        string roleName, Instant? validFrom = null, Instant? validTo = null)
-        => AddSystemRole(TargetUserId, roleName, validFrom, validTo);
+        string roleName, Instant? validFrom = null, Instant? validTo = null) =>
+        AddSystemRole(TargetUserId, roleName, validFrom, validTo);
 
     private MergeFixtureBuilder AddSystemRole(
         Guid userId, string roleName, Instant? validFrom, Instant? validTo)
@@ -369,11 +350,9 @@ public sealed class MergeFixtureBuilder
         return teamId;
     }
 
-    public MergeFixtureBuilder WithSourceTeamMember(Guid teamId)
-        => AddTeamMember(SourceUserId, teamId);
+    public MergeFixtureBuilder WithSourceTeamMember(Guid teamId) => AddTeamMember(SourceUserId, teamId);
 
-    public MergeFixtureBuilder WithTargetTeamMember(Guid teamId)
-        => AddTeamMember(TargetUserId, teamId);
+    public MergeFixtureBuilder WithTargetTeamMember(Guid teamId) => AddTeamMember(TargetUserId, teamId);
 
     private MergeFixtureBuilder AddTeamMember(Guid userId, Guid teamId)
     {
@@ -388,12 +367,12 @@ public sealed class MergeFixtureBuilder
     }
 
     internal MergeFixtureBuilder WithSourceTeamJoinRequest(
-        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending)
-        => AddTeamJoinRequest(SourceUserId, teamId, status);
+        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending) =>
+        AddTeamJoinRequest(SourceUserId, teamId, status);
 
     internal MergeFixtureBuilder WithTargetTeamJoinRequest(
-        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending)
-        => AddTeamJoinRequest(TargetUserId, teamId, status);
+        Guid teamId, TeamJoinRequestStatus status = TeamJoinRequestStatus.Pending) =>
+        AddTeamJoinRequest(TargetUserId, teamId, status);
 
     private MergeFixtureBuilder AddTeamJoinRequest(
         Guid userId, Guid teamId, TeamJoinRequestStatus status)
@@ -455,11 +434,9 @@ public sealed class MergeFixtureBuilder
         return campaignId;
     }
 
-    public MergeFixtureBuilder WithSourceCampaignGrant(Guid campaignId)
-        => AddCampaignGrant(SourceUserId, campaignId);
+    public MergeFixtureBuilder WithSourceCampaignGrant(Guid campaignId) => AddCampaignGrant(SourceUserId, campaignId);
 
-    public MergeFixtureBuilder WithTargetCampaignGrant(Guid campaignId)
-        => AddCampaignGrant(TargetUserId, campaignId);
+    public MergeFixtureBuilder WithTargetCampaignGrant(Guid campaignId) => AddCampaignGrant(TargetUserId, campaignId);
 
     private MergeFixtureBuilder AddCampaignGrant(Guid userId, Guid campaignId)
     {

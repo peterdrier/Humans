@@ -23,8 +23,8 @@ public class OnboardingArchitectureTests
             .SelectMany(t => t.GetConstructors().Select(c => (Type: t, Ctor: c)))
             .SelectMany(x => x.Ctor.GetParameters().Select(p => (x.Type, Param: p)))
             .Where(x => x.Param.ParameterType.IsGenericType
-                     && (x.Param.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
-                      || x.Param.ParameterType.GetGenericTypeDefinition().Name.StartsWith("IHtmlLocalizer", StringComparison.Ordinal)))
+                && (x.Param.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
+                    || x.Param.ParameterType.GetGenericTypeDefinition().Name.StartsWith("IHtmlLocalizer", StringComparison.Ordinal)))
             .Select(x => (x.Type, Marker: x.Param.ParameterType.GetGenericArguments()[0].Name))
             .Where(x => !allowed.Contains(x.Marker, StringComparer.Ordinal))
             .Select(x => $"{x.Type.Name} -> {x.Marker}")
@@ -38,8 +38,7 @@ public class OnboardingArchitectureTests
     /// Types the section declares in its own source. Razor compiles each view into a public
     /// generated class, and the compiler emits its own helpers; neither is section surface.
     /// </summary>
-    private static IEnumerable<Type> SectionTypes() =>
-        SectionAssembly.GetTypes().Where(IsDeclaredInSource);
+    private static IEnumerable<Type> SectionTypes() => SectionAssembly.GetTypes().Where(IsDeclaredInSource);
 
     private static bool IsDeclaredInSource(Type type) =>
         !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)

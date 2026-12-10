@@ -28,9 +28,10 @@ internal sealed class WorkgroupsEmails(
             var url = $"{_settings.BaseUrl}/Workgroups/{request.WorkgroupSlug}";
             var detail = WebUtility.HtmlEncode(request.Detail ?? "");
 
-            string ReasonLine() => string.IsNullOrEmpty(request.Detail)
-                ? ""
-                : localizer["Workgroups_Email_ReasonLine", detail];
+            string ReasonLine() =>
+                string.IsNullOrEmpty(request.Detail)
+                    ? ""
+                    : localizer["Workgroups_Email_ReasonLine", detail];
 
             var templateName = request.Kind switch
             {

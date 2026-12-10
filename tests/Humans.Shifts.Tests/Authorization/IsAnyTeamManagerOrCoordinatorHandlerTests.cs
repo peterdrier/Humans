@@ -97,8 +97,7 @@ public sealed class IsAnyTeamManagerOrCoordinatorHandlerTests
         return context.HasSucceeded;
     }
 
-    private static ClaimsPrincipal CreateUserWithRole(string role) =>
-        CreateUserInRole(Guid.NewGuid(), role);
+    private static ClaimsPrincipal CreateUserWithRole(string role) => CreateUserInRole(Guid.NewGuid(), role);
 
     private static ClaimsPrincipal CreateUserInRole(Guid userId, string role)
     {

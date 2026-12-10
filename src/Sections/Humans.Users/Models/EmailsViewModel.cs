@@ -86,9 +86,11 @@ internal sealed class LinkedOAuthAccountViewModel
 internal sealed class ExternalLoginRowViewModel
 {
     public string LoginProvider { get; init; } = string.Empty;
+
     /// <summary>SHA256 prefix of the OIDC `sub`. Shown rather than the raw
     /// key so the page can be copied to chat without leaking the identifier.</summary>
     public string ProviderKeyHash { get; init; } = string.Empty;
+
     public string? ProviderDisplayName { get; init; }
 
     /// <summary>

@@ -72,8 +72,8 @@ internal sealed class PreapprovalDeadlineReminders(
         PreapprovalGrant? fresh;
         GrantInfo info;
         using (var scope = new TransactionScope(TransactionScopeOption.Required,
-            new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-            TransactionScopeAsyncFlowOption.Enabled))
+                   new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                   TransactionScopeAsyncFlowOption.Enabled))
         {
             // Re-read inside the scope: a claim or revoke since the list was built means no reminder.
             fresh = await repository.GetGrantAsync(grant.Id, ct);

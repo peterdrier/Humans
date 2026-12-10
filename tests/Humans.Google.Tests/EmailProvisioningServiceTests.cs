@@ -168,19 +168,20 @@ public class EmailProvisioningServiceTests
     }
 
     private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile, string language = "en", string? email = null,
-        string firstName = "", string lastName = "") => UserInfo.Create(
-        user: new User
-        {
-            Id = userId,
-            FirstName = firstName,
-            LastName = lastName,
-            PreferredLanguage = language,
-            Email = email,
-            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile);
+        string firstName = "", string lastName = "") =>
+        UserInfo.Create(
+            user: new User
+            {
+                Id = userId,
+                FirstName = firstName,
+                LastName = lastName,
+                PreferredLanguage = language,
+                Email = email,
+                CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile);
 
     private static void StubTargetUser(ProvisioningFixture f, Guid userId)
     {
@@ -270,7 +271,7 @@ public class EmailProvisioningServiceTests
         result.Success.Should().BeTrue();
         issuedPassword.Should().NotBeNullOrEmpty();
         await f.Emails.Received(1).SendAsync(Arg.Is<EmailMessage>(message =>
-            message.RecipientEmail == "personal@example.org" && message.HtmlBody.Contains(System.Net.WebUtility.HtmlEncode(issuedPassword))),
+                message.RecipientEmail == "personal@example.org" && message.HtmlBody.Contains(System.Net.WebUtility.HtmlEncode(issuedPassword))),
             Arg.Any<CancellationToken>());
         f.Notifications.ReceivedCalls().Should().ContainSingle();
     }
@@ -320,9 +321,12 @@ public class EmailProvisioningServiceTests
             userId, UserFixtures.Profile(), firstName: "Person", lastName: "Test", email: oauthEmail));
         f.UserEmailService.GetUserEmailsAsync(userId, Arg.Any<CancellationToken>()).Returns(primaryEmail is null
             ? new List<UserEmailEditDto>()
-            : [new UserEmailEditDto(Guid.NewGuid(), primaryEmail, IsVerified: true,
-                Provider: null, ProviderKey: null, IsPrimary: true, Visibility: null,
-                IsPendingVerification: false)]);
+            :
+            [
+                new UserEmailEditDto(Guid.NewGuid(), primaryEmail, IsVerified: true,
+                    Provider: null, ProviderKey: null, IsPrimary: true, Visibility: null,
+                    IsPendingVerification: false)
+            ]);
         f.WorkspaceUserService.GetAccountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((WorkspaceUserAccount?)null);
 

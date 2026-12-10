@@ -11,27 +11,34 @@ internal sealed class PreapprovalGrant
 {
     public Guid Id { get; init; }
     public Guid ProgramId { get; set; }
+
     /// <summary>No FK.</summary>
     public Guid BeneficiaryUserId { get; set; }
+
     /// <summary>The art project name; null for travel.</summary>
     public string? Label { get; set; }
+
     public decimal MaxAmount { get; set; }
     public GrantStatus Status { get; set; }
+
     /// <summary>What the applicant wrote; null when issued directly.</summary>
     public string? ApplicationNote { get; set; }
+
     /// <summary>What the applicant asked for on a per-grant program; the manager may approve less.</summary>
     public decimal? RequestedAmount { get; set; }
+
     public Guid? DecidedByUserId { get; set; }
     public Instant? DecidedAt { get; set; }
+
     /// <summary>Set at Claimed, kept at Consumed and after a withdrawal.</summary>
     public Guid? ExpenseReportId { get; set; }
+
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
 
     public PreapprovalProgram Program { get; set; } = null!;
 
-    internal static bool CountsAgainstCeiling(GrantStatus status) =>
-        status is GrantStatus.Open or GrantStatus.Claimed or GrantStatus.Consumed;
+    internal static bool CountsAgainstCeiling(GrantStatus status) => status is GrantStatus.Open or GrantStatus.Claimed or GrantStatus.Consumed;
 }
 
 /// <summary>

@@ -485,4 +485,3 @@ internal sealed class ClassifierHarness
             .Returns(Task.FromResult<CommunicationPreferenceSnapshot?>(pref));
     }
 }
-

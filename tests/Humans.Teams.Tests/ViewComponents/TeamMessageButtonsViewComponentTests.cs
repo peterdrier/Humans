@@ -147,13 +147,14 @@ public sealed class TeamMessageButtonsViewComponentTests
                 GoogleGroupPrefix: t.GoogleGroupEmail.Split('@')[0])));
         _resources.GetResourcesByTeamIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(options.ToDictionary(t => t.TeamId, t => (IReadOnlyList<GoogleResourceSnapshot>)
-                [new GoogleResourceSnapshot(Guid.NewGuid(), t.TeamId, "123", t.TeamName, GoogleResourceType.Group,
+            [
+                new GoogleResourceSnapshot(Guid.NewGuid(), t.TeamId, "123", t.TeamName, GoogleResourceType.Group,
                     $"https://groups.google.com/a/nobodies.team/g/{t.GoogleGroupEmail.Split('@')[0]}",
-                    Instant.MinValue, Instant.MinValue, IsActive: true)]));
+                    Instant.MinValue, Instant.MinValue, IsActive: true)
+            ]));
     }
 
-    private static void AssertEmpty(Microsoft.AspNetCore.Mvc.IViewComponentResult result) =>
-        result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
+    private static void AssertEmpty(Microsoft.AspNetCore.Mvc.IViewComponentResult result) => result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
 
     private TeamMessageButtonsViewComponent Build(Guid? viewer)
     {

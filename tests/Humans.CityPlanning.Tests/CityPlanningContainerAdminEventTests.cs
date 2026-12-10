@@ -198,8 +198,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
         redirect.RouteValues["eventId"].Should().Be(eventId);
     }
 
-    private static ContainerDto ContainerDtoFor(Guid id) =>
-        new(id, Guid.NewGuid(), "Box", null, []);
+    private static ContainerDto ContainerDtoFor(Guid id) => new(id, Guid.NewGuid(), "Box", null, []);
 
     private Guid SeedLeadCamp()
     {

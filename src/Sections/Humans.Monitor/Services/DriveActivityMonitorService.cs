@@ -293,7 +293,7 @@ internal sealed class DriveActivityMonitorService(
             foreach (var perm in permChange.AddedPermissions)
             {
                 parts.Add($"added {perm.Role ?? "unknown role"} for " +
-                          await GetPermissionTargetAsync(perm, resolution, cancellationToken));
+                    await GetPermissionTargetAsync(perm, resolution, cancellationToken));
             }
         }
 
@@ -302,7 +302,7 @@ internal sealed class DriveActivityMonitorService(
             foreach (var perm in permChange.RemovedPermissions)
             {
                 parts.Add($"removed {perm.Role ?? "unknown role"} for " +
-                          await GetPermissionTargetAsync(perm, resolution, cancellationToken));
+                    await GetPermissionTargetAsync(perm, resolution, cancellationToken));
             }
         }
 

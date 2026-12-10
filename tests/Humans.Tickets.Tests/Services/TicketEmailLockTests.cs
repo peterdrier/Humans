@@ -25,10 +25,12 @@ public sealed class TicketEmailLockTests
         locked.Should().BeEquivalentTo(["buyer@example.com", "attendee@example.com", "second@example.com"]);
     }
 
-    private static TicketOrderInfo Order(Guid buyerId, string buyerEmail, params TicketAttendeeInfo[] attendees) => new(
-        Guid.NewGuid(), buyerEmail, 100m, TicketPaymentStatus.Paid, "event",
-        Instant.MinValue, buyerId, true, attendees);
+    private static TicketOrderInfo Order(Guid buyerId, string buyerEmail, params TicketAttendeeInfo[] attendees) =>
+        new(
+            Guid.NewGuid(), buyerEmail, 100m, TicketPaymentStatus.Paid, "event",
+            Instant.MinValue, buyerId, true, attendees);
 
-    private static TicketAttendeeInfo Attendee(Guid userId, string email) => new(
-        Guid.NewGuid(), "Attendee", email, "Full Week", TicketAttendeeStatus.Valid, userId);
+    private static TicketAttendeeInfo Attendee(Guid userId, string email) =>
+        new(
+            Guid.NewGuid(), "Attendee", email, "Full Week", TicketAttendeeStatus.Valid, userId);
 }

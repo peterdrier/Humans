@@ -39,15 +39,18 @@ public sealed class GovernanceWorkgroupsViewComponentTests
         var document = new WorkgroupDocumentInfo(Guid.NewGuid(), "Draft", WorkgroupDocumentKind.Other,
             "Body", WorkgroupDocumentStatus.Published, ["Scope"], now.Minus(Duration.FromHours(1)),
             now.Plus(Duration.FromDays(7)), null, null, null, null, null, now, now, []);
-        WorkgroupInfo NamedGroup(string name, bool sensitive) => new(Guid.NewGuid(), name.ToLowerInvariant(), name, "Purpose",
-            "A report", WorkgroupDeliverableKind.Report, WorkgroupAudience.Board,
-            null, WorkgroupStatus.Active, null, null, null, null, now, now, null,
-            [],
-            [
-                meeting with { Id = Guid.NewGuid(), StartUtc = now.Plus(Duration.FromDays(5)), EndUtc = now.Plus(Duration.FromDays(5)).Plus(Duration.FromHours(1)) },
-                meeting with { Id = Guid.NewGuid(), StartUtc = now.Minus(Duration.FromDays(1)), EndUtc = now.Minus(Duration.FromDays(1)).Plus(Duration.FromHours(1)) },
-                meeting,
-            ], [], [document], null, null, null, sensitive);
+
+        WorkgroupInfo NamedGroup(string name, bool sensitive) =>
+            new(Guid.NewGuid(), name.ToLowerInvariant(), name, "Purpose",
+                "A report", WorkgroupDeliverableKind.Report, WorkgroupAudience.Board,
+                null, WorkgroupStatus.Active, null, null, null, null, now, now, null,
+                [],
+                [
+                    meeting with { Id = Guid.NewGuid(), StartUtc = now.Plus(Duration.FromDays(5)), EndUtc = now.Plus(Duration.FromDays(5)).Plus(Duration.FromHours(1)) },
+                    meeting with { Id = Guid.NewGuid(), StartUtc = now.Minus(Duration.FromDays(1)), EndUtc = now.Minus(Duration.FromDays(1)).Plus(Duration.FromHours(1)) },
+                    meeting,
+                ], [], [document], null, null, null, sensitive);
+
         var workgroups = Substitute.For<IWorkgroupService>();
         workgroups.GetRegisterAsync(Arg.Any<CancellationToken>())
             .Returns([NamedGroup("Open", false), NamedGroup("Secret", true)]);
@@ -125,8 +128,10 @@ public sealed class GovernanceWorkgroupsViewComponentTests
         var document = new WorkgroupDocumentInfo(documentId, "Document", WorkgroupDocumentKind.Other,
             "Body", WorkgroupDocumentStatus.Published, ["Scope"], null, null,
             null, null, null, Guid.NewGuid(), editorId, now, now,
-            [new(Guid.NewGuid(), "Scope", authorId, "Comment", now,
-                WorkgroupCommentDisposition.Pending, null, null, null)]);
+            [
+                new(Guid.NewGuid(), "Scope", authorId, "Comment", now,
+                    WorkgroupCommentDisposition.Pending, null, null, null)
+            ]);
         var model = new DocumentPageViewModel
         {
             Workgroup = group,
@@ -148,12 +153,12 @@ public sealed class GovernanceWorkgroupsViewComponentTests
         html.Should().NotContain(editor).And.NotContain(author);
     }
 
-    private static WorkgroupInfo Group(Instant now) => new(Guid.NewGuid(), "group", "Group", "Purpose", "Report",
-        WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, WorkgroupStatus.Active,
-        null, null, null, null, now, now, null, [], [], [], [], null, null, null);
+    private static WorkgroupInfo Group(Instant now) =>
+        new(Guid.NewGuid(), "group", "Group", "Purpose", "Report",
+            WorkgroupDeliverableKind.Report, WorkgroupAudience.Board, null, WorkgroupStatus.Active,
+            null, null, null, null, now, now, null, [], [], [], [], null, null, null);
 
-    private static string PlainText(string html) =>
-        WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
+    private static string PlainText(string html) => WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
 
     private static async Task<string> RenderAsync(string path, object model, IUserService users)
     {
@@ -179,7 +184,12 @@ public sealed class GovernanceWorkgroupsViewComponentTests
         var services = scope.ServiceProvider;
         var result = services.GetRequiredService<IRazorViewEngine>().GetView(null, path, isMainPage: false);
         result.Success.Should().BeTrue();
-        var http = new DefaultHttpContext { RequestServices = services, User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, "viewer")], "test")) };
+        var http = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, "viewer")],
+                "test"))
+        };
         var action = new ActionContext(http, new RouteData(), new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
         var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary())
         {
@@ -191,5 +201,4 @@ public sealed class GovernanceWorkgroupsViewComponentTests
         await result.View!.RenderAsync(context);
         return writer.ToString();
     }
-
 }

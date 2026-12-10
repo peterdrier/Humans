@@ -66,8 +66,10 @@ public sealed class ExpensesControllerPreapprovalTests
         var yearId = Guid.NewGuid();
         var groupId = Guid.NewGuid();
         _budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(yearId, "2026", "Year", BudgetYearStatus.Active, false,
-            [new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
-                [new BudgetCategoryDetail(categoryId, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])]));
+        [
+            new BudgetGroupDetail(groupId, yearId, "Group", 0, false, false, false, null,
+                [new BudgetCategoryDetail(categoryId, "Category", 0, ExpenditureType.OpEx, Guid.NewGuid(), 0, [])])
+        ]));
         var own = ReviewRow(null) with { SubmitterUserId = _actorId };
         var current = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = categoryId };
         var old = ReviewRow(null) with { SubmitterUserId = Guid.NewGuid(), BudgetCategoryId = Guid.NewGuid() };
@@ -93,7 +95,7 @@ public sealed class ExpensesControllerPreapprovalTests
         var report = ReviewRow(null) with { Status = ExpenseReportStatus.Draft };
         _reports.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _reports.SubmitAsync(report.Id, _actorId, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
@@ -131,7 +133,7 @@ public sealed class ExpensesControllerPreapprovalTests
         var lineId = Guid.NewGuid();
         _reports.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(permitted ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _reports.UpdateHeaderAsync(report.Id, _actorId, 62900001, "Updated", null, Arg.Any<CancellationToken>())
             .Returns(ExpenseMutationResult.Success);
@@ -502,7 +504,7 @@ public sealed class ExpensesControllerPreapprovalTests
         PutGrant(held);
 
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
-                Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
+            Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
         var model = (await Build().Review()).Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<ExpenseReviewViewModel>().Subject;
 
@@ -525,20 +527,21 @@ public sealed class ExpensesControllerPreapprovalTests
         open.Urgent.Should().BeFalse();
     }
 
-    private ExpenseReportDto ReviewRow(Guid? grantId) => new()
-    {
-        Id = Guid.NewGuid(),
-        SubmitterUserId = _actorId,
-        HoldedAccountNumber = 62900500,
-        BudgetCategoryId = null,
-        BudgetYearId = null,
-        PreapprovalGrantId = grantId,
-        Status = ExpenseReportStatus.Submitted,
-        PayeeName = "Submitter",
-        PayeeIban = "",
-        Total = 0,
-        CreatedAt = default,
-        UpdatedAt = default,
-        Lines = []
-    };
+    private ExpenseReportDto ReviewRow(Guid? grantId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            SubmitterUserId = _actorId,
+            HoldedAccountNumber = 62900500,
+            BudgetCategoryId = null,
+            BudgetYearId = null,
+            PreapprovalGrantId = grantId,
+            Status = ExpenseReportStatus.Submitted,
+            PayeeName = "Submitter",
+            PayeeIban = "",
+            Total = 0,
+            CreatedAt = default,
+            UpdatedAt = default,
+            Lines = []
+        };
 }

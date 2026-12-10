@@ -26,9 +26,12 @@ internal sealed class HiEventsSettings
     public Uri? ApiBaseUri => string.IsNullOrWhiteSpace(ApiUrl) ? null : new Uri(ApiUrl.TrimEnd('/') + "/", UriKind.Absolute);
 
     /// <summary><c>AppUrl</c>, or <c>ApiUrl</c> without <c>/api</c>; null when both are unset.</summary>
-    public Uri? AppBaseUri => string.IsNullOrWhiteSpace(AppUrl) && string.IsNullOrWhiteSpace(ApiUrl)
-        ? null
-        : new Uri((!string.IsNullOrEmpty(AppUrl)
-            ? AppUrl.TrimEnd('/')
-            : ApiUrl.TrimEnd('/') is var api && api.EndsWith("/api", StringComparison.OrdinalIgnoreCase) ? api[..^4] : api) + "/", UriKind.Absolute);
+    public Uri? AppBaseUri =>
+        string.IsNullOrWhiteSpace(AppUrl) && string.IsNullOrWhiteSpace(ApiUrl)
+            ? null
+            : new Uri((!string.IsNullOrEmpty(AppUrl)
+                ? AppUrl.TrimEnd('/')
+                : ApiUrl.TrimEnd('/') is var api && api.EndsWith("/api", StringComparison.OrdinalIgnoreCase)
+                    ? api[..^4]
+                    : api) + "/", UriKind.Absolute);
 }

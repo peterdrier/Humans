@@ -43,17 +43,19 @@ public sealed class DashboardShiftsViewComponentTests
         EarlyEntryClose: null,
         IsShiftBrowsingOpen: true);
 
-    private static EventSettingsInfo Event(bool isOffSeason) => new(
-        Guid.NewGuid(), "Test Event", 2026, "UTC", new LocalDate(2026, 7, 1),
-        -14, 6, 9, new Dictionary<int, int>(), null, null,
-        IsOffSeason: isOffSeason);
+    private static EventSettingsInfo Event(bool isOffSeason) =>
+        new(
+            Guid.NewGuid(), "Test Event", 2026, "UTC", new LocalDate(2026, 7, 1),
+            -14, 6, 9, new Dictionary<int, int>(), null, null,
+            IsOffSeason: isOffSeason);
 
-    private static TeamInfo VolunteersTeam(params Guid[] memberIds) => new(
-        SystemTeamIds.Volunteers, "Volunteers", null, "volunteers",
-        IsActive: true, IsSystemTeam: true, SystemTeamType.Volunteers, RequiresApproval: false,
-        IsPublicPage: false, IsHidden: false, IsPromotedToDirectory: false, Instant.MinValue,
-        memberIds.Select(id => new TeamMemberInfo(
-            Guid.NewGuid(), id, "Member", null, TeamMemberRole.Member, Instant.MinValue)).ToList());
+    private static TeamInfo VolunteersTeam(params Guid[] memberIds) =>
+        new(
+            SystemTeamIds.Volunteers, "Volunteers", null, "volunteers",
+            IsActive: true, IsSystemTeam: true, SystemTeamType.Volunteers, RequiresApproval: false,
+            IsPublicPage: false, IsHidden: false, IsPromotedToDirectory: false, Instant.MinValue,
+            memberIds.Select(id => new TeamMemberInfo(
+                Guid.NewGuid(), id, "Member", null, TeamMemberRole.Member, Instant.MinValue)).ToList());
 
     private DashboardShiftsViewComponent BuildSut()
     {

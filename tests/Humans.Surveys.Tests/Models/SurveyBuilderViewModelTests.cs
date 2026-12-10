@@ -76,8 +76,7 @@ public sealed class SurveyBuilderViewModelTests
     }
 
     [HumansFact]
-    public void ToInput_NoClauses_IsAlwaysVisible()
-        => new SurveyQuestionBuilderViewModel().ToInput(0).ShowIf.Should().BeNull();
+    public void ToInput_NoClauses_IsAlwaysVisible() => new SurveyQuestionBuilderViewModel().ToInput(0).ShowIf.Should().BeNull();
 
     [HumansFact]
     public void FromInput_ExistingCondition_BecomesClauseRows()
@@ -197,9 +196,7 @@ public sealed class SurveyBuilderViewModelTests
         questions.Select(question => question.Order).Should().ContainInOrder(0, 0, 1);
     }
 
-    private static LocalizedText L(string value)
-        => new(Dict(value));
+    private static LocalizedText L(string value) => new(Dict(value));
 
-    private static Dictionary<string, string> Dict(string value)
-        => new(StringComparer.Ordinal) { ["en"] = value };
+    private static Dictionary<string, string> Dict(string value) => new(StringComparer.Ordinal) { ["en"] = value };
 }

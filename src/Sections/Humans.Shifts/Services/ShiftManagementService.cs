@@ -14,7 +14,6 @@ using Humans.Shifts.Data;
 using Humans.Users.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
-
 using Humans.Shifts.Models;
 
 namespace Humans.Shifts.Services;
@@ -31,7 +30,6 @@ internal sealed class ShiftManagementService(
     IClock clock,
     ILogger<ShiftManagementService> logger) : IShiftManagement, IShiftRotaRows, IUserMerge
 {
-
     private IShiftRotaRows RotaRows => serviceProvider.GetRequiredService<IShiftRotaRows>();
 
     private async Task<IReadOnlyDictionary<Guid, TeamInfo>> GetTeamLookupWithParentsAsync(
@@ -190,8 +188,10 @@ internal sealed class ShiftManagementService(
     }
 
     public async Task<IReadOnlyList<ShiftAdminRota>> GetRotasByDepartmentAsync(Guid teamId, Guid eventSettingsId, CancellationToken ct = default) =>
-        [.. (await RotaRows.GetRotaRowsAsync(ct: ct))
-            .Where(r => r.Rota.TeamId == teamId && r.Rota.EventSettingsId == eventSettingsId)];
+    [
+        .. (await RotaRows.GetRotaRowsAsync(ct: ct))
+        .Where(r => r.Rota.TeamId == teamId && r.Rota.EventSettingsId == eventSettingsId)
+    ];
 
     public async Task<IReadOnlyList<ShiftAdminRota>> GetRotaRowsAsync(
         IReadOnlyCollection<Guid>? rotaIds = null, CancellationToken ct = default)
@@ -199,10 +199,14 @@ internal sealed class ShiftManagementService(
         var rotas = await repo.GetRotaRowsAsync(rotaIds, ct);
         return rotas.Select(rota => new ShiftAdminRota(
             ToRotaInfo(rota),
-            [.. rota.Shifts.Select(s => new ShiftAdminShift(
-                ToShiftInfo(s),
-                [.. s.ShiftSignups.Select(ss => new ShiftAdminSignup(
-                    ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))]))])).ToList();
+            [
+                .. rota.Shifts.Select(s => new ShiftAdminShift(
+                    ToShiftInfo(s),
+                    [
+                        .. s.ShiftSignups.Select(ss => new ShiftAdminSignup(
+                            ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))
+                    ]))
+            ])).ToList();
     }
 
     public async Task<ShiftSummary?> BuildSummaryAsync(
@@ -283,9 +287,12 @@ internal sealed class ShiftManagementService(
             ? await BuildDepartmentLinksAsync([.. eventRotas.Select(r => r.Rota.TeamId).Distinct()], ct)
             : [];
         IReadOnlyList<ShiftSummaryRotaLink> rotaLinks = scope == ShiftSummaryScope.Team
-            ? [.. eventRotas
-                .Where(r => filterTeamIds!.Contains(r.Rota.TeamId))
-                .Select(r => new ShiftSummaryRotaLink(r.Rota.Id, r.Rota.Name))]
+            ?
+            [
+                .. eventRotas
+                    .Where(r => filterTeamIds!.Contains(r.Rota.TeamId))
+                    .Select(r => new ShiftSummaryRotaLink(r.Rota.Id, r.Rota.Name))
+            ]
             : [];
 
         return new ShiftSummary(
@@ -555,8 +562,8 @@ internal sealed class ShiftManagementService(
 
     public async Task<ShiftWithRota?> GetShiftByIdAsync(Guid shiftId, CancellationToken ct = default) =>
         (await RotaRows.GetRotaRowsAsync(ct: ct))
-            .SelectMany(r => r.Shifts.Where(s => s.Shift.Id == shiftId).Select(s => new ShiftWithRota(s.Shift, r.Rota)))
-            .FirstOrDefault();
+        .SelectMany(r => r.Shifts.Where(s => s.Shift.Id == shiftId).Select(s => new ShiftWithRota(s.Shift, r.Rota)))
+        .FirstOrDefault();
 
     public async Task<IReadOnlyList<UrgentShiftInfo>> GetUrgentShiftsAsync(
         Guid eventSettingsId, int? limit = null,
@@ -682,7 +689,9 @@ internal sealed class ShiftManagementService(
                     : [];
                 return ToUrgentShiftInfo(s.Shift, s.Rota, es, score, confirmedCount, remaining, teamName, signups)
                     with
-                { EarlyEntrySignupsClosed = lockedTeams.Contains(s.Rota.TeamId) };
+                {
+                    EarlyEntrySignupsClosed = lockedTeams.Contains(s.Rota.TeamId)
+                };
             })
             .ToList();
     }
@@ -950,11 +959,11 @@ internal sealed class ShiftManagementService(
             ticketHolders.Count, ticketHoldersEngaged, nonTicketSignups, stalePendingCount,
             departments);
 
-        static double Pct(PeriodStaffing staffing) =>
-            staffing.TotalSlots > 0 ? 100.0 * staffing.FilledSlots / staffing.TotalSlots : 0d;
+        static double Pct(PeriodStaffing staffing) => staffing.TotalSlots > 0 ? 100.0 * staffing.FilledSlots / staffing.TotalSlots : 0d;
     }
 
-    public async Task<IReadOnlyList<CoordinatorActivityRow>> GetCoordinatorActivityAsync(Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CoordinatorActivityRow>> GetCoordinatorActivityAsync(Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null,
+        CancellationToken ct = default)
     {
         int? minDayOffset = null;
         int? maxDayOffset = null;
@@ -1139,7 +1148,9 @@ internal sealed class ShiftManagementService(
             var parentId = t.ParentTeamId ?? t.Id;
             var parentName = t.ParentTeamId is null
                 ? t.Name
-                : teamLookup.TryGetValue(parentId, out var parent) ? parent.Name : t.Name;
+                : teamLookup.TryGetValue(parentId, out var parent)
+                    ? parent.Name
+                    : t.Name;
             return (parentId, parentName);
         }
 
@@ -1416,11 +1427,9 @@ internal sealed class ShiftManagementService(
         var teamIdsOnRotas = allShifts.Select(s => s.Rota.TeamId).Distinct().ToList();
         var teamLookup = ShiftStaffingAggregation.IncludeParents(await TeamService.GetTeamsAsync(ct), teamIdsOnRotas);
 
-        string DeptNameOf(Guid deptId) =>
-            teamLookup.TryGetValue(deptId, out var t) ? t.Name : string.Empty;
+        string DeptNameOf(Guid deptId) => teamLookup.TryGetValue(deptId, out var t) ? t.Name : string.Empty;
 
-        string? DeptSlugOf(Guid deptId) =>
-            teamLookup.TryGetValue(deptId, out var t) ? t.Slug : null;
+        string? DeptSlugOf(Guid deptId) => teamLookup.TryGetValue(deptId, out var t) ? t.Slug : null;
 
         int totalConfirmed = 0;
         int totalNoShow = 0;
@@ -1554,8 +1563,8 @@ internal sealed class ShiftManagementService(
             var end = Shift.ResolveAbsoluteEnd(dayOffset, startTime, duration, isAllDay, settings);
             return start.InUtc().Year < 1 || start.InZone(zone).Year < 1
                 || end.InUtc().Year < 1 || end.InZone(zone).Year < 1
-                ? refusal
-                : null;
+                    ? refusal
+                    : null;
         }
         catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException)
         {
@@ -1602,11 +1611,14 @@ internal sealed class ShiftManagementService(
     {
         var offsets = new List<int>();
         if (period is null or ShiftPeriod.Build)
-            for (var d = es.BuildStartOffset; d < 0; d++) offsets.Add(d);
+            for (var d = es.BuildStartOffset; d < 0; d++)
+                offsets.Add(d);
         if (period is null or ShiftPeriod.Event)
-            for (var d = 0; d <= es.EventEndOffset; d++) offsets.Add(d);
+            for (var d = 0; d <= es.EventEndOffset; d++)
+                offsets.Add(d);
         if (period is null or ShiftPeriod.Strike)
-            for (var d = es.EventEndOffset + 1; d <= es.StrikeEndOffset; d++) offsets.Add(d);
+            for (var d = es.EventEndOffset + 1; d <= es.StrikeEndOffset; d++)
+                offsets.Add(d);
 
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
@@ -1624,8 +1636,7 @@ internal sealed class ShiftManagementService(
         return start < dayEnd && end > dayStart;
     }
 
-    private static bool IsInDirectory(TeamInfo team) =>
-        team.ParentTeamId is null || team.IsPromotedToDirectory;
+    private static bool IsInDirectory(TeamInfo team) => team.ParentTeamId is null || team.IsPromotedToDirectory;
 
     private ICampService CampService => serviceProvider.GetRequiredService<ICampService>();
 

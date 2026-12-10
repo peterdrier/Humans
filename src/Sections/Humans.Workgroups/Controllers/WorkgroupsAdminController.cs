@@ -35,13 +35,11 @@ internal sealed class WorkgroupsAdminController(
 
     [HttpPost("{id:guid}/Register")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Register(Guid id) =>
-        ActAsync(actor => workgroups.RegisterAsync(id, actor), "Registered");
+    public Task<IActionResult> Register(Guid id) => ActAsync(actor => workgroups.RegisterAsync(id, actor), "Registered");
 
     [HttpPost("{id:guid}/Refer")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Refer(Guid id, string? note, string? slug) =>
-        ActAsync(actor => workgroups.ReferAsync(id, actor, note), "Referred to the Board", id, slug, note);
+    public Task<IActionResult> Refer(Guid id, string? note, string? slug) => ActAsync(actor => workgroups.ReferAsync(id, actor, note), "Referred to the Board", id, slug, note);
 
     [HttpPost("{id:guid}/Refuse")]
     [ValidateAntiForgeryToken]
@@ -60,8 +58,7 @@ internal sealed class WorkgroupsAdminController(
 
     [HttpPost("{id:guid}/Reactivate")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Reactivate(Guid id, string? slug) =>
-        ActAsync(actor => workgroups.ReactivateAsync(id, actor), "Group reactivated", id, slug);
+    public Task<IActionResult> Reactivate(Guid id, string? slug) => ActAsync(actor => workgroups.ReactivateAsync(id, actor), "Group reactivated", id, slug);
 
     /// <summary>The Board's override of the member-run handover; a coordinatorless group needs it.</summary>
     [HttpPost("{id:guid}/Coordinators")]
@@ -148,8 +145,7 @@ internal sealed class WorkgroupsAdminController(
 
     [HttpPost("{id:guid}/GoogleGroup")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> GoogleGroup(Guid id, string? prefix, string? slug) =>
-        ActAsync(actor => workgroups.SetGoogleGroupAsync(id, actor, prefix), "Email group saved", id, slug);
+    public Task<IActionResult> GoogleGroup(Guid id, string? prefix, string? slug) => ActAsync(actor => workgroups.SetGoogleGroupAsync(id, actor, prefix), "Email group saved", id, slug);
 
     [HttpPost("Documents/{id:guid}/Disposition")]
     [ValidateAntiForgeryToken]
@@ -216,5 +212,4 @@ internal sealed class WorkgroupsAdminController(
             ? RedirectToAction(nameof(Index))
             : RedirectToAction("Details", "Workgroups", new { slug = id });
     }
-
 }

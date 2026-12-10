@@ -106,5 +106,4 @@ internal sealed class GuestAccountController(
             ? (result.UserId, result.Category, true)
             : (null, null, false);
     }
-
 }

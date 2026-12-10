@@ -27,6 +27,7 @@ internal sealed class StoreWebhookRegistrationService(
         EventTypes.CheckoutSessionAsyncPaymentFailed,
         EventTypes.CheckoutSessionExpired,
     ];
+
     private const string WebhookPath = "/Store/StripeWebhook";
     private const string OwnedHostSuffix = ".n.burn.camp";
 

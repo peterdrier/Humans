@@ -8,8 +8,10 @@ internal enum PleoSpendState
 {
     /// <summary>Its <c>Pleo-{Id}</c> purchase is approved and paid, or a 57200003 line names it.</summary>
     Booked,
+
     /// <summary>Its purchase exists but is not yet approved or not fully paid: the next run finishes it.</summary>
     Unfinished,
+
     /// <summary>A create was sent but Holded does not list the purchase: never sent again; check in Holded.</summary>
     CheckInHolded,
     Ready,

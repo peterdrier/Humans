@@ -25,8 +25,7 @@ internal sealed class EmailTeamRotasViewModel
 
     public bool IncludeStrike { get; set; } = true;
 
-    public TeamRotasAudienceFilter Filter =>
-        new(UpcomingOnly, IncludeBuild, IncludeEvent, IncludeStrike);
+    public TeamRotasAudienceFilter Filter => new(UpcomingOnly, IncludeBuild, IncludeEvent, IncludeStrike);
 
     /// <summary>
     /// Posted back with the send, so a selection changed since the preview (script off or failed) re-previews

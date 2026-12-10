@@ -100,7 +100,11 @@ public sealed class PrivateUploadMiddlewareTests
         var context = new DefaultHttpContext { RequestServices = provider };
         context.Request.Path = path;
         var served = false;
-        await new PrivateUploadMiddleware(_ => { served = true; return Task.CompletedTask; }).InvokeAsync(context);
+        await new PrivateUploadMiddleware(_ =>
+        {
+            served = true;
+            return Task.CompletedTask;
+        }).InvokeAsync(context);
         return (context, served, issues);
     }
 }

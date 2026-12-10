@@ -11,9 +11,9 @@ public class MarketingAudienceTests
     [HumansFact]
     public async Task ComputeMemberUserIdsAsync_ReturnsOnlyExplicitMarketingOptIns()
     {
-        var optedIn = Guid.NewGuid();     // OptedOut=false → IN
-        var optedOut = Guid.NewGuid();    // OptedOut=true  → OUT
-        var noPrefRow = Guid.NewGuid();   // no row         → OUT (default off)
+        var optedIn = Guid.NewGuid(); // OptedOut=false → IN
+        var optedOut = Guid.NewGuid(); // OptedOut=true  → OUT
+        var noPrefRow = Guid.NewGuid(); // no row         → OUT (default off)
 
         var audience = NewAudience(
             [User(optedIn), User(optedOut), User(noPrefRow)],
@@ -50,6 +50,5 @@ public class MarketingAudienceTests
         return new MarketingAudience(users, MarketingPreferenceStubs.For(marketing));
     }
 
-    private static UserInfo User(Guid userId) =>
-        UserFixtures.MakeUserInfo(userId);
+    private static UserInfo User(Guid userId) => UserFixtures.MakeUserInfo(userId);
 }

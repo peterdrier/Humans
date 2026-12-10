@@ -6,24 +6,32 @@ namespace Humans.Store.Data;
 internal interface IStoreRepository : IRepository
 {
     Task<IReadOnlyList<Product>> GetActiveProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
+
     /// <summary>Includes inactive products.</summary>
     Task<IReadOnlyList<Product>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default);
+
     /// <summary>Includes inactive products. By fiscal year, for the accounting reads.</summary>
     Task<IReadOnlyList<Product>> GetAllProductsForYearAsync(int year, CancellationToken ct = default);
+
     Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default);
+
     /// <summary>
     /// Includes inactive and other-year products, so historical lines keep their real product name.
     /// </summary>
     Task<IReadOnlyList<Product>> GetProductsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
     Task AddProductAsync(Product product, CancellationToken ct = default);
     Task UpdateProductAsync(Product product, CancellationToken ct = default);
 
     Task<IReadOnlyList<Order>> GetOrdersForCampSeasonAsync(Guid campSeasonId, CancellationToken ct = default);
     Task<Order?> GetOrderByIdAsync(Guid orderId, CancellationToken ct = default);
+
     /// <summary>With lines and payments.</summary>
     Task<Order?> GetOrderWithLinesAsync(Guid orderId, CancellationToken ct = default);
+
     /// <summary>Legacy camp orders whose persisted year is unresolved.</summary>
     Task<IReadOnlyList<Order>> GetOrdersWithMissingYearAsync(CancellationToken ct = default);
+
     /// <summary>With lines and payments. Empty input returns an empty list without a round trip.</summary>
     Task<IReadOnlyList<Order>> GetOrdersForCampSeasonsAsync(
         IReadOnlyCollection<Guid> campSeasonIds,
@@ -51,11 +59,13 @@ internal interface IStoreRepository : IRepository
 
     Task AddOrderAsync(Order order, CancellationToken ct = default);
     Task UpdateOrderAsync(Order order, CancellationToken ct = default);
+
     /// <summary>Cascades to lines and payments; the service enforces the preconditions.</summary>
     Task DeleteOrderAsync(Guid orderId, CancellationToken ct = default);
 
     Task AddLineAsync(OrderLine line, CancellationToken ct = default);
     Task RemoveLineAsync(Guid lineId, CancellationToken ct = default);
+
     /// <summary>With its order and product.</summary>
     Task<LineContext?> GetLineAsync(Guid lineId, CancellationToken ct = default);
 

@@ -87,12 +87,15 @@ internal sealed class BackdoorConnectionService(
         var viewerId = viewer.GetUserId();
         var seesEveryConnection = (await authorization.AuthorizeAsync(viewer, PolicyNames.BoardOrAdmin)).Succeeded;
         var isAdmin = (await authorization.AuthorizeAsync(viewer, PolicyNames.AdminOnly)).Succeeded;
-        return [.. (await repository.GetConnectionsAsync(ct))
+        return
+        [
+            .. (await repository.GetConnectionsAsync(ct))
             .Where(c => string.Equals(c.Status, Statuses.Valid, StringComparison.Ordinal)
                 && (seesEveryConnection || c.UserId == viewerId))
             .Select(c => new BackdoorConnectionRow(
                 c.Id, c.UserId, BackdoorOAuthClients.DisplayName(c.ClientId), c.CreatedAt,
-                isAdmin || c.UserId == viewerId))];
+                isAdmin || c.UserId == viewerId))
+        ];
     }
 
     public async Task<bool> RevokeAsync(Guid connectionId, ClaimsPrincipal actor, CancellationToken ct = default)

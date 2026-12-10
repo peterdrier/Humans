@@ -50,8 +50,7 @@ public sealed class Section :
     ISearchContributor,
     IUserPart
 {
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(TeamsGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(TeamsGalleryViewComponent))];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -143,8 +142,10 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> MoveRolesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Team", "Role", "Person", "Waiting on"],
-            [.. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
-                .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])]);
+        [
+            .. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
+            .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])
+        ]);
 
     private static async Task<DataMigrationStatus> RemoveGovernanceBodyRolesStatusAsync(IServiceProvider sp, CancellationToken ct)
     {
@@ -215,8 +216,7 @@ public sealed class Section :
             "Puts the right people in the system teams (Volunteers, leads and so on) and their Google groups and drives.");
     }
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Nav_Teams", Controller: "Team", Action: "Index", Weight: 20)];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Nav_Teams", Controller: "Team", Action: "Index", Weight: 20)];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
@@ -244,7 +244,9 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchTeamsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
-                sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
-            .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))];
+    [
+        .. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
+            sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
+        .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))
+    ];
 }

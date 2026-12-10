@@ -45,27 +45,29 @@ public class ServiceStripeReconciliationTests
             new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
     }
 
-    private static Order CampOrder(Guid id) => new()
-    {
-        Id = id,
-        CampSeasonId = Guid.NewGuid(),
-        TeamId = null,
-        Year = 2026,
-        State = OrderState.Open,
-        Lines = [],
-        Payments = [],
-    };
+    private static Order CampOrder(Guid id) =>
+        new()
+        {
+            Id = id,
+            CampSeasonId = Guid.NewGuid(),
+            TeamId = null,
+            Year = 2026,
+            State = OrderState.Open,
+            Lines = [],
+            Payments = [],
+        };
 
-    private static Order TeamOrder(Guid id) => new()
-    {
-        Id = id,
-        CampSeasonId = null,
-        TeamId = Guid.NewGuid(),
-        Year = 2026,
-        State = OrderState.Open,
-        Lines = [],
-        Payments = [],
-    };
+    private static Order TeamOrder(Guid id) =>
+        new()
+        {
+            Id = id,
+            CampSeasonId = null,
+            TeamId = Guid.NewGuid(),
+            Year = 2026,
+            State = OrderState.Open,
+            Lines = [],
+            Payments = [],
+        };
 
     private static StoreCheckoutSessionData Session(
         string sessionId, Guid? orderId, string? pi, decimal? amount, string status) =>
@@ -217,9 +219,9 @@ public class ServiceStripeReconciliationTests
         _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns(new List<StoreCheckoutSessionData>
         {
             Session("cs_missing", missingOrder, "pi_missing", 1800m, "paid"),
-            Session("cs_recorded", recordedOrder, "pi_recorded", 100m, "paid"),  // already recorded → skip
-            Session("cs_team", teamOrder, "pi_team", 50m, "paid"),               // non-billable → skip
-            Session("cs_unpaid", missingOrder, "pi_unpaid", 200m, "unpaid"),     // not paid → skip
+            Session("cs_recorded", recordedOrder, "pi_recorded", 100m, "paid"), // already recorded → skip
+            Session("cs_team", teamOrder, "pi_team", 50m, "paid"), // non-billable → skip
+            Session("cs_unpaid", missingOrder, "pi_unpaid", 200m, "unpaid"), // not paid → skip
         });
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>
         {

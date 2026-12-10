@@ -19,8 +19,8 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
 
         var transfers = await ctx.TicketTransferRequests
             .Where(r => r.SenderUserId == userId
-                     || r.ReceiverUserId == userId
-                     || r.DecidedByUserId == userId)
+                || r.ReceiverUserId == userId
+                || r.DecidedByUserId == userId)
             .ToListAsync(ct);
         if (transfers.Count == 0) return 0;
 

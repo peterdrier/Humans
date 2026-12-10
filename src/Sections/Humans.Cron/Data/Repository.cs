@@ -40,6 +40,5 @@ internal sealed class Repository(IDbContextFactory<CronDbContext> factory)
             .SetProperty(r => r.Result, CronRunResult.Interrupted)
             .SetProperty(r => r.FinishedAt, finishedAt), ct), ct);
 
-    public Task<int> DeleteStartedBeforeAsync(Instant cutoff, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.CronRuns.Where(r => r.StartedAt < cutoff).ExecuteDeleteAsync(ct), ct);
+    public Task<int> DeleteStartedBeforeAsync(Instant cutoff, CancellationToken ct = default) => RunAsync(ctx => ctx.CronRuns.Where(r => r.StartedAt < cutoff).ExecuteDeleteAsync(ct), ct);
 }

@@ -15,14 +15,15 @@ internal static class TestRoles
     public const string FormerUsersAdmin = "HumanAdmin";
     public const string FormerCampsAdmin = "CampAdmin";
 
-    public static RoleCatalog Catalog() => new(new RoleDefinition[]
-    {
-        new(RoleNames.Admin, "Admin", "", ""),
-        new(RoleNames.Board, "Board", "", ""),
-        new(UsersRoles.UsersAdmin, "Users Admin", "", "", FormerNames: [FormerUsersAdmin]),
-        new(TeamsRoles.TeamsAdmin, "Teams Admin", "", ""),
-        new(CampsRoles.CampsAdmin, "Camps Admin", "", "", FormerNames: [FormerCampsAdmin]),
-        new(TicketsRoles.TicketsAdmin, "Tickets Admin", "", ""),
-        new(FinanceRoles.FinanceAdmin, "Finance Admin", "", ""),
-    });
+    public static RoleCatalog Catalog() =>
+        new(new RoleDefinition[]
+        {
+            new(RoleNames.Admin, "Admin", "", ""),
+            new(RoleNames.Board, "Board", "", ""),
+            new(UsersRoles.UsersAdmin, "Users Admin", "", "", FormerNames: [FormerUsersAdmin]),
+            new(TeamsRoles.TeamsAdmin, "Teams Admin", "", ""),
+            new(CampsRoles.CampsAdmin, "Camps Admin", "", "", FormerNames: [FormerCampsAdmin]),
+            new(TicketsRoles.TicketsAdmin, "Tickets Admin", "", ""),
+            new(FinanceRoles.FinanceAdmin, "Finance Admin", "", ""),
+        });
 }

@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Humans.CityPlanning.Contracts;
@@ -64,7 +63,7 @@ internal sealed class CampController(
             // Null is never set (empty is cleared). The fallback goes in the retirement PR of
             // camps.registration-info-from-city-planning.
             : registrationEvent.RegistrationInfo
-              ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.EventSettingsId);
+            ?? await cityPlanningService.GetLegacyRegistrationInfoAsync(registrationEvent.EventSettingsId);
         return registrationEvent;
     }
 
@@ -380,8 +379,7 @@ internal sealed class CampController(
             }
 
             var memberUsers = await _userService.GetUserInfosAsync(memberUserIds);
-            string MemberName(CampMemberRowViewModel m) =>
-                memberUsers.TryGetValue(m.UserId, out var u) ? u.BurnerName : "";
+            string MemberName(CampMemberRowViewModel m) => memberUsers.TryGetValue(m.UserId, out var u) ? u.BurnerName : "";
             viewModel.PendingMembers = viewModel.PendingMembers
                 .OrderBy(MemberName, StringComparer.OrdinalIgnoreCase).ToList();
             viewModel.ActiveMembers = viewModel.ActiveMembers
@@ -867,8 +865,7 @@ internal sealed class CampController(
         return RedirectToMemberSeason(slug, camp, campMemberId);
     }
 
-    private static CampSeasonInfo? FindMemberSeason(CampInfo camp, Guid campMemberId) =>
-        camp.Seasons.FirstOrDefault(season => season.Members.Any(member => member.Id == campMemberId));
+    private static CampSeasonInfo? FindMemberSeason(CampInfo camp, Guid campMemberId) => camp.Seasons.FirstOrDefault(season => season.Members.Any(member => member.Id == campMemberId));
 
     private IActionResult RedirectToMemberSeason(string slug, CampInfo camp, Guid campMemberId) =>
         RedirectToAction(nameof(Members), new { slug, eventSettingsId = FindMemberSeason(camp, campMemberId)?.EventSettingsId });
@@ -1106,7 +1103,8 @@ internal sealed class CampController(
         bool isLead,
         bool isCampAdmin,
         CampMembershipStateViewModel membership,
-        Guid? activeEventSettingsId) => new()
+        Guid? activeEventSettingsId) =>
+        new()
         {
             Id = camp.Id,
             Slug = camp.Slug,

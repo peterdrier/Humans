@@ -1,4 +1,5 @@
 using Humans.Base.Attributes;
+
 namespace Humans.Email.Services;
 
 internal interface IEmailOutboxProcessor

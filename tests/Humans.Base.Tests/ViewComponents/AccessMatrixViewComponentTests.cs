@@ -18,14 +18,15 @@ public class AccessMatrixViewComponentTests
         public IReadOnlyList<AccessMatrixData> AccessMatrices => matrices;
     }
 
-    private static AccessMatrixData Data(string key, string name) => new()
-    {
-        Key = key,
-        SectionName = name,
-        Order = 10,
-        Roles = ["Volunteer"],
-        Features = [AccessMatrixFeature.Of("Do a thing", ("Volunteer", AccessLevel.Allowed))]
-    };
+    private static AccessMatrixData Data(string key, string name) =>
+        new()
+        {
+            Key = key,
+            SectionName = name,
+            Order = 10,
+            Roles = ["Volunteer"],
+            Features = [AccessMatrixFeature.Of("Do a thing", ("Volunteer", AccessLevel.Allowed))]
+        };
 
     [HumansFact]
     public void Invoke_AnyContribution_ResolvesMatrix()

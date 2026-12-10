@@ -250,7 +250,8 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         return definition;
     }
 
-    private static RoleInfo RolesRole(Guid teamId, string name, Guid? id = null) => new(
-        id ?? Guid.NewGuid(), TeamOwner.Of(teamId), name, Humans.Base.Helpers.SlugHelper.GenerateSlug(name), null, null,
-        1, [], 0, Humans.Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false, [], []);
+    private static RoleInfo RolesRole(Guid teamId, string name, Guid? id = null) =>
+        new(
+            id ?? Guid.NewGuid(), TeamOwner.Of(teamId), name, Humans.Base.Helpers.SlugHelper.GenerateSlug(name), null, null,
+            1, [], 0, Humans.Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false, [], []);
 }

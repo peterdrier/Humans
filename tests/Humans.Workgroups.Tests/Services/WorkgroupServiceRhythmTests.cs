@@ -141,17 +141,20 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
             status: boardNotice ? WorkgroupStatus.Applied : WorkgroupStatus.Active,
             appliedAt: now.Minus(Duration.FromDays(14)),
             registeredAt: now.Minus(Duration.FromDays(30)));
+
         async Task CancelAsync(CancellationToken ct)
         {
             await shutdown.CancelAsync();
             ct.Should().Be(shutdown.Token);
             ct.ThrowIfCancellationRequested();
         }
+
         async Task<IReadOnlyDictionary<Guid, UserInfo>> CancelLookupAsync(CancellationToken ct)
         {
             await CancelAsync(ct);
             return new Dictionary<Guid, UserInfo>();
         }
+
         if (string.Equals(boundary, "Recipients", StringComparison.Ordinal))
         {
             Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -160,16 +163,16 @@ public sealed class WorkgroupServiceRhythmTests : WorkgroupsTestHarness
         else if (boardNotice)
         {
             RoleNotifications.SendToRoleAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
-                Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<string>(),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                    Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<string>(),
+                    Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
                 .Returns(call => CancelAsync(call.Arg<CancellationToken>()));
         }
         else
         {
             Notifications.SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
-                Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
-                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                    Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
+                    Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                    Arg.Any<string?>(), Arg.Any<CancellationToken>())
                 .Returns(call => CancelAsync(call.Arg<CancellationToken>()));
         }
 

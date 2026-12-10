@@ -22,11 +22,13 @@ public sealed class GoogleAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition WorkspaceAccountReactivated = new("WorkspaceAccountReactivated", AuditKept.Forever);
 
-    public static readonly AuditActionDefinition WorkspaceAccountPasswordReset = new("WorkspaceAccountPasswordReset", AuditKept.Forever, Verb: "reset Workspace password for", DescriptionIsTail: true);
+    public static readonly AuditActionDefinition WorkspaceAccountPasswordReset =
+        new("WorkspaceAccountPasswordReset", AuditKept.Forever, Verb: "reset Workspace password for", DescriptionIsTail: true);
 
     public static readonly AuditActionDefinition WorkspaceAccountLinked = new("WorkspaceAccountLinked", AuditKept.Forever);
 
-    public static readonly AuditActionDefinition WorkspaceAccountBackupCodesGenerated = new("WorkspaceAccountBackupCodesGenerated", AuditKept.Forever, Verb: "generated Workspace backup codes for", DescriptionIsTail: true);
+    public static readonly AuditActionDefinition WorkspaceAccountBackupCodesGenerated =
+        new("WorkspaceAccountBackupCodesGenerated", AuditKept.Forever, Verb: "generated Workspace backup codes for", DescriptionIsTail: true);
 
     public static readonly AuditActionDefinition WorkspaceAccountResetBlockedFor2Sv = new("WorkspaceAccountResetBlockedFor2Sv", AuditKept.Forever);
 

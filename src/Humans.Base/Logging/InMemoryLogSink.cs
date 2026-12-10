@@ -85,7 +85,5 @@ public sealed class InMemoryLogSink(int warningCapacity = 1000, int errorCapacit
     /// Returns cumulative counts per log level since application start.
     /// These survive ring buffer eviction.
     /// </summary>
-    public IReadOnlyDictionary<LogEventLevel, long> GetLifetimeCounts() =>
-        _lifetimeCounts.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-
+    public IReadOnlyDictionary<LogEventLevel, long> GetLifetimeCounts() => _lifetimeCounts.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 }

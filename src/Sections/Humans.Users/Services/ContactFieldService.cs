@@ -143,8 +143,7 @@ internal sealed class ContactFieldService(
         return new(true);
     }
 
-    internal static bool IsValidPhone(string? phone) =>
-        string.IsNullOrWhiteSpace(phone) || phone.TrimStart().StartsWith('+');
+    internal static bool IsValidPhone(string? phone) => string.IsNullOrWhiteSpace(phone) || phone.TrimStart().StartsWith('+');
 
     internal static ProfileEditResult? ValidateContactFields(IReadOnlyList<ContactFieldEditDto>? fields)
     {
@@ -187,7 +186,7 @@ internal sealed class ContactFieldService(
         // Shared team excluding Volunteers, from the same team snapshot as the viewer.
         var ownerTeamIds = allTeams
             .Where(t => t.SystemTeamType != SystemTeamType.Volunteers
-                     && t.Members.Any(m => m.UserId == ownerUserId))
+                && t.Members.Any(m => m.UserId == ownerUserId))
             .Select(t => t.Id);
 
         if (viewerTeamIds.Overlaps(ownerTeamIds))
@@ -197,6 +196,6 @@ internal sealed class ContactFieldService(
     }
 
     public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken cancellationToken)
-        => userRepository.ReassignToUserAsync(sourceUserId, targetUserId, updatedAt, cancellationToken);
+        CancellationToken cancellationToken) =>
+        userRepository.ReassignToUserAsync(sourceUserId, targetUserId, updatedAt, cancellationToken);
 }

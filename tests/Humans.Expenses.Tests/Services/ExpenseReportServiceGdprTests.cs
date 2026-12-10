@@ -46,47 +46,52 @@ public class ExpenseReportServiceGdprTests
                 ct: Arg.Any<CancellationToken>())
             .Returns([]);
 
-        _sut = new ExpenseReportService(_repo, Substitute.For<IFileStorage>(), Substitute.For<IBudgetService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), auditLogService, _auditViewer, Substitute.For<IHoldedService>(), _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), new FakeClock(FakeNow), NullLogger<ExpenseReportService>.Instance, Options.Create(new TravelReimbursementConfig()));
+        _sut = new ExpenseReportService(_repo, Substitute.For<IFileStorage>(), Substitute.For<IBudgetService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
+            auditLogService, _auditViewer, Substitute.For<IHoldedService>(), _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(),
+            Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), new FakeClock(FakeNow), NullLogger<ExpenseReportService>.Instance,
+            Options.Create(new TravelReimbursementConfig()));
     }
 
-    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile) => UserInfo.Create(
-        user: new User
-        {
-            Id = userId,
-            PreferredLanguage = "en",
-            CreatedAt = FakeNow,
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile);
-
-    private static ExpenseReportDto MakeReport(Guid submitterId) => new()
-    {
-        Id = Guid.NewGuid(),
-        SubmitterUserId = submitterId,
-        HoldedAccountNumber = 0,
-        BudgetCategoryId = Guid.NewGuid(),
-        BudgetYearId = Guid.NewGuid(),
-        Status = ExpenseReportStatus.Approved,
-        PayeeName = "Alice",
-        PayeeIban = "ES1234567890123456789012",
-        Total = 100m,
-        CreatedAt = Instant.FromUtc(2026, 4, 1, 10, 0),
-        UpdatedAt = Instant.FromUtc(2026, 4, 1, 10, 0),
-        Lines = new List<ExpenseLineDto>
-        {
-            new()
+    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo profile) =>
+        UserInfo.Create(
+            user: new User
             {
-                Id = Guid.NewGuid(),
-                Description = "Flight ticket",
-                Amount = 100m,
-                LineType = ExpenseLineType.Receipt,
-                SortOrder = 1,
-                AttachmentId = null,
-                Attachment = null,
+                Id = userId,
+                PreferredLanguage = "en",
+                CreatedAt = FakeNow,
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile);
+
+    private static ExpenseReportDto MakeReport(Guid submitterId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            SubmitterUserId = submitterId,
+            HoldedAccountNumber = 0,
+            BudgetCategoryId = Guid.NewGuid(),
+            BudgetYearId = Guid.NewGuid(),
+            Status = ExpenseReportStatus.Approved,
+            PayeeName = "Alice",
+            PayeeIban = "ES1234567890123456789012",
+            Total = 100m,
+            CreatedAt = Instant.FromUtc(2026, 4, 1, 10, 0),
+            UpdatedAt = Instant.FromUtc(2026, 4, 1, 10, 0),
+            Lines = new List<ExpenseLineDto>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    Description = "Flight ticket",
+                    Amount = 100m,
+                    LineType = ExpenseLineType.Receipt,
+                    SortOrder = 1,
+                    AttachmentId = null,
+                    Attachment = null,
+                }
             }
-        }
-    };
+        };
 
     [HumansTheory]
     [Xunit.InlineData(false)]

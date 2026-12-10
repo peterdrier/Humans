@@ -33,10 +33,13 @@ public class ThingsToDoViewComponent(
 
         var model = new ThingsToDoViewModel
         {
-            Items = [.. entries
-                .OrderBy(e => e.Weight)
-                .ThenBy(e => e.Key, StringComparer.Ordinal)
-                .Select(ToItem)],
+            Items =
+            [
+                .. entries
+                    .OrderBy(e => e.Weight)
+                    .ThenBy(e => e.Key, StringComparer.Ordinal)
+                    .Select(ToItem)
+            ],
         };
 
         if (model.Items.Count == 0)
@@ -47,16 +50,16 @@ public class ThingsToDoViewComponent(
         return View(model);
     }
 
-    private TodoItem ToItem(ThingsToDoEntry entry) => new()
-    {
-        Title = entry.Text,
-        Description = entry.Description ?? string.Empty,
-        ActionUrl = ResolveUrl(entry),
-        ActionText = entry.ActionText,
-        IconClass = entry.IconCssClass,
-        PercentComplete = entry.PercentComplete,
-    };
+    private TodoItem ToItem(ThingsToDoEntry entry) =>
+        new()
+        {
+            Title = entry.Text,
+            Description = entry.Description ?? string.Empty,
+            ActionUrl = ResolveUrl(entry),
+            ActionText = entry.ActionText,
+            IconClass = entry.IconCssClass,
+            PercentComplete = entry.PercentComplete,
+        };
 
-    private string? ResolveUrl(ThingsToDoEntry entry) =>
-        entry.RawHref ?? (entry.Action is null ? null : Url.Action(entry.Action, entry.Controller));
+    private string? ResolveUrl(ThingsToDoEntry entry) => entry.RawHref ?? (entry.Action is null ? null : Url.Action(entry.Action, entry.Controller));
 }

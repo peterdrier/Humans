@@ -23,18 +23,18 @@ public class GdprExportSerializerTests
         var bytes = GdprExportSerializer.Serialize(export);
 
         Encoding.UTF8.GetString(bytes).Should().Be("""
-            {
-              "ExportedAt": "2026-04-15T10:30:00Z",
-              "UserId": "00000000-0000-0000-0000-000000000005",
-              "MergedFromUserIds": [
-                "00000000-0000-0000-0000-000000000003"
-              ],
-              "Profile": {
-                "Name": "Nobody",
-                "Status": "Monday"
-              },
-              "ContactFields": []
-            }
-            """);
+                                                   {
+                                                     "ExportedAt": "2026-04-15T10:30:00Z",
+                                                     "UserId": "00000000-0000-0000-0000-000000000005",
+                                                     "MergedFromUserIds": [
+                                                       "00000000-0000-0000-0000-000000000003"
+                                                     ],
+                                                     "Profile": {
+                                                       "Name": "Nobody",
+                                                       "Status": "Monday"
+                                                     },
+                                                     "ContactFields": []
+                                                   }
+                                                   """);
     }
 }

@@ -120,5 +120,4 @@ internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
         await ctx.SaveChangesAsync(ct);
         return changed;
     }
-
 }

@@ -141,18 +141,19 @@ public sealed class GoogleControllerSyncAuditTests
             Arg.Is<IEnumerable<Guid>>(ids => ids.ToHashSet().SetEquals(new[] { first, second })));
     }
 
-    private GoogleController BuildSut() => new(
-        _users,
-        Substitute.For<IGoogleSyncManagement>(),
-        Substitute.For<IGoogleGroupSync>(),
-        Substitute.For<IGoogleDriveSync>(),
-        _resources,
-        _provisioning,
-        Substitute.For<IGoogleAdminService>(),
-        Substitute.For<IGoogleService>(),
-        _syncLog,
-        NullLogger<GoogleController>.Instance)
-    {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-    };
+    private GoogleController BuildSut() =>
+        new(
+            _users,
+            Substitute.For<IGoogleSyncManagement>(),
+            Substitute.For<IGoogleGroupSync>(),
+            Substitute.For<IGoogleDriveSync>(),
+            _resources,
+            _provisioning,
+            Substitute.For<IGoogleAdminService>(),
+            Substitute.For<IGoogleService>(),
+            _syncLog,
+            NullLogger<GoogleController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
 }

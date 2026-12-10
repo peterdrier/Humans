@@ -86,8 +86,8 @@ public class ClientStatsTrackerTests
     }
 
     private static ClientErrorEntry Error(
-        int status = 404, string url = "/missing", string ua = WinChrome)
-        => new(NodaTime.SystemClock.Instance.GetCurrentInstant(), status, "GET", url, "203.0.113.7", null, ua);
+        int status = 404, string url = "/missing", string ua = WinChrome) =>
+        new(NodaTime.SystemClock.Instance.GetCurrentInstant(), status, "GET", url, "203.0.113.7", null, ua);
 
     [HumansFact]
     public void RecordError_OverThousand_KeepsNewest()

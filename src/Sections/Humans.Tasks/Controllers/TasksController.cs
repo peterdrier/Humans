@@ -75,8 +75,11 @@ internal sealed class TasksController(
             && await teams.GetTeamAsync(teamId) is { Slug.Length: > 0 } team
             && access.CanSeeTeam(team.Id, team.IsHidden, all.Where(t => t.Owner.Id == team.Id)))
         {
-            teamChoices = [.. teamChoices.Append(new TeamChoice(team.Id, team.Name, team.Slug))
-                .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
+            teamChoices =
+            [
+                .. teamChoices.Append(new TeamChoice(team.Id, team.Name, team.Slug))
+                    .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
+            ];
         }
 
         var statuses = TaskRowFilter.StatusChoices(withFinished: true);
@@ -244,7 +247,7 @@ internal sealed class TasksController(
     /// <summary>The message may take the task's title as <c>{0}</c>. A write posted from a list goes back to that list when <paramref name="returnUrl"/> is local.</summary>
     private async Task<IActionResult> ChangeAsync(
         Guid id,
-         Func<TaskInfo, TasksAccess, bool> allowed,
+        Func<TaskInfo, TasksAccess, bool> allowed,
         Func<TasksAccess, Task<TaskResult>> change,
         Func<TaskInfo, string> successKey,
         string? returnUrl = null)
@@ -334,32 +337,40 @@ internal sealed class TasksController(
 
     /// <summary>The teams the listed tasks belong to, for the team filter.</summary>
     private static IReadOnlyList<TeamChoice> TeamsOf(IEnumerable<TaskInfo> listed) =>
-        [.. listed
+    [
+        .. listed
             .Where(t => t.TeamSlug.Length > 0)
             .DistinctBy(t => t.Owner.Id)
             .OrderBy(t => t.TeamName, StringComparer.CurrentCultureIgnoreCase)
-            .Select(t => new TeamChoice(t.Owner.Id, t.TeamName, t.TeamSlug))];
+            .Select(t => new TeamChoice(t.Owner.Id, t.TeamName, t.TeamSlug))
+    ];
 
     /// <summary>Waiting requests, oldest first.</summary>
     private static IReadOnlyList<RequestRow> RequestsOn(IEnumerable<TaskInfo> onTasks) =>
-        [.. onTasks
+    [
+        .. onTasks
             .SelectMany(t => t.WaitingRequests.Select(a => (Task: t, Assignment: a)))
             .OrderBy(r => r.Assignment.CreatedAt)
-            .Select(r => new RequestRow(r.Task, r.Assignment.UserId))];
+            .Select(r => new RequestRow(r.Task, r.Assignment.UserId))
+    ];
 
     /// <summary>Teams that can hold tasks and that the person manages, plus the task's own team so the form never drops it.</summary>
     private async Task<IReadOnlyList<TeamChoice>> ManagedTeamsAsync(TasksAccess access, Guid? currentTeamId) =>
-        [.. (await teams.GetTeamsAsync()).Values
-            .Where(t => t.Id == currentTeamId || access.CanAddTo(t))
-            .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(t => new TeamChoice(t.Id, t.Name, t.Slug))];
+    [
+        .. (await teams.GetTeamsAsync()).Values
+        .Where(t => t.Id == currentTeamId || access.CanAddTo(t))
+        .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
+        .Select(t => new TeamChoice(t.Id, t.Name, t.Slug))
+    ];
 
     /// <summary>Events a task can be tied to: every one not withdrawn, plus the one the task already has.</summary>
     private async Task<IReadOnlyList<EventOption>> EventsAsync(Guid? currentEventId) =>
-        [.. (await settings.GetAllEventSettingsAsync())
-            .Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == currentEventId)
-            .OrderByDescending(e => e.GateOpeningDate)
-            .Select(e => new EventOption(e.Id, e.EventName))];
+    [
+        .. (await settings.GetAllEventSettingsAsync())
+        .Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == currentEventId)
+        .OrderByDescending(e => e.GateOpeningDate)
+        .Select(e => new EventOption(e.Id, e.EventName))
+    ];
 
     /// <summary>The slug, the custom slug or the team id.</summary>
     private async Task<TeamInfo?> FindTeamAsync(string slug) =>

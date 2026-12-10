@@ -10,6 +10,7 @@ internal sealed class EventsCardRow
 
     /// <summary>Already in the guide's local zone.</summary>
     public DateTime StartAt { get; set; }
+
     public int DurationMinutes { get; set; }
 
     public string? VenueName { get; set; }

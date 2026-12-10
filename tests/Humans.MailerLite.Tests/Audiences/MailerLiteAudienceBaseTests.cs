@@ -12,9 +12,9 @@ public class MailerLiteAudienceBaseTests
     [HumansFact]
     public async Task ComputeMemberUserIdsAsync_MarketingOptOut_IsExcluded()
     {
-        var optedIn = Guid.NewGuid();   // Marketing OptedOut false → kept
-        var noPref = Guid.NewGuid();    // no Marketing preference  → kept
-        var optedOut = Guid.NewGuid();  // Marketing OptedOut true  → removed
+        var optedIn = Guid.NewGuid(); // Marketing OptedOut false → kept
+        var noPref = Guid.NewGuid(); // no Marketing preference  → kept
+        var optedOut = Guid.NewGuid(); // Marketing OptedOut true  → removed
 
         var audience = new FakeAudience(
             [optedIn, noPref, optedOut],
@@ -62,7 +62,6 @@ public class MailerLiteAudienceBaseTests
         public override string DisplayName => "Fake";
         public override string MailerLiteGroupName => "Humans - Fake";
 
-        protected override Task<IReadOnlySet<Guid>> ComputeRawMemberUserIdsAsync(CancellationToken ct)
-            => Task.FromResult<IReadOnlySet<Guid>>(raw);
+        protected override Task<IReadOnlySet<Guid>> ComputeRawMemberUserIdsAsync(CancellationToken ct) => Task.FromResult<IReadOnlySet<Guid>>(raw);
     }
 }

@@ -183,8 +183,7 @@ public class AgentSectionDocReaderTests
             return Task.FromResult($"# {fileStem}\n\nBody.");
         }
 
-        public Task<IReadOnlyList<string>> ListMarkdownStemsAsync(string folderPath, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<string>>([]);
+        public Task<IReadOnlyList<string>> ListMarkdownStemsAsync(string folderPath, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
 
         public Task<(IReadOnlyList<string> Paths, bool IsComplete)> ListMarkdownPathsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<(IReadOnlyList<string>, bool)>(([], true));
@@ -199,5 +198,4 @@ public class AgentSectionDocReaderTests
         return dir?.FullName ?? throw new InvalidOperationException(
             "Could not locate repository root (no Humans.slnx above " + AppContext.BaseDirectory + ").");
     }
-
 }

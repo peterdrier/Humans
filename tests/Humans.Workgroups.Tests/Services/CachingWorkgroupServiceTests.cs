@@ -9,7 +9,6 @@ namespace Humans.Workgroups.Tests.Services;
 
 public sealed class CachingWorkgroupServiceTests
 {
-
     private readonly IWorkgroupService _inner = Substitute.For<IWorkgroupService>();
     private readonly CachingWorkgroupService _service;
 

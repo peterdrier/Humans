@@ -215,5 +215,4 @@ internal static class FormatGalleryModelBuilder
         var first = ps[0].ParameterType.Name;
         return ps.Length > 1 && ps[1].ParameterType == typeof(DateTimeZone) ? $"{first} + tz" : first;
     }
-
 }

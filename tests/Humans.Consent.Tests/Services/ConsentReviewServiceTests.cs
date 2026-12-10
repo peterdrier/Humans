@@ -64,8 +64,7 @@ public sealed class ConsentReviewServiceTests : IDisposable
         _db.ChangeTracker.Clear();
     }
 
-    private Task<ConsentReview?> RowAsync(Guid userId) =>
-        _db.ConsentReviews.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
+    private Task<ConsentReview?> RowAsync(Guid userId) => _db.ConsentReviews.AsNoTracking().SingleOrDefaultAsync(r => r.UserId == userId);
 
     [HumansFact]
     public async Task Read_UsesTheStoredReview()

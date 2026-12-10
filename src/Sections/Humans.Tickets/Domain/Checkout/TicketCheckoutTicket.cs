@@ -65,8 +65,10 @@ internal enum TicketHolderKind
 internal enum TicketCheckoutTicketState
 {
     Valid = 0,
+
     /// <summary>Put up for resale; the gate refuses it while it can still sell (the holder withdraws it to enter).</summary>
     Offered = 1,
+
     /// <summary>Sold on to someone else, who holds a new ticket.</summary>
     Resold = 2,
     Void = 3,
@@ -124,8 +126,7 @@ internal sealed class TicketResaleOffer
 
     public bool HasLiveInvite => Invites.Count > 0 && State is TicketResaleOfferState.Open or TicketResaleOfferState.Reserved;
 
-    public TicketResaleInvite? InviteFor(string tokenHash) =>
-        Invites.FirstOrDefault(i => string.Equals(i.TokenHash, tokenHash, StringComparison.Ordinal));
+    public TicketResaleInvite? InviteFor(string tokenHash) => Invites.FirstOrDefault(i => string.Equals(i.TokenHash, tokenHash, StringComparison.Ordinal));
 }
 
 /// <summary>One emailed link: bound to the address it went to. The token itself is never stored.</summary>
@@ -142,6 +143,7 @@ internal sealed class TicketResaleInvite
 internal enum TicketResaleOfferState
 {
     Open = 0,
+
     /// <summary>Held by an unpaid order; back to Open if that order lapses.</summary>
     Reserved = 1,
     Sold = 2,

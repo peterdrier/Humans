@@ -132,16 +132,17 @@ public sealed class CalendarOccurrenceDisplayTests
         contributed.IsCommunityContribution().Should().BeTrue();
     }
 
-    private static CalendarOccurrence Occurrence(Instant start, Instant? end, bool isAllDay = false) => new(
-        EventId: Guid.NewGuid(),
-        OccurrenceStartUtc: start,
-        OccurrenceEndUtc: end,
-        IsAllDay: isAllDay,
-        Title: "Calendar event",
-        Description: null,
-        Location: null,
-        LocationUrl: null,
-        OwningTeamName: "Calendar team",
-        IsRecurring: false,
-        OriginalOccurrenceStartUtc: null);
+    private static CalendarOccurrence Occurrence(Instant start, Instant? end, bool isAllDay = false) =>
+        new(
+            EventId: Guid.NewGuid(),
+            OccurrenceStartUtc: start,
+            OccurrenceEndUtc: end,
+            IsAllDay: isAllDay,
+            Title: "Calendar event",
+            Description: null,
+            Location: null,
+            LocationUrl: null,
+            OwningTeamName: "Calendar team",
+            IsRecurring: false,
+            OriginalOccurrenceStartUtc: null);
 }

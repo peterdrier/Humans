@@ -20,8 +20,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .Include(v => v.Options)
             .ToListAsync(ct), ct);
 
-    public async Task AddAsync(AssemblyVote vote, CancellationToken ct = default) =>
-        await InsertAsync(vote, ct);
+    public async Task AddAsync(AssemblyVote vote, CancellationToken ct = default) => await InsertAsync(vote, ct);
 
     public async Task<bool> UpdateAsync(
         AssemblyVote vote,
@@ -395,8 +394,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         var acted = await ctx.AssemblyVotes
             .AsNoTracking()
             .Where(v => v.CreatedByUserId == userId
-                        || v.OpenedByUserId == userId
-                        || v.ClosedByUserId == userId)
+                || v.OpenedByUserId == userId
+                || v.ClosedByUserId == userId)
             .ToListAsync(ct);
 
         var peeks = await ctx.AssemblyVotePeeks
@@ -491,8 +490,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
-    public async Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) =>
-        await InsertAsync(assembly, ct);
+    public async Task AddAssemblyAsync(GeneralAssembly assembly, CancellationToken ct = default) => await InsertAsync(assembly, ct);
 
     public async Task<bool> UpdateAssemblyAsync(
         GeneralAssembly assembly, LocalDate assemblyDate, Instant itemClosesAt, CancellationToken ct = default)

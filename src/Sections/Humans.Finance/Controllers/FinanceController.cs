@@ -139,8 +139,7 @@ internal sealed class FinanceController(
     }
 
     [HttpGet("HoldedUnmatched")]
-    public async Task<IActionResult> HoldedUnmatched()
-        => View((await finance.GetUnmatchedAsync()).OrderByDescending(d => d.Date).ToList());
+    public async Task<IActionResult> HoldedUnmatched() => View((await finance.GetUnmatchedAsync()).OrderByDescending(d => d.Date).ToList());
 
     [HttpGet("Creditors")]
     public async Task<IActionResult> Creditors(string? sort, string? dir)
@@ -192,8 +191,7 @@ internal sealed class FinanceController(
 
     /// <summary>Local mirrors only; fixes stay on the pages it links to.</summary>
     [HttpGet("ExpenseRecon")]
-    public async Task<IActionResult> ExpenseRecon(int? year)
-        => View(await finance.GetExpenseReconAsync(year));
+    public async Task<IActionResult> ExpenseRecon(int? year) => View(await finance.GetExpenseReconAsync(year));
 
     /// <summary>The "are you sure" step: the same refusals as generation, nothing written. Posted, not linked, because
     /// the selection is a form.</summary>
@@ -285,7 +283,7 @@ internal sealed class FinanceController(
     /// <summary>Newest file first.</summary>
     [HttpGet("Sepa")]
     public async Task<IActionResult> Sepa(
-int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
+        int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         var (rows, unavailable, unmatched, bankFeedError, bankFeedSyncedAt) =
             await holdedConnector.GetSepaPayoutsAsync(days);
@@ -296,8 +294,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             foreach (var kv in await UserService.GetUserInfosAsync(ids))
                 names[kv.Key] = kv.Value.BurnerName;
 
-        string Name(Guid? id) =>
-            id is { } g && names.TryGetValue(g, out var nm) ? nm : id?.ToString() ?? "—";
+        string Name(Guid? id) => id is { } g && names.TryGetValue(g, out var nm) ? nm : id?.ToString() ?? "—";
 
         var files = rows
             .GroupBy(r => r.FileId)
@@ -307,8 +304,8 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
                 g.First().GeneratedAt,
                 g.First().GeneratedByUserId,
                 g.OrderBy(r => r.SupplierAccountNum)
-                 .Select(r => new SepaTransferVm(r, Name(r.UserId)))
-                 .ToList(),
+                    .Select(r => new SepaTransferVm(r, Name(r.UserId)))
+                    .ToList(),
                 g.First().BatchLine))
             .OrderByDescending(f => f.GeneratedAt)
             .ToList();
@@ -343,7 +340,8 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         var result = await holdedConnector.WithdrawSepaTransferAsync(transferId, actorUserId);
-        if (result.Succeeded) SetSuccess(result.Message); else SetError(result.Message);
+        if (result.Succeeded) SetSuccess(result.Message);
+        else SetError(result.Message);
 
         return RedirectToAction(nameof(Sepa), new { days });
     }
@@ -359,7 +357,8 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         if (!ModelState.IsValid) return MalformedMutation(actorUserId);
 
         var result = await holdedConnector.CancelSepaFileAsync(fileId, actorUserId);
-        if (result.Succeeded) SetSuccess(result.Message); else SetError(result.Message);
+        if (result.Succeeded) SetSuccess(result.Message);
+        else SetError(result.Message);
 
         return RedirectToAction(nameof(Sepa), new { days });
     }
@@ -491,8 +490,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         return groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName))).ToList();
     }
 
-    private static bool IsPayment(CreditorLedgerLine line) =>
-        string.Equals(line.Type, "payment", StringComparison.OrdinalIgnoreCase);
+    private static bool IsPayment(CreditorLedgerLine line) => string.Equals(line.Type, "payment", StringComparison.OrdinalIgnoreCase);
 
     // Holded labels a payment with the purchase it settles, which reads like a second purchase.
     private static string? StatementDescription(List<CreditorLedgerLine> group, string memberName)

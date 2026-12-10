@@ -91,8 +91,11 @@ internal sealed record SepaPayoutFileVm(
     public int WithdrawnCount => Transfers.Count(transfer => transfer.Row.IsWithdrawn);
     public bool IsCancelled => WithdrawnCount == Transfers.Count;
     public int UnbookedCount => Transfers.Count(transfer => !transfer.Row.IsBooked && !transfer.Row.IsWithdrawn);
-    public int MatchedUnbookedCount => Transfers.Count(transfer =>
-        !transfer.Row.IsBooked && !transfer.Row.IsWithdrawn && transfer.Row.CanBook);
+
+    public int MatchedUnbookedCount =>
+        Transfers.Count(transfer =>
+            !transfer.Row.IsBooked && !transfer.Row.IsWithdrawn && transfer.Row.CanBook);
+
     public bool AllUnbookedMatched => UnbookedCount > 0 && MatchedUnbookedCount == UnbookedCount;
     public int SummaryTransferCount => IsCancelled ? Transfers.Count : Transfers.Count - WithdrawnCount;
 

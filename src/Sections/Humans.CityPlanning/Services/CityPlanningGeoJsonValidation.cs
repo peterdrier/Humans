@@ -26,7 +26,6 @@ internal static class CityPlanningGeoJsonValidation
         {
             return false;
         }
-
     }
 
     private static bool HasType(JsonElement element, string type) =>
@@ -44,7 +43,8 @@ internal static class CityPlanningGeoJsonValidation
             var last = ring[ring.GetArrayLength() - 1];
             if (first.GetArrayLength() != last.GetArrayLength()) return false;
             for (var i = 0; i < first.GetArrayLength(); i++)
-                if (first[i].GetDouble() != last[i].GetDouble()) return false;
+                if (first[i].GetDouble() != last[i].GetDouble())
+                    return false;
         }
         return true;
     }
@@ -54,7 +54,8 @@ internal static class CityPlanningGeoJsonValidation
         if (position.ValueKind != JsonValueKind.Array || position.GetArrayLength() < 2) return false;
         foreach (var coordinate in position.EnumerateArray())
             if (coordinate.ValueKind != JsonValueKind.Number ||
-                !coordinate.TryGetDouble(out var number) || !double.IsFinite(number)) return false;
+                !coordinate.TryGetDouble(out var number) || !double.IsFinite(number))
+                return false;
         return position[0].GetDouble() is >= -180 and <= 180 && position[1].GetDouble() is >= -90 and <= 90;
     }
 
@@ -106,6 +107,5 @@ internal static class CityPlanningGeoJsonValidation
         positions.ValueKind == JsonValueKind.Array &&
         (positions.GetArrayLength() == 0 || positions.GetArrayLength() >= 2 && positions.EnumerateArray().All(IsPosition));
 
-    private static bool IsArrayOf(JsonElement value, Func<JsonElement, bool> accepts) =>
-        value.ValueKind == JsonValueKind.Array && value.EnumerateArray().All(accepts);
+    private static bool IsArrayOf(JsonElement value, Func<JsonElement, bool> accepts) => value.ValueKind == JsonValueKind.Array && value.EnumerateArray().All(accepts);
 }

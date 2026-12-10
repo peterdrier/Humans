@@ -25,9 +25,11 @@ public sealed class ServiceImageTests
     private readonly ICampService _camps = Substitute.For<ICampService>();
     private readonly Microsoft.Extensions.Logging.ILogger<Service> _logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<Service>>();
     private readonly IAuditLogService _auditLog = Substitute.For<IAuditLogService>();
+
     internal static readonly IStringLocalizer<ContainersResource> Localizer =
         new StringLocalizer<ContainersResource>(new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
+
     private readonly Service _sut;
     private static readonly Instant StartTime = Instant.FromUtc(2026, 5, 8, 10, 0, 0);
     private static readonly Guid CampId = Guid.Parse("00000000-0000-0000-0099-000000000001");
@@ -50,11 +52,9 @@ public sealed class ServiceImageTests
             new FakeClock(StartTime), _logger);
     }
 
-    private static ContainerImageUpload FakeImage(string kind = "main") =>
-        new(Stream.Null, "image/jpeg", $"{kind}-sketch.jpg", 1024);
+    private static ContainerImageUpload FakeImage(string kind = "main") => new(Stream.Null, "image/jpeg", $"{kind}-sketch.jpg", 1024);
 
-    private static IReadOnlyList<ContainerImageUpload> FakeImages(int count) =>
-        Enumerable.Range(0, count).Select(i => FakeImage($"img{i}")).ToList();
+    private static IReadOnlyList<ContainerImageUpload> FakeImages(int count) => Enumerable.Range(0, count).Select(i => FakeImage($"img{i}")).ToList();
 
     private async Task<Container> SeedContainerAsync(string? legacyImagePath = null, int galleryImages = 0)
     {
@@ -245,11 +245,11 @@ public sealed class ServiceImageTests
         var existing = await _sut.GetByIdAsync(container.Id);
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(
-            CampId: container.CampId,
-            Name: container.Name,
-            Description: null,
-            NewImages: FakeImages(2),
-            RemoveImageIds: [existing!.Images[0].Id, existing.Images[1].Id]),
+                CampId: container.CampId,
+                Name: container.Name,
+                Description: null,
+                NewImages: FakeImages(2),
+                RemoveImageIds: [existing!.Images[0].Id, existing.Images[1].Id]),
             actorUserId: Guid.NewGuid())).Value!;
 
         updated.Images.Should().HaveCount(5);
@@ -275,7 +275,7 @@ public sealed class ServiceImageTests
             });
 
         var act = () => _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(2), RemoveImageIds: before!.Images.Select(i => i.Id).ToList()),
+                NewImages: FakeImages(2), RemoveImageIds: before!.Images.Select(i => i.Id).ToList()),
             Guid.NewGuid());
 
         await act.Should().ThrowAsync<IOException>();
@@ -329,7 +329,11 @@ public sealed class ServiceImageTests
         var before = existing is not null ? await _sut.GetByIdAsync(existing.Id) : null;
         var uploaded = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
-            .Returns(call => { uploaded.Add(call.Arg<string>()); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                uploaded.Add(call.Arg<string>());
+                return Task.CompletedTask;
+            });
         var failure = new IOException("Metadata save failed");
         var options = new DbContextOptionsBuilder<ContainersDbContext>(_containersOptions)
             .AddInterceptors(new FailImageMetadataSave(afterCommit, failure)).Options;
@@ -396,12 +400,12 @@ public sealed class ServiceImageTests
     internal sealed class FailImageMetadataSave(bool afterCommit, Exception failure) : SaveChangesInterceptor
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-            => afterCommit ? base.SavingChangesAsync(eventData, result, cancellationToken) : throw failure;
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            afterCommit ? base.SavingChangesAsync(eventData, result, cancellationToken) : throw failure;
 
         public override ValueTask<int> SavedChangesAsync(
-            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
-            => throw failure;
+            SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     [HumansFact]
@@ -413,7 +417,7 @@ public sealed class ServiceImageTests
         _fileStorage.DeleteAsync(paths[1], Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("File locked"));
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(container.CampId, "Changed", "New description",
-            NewImages: FakeImages(1), RemoveImageIds: before.Images.Select(i => i.Id).ToList()),
+                NewImages: FakeImages(1), RemoveImageIds: before.Images.Select(i => i.Id).ToList()),
             actorUserId: Guid.NewGuid())).Value!;
 
         updated.Name.Should().Be("Changed");
@@ -434,10 +438,10 @@ public sealed class ServiceImageTests
         var doomed = existing!.Images[1];
 
         var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(
-            CampId: container.CampId,
-            Name: container.Name,
-            Description: null,
-            RemoveImageIds: [doomed.Id]),
+                CampId: container.CampId,
+                Name: container.Name,
+                Description: null,
+                RemoveImageIds: [doomed.Id]),
             actorUserId: Guid.NewGuid())).Value!;
 
         await _fileStorage.Received(1).DeleteAsync(
@@ -524,12 +528,15 @@ public sealed class ServiceImageTests
         var uploads = new List<string>();
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
-            files.Add(call.Arg<string>()); uploads.Add(call.Arg<string>()); return Task.CompletedTask;
+            files.Add(call.Arg<string>());
+            uploads.Add(call.Arg<string>());
+            return Task.CompletedTask;
         });
         _fileStorage.DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().Should().Be(CancellationToken.None);
-            files.Remove(call.Arg<string>()); return Task.CompletedTask;
+            files.Remove(call.Arg<string>());
+            return Task.CompletedTask;
         });
         var failure = new IOException("Image mutation failed");
         var options = new DbContextOptionsBuilder<ContainersDbContext>(_containersOptions);
@@ -557,7 +564,8 @@ public sealed class ServiceImageTests
         repo.UpdateAsync(Arg.Any<Container>(), Arg.Any<IReadOnlyCollection<ContainerImage>>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => inner.UpdateAsync(call.Arg<Container>(), call.Arg<IReadOnlyCollection<ContainerImage>>(), call.Arg<IReadOnlyCollection<Guid>>(), call.Arg<CancellationToken>()));
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(call => inner.DeleteAsync(container.Id, call.Arg<CancellationToken>()));
-        repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>()).Returns(call => inner.UpsertPlacementAsync(call.Arg<ContainerPlacement>(), call.Arg<CancellationToken>()));
+        repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>())
+            .Returns(call => inner.UpsertPlacementAsync(call.Arg<ContainerPlacement>(), call.Arg<CancellationToken>()));
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));

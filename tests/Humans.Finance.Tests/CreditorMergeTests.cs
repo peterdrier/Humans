@@ -26,8 +26,10 @@ public class CreditorMergeTests
     private static readonly Guid Admin = Guid.NewGuid();
     private readonly Guid _archived = Guid.NewGuid();
     private readonly Guid _survivor = Guid.NewGuid();
+
     private readonly IDbContextFactory<FinanceDbContext> _factory = new TestDbContextFactory<FinanceDbContext>(
         TestDbOptions.InMemory<FinanceDbContext>());
+
     private readonly IHoldedWrite _write = Substitute.For<IHoldedWrite>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
@@ -41,13 +43,14 @@ public class CreditorMergeTests
         _write.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>()).Returns("c-minted");
     }
 
-    private Service MakeService() => new(
-        FixedOrgTimeZone.Madrid, new Repository(_factory), Substitute.For<IBudgetService>(), TestContacts.Holded(), _write,
-        Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(Now), _audit, _users,
-        Substitute.For<IEmailService>(), TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
-        new TrackedCache<string, Dictionary<string, int>>(
-            "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
+    private Service MakeService() =>
+        new(
+            FixedOrgTimeZone.Madrid, new Repository(_factory), Substitute.For<IBudgetService>(), TestContacts.Holded(), _write,
+            Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(Now), _audit, _users,
+            Substitute.For<IEmailService>(), TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
+            new TrackedCache<string, Dictionary<string, int>>(
+                "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
+            Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
 
     private async Task BindAsync(Guid userId, string contactId, int accountNum)
     {

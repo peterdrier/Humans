@@ -137,8 +137,8 @@ internal sealed class StripeMirrorService(
             .Where(t => !string.IsNullOrWhiteSpace(t.PaymentIntentId))
             .GroupBy(t => t.PaymentIntentId!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => (
-                Name: g.Select(t => t.CustomerName).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)),
-                Email: g.Select(t => t.CustomerEmail).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))),
+                    Name: g.Select(t => t.CustomerName).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)),
+                    Email: g.Select(t => t.CustomerEmail).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))),
                 StringComparer.Ordinal);
         foreach (var t in rows.Where(t => !string.IsNullOrWhiteSpace(t.PaymentIntentId)))
         {
@@ -153,8 +153,7 @@ internal sealed class StripeMirrorService(
 
     private static decimal Eur(long minors) => minors / 100m;
 
-    private string NameOf(string accountId) =>
-        _accounts.FirstOrDefault(a => string.Equals(a.Id, accountId, StringComparison.Ordinal))?.Name ?? accountId;
+    private string NameOf(string accountId) => _accounts.FirstOrDefault(a => string.Equals(a.Id, accountId, StringComparison.Ordinal))?.Name ?? accountId;
 
     /// <summary>Configured accounts first, in config order, then any account still mirrored but no longer configured.</summary>
     private List<(string Id, string Name)> AccountList(IEnumerable<string> mirroredIds) =>
@@ -164,14 +163,13 @@ internal sealed class StripeMirrorService(
                 .Select(id => (id, id)))
             .ToList();
 
-    private static bool Is(StripeBalanceTransaction t, string category) =>
-        string.Equals(t.ReportingCategory, category, StringComparison.Ordinal);
+    private static bool Is(StripeBalanceTransaction t, string category) => string.Equals(t.ReportingCategory, category, StringComparison.Ordinal);
 
     public async Task<IReadOnlyList<StripeAccountBalance>> GetEurBalancesAsync(CancellationToken ct = default) =>
         (await repo.GetBalancesAsync(ct))
-            .Where(b => string.Equals(b.Currency, EurCode, StringComparison.Ordinal))
-            .Select(b => new StripeAccountBalance(b.AccountId, Eur(b.Available), Eur(b.Pending), b.SyncedAt))
-            .ToList();
+        .Where(b => string.Equals(b.Currency, EurCode, StringComparison.Ordinal))
+        .Select(b => new StripeAccountBalance(b.AccountId, Eur(b.Available), Eur(b.Pending), b.SyncedAt))
+        .ToList();
 
     public async Task<StripeSummary> GetSummaryAsync(CancellationToken ct = default)
     {
@@ -249,10 +247,11 @@ internal sealed class StripeMirrorService(
         new[] { t.Id, t.SourceId, t.PaymentIntentId, t.PayoutId, t.Description, t.CustomerName, t.CustomerEmail, t.Metadata }
             .Any(field => field?.Contains(q, StringComparison.OrdinalIgnoreCase) == true);
 
-    private StripeTransactionRow ToRow(StripeBalanceTransaction t) => new(
-        t.Id, NameOf(t.AccountId), t.Created, StripeLedger.AvailableDate(t), t.Type, t.ReportingCategory, t.Status,
-        Eur(t.Amount), Eur(t.Fee), Eur(t.Net), t.Currency, t.Description, t.CustomerName, t.CustomerEmail, t.SourceId,
-        t.PayoutId);
+    private StripeTransactionRow ToRow(StripeBalanceTransaction t) =>
+        new(
+            t.Id, NameOf(t.AccountId), t.Created, StripeLedger.AvailableDate(t), t.Type, t.ReportingCategory, t.Status,
+            Eur(t.Amount), Eur(t.Fee), Eur(t.Net), t.Currency, t.Description, t.CustomerName, t.CustomerEmail, t.SourceId,
+            t.PayoutId);
 
     public async Task<StripeTransactionView?> GetTransactionViewAsync(string id, CancellationToken ct = default)
     {

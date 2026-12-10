@@ -14,8 +14,7 @@ internal sealed class ErasedAddressService(IUserRepository repo, IAuditLogServic
 {
     internal const string AuditSubjectType = "ErasedAddress";
 
-    public async Task<bool> IsErasedAsync(string email, CancellationToken ct = default) =>
-        await GetErasedOnAsync(email, ct) is not null;
+    public async Task<bool> IsErasedAsync(string email, CancellationToken ct = default) => await GetErasedOnAsync(email, ct) is not null;
 
     /// <summary>The day the address was erased, or null when it isn't on the list.</summary>
     public Task<LocalDate?> GetErasedOnAsync(string email, CancellationToken ct = default) =>
@@ -23,8 +22,7 @@ internal sealed class ErasedAddressService(IUserRepository repo, IAuditLogServic
             ? Task.FromResult<LocalDate?>(null)
             : repo.GetErasedOnAsync(ErasedAddressFingerprint.Compute(email), ct);
 
-    public Task<IReadOnlyList<ErasedAddress>> GetAllAsync(CancellationToken ct = default) =>
-        repo.GetErasedAddressesAsync(ct);
+    public Task<IReadOnlyList<ErasedAddress>> GetAllAsync(CancellationToken ct = default) => repo.GetErasedAddressesAsync(ct);
 
     /// <summary>For a person the Board agreed may come back. False when the address wasn't on the list.</summary>
     public async Task<bool> RemoveAsync(string email, Guid actorId, CancellationToken ct = default)

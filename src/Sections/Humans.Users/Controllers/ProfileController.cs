@@ -188,7 +188,9 @@ internal sealed class ProfileController(
             field = nameof(model.ProfilePictureUpload);
         var message = result.ErrorArgumentKey is { } labelKey && errorKey is not null
             ? sharedLocalizer[errorKey, localizer[labelKey].Value].Value
-            : errorKey is not null ? localizer[errorKey].Value : sharedLocalizer["Common_Error"].Value;
+            : errorKey is not null
+                ? localizer[errorKey].Value
+                : sharedLocalizer["Common_Error"].Value;
         ModelState.AddModelError(field, message);
         model.ShowPrivateFirst = string.IsNullOrEmpty(model.FirstName)
             && string.IsNullOrEmpty(model.LastName)

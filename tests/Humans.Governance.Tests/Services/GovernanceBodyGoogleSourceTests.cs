@@ -19,12 +19,14 @@ public sealed class GovernanceBodyGoogleSourceTests
     private static readonly Instant Now = Instant.FromUtc(2026, 11, 21, 12, 0);
     private readonly IApplicationRepository _applications = Substitute.For<IApplicationRepository>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+
     private readonly GovernanceBodyRepository _bodies = new(new TestDbContextFactory<GovernanceDbContext>(
         TestDbOptions.InMemory<GovernanceDbContext>()));
 
-    private GovernanceBodyGoogleSource Source(IGovernanceBodyRepository? bodies = null) => new(
-        bodies ?? _bodies, new GovernanceBodyRosters(_applications, _roles, new FakeClock(Now)),
-        NullLogger<GovernanceBodyGoogleSource>.Instance);
+    private GovernanceBodyGoogleSource Source(IGovernanceBodyRepository? bodies = null) =>
+        new(
+            bodies ?? _bodies, new GovernanceBodyRosters(_applications, _roles, new FakeClock(Now)),
+            NullLogger<GovernanceBodyGoogleSource>.Instance);
 
     [HumansFact]
     public async Task Each_body_claims_its_group_and_files_for_its_roster()
@@ -69,13 +71,14 @@ public sealed class GovernanceBodyGoogleSourceTests
     private Task StoreAsync(GovernanceBody body, string? prefix, params GovernanceBodyFile[] files) =>
         _bodies.ReplaceAsync(new GovernanceBodyLinks { Body = body, GoogleGroupPrefix = prefix, UpdatedAt = Now, Files = [.. files] });
 
-    private static GovernanceBodyFile File(GovernanceBody body, string googleId, DrivePermissionLevel level) => new()
-    {
-        Id = Guid.NewGuid(),
-        Body = body,
-        GoogleId = googleId,
-        Name = googleId,
-        ResourceType = GoogleResourceType.DriveFolder,
-        PermissionLevel = level,
-    };
+    private static GovernanceBodyFile File(GovernanceBody body, string googleId, DrivePermissionLevel level) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Body = body,
+            GoogleId = googleId,
+            Name = googleId,
+            ResourceType = GoogleResourceType.DriveFolder,
+            PermissionLevel = level,
+        };
 }

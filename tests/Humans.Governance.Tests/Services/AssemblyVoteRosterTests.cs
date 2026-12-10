@@ -105,8 +105,10 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 SystemTeamIds.Volunteers, "Volunteers", null, "volunteers",
                 true, true, SystemTeamType.Volunteers, false, false, false, false,
                 _fx.Clock.GetCurrentInstant(),
-                [new TeamMemberInfo(Guid.NewGuid(), volunteer, "Volunteer", null,
-                    TeamMemberRole.Member, _fx.Clock.GetCurrentInstant())])));
+                [
+                    new TeamMemberInfo(Guid.NewGuid(), volunteer, "Volunteer", null,
+                        TeamMemberRole.Member, _fx.Clock.GetCurrentInstant())
+                ])));
         _fx.StubActiveUsers(volunteer);
 
         await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
@@ -150,7 +152,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
         // No survivors at all makes an empty roster, which OpenAsync itself refuses.
         result.Should().Be(AssemblyVoteActionResult.Invalid);
         (await _fx.Db.AssemblyVoteRosterEntries
-            .CountAsync(r => r.VoteId == vote.Id))
+                .CountAsync(r => r.VoteId == vote.Id))
             .Should().Be(0);
     }
 
@@ -220,7 +222,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
 
         outcome.Should().Be(BallotSubmissionOutcome.NotOnRoster);
         (await _fx.Db.AssemblyVoteRosterEntries
-            .CountAsync(r => r.VoteId == vote.Id))
+                .CountAsync(r => r.VoteId == vote.Id))
             .Should().Be(1);
     }
 

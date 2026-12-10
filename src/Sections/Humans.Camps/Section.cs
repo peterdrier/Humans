@@ -47,8 +47,7 @@ public sealed class Section :
 {
     public override string DisplayName => "Barrios";
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(CampsGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(CampsGalleryViewComponent))];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -181,8 +180,10 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> RegistrationInfoCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Event", "Registration info from City Planning"],
-            [.. (await PendingRegistrationInfoCopiesAsync(sp, ct))
-                .Select(p => (IReadOnlyList<string>)[p.Event.EventName, p.Info])]);
+        [
+            .. (await PendingRegistrationInfoCopiesAsync(sp, ct))
+            .Select(p => (IReadOnlyList<string>)[p.Event.EventName, p.Info])
+        ]);
 
     private static async Task<int> ApplyRegistrationInfoCopyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
     {
@@ -201,8 +202,7 @@ public sealed class Section :
         SectionHelpEntry.FromEmbeddedMarkdown(typeof(Section).Assembly, "Camps", 50),
     ];
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Camp_Plural", Controller: "Camp", Action: "Index", Weight: 10)];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Camp_Plural", Controller: "Camp", Action: "Index", Weight: 10)];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
@@ -235,6 +235,8 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchCampsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ICampService>().SearchAsync(query, int.MaxValue, ct))
-            .Select(c => new SearchHit(c.CampId, c.Name, c.Score))];
+    [
+        .. (await sp.GetRequiredService<ICampService>().SearchAsync(query, int.MaxValue, ct))
+        .Select(c => new SearchHit(c.CampId, c.Name, c.Score))
+    ];
 }

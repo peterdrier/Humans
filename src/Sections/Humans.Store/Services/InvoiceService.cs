@@ -24,7 +24,6 @@ internal sealed class InvoiceService(
     Service orders,
     ILogger<InvoiceService> logger) : IApplicationService
 {
-
     /// <summary>Issues and approves the invoice, then books the order's money onto it in Holded at once. A refused
     /// issuance books nothing; a booking that waits or stops leaves the invoice issued, with the reason on the order.</summary>
     [ExternalWrite]
@@ -49,8 +48,7 @@ internal sealed class InvoiceService(
     }
 
     /// <summary>The order's invoice and its booking state; null before issuance.</summary>
-    public async Task<Invoice?> GetInvoiceAsync(Guid orderId, CancellationToken ct = default) =>
-        (await repo.GetInvoicesForOrdersAsync([orderId], ct)).SingleOrDefault();
+    public async Task<Invoice?> GetInvoiceAsync(Guid orderId, CancellationToken ct = default) => (await repo.GetInvoicesForOrdersAsync([orderId], ct)).SingleOrDefault();
 
     [ExternalWrite]
     public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId, Guid actorUserId)
@@ -135,7 +133,7 @@ internal sealed class InvoiceService(
             // The order stayed Open, so it may have been edited or repriced since that document was created. Divergence
             // is a human's problem, not something to reconcile silently.
             if ((GetDocumentTotalsRefusal(order, adoptedDoc, plan)
-                 ?? GetRecoveredLinesRefusal(order, adoptedDoc, plan)) is { } recoveryRefusal)
+                    ?? GetRecoveredLinesRefusal(order, adoptedDoc, plan)) is { } recoveryRefusal)
                 return Refuse(order.Id, actorUserId, recoveryRefusal);
             if (adoptedDoc.IsDraft == true)
             {
@@ -274,8 +272,7 @@ internal sealed class InvoiceService(
             + "and no second document will be issued in the meantime.";
     }
 
-    private static string DocumentName(HoldedSalesDocumentDto document) =>
-        string.IsNullOrEmpty(document.DocNumber) ? document.Id : document.DocNumber;
+    private static string DocumentName(HoldedSalesDocumentDto document) => string.IsNullOrEmpty(document.DocNumber) ? document.Id : document.DocNumber;
 
     private static IReadOnlyList<SalesLine> LineSet(IEnumerable<SalesLine> lines) =>
         lines.Select(l => l with { Price = decimal.Round(l.Price, 2) })
@@ -284,11 +281,11 @@ internal sealed class InvoiceService(
 
     private sealed record SalesLine(decimal Units, decimal Price, decimal TaxPercent);
 
-    private static string Describe(IReadOnlyList<SalesLine> lines) => string.Join("; ", lines.Select(l =>
-        string.Create(CultureInfo.InvariantCulture, $"{l.Units:0.##} x EUR {l.Price:0.00} at {l.TaxPercent:0.##}% VAT")));
+    private static string Describe(IReadOnlyList<SalesLine> lines) =>
+        string.Join("; ", lines.Select(l =>
+            string.Create(CultureInfo.InvariantCulture, $"{l.Units:0.##} x EUR {l.Price:0.00} at {l.TaxPercent:0.##}% VAT")));
 
-    private static string DocumentKindName(HoldedSalesDocumentKind kind) =>
-        kind == HoldedSalesDocumentKind.Invoice ? "factura" : "factura simplificada";
+    private static string DocumentKindName(HoldedSalesDocumentKind kind) => kind == HoldedSalesDocumentKind.Invoice ? "factura" : "factura simplificada";
 
     /// <summary>
     /// Both kinds are searched: counterparty details can be filled in between attempts, so the earlier document may be of
@@ -395,8 +392,7 @@ internal sealed class InvoiceService(
     }
 
     /// <summary>21 → <c>s_iva_21</c>, 7.5 → <c>s_iva_75</c>: the decimal separator is dropped, not rounded away.</summary>
-    private static string SalesTaxKey(decimal vatRatePercent) =>
-        "s_iva_" + vatRatePercent.ToString("0.##", CultureInfo.InvariantCulture).Replace(".", "", StringComparison.Ordinal);
+    private static string SalesTaxKey(decimal vatRatePercent) => "s_iva_" + vatRatePercent.ToString("0.##", CultureInfo.InvariantCulture).Replace(".", "", StringComparison.Ordinal);
 
     /// <summary>
     /// Null when the order can't identify a counterparty for a full factura (name, address, tax id). A foreign camp's tax
@@ -635,7 +631,7 @@ internal sealed class InvoiceService(
                 case 0: waiting.Add(Describe(p)); break;
                 default:
                     return (lines, waiting, $"Several feed lines match {Describe(p)}: "
-                    + string.Join(", ", matches.Select(m => m.Id)) + ".");
+                        + string.Join(", ", matches.Select(m => m.Id)) + ".");
             }
         }
         return (lines, waiting, null);
@@ -661,10 +657,11 @@ internal sealed class InvoiceService(
         return charge is null ? (p.AmountEur, null) : (charge.AmountEur, charge.CreatedAt);
     }
 
-    private static string Describe(Payment p) => p.AmountEur < 0m
-        ? string.Create(CultureInfo.InvariantCulture, $"refund of EUR {-p.AmountEur:0.00} ({p.ExternalRef})")
-        : string.Create(CultureInfo.InvariantCulture, $"{(p.Method == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of EUR {p.AmountEur:0.00} ")
-          + $"({p.StripePaymentIntentId ?? p.ExternalRef})";
+    private static string Describe(Payment p) =>
+        p.AmountEur < 0m
+            ? string.Create(CultureInfo.InvariantCulture, $"refund of EUR {-p.AmountEur:0.00} ({p.ExternalRef})")
+            : string.Create(CultureInfo.InvariantCulture, $"{(p.Method == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of EUR {p.AmountEur:0.00} ")
+            + $"({p.StripePaymentIntentId ?? p.ExternalRef})";
 
     private static HoldedPaymentDetailDto? Claim(
         List<HoldedPaymentDetailDto> unclaimed, decimal amount, string treasuryId, LocalDate date)
@@ -675,11 +672,9 @@ internal sealed class InvoiceService(
         return match;
     }
 
-    private static bool IsReconciled(HoldedBankMovementDto line) =>
-        ReconciledStatuses.Contains(line.Status, StringComparer.Ordinal);
+    private static bool IsReconciled(HoldedBankMovementDto line) => ReconciledStatuses.Contains(line.Status, StringComparer.Ordinal);
 
-    private static bool IsUnconfirmed(string paymentRef) =>
-        paymentRef.StartsWith("unconfirmed:", StringComparison.Ordinal);
+    private static bool IsUnconfirmed(string paymentRef) => paymentRef.StartsWith("unconfirmed:", StringComparison.Ordinal);
 
     private async Task<InvoiceBookingState> FinishAsync(
         Order order, Invoice invoice, InvoiceBookingState state, string? note, IReadOnlyList<string> posted,
@@ -698,8 +693,8 @@ internal sealed class InvoiceService(
             await audit.LogAsync(
                 StoreAuditActions.StoreInvoiceBooked, StoreAuditSubjectTypes.Invoice, invoice.Id,
                 $"Booking of invoice {invoice.HoldedDocNumber}: {state}"
-                    + (note is null ? string.Empty : $" — {note}")
-                    + (posted.Count == 0 ? " (nothing posted)" : $". Posted: {string.Join("; ", posted)}"),
+                + (note is null ? string.Empty : $" — {note}")
+                + (posted.Count == 0 ? " (nothing posted)" : $". Posted: {string.Join("; ", posted)}"),
                 actorUserId, order.Id, StoreAuditSubjectTypes.Order);
 
         if (state == InvoiceBookingState.Booked && invoice.SentAt is null)

@@ -45,8 +45,7 @@ internal sealed class CachingEventService(
 
     public ICacheStats EventCacheStats => _eventCache;
 
-    public Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default) =>
-        GetSettingsViewAsync(ct);
+    public Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default) => GetSettingsViewAsync(ct);
 
     public Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
@@ -75,8 +74,7 @@ internal sealed class CachingEventService(
     }
 
     // Management counts stay fresh rather than using the warmup snapshot.
-    public Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetAllCategoriesAsync(ct));
+    public Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetAllCategoriesAsync(ct));
 
     public async Task<EventCategoryView?> GetCategoryAsync(Guid id, CancellationToken ct = default)
     {
@@ -139,8 +137,7 @@ internal sealed class CachingEventService(
     }
 
     // The inner method includes .Events for management counts.
-    public Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetAllVenuesAsync(ct));
+    public Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetAllVenuesAsync(ct));
 
     public async Task<EventVenueView?> GetVenueAsync(Guid id, CancellationToken ct = default)
     {
@@ -189,11 +186,9 @@ internal sealed class CachingEventService(
     public Task<EventSubmissionsSummary> GetUserSubmissionsSummaryAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetUserSubmissionsSummaryAsync(userId, ct));
 
-    public Task<EventInfo?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetUserEventAsync(eventId, userId, ct));
+    public Task<EventInfo?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetUserEventAsync(eventId, userId, ct));
 
-    public Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetCampEventAsync(eventId, campId, ct));
+    public Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetCampEventAsync(eventId, campId, ct));
 
     public Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetCampSubmissionsSummaryAsync(campId, ct));
@@ -325,8 +320,7 @@ internal sealed class CachingEventService(
         return titleScore > 0 ? titleScore : view.Description.NameMatchScore(query) / 2;
     }
 
-    public Task<HashSet<Guid>> GetFavouriteEventIdsAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetFavouriteEventIdsAsync(userId, ct));
+    public Task<HashSet<Guid>> GetFavouriteEventIdsAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetFavouriteEventIdsAsync(userId, ct));
 
     public Task<IReadOnlyList<EventFavouriteInfo>> GetFavouritesWithEventsAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetFavouritesWithEventsAsync(userId, ct));
@@ -337,20 +331,15 @@ internal sealed class CachingEventService(
     public Task<bool> RemoveFavouriteAsync(Guid userId, Guid eventId, int? dayOffset, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.RemoveFavouriteAsync(userId, eventId, dayOffset, ct));
 
-    public Task<List<string>> GetExcludedCategorySlugsAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetExcludedCategorySlugsAsync(userId, ct));
+    public Task<List<string>> GetExcludedCategorySlugsAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetExcludedCategorySlugsAsync(userId, ct));
 
-    public Task SavePreferenceAsync(Guid userId, List<string> slugs, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.SavePreferenceAsync(userId, slugs, ct));
+    public Task SavePreferenceAsync(Guid userId, List<string> slugs, CancellationToken ct = default) => WithInnerAsync(inner => inner.SavePreferenceAsync(userId, slugs, ct));
 
-    public Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetEventStatusCountsAsync(ct));
+    public Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetEventStatusCountsAsync(ct));
 
-    public Task<IReadOnlyList<EventInfo>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetEventsByStatusAsync(status, ct));
+    public Task<IReadOnlyList<EventInfo>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetEventsByStatusAsync(status, ct));
 
-    public Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetEventForModerationAsync(eventId, ct));
+    public Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetEventForModerationAsync(eventId, ct));
 
     public Task<ModerationOutcome> ApplyModerationAsync(
         Guid eventId, Guid actorUserId, EventModerationActionType actionType, string? reason,
@@ -383,8 +372,7 @@ internal sealed class CachingEventService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => EventService.Erasure;
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
 
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
         MutateAsync(async () =>

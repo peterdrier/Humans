@@ -65,7 +65,6 @@ public sealed record ProfileInfo(
     IReadOnlyList<ProfileLanguageInfo> Languages,
     IReadOnlyList<VolunteerHistoryInfo> VolunteerHistory);
 
-
 /// <summary>Everything about a person, cached. Sensitive fields ride along: visibility filtering is the view's job.</summary>
 public sealed record UserInfo(
     Guid Id,
@@ -168,20 +167,21 @@ public sealed record UserInfo(
         || IsLocalSentinel(IdentityEmailColumn)
         || IsLocalSentinel(Email);
 
-    private static bool IsLocalSentinel(string? email) =>
-        email is not null && email.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
+    private static bool IsLocalSentinel(string? email) => email is not null && email.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
 
-    public string? PrimaryEmail => UserEmails
-        .Where(e => e.IsPrimary && e.IsVerified)
-        .Select(e => e.Email)
-        .FirstOrDefault();
+    public string? PrimaryEmail =>
+        UserEmails
+            .Where(e => e.IsPrimary && e.IsVerified)
+            .Select(e => e.Email)
+            .FirstOrDefault();
 
     /// <summary>Primary first.</summary>
-    public IReadOnlyList<string> AllVerifiedEmails => UserEmails
-        .Where(e => e.IsVerified)
-        .OrderByDescending(e => e.IsPrimary)
-        .Select(e => e.Email)
-        .ToList();
+    public IReadOnlyList<string> AllVerifiedEmails =>
+        UserEmails
+            .Where(e => e.IsVerified)
+            .OrderByDescending(e => e.IsPrimary)
+            .Select(e => e.Email)
+            .ToList();
 
     /// <summary>No profile or blank required names. Callers writing consents must block on it.</summary>
     public bool IsStub => State == UserState.Bare;
@@ -190,12 +190,10 @@ public sealed record UserInfo(
     /// Excludes tombstones explicitly: a tombstone keeps its anonymized profile, so "has a profile" isn't enough.
     /// Doesn't consult the Consent Admin review, which is an annotation, not a gate.
     /// </summary>
-    public bool IsActive =>
-        Profile is not null && State != UserState.Rejected && !IsTombstone;
+    public bool IsActive => Profile is not null && State != UserState.Rejected && !IsTombstone;
 
     /// <summary>The canonical suspended predicate (memory/code/no-paving-obsolete-fields.md).</summary>
-    public bool IsSuspended =>
-        State is UserState.Suspended or UserState.AdminSuspended;
+    public bool IsSuspended => State is UserState.Suspended or UserState.AdminSuspended;
 
     /// <summary>
     /// Stored <see cref="UserState.Rejected"/>. A tombstone reads its final state instead;

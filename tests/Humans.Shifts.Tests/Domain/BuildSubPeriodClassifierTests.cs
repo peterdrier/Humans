@@ -6,23 +6,24 @@ namespace Humans.Shifts.Tests.Domain;
 
 public class BuildSubPeriodClassifierTests
 {
-    private static BurnSettingsInfo DefaultSettings() => new(
-        Id: Guid.NewGuid(),
-        EventName: "Test Event",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: default,
-        // Default boundaries match the org convention shipped via EF HasDefaultValue.
-        BuildStartOffset: -25,
-        EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        FirstCrewStartOffset: -25,
-        SetupWeekStartOffset: -16,
-        PreEventWeekStartOffset: -9,
-        FinishingWeekendStartOffset: -4,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null, IsShiftBrowsingOpen: false);
+    private static BurnSettingsInfo DefaultSettings() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Test Event",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: default,
+            // Default boundaries match the org convention shipped via EF HasDefaultValue.
+            BuildStartOffset: -25,
+            EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            FirstCrewStartOffset: -25,
+            SetupWeekStartOffset: -16,
+            PreEventWeekStartOffset: -9,
+            FinishingWeekendStartOffset: -4,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null, IsShiftBrowsingOpen: false);
 
     [HumansTheory]
     [InlineData(-25, nameof(BuildSubPeriod.FirstCrew))]

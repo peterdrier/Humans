@@ -55,13 +55,14 @@ public sealed class SettingsAdminControllerTests
         return controller;
     }
 
-    private static EventSettingsViewModel MakeForm(Guid? id, bool isActive) => new()
-    {
-        Id = id,
-        EventName = "Nowhere 2026",
-        GateOpeningDate = "2026-07-09",
-        IsActive = isActive,
-    };
+    private static EventSettingsViewModel MakeForm(Guid? id, bool isActive) =>
+        new()
+        {
+            Id = id,
+            EventName = "Nowhere 2026",
+            GateOpeningDate = "2026-07-09",
+            IsActive = isActive,
+        };
 
     [HumansTheory]
     [Xunit.InlineData("Id", false)]
@@ -246,7 +247,8 @@ public sealed class SettingsAdminControllerTests
         view.ViewData[nameof(EventSettingsViewModel)].Should().BeSameAs(model);
         sut.ModelState.Keys.Should().BeEquivalentTo([
             nameof(model.GateOpeningDate), nameof(model.EarlyEntryClose),
-            nameof(model.EarlyEntryCapacityJson), nameof(model.BarriosEarlyEntryAllocationJson)]);
+            nameof(model.EarlyEntryCapacityJson), nameof(model.BarriosEarlyEntryAllocationJson)
+        ]);
         sut.ModelState.Values.Should().AllSatisfy(state => state.Errors.Should().ContainSingle());
         sut.TempData.Should().BeEmpty();
         await _settings.DidNotReceiveWithAnyArgs().SaveEventSettingsAsync(default!, default);
@@ -322,6 +324,7 @@ public sealed class SettingsAdminControllerTests
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#event");
         sut.TempData[TempDataKeys.ErrorMessage].Should().Be("Invalid IANA timezone ID.");
     }
+
     private static async Task<string> RenderFormAsync(EventSettingsViewModel model, ModelStateDictionary state)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -356,5 +359,4 @@ public sealed class SettingsAdminControllerTests
         await view.View!.RenderAsync(context);
         return writer.ToString();
     }
-
 }

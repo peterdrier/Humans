@@ -27,7 +27,8 @@ public sealed class AgentSettingsTabViewComponentTests
 
         var sut = new AgentSettingsTabViewComponent(settings)
         {
-            ViewComponentContext = new ViewComponentContext { ViewContext = new Microsoft.AspNetCore.Mvc.Rendering.ViewContext { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() } }
+            ViewComponentContext = new ViewComponentContext
+            { ViewContext = new Microsoft.AspNetCore.Mvc.Rendering.ViewContext { HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext() } }
         };
 
         var result = sut.Invoke();

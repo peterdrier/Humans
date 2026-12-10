@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Agent.Services;
 using Xunit;
+
 // ReSharper disable StringLiteralTypo
 
 namespace Humans.Agent.Tests;

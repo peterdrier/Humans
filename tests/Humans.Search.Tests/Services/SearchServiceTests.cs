@@ -118,18 +118,19 @@ public sealed class SearchServiceTests
         public IReadOnlyList<SearchHit> Hits { get; set; } = [new SearchHit(Guid.NewGuid(), key, 100)];
         public List<string> Calls { get; } = [];
 
-        public SearchCategory ToCategory() => new(
-            key,
-            _ => $"{key} label",
-            $"icon-{key}",
-            typeof(FakeCategory),
-            (_, query, _) =>
-            {
-                Calls.Add($"{key}:{query}");
-                return Task.FromResult(Hits);
-            },
-            weight,
-            _ => Enabled);
+        public SearchCategory ToCategory() =>
+            new(
+                key,
+                _ => $"{key} label",
+                $"icon-{key}",
+                typeof(FakeCategory),
+                (_, query, _) =>
+                {
+                    Calls.Add($"{key}:{query}");
+                    return Task.FromResult(Hits);
+                },
+                weight,
+                _ => Enabled);
     }
 
     private sealed class FakeContributor(params FakeCategory[] categories) : ISearchContributor

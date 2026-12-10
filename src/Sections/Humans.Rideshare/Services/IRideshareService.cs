@@ -17,6 +17,7 @@ internal interface IRideshareService : IApplicationService
     /// Creates the offer and seeds its inverse leg. A null event refuses as not set up.
     /// </summary>
     Task<RideshareMutationResult> CreateOfferAsync(Guid userId, Guid? eventSettingsId, TripSave save, CancellationToken ct = default);
+
     Task<RideshareMutationResult> UpdateOfferAsync(Guid tripId, Guid actorUserId, TripSave save, CancellationToken ct = default);
     Task<RideshareMutationResult> CancelOfferAsync(Guid tripId, Guid actorUserId, CancellationToken ct = default);
 
@@ -29,6 +30,7 @@ internal interface IRideshareService : IApplicationService
     /// ("I can take you") when it is set — then <paramref name="seats"/> 0 means the request's party size.
     /// </summary>
     Task<RideshareMutationResult> ExpressInterestAsync(Guid fromUserId, Guid tripId, Guid? requestId, int seats, string? message, CancellationToken ct = default);
+
     Task<RideshareMutationResult> AcceptInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default);
     Task<RideshareMutationResult> DeclineInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default);
     Task<RideshareMutationResult> WithdrawInterestAsync(Guid interestId, Guid actorUserId, CancellationToken ct = default);

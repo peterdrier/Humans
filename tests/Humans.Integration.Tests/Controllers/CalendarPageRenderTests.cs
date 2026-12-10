@@ -67,8 +67,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         $"/Calendar/Event/{eventId}/Occurrence/{OccurrenceSegment(SeriesStart)}/Edit",
     ];
 
-    private static string OccurrenceSegment(Instant instant) =>
-        Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(instant));
+    private static string OccurrenceSegment(Instant instant) => Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(instant));
 
     [HumansFact(Timeout = 120000)]
     public async Task CalendarPages_Render_NoRawKeys()
@@ -132,18 +131,18 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Calendar/Event/Create");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Nuevo evento");      // Calendar_NewEvent
-        html.Should().Contain("Equipo propietario");// Calendar_OwningTeam
+        html.Should().Contain("Nuevo evento"); // Calendar_NewEvent
+        html.Should().Contain("Equipo propietario"); // Calendar_OwningTeam
         html.Should().NotContain("New event");
         html.Should().NotContain("Calendar_");
     }
@@ -184,7 +183,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

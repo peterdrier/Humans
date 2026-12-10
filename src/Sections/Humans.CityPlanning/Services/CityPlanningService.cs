@@ -4,7 +4,6 @@ using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
 using Humans.Containers.Contracts;
-
 using Humans.CityPlanning.Data;
 using Humans.Teams.Contracts;
 using Humans.CityPlanning.Domain;
@@ -32,8 +31,7 @@ internal sealed class CityPlanningService(
 
     public string Label => "camp polygon history entries";
 
-    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
-        repo.DeleteHistoryBeforeAsync(cutoff, ct);
+    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) => repo.DeleteHistoryBeforeAsync(cutoff, ct);
 
     /// <summary>
     /// The actor exists nowhere but the audit log, so every settings change records it here. Writes go to the active
@@ -61,8 +59,6 @@ internal sealed class CityPlanningService(
         await auditLog.LogAsync(
             action, nameof(CityPlanningSettings), settingsId, $"{scope.Event.EventName}: {description}", userId);
     }
-
-
 
 
     public async Task<CampPolygonSaveResult> SaveCampPolygonAsync(
@@ -99,8 +95,6 @@ internal sealed class CityPlanningService(
     public Task<int> CampSeasonsDeletingAsync(
         IReadOnlyCollection<Guid> campSeasonIds, CancellationToken cancellationToken = default) =>
         repo.DeletePolygonsForCampSeasonsAsync(campSeasonIds, cancellationToken);
-
-
 
 
     public Task OpenPlacementAsync(Guid userId, CancellationToken cancellationToken = default) =>
@@ -263,8 +257,7 @@ internal sealed class CityPlanningService(
         return new PlacementScheduleUpdateResult(true);
     }
 
-    private static string FormatOffset(int? offset) =>
-        offset is { } days ? days.ToString("+0;-0;0", CultureInfo.InvariantCulture) : "unset";
+    private static string FormatOffset(int? offset) => offset is { } days ? days.ToString("+0;-0;0", CultureInfo.InvariantCulture) : "unset";
 
 
     public async Task<List<CampPolygonDto>> GetCampPolygonsAsync(
@@ -320,21 +313,22 @@ internal sealed class CityPlanningService(
     }
 
     // Adding a SpaceSize value needs a matching case here.
-    private static double? SpaceSizeToSqm(SpaceSize? size) => size switch
-    {
-        SpaceSize.Sqm150 => 150,
-        SpaceSize.Sqm300 => 300,
-        SpaceSize.Sqm450 => 450,
-        SpaceSize.Sqm600 => 600,
-        SpaceSize.Sqm800 => 800,
-        SpaceSize.Sqm1000 => 1000,
-        SpaceSize.Sqm1200 => 1200,
-        SpaceSize.Sqm1500 => 1500,
-        SpaceSize.Sqm1800 => 1800,
-        SpaceSize.Sqm2200 => 2200,
-        SpaceSize.Sqm2800 => 2800,
-        _ => null
-    };
+    private static double? SpaceSizeToSqm(SpaceSize? size) =>
+        size switch
+        {
+            SpaceSize.Sqm150 => 150,
+            SpaceSize.Sqm300 => 300,
+            SpaceSize.Sqm450 => 450,
+            SpaceSize.Sqm600 => 600,
+            SpaceSize.Sqm800 => 800,
+            SpaceSize.Sqm1000 => 1000,
+            SpaceSize.Sqm1200 => 1200,
+            SpaceSize.Sqm1500 => 1500,
+            SpaceSize.Sqm1800 => 1800,
+            SpaceSize.Sqm2200 => 2200,
+            SpaceSize.Sqm2800 => 2800,
+            _ => null
+        };
 
     /// <summary>The schedule counts from <paramref name="evt"/>'s gate opening.</summary>
     private CityPlanningSettingsDto ToDto(CityPlanningSettings settings, EventSettingsInfo evt)
@@ -362,8 +356,7 @@ internal sealed class CityPlanningService(
             settings.IsContainerPlacementOpen);
     }
 
-    private static LocalDate? DayFromGate(LocalDate gateOpening, int? offset) =>
-        offset is { } days ? gateOpening.PlusDays(days) : null;
+    private static LocalDate? DayFromGate(LocalDate gateOpening, int? offset) => offset is { } days ? gateOpening.PlusDays(days) : null;
 
     /// <summary>
     /// A manual override wins. Otherwise, by today's date in the event's time zone: open from the opening day through
@@ -524,10 +517,13 @@ internal sealed class CityPlanningService(
         CancellationToken ct = default)
     {
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedSettingsAsync(ct))
+        return
+        [
+            .. (await repo.GetUnstampedSettingsAsync(ct))
             .Select(r => (r.Id, r.Year, Event: PickEventForYear(events, r.Year)))
             .Where(r => r.Event is not null)
-            .Select(r => (r.Id, r.Year, r.Event!))];
+            .Select(r => (r.Id, r.Year, r.Event!))
+        ];
     }
 
     public async Task<int> StampEventIdsAsync(CancellationToken ct = default)

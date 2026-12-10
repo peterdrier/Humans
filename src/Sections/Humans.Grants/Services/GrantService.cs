@@ -50,8 +50,7 @@ internal sealed class GrantService(
         return grants.Select(g => ToInfo(g, g.Program, EventOf(g.Program, events))).ToList();
     }
 
-    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) =>
-        await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
+    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default) => await repository.ManagesAnyProgramAsync(await AllIdsAsync(userId, ct), ct);
 
     private static ProgramInfo ToInfo(GrantProgram p, IReadOnlyList<EventSettingsInfo> events)
     {
@@ -65,19 +64,18 @@ internal sealed class GrantService(
             p.Grants.Select(g => ToInfo(g, p, evt)).ToList());
     }
 
-    internal static EventSettingsInfo? EventOf(GrantProgram p, IReadOnlyList<EventSettingsInfo> events) =>
-        p.EventSettingsId is { } id ? events.FirstOrDefault(e => e.Id == id) : null;
+    internal static EventSettingsInfo? EventOf(GrantProgram p, IReadOnlyList<EventSettingsInfo> events) => p.EventSettingsId is { } id ? events.FirstOrDefault(e => e.Id == id) : null;
 
     internal static int YearOf(GrantProgram p, IReadOnlyList<EventSettingsInfo> events) => EventOf(p, events)?.Year ?? p.Year;
 
-    internal async Task<int> YearOfAsync(GrantProgram p, CancellationToken ct) =>
-        YearOf(p, await settingsService.GetAllEventSettingsAsync(ct));
+    internal async Task<int> YearOfAsync(GrantProgram p, CancellationToken ct) => YearOf(p, await settingsService.GetAllEventSettingsAsync(ct));
 
     /// <summary>The year comes from the event, which a gate-opening change can move to another year.</summary>
-    private static GrantInfo ToInfo(Grant g, GrantProgram p, EventSettingsInfo? evt) => new(
-        g.Id, g.ProgramId, p.Name, p.Entitles, evt?.Year ?? p.Year, g.UserId, g.SourceRef,
-        g.ExpiresOn ?? p.GrantsExpireOn, g.IssuedAt, g.IssuedByUserId, g.NotifiedAt, g.RevokedAt,
-        g.RevokedByUserId, g.RevokeReason);
+    private static GrantInfo ToInfo(Grant g, GrantProgram p, EventSettingsInfo? evt) =>
+        new(
+            g.Id, g.ProgramId, p.Name, p.Entitles, evt?.Year ?? p.Year, g.UserId, g.SourceRef,
+            g.ExpiresOn ?? p.GrantsExpireOn, g.IssuedAt, g.IssuedByUserId, g.NotifiedAt, g.RevokedAt,
+            g.RevokedByUserId, g.RevokeReason);
 
     /// <summary>The survivor id first, followed by every merged id, so writes and holding checks identify one person.</summary>
     internal async Task<IReadOnlyList<Guid>> AllIdsAsync(Guid userId, CancellationToken ct)
@@ -99,8 +97,7 @@ internal sealed class GrantService(
         program.IssuedBy == GrantIssuer.Source && program.Status == GrantProgramStatus.Open
         && string.Equals(program.SourceKey, sourceKey, StringComparison.Ordinal);
 
-    internal static string? Trimmed(string? text) =>
-        string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    internal static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     internal Task AuditGrantAsync(AuditActionDefinition action, Grant grant, string description, Guid actorUserId) =>
         auditLog.LogAsync(action, GrantsAuditSubjectTypes.Grant, grant.Id, description, actorUserId,
@@ -152,8 +149,7 @@ internal sealed class GrantService(
         }, ct);
     }
 
-    private static string CultureOf(UserInfo? person) =>
-        person?.PreferredLanguage is { } language && language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode;
+    private static string CultureOf(UserInfo? person) => person?.PreferredLanguage is { } language && language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode;
 
     private async Task BestEffortAsync(string step, GrantNoticeKind kind, Guid grantId, Func<Task> send, CancellationToken ct)
     {
@@ -200,9 +196,9 @@ internal sealed class GrantService(
 
     public async Task<IReadOnlyList<GrantProgramSummary>> GetProgramSummariesAsync(CancellationToken ct = default) =>
         (await GetProgramsAsync(ct))
-            .OrderByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.Ordinal)
-            .Select(p => new GrantProgramSummary(p.Id, p.Name, p.EventName))
-            .ToList();
+        .OrderByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.Ordinal)
+        .Select(p => new GrantProgramSummary(p.Id, p.Name, p.EventName))
+        .ToList();
 
     private const int NameMax = 200;
     private const int EntitlesMax = 500;
@@ -349,11 +345,9 @@ internal sealed class GrantService(
     private static EventSettingsInfo? ChosenEvent(ProgramSave save, IReadOnlyList<EventSettingsInfo> events) =>
         events.FirstOrDefault(e => e.Id == save.EventSettingsId && e.Status != EventSettingsStatus.Deleted);
 
-    private static string? SourceKeyOf(ProgramSave save) =>
-        save.IssuedBy == GrantIssuer.Source ? Trimmed(save.SourceKey) : null;
+    private static string? SourceKeyOf(ProgramSave save) => save.IssuedBy == GrantIssuer.Source ? Trimmed(save.SourceKey) : null;
 
-    private static string IssuerText(GrantIssuer issuer, string? sourceKey) =>
-        issuer == GrantIssuer.Source ? $"source {sourceKey}" : "managers";
+    private static string IssuerText(GrantIssuer issuer, string? sourceKey) => issuer == GrantIssuer.Source ? $"source {sourceKey}" : "managers";
 
     private static void Change<T>(
         List<string> changes, string field, T before, T after, Action<T> apply, Func<T, string>? show = null)
@@ -525,8 +519,7 @@ internal sealed class GrantService(
             NotifiedAt = now
         };
 
-    private static string ExpirySuffix(Grant grant, GrantProgram program) =>
-        (grant.ExpiresOn ?? program.GrantsExpireOn) is { } expires ? $", expires {expires.ToInvariantDate()}" : "";
+    private static string ExpirySuffix(Grant grant, GrantProgram program) => (grant.ExpiresOn ?? program.GrantsExpireOn) is { } expires ? $", expires {expires.ToInvariantDate()}" : "";
 
     internal const string Grants = "Grants";
     internal const string GrantDecisions = "GrantDecisions";

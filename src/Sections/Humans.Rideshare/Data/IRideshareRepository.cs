@@ -19,17 +19,21 @@ internal interface IRideshareRepository : IRepository
     Task<RideshareEventGraph> GetEventGraphAsync(Guid eventSettingsId, CancellationToken ct = default);
 
     Task<RideshareSettings?> GetSettingsAsync(Guid eventSettingsId, CancellationToken ct = default);
+
     /// <summary>Insert-or-update keyed on <see cref="RideshareSettings.Id"/>.</summary>
     Task UpsertSettingsAsync(RideshareSettings settings, CancellationToken ct = default);
 
     /// <summary>Trip with its <c>Interests</c> loaded (seat maths needs them).</summary>
     Task<RideshareTrip?> GetTripAsync(Guid id, CancellationToken ct = default);
+
     Task<RideshareRequest?> GetRequestAsync(Guid id, CancellationToken ct = default);
+
     /// <summary>Interest with <c>Trip</c> (and the trip's interests) and <c>Request</c> loaded.</summary>
     Task<RideshareInterest?> GetInterestAsync(Guid id, CancellationToken ct = default);
 
     /// <summary>Adds several trips in one transaction (an offer and its seeded inverse leg).</summary>
     Task AddTripsAsync(IReadOnlyList<RideshareTrip> trips, CancellationToken ct = default);
+
     Task UpdateTripAsync(RideshareTrip trip, CancellationToken ct = default);
     Task AddRequestAsync(RideshareRequest request, CancellationToken ct = default);
     Task UpdateRequestAsync(RideshareRequest request, CancellationToken ct = default);

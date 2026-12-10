@@ -168,7 +168,7 @@ internal sealed class PreapprovalsAdminController(
     /// <summary>A grant of another program is 404, so a manager of A never acts on B's grants.</summary>
     private async Task<IActionResult> ManageAsync(
         Guid programId, Func<Guid, Task<PreapprovalMutationResult>> act, string success,
-         Guid? grantId = null)
+        Guid? grantId = null)
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
         var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);

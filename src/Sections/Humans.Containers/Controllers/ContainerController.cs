@@ -7,7 +7,6 @@ using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Containers.Controllers;

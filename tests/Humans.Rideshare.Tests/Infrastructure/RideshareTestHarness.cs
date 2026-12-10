@@ -86,9 +86,10 @@ public abstract class RideshareTestHarness : IDisposable
     private protected CapturingLogger<RideshareService> Logger { get; }
 
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
-    private protected RideshareService NewService(IRideshareRepository? repository = null) => new(
-        repository ?? new RideshareRepository(DbFactory), RouteProvider, BurnSettings, Users,
-        Notifications, AuditLog, Clock, Logger);
+    private protected RideshareService NewService(IRideshareRepository? repository = null) =>
+        new(
+            repository ?? new RideshareRepository(DbFactory), RouteProvider, BurnSettings, Users,
+            Notifications, AuditLog, Clock, Logger);
 
     /// <summary>A fresh context over the same store — what a test reads back through, so it never sees <see cref="Db"/>'s stale tracked rows.</summary>
     private protected RideshareDbContext OpenContext() => DbFactory.CreateDbContext();
@@ -249,10 +250,11 @@ public abstract class RideshareTestHarness : IDisposable
             .Select(c => (IReadOnlyList<GeoPoint>)c.GetArguments()[0]!)
             .ToList();
 
-    private static UserInfo UserInfoFor(Guid id, string burnerName) => new(
-        id, burnerName, false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
-        null, null, null, null, null, null,
-        null, null, null, [], [], null);
+    private static UserInfo UserInfoFor(Guid id, string burnerName) =>
+        new(
+            id, burnerName, false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
+            null, null, null, null, null, null,
+            null, null, null, [], [], null);
 
     public void Dispose()
     {

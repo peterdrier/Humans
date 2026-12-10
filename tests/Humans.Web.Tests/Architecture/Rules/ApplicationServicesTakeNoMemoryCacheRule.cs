@@ -39,8 +39,8 @@ public class ApplicationServicesTakeNoMemoryCacheRule
             .SelectMany(a => a.GetTypes())
             .Where(t => t.IsClass && !t.IsAbstract)
             .Where(t => t.Namespace?.StartsWith("Humans.Application.Services.", StringComparison.Ordinal) == true
-                     || (t.Namespace?.StartsWith("Humans.", StringComparison.Ordinal) == true
-                         && t.Namespace.EndsWith(".Services", StringComparison.Ordinal)))
+                || (t.Namespace?.StartsWith("Humans.", StringComparison.Ordinal) == true
+                    && t.Namespace.EndsWith(".Services", StringComparison.Ordinal)))
             .Where(t => !Allowlist.Contains(t))
             .SelectMany(t =>
                 t.GetConstructors()
@@ -52,7 +52,7 @@ public class ApplicationServicesTakeNoMemoryCacheRule
 
         violations.Should().BeEmpty(
             because: "application services must not hold IMemoryCache unless they are on the " +
-                     "caching-pattern allowlist; add to Allowlist only after explicit review and add a " +
-                     "comment explaining the caching rationale");
+            "caching-pattern allowlist; add to Allowlist only after explicit review and add a " +
+            "comment explaining the caching rationale");
     }
 }

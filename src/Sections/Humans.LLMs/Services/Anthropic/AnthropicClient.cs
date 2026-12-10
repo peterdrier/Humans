@@ -75,9 +75,10 @@ internal sealed class AnthropicClient : IAnthropicClient
         // Every block of the response by index, so a tool-use turn can be replayed exactly as produced.
         var responseBlocks = new SortedDictionary<long, ResponseBlock>();
 
-        LLMUsage Snapshot(string? reason = null) => new(
-            ClampToInt(inputTokens), ClampToInt(outputTokens), ClampToInt(cacheReadTokens),
-            ClampToInt(cacheCreationTokens), reason);
+        LLMUsage Snapshot(string? reason = null) =>
+            new(
+                ClampToInt(inputTokens), ClampToInt(outputTokens), ClampToInt(cacheReadTokens),
+                ClampToInt(cacheCreationTokens), reason);
 
         // Stream failures get a synthetic "error" final event, so callers always see the stream end.
         var enumerator = _sdk.Messages.CreateStreaming(sdkRequest, cancellationToken).GetAsyncEnumerator(cancellationToken);
@@ -278,27 +279,29 @@ internal sealed class AnthropicClient : IAnthropicClient
     }
 
     // A property set to null is sent as JSON null, so each one is set only when it has a value.
-    private static OutputConfig? BuildOutputConfig(LLMRequest request) => (request.Effort, request.JsonOutputSchema) switch
-    {
-        (null, null) => null,
-        ({ } effort, null) => new OutputConfig { Effort = MapEffort(effort) },
-        (null, { } schema) => new OutputConfig { Format = new JsonOutputFormat { Schema = ParseObject(schema) } },
-        ({ } effort, { } schema) => new OutputConfig
+    private static OutputConfig? BuildOutputConfig(LLMRequest request) =>
+        (request.Effort, request.JsonOutputSchema) switch
         {
-            Effort = MapEffort(effort),
-            Format = new JsonOutputFormat { Schema = ParseObject(schema) },
-        },
-    };
+            (null, null) => null,
+            ({ } effort, null) => new OutputConfig { Effort = MapEffort(effort) },
+            (null, { } schema) => new OutputConfig { Format = new JsonOutputFormat { Schema = ParseObject(schema) } },
+            ({ } effort, { } schema) => new OutputConfig
+            {
+                Effort = MapEffort(effort),
+                Format = new JsonOutputFormat { Schema = ParseObject(schema) },
+            },
+        };
 
-    private static Effort MapEffort(string effort) => effort switch
-    {
-        "low" => Effort.Low,
-        "medium" => Effort.Medium,
-        "high" => Effort.High,
-        "xhigh" => Effort.Xhigh,
-        "max" => Effort.Max,
-        _ => throw new ArgumentOutOfRangeException(nameof(effort), effort, "Unknown effort level"),
-    };
+    private static Effort MapEffort(string effort) =>
+        effort switch
+        {
+            "low" => Effort.Low,
+            "medium" => Effort.Medium,
+            "high" => Effort.High,
+            "xhigh" => Effort.Xhigh,
+            "max" => Effort.Max,
+            _ => throw new ArgumentOutOfRangeException(nameof(effort), effort, "Unknown effort level"),
+        };
 
     private static Dictionary<string, JsonElement> ParseObject(string json) =>
         JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)
@@ -354,17 +357,17 @@ internal sealed class AnthropicClient : IAnthropicClient
         return result;
     }
 
-    private static ContentBlockParam MapAssistantBlock(LLMContentBlock block) => block switch
-    {
-        LLMTextBlock t => new ContentBlockParam(new TextBlockParam(t.Text)),
-        LLMThinkingBlock t => new ContentBlockParam(new ThinkingBlockParam { Thinking = t.Thinking, Signature = t.Signature }),
-        LLMRedactedThinkingBlock r => new ContentBlockParam(new RedactedThinkingBlockParam { Data = r.Data }),
-        LLMToolUseBlock u => MapToolUse(u.Call),
-        _ => throw new ArgumentOutOfRangeException(nameof(block), block.GetType().Name, "Unknown assistant block"),
-    };
+    private static ContentBlockParam MapAssistantBlock(LLMContentBlock block) =>
+        block switch
+        {
+            LLMTextBlock t => new ContentBlockParam(new TextBlockParam(t.Text)),
+            LLMThinkingBlock t => new ContentBlockParam(new ThinkingBlockParam { Thinking = t.Thinking, Signature = t.Signature }),
+            LLMRedactedThinkingBlock r => new ContentBlockParam(new RedactedThinkingBlockParam { Data = r.Data }),
+            LLMToolUseBlock u => MapToolUse(u.Call),
+            _ => throw new ArgumentOutOfRangeException(nameof(block), block.GetType().Name, "Unknown assistant block"),
+        };
 
-    private static ContentBlockParam MapToolUse(LLMToolCall call) =>
-        new(new ToolUseBlockParam { ID = call.Id, Name = call.Name, Input = ParseObject(call.JsonArguments) });
+    private static ContentBlockParam MapToolUse(LLMToolCall call) => new(new ToolUseBlockParam { ID = call.Id, Name = call.Name, Input = ParseObject(call.JsonArguments) });
 
     private enum ResponseBlockKind { Text, Thinking, RedactedThinking, ToolUse }
 
@@ -374,12 +377,13 @@ internal sealed class AnthropicClient : IAnthropicClient
         public string Signature { get; set; } = "";
         public LLMToolCall? ToolCall { get; init; }
 
-        public LLMContentBlock ToContentBlock() => kind switch
-        {
-            ResponseBlockKind.Text => new LLMTextBlock(Content.ToString()),
-            ResponseBlockKind.Thinking => new LLMThinkingBlock(Content.ToString(), Signature),
-            ResponseBlockKind.RedactedThinking => new LLMRedactedThinkingBlock(Content.ToString()),
-            _ => new LLMToolUseBlock(ToolCall!),
-        };
+        public LLMContentBlock ToContentBlock() =>
+            kind switch
+            {
+                ResponseBlockKind.Text => new LLMTextBlock(Content.ToString()),
+                ResponseBlockKind.Thinking => new LLMThinkingBlock(Content.ToString(), Signature),
+                ResponseBlockKind.RedactedThinking => new LLMRedactedThinkingBlock(Content.ToString()),
+                _ => new LLMToolUseBlock(ToolCall!),
+            };
     }
 }

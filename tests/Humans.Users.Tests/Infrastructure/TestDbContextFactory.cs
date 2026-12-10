@@ -12,6 +12,5 @@ internal sealed class TestDbContextFactory(DbContextOptions<UsersDbContext> opti
 {
     public UsersDbContext CreateDbContext() => new(options);
 
-    public Task<UsersDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult(CreateDbContext());
+    public Task<UsersDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default) => Task.FromResult(CreateDbContext());
 }

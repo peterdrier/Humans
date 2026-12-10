@@ -63,17 +63,19 @@ public sealed class SurveyRepositoryTests : IDisposable
         persisted.LatestEmailStatus.Should().Be(Base.Enums.EmailOutboxStatus.Queued);
     }
 
-    private static Survey Survey(SurveyStatus status) => new()
-    {
-        Id = Guid.NewGuid(),
-        Status = status,
-        CreatedByUserId = Guid.NewGuid(),
-        CreatedAt = Now,
-        UpdatedAt = Now
-    };
+    private static Survey Survey(SurveyStatus status) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Status = status,
+            CreatedByUserId = Guid.NewGuid(),
+            CreatedAt = Now,
+            UpdatedAt = Now
+        };
 
     private static SurveyInvitation Invitation(
-        Guid surveyId, Instant? sentAt, Instant? reminderSentAt = null, bool completed = false) => new()
+        Guid surveyId, Instant? sentAt, Instant? reminderSentAt = null, bool completed = false) =>
+        new()
         {
             Id = Guid.NewGuid(),
             SurveyId = surveyId,

@@ -18,8 +18,7 @@ public class SectionHelpContributionTests
         public IReadOnlyList<SectionHelpEntry> HelpEntries => entries;
     }
 
-    private static SectionHelpEntry Entry(string key) =>
-        new(key, 10, $"## {key} guide", $"## {key} Glossary");
+    private static SectionHelpEntry Entry(string key) => new(key, 10, $"## {key} guide", $"## {key} Glossary");
 
     [HumansFact]
     public void Invoke_AnyContribution_ResolvesHelp()

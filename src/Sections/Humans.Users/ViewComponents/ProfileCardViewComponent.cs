@@ -134,7 +134,7 @@ public sealed class ProfileCardViewComponent(
         IReadOnlyDictionary<Guid, TeamInfo> teamsById,
         bool canSeeHiddenTeams) =>
         team.ParentTeamId is { } parentTeamId && teamsById.TryGetValue(parentTeamId, out var parent)
-            && (!parent.IsHidden || canSeeHiddenTeams)
+        && (!parent.IsHidden || canSeeHiddenTeams)
             ? $"{parent.Name} - {team.Name}"
             : team.Name;
 }

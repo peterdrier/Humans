@@ -15,7 +15,8 @@ public sealed class TicketSupportReportsTests
     private static TicketCheckoutOrder Order(
         TicketCheckoutOrderState state = TicketCheckoutOrderState.Paid,
         Instant? paidAt = null,
-        params TicketCheckoutOrderLine[] lines) => new()
+        params TicketCheckoutOrderLine[] lines) =>
+        new()
         {
             Id = Guid.NewGuid(),
             TicketingSettingsId = Guid.NewGuid(),
@@ -28,26 +29,29 @@ public sealed class TicketSupportReportsTests
             Lines = lines.ToList(),
         };
 
-    private static TicketCheckoutOrderLine Line(long amount = 22500) => new()
-    {
-        Kind = OrderLineKind.Ticket,
-        Description = "Ticket: Wave 1",
-        AmountMinor = amount,
-        HolderName = "Ana García",
-    };
+    private static TicketCheckoutOrderLine Line(long amount = 22500) =>
+        new()
+        {
+            Kind = OrderLineKind.Ticket,
+            Description = "Ticket: Wave 1",
+            AmountMinor = amount,
+            HolderName = "Ana García",
+        };
 
-    private static TicketCheckoutOrderLine Donation(long amount, string? purpose = null) => new()
-    {
-        Kind = OrderLineKind.Donation,
-        Description = "Donation",
-        AmountMinor = amount,
-        DonationPurpose = purpose,
-    };
+    private static TicketCheckoutOrderLine Donation(long amount, string? purpose = null) =>
+        new()
+        {
+            Kind = OrderLineKind.Donation,
+            Description = "Donation",
+            AmountMinor = amount,
+            DonationPurpose = purpose,
+        };
 
     private static TicketCheckoutTicket Ticket(
         TicketCheckoutOrder order, long paid = 22500, string? classLabel = null,
         TicketCheckoutTicketState state = TicketCheckoutTicketState.Valid, TicketHolderKind kind = TicketHolderKind.Adult,
-        string waveName = "Wave 1") => new()
+        string waveName = "Wave 1") =>
+        new()
         {
             Id = Guid.NewGuid(),
             OrderId = order.Id,
@@ -63,24 +67,26 @@ public sealed class TicketSupportReportsTests
             IssuedAt = Now,
         };
 
-    private static TicketCheckoutRefund Refund(Guid orderId, long amount, RefundState state, int minute = 0) => new()
-    {
-        Id = Guid.NewGuid(),
-        OrderId = orderId,
-        AmountMinor = amount,
-        State = state,
-        CreatedAt = Instant.FromUtc(2027, 2, 1, 10, minute),
-    };
+    private static TicketCheckoutRefund Refund(Guid orderId, long amount, RefundState state, int minute = 0) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            OrderId = orderId,
+            AmountMinor = amount,
+            State = state,
+            CreatedAt = Instant.FromUtc(2027, 2, 1, 10, minute),
+        };
 
-    private static TicketResaleOffer Offer(TicketCheckoutTicket ticket, int day, TicketResaleOfferState state = TicketResaleOfferState.Open) => new()
-    {
-        Id = Guid.NewGuid(),
-        TicketId = ticket.Id,
-        TicketingSettingsId = ticket.TicketingSettingsId,
-        OfferedAt = Instant.FromUtc(2027, 1, day, 9, 0),
-        State = state,
-        RefundOwedMinor = ticket.PricePaidMinor,
-    };
+    private static TicketResaleOffer Offer(TicketCheckoutTicket ticket, int day, TicketResaleOfferState state = TicketResaleOfferState.Open) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            TicketId = ticket.Id,
+            TicketingSettingsId = ticket.TicketingSettingsId,
+            OfferedAt = Instant.FromUtc(2027, 1, day, 9, 0),
+            State = state,
+            RefundOwedMinor = ticket.PricePaidMinor,
+        };
 
     [HumansTheory]
     [InlineData("garc")]
@@ -146,7 +152,8 @@ public sealed class TicketSupportReportsTests
         var rows = TicketSupportReports.ResaleQueue([newer, done, older, directed], [first, second, invited, sold], [refund]);
 
         rows.Select(r => (r.Offer, r.Position, r.DirectedLive)).Should().BeEquivalentTo([
-            (directed, (int?)1, true), (older, 2, false), (newer, 3, false), (done, null, false)]);
+            (directed, (int?)1, true), (older, 2, false), (newer, 3, false), (done, null, false)
+        ]);
         rows.Single(r => r.Offer == older).Ticket.Should().BeSameAs(first);
         rows.Single(r => r.Offer == done).Refund.Should().BeSameAs(refund);
     }
@@ -176,8 +183,10 @@ public sealed class TicketSupportReportsTests
         report.DonationsMinor.Should().Be(17500);
         report.ChargedBackMinor.Should().Be(12500);
         report.ByPrice.Should().BeEquivalentTo(
-            [new SalesRow("Child: Under 13", 1, 5000), new SalesRow("Child: Under 6", 1, 0), new SalesRow("Companion", 1, 0),
-             new SalesRow("Low income", 1, 12500), new SalesRow("Wave 1", 1, 22500)]);
+        [
+            new SalesRow("Child: Under 13", 1, 5000), new SalesRow("Child: Under 6", 1, 0), new SalesRow("Companion", 1, 0),
+            new SalesRow("Low income", 1, 12500), new SalesRow("Wave 1", 1, 22500)
+        ]);
         report.DonationsByPurpose.Should().Equal(new DonationRow("Low income pool", 1, 17500));
     }
 
@@ -204,9 +213,11 @@ public sealed class TicketSupportReportsTests
 
         report.RefundsByState.Should().BeEquivalentTo([
             new RefundStateRow(RefundState.Succeeded, 1, 22500),
-            new RefundStateRow(RefundState.Failed, 1, 22500)]);
+            new RefundStateRow(RefundState.Failed, 1, 22500)
+        ]);
         report.ResaleByState.Should().BeEquivalentTo([
             new ResaleStateRow(TicketResaleOfferState.Open, 1, 22500),
-            new ResaleStateRow(TicketResaleOfferState.Sold, 1, 22500)]);
+            new ResaleStateRow(TicketResaleOfferState.Sold, 1, 22500)
+        ]);
     }
 }

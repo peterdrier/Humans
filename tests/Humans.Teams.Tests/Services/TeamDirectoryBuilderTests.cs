@@ -43,8 +43,7 @@ public sealed class TeamDirectoryBuilderTests
                 .ToList(),
             ParentTeamId: parentId);
 
-    private static IReadOnlyDictionary<Guid, TeamInfo> Graph(params TeamInfo[] teams) =>
-        teams.ToDictionary(t => t.Id);
+    private static IReadOnlyDictionary<Guid, TeamInfo> Graph(params TeamInfo[] teams) => teams.ToDictionary(t => t.Id);
 
     private async Task<TeamDirectoryResult> GetDirectoryAsync(
         IReadOnlyDictionary<Guid, TeamInfo> graph, Guid? userId)

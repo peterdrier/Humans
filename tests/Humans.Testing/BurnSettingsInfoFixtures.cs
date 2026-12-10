@@ -1,5 +1,4 @@
 using Humans.Settings.Contracts;
-
 using NodaTime;
 
 namespace Humans.Testing;

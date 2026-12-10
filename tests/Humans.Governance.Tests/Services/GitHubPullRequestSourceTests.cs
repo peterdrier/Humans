@@ -17,8 +17,7 @@ public sealed class GitHubPullRequestSourceTests
     [HumansTheory]
     [InlineData(PullRequestUrl)]
     [InlineData("https://github.com/nobodies-collective/legal/pull/42/")]
-    public void ParsePullRequestUrl_PullRequestUrl_ReturnsItsParts(string url) =>
-        GitHubPullRequestSource.ParsePullRequestUrl(url).Should().Be(("nobodies-collective", "legal", 42));
+    public void ParsePullRequestUrl_PullRequestUrl_ReturnsItsParts(string url) => GitHubPullRequestSource.ParsePullRequestUrl(url).Should().Be(("nobodies-collective", "legal", 42));
 
     [HumansTheory]
     [InlineData(null)]
@@ -28,8 +27,7 @@ public sealed class GitHubPullRequestSourceTests
     [InlineData("http://github.com/nobodies-collective/legal/pull/42")]
     [InlineData("https://github.com.evil.example/nobodies-collective/legal/pull/42")]
     [InlineData("https://docs.google.com/document/d/abc")]
-    public void ParsePullRequestUrl_OtherUrl_ReturnsNull(string? url) =>
-        GitHubPullRequestSource.ParsePullRequestUrl(url).Should().BeNull();
+    public void ParsePullRequestUrl_OtherUrl_ReturnsNull(string? url) => GitHubPullRequestSource.ParsePullRequestUrl(url).Should().BeNull();
 
     [HumansFact]
     public async Task FindAsync_GitHubUnreachable_ReturnsNull()

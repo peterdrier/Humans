@@ -29,6 +29,5 @@ internal sealed class AgentSettingsConfiguration : IEntityTypeConfiguration<Agen
             RetentionDays = 90,
             UpdatedAt = Instant.FromUtc(2026, 4, 21, 0, 0)
         });
-
     }
 }

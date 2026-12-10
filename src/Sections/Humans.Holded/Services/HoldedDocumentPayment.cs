@@ -63,10 +63,10 @@ internal static class HoldedDocumentPayment
         var known = before.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
         var matches = after
             .Where(p => !known.Contains(p.Id)
-                        && p.Amount == amount
-                        && p.Date == date
-                        && (string.IsNullOrWhiteSpace(treasuryId)
-                            || string.Equals(p.BankId, treasuryId, StringComparison.Ordinal)))
+                && p.Amount == amount
+                && p.Date == date
+                && (string.IsNullOrWhiteSpace(treasuryId)
+                    || string.Equals(p.BankId, treasuryId, StringComparison.Ordinal)))
             .ToList();
         if (matches.Count == 1) return matches[0].Id;
         // Refused and nothing new on the document: it was not posted.
@@ -79,7 +79,6 @@ internal static class HoldedDocumentPayment
             string.Join(", ", before.Select(Describe)), string.Join(", ", after.Select(Describe)));
         return UnconfirmedPaymentRefPrefix + documentId;
 
-        static string Describe(HoldedPaymentDetailDto p) =>
-            $"{p.Id} {p.Amount.ToString("F2", CultureInfo.InvariantCulture)} {LocalDatePattern.Iso.Format(p.Date)} {p.BankId}";
+        static string Describe(HoldedPaymentDetailDto p) => $"{p.Id} {p.Amount.ToString("F2", CultureInfo.InvariantCulture)} {LocalDatePattern.Iso.Format(p.Date)} {p.BankId}";
     }
 }

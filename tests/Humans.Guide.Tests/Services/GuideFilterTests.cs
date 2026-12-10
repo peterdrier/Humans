@@ -8,37 +8,36 @@ public class GuideFilterTests
 {
     // The filter runs before Markdig, so these exercise segmentation and role selection together.
     private const string Sample = """
-        Intro, always visible.
+                                  Intro, always visible.
 
-        ## As a Volunteer
+                                  ## As a Volunteer
 
-        Volunteer content.
+                                  Volunteer content.
 
-        ## As a Coordinator (Consent Admin)
+                                  ## As a Coordinator (Consent Admin)
 
-        Coord content.
+                                  Coord content.
 
-        ## As a Board member / Admin (Teams Admin)
+                                  ## As a Board member / Admin (Teams Admin)
 
-        Teams admin content.
+                                  Teams admin content.
 
-        ## Related sections
+                                  ## Related sections
 
-        Always visible.
-        """;
+                                  Always visible.
+                                  """;
 
     private const string CampsLike = """
-        ## As a Coordinator (Camp Lead)
+                                     ## As a Coordinator (Camp Lead)
 
-        Camp lead content.
+                                     Camp lead content.
 
-        ## As a Board member / Admin (Camps Admin)
+                                     ## As a Board member / Admin (Camps Admin)
 
-        Camp admin content.
-        """;
+                                     Camp admin content.
+                                     """;
 
-    private static string Apply(string markdown, GuideRoleContext context) =>
-        GuideFilter.Apply(GuideTestRoles.Segmenter.Segment(markdown), context);
+    private static string Apply(string markdown, GuideRoleContext context) => GuideFilter.Apply(GuideTestRoles.Segmenter.Segment(markdown), context);
 
     private static GuideRoleContext Roles(bool isCoord, params string[] systemRoles) =>
         new(IsTeamCoordinator: isCoord, IsCampLead: false,
@@ -103,10 +102,10 @@ public class GuideFilterTests
     public void Apply_ConsentAdminOnBareCoordinatorHeading_NotVisible()
     {
         const string bareCoord = """
-            ## As a Coordinator
+                                 ## As a Coordinator
 
-            Bare coord content.
-            """;
+                                 Bare coord content.
+                                 """;
 
         var result = Apply(bareCoord, Roles(isCoord: false, GuideTestRoles.ConsentAdmin));
 
@@ -127,18 +126,18 @@ public class GuideFilterTests
     public void Apply_TeamsAdminOnTicketsFile_SeesNothingBeyondVolunteer()
     {
         const string ticketsLike = """
-            ## As a Volunteer
+                                   ## As a Volunteer
 
-            V-body
+                                   V-body
 
-            ## As a Coordinator
+                                   ## As a Coordinator
 
-            C-body
+                                   C-body
 
-            ## As a Board member / Admin (Ticket Admin)
+                                   ## As a Board member / Admin (Ticket Admin)
 
-            BA-body
-            """;
+                                   BA-body
+                                   """;
 
         var result = Apply(ticketsLike, Roles(isCoord: false, GuideTestRoles.TeamsAdmin));
 
@@ -162,14 +161,14 @@ public class GuideFilterTests
     public void Apply_Board_SeesAllBoardAdminBlocksRegardlessOfParenthetical()
     {
         const string mixed = """
-            ## As a Board member / Admin
+                             ## As a Board member / Admin
 
-            Plain-body
+                             Plain-body
 
-            ## As a Board member / Admin (Camps Admin)
+                             ## As a Board member / Admin (Camps Admin)
 
-            Camp-scoped-body
-            """;
+                             Camp-scoped-body
+                             """;
 
         var result = Apply(mixed, Roles(isCoord: false, RoleNames.Board));
 
@@ -184,10 +183,10 @@ public class GuideFilterTests
         // within-file superset promotion could carry them and IsCoordinatorVisible's own
         // Board/Admin grant would never be exercised. This file has no boardadmin block at all.
         const string coordOnly = """
-            ## As a Coordinator
+                                 ## As a Coordinator
 
-            Coord-only content.
-            """;
+                                 Coord-only content.
+                                 """;
 
         var result = Apply(coordOnly, Roles(isCoord: false, RoleNames.Admin));
 

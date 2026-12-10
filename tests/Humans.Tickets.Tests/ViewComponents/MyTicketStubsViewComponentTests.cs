@@ -15,18 +15,20 @@ public class MyTicketStubsViewComponentTests
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
     private readonly IEarlyEntryService _earlyEntry = Substitute.For<IEarlyEntryService>();
 
-    private MyTicketStubsViewComponent BuildSut() => new(_tickets, _earlyEntry)
-    {
-        ViewComponentContext = new ViewComponentContext
+    private MyTicketStubsViewComponent BuildSut() =>
+        new(_tickets, _earlyEntry)
         {
-            ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
-        },
-    };
+            ViewComponentContext = new ViewComponentContext
+            {
+                ViewContext = new ViewContext { HttpContext = new DefaultHttpContext() },
+            },
+        };
 
-    private static UserTicketHoldingRow Row() => new(
-        AttendeeName: "Ada Lovelace",
-        AttendeeEmail: "ada@example.com",
-        Status: TicketAttendeeStatus.Valid);
+    private static UserTicketHoldingRow Row() =>
+        new(
+            AttendeeName: "Ada Lovelace",
+            AttendeeEmail: "ada@example.com",
+            Status: TicketAttendeeStatus.Valid);
 
     [HumansFact]
     public async Task Renders_StubsWithEarlyEntryStamped()

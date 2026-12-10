@@ -40,14 +40,11 @@ internal sealed class Service(
     IPaymentDetailsManagement paymentDetails,
     ILogger<Service> logger) : IFinanceService, IFinanceWrite, IFinanceAdminService, IUserDataContributor, IUserMerge
 {
-    public string? BankTreasuryAccountId =>
-        string.IsNullOrWhiteSpace(sepa.Value.TreasuryAccountId) ? null : sepa.Value.TreasuryAccountId;
+    public string? BankTreasuryAccountId => string.IsNullOrWhiteSpace(sepa.Value.TreasuryAccountId) ? null : sepa.Value.TreasuryAccountId;
 
-    public Task<string?> GetIbanAsync(Guid userId, CancellationToken ct = default) =>
-        paymentDetails.GetIbanAsync(userId, ct);
+    public Task<string?> GetIbanAsync(Guid userId, CancellationToken ct = default) => paymentDetails.GetIbanAsync(userId, ct);
 
-    public Task<bool> SetIbanAsync(Guid userId, string? iban, CancellationToken ct = default) =>
-        paymentDetails.SetIbanAsync(userId, iban, ct);
+    public Task<bool> SetIbanAsync(Guid userId, string? iban, CancellationToken ct = default) => paymentDetails.SetIbanAsync(userId, iban, ct);
 
     /// <summary>The expense lines against the ledger mirror, with SEPA rows. The one non-mirror read is the cached
     /// contact list, which says which account each bound contact is on. Unreadable, or missing a bound contact, the report is unavailable: the
@@ -102,6 +99,7 @@ internal sealed class Service(
     // PGC group 6, the accounts Holded's expenses-accounts list holds.
     private const int ExpenseAccountsFrom = 60000000;
     private const int ExpenseAccountsTo = 69999999;
+
     public async Task<ExpenseAccountRef> CreateOrLinkExpenseAccountAsync(
         string name, int? existingAccountNum, CancellationToken ct = default)
     {
@@ -258,8 +256,8 @@ internal sealed class Service(
         int nextFree = blockStart;
 
         foreach (var (catId, catName, groupName) in categories
-            .OrderBy(c => c.Group, StringComparer.Ordinal)
-            .ThenBy(c => c.Name, StringComparer.Ordinal))
+                     .OrderBy(c => c.Group, StringComparer.Ordinal)
+                     .ThenBy(c => c.Name, StringComparer.Ordinal))
         {
             if (activeByCat.TryGetValue(catId, out var existing))
             {
@@ -418,6 +416,7 @@ internal sealed class Service(
             suffix = categorySuffix + attempt.ToString(CultureInfo.InvariantCulture);
         }
     }
+
     /// <summary>The purchase-document mirror with each document's category attribution: account match over tag
     /// match, a managed account matches with no category. Computed on read, so a mapping fixed in Holded or added
     /// here applies on the next page load.</summary>
@@ -462,21 +461,21 @@ internal sealed class Service(
         return docs
             .Where(d => d.IsUnmatched)
             .Select(d => new UnmatchedDocRow(
-                d.Doc.Id,
-                d.Doc.DocNumber,
-                d.Doc.ContactName,
-                d.Doc.Description,
-                d.Doc.Total,
-                ReasonFor(d.Doc),
-                d.Doc.HoldedUrl)
+                    d.Doc.Id,
+                    d.Doc.DocNumber,
+                    d.Doc.ContactName,
+                    d.Doc.Description,
+                    d.Doc.Total,
+                    ReasonFor(d.Doc),
+                    d.Doc.HoldedUrl)
             { Date = d.Doc.Date })
             .ToList();
     }
 
     public async Task<IReadOnlyList<HoldedManagedAccountVm>> GetManagedAccountsAsync(CancellationToken ct = default) =>
         (await repo.GetManagedAccountsAsync(ct))
-            .Select(m => new HoldedManagedAccountVm(m.HoldedAccountNumber, m.HoldedAccountId, m.Label, m.IsActive, m.CreatedAt))
-            .ToList();
+        .Select(m => new HoldedManagedAccountVm(m.HoldedAccountNumber, m.HoldedAccountId, m.Label, m.IsActive, m.CreatedAt))
+        .ToList();
 
     private static string ReasonFor(HoldedPurchaseDocInfo d)
     {
@@ -500,8 +499,7 @@ internal sealed class Service(
     private const int CreditorAccountMin = 40000000;
     private const int CreditorAccountMax = 41999999;
 
-    internal static bool IsMemberCreditorAccount(int? accountNum) =>
-        accountNum is >= CreditorAccountMin and <= CreditorAccountMax;
+    internal static bool IsMemberCreditorAccount(int? accountNum) => accountNum is >= CreditorAccountMin and <= CreditorAccountMax;
 
     public async Task<CreditorContactBinding?> GetCreditorContactByUserAsync(
         Guid userId, CancellationToken ct = default)
@@ -511,11 +509,9 @@ internal sealed class Service(
     }
 
     /// <summary>Every id the human has held, <paramref name="userId"/> included: their own ids never conflict.</summary>
-    private async Task<IReadOnlyList<Guid>> MemberIdsAsync(Guid userId, CancellationToken ct) =>
-        MemberIds(await users.GetUserInfoAsync(userId, ct), userId);
+    private async Task<IReadOnlyList<Guid>> MemberIdsAsync(Guid userId, CancellationToken ct) => MemberIds(await users.GetUserInfoAsync(userId, ct), userId);
 
-    private static IReadOnlyList<Guid> MemberIds(UserInfo? info, Guid userId) =>
-        info?.AllUserIds is { } ids && ids.Contains(userId) ? ids : [userId];
+    private static IReadOnlyList<Guid> MemberIds(UserInfo? info, Guid userId) => info?.AllUserIds is { } ids && ids.Contains(userId) ? ids : [userId];
 
     /// <summary><paramref name="userId"/>'s own binding, else the one on another of the human's ids: a SEPA row
     /// generated before a merge names the archived id, and a merge before <see cref="ReassignAsync"/> left the binding
@@ -569,8 +565,7 @@ internal sealed class Service(
         $"Moved creditor account {moved.SupplierAccountNum?.ToString(CultureInfo.InvariantCulture) ?? "(unresolved)"} "
         + $"(Holded contact {moved.HoldedContactId}) from merged account {fromUserId}";
 
-    internal static CreditorContactBinding ToBinding(HoldedCreditorContact b) =>
-        new(b.UserId, b.HoldedContactId, b.SupplierAccountNum, b.Source) { CreatedAt = b.CreatedAt };
+    internal static CreditorContactBinding ToBinding(HoldedCreditorContact b) => new(b.UserId, b.HoldedContactId, b.SupplierAccountNum, b.Source) { CreatedAt = b.CreatedAt };
 
     // An account, and the Holded contact behind it, binds to at most one member. All three write paths check with
     // FindConflictingBinding and differ only in the remedy: refuse when the value is our guess, write and let the
@@ -757,9 +752,9 @@ internal sealed class Service(
         {
             // Burner goes in tradeName only, and only when it differs from the legal name.
             var tradeName = !string.IsNullOrWhiteSpace(burnerName)
-                            && !string.Equals(burnerName, legalName, StringComparison.Ordinal)
-                ? burnerName
-                : null;
+                && !string.Equals(burnerName, legalName, StringComparison.Ordinal)
+                    ? burnerName
+                    : null;
 
             contactId = await holdedWrite.CreateContactAsync(new HoldedContactInput
             {
@@ -802,7 +797,7 @@ internal sealed class Service(
         var now = clock.GetCurrentInstant();
         var row = new HoldedCreditorContact
         {
-            Id = Guid.NewGuid(),                                   // ignored on update (keyed by UserId)
+            Id = Guid.NewGuid(), // ignored on update (keyed by UserId)
             UserId = userId,
             HoldedContactId = contactId,
             SupplierAccountNum = accountNum,
@@ -922,6 +917,7 @@ internal sealed class Service(
     internal const string ContactListUnavailable =
         "The Holded contact mirror has never synced, so no member's creditor account is known. Run Sync now on "
         + "/Holded.";
+
     private DateTimeZone OrgZone => orgTimeZone.Zone;
 
     public async Task<CreditorStatus?> GetCreditorStatusAsync(
@@ -947,12 +943,11 @@ internal sealed class Service(
     }
 
     // Balance = Σdebit − Σcredit, so negative means the organisation owes the member.
-    private static decimal LedgerBalance(IReadOnlyCollection<HoldedLedgerLineInfo> lines) =>
-        lines.Sum(l => l.Debit) - lines.Sum(l => l.Credit);
+    private static decimal LedgerBalance(IReadOnlyCollection<HoldedLedgerLineInfo> lines) => lines.Sum(l => l.Debit) - lines.Sum(l => l.Credit);
 
     public async Task<(IReadOnlyList<CreditorAccountRow> Accounts,
-                       IReadOnlyList<CreditorContactBinding> Unresolved,
-                       string? UnavailableReason)> ListCreditorAccountsAsync(
+        IReadOnlyList<CreditorContactBinding> Unresolved,
+        string? UnavailableReason)> ListCreditorAccountsAsync(
         CancellationToken ct = default)
     {
         // Not range-filtered: the range decides which accounts are creditor accounts, not which contact a binding names.
@@ -1188,7 +1183,7 @@ internal sealed class Service(
             id => contactById.GetValueOrDefault(id)?.Name,
             contactById.Values
                 .Where(c => IsMemberCreditorAccount(c.SupplierAccountNum)
-                            && !string.IsNullOrWhiteSpace(c.Name))
+                    && !string.IsNullOrWhiteSpace(c.Name))
                 .ToLookup(c => c.Name!.Trim(), c => c.Id, StringComparer.OrdinalIgnoreCase));
 
     internal const string AdditionalHoldedCreditorAccounts = "AdditionalHoldedCreditorAccounts";
@@ -1358,8 +1353,7 @@ internal sealed class Service(
     /// The invoices live in Holded as fiscal records; the payout files survive on the same basis (see
     /// <see cref="PayoutRetention"/>).
     /// </summary>
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        DeleteCreditorBindingAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => DeleteCreditorBindingAsync(userId, ct);
 
     internal const string PurchaseMirrorUnavailable =
         "The Holded purchase-document mirror has never synced, so no duplicate can be judged. Run Sync now on /Holded.";
@@ -1367,8 +1361,7 @@ internal sealed class Service(
     /// <summary>The kept expense line: its id is the one Guid in the story; Holded ids go in the text.</summary>
     private const string ExpenseLineSubjectType = "ExpenseLine";
 
-    public Task<HoldedDuplicatesVm> GetHoldedDuplicatesAsync(CancellationToken ct = default) =>
-        BuildDuplicatePlanAsync(ct);
+    public Task<HoldedDuplicatesVm> GetHoldedDuplicatesAsync(CancellationToken ct = default) => BuildDuplicatePlanAsync(ct);
 
     /// <summary>
     /// From the mirrors, never a stored plan. The claim is re-run on each candidate's mirrored notes, so a candidate
@@ -1381,9 +1374,12 @@ internal sealed class Service(
         if (mirror.LastSyncAt is null)
             return new HoldedDuplicatesVm([], [], PurchaseMirrorUnavailable);
         var docs = mirror.Docs;
-        string? Refusal(HoldedPurchaseDocInfo d) => d.PaymentsPending is null
-            ? "its payments are not mirrored yet — sync Holded and look again"
-            : DeleteRefusal(d);
+
+        string? Refusal(HoldedPurchaseDocInfo d) =>
+            d.PaymentsPending is null
+                ? "its payments are not mirrored yet — sync Holded and look again"
+                : DeleteRefusal(d);
+
         // Without it the same-named sibling contacts go unseen, so the plan would look complete while missing them.
         if (await ContactsByIdAsync(ct) is not { } contactById)
             return new HoldedDuplicatesVm([], [], ContactListUnavailable);
@@ -1397,9 +1393,9 @@ internal sealed class Service(
         var candidates = HoldedDuplicateMatcher.Find(bookings, docs, contactsByUser);
         var verified = HoldedDuplicateMatcher.Find(bookings, docs, contactsByUser,
             (b, d) => HoldedDuplicateMatcher.Matches(b, d)
-                      && Refusal(d) is null
-                      && d.Notes is { } notes
-                      && string.Equals(notes, b.Notes, StringComparison.Ordinal));
+                && Refusal(d) is null
+                && d.Notes is { } notes
+                && string.Equals(notes, b.Notes, StringComparison.Ordinal));
         var deletableIds = verified.SelectMany(m => m.Duplicates.Select(d => d.Id)).ToHashSet(StringComparer.Ordinal);
         var byRef = (IEqualityComparer<ExpenseHoldedBooking>)ReferenceEqualityComparer.Instance;
         var candidateByBooking = candidates.ToDictionary(m => m.Booking, byRef);
@@ -1442,7 +1438,7 @@ internal sealed class Service(
                     .ToList();
 
                 var contact = (binding?.HoldedContactId is { Length: > 0 } boundId ? contactById.GetValueOrDefault(boundId) : null)
-                              ?? contactById.GetValueOrDefault(g.First().Kept.ContactId ?? "");
+                    ?? contactById.GetValueOrDefault(g.First().Kept.ContactId ?? "");
                 return new HoldedDuplicateMember(
                     g.Key,
                     contact?.Name ?? g.First().Kept.ContactName,
@@ -1456,7 +1452,7 @@ internal sealed class Service(
         var boundContacts = bindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
         var empty = contactById.Values
             .Where(c => IsMemberCreditorAccount(c.SupplierAccountNum)
-                        && !boundContacts.Contains(c.Id) && !docsByContact[c.Id].Any())
+                && !boundContacts.Contains(c.Id) && !docsByContact[c.Id].Any())
             .Select(c => (AccountNum: c.SupplierAccountNum!.Value, Summary: string.Create(CultureInfo.InvariantCulture, $"{c.SupplierAccountNum} {c.Name} ({c.Id})")))
             .ToList();
 
@@ -1634,7 +1630,7 @@ internal sealed class Service(
     private const int GenerationSlackDays = IFinanceAdminService.DefaultSepaMatchToleranceDays;
 
     public async Task<(IReadOnlyList<SepaPayoutTransferRow> Rows, string? UnavailableReason,
-        IReadOnlyList<SepaBankMovementVm> UnmatchedMovements, string? BankFeedError, Instant? BankFeedSyncedAt)>
+            IReadOnlyList<SepaBankMovementVm> UnmatchedMovements, string? BankFeedError, Instant? BankFeedSyncedAt)>
         GetSepaPayoutsAsync(int toleranceDays = IFinanceAdminService.DefaultSepaMatchToleranceDays,
             CancellationToken ct = default)
     {
@@ -1653,7 +1649,7 @@ internal sealed class Service(
     /// <summary>The page's pairing over <paramref name="feed"/>: the page passes the mirror as it stands, a booking
     /// a freshly synced read. A feed that cannot be read costs the candidates and the panel, not the rows.</summary>
     private async Task<(IReadOnlyList<SepaPayoutTransferRow> Rows, string? UnavailableReason,
-        IReadOnlyList<SepaBankMovementVm> UnmatchedMovements, string? BankFeedError)>
+            IReadOnlyList<SepaBankMovementVm> UnmatchedMovements, string? BankFeedError)>
         PairAsync(int tolerance, Func<Task<IReadOnlyList<HoldedBankMovementDto>>> feed, CancellationToken ct)
     {
         var (withReasons, unavailable) = await GetSepaTransfersAsync(ct);
@@ -1681,8 +1677,7 @@ internal sealed class Service(
         var considered = movements
             .Where(NeedsAMatch)
             // A line this section already booked is nobody's problem — it renders on its own row.
-            .Where(m => !withReasons.Any(
-                r => string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
+            .Where(m => !withReasons.Any(r => string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
             .Select(m =>
             {
                 var account = RemittanceAccountNum(m.Description);
@@ -1754,7 +1749,7 @@ internal sealed class Service(
                         ? "another bank line matches that file's total too — settle it in Holded by hand"
                         : account is null && TextlessLineFitsAFile(live, m, tolerance)
                             ? "its text names no creditor account, and it could be one transfer's line or "
-                              + "a whole file's — settle it in Holded by hand"
+                            + "a whole file's — settle it in Holded by hand"
                             : matches.Count == 0
                                 ? account is null
                                     ? $"its text names no creditor account, and no unbooked transfer is for {Euros(Math.Abs(m.Amount))}"
@@ -1786,14 +1781,15 @@ internal sealed class Service(
                 .ToList(),
             null, unmatched, null);
 
-        SepaBatchLineVm BatchLineVm(Guid fileId, HoldedBankMovementDto m) => new(
-            m.Id, m.Date, m.Amount, m.Description,
-            QuotesFileReference: (m.Description ?? "").Contains(
-                fileId.ToString("N"), StringComparison.OrdinalIgnoreCase),
-            NotProcessableReason: live
-                .Where(r => r.FileId == fileId && !r.IsBooked && r.NotBookableReason is not null)
-                .Select(r => $"the transfer on {r.SupplierAccountNum}: {r.NotBookableReason}")
-                .FirstOrDefault());
+        SepaBatchLineVm BatchLineVm(Guid fileId, HoldedBankMovementDto m) =>
+            new(
+                m.Id, m.Date, m.Amount, m.Description,
+                QuotesFileReference: (m.Description ?? "").Contains(
+                    fileId.ToString("N"), StringComparison.OrdinalIgnoreCase),
+                NotProcessableReason: live
+                    .Where(r => r.FileId == fileId && !r.IsBooked && r.NotBookableReason is not null)
+                    .Select(r => $"the transfer on {r.SupplierAccountNum}: {r.NotBookableReason}")
+                    .FirstOrDefault());
     }
 
     /// <summary>The transfer booking state shared with <see cref="PairAsync"/>, without reading the bank feed.</summary>
@@ -1817,16 +1813,16 @@ internal sealed class Service(
         SepaPayoutTransferRow row, IReadOnlyDictionary<Guid, HoldedCreditorContact> bindingByUser)
     {
         if (row.IsBooked) return null;
-        if (row.IsWithdrawn) return null;   // renders as withdrawn; nothing books it
+        if (row.IsWithdrawn) return null; // renders as withdrawn; nothing books it
         // A payment Holded took without an id cannot be read back, so the resume cannot count it.
         if (row.PostedButNotBooked && HasUnconfirmedRef(row.HoldedPaymentRefs))
             return "an earlier attempt posted Holded payment(s) " + row.HoldedPaymentRefs
-                   + " and could not identify one of them — settle it in Holded by hand";
+                + " and could not identify one of them — settle it in Holded by hand";
         // Nothing in Humans can still book this one: the line that paid it, if any, has dropped
         // off the feed. Say so rather than leaving it in "waiting for the Sabadell line" forever.
         if (IsStale(row))
             return $"generated more than {FeedWindowDays} days ago — no bank line on the feed can "
-                   + "book it now; settle it in Holded by hand";
+                + "book it now; settle it in Holded by hand";
         if (!bindingByUser.TryGetValue(row.UserId, out var binding)
             || string.IsNullOrEmpty(binding.HoldedContactId))
             return "the member has no Holded contact binding";
@@ -2155,8 +2151,7 @@ internal sealed class Service(
     }
 
     /// <summary>The same rule shows the reason on <c>/Finance/Sepa</c> in place of the button.</summary>
-    internal static string? WithdrawRefusal(SepaPayoutTransferRow row) =>
-        WithdrawRefusal(row.IsWithdrawn, row.IsBooked, row.HoldedBankMovementId, row.HoldedPaymentRefs, row.IbanMasked);
+    internal static string? WithdrawRefusal(SepaPayoutTransferRow row) => WithdrawRefusal(row.IsWithdrawn, row.IsBooked, row.HoldedBankMovementId, row.HoldedPaymentRefs, row.IbanMasked);
 
     private static string? WithdrawRefusal(SepaPayoutTransfer t) =>
         WithdrawRefusal(t.WithdrawnAt is not null, t.BookedAt is not null, t.HoldedBankMovementId, t.HoldedPaymentRefs, t.IbanMasked);
@@ -2251,7 +2246,7 @@ internal sealed class Service(
                 $"{files.Count} payout files total {Euros(Math.Abs(movement.Amount))} — Humans cannot tell "
                 + "which one that Sabadell line paid; settle it in Holded by hand. Nothing was posted.");
         var rivals = feed.Count(x => !string.Equals(x.Id, movement.Id, StringComparison.Ordinal)
-                                     && NeedsAMatch(x) && BatchLineRefusal(file, x, rows, feed, tolerance) is null);
+            && NeedsAMatch(x) && BatchLineRefusal(file, x, rows, feed, tolerance) is null);
         if (rivals > 0)
             return new SepaBookingResult(false,
                 $"{rivals + 1} Sabadell lines could each be this file's debit — Humans cannot tell which "
@@ -2365,8 +2360,7 @@ internal sealed class Service(
             try
             {
                 feed = await ReadBankFeedAsync(FeedFrom(tolerance), ct);
-                movement = feed.FirstOrDefault(
-                    x => string.Equals(x.Id, bankMovementId, StringComparison.Ordinal));
+                movement = feed.FirstOrDefault(x => string.Equals(x.Id, bankMovementId, StringComparison.Ordinal));
             }
             catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
             {
@@ -2407,8 +2401,8 @@ internal sealed class Service(
             owedNow = lines.Sum(l => l.Credit - l.Debit);
             posted = lines
                 .Where(l => (l.Description ?? "").Contains(tag, StringComparison.Ordinal))
-                .Sum(l => l.Debit - l.Credit);   // paying a creditor DEBITS 400xxxxx
-            if (posted < 0m) posted = 0m;        // a tagged credit is not "already paid"
+                .Sum(l => l.Debit - l.Credit); // paying a creditor DEBITS 400xxxxx
+            if (posted < 0m) posted = 0m; // a tagged credit is not "already paid"
 
             // Every booking, not only a resume: a run that died before saving its ids left payments nothing points at.
             if (PriorPaymentsRefusal(lines, movement.Date, transfer.SupplierAccountNum) is { } refusal)
@@ -2506,7 +2500,7 @@ internal sealed class Service(
         var refTokens = priorRefs.Concat(paidDocs.Select(p => p.Ref)).ToList();
         if (entry is not null)
             refTokens.Add(SepaPayoutTransferRow.JournalEntryRefPrefix
-                          + entryAmount.ToString("F2", CultureInfo.InvariantCulture));
+                + entryAmount.ToString("F2", CultureInfo.InvariantCulture));
         var refs = refTokens.Count == 0 ? null : string.Join(',', refTokens);
         try
         {
@@ -2556,7 +2550,7 @@ internal sealed class Service(
         // Named here: nothing refused it, and the balance alone will not say which transfer overpaid.
         var overpaidPart = toPost > CentEpsilon && overpaidBy > CentEpsilon
             ? $"; OVERPAID — the account owed {Euros(Math.Max(0m, owedNow))}, so this leaves it "
-              + $"{Euros(overpaidBy)} in credit"
+            + $"{Euros(overpaidBy)} in credit"
             : "";
 
         // The line is shared with the file: the batch reconciles it once, after the last transfer.
@@ -2582,7 +2576,7 @@ internal sealed class Service(
             ? "reconciled."
             : entry is not null
                 ? "RECONCILE PENDING — the journal entry cannot be linked to the bank line by API; "
-                  + "reconcile the line in Holded by hand."
+                + "reconcile the line in Holded by hand."
                 : "RECONCILE PENDING — tick it in Holded.";
         var description =
             $"Booked SEPA payout {Euros(transfer.Amount)} to {transfer.IbanMasked} on creditor account "
@@ -2608,7 +2602,7 @@ internal sealed class Service(
             var docPart = paidDocs.Count == 0
                 ? "0 document payment(s)"
                 : $"{paidDocs.Count} document payment(s) ("
-                  + string.Join(", ", paidDocs.Select(p => $"{p.DocId} {Euros(p.Amount)} {p.Ref}")) + ")";
+                + string.Join(", ", paidDocs.Select(p => $"{p.DocId} {Euros(p.Amount)} {p.Ref}")) + ")";
             var entryPart = entry is null
                 ? ""
                 : $" and a journal entry for {Euros(entryAmount)} ({(entry.Confirmed ? "confirmed" : "unconfirmed")})";
@@ -2650,11 +2644,12 @@ internal sealed class Service(
         // A journal entry keeps its tag and a saved payment id is read back, so a retry resumes from both. A payment
         // with no id cannot be read back.
         // Without the saved ids the retry cannot see the payments and would post them again.
-        string NextStep() => !refsSaved
-            ? "settle it in Holded by hand — the payment ids could not be saved, so a retry would pay again"
-            : paidDocs.Any(p => HasUnconfirmedRef(p.Ref))
-                ? "settle it in Holded by hand — Holded took a payment Humans could not identify"
-                : "book it again to finish — the retry posts only what is still missing";
+        string NextStep() =>
+            !refsSaved
+                ? "settle it in Holded by hand — the payment ids could not be saved, so a retry would pay again"
+                : paidDocs.Any(p => HasUnconfirmedRef(p.Ref))
+                    ? "settle it in Holded by hand — Holded took a payment Humans could not identify"
+                    : "book it again to finish — the retry posts only what is still missing";
 
         // Written to the row, after any an earlier run saved, so the next attempt can read them back: the tag sum
         // cannot see a purchase payment.
@@ -2683,12 +2678,12 @@ internal sealed class Service(
         {
             var onDay = lines
                 .Where(l => string.Equals(l.Type, "payment", StringComparison.Ordinal)
-                            && l.Date.InZone(OrgZone).Date == lineDate)
+                    && l.Date.InZone(OrgZone).Date == lineDate)
                 .ToList();
             if (onDay.Count != priorRefs.Count)
                 return $"Holded's ledger shows {onDay.Count} document payment(s) on creditor account {account} dated "
-                       + $"{lineDate.ToInvariantDate()} ({Euros(onDay.Sum(l => l.Debit - l.Credit))}), but Humans "
-                       + $"recorded {priorRefs.Count} — settle it in Holded by hand.";
+                    + $"{lineDate.ToInvariantDate()} ({Euros(onDay.Sum(l => l.Debit - l.Credit))}), but Humans "
+                    + $"recorded {priorRefs.Count} — settle it in Holded by hand.";
 
             priorPaid = onDay.Sum(l => l.Debit - l.Credit);
             return null;
@@ -2700,26 +2695,26 @@ internal sealed class Service(
         {
             if (m.Amount >= 0m || Math.Abs(m.Amount) != transfer.Amount)
                 return $"That Sabadell line is {Euros(m.Amount)}, not the {Euros(transfer.Amount)} this "
-                       + "transfer pays — nothing was posted.";
+                    + "transfer pays — nothing was posted.";
             if (IsReconciled(m))
                 return "That Sabadell line is already reconciled in Holded — nothing was posted.";
             // Part of the line is already settled by hand; posting the whole transfer would pay some documents twice.
             if (!IsUntouched(m))
                 return $"That Sabadell line is already {m.Status} in Holded — settle it there by hand. "
-                       + "Nothing was posted.";
+                    + "Nothing was posted.";
 
             // Text naming another account is another transfer's line. No text at all is how
             // Sabadell books these, so the line is matched on amount and date instead.
             var account = RemittanceAccountNum(m.Description);
             if (account is not null && account.Value != transfer.SupplierAccountNum)
                 return $"That Sabadell line's text names creditor account {account.Value}, not "
-                       + $"{transfer.SupplierAccountNum} — nothing was posted.";
+                    + $"{transfer.SupplierAccountNum} — nothing was posted.";
             if (account is null && TextlessLineFitsAFile(all, m, tolerance))
                 return "That Sabadell line names no creditor account and could be a whole file's debit "
-                       + "as well as this transfer's — settle it in Holded by hand. Nothing was posted.";
+                    + "as well as this transfer's — settle it in Holded by hand. Nothing was posted.";
 
             if (all.Any(r => r.TransferId != transfer.Id
-                             && string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
+                    && string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
                 return "That Sabadell line already booked another transfer — nothing was posted.";
 
             var matches = UnbookedMatches(all, account, transfer.Amount, m.Date, tolerance);
@@ -2732,7 +2727,7 @@ internal sealed class Service(
                     : null;
                 if (own is null)
                     return $"{matches.Count} unbooked transfers match that Sabadell line — Humans cannot tell "
-                           + "which it paid; settle it in Holded by hand. Nothing was posted.";
+                        + "which it paid; settle it in Holded by hand. Nothing was posted.";
                 return own.TransferId == transfer.Id
                     ? null
                     : "That Sabadell line does not match this transfer — nothing was posted.";
@@ -2754,7 +2749,7 @@ internal sealed class Service(
             return rivals == 0
                 ? null
                 : $"{rivals + 1} Sabadell lines could each have paid this transfer — Humans cannot tell "
-                  + "which one did; settle it in Holded by hand. Nothing was posted.";
+                + "which one did; settle it in Holded by hand. Nothing was posted.";
         }
     }
 
@@ -2822,21 +2817,19 @@ internal sealed class Service(
             : clock.GetCurrentInstant();
     }
 
-    private static List<string> SplitRefs(string? joined) =>
-        (joined ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    private static List<string> SplitRefs(string? joined) => (joined ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
-    private static bool HasUnconfirmedRef(string? joined) =>
-        SplitRefs(joined).Any(r => r.StartsWith("unconfirmed:", StringComparison.Ordinal));
+    private static bool HasUnconfirmedRef(string? joined) => SplitRefs(joined).Any(r => r.StartsWith("unconfirmed:", StringComparison.Ordinal));
 
     /// <summary>Leaves out <c>unconfirmed:</c> sentinels (never replaced by the document id) and the <c>entry:</c>
     /// token: Holded cannot link a ledger entry to a bank line.</summary>
     private static List<HoldedReconcileDocumentRef> PaymentRefs(string? joined) =>
         (joined ?? "")
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(r => !r.StartsWith("unconfirmed:", StringComparison.Ordinal)
-                        && !r.StartsWith(SepaPayoutTransferRow.JournalEntryRefPrefix, StringComparison.Ordinal))
-            .Select(r => new HoldedReconcileDocumentRef(r, HoldedReconcileDocumentType.Payment))
-            .ToList();
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Where(r => !r.StartsWith("unconfirmed:", StringComparison.Ordinal)
+            && !r.StartsWith(SepaPayoutTransferRow.JournalEntryRefPrefix, StringComparison.Ordinal))
+        .Select(r => new HoldedReconcileDocumentRef(r, HoldedReconcileDocumentType.Payment))
+        .ToList();
 
     /// <summary>For a reconcile that cannot be trusted on acceptance alone (a remainder left out, or chunks): asks
     /// Holded, and anything but <c>reconciled</c> stays pending. A line still <c>partial</c> after every euro was named
@@ -2938,11 +2931,9 @@ internal sealed class Service(
 
     /// <summary>Holded reports <c>pending</c>, <c>partial</c> or <c>reconciled</c>; only the first has nothing tied
     /// to it.</summary>
-    internal static bool IsUntouched(HoldedBankMovementDto m) =>
-        string.Equals(m.Status, PendingStatus, StringComparison.Ordinal);
+    internal static bool IsUntouched(HoldedBankMovementDto m) => string.Equals(m.Status, PendingStatus, StringComparison.Ordinal);
 
-    internal static bool IsReconciled(HoldedBankMovementDto m) =>
-        string.Equals(m.Status, ReconciledStatus, StringComparison.Ordinal);
+    internal static bool IsReconciled(HoldedBankMovementDto m) => string.Equals(m.Status, ReconciledStatus, StringComparison.Ordinal);
 
     /// <summary>Null when the line is not one of ours.</summary>
     internal static int? RemittanceAccountNum(string? description)
@@ -2950,14 +2941,13 @@ internal sealed class Service(
         var match = RemittanceAccount.Match(description ?? "");
         return match.Success
             && int.TryParse(match.Groups["acct"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var num)
-            ? num
-            : null;
+                ? num
+                : null;
     }
 
     /// <summary>A withdrawn transfer was cancelled at the bank, so no line pays it and no file total includes it. Every
     /// pairing path reads through this.</summary>
-    internal static List<SepaPayoutTransferRow> Live(IEnumerable<SepaPayoutTransferRow> rows) =>
-        rows.Where(r => !r.IsWithdrawn).ToList();
+    internal static List<SepaPayoutTransferRow> Live(IEnumerable<SepaPayoutTransferRow> rows) => rows.Where(r => !r.IsWithdrawn).ToList();
 
     /// <summary>Any account when the line names none (Sabadell drops the remittance text). More than one is ambiguous.
     /// Only files inside the feed window count, or an old row would make every later same-amount transfer ambiguous
@@ -2966,8 +2956,8 @@ internal sealed class Service(
         IReadOnlyList<SepaPayoutTransferRow> rows, int? account, decimal amount, LocalDate lineDate,
         int tolerance) =>
         rows.Where(r => r.BookedAt is null && !r.IsWithdrawn && (account is null || r.SupplierAccountNum == account)
-                        && r.Amount == amount && !IsStale(r)
-                        && InWindow(r, lineDate, tolerance, bounded: account is null))
+                && r.Amount == amount && !IsStale(r)
+                && InWindow(r, lineDate, tolerance, bounded: account is null))
             .ToList();
 
     /// <summary>No more than <paramref name="tolerance"/> days before the file date, and for a line only the date ties
@@ -2976,7 +2966,7 @@ internal sealed class Service(
     {
         var fileDate = FileDate(row);
         return lineDate >= fileDate.PlusDays(-tolerance)
-               && (!bounded || lineDate <= fileDate.PlusDays(tolerance));
+            && (!bounded || lineDate <= fileDate.PlusDays(tolerance));
     }
 
     /// <summary>A textless line that is also a multi-transfer file's total inside its window: one transfer's debit
@@ -3005,7 +2995,7 @@ internal sealed class Service(
         var ids = set.Select(r => r.TransferId).ToHashSet();
         var claimants = feed
             .Where(x => NeedsAMatch(x)
-                        && !rows.Any(r => string.Equals(r.HoldedBankMovementId, x.Id, StringComparison.Ordinal)))
+                && !rows.Any(r => string.Equals(r.HoldedBankMovementId, x.Id, StringComparison.Ordinal)))
             .Select(x => (Line: x, Account: RemittanceAccountNum(x.Description)))
             .Select(x => (x.Line, x.Account, Matches:
                 UnbookedMatches(rows, x.Account, Math.Abs(x.Line.Amount), x.Line.Date, tolerance)
@@ -3014,7 +3004,7 @@ internal sealed class Service(
             .ToList();
         if (claimants.Count != set.Count
             || claimants.Any(x => x.Account is not null || !x.Matches.SetEquals(ids)
-                                  || TextlessLineFitsAFile(rows, x.Line, tolerance)))
+                || TextlessLineFitsAFile(rows, x.Line, tolerance)))
             return [];
         return claimants
             .OrderBy(x => x.Line.Id, StringComparer.Ordinal)
@@ -3043,58 +3033,56 @@ internal sealed class Service(
             return "That file holds one transfer — book it on its own row. Nothing was posted.";
         if (m.Amount >= 0m || Math.Abs(m.Amount) != total)
             return $"That Sabadell line is {Euros(m.Amount)}, not the {Euros(total)} this file totals — "
-                   + "nothing was posted.";
+                + "nothing was posted.";
         if (!IsUntouched(m))
             return $"That Sabadell line is already {m.Status} in Holded — settle it there by hand. "
-                   + "Nothing was posted.";
+                + "Nothing was posted.";
         if (IsStale(file[0]))
             return $"That file was generated more than {FeedWindowDays} days ago — settle it in Holded "
-                   + "by hand. Nothing was posted.";
+                + "by hand. Nothing was posted.";
         if (!InWindow(file[0], m.Date, tolerance, bounded: true))
             return $"That Sabadell line is dated more than {tolerance} day(s) from when this file was "
-                   + "generated — widen the tolerance if it is this file's. Nothing was posted.";
+                + "generated — widen the tolerance if it is this file's. Nothing was posted.";
         if (file.All(r => r.IsBooked))
             return "Every transfer in that file is already booked — nothing was posted.";
         // A transfer booked against a line of its own means the bank did not debit this file as one.
         if (file.Any(r => r.IsBooked
-                          && !string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
+                && !string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
             return "Part of that file was already booked against its own Sabadell lines — settle the "
-                   + "rest in Holded by hand. Nothing was posted.";
+                + "rest in Holded by hand. Nothing was posted.";
         if (rows.Any(r => r.FileId != file[0].FileId
-                          && string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
+                && string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
             return "That Sabadell line already booked a transfer from another file — nothing was posted.";
         // A line whose text names one transfer's account and amount is that transfer's own line.
         if (RemittanceAccountNum(m.Description) is { } account)
         {
             if (UnbookedMatches(rows, account, Math.Abs(m.Amount), m.Date, tolerance).Count > 0)
                 return "That Sabadell line names a single transfer — book it on that transfer's row. "
-                       + "Nothing was posted.";
+                    + "Nothing was posted.";
         }
         // A textless one that is also some single transfer's amount could be either.
         else if (UnbookedMatches(rows, null, Math.Abs(m.Amount), m.Date, tolerance).Count > 0)
             return "That Sabadell line names no creditor account and could be a single transfer's "
-                   + "debit as well as this file's — settle it in Holded by hand. Nothing was posted.";
+                + "debit as well as this file's — settle it in Holded by hand. Nothing was posted.";
         // And the mirror: a transfer of this file with a line of its own was not debited as part of
         // one total, so a total-sized line is some other payment.
         if (feed.Any(x => NeedsAMatch(x)
-                          && !rows.Any(r => string.Equals(r.HoldedBankMovementId, x.Id, StringComparison.Ordinal))
-                          && RemittanceAccountNum(x.Description) is { } own
-                          && UnbookedMatches(file, own, Math.Abs(x.Amount), x.Date, tolerance).Count > 0))
+                && !rows.Any(r => string.Equals(r.HoldedBankMovementId, x.Id, StringComparison.Ordinal))
+                && RemittanceAccountNum(x.Description) is { } own
+                && UnbookedMatches(file, own, Math.Abs(x.Amount), x.Date, tolerance).Count > 0))
             return "A transfer in that file has a Sabadell line of its own — book the transfers on their "
-                   + "rows. Nothing was posted.";
+                + "rows. Nothing was posted.";
         return null;
     }
 
     /// <summary>The file's generation day, less the generation tolerance.</summary>
-    internal LocalDate FirstPayableDate(SepaPayoutTransferRow row) =>
-        FileDate(row).PlusDays(-GenerationSlackDays);
+    internal LocalDate FirstPayableDate(SepaPayoutTransferRow row) => FileDate(row).PlusDays(-GenerationSlackDays);
 
     /// <summary>In the organisation's zone: what a bank line's date is measured against.</summary>
     internal LocalDate FileDate(SepaPayoutTransferRow row) => row.GeneratedAt.InZone(OrgZone).Date;
 
     /// <summary>Generated before the feed's window, so no line can book it: a human's job in Holded.</summary>
-    public bool IsStale(SepaPayoutTransferRow row) =>
-        row.GeneratedAt.InZone(OrgZone).Date < clock.GetCurrentInstant().InZone(OrgZone).Date.PlusDays(-FeedWindowDays);
+    public bool IsStale(SepaPayoutTransferRow row) => row.GeneratedAt.InZone(OrgZone).Date < clock.GetCurrentInstant().InZone(OrgZone).Date.PlusDays(-FeedWindowDays);
 
     /// <summary>
     /// After the save: an outbox row is a promise of money. Sent at generation, when the treasurer hands the file to
@@ -3194,8 +3182,8 @@ internal sealed class Service(
         // The stamp is minute-resolution, and the name is what ties a file on the treasurer's disk to its row, so the
         // file id's first 8 hex characters keep two batches in one minute apart.
         var fileName = $"{FileSlug(sepa.Value.CreditorName!)}-"
-                     + $"{now.InZone(OrgZone).ToDateTimeUnspecified().ToFileTimestamp()}-"
-                     + $"{fileId.ToString("N")[..8]}.xml";
+            + $"{now.InZone(OrgZone).ToDateTimeUnspecified().ToFileTimestamp()}-"
+            + $"{fileId.ToString("N")[..8]}.xml";
 
         await repo.AddSepaPayoutAsync(new SepaPayoutFile
         {
@@ -3246,7 +3234,7 @@ internal sealed class Service(
         {
             if (!await holded.SyncContactsAsync(ct))
                 return (null, "A Holded contact sync is already running, so the payees' IBANs cannot be "
-                              + "confirmed — try again in a moment.");
+                    + "confirmed — try again in a moment.");
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
@@ -3307,16 +3295,16 @@ internal sealed class Service(
 
         var now = clock.GetCurrentInstant();
         var request = new SepaPaymentFileRequest(
-            MsgId: "M" + fileId.ToString("N"),
-            CreatedAt: now,
-            RequestedExecutionDate: now.InZone(OrgZone).Date,
-            Debtor: new SepaDebtor(
-                sepa.Value.CreditorName!, sepa.Value.CreditorIban!,
-                sepa.Value.CreditorBic, sepa.Value.CreditorIdentifier!),
-            MaxAmountPerTransfer: maxPerTransfer,
-            Transfers: transfers
-                .Select(t => new SepaTransfer(t.CreditorName, t.Iban, t.Amount, t.SupplierAccountNum))
-                .ToList())
+                MsgId: "M" + fileId.ToString("N"),
+                CreatedAt: now,
+                RequestedExecutionDate: now.InZone(OrgZone).Date,
+                Debtor: new SepaDebtor(
+                    sepa.Value.CreditorName!, sepa.Value.CreditorIban!,
+                    sepa.Value.CreditorBic, sepa.Value.CreditorIdentifier!),
+                MaxAmountPerTransfer: maxPerTransfer,
+                Transfers: transfers
+                    .Select(t => new SepaTransfer(t.CreditorName, t.Iban, t.Amount, t.SupplierAccountNum))
+                    .ToList())
         { CreationTimeZone = OrgZone };
 
         string xml;

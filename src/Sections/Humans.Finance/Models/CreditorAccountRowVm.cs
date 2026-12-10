@@ -40,9 +40,10 @@ internal sealed record CreditorAccountRowVm(
     public bool IbanOutsideEea => IbanCountry is not null && Base.Helpers.IbanValidator.IsEea(IbanMasked) != true;
 
     /// <summary>Unbound rows sort last: an admin sorting by member is looking for people, not gaps.</summary>
-    public string MemberSortKey => Bindings.Count == 0
-        ? "￿"
-        : string.Join(", ", Bindings.Select(b => b.MemberName)).ToUpperInvariant();
+    public string MemberSortKey =>
+        Bindings.Count == 0
+            ? "￿"
+            : string.Join(", ", Bindings.Select(b => b.MemberName)).ToUpperInvariant();
 }
 
 /// <summary>MemberName supports server-side sorting and native confirmation prompts; visible names render UserId.</summary>

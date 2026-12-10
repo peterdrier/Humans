@@ -47,13 +47,12 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionSettings
             [GateVerdict.AdmittedEarlyOverride] = "bg-warning text-dark",
             [GateVerdict.AdmittedChildWithAdult] = "bg-warning text-dark",
         });
-
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            new("Terminal",   "TicketsGateAdmin", "Index", null, null, "fa-solid fa-key",     TicketsPolicies.Read),
+            new("Terminal", "TicketsGateAdmin", "Index", null, null, "fa-solid fa-key", TicketsPolicies.Read),
             AdminLink<GateReportController>("Arrivals", nameof(GateReportController.Index), "fa-solid fa-person-walking-arrow-right", TicketsPolicies.Read)
         ])
     ];

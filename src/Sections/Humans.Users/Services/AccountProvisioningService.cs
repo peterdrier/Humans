@@ -39,8 +39,8 @@ internal sealed class AccountProvisioningService(
         {
             (AccountProvisioningResult Result, bool ProfileBackfilled) provisioned;
             using (var transaction = new TransactionScope(TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.Serializable },
-                TransactionScopeAsyncFlowOption.Enabled))
+                       new TransactionOptions { IsolationLevel = IsolationLevel.Serializable },
+                       TransactionScopeAsyncFlowOption.Enabled))
             {
                 var rows = await userEmailService.FindByAddressAsync(email, aliased: true, verifiedOnly: false, ct);
                 var row = rows.SingleOrDefault(r => r.Id == emailId && r.UserId == userId);
@@ -129,8 +129,8 @@ internal sealed class AccountProvisioningService(
         try
         {
             using (var transaction = new TransactionScope(TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.Serializable },
-                TransactionScopeAsyncFlowOption.Enabled))
+                       new TransactionOptions { IsolationLevel = IsolationLevel.Serializable },
+                       TransactionScopeAsyncFlowOption.Enabled))
             {
                 var result = await userManager.CreateAsync(newUser);
                 if (!result.Succeeded)
@@ -230,7 +230,7 @@ internal sealed class AccountProvisioningService(
             }
 
             if (await userService.EnsureStubProfileAsync(
-                existingUser.Id, burnerName, firstName, lastName, ct))
+                    existingUser.Id, burnerName, firstName, lastName, ct))
                 await auditLogService.LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, existingUser.Id,
                     "Completed missing profile after interrupted magic-link signup.", existingUser.Id);
             await userService.RecordSignInAsync(existingUser.Id, ct);

@@ -114,7 +114,8 @@ public class AgentUserContextProviderTests
         var snapshot = await provider.LoadAsync(userId, CancellationToken.None);
 
         snapshot.UpcomingShifts.Should().HaveCount(2);
-        snapshot.UpcomingShifts.Select(e => e.Status).Should().BeEquivalentTo([SignupStatus.Pending, SignupStatus.Confirmed
+        snapshot.UpcomingShifts.Select(e => e.Status).Should().BeEquivalentTo([
+            SignupStatus.Pending, SignupStatus.Confirmed
         ]);
     }
 
@@ -223,18 +224,19 @@ public class AgentUserContextProviderTests
             shiftView, burnSettings, clock);
     }
 
-    private static EventSettingsInfo MakeEventSettings() => new(
-        Id: Guid.NewGuid(),
-        EventName: "Nowhere 2026",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(2026, 7, 1),
-        BuildStartOffset: -14,
-        EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo MakeEventSettings() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Nowhere 2026",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(2026, 7, 1),
+            BuildStartOffset: -14,
+            EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     /// <summary>
     /// One signup on the section's boundary shape, with the fields the

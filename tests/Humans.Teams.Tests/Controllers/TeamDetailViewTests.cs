@@ -86,13 +86,16 @@ public class TeamDetailViewTests
         {
             Slug = "team",
             TeamName = "Team",
-            Grants = [new TeamEarlyEntryRowViewModel
-            {
-                GrantId = Guid.NewGuid(),
-                UserId = userId,
-                EntryDate = new LocalDate(2026, 6, 1),
-                ProjectName = "Build",
-            }],
+            Grants =
+            [
+                new TeamEarlyEntryRowViewModel
+                {
+                    GrantId = Guid.NewGuid(),
+                    UserId = userId,
+                    EntryDate = new LocalDate(2026, 6, 1),
+                    ProjectName = "Build",
+                }
+            ],
         };
 
         var html = await RenderAsync("/Views/TeamAdmin/EarlyEntry.cshtml", model, users);

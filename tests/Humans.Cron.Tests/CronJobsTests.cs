@@ -12,28 +12,22 @@ public sealed class CronJobsTests
         public Task ExecuteAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    private static CronJob Describe(string id, Type type, string cron) =>
-        CronJobs.Describe("Test", new RecurringJobDescriptor(id, type, cron, ""));
+    private static CronJob Describe(string id, Type type, string cron) => CronJobs.Describe("Test", new RecurringJobDescriptor(id, type, cron, ""));
 
     [HumansFact]
-    public void Describe_IdNotMoved_LeftToHangfire() =>
-        Describe("some-hangfire-job", typeof(Job), "0 * * * *").State.Should().Be(CronJobState.Hangfire);
+    public void Describe_IdNotMoved_LeftToHangfire() => Describe("some-hangfire-job", typeof(Job), "0 * * * *").State.Should().Be(CronJobState.Hangfire);
 
     [HumansFact]
-    public void Describe_MovedWithCron_Scheduled() =>
-        Describe("cron-runs-prune", typeof(Job), "50 3 * * *").State.Should().Be(CronJobState.Scheduled);
+    public void Describe_MovedWithCron_Scheduled() => Describe("cron-runs-prune", typeof(Job), "50 3 * * *").State.Should().Be(CronJobState.Scheduled);
 
     [HumansFact]
-    public void Describe_EmptyCron_Off() =>
-        Describe("cron-runs-prune", typeof(Job), "").State.Should().Be(CronJobState.Off);
+    public void Describe_EmptyCron_Off() => Describe("cron-runs-prune", typeof(Job), "").State.Should().Be(CronJobState.Off);
 
     [HumansFact]
-    public void Describe_BadCron_Broken() =>
-        Describe("cron-runs-prune", typeof(Job), "every day").State.Should().Be(CronJobState.Broken);
+    public void Describe_BadCron_Broken() => Describe("cron-runs-prune", typeof(Job), "every day").State.Should().Be(CronJobState.Broken);
 
     [HumansFact]
-    public void Describe_NotARecurringJob_Broken() =>
-        Describe("cron-runs-prune", typeof(string), "50 3 * * *").State.Should().Be(CronJobState.Broken);
+    public void Describe_NotARecurringJob_Broken() => Describe("cron-runs-prune", typeof(string), "50 3 * * *").State.Should().Be(CronJobState.Broken);
 
     [HumansFact]
     public void FellDueBetween_DueTimeInside_True()
@@ -48,8 +42,7 @@ public sealed class CronJobsTests
     // Wednesday 2 December 2026, 12:00 UTC; Madrid is UTC+1.
     private static readonly Instant Wednesday = Instant.FromUtc(2026, 12, 2, 12, 0);
 
-    private static CronTiming Timing(string cron) =>
-        Describe("some-hangfire-job", typeof(Job), cron).Timing(Wednesday, FixedOrgTimeZone.Madrid.Zone);
+    private static CronTiming Timing(string cron) => Describe("some-hangfire-job", typeof(Job), cron).Timing(Wednesday, FixedOrgTimeZone.Madrid.Zone);
 
     [HumansFact]
     public void Timing_OnceADay_DailyAtMadridTime()

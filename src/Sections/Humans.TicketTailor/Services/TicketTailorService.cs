@@ -48,11 +48,9 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
     protected override string ApiName => "TicketTailor";
 
     // Callers branch on HttpRequestException.StatusCode, 429 included, so every failure keeps that shape.
-    protected override Exception Transient(string message, Exception? inner = null) =>
-        new HttpRequestException(message, inner);
+    protected override Exception Transient(string message, Exception? inner = null) => new HttpRequestException(message, inner);
 
-    protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>
-        new HttpRequestException(message, null, status);
+    protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) => new HttpRequestException(message, null, status);
 
     protected override Exception Failure(HttpResponseMessage response, string body, string caller) =>
         new HttpRequestException(
@@ -64,7 +62,7 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
     {
         var orders = new List<VendorOrderDto>();
         await foreach (var page in FetchPagesAsync<TtOrder>(
-            "orders", "updated_at", since, eventId, static order => order.Id, ct))
+                           "orders", "updated_at", since, eventId, static order => order.Id, ct))
         {
             foreach (var order in page)
             {
@@ -110,7 +108,7 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
     {
         var tickets = new List<VendorTicketDto>();
         await foreach (var page in FetchPagesAsync<TtIssuedTicket>(
-            "issued_tickets", "updated_at", since, eventId, static ticket => ticket.Id, ct))
+                           "issued_tickets", "updated_at", since, eventId, static ticket => ticket.Id, ct))
         {
             foreach (var ticket in page)
             {
@@ -131,7 +129,7 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
         var records = new List<TtCheckIn>();
         // Offline scanners upload old check_in_at values; page by upload creation time.
         await foreach (var page in FetchPagesAsync<TtCheckIn>(
-            "check_ins", "created_at", since, eventId, static checkIn => checkIn.Id, ct))
+                           "check_ins", "created_at", since, eventId, static checkIn => checkIn.Id, ct))
             records.AddRange(page);
 
         var checkIns = NetCheckIns(records);
@@ -347,15 +345,16 @@ internal sealed class TicketTailorService : ApiClientBase, ITicketVendorService
         return donationCents > 0 ? donationCents / 100m : 0m;
     }
 
-    private static VendorTicketDto ToVendorTicket(TtIssuedTicket ticket, string status) => new(
-        VendorTicketId: ticket.Id,
-        VendorOrderId: ticket.OrderId,
-        AttendeeName: ticket.FullName ?? $"{ticket.FirstName} {ticket.LastName}".Trim(),
-        AttendeeEmail: ResolveAttendeeEmail(ticket),
-        TicketTypeName: ticket.Description ?? "Unknown",
-        Price: (ticket.ListedPrice ?? 0) / 100m,
-        Status: status,
-        Barcode: ticket.Barcode);
+    private static VendorTicketDto ToVendorTicket(TtIssuedTicket ticket, string status) =>
+        new(
+            VendorTicketId: ticket.Id,
+            VendorOrderId: ticket.OrderId,
+            AttendeeName: ticket.FullName ?? $"{ticket.FirstName} {ticket.LastName}".Trim(),
+            AttendeeEmail: ResolveAttendeeEmail(ticket),
+            TicketTypeName: ticket.Description ?? "Unknown",
+            Price: (ticket.ListedPrice ?? 0) / 100m,
+            Status: status,
+            Barcode: ticket.Barcode);
 
     // issued_ticket.email is the buyer's, copied onto every ticket. The attendee's comes from a custom
     // checkout question whose text is exactly "Email"; fall back to the top-level field.

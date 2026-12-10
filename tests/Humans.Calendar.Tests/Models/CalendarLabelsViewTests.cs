@@ -54,7 +54,8 @@ public class CalendarLabelsViewTests
 
         var form = await RenderAsync("_CalendarEventFormFields", new CalendarEventFormViewModel());
         form.Should().Contain($"for=\"rec-wd-MO\">{HtmlEncoder.Default.Encode(abbreviated)}</label>");
-        var dayNames = System.Text.RegularExpressions.Regex.Match(form, "data-day-names=\"(?<days>[^\"]+)\"", System.Text.RegularExpressions.RegexOptions.NonBacktracking).Groups["days"].Value;
+        var dayNames = System.Text.RegularExpressions.Regex.Match(form, "data-day-names=\"(?<days>[^\"]+)\"", System.Text.RegularExpressions.RegexOptions.NonBacktracking).Groups["days"]
+            .Value;
         dayNames.Split('|')[1].Should().Be(HtmlEncoder.Default.Encode(monday));
         form.Should().Contain("value=\"MO\" data-weekday");
         CultureInfo.CurrentCulture.Name.Should().Be("en");

@@ -85,5 +85,4 @@ public class UnsubscribeControllerTests
         Assert.DoesNotContain(userId.ToString(), html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-human-popover", html, StringComparison.Ordinal);
     }
-
 }

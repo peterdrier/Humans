@@ -100,8 +100,7 @@ internal sealed class ConsentController(
         return RedirectAfterSubmit(model.ReturnUrl);
     }
 
-    private IActionResult RedirectAfterSubmit(string? returnUrl) =>
-        Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+    private IActionResult RedirectAfterSubmit(string? returnUrl) => Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
 
     private async Task<IActionResult> RedisplayUncheckedConsentAsync(
         Guid documentVersionId, Guid userId, string? returnUrl)
@@ -128,8 +127,7 @@ internal sealed class ConsentController(
         }
     }
 
-    private void SetConsentSubmitSuccessFlash(ConsentSubmitResult result) =>
-        SetSuccess(localizer["Consent_ThankYou", result.DocumentName ?? string.Empty]);
+    private void SetConsentSubmitSuccessFlash(ConsentSubmitResult result) => SetSuccess(localizer["Consent_ThankYou", result.DocumentName ?? string.Empty]);
 
     private IActionResult RedirectToProfileEditForStub()
     {

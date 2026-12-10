@@ -114,11 +114,11 @@ public sealed class IssuesControllerTests
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
         };
         foreach (var mutation in new[]
-        {
-            IssueMutationResult.Refused("English API reason", "Issue_Section_TooLong", 64),
-            IssueMutationResult.Refused("English API reason", "Issue_Section_Terminal"),
-            IssueMutationResult.Failed("English API failure")
-        })
+                 {
+                     IssueMutationResult.Refused("English API reason", "Issue_Section_TooLong", 64),
+                     IssueMutationResult.Refused("English API reason", "Issue_Section_Terminal"),
+                     IssueMutationResult.Failed("English API failure")
+                 })
         {
             issues.UpdateSectionAsync(issueId, Arg.Any<IssueViewer>(), "Teams", actor).Returns(mutation);
 

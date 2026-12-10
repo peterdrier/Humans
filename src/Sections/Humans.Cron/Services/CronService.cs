@@ -61,11 +61,9 @@ internal sealed class CronService(
         return [.. jobs.Scheduled.Where(j => lastStarted.TryGetValue(j.Id, out var last) && j.FellDueBetween(last, until))];
     }
 
-    public Task CloseInterruptedRunsAsync(CancellationToken ct = default) =>
-        repo.MarkRunningInterruptedAsync(clock.GetCurrentInstant(), ct);
+    public Task CloseInterruptedRunsAsync(CancellationToken ct = default) => repo.MarkRunningInterruptedAsync(clock.GetCurrentInstant(), ct);
 
-    public Task<int> PruneAsync(CancellationToken ct = default) =>
-        repo.DeleteStartedBeforeAsync(clock.GetCurrentInstant() - KeepRunsFor, ct);
+    public Task<int> PruneAsync(CancellationToken ct = default) => repo.DeleteStartedBeforeAsync(clock.GetCurrentInstant() - KeepRunsFor, ct);
 
     public async Task<CronOverview> GetOverviewAsync(CancellationToken ct = default)
     {
@@ -96,14 +94,16 @@ internal sealed class CronService(
             StringComparer.Ordinal);
     }
 
-    private CronJobRow ToRow(CronJob job, CronRun? last, Instant now) => new(
-        job.Id, job.Section, job.Cron, job.State, job.Problem,
-        job.State == CronJobState.Scheduled && runner.SchedulerEnabled ? job.NextAfter(now) : null,
-        runner.IsRunning(job.Id),
-        last is null ? null : ToRunRow(last),
-        job.Description,
-        job.Timing(now, orgTimeZone.Zone));
+    private CronJobRow ToRow(CronJob job, CronRun? last, Instant now) =>
+        new(
+            job.Id, job.Section, job.Cron, job.State, job.Problem,
+            job.State == CronJobState.Scheduled && runner.SchedulerEnabled ? job.NextAfter(now) : null,
+            runner.IsRunning(job.Id),
+            last is null ? null : ToRunRow(last),
+            job.Description,
+            job.Timing(now, orgTimeZone.Zone));
 
-    private static CronRunRow ToRunRow(CronRun run) => new(
-        run.StartedAt, run.FinishedAt is { } end ? end - run.StartedAt : null, run.Trigger, run.Result, run.ErrorType);
+    private static CronRunRow ToRunRow(CronRun run) =>
+        new(
+            run.StartedAt, run.FinishedAt is { } end ? end - run.StartedAt : null, run.Trigger, run.Result, run.ErrorType);
 }

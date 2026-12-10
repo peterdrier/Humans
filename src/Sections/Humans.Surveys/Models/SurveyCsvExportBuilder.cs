@@ -36,7 +36,7 @@ internal static class SurveyCsvExportBuilder
                     row.Anonymity,
                     row.InputMethod,
                     row.SubmittedAt.ToIso8601() ?? string.Empty,
-                    row.UserId,            // blank for non-Identified rows (null → empty cell)
+                    row.UserId, // blank for non-Identified rows (null → empty cell)
                     row.UserName,
                 };
 

@@ -2,7 +2,6 @@ using Humans.Base.Controllers;
 using Humans.Calendar.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Calendar.Controllers;

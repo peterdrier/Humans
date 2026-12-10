@@ -27,19 +27,17 @@ public class SepaPaymentFileBuilderTests
     private static SepaPaymentFileRequest Request(
         params SepaTransfer[] transfers) =>
         new(
-            MsgId: "M" + Guid.NewGuid().ToString("N"),
-            CreatedAt: Now,
-            RequestedExecutionDate: new LocalDate(2026, 8, 25),
-            Debtor: Org(),
-            MaxAmountPerTransfer: 50m,
-            Transfers: transfers)
+                MsgId: "M" + Guid.NewGuid().ToString("N"),
+                CreatedAt: Now,
+                RequestedExecutionDate: new LocalDate(2026, 8, 25),
+                Debtor: Org(),
+                MaxAmountPerTransfer: 50m,
+                Transfers: transfers)
         { CreationTimeZone = FixedOrgTimeZone.Madrid.Zone };
 
-    private static SepaTransfer Ana(decimal amount = 12.34m, string? name = null, int account = 40000004) =>
-        new(name ?? "Ana Ruiz", AnaIban, amount, account);
+    private static SepaTransfer Ana(decimal amount = 12.34m, string? name = null, int account = 40000004) => new(name ?? "Ana Ruiz", AnaIban, amount, account);
 
-    private static SepaTransfer Bo(decimal amount = 20m) =>
-        new("Bo Jansen", BoIban, amount, 40000007);
+    private static SepaTransfer Bo(decimal amount = 20m) => new("Bo Jansen", BoIban, amount, 40000007);
 
     private static XDocument Parse(string xml) => XDocument.Parse(xml);
 

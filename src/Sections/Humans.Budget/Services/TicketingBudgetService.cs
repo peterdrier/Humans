@@ -116,5 +116,4 @@ internal sealed class TicketingBudgetService(
         var dayOfWeek = (int)date.DayOfWeek;
         return date.PlusDays(-(dayOfWeek - 1));
     }
-
 }

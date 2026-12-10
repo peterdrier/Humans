@@ -66,12 +66,10 @@ public class CachingUserServiceTests
     private readonly IUserManagement _inner = Substitute.For<IUserManagement>();
 
     [HumansFact]
-    public Task SetPreferredLanguage_UnknownCompletion_DropsCachedUsers() =>
-        CheckUnknownCompletionAsync((service, userId, ct) => service.SetPreferredLanguageAsync(userId, "es", ct));
+    public Task SetPreferredLanguage_UnknownCompletion_DropsCachedUsers() => CheckUnknownCompletionAsync((service, userId, ct) => service.SetPreferredLanguageAsync(userId, "es", ct));
 
     [HumansFact]
-    public Task ClearDeletion_UnknownCompletion_DropsCachedUsers() =>
-        CheckUnknownCompletionAsync((service, userId, ct) => service.ClearDeletionAsync(userId, ct));
+    public Task ClearDeletion_UnknownCompletion_DropsCachedUsers() => CheckUnknownCompletionAsync((service, userId, ct) => service.ClearDeletionAsync(userId, ct));
 
     private async Task CheckUnknownCompletionAsync(Func<IUserManagement, Guid, CancellationToken, Task> invoke)
     {
@@ -176,12 +174,13 @@ public class CachingUserServiceTests
             scopeFactory, NullLogger<CachingUserService>.Instance);
     }
 
-    private static User SampleUser(Guid? id = null) => new()
-    {
-        Id = id ?? Guid.NewGuid(),
-        PreferredLanguage = "en",
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static User SampleUser(Guid? id = null) =>
+        new()
+        {
+            Id = id ?? Guid.NewGuid(),
+            PreferredLanguage = "en",
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 
     private static UserInfo SampleUserInfo(
         Guid userId,
@@ -195,13 +194,14 @@ public class CachingUserServiceTests
             profileLanguages: [],
             volunteerHistory: []);
 
-    private static Profile SampleProfile(Guid userId) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static Profile SampleProfile(Guid userId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 
     [HumansTheory]
     [InlineData(true)]
@@ -324,6 +324,7 @@ public class CachingUserServiceTests
         await PrimeAsync(cached, original);
         using var request = new CancellationTokenSource();
         var committed = false;
+
         async Task<T> CommitAsync<T>(T result, CancellationToken writeCt)
         {
             writeCt.Should().Be(request.Token);
@@ -332,6 +333,7 @@ public class CachingUserServiceTests
             await request.CancelAsync();
             return result;
         }
+
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             committed.Should().BeTrue();

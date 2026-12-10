@@ -59,8 +59,7 @@ internal sealed class Application
         }
     }
 
-    public StateMachine<ApplicationStatus, ApplicationTrigger> StateMachine =>
-        _stateMachine ??= CreateStateMachine();
+    public StateMachine<ApplicationStatus, ApplicationTrigger> StateMachine => _stateMachine ??= CreateStateMachine();
 
     private StateMachine<ApplicationStatus, ApplicationTrigger> CreateStateMachine()
     {

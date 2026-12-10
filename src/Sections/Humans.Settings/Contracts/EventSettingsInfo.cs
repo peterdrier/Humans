@@ -48,10 +48,8 @@ public sealed record EventSettingsInfo(
     // receiver; these forward so DTO-typed call sites need no cast.
 
     /// <inheritdoc cref="IEventSettingsInfo.IsEarlyEntryClosed" />
-    public bool IsEarlyEntryClosed(Instant now) =>
-        ((IEventSettingsInfo)this).IsEarlyEntryClosed(now);
+    public bool IsEarlyEntryClosed(Instant now) => ((IEventSettingsInfo)this).IsEarlyEntryClosed(now);
 
     /// <inheritdoc cref="IEventSettingsInfo.IsEarlyEntrySignupsClosedFor" />
-    public bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) =>
-        ((IEventSettingsInfo)this).IsEarlyEntrySignupsClosedFor(isPrivileged, now);
+    public bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) => ((IEventSettingsInfo)this).IsEarlyEntrySignupsClosedFor(isPrivileged, now);
 }

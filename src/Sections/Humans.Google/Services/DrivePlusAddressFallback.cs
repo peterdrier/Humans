@@ -21,7 +21,7 @@ internal static class DrivePlusAddressFallback
     public static string Apply(
         IReadOnlyDictionary<Guid, DriveEmailOverride> overrides, Guid userId, string identityEmail, string email) =>
         overrides.TryGetValue(userId, out var drive)
-            && string.Equals(drive.IdentityEmail, identityEmail, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(drive.IdentityEmail, identityEmail, StringComparison.OrdinalIgnoreCase)
             ? drive.DriveEmail
             : email;
 

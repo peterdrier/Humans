@@ -555,8 +555,7 @@ internal sealed class DevPersonaSeeder(
         slug.EndsWith("-lead", StringComparison.OrdinalIgnoreCase) &&
         slug.StartsWith("barrio-", StringComparison.OrdinalIgnoreCase);
 
-    public static bool IsCityPlanningSlug(string slug) =>
-        string.Equals(slug, "city-planning", StringComparison.OrdinalIgnoreCase);
+    public static bool IsCityPlanningSlug(string slug) => string.Equals(slug, "city-planning", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Stable across restarts, so seeding is idempotent.</summary>
     public static Guid PersonaGuid(string slug)

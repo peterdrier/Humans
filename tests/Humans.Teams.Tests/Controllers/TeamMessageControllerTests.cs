@@ -92,8 +92,11 @@ public sealed class TeamMessageControllerTests
         _resources.GetResourcesByTeamIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, IReadOnlyList<GoogleResourceSnapshot>>
             {
-                [_teamId] = [new(Guid.NewGuid(), _teamId, "123", "Infrastructure", GoogleResourceType.Group,
-                    "https://groups.google.com/a/nobodies.team/g/infra", Instant.MinValue, Instant.MinValue, IsActive: true)]
+                [_teamId] =
+                [
+                    new(Guid.NewGuid(), _teamId, "123", "Infrastructure", GoogleResourceType.Group,
+                        "https://groups.google.com/a/nobodies.team/g/infra", Instant.MinValue, Instant.MinValue, IsActive: true)
+                ]
             });
         _emailMessages.FacilitatedMessage(
                 Arg.Any<Guid?>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
@@ -201,15 +204,15 @@ public sealed class TeamMessageControllerTests
             .GetString("Teams_SendMessage_FromTeam", CultureInfo.CurrentUICulture);
         Assert.NotNull(template);
         var encodedName = HtmlEncoder.Default.Encode(currentName);
-        string Expected(string human) =>
-            string.Format(CultureInfo.CurrentCulture, template, human, HtmlEncoder.Default.Encode(teamName));
+
+        string Expected(string human) => string.Format(CultureInfo.CurrentCulture, template, human, HtmlEncoder.Default.Encode(teamName));
         // The message button is itself a link, so the name inside it renders without one.
         foreach (var (path, model, expected) in new (string, object?, string)[]
-        {
-            ("/Views/TeamMessage/SendMessage.cshtml", result.Model,
-                Expected($"<a href=\"/\" class=\"text-decoration-none\" data-human-popover=\"true\" data-user-id=\"{_targetId}\">{encodedName}</a>")),
-            ("/Views/Shared/Components/TeamMessageButtons/Default.cshtml", buttons, Expected($"<span>{encodedName}</span>")),
-        })
+                 {
+                     ("/Views/TeamMessage/SendMessage.cshtml", result.Model,
+                         Expected($"<a href=\"/\" class=\"text-decoration-none\" data-human-popover=\"true\" data-user-id=\"{_targetId}\">{encodedName}</a>")),
+                     ("/Views/Shared/Components/TeamMessageButtons/Default.cshtml", buttons, Expected($"<span>{encodedName}</span>")),
+                 })
         {
             var view = services.GetRequiredService<IRazorViewEngine>().GetView(null, path, isMainPage: false);
             Assert.True(view.Success);
@@ -357,8 +360,7 @@ public sealed class TeamMessageControllerTests
     }
 
     [HumansFact]
-    public void Message_CrLfNormalized_OnSet() =>
-        new TeamSendMessageViewModel { Message = "a\r\nb" }.Message.Should().Be("a\nb");
+    public void Message_CrLfNormalized_OnSet() => new TeamSendMessageViewModel { Message = "a\r\nb" }.Message.Should().Be("a\nb");
 
     [HumansFact]
     public void Controller_IsAuthorizedAndUsesTheTeamsRoute()

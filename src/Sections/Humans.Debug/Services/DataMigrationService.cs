@@ -16,8 +16,7 @@ internal sealed class DataMigrationService(
     ILogger<DataMigrationService> logger)
 {
     /// <summary>The sections’ contributed migration definitions.</summary>
-    public IReadOnlyList<DataMigration> All() =>
-        [.. contributions.SelectMany(c => c.Migrations())];
+    public IReadOnlyList<DataMigration> All() => [.. contributions.SelectMany(c => c.Migrations())];
 
     public async Task<IReadOnlyList<DataMigrationReport>> GetReportsAsync(CancellationToken ct = default)
     {

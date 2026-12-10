@@ -35,8 +35,7 @@ public sealed class PleoClientTests
         calls.Should().Be(0);
     }
 
-    private static HttpResponseMessage Json(string body) =>
-        new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private static string Page(string ids, bool hasNext, string? cursor)
     {
@@ -168,16 +167,19 @@ public sealed class PleoClientTests
         {
             data = new
             {
-                accounts = new[] { new
+                accounts = new[]
                 {
-                    isPrimary = true,
-                    balance = new
+                    new
                     {
-                        current = new { currency, value = 0 },
-                        available = new { value = 0 },
-                        pendingDebits = new { value = 0 },
-                    },
-                } },
+                        isPrimary = true,
+                        balance = new
+                        {
+                            current = new { currency, value = 0 },
+                            available = new { value = 0 },
+                            pendingDebits = new { value = 0 },
+                        },
+                    }
+                },
             },
         });
         var client = Make(_ => Json(body));
@@ -191,10 +193,10 @@ public sealed class PleoClientTests
     public async Task GetBalance_ZeroForeignCurrency_IsPreserved()
     {
         var client = Make(_ => Json("""
-            {"data":{"accounts":[{"isPrimary":true,"balance":{
-              "current":{"currency":"USD","value":0},"available":{"value":0},"pendingDebits":{"value":0}
-            }}]}}
-            """));
+                                    {"data":{"accounts":[{"isPrimary":true,"balance":{
+                                      "current":{"currency":"USD","value":0},"available":{"value":0},"pendingDebits":{"value":0}
+                                    }}]}}
+                                    """));
 
         var balance = await client.GetBalanceAsync();
 
@@ -284,7 +286,6 @@ public sealed class PleoClientTests
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
-            Task.FromResult(respond(request));
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => Task.FromResult(respond(request));
     }
 }

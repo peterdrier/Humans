@@ -149,14 +149,17 @@ internal sealed class BackdoorApiKeyService(
         }
 
         var now = clock.GetCurrentInstant();
-        return [.. keys.Select(k =>
-        {
-            var (eligible, adminOrBoard) = owners[k.UserId];
-            var expiresAt = EffectiveExpiry(k, adminOrBoard);
-            return new BackdoorKeyRow(
-                k.Id, k.UserId, k.Label, k.DisplayPrefix, k.CreatedAt, k.LastUsedAt, k.RevokedAt, expiresAt,
-                eligible, expiresAt <= now, isAdmin || k.UserId == viewerId);
-        })];
+        return
+        [
+            .. keys.Select(k =>
+            {
+                var (eligible, adminOrBoard) = owners[k.UserId];
+                var expiresAt = EffectiveExpiry(k, adminOrBoard);
+                return new BackdoorKeyRow(
+                    k.Id, k.UserId, k.Label, k.DisplayPrefix, k.CreatedAt, k.LastUsedAt, k.RevokedAt, expiresAt,
+                    eligible, expiresAt <= now, isAdmin || k.UserId == viewerId);
+            })
+        ];
     }
 
     public async Task<IReadOnlyList<Guid>> GetOwnerCandidatesAsync(CancellationToken ct = default)
@@ -174,14 +177,11 @@ internal sealed class BackdoorApiKeyService(
         return candidates;
     }
 
-    public async Task<bool> IsEligibleAsync(Guid userId, CancellationToken ct = default) =>
-        await GetKeyOwnerAsync(userId, ct) is not null;
+    public async Task<bool> IsEligibleAsync(Guid userId, CancellationToken ct = default) => await GetKeyOwnerAsync(userId, ct) is not null;
 
-    public async Task<bool> MayConnectAsync(Guid userId, CancellationToken ct = default) =>
-        await GetEligibleOwnerAsync(userId, keys: false, ct) is not null;
+    public async Task<bool> MayConnectAsync(Guid userId, CancellationToken ct = default) => await GetEligibleOwnerAsync(userId, keys: false, ct) is not null;
 
-    private Task<BackdoorKeyOwner?> GetKeyOwnerAsync(Guid userId, CancellationToken ct) =>
-        GetEligibleOwnerAsync(userId, keys: true, ct);
+    private Task<BackdoorKeyOwner?> GetKeyOwnerAsync(Guid userId, CancellationToken ct) => GetEligibleOwnerAsync(userId, keys: true, ct);
 
     /// <summary>
     /// Refused, not auto-revoked: a role can expire or be revoked and an account suspended, but a restored role
@@ -250,21 +250,19 @@ internal sealed class BackdoorApiKeyService(
         return null;
     }
 
-    private async Task<Instant?> ExpiryForAsync(BackdoorKeyOwner owner, CancellationToken ct) =>
-        await IsAdminOrBoardAsync(owner, ct) ? null : clock.GetCurrentInstant() + ShortKeyLifetime;
+    private async Task<Instant?> ExpiryForAsync(BackdoorKeyOwner owner, CancellationToken ct) => await IsAdminOrBoardAsync(owner, ct) ? null : clock.GetCurrentInstant() + ShortKeyLifetime;
 
-    private Task<bool> IsAdminOrBoardAsync(BackdoorKeyOwner owner, CancellationToken ct) =>
-        AdmitsAsync(owner, BackdoorScope.AdminAndBoard, ct);
+    private Task<bool> IsAdminOrBoardAsync(BackdoorKeyOwner owner, CancellationToken ct) => AdmitsAsync(owner, BackdoorScope.AdminAndBoard, ct);
 
     /// <summary>
     /// A never-expiring key was made while its owner was Admin or Board. Once they no longer are, it lapses as if it had
     /// been made short-lived, so leaving the Board does not leave a permanent key behind.
     /// </summary>
-    private static Instant? EffectiveExpiry(BackdoorApiKey key, bool ownerIsAdminOrBoard) =>
-        key.ExpiresAt ?? (ownerIsAdminOrBoard ? null : key.CreatedAt + ShortKeyLifetime);
+    private static Instant? EffectiveExpiry(BackdoorApiKey key, bool ownerIsAdminOrBoard) => key.ExpiresAt ?? (ownerIsAdminOrBoard ? null : key.CreatedAt + ShortKeyLifetime);
 
     private BackdoorApiKey NewKey(
-        Guid ownerUserId, string label, Guid actorUserId, string plaintext, Instant? expiresAt) => new()
+        Guid ownerUserId, string label, Guid actorUserId, string plaintext, Instant? expiresAt) =>
+        new()
         {
             Id = Guid.NewGuid(),
             UserId = ownerUserId,
@@ -286,11 +284,9 @@ internal sealed class BackdoorApiKeyService(
             targetId: key.UserId,
             targetType: AuditSubjectTypes.User);
 
-    private static string Hash(string plaintext) =>
-        Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(plaintext)));
+    private static string Hash(string plaintext) => Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(plaintext)));
 
-    private static string NewPlaintext() =>
-        KeyPrefix + Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(KeyEntropyBytes));
+    private static string NewPlaintext() => KeyPrefix + Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(KeyEntropyBytes));
 
     // The hash is never exported: it is the credential itself.
 
@@ -322,8 +318,7 @@ internal sealed class BackdoorApiKeyService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.EraseForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.EraseForUserAsync(userId, ct);
 
     /// <summary>A key whose new owner no scope admits stops authenticating: <see cref="ResolveOwnerAsync"/> re-checks.</summary>
     public Task ReassignAsync(

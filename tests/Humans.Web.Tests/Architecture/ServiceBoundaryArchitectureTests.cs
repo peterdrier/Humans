@@ -46,7 +46,8 @@ public class ServiceBoundaryArchitectureTests
             .ToList();
 
         unmarked.Should().BeEmpty(
-            because: "I*Service, I*Query, and I*Calculator interfaces are application service boundaries and must be searchable/reforge-addressable via IApplicationService or IOrchestrator");
+            because:
+            "I*Service, I*Query, and I*Calculator interfaces are application service boundaries and must be searchable/reforge-addressable via IApplicationService or IOrchestrator");
     }
 
     [HumansFact]
@@ -101,8 +102,8 @@ public class ServiceBoundaryArchitectureTests
                      // Both role markers: the axis is exclusive, so a service reclassified as an orchestrator
                      // would otherwise drop out. The unmarked Users.Contracts leaf interfaces are scanned by name.
                      .Where(t => typeof(IApplicationService).IsAssignableFrom(t)
-                                 || typeof(IOrchestrator).IsAssignableFrom(t)
-                                 || MarkersDroppedForBaseCycle.Contains(t.FullName ?? string.Empty))
+                         || typeof(IOrchestrator).IsAssignableFrom(t)
+                         || MarkersDroppedForBaseCycle.Contains(t.FullName ?? string.Empty))
                      .Where(t => t != typeof(IApplicationService) && t != typeof(IOrchestrator))
                      .OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
@@ -132,14 +133,13 @@ public class ServiceBoundaryArchitectureTests
                 .Where(t => t.IsInterface));
     }
 
-    private static IEnumerable<Assembly> SectionAssemblies() =>
-        Extensions.SectionDiscoveryExtensions.SectionAssemblies();
+    private static IEnumerable<Assembly> SectionAssemblies() => Extensions.SectionDiscoveryExtensions.SectionAssemblies();
 
     /// <summary>Found by name: a leaf carries no <c>[Section]</c> marker because it registers nothing.</summary>
     private static IEnumerable<Assembly> SectionContractsAssemblies() =>
         DependencyContext.Default?.RuntimeLibraries
             .Where(l => l.Name.StartsWith("Humans.", StringComparison.Ordinal)
-                        && l.Name.EndsWith(".Contracts", StringComparison.Ordinal))
+                && l.Name.EndsWith(".Contracts", StringComparison.Ordinal))
             .Select(l =>
             {
                 try
@@ -190,8 +190,7 @@ public class ServiceBoundaryArchitectureTests
         type.Name.EndsWith("Query", StringComparison.Ordinal) ||
         type.Name.EndsWith("Calculator", StringComparison.Ordinal);
 
-    private static IEnumerable<Type> ExposedTypes(Type type) =>
-        ExposedTypes(type, []);
+    private static IEnumerable<Type> ExposedTypes(Type type) => ExposedTypes(type, []);
 
     private static IEnumerable<Type> ExposedTypes(Type type, HashSet<Type> visited)
     {
@@ -255,10 +254,9 @@ public class ServiceBoundaryArchitectureTests
         type is { IsPrimitive: false, IsEnum: false } &&
         type != typeof(string) &&
         (type.Namespace?.StartsWith("Humans.Application.", StringComparison.Ordinal) == true ||
-         type.Namespace?.EndsWith(".Contracts", StringComparison.Ordinal) == true ||
-         type.Namespace?.Contains(".Contracts.", StringComparison.Ordinal) == true ||
-         type.Assembly.GetName().Name?.EndsWith(".Contracts", StringComparison.Ordinal) == true);
+            type.Namespace?.EndsWith(".Contracts", StringComparison.Ordinal) == true ||
+            type.Namespace?.Contains(".Contracts.", StringComparison.Ordinal) == true ||
+            type.Assembly.GetName().Name?.EndsWith(".Contracts", StringComparison.Ordinal) == true);
 
-    private static string Display(Type type) =>
-        type.FullName?.Replace('+', '.') ?? type.Name;
+    private static string Display(Type type) => type.FullName?.Replace('+', '.') ?? type.Name;
 }

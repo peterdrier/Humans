@@ -38,5 +38,4 @@ public class ContainersArchitectureTests
         new Section().Register(services, new ConfigurationBuilder().Build());
         return services;
     }
-
 }

@@ -12,8 +12,7 @@ internal sealed class BackdoorOAuthRepository(IDbContextFactory<BackdoorDbContex
     public async Task<IReadOnlyList<BackdoorOAuthConnection>> GetConnectionsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.OAuthConnections.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddConnectionAsync(BackdoorOAuthConnection connection, CancellationToken ct = default) =>
-        await InsertAsync(connection, ct);
+    public async Task AddConnectionAsync(BackdoorOAuthConnection connection, CancellationToken ct = default) => await InsertAsync(connection, ct);
 
     public async Task UpdateConnectionAsync(BackdoorOAuthConnection connection, CancellationToken ct = default)
     {
@@ -41,11 +40,9 @@ internal sealed class BackdoorOAuthRepository(IDbContextFactory<BackdoorDbContex
     public async Task<BackdoorOAuthToken?> FindTokenByReferenceAsync(string referenceId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.OAuthTokens.AsNoTracking().FirstOrDefaultAsync(t => t.ReferenceId == referenceId, ct), ct);
 
-    public async Task<IReadOnlyList<BackdoorOAuthToken>> GetTokensAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.OAuthTokens.AsNoTracking().ToListAsync(ct), ct);
+    public async Task<IReadOnlyList<BackdoorOAuthToken>> GetTokensAsync(CancellationToken ct = default) => await RunAsync(ctx => ctx.OAuthTokens.AsNoTracking().ToListAsync(ct), ct);
 
-    public async Task AddTokenAsync(BackdoorOAuthToken token, CancellationToken ct = default) =>
-        await InsertAsync(token, ct);
+    public async Task AddTokenAsync(BackdoorOAuthToken token, CancellationToken ct = default) => await InsertAsync(token, ct);
 
     public async Task UpdateTokenAsync(BackdoorOAuthToken token, CancellationToken ct = default)
     {

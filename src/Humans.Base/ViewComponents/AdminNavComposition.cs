@@ -74,11 +74,13 @@ public static class AdminNavComposition
     }
 
     public static IReadOnlyList<AdminNavGroup> Compose(IEnumerable<ISectionAdminNav> contributors) =>
-        [.. contributors
+    [
+        .. contributors
             .SelectMany(c => c.Groups())
             .GroupBy(g => g.Label, StringComparer.Ordinal)
             .Select(g => new AdminNavGroup(g.Key, [.. g.SelectMany(x => x.Items).OrderBy(i => i.Weight)]))
-            .OrderBy(g => g.Label, StringComparer.OrdinalIgnoreCase)];
+            .OrderBy(g => g.Label, StringComparer.OrdinalIgnoreCase)
+    ];
 
     /// <summary>
     /// Resolves the current route to its nav item: an exact controller+action match, else the

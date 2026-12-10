@@ -73,8 +73,8 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("My tickets");                                   // Tickets_Mine_Title
-        html.Should().Contain("You hold no tickets bought through Humans.");   // Tickets_Mine_None
+        html.Should().Contain("My tickets"); // Tickets_Mine_Title
+        html.Should().Contain("You hold no tickets bought through Humans."); // Tickets_Mine_None
         html.Should().NotContain("Tickets_", "a carved key rendered as its own name");
     }
 
@@ -106,18 +106,18 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Tickets/Buy/Mine");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Mis entradas");                                  // Tickets_Mine_Title
-        html.Should().Contain("No tienes entradas compradas a trav");          // Tickets_Mine_None
+        html.Should().Contain("Mis entradas"); // Tickets_Mine_Title
+        html.Should().Contain("No tienes entradas compradas a trav"); // Tickets_Mine_None
         html.Should().NotContain("You hold no tickets");
     }
 
@@ -142,7 +142,7 @@ public class TicketsPageRenderTests(HumansTestDatabase database) : IntegrationTe
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

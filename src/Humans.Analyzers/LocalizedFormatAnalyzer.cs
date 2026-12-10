@@ -27,8 +27,8 @@ public sealed class LocalizedFormatAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "IStringLocalizer's indexer formats its arguments with the current culture. Formatting a localized " +
-            "string by hand duplicates it.");
+        "IStringLocalizer's indexer formats its arguments with the current culture. Formatting a localized " +
+        "string by hand duplicates it.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

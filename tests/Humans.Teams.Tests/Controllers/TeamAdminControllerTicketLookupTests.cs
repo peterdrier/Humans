@@ -59,8 +59,7 @@ public class TeamAdminControllerTicketLookupTests
     }
 
     [HumansFact]
-    public void BuildRows_NullHit_ReturnsEmpty() =>
-        TeamAdminController.BuildTicketLookupRows(null, null, "x").Should().BeEmpty();
+    public void BuildRows_NullHit_ReturnsEmpty() => TeamAdminController.BuildTicketLookupRows(null, null, "x").Should().BeEmpty();
 
     [HumansFact]
     public void BuildRows_AttendeeNotPairedToHuman_ReturnsEmpty()

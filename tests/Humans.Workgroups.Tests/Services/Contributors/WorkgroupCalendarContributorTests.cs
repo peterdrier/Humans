@@ -89,8 +89,7 @@ public sealed class WorkgroupCalendarContributorTests : WorkgroupsTestHarness
 
         var items = await NewContributor().GetPublicItemsForWindowAsync(now, now.Plus(Duration.FromDays(7)), CancellationToken.None);
 
-        items.Should().ContainSingle().Which.Should().Match<Calendar.Contracts.CalendarFeedItem>(
-            i => i.RecurrenceRule == "FREQ=WEEKLY" && i.RecurrenceTimezone == "Europe/Madrid");
+        items.Should().ContainSingle().Which.Should().Match<Calendar.Contracts.CalendarFeedItem>(i => i.RecurrenceRule == "FREQ=WEEKLY" && i.RecurrenceTimezone == "Europe/Madrid");
     }
 
     [HumansFact]

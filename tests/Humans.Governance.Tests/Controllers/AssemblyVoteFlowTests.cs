@@ -128,8 +128,7 @@ public sealed class AssemblyVoteFlowTests
     public async Task Index_OpenItems_OrdersByMeetingThenAgendaOrder()
     {
         var later = Guid.NewGuid();
-        AssemblyVoteListItem Item(Guid assemblyId, int order) =>
-            Mine(Guid.NewGuid()) with { GeneralAssemblyId = assemblyId, AgendaOrder = order };
+        AssemblyVoteListItem Item(Guid assemblyId, int order) => Mine(Guid.NewGuid()) with { GeneralAssemblyId = assemblyId, AgendaOrder = order };
         var laterFirst = Item(later, 1);
         var soonSecond = Item(_assemblyId, 2);
         var soonFirst = Item(_assemblyId, 1);
@@ -146,8 +145,7 @@ public sealed class AssemblyVoteFlowTests
             .Which.Votes.Should().Equal(soonFirst, soonSecond, laterFirst);
     }
 
-    private AssemblyVoteSteps Steps(params AssemblyVoteListItem[] mine) =>
-        AssemblyVoteSteps.For(Agenda(mine.Select(m => m.Id).ToArray()), mine);
+    private AssemblyVoteSteps Steps(params AssemblyVoteListItem[] mine) => AssemblyVoteSteps.For(Agenda(mine.Select(m => m.Id).ToArray()), mine);
 
     private void Arrange(params AssemblyVoteListItem[] mine)
     {
@@ -158,9 +156,11 @@ public sealed class AssemblyVoteFlowTests
 
     private GeneralAssemblyAgenda Agenda(params Guid[] voteIds) =>
         new(_assemblyId, ClosesAt, "Online", null, string.Empty, ClosesAt,
-            [.. voteIds.Select((id, i) => new GeneralAssemblyAgendaItem(
+        [
+            .. voteIds.Select((id, i) => new GeneralAssemblyAgendaItem(
                 id, i + 1, "Item", "Text", "en", false, AssemblyVoteKind.YesNo, RequiredMajority.Simple, null,
-                AssemblyVoteStatus.Open, []))], ClosesAt);
+                AssemblyVoteStatus.Open, []))
+        ], ClosesAt);
 
     private AssemblyVoteListItem Mine(Guid voteId, bool onRoster = true, bool hasBallot = false) =>
         new(voteId, "Item", AssemblyVoteStatus.Open, AssemblyVoteKind.YesNo, ClosesAt, null,

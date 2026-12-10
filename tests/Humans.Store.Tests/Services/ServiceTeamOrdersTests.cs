@@ -137,9 +137,9 @@ public class ServiceTeamOrdersTests
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>()).Returns(teamOrder);
 
         var rejection = await _service.UpdateCounterpartyAsync(
-                orderId,
-                new OrderCounterpartyInput("N", null, null, null, null),
-                Guid.NewGuid());
+            orderId,
+            new OrderCounterpartyInput("N", null, null, null, null),
+            Guid.NewGuid());
         rejection.Succeeded.Should().BeFalse();
         rejection.ErrorKey.Should().Be("Store_NonBillableText");
         await _repo.DidNotReceive().UpdateOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
@@ -243,11 +243,13 @@ public class ServiceTeamOrdersTests
         _repo.GetOrdersForTeamsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { deptId })),
                 Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
-            .Returns([new Order
-            {
-                Id = orderId, TeamId = deptId, Year = 2026,
-                Lines = { new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 2, UnitPriceSnapshot = 10m } }
-            }]);
+            .Returns([
+                new Order
+                {
+                    Id = orderId, TeamId = deptId, Year = 2026,
+                    Lines = { new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 2, UnitPriceSnapshot = 10m } }
+                }
+            ]);
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
 
@@ -314,19 +316,30 @@ public class ServiceTeamOrdersTests
                 [deptId] = MakeDepartment(deptId, "Kitchen", Guid.NewGuid()),
             });
         _repo.GetAllProductsForEventAsync(Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>()).Returns([
-            new Product {
+            new Product
+            {
                 Id = productId, Year = 2026, Name = "Tent", Description = "x",
                 UnitPriceEur = 10m, VatRatePercent = 0m,
-                OrderableUntil = new LocalDate(2026,12,31), IsActive = true }
+                OrderableUntil = new LocalDate(2026, 12, 31), IsActive = true
+            }
         ]);
         _repo.GetOrdersForTeamsAsync(
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(deptId)),
                 Arg.Is<StoreEventKey>(k => k.Year == 2026), Arg.Any<CancellationToken>())
-            .Returns([new Order {
-                Id = orderId, TeamId = deptId, Year = 2026, State = OrderState.Open,
-                Lines = { new OrderLine {
-                    Id = Guid.NewGuid(), OrderId = orderId, ProductId = productId,
-                    Qty = 7, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }} }]);
+            .Returns([
+                new Order
+                {
+                    Id = orderId, TeamId = deptId, Year = 2026, State = OrderState.Open,
+                    Lines =
+                    {
+                        new OrderLine
+                        {
+                            Id = Guid.NewGuid(), OrderId = orderId, ProductId = productId,
+                            Qty = 7, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m
+                        }
+                    }
+                }
+            ]);
 
         var result = await _service.GetStoreSummaryAsync(null);
 
@@ -395,8 +408,11 @@ public class ServiceTeamOrdersTests
             Year = 2026,
             Lines = new List<OrderLine>
             {
-                new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = Guid.NewGuid(),
-                        Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }
+                new()
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, ProductId = Guid.NewGuid(),
+                    Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m
+                }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -420,13 +436,19 @@ public class ServiceTeamOrdersTests
             Year = 2026,
             Lines = new List<OrderLine>
             {
-                new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = Guid.NewGuid(),
-                        Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m }
+                new()
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, ProductId = Guid.NewGuid(),
+                    Qty = 1, UnitPriceSnapshot = 10m, VatRateSnapshot = 0m
+                }
             },
             Payments = new List<Payment>
             {
-                new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" }
+                new()
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
+                    Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid"
+                }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -439,12 +461,10 @@ public class ServiceTeamOrdersTests
     }
 
     [HumansFact]
-    public Task DeleteOrderAsync_PendingPaymentOnly_IsRejected() =>
-        AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus.Pending);
+    public Task DeleteOrderAsync_PendingPaymentOnly_IsRejected() => AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus.Pending);
 
     [HumansFact]
-    public Task DeleteOrderAsync_FailedPaymentOnly_IsRejected() =>
-        AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus.Failed);
+    public Task DeleteOrderAsync_FailedPaymentOnly_IsRejected() => AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus.Failed);
 
     private async Task AssertDeleteRefusedWithOnlyPaymentAsync(PaymentStatus status)
     {
@@ -458,8 +478,11 @@ public class ServiceTeamOrdersTests
             Year = 2026,
             Payments = new List<Payment>
             {
-                new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        Method = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" }
+                new()
+                {
+                    Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
+                    Method = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x"
+                }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);

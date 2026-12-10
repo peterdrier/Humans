@@ -68,7 +68,10 @@ internal static class BoardFeatureCollection
                 if (RoutingGeometry.IsLineString(document.RootElement))
                     return JsonNode.Parse(trip.RouteGeoJson)!;
             }
-            catch (JsonException ex) { reason = ex.Message; }
+            catch (JsonException ex)
+            {
+                reason = ex.Message;
+            }
             logger.LogWarning("Invalid stored route for rideshare trip {TripId}; using fallback: {Reason}", trip.Id, reason);
         }
 
@@ -142,18 +145,20 @@ internal static class BoardFeatureCollection
         };
     }
 
-    private static JsonObject Feature(JsonNode geometry, JsonObject properties) => new()
-    {
-        ["type"] = "Feature",
-        ["geometry"] = geometry,
-        ["properties"] = properties,
-    };
+    private static JsonObject Feature(JsonNode geometry, JsonObject properties) =>
+        new()
+        {
+            ["type"] = "Feature",
+            ["geometry"] = geometry,
+            ["properties"] = properties,
+        };
 
-    private static JsonObject Point(double latitude, double longitude) => new()
-    {
-        ["type"] = "Point",
-        ["coordinates"] = Coordinate(latitude, longitude),
-    };
+    private static JsonObject Point(double latitude, double longitude) =>
+        new()
+        {
+            ["type"] = "Point",
+            ["coordinates"] = Coordinate(latitude, longitude),
+        };
 
     /// <summary>GeoJSON order: [longitude, latitude].</summary>
     private static JsonArray Coordinate(double latitude, double longitude) => new(longitude, latitude);

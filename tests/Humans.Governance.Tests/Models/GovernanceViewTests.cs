@@ -61,7 +61,8 @@ public sealed class GovernanceViewTests
         users.GetUserInfoAsync(known, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = known, BurnerName = "Current <b>&" }, [], [], null));
         var at = Instant.FromUtc(2026, 1, 1, 12, 0);
-        AssemblyBallotDisclosureRow[] ballots = [
+        AssemblyBallotDisclosureRow[] ballots =
+        [
             new(missing, "B stale", false, AssemblyBallotChoice.No, null, 2),
             new(null, "Erased identity", false, AssemblyBallotChoice.Abstain, null, 3),
             new(known, "A stale", true, AssemblyBallotChoice.Yes, null, 1),
@@ -93,8 +94,10 @@ public sealed class GovernanceViewTests
         using var culture = new CultureScope("en");
         string[] keys = ["ana", "ben"];
         AssemblyVoteCounting.CountableBallot[] ballots =
-            [new(AssemblyBallotChoice.Ranked, ["ana", "ben"]), new(AssemblyBallotChoice.Ranked, ["ben", "ana"]),
-             new(AssemblyBallotChoice.Abstain, null)];
+        [
+            new(AssemblyBallotChoice.Ranked, ["ana", "ben"]), new(AssemblyBallotChoice.Ranked, ["ben", "ana"]),
+            new(AssemblyBallotChoice.Abstain, null)
+        ];
         var audience = new AssemblyVoteAudienceResult(3, 3, null, null, null, AssemblyVoteVerdict.Tie, [],
             AssemblyVoteCounting.CountPairs(ballots, keys), 1, AssemblyVoteCounting.CountSupport(ballots, keys));
         var election = AssemblyVoteCounting.ElectInChain([], new AssemblyVoteCounting.ChainItem(new ChainTitle("Secretary", "Secretary"), audience, keys, 1));
@@ -181,8 +184,9 @@ public sealed class GovernanceViewTests
         return new AssemblyVoteResultsView(vote, result, [], null, "Recorded acta", elections);
     }
 
-    private static string Text(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture,
-        new ResourceManager(typeof(GovernanceResource)).GetString(key, CultureInfo.CurrentUICulture)!, args);
+    private static string Text(string key, params object[] args) =>
+        string.Format(CultureInfo.CurrentCulture,
+            new ResourceManager(typeof(GovernanceResource)).GetString(key, CultureInfo.CurrentUICulture)!, args);
 
     private static string Encode(string text) => HtmlEncoder.Default.Encode(text);
 

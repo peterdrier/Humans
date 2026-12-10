@@ -65,8 +65,8 @@ public sealed class AdminSummaryViewComponent(
 
     private AdminTile Presence(string key, string label, Duration window, string? detail, int weight) =>
         new(key, label, (_, _) =>
-            ValueTask.FromResult<AdminTileValue?>(
-                new AdminTileValue(activityTracker.CountActiveWithin(window).ToString(CultureInfo.CurrentCulture), Detail: detail)),
+                ValueTask.FromResult<AdminTileValue?>(
+                    new AdminTileValue(activityTracker.CountActiveWithin(window).ToString(CultureInfo.CurrentCulture), Detail: detail)),
             Weight: weight);
 }
 
@@ -75,8 +75,7 @@ public sealed record AdminSummaryViewModel(
     IReadOnlyList<AdminSummaryTileViewModel> Tiles)
 {
     /// <summary>The strapline: every tile that phrased itself for it, in tile order.</summary>
-    public IEnumerable<string> Strapline =>
-        Tiles.Select(t => t.Value.Summary).OfType<string>();
+    public IEnumerable<string> Strapline => Tiles.Select(t => t.Value.Summary).OfType<string>();
 }
 
 public sealed record AdminSummaryTileViewModel(string Label, AdminTileValue Value);

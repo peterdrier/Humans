@@ -17,9 +17,10 @@ internal sealed record FinanceOverviewVm(
     public decimal SepaInProgressTotal => SepaInProgress.Sum(transfer => transfer.Amount);
 
     /// <summary>Cash plus what others owe us, less what we owe. Null until every part is known.</summary>
-    public decimal? NetPosition => Ledger is { } l && Owed.Total is { } owed
-        ? l.CashTotal + l.ReceivablesTotal - owed
-        : null;
+    public decimal? NetPosition =>
+        Ledger is { } l && Owed.Total is { } owed
+            ? l.CashTotal + l.ReceivablesTotal - owed
+            : null;
 }
 
 /// <summary>Everything read straight off the ledger mirror's balances.</summary>
@@ -30,8 +31,7 @@ internal sealed record FinanceLedgerCardsVm(
     decimal TaxesOwed,
     IReadOnlyList<FinanceTaxFilingVm> TaxFilings)
 {
-    public IReadOnlyList<FinanceAccountLineVm> CashAccounts =>
-        [.. Banks.OrderBy(a => a.AccountNum), .. Stripe.OrderBy(a => a.AccountNum)];
+    public IReadOnlyList<FinanceAccountLineVm> CashAccounts => [.. Banks.OrderBy(a => a.AccountNum), .. Stripe.OrderBy(a => a.AccountNum)];
     public decimal CashTotal => Banks.Sum(a => a.Amount) + Stripe.Sum(a => a.Amount);
     public decimal ReceivablesTotal => Receivables.Sum(a => a.Amount);
 
@@ -69,7 +69,8 @@ internal sealed record FinanceSepaTransferVm(Guid UserId, string FileName, Insta
 
 /// <summary>A quarterly return. <see cref="IsComplete"/> false: the quarter is still running, so the amount is so
 /// far.</summary>
-internal sealed record FinanceTaxFilingVm(string Model, string Name, int Year, int Quarter, LocalDate DueDate,
+internal sealed record FinanceTaxFilingVm(
+    string Model, string Name, int Year, int Quarter, LocalDate DueDate,
     decimal Amount, bool IsComplete);
 
 /// <summary>Creditor accounts (40000000-41999999) plus the 475 tax accounts. <see cref="Total"/> is null when the ledger

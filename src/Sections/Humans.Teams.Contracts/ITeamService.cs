@@ -122,7 +122,6 @@ public sealed record TeamRoleAssignmentSnapshot(
     int SlotIndex,
     Guid? AssignedUserId);
 
-
 /// <summary>
 /// The dev/demo fixture seeders' provisioning surface, kept off <see cref="ITeamService"/> because no production path
 /// calls it.

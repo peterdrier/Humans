@@ -57,28 +57,30 @@ public class GuideRoleResolverTests
 
     private GuideRoleResolver CreateResolver() => new(_teamService, _campLeads, _users, GuideTestRoles.Map);
 
-    private TeamInfo BuildTeam(Guid teamId, params TeamMemberInfo[] members) => new(
-        Id: teamId,
-        Name: "T",
-        Description: null,
-        Slug: "t",
-        IsActive: true,
-        IsSystemTeam: false,
-        SystemTeamType: SystemTeamType.None,
-        RequiresApproval: false,
-        IsPublicPage: false,
-        IsHidden: false,
-        IsPromotedToDirectory: false,
-        CreatedAt: _clock.GetCurrentInstant(),
-        Members: members.ToList());
+    private TeamInfo BuildTeam(Guid teamId, params TeamMemberInfo[] members) =>
+        new(
+            Id: teamId,
+            Name: "T",
+            Description: null,
+            Slug: "t",
+            IsActive: true,
+            IsSystemTeam: false,
+            SystemTeamType: SystemTeamType.None,
+            RequiresApproval: false,
+            IsPublicPage: false,
+            IsHidden: false,
+            IsPromotedToDirectory: false,
+            CreatedAt: _clock.GetCurrentInstant(),
+            Members: members.ToList());
 
-    private TeamMemberInfo Member(Guid userId, TeamMemberRole role) => new(
-        TeamMemberId: Guid.NewGuid(),
-        UserId: userId,
-        DisplayName: "u",
-        Email: null,
-        Role: role,
-        JoinedAt: _clock.GetCurrentInstant());
+    private TeamMemberInfo Member(Guid userId, TeamMemberRole role) =>
+        new(
+            TeamMemberId: Guid.NewGuid(),
+            UserId: userId,
+            DisplayName: "u",
+            Email: null,
+            Role: role,
+            JoinedAt: _clock.GetCurrentInstant());
 
     private void StubTeams(params TeamInfo[] teams)
     {

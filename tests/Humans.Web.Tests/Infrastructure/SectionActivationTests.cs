@@ -17,11 +17,9 @@ public sealed class SectionActivationTests
     /// <summary>Always runs, and consumes sections of its own.</summary>
     private static Assembly Shell => typeof(SectionActivation).Assembly;
 
-    private static IReadOnlySet<string> Active(params string[] sections) =>
-        sections.ToHashSet(StringComparer.OrdinalIgnoreCase);
+    private static IReadOnlySet<string> Active(params string[] sections) => sections.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    private static IReadOnlySet<string> AllActive() =>
-        Discovered.Select(SectionName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    private static IReadOnlySet<string> AllActive() => Discovered.Select(SectionName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     [HumansFact]
     public void Sections_Shipped_AreActive()
@@ -36,7 +34,7 @@ public sealed class SectionActivationTests
 
         inactive.Should().BeEmpty(
             because: "IsActive defaults to true, and no section overrides it today — a deployment "
-                     + "that wants one off is what overriding is for");
+            + "that wants one off is what overriding is for");
     }
 
     [HumansFact]
@@ -54,8 +52,10 @@ public sealed class SectionActivationTests
             because: "Shell's own controllers name section Contracts types");
 
         var dropped = shellDependencies[0];
-        var active = Active([.. Discovered.Select(SectionName)
-            .Where(name => !name.Equals(dropped, StringComparison.OrdinalIgnoreCase))]);
+        var active = Active([
+            .. Discovered.Select(SectionName)
+                .Where(name => !name.Equals(dropped, StringComparison.OrdinalIgnoreCase))
+        ]);
 
         var unmet = SectionActivation.UnmetDependencies(Discovered, Shell, active);
 
@@ -98,18 +98,18 @@ public sealed class SectionActivationTests
                 .Select(r => r.Name)
                 .OfType<string>()
                 .Where(n => n.StartsWith("Humans.", StringComparison.Ordinal)
-                            && n.EndsWith(".Contracts", StringComparison.Ordinal))
+                    && n.EndsWith(".Contracts", StringComparison.Ordinal))
                 .Select(n => (
                     Dependent: SectionName(a),
                     Dependency: n["Humans.".Length..^".Contracts".Length])))
             .Where(e => names.Contains(e.Dependency)
-                        && !e.Dependency.Equals(e.Dependent, StringComparison.OrdinalIgnoreCase))
+                && !e.Dependency.Equals(e.Dependent, StringComparison.OrdinalIgnoreCase))
             .Distinct()
             .ToList();
 
         contractsEdges.Should().NotBeEmpty(
             because: "sections reach each other through Contracts assemblies, so the closure "
-                     + "check is vacuous if none of those references resolve back to a section");
+            + "check is vacuous if none of those references resolve back to a section");
 
         contractsEdges.Should().OnlyContain(e => graph[e.Dependent].Contains(e.Dependency));
     }
@@ -136,6 +136,5 @@ public sealed class SectionActivationTests
         return edge;
     }
 
-    private static string SectionName(Assembly assembly) =>
-        assembly.GetName().Name!["Humans.".Length..];
+    private static string SectionName(Assembly assembly) => assembly.GetName().Name!["Humans.".Length..];
 }

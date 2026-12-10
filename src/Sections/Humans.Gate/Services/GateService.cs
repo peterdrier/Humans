@@ -160,8 +160,7 @@ internal sealed class GateService(
         return new GateDecisionResult(verdict, eval.GuestName, IsEarly: admit && eval.IsEarly);
     }
 
-    private static bool FitsStorage(string? value, int limit) =>
-        value is null || value.EnumerateRunes().Count() <= limit;
+    private static bool FitsStorage(string? value, int limit) => value is null || value.EnumerateRunes().Count() <= limit;
 
     private GateDecisionResult? VerifySharedOverridePin(string? pin)
     {
@@ -226,8 +225,7 @@ internal sealed class GateService(
         var people = (await users.SearchUsersAsync(q, PersonSearchFields.Name | PersonSearchFields.LegalName, int.MaxValue, ct))
             .Select(m => m.UserId)
             .ToHashSet();
-        bool Matches(string? ticketName, params Guid?[] userIds) =>
-            NameContains(ticketName, q) || userIds.Any(id => id is { } uid && people.Contains(uid));
+        bool Matches(string? ticketName, params Guid?[] userIds) => NameContains(ticketName, q) || userIds.Any(id => id is { } uid && people.Contains(uid));
 
         var vendor = (await CurrentEventAttendeesAsync(ct))
             .Where(a => a.Status != TicketAttendeeStatus.Void && !string.IsNullOrWhiteSpace(a.Barcode)
@@ -238,8 +236,8 @@ internal sealed class GateService(
         var issued = burn is null
             ? []
             : (await issuedTickets.GetIssuedTicketsForEventAsync(burn.Id, ct))
-                .Where(t => (t.IsValid || t.InResaleQueue) && Matches(t.HolderName, t.HolderUserId, t.EntryUserId))
-                .Select(t => new GateNameMatch(GateBarcode.Normalize(t.Barcode), t.HolderName, t.TicketLabel));
+            .Where(t => (t.IsValid || t.InResaleQueue) && Matches(t.HolderName, t.HolderUserId, t.EntryUserId))
+            .Select(t => new GateNameMatch(GateBarcode.Normalize(t.Barcode), t.HolderName, t.TicketLabel));
 
         return vendor.Concat(issued)
             .DistinctBy(m => m.Barcode, StringComparer.Ordinal)
@@ -308,8 +306,7 @@ internal sealed class GateService(
         (await tickets.GetTicketOrdersAsync(ct)).Where(o => o.IsCurrentEvent).SelectMany(o => o.Attendees);
 
     // A checked-in ticket keeps Status Valid, so testing Status alone would miss every synced check-in.
-    private static bool IsCheckedInAtVendor(TicketAttendeeInfo attendee) =>
-        attendee.CheckedInAt is not null || attendee.Status == TicketAttendeeStatus.CheckedIn;
+    private static bool IsCheckedInAtVendor(TicketAttendeeInfo attendee) => attendee.CheckedInAt is not null || attendee.Status == TicketAttendeeStatus.CheckedIn;
 
     /// <summary>
     /// Ticket Tailor's own scanner checked the ticket in: the ticket sync would read that back and mark the guest
@@ -420,8 +417,7 @@ internal sealed class GateService(
 
     public string Label => "gate scans";
 
-    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
-        repository.PurgeScansBeforeAsync(cutoff, ct);
+    public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) => repository.PurgeScansBeforeAsync(cutoff, ct);
 
     // actorUserId/now are unused: scan rows carry no audit column, and AccountMergeService audits the merge.
     public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
@@ -456,30 +452,29 @@ internal sealed class GateService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.EraseUserFromScansAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.EraseUserFromScansAsync(userId, ct);
 
-    private static GateScanResult NotFound(string code) =>
-        new(GatePreCheckOutcome.Invalid, code, null, false, null, null);
+    private static GateScanResult NotFound(string code) => new(GatePreCheckOutcome.Invalid, code, null, false, null, null);
 
-    private static GateVerdict ResolveVerdict(GatePreCheckOutcome outcome, GateDecisionInput input, bool overrideAuthorized) => outcome switch
-    {
-        GatePreCheckOutcome.Invalid => GateVerdict.RejectedInvalid,
-        GatePreCheckOutcome.Duplicate => GateVerdict.RejectedDuplicate,
-        GatePreCheckOutcome.CutoffNotConfigured => GateVerdict.Unresolved,
-        GatePreCheckOutcome.EarlyEntryUnknown =>
-            overrideAuthorized ? GateVerdict.AdmittedEarlyOverride : GateVerdict.Unresolved,
-        GatePreCheckOutcome.TooEarly =>
-            overrideAuthorized ? GateVerdict.AdmittedEarlyOverride : GateVerdict.RejectedTooEarly,
-        GatePreCheckOutcome.NeedsIdCheck or GatePreCheckOutcome.NeedsIdCheckEarly =>
-            // The child-without-ID waiver is itself an override.
-            input.ChildWithAdult
-                ? (overrideAuthorized ? GateVerdict.AdmittedChildWithAdult : GateVerdict.RejectedNameMismatch)
-            : input.IdConfirmed
-                ? (outcome == GatePreCheckOutcome.NeedsIdCheckEarly ? GateVerdict.AdmittedEarly : GateVerdict.Admitted)
-                : GateVerdict.RejectedNameMismatch,
-        _ => GateVerdict.Unresolved,
-    };
+    private static GateVerdict ResolveVerdict(GatePreCheckOutcome outcome, GateDecisionInput input, bool overrideAuthorized) =>
+        outcome switch
+        {
+            GatePreCheckOutcome.Invalid => GateVerdict.RejectedInvalid,
+            GatePreCheckOutcome.Duplicate => GateVerdict.RejectedDuplicate,
+            GatePreCheckOutcome.CutoffNotConfigured => GateVerdict.Unresolved,
+            GatePreCheckOutcome.EarlyEntryUnknown =>
+                overrideAuthorized ? GateVerdict.AdmittedEarlyOverride : GateVerdict.Unresolved,
+            GatePreCheckOutcome.TooEarly =>
+                overrideAuthorized ? GateVerdict.AdmittedEarlyOverride : GateVerdict.RejectedTooEarly,
+            GatePreCheckOutcome.NeedsIdCheck or GatePreCheckOutcome.NeedsIdCheckEarly =>
+                // The child-without-ID waiver is itself an override.
+                input.ChildWithAdult
+                    ? (overrideAuthorized ? GateVerdict.AdmittedChildWithAdult : GateVerdict.RejectedNameMismatch)
+                    : input.IdConfirmed
+                        ? (outcome == GatePreCheckOutcome.NeedsIdCheckEarly ? GateVerdict.AdmittedEarly : GateVerdict.Admitted)
+                        : GateVerdict.RejectedNameMismatch,
+            _ => GateVerdict.Unresolved,
+        };
 
     private GateScanEvent BuildEvent(
         GateScanResult eval, GateDecisionInput input, Guid scannedByUserId, GateVerdict verdict, bool admit, bool overrideAuthorized) =>
@@ -504,6 +499,5 @@ internal sealed class GateService(
         v is GateVerdict.Admitted or GateVerdict.AdmittedEarly
             or GateVerdict.AdmittedChildWithAdult or GateVerdict.AdmittedEarlyOverride;
 
-    private static DateTimeZone EventZone(string? timeZoneId) =>
-        (timeZoneId is not null ? DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId) : null) ?? DateTimeZone.Utc;
+    private static DateTimeZone EventZone(string? timeZoneId) => (timeZoneId is not null ? DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId) : null) ?? DateTimeZone.Utc;
 }

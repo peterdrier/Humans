@@ -11,9 +11,9 @@ using NodaTime.Testing;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-
 using Humans.Teams.Contracts;
 using Humans.Users.Services;
+
 namespace Humans.Users.Tests.Infrastructure;
 
 public abstract class ServiceTestHarness : IDisposable
@@ -101,8 +101,7 @@ public abstract class ServiceTestHarness : IDisposable
 
     protected User SeedUser(string displayName) => SeedUser(null, displayName);
 
-    private protected Team SeedTeam(Guid teamId, string name) =>
-        SeedTeam(name, SystemTeamType.None, teamId);
+    private protected Team SeedTeam(Guid teamId, string name) => SeedTeam(name, SystemTeamType.None, teamId);
 
     private protected Team SeedTeam(
         string name,

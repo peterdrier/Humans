@@ -5,36 +5,35 @@ namespace Humans.Analyzers.Tests;
 public class IdentityColumnWriteAnalyzerTests
 {
     private const string DomainStub = """
-        namespace Humans.Users.Contracts
-        {
-            public class User
-            {
-                public virtual string? Email { get; set; }
-                public virtual string? NormalizedEmail { get; set; }
-                public virtual bool EmailConfirmed { get; set; }
-                public virtual string? UserName { get; set; }
-                public virtual string? NormalizedUserName { get; set; }
-                public string? OtherField { get; set; }
-            }
-        }
-        """;
+                                      namespace Humans.Users.Contracts
+                                      {
+                                          public class User
+                                          {
+                                              public virtual string? Email { get; set; }
+                                              public virtual string? NormalizedEmail { get; set; }
+                                              public virtual bool EmailConfirmed { get; set; }
+                                              public virtual string? UserName { get; set; }
+                                              public virtual string? NormalizedUserName { get; set; }
+                                              public string? OtherField { get; set; }
+                                          }
+                                      }
+                                      """;
 
-    private static bool IsHum0002(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, IdentityColumnWriteAnalyzer.DiagnosticId, StringComparison.Ordinal);
+    private static bool IsHum0002(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, IdentityColumnWriteAnalyzer.DiagnosticId, StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_UserEmailAssignment_Fires()
     {
         var source = DomainStub + """
 
-            namespace Some.App.Code
-            {
-                public class Writer
-                {
-                    public void Set(Humans.Users.Contracts.User user) => user.Email = "x@y";
-                }
-            }
-            """;
+                                  namespace Some.App.Code
+                                  {
+                                      public class Writer
+                                      {
+                                          public void Set(Humans.Users.Contracts.User user) => user.Email = "x@y";
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),
@@ -49,15 +48,15 @@ public class IdentityColumnWriteAnalyzerTests
     {
         var source = DomainStub + """
 
-            namespace Some.Web.Code
-            {
-                public class Writer
-                {
-                    public Humans.Users.Contracts.User Build() =>
-                        new Humans.Users.Contracts.User { NormalizedEmail = "X" };
-                }
-            }
-            """;
+                                  namespace Some.Web.Code
+                                  {
+                                      public class Writer
+                                      {
+                                          public Humans.Users.Contracts.User Build() =>
+                                              new Humans.Users.Contracts.User { NormalizedEmail = "X" };
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),
@@ -72,21 +71,21 @@ public class IdentityColumnWriteAnalyzerTests
     {
         var source = DomainStub + """
 
-            namespace Some.App.Code
-            {
-                public class Writer
-                {
-                    public void Set(Humans.Users.Contracts.User u)
-                    {
-                        u.Email = "a";
-                        u.NormalizedEmail = "B";
-                        u.EmailConfirmed = true;
-                        u.UserName = "n";
-                        u.NormalizedUserName = "N";
-                    }
-                }
-            }
-            """;
+                                  namespace Some.App.Code
+                                  {
+                                      public class Writer
+                                      {
+                                          public void Set(Humans.Users.Contracts.User u)
+                                          {
+                                              u.Email = "a";
+                                              u.NormalizedEmail = "B";
+                                              u.EmailConfirmed = true;
+                                              u.UserName = "n";
+                                              u.NormalizedUserName = "N";
+                                          }
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),
@@ -101,14 +100,14 @@ public class IdentityColumnWriteAnalyzerTests
     {
         var source = DomainStub + """
 
-            namespace Some.App.Code
-            {
-                public class Writer
-                {
-                    public void Set(Humans.Users.Contracts.User u) => u.OtherField = "ok";
-                }
-            }
-            """;
+                                  namespace Some.App.Code
+                                  {
+                                      public class Writer
+                                      {
+                                          public void Set(Humans.Users.Contracts.User u) => u.OtherField = "ok";
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),
@@ -123,14 +122,14 @@ public class IdentityColumnWriteAnalyzerTests
     {
         var source = DomainStub + """
 
-            namespace Some.App.Code
-            {
-                public class Writer
-                {
-                    public void Set(Humans.Users.Contracts.User user) => user.Email += "@y";
-                }
-            }
-            """;
+                                  namespace Some.App.Code
+                                  {
+                                      public class Writer
+                                      {
+                                          public void Set(Humans.Users.Contracts.User user) => user.Email += "@y";
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),
@@ -145,14 +144,14 @@ public class IdentityColumnWriteAnalyzerTests
     {
         var source = DomainStub + """
 
-            namespace Some.App.Code
-            {
-                public class Writer
-                {
-                    public void Set(Humans.Users.Contracts.User user) => user.NormalizedEmail ??= "X";
-                }
-            }
-            """;
+                                  namespace Some.App.Code
+                                  {
+                                      public class Writer
+                                      {
+                                          public void Set(Humans.Users.Contracts.User user) => user.NormalizedEmail ??= "X";
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),
@@ -167,14 +166,14 @@ public class IdentityColumnWriteAnalyzerTests
     {
         var source = DomainStub + """
 
-            namespace Some.App.Code
-            {
-                public class Writer
-                {
-                    public void Set(Humans.Users.Contracts.User user) => user.EmailConfirmed |= true;
-                }
-            }
-            """;
+                                  namespace Some.App.Code
+                                  {
+                                      public class Writer
+                                      {
+                                          public void Set(Humans.Users.Contracts.User user) => user.EmailConfirmed |= true;
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),
@@ -189,14 +188,14 @@ public class IdentityColumnWriteAnalyzerTests
     {
         var source = DomainStub + """
 
-            namespace Some.App.Code
-            {
-                public class Reader
-                {
-                    public string? Get(Humans.Users.Contracts.User u) => u.Email;
-                }
-            }
-            """;
+                                  namespace Some.App.Code
+                                  {
+                                      public class Reader
+                                      {
+                                          public string? Get(Humans.Users.Contracts.User u) => u.Email;
+                                      }
+                                  }
+                                  """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new IdentityColumnWriteAnalyzer(),

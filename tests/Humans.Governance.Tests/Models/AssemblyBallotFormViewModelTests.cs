@@ -1,7 +1,5 @@
 using AwesomeAssertions;
-
 using NodaTime;
-
 using Humans.Governance.Data;
 using Humans.Governance.Domain;
 using Humans.Governance.Models;

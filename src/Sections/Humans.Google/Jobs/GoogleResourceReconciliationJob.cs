@@ -216,7 +216,7 @@ internal sealed class GoogleResourceReconciliationJob(
                     $"Google reconciliation: {phaseFailures.Count} phase(s) failed",
                     RoleNames.Admin,
                     body: $"The following phase(s) encountered errors and did not complete: {failedPhaseList}. " +
-                          "Check application logs for details.",
+                    "Check application logs for details.",
                     actionUrl: "/Google/Sync",
                     actionLabel: "View sync status",
                     cancellationToken: CancellationToken.None);

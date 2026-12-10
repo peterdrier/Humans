@@ -21,8 +21,7 @@ public sealed class RetentionPeriodJobTests
 
     public RetentionPeriodJobTests() => _clock.GetCurrentInstant().Returns(Now);
 
-    private RetentionPeriodJob Job(params IRetentionPeriodContributor[] contributors) =>
-        new(_settings, contributors, _auditLog, _clock, NullLogger<RetentionPeriodJob>.Instance);
+    private RetentionPeriodJob Job(params IRetentionPeriodContributor[] contributors) => new(_settings, contributors, _auditLog, _clock, NullLogger<RetentionPeriodJob>.Instance);
 
     private static IRetentionPeriodContributor Contributor(string label, int deletes)
     {

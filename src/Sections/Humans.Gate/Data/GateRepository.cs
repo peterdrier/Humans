@@ -96,7 +96,7 @@ internal sealed class GateRepository(IDbContextFactory<GateDbContext> factory) :
         // Load-modify-save, not ExecuteUpdate, so it runs under the in-memory test provider. Idempotent on re-run.
         var rows = await ctx.Set<GateScanEvent>()
             .Where(e => e.GuestUserId == fromUserId || e.ScannedByUserId == fromUserId
-                     || e.OverrideByUserId == fromUserId || e.UndoneByUserId == fromUserId)
+                || e.OverrideByUserId == fromUserId || e.UndoneByUserId == fromUserId)
             .ToListAsync(ct);
 
         foreach (var row in rows)
@@ -160,5 +160,7 @@ internal sealed class GateRepository(IDbContextFactory<GateDbContext> factory) :
 
     private static bool IsDuplicateAdmit(DbUpdateException ex) =>
         ex.InnerException is PostgresException
-        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_gate_scan_events_admit_dedupe_key" };
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_gate_scan_events_admit_dedupe_key"
+        };
 }

@@ -54,7 +54,7 @@ internal sealed class TicketsSupportAdminController(
         if (ticketing is null)
             return NotFound();
         var rows = TicketSupportReports.RefundList(
-            await checkout.GetOrdersForSettingsAsync(id), await checkout.GetRefundsForSettingsAsync(id), state)
+                await checkout.GetOrdersForSettingsAsync(id), await checkout.GetRefundsForSettingsAsync(id), state)
             .OrderByDescending(row => row.Refund.CreatedAt).ToList();
         return View("~/Views/Tickets/Admin/Sales/Refunds.cshtml",
             new RefundsViewModel(id, await EventNameAsync(ticketing), state, rows));
@@ -68,7 +68,7 @@ internal sealed class TicketsSupportAdminController(
             return NotFound();
         var tickets = await checkout.GetTicketsForSettingsAsync(id);
         var rows = TicketSupportReports.ResaleQueue(
-            await checkout.GetOffersForSettingsAsync(id), tickets, await checkout.GetRefundsForSettingsAsync(id))
+                await checkout.GetOffersForSettingsAsync(id), tickets, await checkout.GetRefundsForSettingsAsync(id))
             .OrderBy(row => row.Position is null).ThenBy(row => row.Position)
             .ThenByDescending(row => row.Offer.SoldAt ?? row.Offer.WithdrawnAt ?? row.Offer.OfferedAt).ToList();
         var reservedBy = (await checkout.GetOrdersForSettingsAsync(id)).ToDictionary(o => o.Id);

@@ -27,7 +27,9 @@ public sealed class GoogleGroupSyncServiceTests
     private readonly InMemoryWorkspaceIdentityRepository _identityRepository = new();
     private readonly IWorkspaceIdentityManagement _identities;
     private readonly IUserEmailService _userEmailService = Substitute.For<IUserEmailService>();
+
     private readonly Dictionary<Guid, ProfileInfo> _profilesByUserId = new();
+
     // The resolver reads only User.BurnerName, so StubProfiles must reach back and update the
     // already-built User, as the production CopyNamesToUser dual-write does.
     private readonly Dictionary<Guid, User> _usersByUserId = new();
@@ -54,6 +56,7 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     public enum DetachedMutation { Add, Remove }
+
     public enum TrackingStage { FailedMembership, FailedProvisioning, SuccessfulMembership }
 
     [HumansTheory]
@@ -71,9 +74,17 @@ public sealed class GoogleGroupSyncServiceTests
             ? [new GroupMembership("old@nobodies.team", "groups/group-1/memberships/old")] : []);
         var failure = new OperationCanceledException("Membership call stopped");
         _membershipClient.CreateMembershipAsync("group-1", "alice@nobodies.team", CancellationToken.None)
-            .Returns(async Task<GroupMembershipMutationResult> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<GroupMembershipMutationResult> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old", CancellationToken.None)
-            .Returns(async Task<GoogleClientError?> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<GoogleClientError?> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var diff = await service.ReconcileOneAsync(groupKey, SyncAction.Execute, shutdown.Token);
 
@@ -103,7 +114,7 @@ public sealed class GoogleGroupSyncServiceTests
         StubGroup(groupKey, "group-1");
         _membershipClient.CreateMembershipAsync("group-1", "alice@nobodies.team", CancellationToken.None)
             .Returns(new GroupMembershipMutationResult(stage == TrackingStage.SuccessfulMembership
-                ? GroupMembershipMutationOutcome.Added : GroupMembershipMutationOutcome.Failed,
+                    ? GroupMembershipMutationOutcome.Added : GroupMembershipMutationOutcome.Failed,
                 stage == TrackingStage.SuccessfulMembership ? null : new GoogleClientError(503, "backend failed")));
         if (stage == TrackingStage.FailedProvisioning)
         {
@@ -114,12 +125,20 @@ public sealed class GoogleGroupSyncServiceTests
         }
         var failure = new OperationCanceledException("Tracking stopped");
         _teamResourceService.RecordResourceErrorAsync(resource.Id, Arg.Any<string>(), CancellationToken.None)
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         if (stage == TrackingStage.SuccessfulMembership)
             _googleSyncLog.LogAsync(Arg.Any<GoogleSyncLogAction>(), resource.Id, Arg.Any<string>(),
                     Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<GoogleSyncSource>(),
                     true, Arg.Any<string?>(), Arg.Any<Guid?>(), CancellationToken.None)
-                .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+                .Returns(async _ =>
+                {
+                    await shutdown.CancelAsync();
+                    throw failure;
+                });
 
         var error = await Xunit.Record.ExceptionAsync(() => service.ReconcileOneAsync(groupKey, SyncAction.Execute, shutdown.Token));
 
@@ -137,7 +156,11 @@ public sealed class GoogleGroupSyncServiceTests
         StubGroup(groupKey, "group-1");
         var failure = new OperationCanceledException("Status stopped");
         _teamResourceService.MarkResourceSyncedAsync(resource.Id, Arg.Any<Instant>(), CancellationToken.None)
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => service.ReconcileOneAsync(groupKey, SyncAction.Execute, shutdown.Token));
 
@@ -1250,25 +1273,26 @@ public sealed class GoogleGroupSyncServiceTests
             ct: Arg.Any<CancellationToken>());
     }
 
-    private GoogleGroupSyncService CreateService(params IGoogleGroupMembershipSource[] sources) => new(
-        sources,
-        _membershipClient,
-        _provisioningClient,
-        _teamResourceClient,
-        _teamResourceService,
-        _teamService,
-        _userService,
-        _identities,
-        _userEmailService,
-        _syncSettingsService,
-        _auditLogService,
-        _googleSyncLog,
-        _syncLogViewer,
-        _removalNotifications,
-        _syncScheduler,
-        Options.Create(new GoogleWorkspaceOptions()),
-        _clock,
-        _logger);
+    private GoogleGroupSyncService CreateService(params IGoogleGroupMembershipSource[] sources) =>
+        new(
+            sources,
+            _membershipClient,
+            _provisioningClient,
+            _teamResourceClient,
+            _teamResourceService,
+            _teamService,
+            _userService,
+            _identities,
+            _userEmailService,
+            _syncSettingsService,
+            _auditLogService,
+            _googleSyncLog,
+            _syncLogViewer,
+            _removalNotifications,
+            _syncScheduler,
+            Options.Create(new GoogleWorkspaceOptions()),
+            _clock,
+            _logger);
 
     [HumansFact]
     public async Task ReconcileOneAsync_MergedAwayClaim_IsSkipped()
@@ -1472,8 +1496,8 @@ public sealed class GoogleGroupSyncServiceTests
         public List<string> Messages { get; } = [];
 
         public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull
-            => null;
+            where TState : notnull =>
+            null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
@@ -1493,5 +1517,4 @@ public sealed class GoogleGroupSyncServiceTests
             SystemTeamType.None, RequiresApproval: false, IsPublicPage: false, IsHidden: false,
             IsPromotedToDirectory: false, SystemClock.Instance.GetCurrentInstant(), [],
             GoogleGroupPrefix: googleGroupPrefix);
-
 }

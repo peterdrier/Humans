@@ -6,8 +6,7 @@ namespace Humans.Surveys.Tests.Services;
 
 public class SurveyInviteTokenTests
 {
-    private static SurveyInviteTokenProvider CreateProvider()
-        => new(DataProtectionProvider.Create("survey-tests"));
+    private static SurveyInviteTokenProvider CreateProvider() => new(DataProtectionProvider.Create("survey-tests"));
 
     [HumansFact]
     public void Resolve_ValidToken_ReturnsInvitationId()

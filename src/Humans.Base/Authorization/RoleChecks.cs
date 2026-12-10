@@ -24,8 +24,7 @@ public static class RoleChecks
             : null;
 
     /// <summary>True when the principal's stored state grants full app access.</summary>
-    public static bool IsActiveMember(ClaimsPrincipal user) =>
-        GetUserState(user) == UserState.Active;
+    public static bool IsActiveMember(ClaimsPrincipal user) => GetUserState(user) == UserState.Active;
 
     public static bool IsAdmin(ClaimsPrincipal user)
     {

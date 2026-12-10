@@ -17,11 +17,11 @@ internal sealed class TeamDriveAccessSource(
             .ToLookup(t => t.ParentTeamId!.Value);
         var claims = new Dictionary<string, GoogleDriveAccessClaim>(StringComparer.Ordinal);
         foreach (var group in resourcesByTeam.Values.SelectMany(r => r)
-            // Governance claims the governance bodies' files; skipping them here builds no empty claim.
-            .Where(r => r.IsActive && r.ResourceType != GoogleResourceType.Group
-                && !TeamService.GovernanceBodyTeamIds.Contains(r.TeamId)
-                && (folderId is null || string.Equals(r.GoogleId, folderId, StringComparison.Ordinal)))
-            .GroupBy(r => r.GoogleId, StringComparer.Ordinal))
+                     // Governance claims the governance bodies' files; skipping them here builds no empty claim.
+                     .Where(r => r.IsActive && r.ResourceType != GoogleResourceType.Group
+                         && !TeamService.GovernanceBodyTeamIds.Contains(r.TeamId)
+                         && (folderId is null || string.Equals(r.GoogleId, folderId, StringComparison.Ordinal)))
+                     .GroupBy(r => r.GoogleId, StringComparer.Ordinal))
         {
             var access = new Dictionary<Guid, DrivePermissionLevel>();
             var linkedTeams = new List<TeamLink>();
@@ -48,7 +48,7 @@ internal sealed class TeamDriveAccessSource(
                         var existing = links.FindIndex(l => string.Equals(l.Slug, memberLink.Slug, StringComparison.Ordinal));
                         if (existing < 0) links.Add(memberLink);
                         else if (Enum.TryParse<DrivePermissionLevel>(links[existing].PermissionLevel, out var oldLevel)
-                            && level > oldLevel) links[existing] = memberLink;
+                                 && level > oldLevel) links[existing] = memberLink;
                     }
                 }
             }

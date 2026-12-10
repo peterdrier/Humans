@@ -21,7 +21,9 @@ public sealed class SignInLinkServiceTests
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 25, 12, 0));
     private readonly IUserEmailService _userEmailService;
     private readonly IUserService _userService;
+
     private readonly IEmailService _emailService;
+
     // AuthEmails is sealed with no interface, so the assertions below read the EmailMessage
     // it built off IEmailService.SendAsync rather than mocking the builder.
     private readonly AuthEmails _emailMessages = TestAuthEmails.Create();

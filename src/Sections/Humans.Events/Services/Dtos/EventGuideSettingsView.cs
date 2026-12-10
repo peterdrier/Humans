@@ -16,6 +16,5 @@ internal sealed record EventGuideSettingsView(
     string? TimeZoneId)
 {
     /// <summary>Mirrors <c>EventGuideSettings.IsSubmissionOpenAt</c>.</summary>
-    public bool IsSubmissionOpenAt(Instant now) =>
-        now >= SubmissionOpenAt && now <= SubmissionCloseAt;
+    public bool IsSubmissionOpenAt(Instant now) => now >= SubmissionOpenAt && now <= SubmissionCloseAt;
 }

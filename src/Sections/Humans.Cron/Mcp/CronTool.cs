@@ -30,18 +30,22 @@ internal sealed class CronTool(ICronService cron, IOrgTimeZone orgTimeZone)
         return new CronList(
             orgTimeZone.Zone.Id,
             overview.SchedulerEnabled,
-            [.. overview.Jobs.Select(j => new CronRow(
-                j.Id, j.State, j.Cron, When(j.Timing), j.LastRun?.StartedAt.ToIso8601(), j.LastRun?.Result,
-                Seconds(j.LastRun?.Took), failed.GetValueOrDefault(j.Id)?.Count, j.IsRunning ? true : null,
-                j.Problem))]);
+            [
+                .. overview.Jobs.Select(j => new CronRow(
+                    j.Id, j.State, j.Cron, When(j.Timing), j.LastRun?.StartedAt.ToIso8601(), j.LastRun?.Result,
+                    Seconds(j.LastRun?.Took), failed.GetValueOrDefault(j.Id)?.Count, j.IsRunning ? true : null,
+                    j.Problem))
+            ]);
     }
 
     [McpServerTool(Name = "cron_job", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("One job: description, next run and its runs, newest first. Missing if no such job.")]
     public async Task<CronJobView?> GetAsync(
         [Description("The job id.")] string id,
-        [Description("Only failed runs, from the last 90 days.")] bool failedOnly = false,
-        [Description("Runs to return, 1 to 100. Default 20.")] int limit = 20,
+        [Description("Only failed runs, from the last 90 days.")]
+        bool failedOnly = false,
+        [Description("Runs to return, 1 to 100. Default 20.")]
+        int limit = 20,
         CancellationToken ct = default)
     {
         if (await cron.GetJobRunsAsync(id, ct) is not { } found)
@@ -53,20 +57,23 @@ internal sealed class CronTool(ICronService cron, IOrgTimeZone orgTimeZone)
         return new CronJobView(
             job.Id, job.Section, job.State, job.Problem, job.Cron, When(job.Timing), job.NextRunAt.ToIso8601(),
             job.IsRunning ? true : null, job.Description,
-            [.. runs.Take(Math.Clamp(limit, 1, 100)).Select(r => new CronRunEntry(
-                r.StartedAt.ToIso8601(), Seconds(r.Took), r.Trigger, r.Result, r.ErrorType))]);
+            [
+                .. runs.Take(Math.Clamp(limit, 1, 100)).Select(r => new CronRunEntry(
+                    r.StartedAt.ToIso8601(), Seconds(r.Took), r.Trigger, r.Result, r.ErrorType))
+            ]);
     }
 
     /// <summary>"daily 04:15", "Mon,Thu 06:15", "every 10 minutes", or null when it runs less than weekly.</summary>
-    internal static string? When(CronTiming timing) => timing.Cadence switch
-    {
-        CronCadence.Often => timing.Every?.ToLowerInvariant(),
-        CronCadence.Daily => $"daily {timing.Times[0].ToTime()}",
-        CronCadence.Weekly => string.Join(' ', timing.Times
-            .GroupBy(t => t.ToTime(), StringComparer.Ordinal)
-            .Select(g => $"{string.Join(',', g.OrderBy(t => t.DayOfWeek).Select(t => t.DayOfWeek.ToString()[..3]))} {g.Key}")),
-        _ => null,
-    };
+    internal static string? When(CronTiming timing) =>
+        timing.Cadence switch
+        {
+            CronCadence.Often => timing.Every?.ToLowerInvariant(),
+            CronCadence.Daily => $"daily {timing.Times[0].ToTime()}",
+            CronCadence.Weekly => string.Join(' ', timing.Times
+                .GroupBy(t => t.ToTime(), StringComparer.Ordinal)
+                .Select(g => $"{string.Join(',', g.OrderBy(t => t.DayOfWeek).Select(t => t.DayOfWeek.ToString()[..3]))} {g.Key}")),
+            _ => null,
+        };
 
     private static int? Seconds(Duration? took) => took is { } d ? (int)Math.Round(d.TotalSeconds) : null;
 }

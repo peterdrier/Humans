@@ -27,8 +27,7 @@ public class SectionDataMigrationsTests
         _services = services.BuildServiceProvider();
     }
 
-    private static DataMigration Migration(string key) =>
-        ((ISectionDataMigrations)new Section()).Migrations().Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
+    private static DataMigration Migration(string key) => ((ISectionDataMigrations)new Section()).Migrations().Single(m => string.Equals(m.Key, key, StringComparison.Ordinal));
 
     [HumansFact]
     public void Migrations_Registered_HaveUniqueUsersKeys()

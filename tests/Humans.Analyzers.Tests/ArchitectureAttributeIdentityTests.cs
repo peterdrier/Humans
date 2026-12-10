@@ -63,16 +63,16 @@ public class ArchitectureAttributeIdentityTests
     {
         var ns = typeof(SurfaceBudgetAttribute).Namespace;
         var source = $$"""
-            namespace Sample
-            {
-                [{{ns}}.SurfaceBudget(1)]
-                public interface ISample
-                {
-                    void M1();
-                    void M2();
-                }
-            }
-            """;
+                       namespace Sample
+                       {
+                           [{{ns}}.SurfaceBudget(1)]
+                           public interface ISample
+                           {
+                               void M1();
+                               void M2();
+                           }
+                       }
+                       """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SurfaceBudgetAnalyzer(),
@@ -89,16 +89,16 @@ public class ArchitectureAttributeIdentityTests
     {
         var ns = typeof(SurfaceBudgetAttribute).Namespace;
         var source = $$"""
-            namespace Sample
-            {
-                [{{ns}}.SurfaceBudget(3)]
-                public interface ISample
-                {
-                    void M1();
-                    void M2();
-                }
-            }
-            """;
+                       namespace Sample
+                       {
+                           [{{ns}}.SurfaceBudget(3)]
+                           public interface ISample
+                           {
+                               void M1();
+                               void M2();
+                           }
+                       }
+                       """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SurfaceBudgetAnalyzer(),
@@ -115,45 +115,45 @@ public class ArchitectureAttributeIdentityTests
     {
         var ns = typeof(ExternalWriteAttribute).Namespace;
         var source = $$"""
-            namespace Microsoft.AspNetCore.Http
-            {
-                public abstract class HttpContext
-                {
-                    public System.Threading.CancellationToken RequestAborted { get; }
-                }
-            }
+                       namespace Microsoft.AspNetCore.Http
+                       {
+                           public abstract class HttpContext
+                           {
+                               public System.Threading.CancellationToken RequestAborted { get; }
+                           }
+                       }
 
-            namespace Microsoft.AspNetCore.Mvc
-            {
-                public abstract class ControllerBase
-                {
-                    public Microsoft.AspNetCore.Http.HttpContext HttpContext { get; } = null!;
-                }
+                       namespace Microsoft.AspNetCore.Mvc
+                       {
+                           public abstract class ControllerBase
+                           {
+                               public Microsoft.AspNetCore.Http.HttpContext HttpContext { get; } = null!;
+                           }
 
-                public sealed class HttpPostAttribute : System.Attribute { }
-            }
+                           public sealed class HttpPostAttribute : System.Attribute { }
+                       }
 
-            namespace Humans.Base.Interfaces
-            {
-                public interface ISyncService
-                {
-                    [{{ns}}.ExternalWrite]
-                    System.Threading.Tasks.Task SyncAsync(System.Threading.CancellationToken ct);
-                }
-            }
+                       namespace Humans.Base.Interfaces
+                       {
+                           public interface ISyncService
+                           {
+                               [{{ns}}.ExternalWrite]
+                               System.Threading.Tasks.Task SyncAsync(System.Threading.CancellationToken ct);
+                           }
+                       }
 
-            namespace Humans.Web.Controllers
-            {
-                public sealed class SyncController : Microsoft.AspNetCore.Mvc.ControllerBase
-                {
-                    private readonly Humans.Base.Interfaces.ISyncService _sync = null!;
+                       namespace Humans.Web.Controllers
+                       {
+                           public sealed class SyncController : Microsoft.AspNetCore.Mvc.ControllerBase
+                           {
+                               private readonly Humans.Base.Interfaces.ISyncService _sync = null!;
 
-                    [Microsoft.AspNetCore.Mvc.HttpPost]
-                    public System.Threading.Tasks.Task Execute() =>
-                        _sync.SyncAsync(HttpContext.RequestAborted);
-                }
-            }
-            """;
+                               [Microsoft.AspNetCore.Mvc.HttpPost]
+                               public System.Threading.Tasks.Task Execute() =>
+                                   _sync.SyncAsync(HttpContext.RequestAborted);
+                           }
+                       }
+                       """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new RequestScopedCancellationOnExternalWriteAnalyzer(),
@@ -173,20 +173,20 @@ public class ArchitectureAttributeIdentityTests
     {
         var ns = typeof(ExpiresOnAttribute).Namespace;
         var source = $$"""
-            namespace Sample
-            {
-                public class Container
-                {
-                    [{{ns}}.ExpiresOn("2020-01-01")]
-                    public int Foo { get; set; }
-                }
+                       namespace Sample
+                       {
+                           public class Container
+                           {
+                               [{{ns}}.ExpiresOn("2020-01-01")]
+                               public int Foo { get; set; }
+                           }
 
-                public class Caller
-                {
-                    public int Read(Container c) => c.Foo;
-                }
-            }
-            """;
+                           public class Caller
+                           {
+                               public int Read(Container c) => c.Foo;
+                           }
+                       }
+                       """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new ExpiresOnAnalyzer(),

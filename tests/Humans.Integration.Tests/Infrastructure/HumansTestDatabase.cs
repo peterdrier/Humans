@@ -67,8 +67,7 @@ public sealed class HumansTestDatabase : IAsyncLifetime
         await ExecuteAdminAsync($"DROP DATABASE IF EXISTS {Quote(name)}", ct);
     }
 
-    private string ConnectionStringFor(string name) =>
-        new NpgsqlConnectionStringBuilder(_adminConnectionString) { Database = name }.ConnectionString;
+    private string ConnectionStringFor(string name) => new NpgsqlConnectionStringBuilder(_adminConnectionString) { Database = name }.ConnectionString;
 
     /// <summary>
     /// A database that is never created: a reachable server without the catalog, like a PR preview before its clone
@@ -98,6 +97,5 @@ public sealed class HumansTestDatabase : IAsyncLifetime
     }
 
     /// <summary>Names are composed here, never from test input; quoting keeps capitals and hyphens working.</summary>
-    private static string Quote(string identifier) =>
-        '"' + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + '"';
+    private static string Quote(string identifier) => '"' + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + '"';
 }

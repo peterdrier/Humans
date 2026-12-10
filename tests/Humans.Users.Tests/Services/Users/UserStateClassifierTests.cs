@@ -171,22 +171,24 @@ public class UserStateClassifierTests
         Enum.GetValues<UserState>().Should().HaveCount(8, "a new state needs a row here and a walled-or-not decision");
     }
 
-    private static User NewUser(string displayName) => new()
-    {
-        Id = Guid.NewGuid(),
-        DisplayName = displayName,
-        BurnerName = "Burner",
-        FirstName = "First",
-        LastName = "Last",
-        PreferredLanguage = "en",
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static User NewUser(string displayName) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            DisplayName = displayName,
+            BurnerName = "Burner",
+            FirstName = "First",
+            LastName = "Last",
+            PreferredLanguage = "en",
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 
-    private static Profile NewNamedProfile(Guid userId) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-        UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-    };
+    private static Profile NewNamedProfile(Guid userId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+        };
 }

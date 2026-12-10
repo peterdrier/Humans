@@ -98,11 +98,9 @@ internal enum UpdateCampRoleDefinitionStatus
 
 internal sealed record UpdateCampRoleDefinitionResult(UpdateCampRoleDefinitionStatus Status, string SuccessMessage, string? ErrorMessage = null)
 {
-    public static UpdateCampRoleDefinitionResult Updated(string name) =>
-        new(UpdateCampRoleDefinitionStatus.Updated, $"Updated camp role '{name}'.");
+    public static UpdateCampRoleDefinitionResult Updated(string name) => new(UpdateCampRoleDefinitionStatus.Updated, $"Updated camp role '{name}'.");
 
-    public static UpdateCampRoleDefinitionResult Rejected(string errorMessage) =>
-        new(UpdateCampRoleDefinitionStatus.Rejected, string.Empty, errorMessage);
+    public static UpdateCampRoleDefinitionResult Rejected(string errorMessage) => new(UpdateCampRoleDefinitionStatus.Rejected, string.Empty, errorMessage);
 
     public static UpdateCampRoleDefinitionResult NotFound { get; } =
         new(UpdateCampRoleDefinitionStatus.NotFound, string.Empty);

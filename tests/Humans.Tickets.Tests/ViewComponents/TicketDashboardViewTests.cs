@@ -169,11 +169,14 @@ public class TicketDashboardViewTests
                 GrossAveragePrice = 1234.5m,
                 TotalStripeFees = 1234,
                 TotalApplicationFees = 1234,
-                FeesByPaymentMethod = [new FeeBreakdownByMethod
-                {
-                    TotalAmount = 1234, TotalStripeFees = 1234.5m, TotalApplicationFees = 1234.5m,
-                    EffectiveRate = 12.5m,
-                }],
+                FeesByPaymentMethod =
+                [
+                    new FeeBreakdownByMethod
+                    {
+                        TotalAmount = 1234, TotalStripeFees = 1234.5m, TotalApplicationFees = 1234.5m,
+                        EffectiveRate = 12.5m,
+                    }
+                ],
                 RecentOrders = [new RecentOrder { Amount = 1234 }],
                 DailySalesPoints = [new DailySales { Date = "2026-07-01", RollingAverage = 12.5m }],
             },
@@ -185,11 +188,14 @@ public class TicketDashboardViewTests
 
         var orders = await RenderAsync("Orders", new TicketOrdersViewModel
         {
-            Orders = [new OrderRow
-            {
-                TotalAmount = 1234.5m, DiscountAmount = 1234.5m, DonationAmount = 1234.5m,
-                VatAmount = 1234.5m, StripeFee = 1234.5m, ApplicationFee = 1234.5m,
-            }],
+            Orders =
+            [
+                new OrderRow
+                {
+                    TotalAmount = 1234.5m, DiscountAmount = 1234.5m, DonationAmount = 1234.5m,
+                    VatAmount = 1234.5m, StripeFee = 1234.5m, ApplicationFee = 1234.5m,
+                }
+            ],
         }, language);
         Assert.Equal(7, orders.Split(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(amount)).Length);
 
@@ -203,28 +209,40 @@ public class TicketDashboardViewTests
 
         var aggregates = await RenderAsync("SalesAggregates", new TicketSalesAggregates
         {
-            WeeklySales = [new WeeklySalesAggregate
-            {
-                OrderCount = 1234, TicketsSold = 1234, GrossRevenue = 1234.5m,
-                Donations = 1234.5m, VatAmount = 1234.5m, VipDonations = 1234.5m,
-            }],
-            QuarterlySales = [new QuarterlySalesAggregate
-            {
-                OrderCount = 1234, TicketsSold = 1234, GrossRevenue = 1234.5m,
-                Donations = 1234.5m, VatAmount = 1234.5m, VipDonations = 1234.5m,
-            }],
-            MonthlySales = [new MonthlySalesAggregate
-            {
-                OrderCount = 1234, TicketsSold = 1234, GrossRevenue = 1234.5m,
-                Donations = 1234.5m, VatAmount = 1234.5m, VipDonations = 1234.5m,
-                StripeFees = 1234.5m, ApplicationFees = 1234.5m, RefundedGross = 1234.5m,
-                TicketIncomeInclVat = 1234.5m,
-            }],
+            WeeklySales =
+            [
+                new WeeklySalesAggregate
+                {
+                    OrderCount = 1234, TicketsSold = 1234, GrossRevenue = 1234.5m,
+                    Donations = 1234.5m, VatAmount = 1234.5m, VipDonations = 1234.5m,
+                }
+            ],
+            QuarterlySales =
+            [
+                new QuarterlySalesAggregate
+                {
+                    OrderCount = 1234, TicketsSold = 1234, GrossRevenue = 1234.5m,
+                    Donations = 1234.5m, VatAmount = 1234.5m, VipDonations = 1234.5m,
+                }
+            ],
+            MonthlySales =
+            [
+                new MonthlySalesAggregate
+                {
+                    OrderCount = 1234, TicketsSold = 1234, GrossRevenue = 1234.5m,
+                    Donations = 1234.5m, VatAmount = 1234.5m, VipDonations = 1234.5m,
+                    StripeFees = 1234.5m, ApplicationFees = 1234.5m, RefundedGross = 1234.5m,
+                    TicketIncomeInclVat = 1234.5m,
+                }
+            ],
             ByTicketType = [new TicketTypeSalesAggregate { Price = 1234.5m, TicketsSold = 1234, FaceValue = 1234.5m }],
-            ByDiscountCampaign = [new DiscountCampaignAggregate
-            {
-                CodesGranted = 1234, CodesUsed = 1, TotalDiscount = 1234.5m,
-            }],
+            ByDiscountCampaign =
+            [
+                new DiscountCampaignAggregate
+                {
+                    CodesGranted = 1234, CodesUsed = 1, TotalDiscount = 1234.5m,
+                }
+            ],
         }, language);
         Assert.True(aggregates.Split(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(amount)).Length >= 36);
     }

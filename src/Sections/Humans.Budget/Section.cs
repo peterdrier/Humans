@@ -88,8 +88,10 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> AuditCopyStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["When", "Entity", "Description"],
-            [.. (await sp.GetRequiredService<BudgetService>().GetPendingAuditCopiesAsync(ct))
-                .Select(r => (IReadOnlyList<string>)[r.OccurredAt.ToIso8601(), r.SubjectType, r.Description])]);
+        [
+            .. (await sp.GetRequiredService<BudgetService>().GetPendingAuditCopiesAsync(ct))
+            .Select(r => (IReadOnlyList<string>)[r.OccurredAt.ToIso8601(), r.SubjectType, r.Description])
+        ]);
 
     private static Task<int> ApplyAuditCopyAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
         sp.GetRequiredService<BudgetService>().CopyAuditLogToAuditAsync(actorUserId, ct);
@@ -101,8 +103,7 @@ public sealed class Section :
             "Turns each week's ticket sales into actual amounts on the budget's ticketing lines.");
     }
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Nav_Budget", Controller: "Budget", Action: "Summary", Policy: PolicyNames.AppAccess, Weight: 70)];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Nav_Budget", Controller: "Budget", Action: "Summary", Policy: PolicyNames.AppAccess, Weight: 70)];
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [

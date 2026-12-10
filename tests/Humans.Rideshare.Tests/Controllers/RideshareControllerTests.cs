@@ -162,8 +162,7 @@ public sealed class RideshareControllerTests
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await _rideshare.Received(1).SaveSettingsAsync(EventId, Arg.Is<SettingsSave>(
-                save => save.DestinationLatitude == 0 && save.DestinationLongitude == 0), _me);
+            await _rideshare.Received(1).SaveSettingsAsync(EventId, Arg.Is<SettingsSave>(save => save.DestinationLatitude == 0 && save.DestinationLongitude == 0), _me);
         }
     }
 
@@ -450,6 +449,7 @@ public sealed class RideshareControllerTests
     }
 
     public enum MutationPath { Toast, Form, Admin }
+
     public enum DependencyFailure { Unexpected, MissingKey, Unauthorized }
 
     [HumansTheory]
@@ -526,8 +526,9 @@ public sealed class RideshareControllerTests
         return controller;
     }
 
-    private static UserInfo User(Guid id) => new(
-        id, "Ada", false, "en", Now,
-        null, null, null, null, null, null,
-        null, null, null, [], [], null);
+    private static UserInfo User(Guid id) =>
+        new(
+            id, "Ada", false, "en", Now,
+            null, null, null, null, null, null,
+            null, null, null, [], [], null);
 }

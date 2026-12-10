@@ -230,11 +230,9 @@ public sealed class Section :
         new(UserPartSlots.AccountStatus, typeof(RejectionReasonViewComponent)),
     ];
 
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(ConsentGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(ConsentGalleryViewComponent))];
 
-    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
-        [new(ChromeSlots.MemberDashboard, typeof(PendingConsentsAlertViewComponent), Weight: 5)];
+    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() => [new(ChromeSlots.MemberDashboard, typeof(PendingConsentsAlertViewComponent), Weight: 5)];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
         IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)

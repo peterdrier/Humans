@@ -20,7 +20,6 @@ public class CantinaArchitectureTests
 
         offenders.Should().BeEmpty(
             because: "MedicalConditions is never surfaced through the Cantina section, "
-                   + "regardless of viewer role");
+            + "regardless of viewer role");
     }
-
 }

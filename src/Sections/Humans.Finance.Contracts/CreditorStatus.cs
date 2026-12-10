@@ -3,7 +3,7 @@ using NodaTime;
 namespace Humans.Finance.Contracts;
 
 public sealed record CreditorStatus(
-    decimal Balance,            // signed; negative = org owes the member
-    decimal OwedToMember,       // = max(0, -Balance)
+    decimal Balance, // signed; negative = org owes the member
+    decimal OwedToMember, // = max(0, -Balance)
     LocalDate? LastPaymentDate, // null when no payment has gone out yet
     decimal TotalPaid);

@@ -88,8 +88,7 @@ public sealed class ConsentNotificationMetersTests : IDisposable
         meters.Should().BeEmpty();
     }
 
-    private static ClaimsPrincipal Viewer(params string[] roles) =>
-        new(new ClaimsIdentity(roles.Select(r => new Claim(ClaimTypes.Role, r)), "test"));
+    private static ClaimsPrincipal Viewer(params string[] roles) => new(new ClaimsIdentity(roles.Select(r => new Claim(ClaimTypes.Role, r)), "test"));
 
     private static IReadOnlyCollection<UserInfo> NeedsConsentReview(int count) =>
         Enumerable.Range(0, count).Select(_ => UserInfo.Create(

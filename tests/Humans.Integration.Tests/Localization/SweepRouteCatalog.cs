@@ -69,8 +69,7 @@ internal static class SweepRouteCatalog
         return new SweepCatalog(ordered, skipped);
     }
 
-    private static bool IsApi(ControllerActionDescriptor action) =>
-        action.EndpointMetadata.OfType<ApiControllerAttribute>().Any();
+    private static bool IsApi(ControllerActionDescriptor action) => action.EndpointMetadata.OfType<ApiControllerAttribute>().Any();
 
     private static bool IsGettable(ControllerActionDescriptor action)
     {

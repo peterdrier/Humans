@@ -234,6 +234,7 @@ internal sealed record RankedCandidateResult(
     bool IsAvailable,
     int RejectionCount,
     double RejectionPercent);
+
 internal sealed record RankedMethodResult(string MethodKey, string? WinnerValue, string? WinnerLabel, bool TieBreakUsed);
 
 internal enum SurveyResultsScope
@@ -422,13 +423,14 @@ internal sealed record SurveyWizardContext(
     IReadOnlyList<QuestionInput> Questions,
     IReadOnlyList<int> Pages)
 {
-    public string? ClosedReason => Refusal switch
-    {
-        SurveyWizardOutcome.NotFound => "survey-removed",
-        SurveyWizardOutcome.Closed => "closed",
-        SurveyWizardOutcome.Ineligible => "ineligible-asociado",
-        _ => Questions.Count == 0 ? "empty" : null,
-    };
+    public string? ClosedReason =>
+        Refusal switch
+        {
+            SurveyWizardOutcome.NotFound => "survey-removed",
+            SurveyWizardOutcome.Closed => "closed",
+            SurveyWizardOutcome.Ineligible => "ineligible-asociado",
+            _ => Questions.Count == 0 ? "empty" : null,
+        };
 }
 
 internal enum SurveyPublicAccess
@@ -490,8 +492,8 @@ internal sealed record SurveyAnswerInput(
 internal sealed class SurveyWizardState
 {
     public Guid SurveyId { get; set; }
-    public Guid? InvitationId { get; set; }   // invite or tracked-public participation row (drives Completed)
-    public Guid? UserId { get; set; }          // tracked respondent; the RESPONSE columns are written only for Identified (see submit)
+    public Guid? InvitationId { get; set; } // invite or tracked-public participation row (drives Completed)
+    public Guid? UserId { get; set; } // tracked respondent; the RESPONSE columns are written only for Identified (see submit)
     public Guid? DraftResponseId { get; set; } // Identified draft only (set by StartInvitedAsync or StartPublicAsync)
     public ResponseAnonymity Anonymity { get; set; }
     public SurveyInputMethod InputMethod { get; set; } = SurveyInputMethod.UserSpecificLink;
@@ -503,9 +505,9 @@ internal sealed class SurveyWizardState
     /// Fully Anonymous public state may continue without a principal. Tracked public state belongs
     /// only to the same currently authenticated Human who created it.
     /// </summary>
-    public bool IsPubliclyAccessibleBy(Guid? currentUserId)
-        => Anonymity == ResponseAnonymity.Anonymous
-           || (UserId is not null && UserId == currentUserId);
+    public bool IsPubliclyAccessibleBy(Guid? currentUserId) =>
+        Anonymity == ResponseAnonymity.Anonymous
+        || (UserId is not null && UserId == currentUserId);
 }
 
 internal sealed class SurveyWizardAnswer

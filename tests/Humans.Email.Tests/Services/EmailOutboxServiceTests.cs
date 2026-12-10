@@ -52,7 +52,11 @@ public sealed class EmailOutboxServiceTests
             });
         var action = discard ? EmailAuditActions.EmailOutboxDiscarded : EmailAuditActions.EmailOutboxRetried;
         _audit.LogAsync(action, nameof(EmailOutboxMessage), id, Arg.Any<string>(), _actorId)
-            .Returns(_ => { committed.Should().BeTrue(); return Task.CompletedTask; });
+            .Returns(_ =>
+            {
+                committed.Should().BeTrue();
+                return Task.CompletedTask;
+            });
 
         if (discard)
             await _service.DiscardMessageAsync(id, _actorId);
@@ -71,10 +75,18 @@ public sealed class EmailOutboxServiceTests
     {
         var committed = false;
         _settingsStore.SetValueAsync(SettingKeys.IsEmailSendingPaused, paused ? "true" : "false",
-            Arg.Any<CancellationToken>()).Returns(_ => { committed = true; return Task.CompletedTask; });
+            Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            committed = true;
+            return Task.CompletedTask;
+        });
         var action = paused ? EmailAuditActions.EmailSendingPaused : EmailAuditActions.EmailSendingResumed;
         _audit.LogAsync(action, "EmailSending", Guid.Empty, Arg.Any<string>(), _actorId)
-            .Returns(_ => { committed.Should().BeTrue(); return Task.CompletedTask; });
+            .Returns(_ =>
+            {
+                committed.Should().BeTrue();
+                return Task.CompletedTask;
+            });
 
         await _service.SetEmailPausedAsync(paused, _actorId);
 
@@ -445,26 +457,28 @@ public sealed class EmailOutboxServiceTests
             Guid.Empty, Arg.Any<string>(), _actorId);
     }
 
-    private static EmailOutboxMessage BuildOutboxMessage(Instant createdAt, EmailOutboxStatus status, string templateName) => new()
-    {
-        Id = Guid.NewGuid(),
-        RecipientEmail = "human@example.org",
-        Subject = "Subject",
-        HtmlBody = "<p>Body</p>",
-        TemplateName = templateName,
-        Status = status,
-        CreatedAt = createdAt,
-        SentAt = status == EmailOutboxStatus.Sent ? createdAt : null,
-    };
+    private static EmailOutboxMessage BuildOutboxMessage(Instant createdAt, EmailOutboxStatus status, string templateName) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RecipientEmail = "human@example.org",
+            Subject = "Subject",
+            HtmlBody = "<p>Body</p>",
+            TemplateName = templateName,
+            Status = status,
+            CreatedAt = createdAt,
+            SentAt = status == EmailOutboxStatus.Sent ? createdAt : null,
+        };
 
-    private static EmailOutboxMessage BuildMessage(Instant createdAt, Guid? userId = null) => new()
-    {
-        Id = Guid.NewGuid(),
-        RecipientEmail = "human@example.org",
-        Subject = "Subject",
-        HtmlBody = "<p>Body</p>",
-        Status = EmailOutboxStatus.Queued,
-        CreatedAt = createdAt,
-        UserId = userId
-    };
+    private static EmailOutboxMessage BuildMessage(Instant createdAt, Guid? userId = null) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RecipientEmail = "human@example.org",
+            Subject = "Subject",
+            HtmlBody = "<p>Body</p>",
+            Status = EmailOutboxStatus.Queued,
+            CreatedAt = createdAt,
+            UserId = userId
+        };
 }

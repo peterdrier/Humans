@@ -7,16 +7,16 @@ namespace Humans.Shifts.Services;
 /// </summary>
 internal enum VolunteerCellState
 {
-    Outside,        // outside active window
-    Confirmed,      // green
-    Pending,        // light green
-    Gap,            // red — main heatmap / strip (only when the user has signups)
-    Expected,       // grey, future inside active window
-    CampSetup,      // blue
-    DayOff,         // striped grey — coord-acked day off
-    AvailableUnbooked,    // orange — declared available, past, unbooked
-    AvailableExpected,    // light orange — declared available, today/future
-    NotAvailable,         // grey — unbooked cohort only
+    Outside, // outside active window
+    Confirmed, // green
+    Pending, // light green
+    Gap, // red — main heatmap / strip (only when the user has signups)
+    Expected, // grey, future inside active window
+    CampSetup, // blue
+    DayOff, // striped grey — coord-acked day off
+    AvailableUnbooked, // orange — declared available, past, unbooked
+    AvailableExpected, // light orange — declared available, today/future
+    NotAvailable, // grey — unbooked cohort only
 }
 
 /// <summary>RotaNames is non-empty only on a day with a Confirmed or Pending signup; it feeds the popover.</summary>

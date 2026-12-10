@@ -6,55 +6,54 @@ namespace Humans.Analyzers.Tests;
 public class DbContextOwnershipRuleTests
 {
     private const string Stubs = """
-        namespace Microsoft.EntityFrameworkCore
-        {
-            public class DbContext { }
-        }
+                                 namespace Microsoft.EntityFrameworkCore
+                                 {
+                                     public class DbContext { }
+                                 }
 
-        namespace Humans.Infrastructure.Data
-        {
-            public class UsersDbContext : Microsoft.EntityFrameworkCore.DbContext { }
-            public class SystemSettingsDbContext : Microsoft.EntityFrameworkCore.DbContext { }
-        }
+                                 namespace Humans.Infrastructure.Data
+                                 {
+                                     public class UsersDbContext : Microsoft.EntityFrameworkCore.DbContext { }
+                                     public class SystemSettingsDbContext : Microsoft.EntityFrameworkCore.DbContext { }
+                                 }
 
-        namespace Humans.Base.Interfaces.Repositories
-        {
-            public interface IRepository { }
-            public interface IUserRepository : IRepository { }
-        }
+                                 namespace Humans.Base.Interfaces.Repositories
+                                 {
+                                     public interface IRepository { }
+                                     public interface IUserRepository : IRepository { }
+                                 }
 
-        namespace Microsoft.EntityFrameworkCore.Design
-        {
-            public interface IDesignTimeDbContextFactory<TContext>
-            {
-                TContext CreateDbContext(string[] args);
-            }
-        }
+                                 namespace Microsoft.EntityFrameworkCore.Design
+                                 {
+                                     public interface IDesignTimeDbContextFactory<TContext>
+                                     {
+                                         TContext CreateDbContext(string[] args);
+                                     }
+                                 }
 
-        namespace Microsoft.Extensions.Hosting
-        {
-            public interface IHostedLifecycleService { }
-        }
-        """;
+                                 namespace Microsoft.Extensions.Hosting
+                                 {
+                                     public interface IHostedLifecycleService { }
+                                 }
+                                 """;
 
-    private static bool IsHum0009(Diagnostic d) =>
-        string.Equals(d.Id, "HUM0009", StringComparison.Ordinal);
+    private static bool IsHum0009(Diagnostic d) => string.Equals(d.Id, "HUM0009", StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_NonRepositoryUsersDbContext_Fires()
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public sealed class SomeJob
-                {
-                    public SomeJob(Humans.Infrastructure.Data.UsersDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Jobs
+                             {
+                                 public sealed class SomeJob
+                                 {
+                                     public SomeJob(Humans.Infrastructure.Data.UsersDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -71,16 +70,16 @@ public class DbContextOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public sealed class SomeJob
-                {
-                    public SomeJob(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Jobs
+                             {
+                                 public sealed class SomeJob
+                                 {
+                                     public SomeJob(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -97,16 +96,16 @@ public class DbContextOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Repositories.Users
-            {
-                public sealed class UserRepository : Humans.Base.Interfaces.Repositories.IUserRepository
-                {
-                    public UserRepository(Humans.Infrastructure.Data.UsersDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Repositories.Users
+                             {
+                                 public sealed class UserRepository : Humans.Base.Interfaces.Repositories.IUserRepository
+                                 {
+                                     public UserRepository(Humans.Infrastructure.Data.UsersDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -121,15 +120,15 @@ public class DbContextOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Data
-            {
-                public sealed class UsersDbContextFactory :
-                    Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory<Humans.Infrastructure.Data.UsersDbContext>
-                {
-                    public Humans.Infrastructure.Data.UsersDbContext CreateDbContext(string[] args) => new();
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Data
+                             {
+                                 public sealed class UsersDbContextFactory :
+                                     Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory<Humans.Infrastructure.Data.UsersDbContext>
+                                 {
+                                     public Humans.Infrastructure.Data.UsersDbContext CreateDbContext(string[] args) => new();
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -144,15 +143,15 @@ public class DbContextOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Base.Hosting
-            {
-                public sealed class DatabaseMigrationHostedService :
-                    Microsoft.Extensions.Hosting.IHostedLifecycleService
-                {
-                    public void Run(Humans.Infrastructure.Data.UsersDbContext dbContext) { }
-                }
-            }
-            """;
+                             namespace Humans.Base.Hosting
+                             {
+                                 public sealed class DatabaseMigrationHostedService :
+                                     Microsoft.Extensions.Hosting.IHostedLifecycleService
+                                 {
+                                     public void Run(Humans.Infrastructure.Data.UsersDbContext dbContext) { }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -167,15 +166,15 @@ public class DbContextOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public sealed class SomeHostedJob :
-                    Microsoft.Extensions.Hosting.IHostedLifecycleService
-                {
-                    public void Run(Humans.Infrastructure.Data.UsersDbContext dbContext) { }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Jobs
+                             {
+                                 public sealed class SomeHostedJob :
+                                     Microsoft.Extensions.Hosting.IHostedLifecycleService
+                                 {
+                                     public void Run(Humans.Infrastructure.Data.UsersDbContext dbContext) { }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -190,14 +189,14 @@ public class DbContextOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public sealed class SomeJob
-                {
-                    private readonly Humans.Infrastructure.Data.UsersDbContext _db = null!;
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Jobs
+                             {
+                                 public sealed class SomeJob
+                                 {
+                                     private readonly Humans.Infrastructure.Data.UsersDbContext _db = null!;
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -212,14 +211,14 @@ public class DbContextOwnershipRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public sealed class SomeJob
-                {
-                    public void Run(Humans.Infrastructure.Data.UsersDbContext db) { }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Jobs
+                             {
+                                 public sealed class SomeJob
+                                 {
+                                     public void Run(Humans.Infrastructure.Data.UsersDbContext db) { }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -237,19 +236,19 @@ public class DbContextOwnershipRuleTests
         // — the LoggingUserStoreDecorator case that motivated the walk.
         var source = Stubs + """
 
-            namespace System.Identity
-            {
-                public class UserStore<TUser, TContext> where TContext : class { }
-            }
+                             namespace System.Identity
+                             {
+                                 public class UserStore<TUser, TContext> where TContext : class { }
+                             }
 
-            namespace Humans.Infrastructure.Identity
-            {
-                public sealed class LoggingUserStoreDecorator
-                    : System.Identity.UserStore<object, Humans.Infrastructure.Data.UsersDbContext>
-                {
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Identity
+                             {
+                                 public sealed class LoggingUserStoreDecorator
+                                     : System.Identity.UserStore<object, Humans.Infrastructure.Data.UsersDbContext>
+                                 {
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -269,16 +268,16 @@ public class DbContextOwnershipRuleTests
         // "UsersDbContext".
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Jobs
-            {
-                public sealed class SomeJob
-                {
-                    public SomeJob(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
-                    {
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Jobs
+                             {
+                                 public sealed class SomeJob
+                                 {
+                                     public SomeJob(Humans.Infrastructure.Data.SystemSettingsDbContext dbContext)
+                                     {
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -288,5 +287,4 @@ public class DbContextOwnershipRuleTests
         diagnostics.Should().ContainSingle(d =>
             IsHum0009(d) && d.GetMessage().Contains("SystemSettingsDbContext", StringComparison.Ordinal));
     }
-
 }

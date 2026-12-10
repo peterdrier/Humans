@@ -6,17 +6,22 @@ internal enum StripeReconciliationStatus
 {
     /// <summary>Recorded as Paid locally.</summary>
     Recorded,
+
     /// <summary>
     /// Recorded but still Pending locally: Stripe confirmed the money, the settlement webhook hasn't landed. Not counted
     /// toward the balance, so don't read it as accounted for.
     /// </summary>
     RecordedPending,
+
     /// <summary>Order resolved and billable, but not yet recorded.</summary>
     Missing,
+
     /// <summary>No resolvable billable order (missing metadata, deleted order, or Team order).</summary>
     Unmatched,
+
     /// <summary>Not paid (open, expired or async-pending); informational.</summary>
     Unpaid,
+
     /// <summary>The local payment is Failed: a conflicting terminal outcome needing review.</summary>
     RecordedFailed,
 }
@@ -59,9 +64,10 @@ internal sealed record StripeReconciliationReport(
     public int MissingCount => Rows.Count(r => r.Status == StripeReconciliationStatus.Missing);
     public int UnmatchedCount => Rows.Count(r => r.Status == StripeReconciliationStatus.Unmatched);
 
-    public decimal MissingTotalEur => Rows
-        .Where(r => r.Status == StripeReconciliationStatus.Missing)
-        .Sum(r => r.AmountEur ?? 0m);
+    public decimal MissingTotalEur =>
+        Rows
+            .Where(r => r.Status == StripeReconciliationStatus.Missing)
+            .Sum(r => r.AmountEur ?? 0m);
 }
 
 internal sealed record StripeReconciliationResult(int RecordedCount, decimal TotalEur);

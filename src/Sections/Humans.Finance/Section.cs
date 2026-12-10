@@ -151,8 +151,7 @@ public sealed class Section :
             policy.RequireRole(FinanceRoles.FinanceAdmin, RoleNames.Admin));
     }
 
-    IEnumerable<UserPart> IUserPart.Parts() =>
-        [new(UserPartSlots.AdminDetailSidebar, typeof(PaymentDetailsViewComponent), Weight: 100)];
+    IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.AdminDetailSidebar, typeof(PaymentDetailsViewComponent), Weight: 100)];
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [

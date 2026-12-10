@@ -29,7 +29,7 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
         // Body class and title suffix come from _GateLayout.
         html.Should().Contain("gate-kiosk",
             because: "the kiosk _ViewStart names _GateLayout by string; it must still resolve "
-                   + "now that the layout lives in the section's own Views/Shared");
+            + "now that the layout lives in the section's own Views/Shared");
         html.Should().Contain("· Gate</title>");
         html.Should().Contain("Scan a ticket");
         html.Should().Contain("Supervisor override");
@@ -53,7 +53,6 @@ public class GatePageRenderTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact(Timeout = 60000)]
     public async Task StaticAssets_Served_FromOwnRCL()
     {
-
         foreach (var asset in new[] { GateCssPath, GateJsPath, GateKeypadJsPath })
         {
             var response = await Client.GetAsync(asset);

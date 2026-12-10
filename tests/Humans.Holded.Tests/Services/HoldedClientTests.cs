@@ -130,19 +130,19 @@ public class HoldedClientTests
     public async Task GetPurchaseDocumentAsync_UnusedMetadata_IsNotParsed()
     {
         var json = """
-        {
-          "id":42,"document_number":{},
-          "subtotal":"unreadable","tax":{},"total":[],
-          "payments_total":"unreadable","payments_pending":{},
-          "approved_at":"2026-05-10T09:00:00",
-          "tags":42,
-          "notes":"Published notes",
-          "payments_detail":[
-            {"id":"6ad492bfadfbf95ccf087fde","amount":"17.00","date":"2026-10-16","bank_id":"69d65af9b42dd1dd620d9330"},
-            {"id":"6ad492bfadfbf95ccf087fdf","amount":"2.52","date":"2026-10-17","bank_id":null}
-          ]
-        }
-        """;
+                   {
+                     "id":42,"document_number":{},
+                     "subtotal":"unreadable","tax":{},"total":[],
+                     "payments_total":"unreadable","payments_pending":{},
+                     "approved_at":"2026-05-10T09:00:00",
+                     "tags":42,
+                     "notes":"Published notes",
+                     "payments_detail":[
+                       {"id":"6ad492bfadfbf95ccf087fde","amount":"17.00","date":"2026-10-16","bank_id":"69d65af9b42dd1dd620d9330"},
+                       {"id":"6ad492bfadfbf95ccf087fdf","amount":"2.52","date":"2026-10-17","bank_id":null}
+                     ]
+                   }
+                   """;
         var handler = new StubHandler(req =>
         {
             req.Method.Method.Should().Be("GET");
@@ -179,12 +179,12 @@ public class HoldedClientTests
         // One GUI-entered payment in an unexpected shape must not fail every reader of the document
         // (the publisher, the paid poll, the before-read of a payment mid-allocation).
         var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"id":"doc-123","total":"5.00","payments_detail":[
-              {"id":"pay-bad-date","amount":"5.00","date":"yesterday","bank_id":"b1"},
-              {"id":"pay-bad-amount","amount":{"x":1},"date":"2026-10-16","bank_id":"b1"},
-              {"id":42,"amount":"5.00","date":"2026-10-16"},
-              {"id":"pay-ok","amount":"5.00","date":"2026-10-16","bank_id":"b1"}]}
-            """));
+                                                                      {"id":"doc-123","total":"5.00","payments_detail":[
+                                                                        {"id":"pay-bad-date","amount":"5.00","date":"yesterday","bank_id":"b1"},
+                                                                        {"id":"pay-bad-amount","amount":{"x":1},"date":"2026-10-16","bank_id":"b1"},
+                                                                        {"id":42,"amount":"5.00","date":"2026-10-16"},
+                                                                        {"id":"pay-ok","amount":"5.00","date":"2026-10-16","bank_id":"b1"}]}
+                                                                      """));
 
         var doc = await Make(handler).GetPurchaseDocumentAsync("doc-123");
 
@@ -295,7 +295,11 @@ public class HoldedClientTests
     public async Task DeletePurchaseDocumentAsync_Call_SendsDeleteToPurchaseUrl()
     {
         HttpRequestMessage? seen = null;
-        var client = Make(new StubHandler(req => { seen = req; return new HttpResponseMessage(HttpStatusCode.NoContent); }));
+        var client = Make(new StubHandler(req =>
+        {
+            seen = req;
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }));
 
         await client.DeletePurchaseDocumentAsync("doc-123");
 
@@ -386,6 +390,7 @@ public class HoldedClientTests
 
     private const string OldPayment =
         """{"id":"pay-old","amount":"18.00","date":"2026-08-25","bank_id":"treasury-1"}""";
+
     private const string NewPayment =
         """{"id":"pay-9","amount":"18.00","date":"2026-08-25","bank_id":"treasury-1"}""";
 
@@ -429,7 +434,7 @@ public class HoldedClientTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("")]                                          // nothing new on the document
+    [Xunit.InlineData("")] // nothing new on the document
     [Xunit.InlineData("""{"id":"pay-9","amount":"18.01","date":"2026-08-25","bank_id":"treasury-1"}""")]
     [Xunit.InlineData("""{"id":"pay-9","amount":"18.00","date":"2026-08-24","bank_id":"treasury-1"}""")]
     [Xunit.InlineData("""{"id":"pay-9","amount":"18.00","date":"2026-08-25","bank_id":"treasury-2"}""")]
@@ -491,14 +496,20 @@ public class HoldedClientTests
         // For a ledger entry the unreadable body is the POST's own; for a payment it is the
         // document re-read after the POST. Either way the money is posted and the ref is a sentinel.
         var posts = 0;
+
         HttpResponseMessage Unreadable()
         {
             var response = Respond(HttpStatusCode.OK, invalidCharset ? "{\"id\":\"posted-1\"}" : "not json");
             if (invalidCharset) response.Content.Headers.ContentType!.CharSet = "unsupported-charset";
             return response;
         }
+
         var handler = ledgerEntry
-            ? new StubHandler(_ => { posts++; return Unreadable(); })
+            ? new StubHandler(_ =>
+            {
+                posts++;
+                return Unreadable();
+            })
             : PaymentHandler("", "", onPost: _ => posts++, overrideGet: n => n == 2 ? Unreadable() : null);
         var client = Make(handler);
         var date = new LocalDate(2026, 8, 25);
@@ -546,8 +557,7 @@ public class HoldedClientTests
         id.Should().Be("unconfirmed:entry");
     }
 
-    private static HttpResponseMessage Respond(HttpStatusCode status, string body) =>
-        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    private static HttpResponseMessage Respond(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
         : HttpMessageHandler

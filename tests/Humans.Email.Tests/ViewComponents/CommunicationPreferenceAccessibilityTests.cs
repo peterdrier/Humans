@@ -83,7 +83,9 @@ public class CommunicationPreferenceAccessibilityTests
         var html = writer.ToString();
         var localizer = services.GetRequiredService<IStringLocalizer<EmailResource>>();
         var labels = Regex.Matches(html, "<input\\b[^>]*type=\"checkbox\"[^>]*>", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1))
-            .Select(input => WebUtility.HtmlDecode(Regex.Match(input.Value, "aria-label=\"(?<label>[^\"]+)\"", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["label"].Value)).ToArray();
+            .Select(input => WebUtility.HtmlDecode(Regex
+                .Match(input.Value, "aria-label=\"(?<label>[^\"]+)\"", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["label"].Value))
+            .ToArray();
         var expected = model.Categories.SelectMany(item =>
         {
             var name = item.Category == MessageCategory.Ticketing ? localizer["Email_CommPrefs_TicketingYear", 2026].Value : localizer[$"Email_CommPrefs_Name_{item.Category}"].Value;

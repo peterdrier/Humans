@@ -38,7 +38,7 @@ public class AccountDeletionServiceTests
     public AccountDeletionServiceTests()
     {
         _userService.SetDeletionPendingAsync(Arg.Any<Guid>(), Arg.Any<Instant>(), Arg.Any<Instant>(),
-                Arg.Any<Instant?>(), Arg.Any<CancellationToken>()).Returns(true);
+            Arg.Any<Instant?>(), Arg.Any<CancellationToken>()).Returns(true);
         _ticketQueryService.GetUserTicketHoldingsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new UserTicketHoldings(0, []));
         _service = new AccountDeletionService(
@@ -65,7 +65,11 @@ public class AccountDeletionServiceTests
         _userService.GetRawUserInfoAsync(userId, shutdown.Token).Returns(MakeUser(userId));
         var failure = new OperationCanceledException("Cache refresh stopped");
         _userInfoRefresher.RefreshAsync(userId, CancellationToken.None, Arg.Any<string>(), Arg.Any<string>())
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => _service.AnonymizeExpiredAccountAsync(userId, shutdown.Token));
 
@@ -692,5 +696,4 @@ public class AccountDeletionServiceTests
         }
         return UserInfoFactory.Create(user, [], [], null, [], [], []);
     }
-
 }

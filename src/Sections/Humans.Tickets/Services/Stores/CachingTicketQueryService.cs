@@ -73,14 +73,11 @@ internal sealed class CachingTicketQueryService
     public Task<IReadOnlyList<EventParticipationInfo>> GetParticipationsAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetParticipationsAsync(userId, ct));
 
-    public Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetAllParticipationsAsync(ct));
+    public Task<IReadOnlyList<EventParticipationInfo>> GetAllParticipationsAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetAllParticipationsAsync(ct));
 
-    public Task<List<string>> GetAvailableTicketTypesAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetAvailableTicketTypesAsync(ct));
+    public Task<List<string>> GetAvailableTicketTypesAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetAvailableTicketTypesAsync(ct));
 
-    public Task<TicketDashboardStats> GetDashboardStatsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetDashboardStatsAsync(ct));
+    public Task<TicketDashboardStats> GetDashboardStatsAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetDashboardStatsAsync(ct));
 
     public Task<BreakEvenResult> CalculateBreakEvenAsync(
         int ticketsSold, decimal grossRevenue, string currency,
@@ -88,11 +85,9 @@ internal sealed class CachingTicketQueryService
         WithInnerAsync(inner => inner.CalculateBreakEvenAsync(
             ticketsSold, grossRevenue, currency, canAccessFinance, fallbackTarget, ct));
 
-    public Task<TicketSalesAggregates> GetSalesAggregatesAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetSalesAggregatesAsync(ct));
+    public Task<TicketSalesAggregates> GetSalesAggregatesAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetSalesAggregatesAsync(ct));
 
-    public Task<CodeTrackingData> GetCodeTrackingDataAsync(string? search, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetCodeTrackingDataAsync(search, ct));
+    public Task<CodeTrackingData> GetCodeTrackingDataAsync(string? search, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetCodeTrackingDataAsync(search, ct));
 
     public Task<OrdersPageResult> GetOrdersPageAsync(
         string? search, string sortBy, bool sortDesc,
@@ -120,8 +115,7 @@ internal sealed class CachingTicketQueryService
     public Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(Guid actorUserId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetAttendeeExportDataAsync(actorUserId, ct));
 
-    public Task<List<OrderExportRow>> GetOrderExportDataAsync(Guid actorUserId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetOrderExportDataAsync(actorUserId, ct));
+    public Task<List<OrderExportRow>> GetOrderExportDataAsync(Guid actorUserId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetOrderExportDataAsync(actorUserId, ct));
 
     public Task<List<DonationExportRow>> GetDonationExportDataAsync(Guid actorUserId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetDonationExportDataAsync(actorUserId, ct));
@@ -130,32 +124,25 @@ internal sealed class CachingTicketQueryService
     // uninitialized instance.
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => TicketQueryService.Erasure;
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
 
     // The order projection is warmed with no TTL and carries the buyer/attendee names
     // and emails just tombstoned; without this the erased identity keeps being served.
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        MutateAsync<ITicketManagement>(inner => inner.EraseForUserAsync(userId, ct), ClearAll);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => MutateAsync<ITicketManagement>(inner => inner.EraseForUserAsync(userId, ct), ClearAll);
 
     // A later sync stage can fail after orders/attendees have committed.
-    public Task<TicketSyncResult> SyncAsync(CancellationToken ct = default) =>
-        MutateAsync<ITicketSyncService, TicketSyncResult>(inner => inner.SyncAsync(ct), ClearAll);
+    public Task<TicketSyncResult> SyncAsync(CancellationToken ct = default) => MutateAsync<ITicketSyncService, TicketSyncResult>(inner => inner.SyncAsync(ct), ClearAll);
 
-    public Task<bool> IsInErrorStateAsync(CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsInErrorStateAsync(ct));
+    public Task<bool> IsInErrorStateAsync(CancellationToken ct = default) => WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsInErrorStateAsync(ct));
 
-    public Task ResetSyncStateForFullResyncAsync() =>
-        WithInnerAsync<ITicketSyncService>(inner => inner.ResetSyncStateForFullResyncAsync());
+    public Task ResetSyncStateForFullResyncAsync() => WithInnerAsync<ITicketSyncService>(inner => inner.ResetSyncStateForFullResyncAsync());
 
-    public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsScheduledSyncEnabledAsync(ct));
+    public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) => WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsScheduledSyncEnabledAsync(ct));
 
     public Task SetScheduledSyncEnabledAsync(bool enabled, Guid actorUserId, CancellationToken ct = default) =>
         WithInnerAsync<ITicketSyncService>(inner => inner.SetScheduledSyncEnabledAsync(enabled, actorUserId, ct));
 
-    public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService, int>(inner => inner.GetPostEventHoldDaysAsync(ct));
+    public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) => WithInnerAsync<ITicketSyncService, int>(inner => inner.GetPostEventHoldDaysAsync(ct));
 
     // Account deletion reads the hold date from cached holdings as its last guard, so a new length must evict them.
     public Task SetPostEventHoldDaysAsync(int days, Guid actorUserId, CancellationToken ct = default) =>
@@ -173,8 +160,7 @@ internal sealed class CachingTicketQueryService
                 _userHoldings.Invalidate(mergedToUserId);
             });
 
-    public Task<AttendeeImportPlan> BuildPlanAsync(CancellationToken ct = default) =>
-        WithInnerAsync<IAttendeeContactImportService, AttendeeImportPlan>(inner => inner.BuildPlanAsync(ct));
+    public Task<AttendeeImportPlan> BuildPlanAsync(CancellationToken ct = default) => WithInnerAsync<IAttendeeContactImportService, AttendeeImportPlan>(inner => inner.BuildPlanAsync(ct));
 
     // Matches land on attendee rows across many users, so both slices clear.
     public Task<AttendeeImportResult> ApplyAsync(
@@ -218,8 +204,7 @@ internal sealed class CachingTicketQueryService
         }
     }
 
-    private Task<TResult> WithInnerAsync<TResult>(Func<ITicketManagement, Task<TResult>> action) =>
-        WithInnerAsync<ITicketManagement, TResult>(action);
+    private Task<TResult> WithInnerAsync<TResult>(Func<ITicketManagement, Task<TResult>> action) => WithInnerAsync<ITicketManagement, TResult>(action);
 
     private Task WithInnerAsync<TInner>(Func<TInner, Task> action) where TInner : notnull =>
         WithInnerAsync<TInner, bool>(async inner =>

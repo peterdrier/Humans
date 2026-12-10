@@ -12,7 +12,6 @@ internal interface IGoogleSyncLogViewer : IApplicationService
 
     /// <summary>Newest first, following merge tombstones.</summary>
     Task<IReadOnlyList<GoogleSyncLogView>> GetForUserAsync(Guid userId, CancellationToken ct = default);
-
 }
 
 /// <summary>The resource name is resolved.</summary>

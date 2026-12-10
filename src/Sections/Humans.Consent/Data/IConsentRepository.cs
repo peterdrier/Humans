@@ -32,5 +32,4 @@ internal interface IConsentRepository : IRepository
     /// <summary>Explicit consents only. Every input user id appears, with an empty set when it has none.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlySet<Guid>>> GetConsentedVersionIdsByUserAsync(
         IReadOnlyList<Guid> userIds, CancellationToken ct = default);
-
 }

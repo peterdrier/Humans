@@ -73,7 +73,7 @@ public class DbContextEntityOwnershipTests
         {
             foreach (var iface in type.GetInterfaces()
                          .Where(i => i.IsGenericType &&
-                                     i.GetGenericTypeDefinition() == typeof(IEntityTypeConfiguration<>)))
+                             i.GetGenericTypeDefinition() == typeof(IEntityTypeConfiguration<>)))
             {
                 var entity = iface.GetGenericArguments()[0];
                 if (!byEntity.TryGetValue(entity, out var configurations))

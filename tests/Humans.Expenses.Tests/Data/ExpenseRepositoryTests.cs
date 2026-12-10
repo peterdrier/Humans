@@ -627,16 +627,17 @@ public class ExpenseRepositoryTests
         };
     }
 
-    private static ExpenseAttachment NewAttachment() => new()
-    {
-        Id = Guid.NewGuid(),
-        OriginalFileName = "r.pdf",
-        Extension = ".pdf",
-        ContentType = "application/pdf",
-        SizeBytes = 100,
-        UploadedByUserId = Guid.NewGuid(),
-        UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
-    };
+    private static ExpenseAttachment NewAttachment() =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            OriginalFileName = "r.pdf",
+            Extension = ".pdf",
+            ContentType = "application/pdf",
+            SizeBytes = 100,
+            UploadedByUserId = Guid.NewGuid(),
+            UploadedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
+        };
 
     private static HoldedExpenseOutboxEvent NewOutbox(
         Guid? reportId = null,
@@ -646,7 +647,8 @@ public class ExpenseRepositoryTests
         int retryCount = 0,
         string? lastError = null,
         HoldedExpenseOutboxEventType eventType = HoldedExpenseOutboxEventType.CreateIncomingDoc,
-        Instant? occurredAt = null) => new()
+        Instant? occurredAt = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             ExpenseReportId = reportId ?? Guid.NewGuid(),

@@ -225,7 +225,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             {
                 // Quoted: model table names keep their case (DataProtectionKeys), and to_regclass lowercases bare names.
                 (await ScalarAsync<bool>(connectionString,
-                    $"""SELECT to_regclass('public."{table}"') IS NOT NULL"""))
+                        $"""SELECT to_regclass('public."{table}"') IS NOT NULL"""))
                     .Should().BeTrue($"{section.Name}: {table} must exist after the baseline executes");
             }
 
@@ -354,8 +354,7 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
             .Order(StringComparer.Ordinal)
             .ToList();
 
-    private Task<string> CreateDatabaseAsync(string name) =>
-        database.CreateEmptyDatabaseAsync(name, CancellationToken.None);
+    private Task<string> CreateDatabaseAsync(string name) => database.CreateEmptyDatabaseAsync(name, CancellationToken.None);
 
     /// <summary>
     /// The current cumulative model, no history. For "tables exist, history empty" use
@@ -412,12 +411,12 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
         await using (var columns = connection.CreateCommand())
         {
             columns.CommandText = """
-                SELECT column_name || '|' || data_type || '|' || is_nullable ||
-                       '|' || coalesce(column_default, '') ||
-                       '|' || coalesce(character_maximum_length::text, '')
-                FROM information_schema.columns
-                WHERE table_schema = 'public' AND table_name = @table
-                """;
+                                  SELECT column_name || '|' || data_type || '|' || is_nullable ||
+                                         '|' || coalesce(column_default, '') ||
+                                         '|' || coalesce(character_maximum_length::text, '')
+                                  FROM information_schema.columns
+                                  WHERE table_schema = 'public' AND table_name = @table
+                                  """;
             columns.Parameters.AddWithValue("table", table);
             await using var reader = await columns.ExecuteReaderAsync();
             while (await reader.ReadAsync())
@@ -427,9 +426,9 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
         await using (var indexes = connection.CreateCommand())
         {
             indexes.CommandText = """
-                SELECT indexdef FROM pg_indexes
-                WHERE schemaname = 'public' AND tablename = @table
-                """;
+                                  SELECT indexdef FROM pg_indexes
+                                  WHERE schemaname = 'public' AND tablename = @table
+                                  """;
             indexes.Parameters.AddWithValue("table", table);
             await using var reader = await indexes.ExecuteReaderAsync();
             while (await reader.ReadAsync())
@@ -439,12 +438,12 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
         await using (var constraints = connection.CreateCommand())
         {
             constraints.CommandText = """
-                SELECT c.conname::text || '|' || c.contype::text || '|' || pg_get_constraintdef(c.oid)
-                FROM pg_constraint c
-                JOIN pg_class t ON t.oid = c.conrelid
-                JOIN pg_namespace n ON n.oid = t.relnamespace
-                WHERE n.nspname = 'public' AND t.relname = @table
-                """;
+                                      SELECT c.conname::text || '|' || c.contype::text || '|' || pg_get_constraintdef(c.oid)
+                                      FROM pg_constraint c
+                                      JOIN pg_class t ON t.oid = c.conrelid
+                                      JOIN pg_namespace n ON n.oid = t.relnamespace
+                                      WHERE n.nspname = 'public' AND t.relname = @table
+                                      """;
             constraints.Parameters.AddWithValue("table", table);
             await using var reader = await constraints.ExecuteReaderAsync();
             while (await reader.ReadAsync())
@@ -454,12 +453,12 @@ public sealed class SectionMigrationRunnerTests(HumansTestDatabase database)
         await using (var triggers = connection.CreateCommand())
         {
             triggers.CommandText = """
-                SELECT pg_get_triggerdef(tg.oid)
-                FROM pg_trigger tg
-                JOIN pg_class t ON t.oid = tg.tgrelid
-                JOIN pg_namespace n ON n.oid = t.relnamespace
-                WHERE n.nspname = 'public' AND t.relname = @table AND NOT tg.tgisinternal
-                """;
+                                   SELECT pg_get_triggerdef(tg.oid)
+                                   FROM pg_trigger tg
+                                   JOIN pg_class t ON t.oid = tg.tgrelid
+                                   JOIN pg_namespace n ON n.oid = t.relnamespace
+                                   WHERE n.nspname = 'public' AND t.relname = @table AND NOT tg.tgisinternal
+                                   """;
             triggers.Parameters.AddWithValue("table", table);
             await using var reader = await triggers.ExecuteReaderAsync();
             while (await reader.ReadAsync())

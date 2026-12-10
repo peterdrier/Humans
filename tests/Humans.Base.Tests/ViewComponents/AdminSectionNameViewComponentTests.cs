@@ -15,7 +15,7 @@ public class AdminSectionNameViewComponentTests
         public IEnumerable<AdminNavGroup> Groups() =>
         [
             new("Debug", [
-                new("Logs",     "Debug", "Logs",    null, null, "icon", null),
+                new("Logs", "Debug", "Logs", null, null, "icon", null),
                 new("DB stats", "Debug", "DbStats", null, null, "icon", null)
             ])
         ];

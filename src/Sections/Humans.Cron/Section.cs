@@ -71,8 +71,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry) =>
         configuration.GetSettingValue(registry, SchedulerEnabledKey, "Cron", defaultValue: true);
 
-    void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration) =>
-        builder.AddCheck<CronHealthCheck>("cron");
+    void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration) => builder.AddCheck<CronHealthCheck>("cron");
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

@@ -16,8 +16,7 @@ internal sealed class MailerLiteGdprContributor(
     /// <summary>Erasure only, so the section has a key to declare; never appears in an export.</summary>
     internal const string MailerLiteSubscriber = "MailerLiteSubscriber";
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<UserDataSlice>>([]);
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => Task.FromResult<IReadOnlyList<UserDataSlice>>([]);
 
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)

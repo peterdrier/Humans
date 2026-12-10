@@ -30,18 +30,20 @@ public sealed class TicketsEmailsTests
             .And.Contain($"{TestTicketsEmails.BaseUrl}/Tickets/Admin/Sales/Recon?from=2027-01-01&amp;to=2027-01-09");
     }
 
-    private static IssuedTicketMail SampleTicket(string holderName = "Ana", string? buyerName = null, params TicketCard[] riders) => new(
-        Guid.NewGuid(), "ana@x.com", holderName, "Nowhere 2027",
-        [new TicketCard(holderName, TicketHolderKind.Adult, "H7K2M9QX4T8VB3NRP", new Uri("https://humans.example/Tickets/Code/tok")), .. riders],
-        new Uri("https://humans.example/Tickets/Buy/Mine"), buyerName, Guid.NewGuid());
+    private static IssuedTicketMail SampleTicket(string holderName = "Ana", string? buyerName = null, params TicketCard[] riders) =>
+        new(
+            Guid.NewGuid(), "ana@x.com", holderName, "Nowhere 2027",
+            [new TicketCard(holderName, TicketHolderKind.Adult, "H7K2M9QX4T8VB3NRP", new Uri("https://humans.example/Tickets/Code/tok")), .. riders],
+            new Uri("https://humans.example/Tickets/Buy/Mine"), buyerName, Guid.NewGuid());
 
-    private static OrderReceiptMail SampleReceipt(long refundedMinor = 0) => new(
-        Guid.NewGuid(), "buyer@x.com", "Buyer", "Nowhere 2027", "3F9A0C1B", new NodaTime.LocalDate(2027, 1, 2), "card",
-        [
-            new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = 22500, VatRate = 0.10m, HolderName = "Ana <A>" },
-            new TicketCheckoutOrderLine { Kind = OrderLineKind.Donation, AmountMinor = 17500, DonationPurpose = "More low income tickets" },
-        ],
-        40000, refundedMinor, new Uri("https://humans.example/Tickets/Buy/Order/1"), Guid.NewGuid());
+    private static OrderReceiptMail SampleReceipt(long refundedMinor = 0) =>
+        new(
+            Guid.NewGuid(), "buyer@x.com", "Buyer", "Nowhere 2027", "3F9A0C1B", new NodaTime.LocalDate(2027, 1, 2), "card",
+            [
+                new TicketCheckoutOrderLine { Kind = OrderLineKind.Ticket, AmountMinor = 22500, VatRate = 0.10m, HolderName = "Ana <A>" },
+                new TicketCheckoutOrderLine { Kind = OrderLineKind.Donation, AmountMinor = 17500, DonationPurpose = "More low income tickets" },
+            ],
+            40000, refundedMinor, new Uri("https://humans.example/Tickets/Buy/Order/1"), Guid.NewGuid());
 
     [HumansFact]
     public void TicketIssued_Holder_GetsCodeImage()

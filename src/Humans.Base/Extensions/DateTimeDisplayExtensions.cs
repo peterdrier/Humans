@@ -56,27 +56,21 @@ public static class DateTimeDisplayExtensions
     }
 
 
-    public static string ToTime(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToTime();
+    public static string ToTime(this Instant value) => value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToTime();
     public static string? ToTime(this Instant? value) => value?.ToTime();
 
-    public static string ToMonthDayTime(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToMonthDayTime();
+    public static string ToMonthDayTime(this Instant value) => value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToMonthDayTime();
     public static string? ToMonthDayTime(this Instant? value) => value?.ToMonthDayTime();
 
-    public static string ToWeekdayDayMonth(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).Date.ToWeekdayDayMonth();
+    public static string ToWeekdayDayMonth(this Instant value) => value.InZone(GetCurrentUserTimeZone()).Date.ToWeekdayDayMonth();
     public static string? ToWeekdayDayMonth(this Instant? value) => value?.ToWeekdayDayMonth();
 
-    public static string ToDate(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).Date.ToDate();
+    public static string ToDate(this Instant value) => value.InZone(GetCurrentUserTimeZone()).Date.ToDate();
     public static string? ToDate(this Instant? value) => value?.ToDate();
 
-    public static string ToDateTime(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToDateTime();
+    public static string ToDateTime(this Instant value) => value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToDateTime();
     public static string? ToDateTime(this Instant? value) => value?.ToDateTime();
 
-    public static string ToMonthYear(this Instant value) =>
-        value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToMonthYear();
+    public static string ToMonthYear(this Instant value) => value.InZone(GetCurrentUserTimeZone()).ToDateTimeUnspecified().ToMonthYear();
     public static string? ToMonthYear(this Instant? value) => value?.ToMonthYear();
 }

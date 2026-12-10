@@ -5,6 +5,5 @@ namespace Humans.Holded.Jobs;
 
 internal sealed class HoldedSyncJob(IHoldedNightlySync sync) : IRecurringJob
 {
-    public Task ExecuteAsync(CancellationToken cancellationToken = default) =>
-        sync.RunAsync(cancellationToken);
+    public Task ExecuteAsync(CancellationToken cancellationToken = default) => sync.RunAsync(cancellationToken);
 }

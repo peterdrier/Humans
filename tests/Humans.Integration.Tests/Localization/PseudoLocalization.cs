@@ -34,8 +34,7 @@ internal sealed class PseudoStringLocalizer : IStringLocalizer
 
     public LocalizedString this[string name] => Mark(name, name);
 
-    public LocalizedString this[string name, params object[] arguments] =>
-        Mark(name, SafeFormat(name, arguments));
+    public LocalizedString this[string name, params object[] arguments] => Mark(name, SafeFormat(name, arguments));
 
     // The sweep never enumerates resources; it only inspects rendered output for markers.
     public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
@@ -54,8 +53,7 @@ internal sealed class PseudoStringLocalizer : IStringLocalizer
         }
     }
 
-    private static LocalizedString Mark(string name, string value) =>
-        new(name, $"{Open}{value}{Close}", resourceNotFound: false);
+    private static LocalizedString Mark(string name, string value) => new(name, $"{Open}{value}{Close}", resourceNotFound: false);
 }
 
 /// <summary>

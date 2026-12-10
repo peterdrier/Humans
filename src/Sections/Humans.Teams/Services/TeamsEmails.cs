@@ -15,7 +15,8 @@ internal sealed class TeamsEmails(
 {
     private readonly EmailSettings _settings = settings.Value;
 
-    public EmailMessage AddedToTeam(Guid userId, string userEmail, string userName, string teamName, string teamSlug, IEnumerable<(string Name, string? Url)> resources, string? culture = null)
+    public EmailMessage AddedToTeam(Guid userId, string userEmail, string userName, string teamName, string teamSlug, IEnumerable<(string Name, string? Url)> resources,
+        string? culture = null)
     {
         using var cultureScope = new CultureScope(culture, logger);
         return new EmailMessage(

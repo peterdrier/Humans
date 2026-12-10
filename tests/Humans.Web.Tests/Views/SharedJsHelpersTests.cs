@@ -45,19 +45,17 @@ public class SharedJsHelpersTests
     }
 
     // _GateLayout is a standalone kiosk shell that never loads site.js, so Humans.csrfToken() is undefined there.
-    private static bool IsKioskView(string path) =>
-        path.Replace('\\', '/').Contains("/Humans.Gate/Views/", StringComparison.Ordinal);
+    private static bool IsKioskView(string path) => path.Replace('\\', '/').Contains("/Humans.Gate/Views/", StringComparison.Ordinal);
 
-    private static bool IsSiteJs(string path) =>
-        string.Equals(Path.GetFileName(path), "site.js", StringComparison.Ordinal);
+    private static bool IsSiteJs(string path) => string.Equals(Path.GetFileName(path), "site.js", StringComparison.Ordinal);
 
     private static IEnumerable<string> ListViewScriptFiles() =>
         Directory
             .EnumerateFiles(SrcRoot(), "*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".cshtml", StringComparison.Ordinal) || f.EndsWith(".js", StringComparison.Ordinal))
-                     && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                     && !f.Contains($"{Path.DirectorySeparatorChar}lib{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+                && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !f.Contains($"{Path.DirectorySeparatorChar}lib{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
     private static string SrcRoot()
     {

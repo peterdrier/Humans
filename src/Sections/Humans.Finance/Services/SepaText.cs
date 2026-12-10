@@ -31,8 +31,7 @@ internal static class SepaText
         ['ł'] = "l",
     };
 
-    public static string Euros(decimal amount) =>
-        amount.ToString("F2", CultureInfo.InvariantCulture) + " EUR";
+    public static string Euros(decimal amount) => amount.ToString("F2", CultureInfo.InvariantCulture) + " EUR";
 
     public static string Normalize(string? value, int maxLength)
     {
@@ -51,7 +50,7 @@ internal static class SepaText
                 continue;
 
             var keep = (c is >= 'a' and <= 'z') || (c is >= 'A' and <= 'Z') || (c is >= '0' and <= '9')
-                       || Allowed.Contains(c, StringComparison.Ordinal);
+                || Allowed.Contains(c, StringComparison.Ordinal);
             var next = keep ? c : ' ';
 
             // Collapse runs, and never open with a space.

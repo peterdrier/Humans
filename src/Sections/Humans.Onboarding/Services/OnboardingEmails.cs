@@ -24,6 +24,5 @@ internal sealed class OnboardingEmails(
             "signup_rejected", MessageCategory.System);
     }
 
-    private string ReasonLine(string? reason) =>
-        string.IsNullOrEmpty(reason) ? "" : localizer["Onboarding_Email_ReasonLine", WebUtility.HtmlEncode(reason)];
+    private string ReasonLine(string? reason) => string.IsNullOrEmpty(reason) ? "" : localizer["Onboarding_Email_ReasonLine", WebUtility.HtmlEncode(reason)];
 }

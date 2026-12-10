@@ -95,5 +95,4 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
     }
-
 }

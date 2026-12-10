@@ -84,7 +84,11 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
                 Arg.Any<GoogleSyncSource>())
             .Returns(new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Accepted, first.UserId, "member@example.org"));
         _identities.SetStatusFromSyncAsync(first.UserId, "member@example.org", GoogleEmailStatus.Valid, CancellationToken.None)
-            .Returns(async Task<bool> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<bool> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => _processor.ProcessQueuedAsync(shutdown.Token));
 
@@ -116,9 +120,17 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
             .Returns(Task.FromException<GoogleResourceGrantResult>(vendorFailure));
         var failure = new OperationCanceledException("Failure tracking timed out");
         repository.MarkPermanentlyFailedAsync(first.Id, Arg.Any<Instant>(), Arg.Any<string>(), CancellationToken.None)
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         repository.IncrementRetryAsync(first.Id, Arg.Any<Instant>(), Arg.Any<string>(), 10, CancellationToken.None)
-            .Returns(async Task<(bool, int)> (_) => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async Task<(bool, int)> (_) =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
         var processor = new GoogleSyncOutboxProcessor(repository, _userService, _identities, _teamService,
             _googleSyncService, _googleClient, _clock, Substitute.For<ILogger<GoogleSyncOutboxProcessor>>());
         var logger = new CapturingLogger<ProcessGoogleSyncOutboxJob>();
@@ -455,7 +467,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     {
         var outboxEvent = await SeedOutboxEventAsync(GoogleSyncOutboxEventTypes.AddUserToTeamResources);
         _googleSyncService.AddUserToTeamResourcesAsync(outboxEvent.TeamId, outboxEvent.UserId,
-                Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>()).Returns(new GoogleResourceGrantResult(outcome, outboxEvent.UserId, "member@example.org"));
+            Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>()).Returns(new GoogleResourceGrantResult(outcome, outboxEvent.UserId, "member@example.org"));
 
         await _processor.ProcessQueuedAsync();
 
@@ -470,8 +482,7 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
     {
         public GoogleIntegrationDbContext CreateDbContext() => new(options);
 
-        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) =>
-            Task.FromResult(new GoogleIntegrationDbContext(options));
+        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) => Task.FromResult(new GoogleIntegrationDbContext(options));
     }
 
     [HumansFact]

@@ -13,11 +13,14 @@ internal sealed class CampsTool(ICampService camps)
     [McpServerTool(Name = "camps", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("This year's public camps: name, short blurb, vibes, and whether they take members or welcome kids.")]
     public async Task<IReadOnlyList<CampSummary>> ListAsync(
-        [Description("Event year. Default: the current one.")] int? year = null,
+        [Description("Event year. Default: the current one.")]
+        int? year = null,
         CancellationToken ct = default)
     {
         var target = year ?? (await camps.GetSettingsAsync(ct)).PublicYear;
-        return [.. (await camps.GetCampsForYearAsync(target, ct))
+        return
+        [
+            .. (await camps.GetCampsForYearAsync(target, ct))
             .Select(c => (Camp: c, Season: c.Seasons.FirstOrDefault(s => s.Year == target && s.IsPublic)))
             .Where(r => r.Season is not null)
             .Select(r => new CampSummary(
@@ -28,7 +31,8 @@ internal sealed class CampsTool(ICampService camps)
                 r.Season.AcceptingMembers.ToString(),
                 r.Season.KidsWelcome.ToString(),
                 r.Season.SoundZone?.ToString()))
-            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)];
+            .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+        ];
     }
 }
 

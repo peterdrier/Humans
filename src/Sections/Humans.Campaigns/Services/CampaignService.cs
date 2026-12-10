@@ -193,8 +193,7 @@ internal sealed class CampaignService(
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     /// <summary>A grant is a user-to-code link and nothing else, so it is hard-deleted.</summary>
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.DeleteGrantsForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repository.DeleteGrantsForUserAsync(userId, ct);
 
     public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct) =>
@@ -396,8 +395,7 @@ internal sealed class CampaignService(
         return new CampaignSendWavePageDto(ToAdminSummary(campaign), teamOptions, teamId, preview);
     }
 
-    public Task<Guid?> GetCampaignIdForGrantAsync(Guid grantId, CancellationToken ct = default) =>
-        repository.GetCampaignIdForGrantAsync(grantId, ct);
+    public Task<Guid?> GetCampaignIdForGrantAsync(Guid grantId, CancellationToken ct = default) => repository.GetCampaignIdForGrantAsync(grantId, ct);
 
     public async Task<CampaignCodeTrackingData> GetCodeTrackingAsync(CancellationToken ct = default)
     {
@@ -436,7 +434,7 @@ internal sealed class CampaignService(
                 var total = grants?.Count ?? 0;
                 var redeemed = grants?.Count(g => g.RedeemedAt is not null) ?? 0;
                 return new CampaignCodeTrackingSummary(
-                    s.CampaignId, s.CampaignTitle, total, redeemed)
+                        s.CampaignId, s.CampaignTitle, total, redeemed)
                 { CreatedAt = s.CreatedAt };
             })
             .ToList();
@@ -510,9 +508,9 @@ internal sealed class CampaignService(
             try
             {
                 await emailService.SendAsync(emailMessages.CampaignCode(
-                    BuildCampaignCodeRequest(
-                        campaign.EmailSubject, campaign.EmailBodyTemplate, campaign.ReplyToAddress,
-                        user, user.Email!, code.Code, campaign.Id)),
+                        BuildCampaignCodeRequest(
+                            campaign.EmailSubject, campaign.EmailBodyTemplate, campaign.ReplyToAddress,
+                            user, user.Email!, code.Code, campaign.Id)),
                     ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -529,9 +527,9 @@ internal sealed class CampaignService(
             campaignId, teamId, eligibleUserIds.Count, failedCount);
 
         foreach (var recipients in eligibleUserIds.GroupBy(
-            id => users[id].PreferredLanguage.IsSupportedCultureCode()
-                ? users[id].PreferredLanguage : CultureCatalog.DefaultCultureCode,
-            StringComparer.Ordinal))
+                     id => users[id].PreferredLanguage.IsSupportedCultureCode()
+                         ? users[id].PreferredLanguage : CultureCatalog.DefaultCultureCode,
+                     StringComparer.Ordinal))
         {
             try
             {
@@ -580,11 +578,11 @@ internal sealed class CampaignService(
                     $"No notification email resolved for user {grant.UserId} when resending grant {grantId}.");
 
             await emailService.SendAsync(emailMessages.CampaignCode(
-                BuildCampaignCodeRequest(
-                    grant.CampaignEmailSubject,
-                    grant.CampaignEmailBodyTemplate,
-                    grant.CampaignReplyToAddress,
-                    user, recipientEmail, grant.CodeString, grant.CampaignId)),
+                    BuildCampaignCodeRequest(
+                        grant.CampaignEmailSubject,
+                        grant.CampaignEmailBodyTemplate,
+                        grant.CampaignReplyToAddress,
+                        user, recipientEmail, grant.CodeString, grant.CampaignId)),
                 ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)

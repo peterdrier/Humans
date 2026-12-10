@@ -114,7 +114,8 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
 
         var snapshot = await _service.GetStaffingSnapshotAsync(es.Id);
 
-        snapshot.StaffingData.Single(d => string.Equals(d.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(dayOffset).ToWeekdayDayMonth(), StringComparison.Ordinal)).Period.Should().Be(expected);
+        snapshot.StaffingData.Single(d => string.Equals(d.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(dayOffset).ToWeekdayDayMonth(), StringComparison.Ordinal)).Period.Should()
+            .Be(expected);
     }
 
     [HumansFact]
@@ -151,9 +152,12 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
 
         var snapshot = await _service.GetStaffingSnapshotAsync(es.Id);
 
-        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(2).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should().Be(firstDayHours * 3);
-        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(3).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should().Be(secondDayHours * 3);
-        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(4).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should().Be(thirdDayHours * 3);
+        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(2).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should()
+            .Be(firstDayHours * 3);
+        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(3).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should()
+            .Be(secondDayHours * 3);
+        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(4).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should()
+            .Be(thirdDayHours * 3);
         snapshot.StaffingHours.Sum(h => h.NormalHours).Should().Be(durationHours * 3);
     }
 
@@ -170,7 +174,8 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
 
         var snapshot = await _service.GetStaffingSnapshotAsync(es.Id);
 
-        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(0).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should().Be(transitionDayHours * 2);
+        snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(0).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should()
+            .Be(transitionDayHours * 2);
         snapshot.StaffingHours.Single(h => string.Equals(h.DateLabel, Calendars[es.Id].GateOpeningDate.PlusDays(1).ToWeekdayDayMonth(), StringComparison.Ordinal)).NormalHours.Should().Be(2);
         snapshot.StaffingHours.Sum(h => h.NormalHours).Should().Be(durationHours * 2);
     }

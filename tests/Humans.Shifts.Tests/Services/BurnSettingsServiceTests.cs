@@ -23,11 +23,9 @@ public sealed class BurnSettingsServiceTests
         _service = new EventCalendarResolver(_settingsService, _repo);
     }
 
-    private void StubActiveCalendar(EventSettingsInfo info) =>
-        _settingsService.GetActiveEventSettings().Returns(info);
+    private void StubActiveCalendar(EventSettingsInfo info) => _settingsService.GetActiveEventSettings().Returns(info);
 
-    private void StubCalendarById(EventSettingsInfo info) =>
-        _settingsService.GetEventSettingsByIdAsync(info.Id, Arg.Any<CancellationToken>()).Returns(info);
+    private void StubCalendarById(EventSettingsInfo info) => _settingsService.GetEventSettingsByIdAsync(info.Id, Arg.Any<CancellationToken>()).Returns(info);
 
     [HumansFact]
     public async Task GetByIdAsync_MapsCalendarToDto()
@@ -134,16 +132,17 @@ public sealed class BurnSettingsServiceTests
         result.GetEarlyEntryCapacityForDay(0).Should().Be(12);
     }
 
-    private static EventSettingsInfo NewCalendar(Guid id) => new(
-        Id: id,
-        EventName: "Nowhere 2026",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(2026, 7, 1),
-        BuildStartOffset: -14,
-        EventEndOffset: 6,
-        StrikeEndOffset: 9,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo NewCalendar(Guid id) =>
+        new(
+            Id: id,
+            EventName: "Nowhere 2026",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(2026, 7, 1),
+            BuildStartOffset: -14,
+            EventEndOffset: 6,
+            StrikeEndOffset: 9,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 }

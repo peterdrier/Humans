@@ -75,7 +75,9 @@ public class UserPartsViewComponentTests
     }
 
     private sealed class EarlyPart;
+
     private sealed class MiddlePart;
+
     private sealed class LatePart;
 
     private static IUserPart Contributor(params UserPart[] parts)
@@ -85,8 +87,7 @@ public class UserPartsViewComponentTests
         return contributor;
     }
 
-    private static UserPartsViewModel ModelFrom(params IUserPart[] contributors) =>
-        ModelFrom(Guid.NewGuid(), contributors);
+    private static UserPartsViewModel ModelFrom(params IUserPart[] contributors) => ModelFrom(Guid.NewGuid(), contributors);
 
     private static UserPartsViewModel ModelFrom(Guid userId, params IUserPart[] contributors)
     {

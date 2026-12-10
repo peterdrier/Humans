@@ -24,8 +24,11 @@ public sealed class EmailPreviewGalleryTests
         public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
         {
             Asked.Add(persona);
-            return [.. ids.Select(id => new EmailPreviewSample(id, $"Sample {id}",
-                new EmailMessage(persona.Email, persona.Name, Guid.Empty, $"Subject {id}", "<p>Contributed</p>", id)))];
+            return
+            [
+                .. ids.Select(id => new EmailPreviewSample(id, $"Sample {id}",
+                    new EmailMessage(persona.Email, persona.Name, Guid.Empty, $"Subject {id}", "<p>Contributed</p>", id)))
+            ];
         }
     }
 

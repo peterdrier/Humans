@@ -22,33 +22,34 @@ public sealed class HiEventsStripeTests
     private readonly FakeHiEvents _hiEvents = new();
     private readonly IStripeService _stripe = Substitute.For<IStripeService>();
 
-    public HiEventsStripeTests() =>
-        _stripe.CheckAccountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
+    public HiEventsStripeTests() => _stripe.CheckAccountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
 
-    private HiEventsPlatform Platform() => new(
-        new HttpClient(_hiEvents),
-        Options.Create(new HiEventsSettings { ApiUrl = "https://tickets.example/api", ApiKey = "key" }),
-        new FakeClock(Now),
-        NullLogger<HiEventsPlatform>.Instance,
-        _stripe);
+    private HiEventsPlatform Platform() =>
+        new(
+            new HttpClient(_hiEvents),
+            Options.Create(new HiEventsSettings { ApiUrl = "https://tickets.example/api", ApiKey = "key" }),
+            new FakeClock(Now),
+            NullLogger<HiEventsPlatform>.Instance,
+            _stripe);
 
     private static StripeLedgerLine Line(string id, string category, long amount, long fee, string? intent = null, int eventId = 7, int orderId = 0) =>
         new(id, Now, category, amount, fee, null, intent is null ? null : new StripeLedgerPayment(intent, null,
             new Dictionary<string, string>(StringComparer.Ordinal) { ["event_id"] = $"{eventId}", ["order_id"] = $"{orderId}" }));
 
-    private static object PaidOrder(int id, string? externalReference, string createdAt = "2027-01-02T09:58:00.000000Z") => new
-    {
-        data = new Dictionary<string, object?>(StringComparer.Ordinal)
+    private static object PaidOrder(int id, string? externalReference, string createdAt = "2027-01-02T09:58:00.000000Z") =>
+        new
         {
-            ["id"] = id,
-            ["status"] = "COMPLETED",
-            ["payment_status"] = "PAYMENT_RECEIVED",
-            ["currency"] = "EUR",
-            ["total_gross"] = 225m,
-            ["external_reference"] = externalReference,
-            ["created_at"] = createdAt,
-        },
-    };
+            data = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["id"] = id,
+                ["status"] = "COMPLETED",
+                ["payment_status"] = "PAYMENT_RECEIVED",
+                ["currency"] = "EUR",
+                ["total_gross"] = 225m,
+                ["external_reference"] = externalReference,
+                ["created_at"] = createdAt,
+            },
+        };
 
     [HumansFact]
     public async Task Ledger_EachMovement_NamesHumansOrder()

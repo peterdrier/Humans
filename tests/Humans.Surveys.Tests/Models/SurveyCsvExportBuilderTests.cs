@@ -29,9 +29,11 @@ public sealed class SurveyCsvExportBuilderTests
             Guid.Parse(string.Create(CultureInfo.InvariantCulture, $"aaaaaaaa-0000-0000-0000-{i + 1:000000000000}")), prompt)).ToList();
         var userId = Guid.NewGuid();
         var export = new SurveyResponseExport(Guid.NewGuid(), "T", "en", questions,
-            [new SurveyExportRow(Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.Slug,
+        [
+            new SurveyExportRow(Guid.NewGuid(), ResponseAnonymity.Identified, SurveyInputMethod.Slug,
                 "en", Submitted, userId, "Sparkle",
-                questions.Select((q, i) => new SurveyExportAnswer(q.QuestionId, [], [], $"Answer {i}", null)).ToList())]);
+                questions.Select((q, i) => new SurveyExportAnswer(q.QuestionId, [], [], $"Answer {i}", null)).ToList())
+        ]);
         using var csv = CsvReader.FromText(
             Encoding.UTF8.GetString(SurveyCsvExportBuilder.Build(export)).TrimStart('﻿'), HumansCsv.ReadConfig());
 
@@ -47,8 +49,7 @@ public sealed class SurveyCsvExportBuilderTests
         new(id, prompt, SurveyQuestionType.MultiChoice,
             opts.Select(o => new SurveyExportOption(o.Value, o.Label)).ToList());
 
-    private static SurveyExportQuestion Text(Guid id, string prompt) =>
-        new(id, prompt, SurveyQuestionType.ShortText, []);
+    private static SurveyExportQuestion Text(Guid id, string prompt) => new(id, prompt, SurveyQuestionType.ShortText, []);
 
     private static SurveyExportQuestion Grid(Guid id, string prompt) =>
         new(
@@ -67,8 +68,7 @@ public sealed class SurveyCsvExportBuilderTests
     [HumansFact]
     public void Build_CommentHeaderCollision_StaysUnique()
     {
-        SurveyExportQuestion Choice(string prompt) =>
-            new(Guid.NewGuid(), prompt, SurveyQuestionType.SingleChoice, [new SurveyExportOption("no", "No")], CommentPrompt: "");
+        SurveyExportQuestion Choice(string prompt) => new(Guid.NewGuid(), prompt, SurveyQuestionType.SingleChoice, [new SurveyExportOption("no", "No")], CommentPrompt: "");
         var questions = new List<SurveyExportQuestion> { Choice("Why"), Choice("Why"), Text(Guid.NewGuid(), "Why (comment)") };
         var export = new SurveyResponseExport(Guid.NewGuid(), "T", "en", questions,
             [new SurveyExportRow(Guid.NewGuid(), ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, "en", Submitted, null, null, [])]);

@@ -29,10 +29,10 @@ public sealed class IdentityColumnWriteAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "PR 2 of the email-identity-decoupling spec routes User.Email / NormalizedEmail / " +
-            "EmailConfirmed / UserName / NormalizedUserName through virtual overrides on User " +
-            "that compute from UserEmails / Id. Writes from Application/Web are stale or " +
-            "throw NotSupportedException at runtime.");
+        "PR 2 of the email-identity-decoupling spec routes User.Email / NormalizedEmail / " +
+        "EmailConfirmed / UserName / NormalizedUserName through virtual overrides on User " +
+        "that compute from UserEmails / Id. Writes from Application/Web are stale or " +
+        "throw NotSupportedException at runtime.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

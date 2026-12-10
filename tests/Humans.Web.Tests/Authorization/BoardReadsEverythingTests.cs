@@ -75,9 +75,11 @@ public sealed class BoardReadsEverythingTests : IDisposable
     public void SectionAdminRoles_Each_HasPolicyClass()
     {
         PolicyClasses().Select(t => t.Name).Should().Contain(
-            ["UsersPolicies", "TeamsPolicies", "CampsPolicies", "TicketsPolicies", "FinancePolicies",
-             "EventsPolicies", "CantinaPolicies", "RidesharePolicies", "StorePolicies", "ShiftsPolicies",
-             "GrantsPolicies", "SurveysPolicies"]);
+        [
+            "UsersPolicies", "TeamsPolicies", "CampsPolicies", "TicketsPolicies", "FinancePolicies",
+            "EventsPolicies", "CantinaPolicies", "RidesharePolicies", "StorePolicies", "ShiftsPolicies",
+            "GrantsPolicies", "SurveysPolicies"
+        ]);
     }
 
     [HumansTheory]
@@ -150,12 +152,13 @@ public sealed class BoardReadsEverythingTests : IDisposable
         return policy.Requirements.Select(RolesOf).OfType<IReadOnlyCollection<string>>().Single();
     }
 
-    private static IReadOnlyCollection<string>? RolesOf(IAuthorizationRequirement requirement) => requirement switch
-    {
-        RolesAuthorizationRequirement roles => roles.AllowedRoles.ToList(),
-        IDescribedRequirement described => described.Admits,
-        _ => null,
-    };
+    private static IReadOnlyCollection<string>? RolesOf(IAuthorizationRequirement requirement) =>
+        requirement switch
+        {
+            RolesAuthorizationRequirement roles => roles.AllowedRoles.ToList(),
+            IDescribedRequirement described => described.Admits,
+            _ => null,
+        };
 
     private static string ConstantValue(Type type, string name) =>
         (string)(type.GetField(name, BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue()

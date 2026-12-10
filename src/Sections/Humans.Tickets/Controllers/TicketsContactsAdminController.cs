@@ -60,5 +60,4 @@ internal sealed class TicketsContactsAdminController(
         SetInfo($"Attendee contact import: {result.FormatSummary()}");
         return RedirectToAction(nameof(Index));
     }
-
 }

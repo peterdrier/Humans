@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using Hangfire;
 using Humans.Development.Jobs;
 using Humans.Development.Services.Demo;
-
 using Humans.Base.Authorization;
 using Humans.Users.Contracts;
 

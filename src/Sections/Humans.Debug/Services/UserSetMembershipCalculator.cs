@@ -30,7 +30,7 @@ internal static class UserSetMembershipCalculator
         var activeEvent = settingsService.GetActiveEventSettings();
         var ticketHolders = activeEvent is not null
             ? (await tickets.GetAllParticipationsAsync(ct))
-                .Where(p => p.EventSettingsId == activeEvent.Id && p.HasTicket).Select(p => p.UserId).ToHashSet()
+            .Where(p => p.EventSettingsId == activeEvent.Id && p.HasTicket).Select(p => p.UserId).ToHashSet()
             : [];
         var shiftViews = await shiftView.GetUsersAsync(snapshot.Select(u => u.Id), ct);
         var marketing = await preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, ct);
@@ -71,6 +71,5 @@ internal sealed record UserSetMembership(IReadOnlyDictionary<int, int> CountsByM
     public int TicketShiftIntersection => Intersection(TicketBit | ShiftBit);
     public int ProfileTicketShiftIntersection => Intersection(ProfileBit | TicketBit | ShiftBit);
 
-    private int Intersection(int mask) =>
-        CountsByMask.Where(kv => (kv.Key & mask) == mask).Sum(kv => kv.Value);
+    private int Intersection(int mask) => CountsByMask.Where(kv => (kv.Key & mask) == mask).Sum(kv => kv.Value);
 }

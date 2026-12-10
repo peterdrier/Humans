@@ -244,5 +244,4 @@ internal sealed class UsersAdminController(
         SetSuccess($"Purged {displayName}. They will get a fresh account on next login.");
         return RedirectToAction(nameof(AdminList));
     }
-
 }

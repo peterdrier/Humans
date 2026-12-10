@@ -32,8 +32,7 @@ internal sealed class CachingCalendarService(
         return AsReadOnlyDictionary.Values.ToList();
     }
 
-    public async Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default) =>
-        await GetAsync(id, ct);
+    public async Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default) => await GetAsync(id, ct);
 
     public async Task<CalendarEventMutationResult> CreateEventWithResultAsync(
         CreateCalendarEventDto dto, Guid createdByUserId, CancellationToken ct = default)
@@ -96,8 +95,7 @@ internal sealed class CachingCalendarService(
         }
     }
 
-    protected override async ValueTask<CalendarEventInfo?> LoadRowAsync(Guid key, CancellationToken ct) =>
-        await WithInnerAsync(inner => inner.GetEventInfoAsync(key, ct));
+    protected override async ValueTask<CalendarEventInfo?> LoadRowAsync(Guid key, CancellationToken ct) => await WithInnerAsync(inner => inner.GetEventInfoAsync(key, ct));
 
     // A failed save may already have committed, so the old snapshot can't be trusted: the next read reloads all rows.
     private async Task<CalendarEventMutationResult> MutateWithResultAsync(
@@ -122,5 +120,4 @@ internal sealed class CachingCalendarService(
         var inner = scope.ServiceProvider.GetRequiredKeyedService<ICalendarService>(InnerServiceKey);
         return await action(inner);
     }
-
 }

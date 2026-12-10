@@ -101,11 +101,11 @@ internal sealed class GovernanceIndexService(
         return starts.Count == 0 ? null : starts.Min();
     }
 
-    private static GovernanceBodyAccess ToAccess(GovernanceBodyLinks links) => new(
-        links.Body,
-        links.GoogleGroupEmail,
-        [.. links.Files.Select(f => new GovernanceBodyAccessFile(f.Name, f.Url))]);
+    private static GovernanceBodyAccess ToAccess(GovernanceBodyLinks links) =>
+        new(
+            links.Body,
+            links.GoogleGroupEmail,
+            [.. links.Files.Select(f => new GovernanceBodyAccessFile(f.Name, f.Url))]);
 
-    private static bool HasAnyLink(GovernanceBodyLinks links) =>
-        links.GoogleGroupPrefix is not null || links.Files.Count > 0;
+    private static bool HasAnyLink(GovernanceBodyLinks links) => links.GoogleGroupPrefix is not null || links.Files.Count > 0;
 }

@@ -89,8 +89,8 @@ public sealed class CachingSystemRoleServiceTests
                 Active("Board", now),
                 Active("Board", now),
                 Active("Admin", now),
-                Expired("Board", now),                   // past — excluded
-                Future("Coordinator", now),              // future — excluded
+                Expired("Board", now), // past — excluded
+                Future("Coordinator", now), // future — excluded
             ],
             new FakeClock(now));
 
@@ -198,8 +198,8 @@ public sealed class CachingSystemRoleServiceTests
             [
                 ActiveFor(userA, "Coordinator", now),
                 ActiveFor(userA, "Board", now),
-                ExpiredFor(userA, "Admin", now),         // past — excluded
-                ActiveFor(userB, "Board", now),          // other user — excluded
+                ExpiredFor(userA, "Admin", now), // past — excluded
+                ActiveFor(userB, "Board", now), // other user — excluded
             ],
             new FakeClock(now));
 
@@ -280,18 +280,13 @@ public sealed class CachingSystemRoleServiceTests
             CreatedByUserId: Guid.Empty,
             CreatedByDisplayName: null);
 
-    private static SystemRoleSummarySnapshot Active(string role, Instant now) =>
-        ActiveFor(Guid.NewGuid(), role, now);
+    private static SystemRoleSummarySnapshot Active(string role, Instant now) => ActiveFor(Guid.NewGuid(), role, now);
 
-    private static SystemRoleSummarySnapshot Expired(string role, Instant now) =>
-        ExpiredFor(Guid.NewGuid(), role, now);
+    private static SystemRoleSummarySnapshot Expired(string role, Instant now) => ExpiredFor(Guid.NewGuid(), role, now);
 
-    private static SystemRoleSummarySnapshot Future(string role, Instant now) =>
-        Row(Guid.NewGuid(), role, now + Duration.FromDays(1), validTo: null);
+    private static SystemRoleSummarySnapshot Future(string role, Instant now) => Row(Guid.NewGuid(), role, now + Duration.FromDays(1), validTo: null);
 
-    private static SystemRoleSummarySnapshot ActiveFor(Guid userId, string role, Instant now) =>
-        Row(userId, role, now - Duration.FromDays(30), now + Duration.FromDays(30));
+    private static SystemRoleSummarySnapshot ActiveFor(Guid userId, string role, Instant now) => Row(userId, role, now - Duration.FromDays(30), now + Duration.FromDays(30));
 
-    private static SystemRoleSummarySnapshot ExpiredFor(Guid userId, string role, Instant now) =>
-        Row(userId, role, now - Duration.FromDays(60), now - Duration.FromDays(1));
+    private static SystemRoleSummarySnapshot ExpiredFor(Guid userId, string role, Instant now) => Row(userId, role, now - Duration.FromDays(60), now - Duration.FromDays(1));
 }

@@ -47,8 +47,7 @@ public class AdminHumanListAssemblerTests
     [InlineData(UserState.DeletePending)]
     [InlineData(UserState.Merged)]
     [InlineData(UserState.Deleted)]
-    public void Assemble_Row_TakesStateFromUser(UserState state)
-        => StateOf(Build(state)).Should().Be(state);
+    public void Assemble_Row_TakesStateFromUser(UserState state) => StateOf(Build(state)).Should().Be(state);
 
     [HumansTheory]
     [InlineData("bare", UserState.Bare)]

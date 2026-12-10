@@ -16,10 +16,8 @@ using Humans.Base.Constants;
 using Humans.Notifications.Contracts;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-
 using Humans.Camps.Contracts;
 using Humans.Users.Contracts;
-
 
 
 namespace Humans.Auth.Tests.Services;
@@ -73,7 +71,10 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             await SeedUserAsync(userId, "Target");
             var target = (await _userService.GetRawUserInfoAsync(userId))!
                 with
-            { State = state.Value, IdentityEmailColumn = identityEmail };
+            {
+                State = state.Value,
+                IdentityEmailColumn = identityEmail
+            };
             _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(target);
         }
 

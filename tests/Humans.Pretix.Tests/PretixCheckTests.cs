@@ -6,9 +6,9 @@ namespace Humans.Pretix.Tests;
 
 public class PretixCheckTests
 {
-
-    private static FakePretix Organizer() => new FakePretix()
-        .On("GET", "/api/v1/organizers/nobodies/events/", HttpStatusCode.OK, new { results = Array.Empty<object>() });
+    private static FakePretix Organizer() =>
+        new FakePretix()
+            .On("GET", "/api/v1/organizers/nobodies/events/", HttpStatusCode.OK, new { results = Array.Empty<object>() });
 
     [HumansFact]
     public async Task Check_ReadTimesOut_ReturnsFinding()

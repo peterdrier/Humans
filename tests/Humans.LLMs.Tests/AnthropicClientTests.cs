@@ -20,22 +20,22 @@ public sealed class AnthropicClientTests
     public async Task StreamAsync_PreservesKnownUsage_WhenTheResponseEnds(bool hasMessageStop, bool abandon, bool updatesInputUsage)
     {
         var body = """
-            event: message_start
-            data: {"type":"message_start","message":{"id":"msg_test","type":"message","role":"assistant","content":[],"model":"test-model","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":100,"output_tokens":1,"cache_read_input_tokens":20,"cache_creation_input_tokens":10}}}
+                   event: message_start
+                   data: {"type":"message_start","message":{"id":"msg_test","type":"message","role":"assistant","content":[],"model":"test-model","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":100,"output_tokens":1,"cache_read_input_tokens":20,"cache_creation_input_tokens":10}}}
 
-            event: content_block_start
-            data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+                   event: content_block_start
+                   data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
 
-            event: content_block_delta
-            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Partial answer."}}
+                   event: content_block_delta
+                   data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Partial answer."}}
 
-            event: content_block_stop
-            data: {"type":"content_block_stop","index":0}
+                   event: content_block_stop
+                   data: {"type":"content_block_stop","index":0}
 
-            event: message_delta
-            data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":11}}
+                   event: message_delta
+                   data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":11}}
 
-            """ + "\n\n";
+                   """ + "\n\n";
         if (updatesInputUsage)
         {
             body = body.Replace("\"usage\":{\"output_tokens\":11}",
@@ -89,52 +89,52 @@ public sealed class AnthropicClientTests
     {
         // Claude 5 models think by default; the API rejects a replayed tool-use turn that drops its thinking blocks.
         var body = """
-            event: message_start
-            data: {"type":"message_start","message":{"id":"msg_test","type":"message","role":"assistant","content":[],"model":"claude-sonnet-5-5","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":1}}}
+                   event: message_start
+                   data: {"type":"message_start","message":{"id":"msg_test","type":"message","role":"assistant","content":[],"model":"claude-sonnet-5-5","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":1}}}
 
-            event: content_block_start
-            data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+                   event: content_block_start
+                   data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
 
-            event: content_block_delta
-            data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Look it up."}}
+                   event: content_block_delta
+                   data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Look it up."}}
 
-            event: content_block_delta
-            data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig-1"}}
+                   event: content_block_delta
+                   data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig-1"}}
 
-            event: content_block_stop
-            data: {"type":"content_block_stop","index":0}
+                   event: content_block_stop
+                   data: {"type":"content_block_stop","index":0}
 
-            event: content_block_start
-            data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}
+                   event: content_block_start
+                   data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}
 
-            event: content_block_delta
-            data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Checking."}}
+                   event: content_block_delta
+                   data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Checking."}}
 
-            event: content_block_stop
-            data: {"type":"content_block_stop","index":1}
+                   event: content_block_stop
+                   data: {"type":"content_block_stop","index":1}
 
-            event: content_block_start
-            data: {"type":"content_block_start","index":2,"content_block":{"type":"redacted_thinking","data":"opaque"}}
+                   event: content_block_start
+                   data: {"type":"content_block_start","index":2,"content_block":{"type":"redacted_thinking","data":"opaque"}}
 
-            event: content_block_stop
-            data: {"type":"content_block_stop","index":2}
+                   event: content_block_stop
+                   data: {"type":"content_block_stop","index":2}
 
-            event: content_block_start
-            data: {"type":"content_block_start","index":3,"content_block":{"type":"tool_use","id":"toolu_1","name":"fetch_section_doc","input":{}}}
+                   event: content_block_start
+                   data: {"type":"content_block_start","index":3,"content_block":{"type":"tool_use","id":"toolu_1","name":"fetch_section_doc","input":{}}}
 
-            event: content_block_delta
-            data: {"type":"content_block_delta","index":3,"delta":{"type":"input_json_delta","partial_json":"{\"section\":\"Teams\"}"}}
+                   event: content_block_delta
+                   data: {"type":"content_block_delta","index":3,"delta":{"type":"input_json_delta","partial_json":"{\"section\":\"Teams\"}"}}
 
-            event: content_block_stop
-            data: {"type":"content_block_stop","index":3}
+                   event: content_block_stop
+                   data: {"type":"content_block_stop","index":3}
 
-            event: message_delta
-            data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"output_tokens":20}}
+                   event: message_delta
+                   data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"output_tokens":20}}
 
-            event: message_stop
-            data: {"type":"message_stop"}
+                   event: message_stop
+                   data: {"type":"message_stop"}
 
-            """ + "\n\n";
+                   """ + "\n\n";
         var handler = new StreamResponseHandler(body);
         using var http = new HttpClient(handler);
         var adapter = new ClientAdapter(
@@ -188,8 +188,8 @@ public sealed class AnthropicClientTests
         var tokens = new List<LLMStreamEvent>();
 
         await foreach (var token in adapter.StreamAsync(
-            new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
-            CancellationToken.None))
+                           new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
+                           CancellationToken.None))
             tokens.Add(token);
 
         tokens.Should().ContainSingle(token => token.Final != null);
@@ -216,8 +216,8 @@ public sealed class AnthropicClientTests
         var events = new List<LLMStreamEvent>();
 
         await foreach (var evt in adapter.StreamAsync(
-            new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
-            CancellationToken.None))
+                           new LLMRequest("Test", "test-model", "System", [new LLMMessage("user", "Question", null, null)], [], 100),
+                           CancellationToken.None))
             events.Add(evt);
 
         events.Single(e => e.Final != null).Failure.Should().Be(new LLMFailure(OutOfCredit: true, "billing_error"));
@@ -285,8 +285,8 @@ public sealed class AnthropicClientTests
             {
                 RequestMessage = request,
                 Content = new StringContent(kind is ProviderFailureKind.Api
-                    ? "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Provider unavailable\"}}"
-                    : "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Provider unavailable\"}}\n\n",
+                        ? "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Provider unavailable\"}}"
+                        : "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Provider unavailable\"}}\n\n",
                     Encoding.UTF8, kind is ProviderFailureKind.Api ? "application/json" : "text/event-stream"),
             });
         }

@@ -20,11 +20,9 @@ internal sealed class GatedUploadsFileProvider(IFileProvider inner) : IFileProvi
         ["uploads", "expense-attachments"],
     ];
 
-    public IFileInfo GetFileInfo(string subpath) =>
-        IsGated(subpath) ? new NotFoundFileInfo(subpath) : inner.GetFileInfo(subpath);
+    public IFileInfo GetFileInfo(string subpath) => IsGated(subpath) ? new NotFoundFileInfo(subpath) : inner.GetFileInfo(subpath);
 
-    public IDirectoryContents GetDirectoryContents(string subpath) =>
-        IsGated(subpath) ? NotFoundDirectoryContents.Singleton : inner.GetDirectoryContents(subpath);
+    public IDirectoryContents GetDirectoryContents(string subpath) => IsGated(subpath) ? NotFoundDirectoryContents.Singleton : inner.GetDirectoryContents(subpath);
 
     public IChangeToken Watch(string filter) => inner.Watch(filter);
 

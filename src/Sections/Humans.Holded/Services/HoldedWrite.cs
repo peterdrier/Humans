@@ -52,8 +52,7 @@ internal sealed class HoldedWrite(
             await client.ApprovePurchaseDocumentAsync(documentId, ct);
     }
 
-    public Task DeletePurchaseDocumentByIdAsync(string documentId, CancellationToken ct = default) =>
-        client.DeletePurchaseDocumentAsync(documentId, ct);
+    public Task DeletePurchaseDocumentByIdAsync(string documentId, CancellationToken ct = default) => client.DeletePurchaseDocumentAsync(documentId, ct);
 
     public async Task<IReadOnlyList<(HoldedSalesDocumentKind Kind, HoldedSalesDocumentDto Document)>>
         FindSalesDocumentsByTagAsync(string tag, CancellationToken ct = default)

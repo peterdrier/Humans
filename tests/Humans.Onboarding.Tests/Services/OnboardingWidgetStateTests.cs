@@ -27,30 +27,28 @@ public class OnboardingWidgetStateTests
             .Returns(new ValueTask<ShiftUserSummary>(ShiftUserSummary.Empty()));
     }
 
-    private OnboardingWidgetState BuildSut() =>
-        new(_users, _shiftView, _consents, _session);
+    private OnboardingWidgetState BuildSut() => new(_users, _shiftView, _consents, _session);
 
-    private static UserInfo NonStubUserInfo(Guid userId) =>
-        WrapInUserInfo(userId, UserFixtures.Profile(), burnerName: "Burner", firstName: "First", lastName: "Last");
+    private static UserInfo NonStubUserInfo(Guid userId) => WrapInUserInfo(userId, UserFixtures.Profile(), burnerName: "Burner", firstName: "First", lastName: "Last");
 
-    private static UserInfo StubUserInfo(Guid userId) =>
-        WrapInUserInfo(userId, UserFixtures.Profile());
+    private static UserInfo StubUserInfo(Guid userId) => WrapInUserInfo(userId, UserFixtures.Profile());
 
-    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo? profile, string burnerName = "", string firstName = "", string lastName = "") => UserInfo.Create(
-        user: new User
-        {
-            Id = userId,
-            DisplayName = "Test",
-            PreferredLanguage = "en",
-            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            BurnerName = burnerName,
-            FirstName = firstName,
-            LastName = lastName,
-            State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
-        },
-        userEmails: [],
-        externalLogins: [],
-        profile: profile);
+    private static UserInfo WrapInUserInfo(Guid userId, ProfileInfo? profile, string burnerName = "", string firstName = "", string lastName = "") =>
+        UserInfo.Create(
+            user: new User
+            {
+                Id = userId,
+                DisplayName = "Test",
+                PreferredLanguage = "en",
+                CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+                BurnerName = burnerName,
+                FirstName = firstName,
+                LastName = lastName,
+                State = UserFixtures.StateFor(profile, burnerName, firstName, lastName),
+            },
+            userEmails: [],
+            externalLogins: [],
+            profile: profile);
 
     [HumansTheory]
     [InlineData(false, false)]
@@ -199,5 +197,4 @@ public class OnboardingWidgetStateTests
 
         Assert.Equal(OnboardingWidgetStep.Consents, step);
     }
-
 }

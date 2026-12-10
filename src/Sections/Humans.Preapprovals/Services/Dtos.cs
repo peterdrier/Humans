@@ -22,9 +22,10 @@ internal sealed record ProgramInfo(
     public decimal Granted => Grants.Where(g => g.CountsAgainstCeiling).Sum(g => g.MaxAmount);
 
     /// <summary>Revoked, plus Open past the deadline. Frozen rows, never adjusted.</summary>
-    public decimal NotClaimed(LocalDate today) => Grants
-        .Where(g => g.Status == GrantStatus.Revoked || (g.Status == GrantStatus.Open && today > ClaimBy))
-        .Sum(g => g.MaxAmount);
+    public decimal NotClaimed(LocalDate today) =>
+        Grants
+            .Where(g => g.Status == GrantStatus.Revoked || (g.Status == GrantStatus.Open && today > ClaimBy))
+            .Sum(g => g.MaxAmount);
 
     public decimal? Remaining => TotalCeiling is { } ceiling ? ceiling - Granted : null;
 
@@ -38,8 +39,7 @@ internal sealed record ProgramInfo(
     public bool KindLocked => Grants.Count > 0;
 
     /// <summary>The apply form shows and the POST is accepted only while all three hold.</summary>
-    public bool IsAcceptingApplications(LocalDate today) =>
-        Status == ProgramStatus.Open && AcceptsApplications && !DeadlinePassed(today);
+    public bool IsAcceptingApplications(LocalDate today) => Status == ProgramStatus.Open && AcceptsApplications && !DeadlinePassed(today);
 }
 
 internal sealed record GrantInfo(
@@ -61,8 +61,7 @@ internal sealed record GrantInfo(
 {
     public bool CountsAgainstCeiling => PreapprovalGrant.CountsAgainstCeiling(Status);
 
-    public bool IsTerminal =>
-        Status is GrantStatus.Consumed or GrantStatus.Declined or GrantStatus.Revoked;
+    public bool IsTerminal => Status is GrantStatus.Consumed or GrantStatus.Declined or GrantStatus.Revoked;
 
     public bool IsClaimable(LocalDate today) => Status == GrantStatus.Open && today <= ClaimBy;
 

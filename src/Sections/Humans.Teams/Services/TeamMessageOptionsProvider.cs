@@ -17,6 +17,7 @@ namespace Humans.Teams.Services;
 internal interface ITeamMessageOptionsProvider : IApplicationService
 {
     Task<TeamMessageContext> GetContextAsync(Guid viewerId, Guid recipientId, CancellationToken ct = default);
+
     /// <summary>Queues and audits a message using the resolved participants and a team authorized by the caller.</summary>
     [ExternalWrite]
     Task<bool> SendAsync(TeamMessageContext context, TeamMessageOption team, string message, bool includeContactInfo);
@@ -114,8 +115,7 @@ internal sealed class TeamMessageOptionsProvider(
 
     // Url is the one field both Google write paths store the same way and key their duplicate checks on.
     // Name differs per path and GoogleId is Google's numeric id, so neither identifies the group on every row.
-    private static string GroupUrl(string prefix) =>
-        $"https://groups.google.com/a/{DomainConstants.GoogleGroupDomain}/g/{prefix}";
+    private static string GroupUrl(string prefix) => $"https://groups.google.com/a/{DomainConstants.GoogleGroupDomain}/g/{prefix}";
 
     private static bool IsSyncedGroup(GoogleResourceSnapshot resource, string groupUrl) =>
         resource.ResourceType == GoogleResourceType.Group

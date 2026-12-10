@@ -64,10 +64,10 @@ public class AgentPreloadAugmentorTests
     public void Faq_TicketOrProfileQuestions_AreCovered()
     {
         var faq = Faq();
-        faq.Should().Contain("early-entry");                 // early-entry-for-shifts policy
-        faq.Should().Contain("/Profile/Me/Emails");          // bought-under-other-email + change email
-        faq.Should().Contain("/Consent/MyData");             // delete account / data export
-        faq.Should().Contain("https://nobodies.team/");      // external comms channels
+        faq.Should().Contain("early-entry"); // early-entry-for-shifts policy
+        faq.Should().Contain("/Profile/Me/Emails"); // bought-under-other-email + change email
+        faq.Should().Contain("/Consent/MyData"); // delete account / data export
+        faq.Should().Contain("https://nobodies.team/"); // external comms channels
     }
 
     /// <summary>
@@ -199,20 +199,21 @@ public class AgentPreloadAugmentorTests
     }
 
     /// <summary>A matrix with one Limited row and one all-Denied row, so both branches are exercised.</summary>
-    private static AccessMatrixData SampleMatrix(string key, string name, int order) => new()
-    {
-        Key = key,
-        SectionName = name,
-        Order = order,
-        Roles = ["Volunteer", "Coordinator", "Admin"],
-        Features =
-        [
-            AccessMatrixFeature.Of("Browse things", ("Volunteer", AccessLevel.Allowed), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
-            AccessMatrixFeature.Of("Join things", ("Volunteer", AccessLevel.Allowed), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
-            AccessMatrixFeature.Of("Edit things", ("Volunteer", AccessLevel.Limited), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
-            AccessMatrixFeature.Of("Delete things", ("Volunteer", AccessLevel.Denied), ("Coordinator", AccessLevel.Denied), ("Admin", AccessLevel.Denied)),
-        ]
-    };
+    private static AccessMatrixData SampleMatrix(string key, string name, int order) =>
+        new()
+        {
+            Key = key,
+            SectionName = name,
+            Order = order,
+            Roles = ["Volunteer", "Coordinator", "Admin"],
+            Features =
+            [
+                AccessMatrixFeature.Of("Browse things", ("Volunteer", AccessLevel.Allowed), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
+                AccessMatrixFeature.Of("Join things", ("Volunteer", AccessLevel.Allowed), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
+                AccessMatrixFeature.Of("Edit things", ("Volunteer", AccessLevel.Limited), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
+                AccessMatrixFeature.Of("Delete things", ("Volunteer", AccessLevel.Denied), ("Coordinator", AccessLevel.Denied), ("Admin", AccessLevel.Denied)),
+            ]
+        };
 
     [HumansFact]
     public void AccessMatrix_RoleFacts_AreGroupedBySection()

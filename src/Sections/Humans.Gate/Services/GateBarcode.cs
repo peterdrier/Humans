@@ -6,6 +6,5 @@ namespace Humans.Gate.Services;
 /// </summary>
 internal static class GateBarcode
 {
-    public static string Normalize(string? raw) =>
-        string.IsNullOrWhiteSpace(raw) ? string.Empty : raw.Trim().ToUpperInvariant();
+    public static string Normalize(string? raw) => string.IsNullOrWhiteSpace(raw) ? string.Empty : raw.Trim().ToUpperInvariant();
 }

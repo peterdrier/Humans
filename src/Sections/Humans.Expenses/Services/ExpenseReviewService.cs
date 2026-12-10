@@ -69,16 +69,16 @@ internal sealed class ExpenseReviewService(
         ExpenseReportService.RunMutationAsync(logger, ct, () => FinanceRejectCoreAsync(reportId, actorUserId, reason, ct),
             "Error finance-rejecting expense report {ReportId}", reportId);
 
-    public Task<IReadOnlyList<Guid>> GetFailedHoldedPushReportIdsAsync(CancellationToken ct = default)
-        => repo.GetFailedOutboxReportIdsAsync(ct);
+    public Task<IReadOnlyList<Guid>> GetFailedHoldedPushReportIdsAsync(CancellationToken ct = default) => repo.GetFailedOutboxReportIdsAsync(ct);
 
     public Task<ExpenseMutationResult> RequeueHoldedPushAsync(
         Guid reportId, Guid actorUserId, CancellationToken ct = default) =>
         ExpenseReportService.RunMutationAsync(logger, ct, async () =>
         {
             var requeued = await repo.RequeueOutboxForReportAsync(reportId, ct);
-            if (!requeued) return ExpenseMutationResult.OperatorFailure(
-                        "This report has no failed or retrying Holded push to re-queue.");
+            if (!requeued)
+                return ExpenseMutationResult.OperatorFailure(
+                    "This report has no failed or retrying Holded push to re-queue.");
 
             await auditLogService.LogAsync(
                 ExpensesAuditActions.ExpenseHoldedRequeued,
@@ -167,6 +167,7 @@ internal sealed class ExpenseReviewService(
 
     private const int DeclineReasonMaxLength = 1000;
     private static readonly ExpenseReportStatus[] FirstReviewStatuses = [ExpenseReportStatus.Submitted];
+
     private static readonly ExpenseReportStatus[] FinanceReviewStatuses =
         [ExpenseReportStatus.Submitted, ExpenseReportStatus.CoordinatorEndorsed];
 
@@ -196,7 +197,7 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditActions.ExpenseEndorse,
             ExpensesAuditSubjectTypes.Report, reportId,
             (auditReviewerLabel ?? ReviewerLabel(report))
-                + " endorsed expense report." + ExpenseReportService.MaxAmountDetail(maxAmount),
+            + " endorsed expense report." + ExpenseReportService.MaxAmountDetail(maxAmount),
             coordinatorUserId);
 
         return ExpenseMutationResult.Success;
@@ -247,7 +248,7 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditActions.ExpenseLineDeclined,
             ExpensesAuditSubjectTypes.Report, reportId,
             $"{(auditReviewerLabel ?? ReviewerLabel(report!))} declined line "
-                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR): {trimmed}",
+            + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR): {trimmed}",
             actorUserId);
 
         return ExpenseMutationResult.Success;
@@ -271,8 +272,8 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditActions.ExpenseLineDeclineUndone,
             ExpensesAuditSubjectTypes.Report, reportId,
             $"{(auditReviewerLabel ?? ReviewerLabel(report!))} undid the decline of line "
-                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR); "
-                + $"it had been declined: {line.DeclinedReason}",
+            + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR); "
+            + $"it had been declined: {line.DeclinedReason}",
             actorUserId);
 
         return ExpenseMutationResult.Success;
@@ -300,7 +301,7 @@ internal sealed class ExpenseReviewService(
 
     private static string ReviewerLabel(ExpenseReportDto report) =>
         report.PreapprovalGrantId is null ? "Coordinator"
-        : "Pre-approval manager";
+            : "Pre-approval manager";
 
     internal async Task<ExpenseMutationResult> ApproveCoreAsync(
         Guid reportId, Guid actorUserId, int? overrideAccountNumber, decimal? maxAmount,
@@ -344,9 +345,9 @@ internal sealed class ExpenseReviewService(
             {
                 var afterCommit = new List<Func<CancellationToken, Task>>();
                 using (var scope = new TransactionScope(
-                    TransactionScopeOption.Required,
-                    new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-                    TransactionScopeAsyncFlowOption.Enabled))
+                           TransactionScopeOption.Required,
+                           new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                           TransactionScopeAsyncFlowOption.Enabled))
                 {
                     var consumption = await preapprovalWrites.ConsumeAsync(consumedGrantId, reportId, actorUserId, ct, afterCommit.Add);
                     if (consumption.Refusal is { } refusal)

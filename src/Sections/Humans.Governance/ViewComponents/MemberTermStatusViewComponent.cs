@@ -42,8 +42,6 @@ internal sealed class MemberTermStatusViewComponent(
             expired,
             hasPendingApplication));
     }
-
-
 }
 
 internal sealed record MemberTermStatusViewModel(

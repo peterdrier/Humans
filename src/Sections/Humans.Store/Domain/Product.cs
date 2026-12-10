@@ -6,6 +6,7 @@ namespace Humans.Store.Domain;
 internal sealed class Product
 {
     public Guid Id { get; set; }
+
     /// <summary>The event's year, kept for the fiscal-year accounting reads.</summary>
     public int Year { get; set; }
 
@@ -16,8 +17,10 @@ internal sealed class Product
     public Guid? EventSettingsId { get; set; }
 
     public string Name { get; set; } = string.Empty;
+
     [MarkdownContent]
     public string Description { get; set; } = string.Empty;
+
     public decimal UnitPriceEur { get; set; }
     public decimal VatRatePercent { get; set; }
     public decimal? DepositAmountEur { get; set; }

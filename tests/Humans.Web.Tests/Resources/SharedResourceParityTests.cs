@@ -62,7 +62,6 @@ public class SharedResourceParityTests
 
         missingByCulture.Should().BeEmpty(
             "every supported culture must translate every SharedResource base key; " +
-            "found gaps: " + string.Join("; ", missingByCulture.Select(
-                kv => $"{kv.Key} missing {kv.Value.Count}: [{string.Join(", ", kv.Value)}]")));
+            "found gaps: " + string.Join("; ", missingByCulture.Select(kv => $"{kv.Key} missing {kv.Value.Count}: [{string.Join(", ", kv.Value)}]")));
     }
 }

@@ -22,13 +22,16 @@ internal sealed class EventSettingsViewModel
 
     [BindRequired]
     public int BuildStartOffset { get; set; } = -25;
+
     [BindRequired]
     public int EventEndOffset { get; set; } = 6;
+
     [BindRequired]
     public int StrikeEndOffset { get; set; } = 9;
 
     [BindRequired]
     public string EarlyEntryCapacityJson { get; set; } = "{}";
+
     [BindRequired]
     public string? BarriosEarlyEntryAllocationJson { get; set; }
 
@@ -56,23 +59,24 @@ internal sealed record EventSettingsParseResult(
 /// <summary>The controller never touches the EF entity: the DTO is the section's own write surface too.</summary>
 internal static class EventSettingsFormMapper
 {
-    internal static EventSettingsViewModel ToViewModel(EventSettingsInfo src) => new()
-    {
-        Id = src.Id,
-        EventName = src.EventName,
-        GateOpeningDate = LocalDatePattern.Iso.Format(src.GateOpeningDate),
-        BuildStartOffset = src.BuildStartOffset,
-        EventEndOffset = src.EventEndOffset,
-        StrikeEndOffset = src.StrikeEndOffset,
-        EarlyEntryCapacityJson = JsonSerializer.Serialize(src.EarlyEntryCapacity),
-        BarriosEarlyEntryAllocationJson = src.BarriosEarlyEntryAllocation is not null
-            ? JsonSerializer.Serialize(src.BarriosEarlyEntryAllocation)
-            : null,
-        EarlyEntryClose = src.EarlyEntryClose.ToIso8601(),
-        IsActive = src.Status == EventSettingsStatus.Active,
-        EarlyEntryStartOffset = src.EarlyEntryStartOffset,
-        IsOffSeason = src.IsOffSeason,
-    };
+    internal static EventSettingsViewModel ToViewModel(EventSettingsInfo src) =>
+        new()
+        {
+            Id = src.Id,
+            EventName = src.EventName,
+            GateOpeningDate = LocalDatePattern.Iso.Format(src.GateOpeningDate),
+            BuildStartOffset = src.BuildStartOffset,
+            EventEndOffset = src.EventEndOffset,
+            StrikeEndOffset = src.StrikeEndOffset,
+            EarlyEntryCapacityJson = JsonSerializer.Serialize(src.EarlyEntryCapacity),
+            BarriosEarlyEntryAllocationJson = src.BarriosEarlyEntryAllocation is not null
+                ? JsonSerializer.Serialize(src.BarriosEarlyEntryAllocation)
+                : null,
+            EarlyEntryClose = src.EarlyEntryClose.ToIso8601(),
+            IsActive = src.Status == EventSettingsStatus.Active,
+            EarlyEntryStartOffset = src.EarlyEntryStartOffset,
+            IsOffSeason = src.IsOffSeason,
+        };
 
     /// <summary>
     /// A blank form for a new event, shaped like <paramref name="previous"/> one year on: offsets and early-entry

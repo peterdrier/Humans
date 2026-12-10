@@ -10,6 +10,5 @@ public static class FinanceRoles
     public const string FinanceAdmin = "FinanceAdmin";
 
     /// <summary>Admin or Finance Admin.</summary>
-    public static bool IsFinanceAdmin(ClaimsPrincipal user) =>
-        RoleChecks.IsAdmin(user) || user.IsInRole(FinanceAdmin);
+    public static bool IsFinanceAdmin(ClaimsPrincipal user) => RoleChecks.IsAdmin(user) || user.IsInRole(FinanceAdmin);
 }

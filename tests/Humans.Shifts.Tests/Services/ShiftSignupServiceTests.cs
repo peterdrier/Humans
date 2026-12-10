@@ -33,7 +33,6 @@ namespace Humans.Shifts.Tests.Services;
 
 public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 {
-
     public enum CanonicalNotice { Assignment, CoverageGap }
 
     [HumansTheory]
@@ -105,16 +104,17 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var resources = new ResourceManager(typeof(ShiftsResource));
         var english = CultureInfo.GetCultureInfo("en");
-        foreach (var key in new[] {
-            "Shifts_Signup_RangeDuplicate",
-            "Shifts_Signup_RangeDuplicateWarning",
-            "Shifts_Signup_RangeConflictDays",
-            "Shifts_Signup_RangeCapacityDays",
-            "Shifts_Signup_RangeEarlyEntryCapacityDays",
-            "Shifts_Signup_RangeNothingToAdd",
-            "Shifts_Signup_TimeConflict",
-            "Shifts_Signup_UnknownTeam",
-        })
+        foreach (var key in new[]
+                 {
+                     "Shifts_Signup_RangeDuplicate",
+                     "Shifts_Signup_RangeDuplicateWarning",
+                     "Shifts_Signup_RangeConflictDays",
+                     "Shifts_Signup_RangeCapacityDays",
+                     "Shifts_Signup_RangeEarlyEntryCapacityDays",
+                     "Shifts_Signup_RangeNothingToAdd",
+                     "Shifts_Signup_TimeConflict",
+                     "Shifts_Signup_UnknownTeam",
+                 })
         {
             _localizer[key].Returns(new LocalizedString(key, resources.GetString(key, english)!));
             _localizer[key, Arg.Any<object[]>()].Returns(call => new LocalizedString(key,
@@ -274,6 +274,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     private sealed class FailSignupAcknowledgement(IOException failure, int saveNumber = 1) : SaveChangesInterceptor
     {
         private int _saved;
+
         public override ValueTask<int> SavedChangesAsync(
             SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default) =>
             ++_saved == saveNumber ? throw failure : ValueTask.FromResult(result);
@@ -434,20 +435,25 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await using var firstDb = new ShiftsDbContext(options);
         await using var secondDb = new ShiftsDbContext(options);
         var services = new ServiceLocatorBuilder().With(_teamService).Build();
-        ShiftSignupService NewService(ShiftsDbContext db) => new(
-            new ShiftRepository(factory, db, Clock), new VolunteerTrackingRepository(db),
-            Substitute.For<IShiftManagement>(), NewCalendarResolver(), AuditLog, Notifier,
-            services, Clock,
-            NullLogger<ShiftSignupService>.Instance, _users, _localizer);
-        Task<SignupResult> EnrollAsync(ShiftSignupService service, string path, Guid userId) => path switch
-        {
-            "signup" => service.SignUpAsync(userId, shift.Id),
-            "range" => service.SignUpRangeAsync(userId, rota.Id, 1, 1),
-            "voluntell" => service.VoluntellAsync(userId, shift.Id, Guid.NewGuid()),
-            "voluntell-range" => service.VoluntellRangeAsync(userId, rota.Id, 1, 1, Guid.NewGuid()),
-            "approve" => service.ApproveAsync(pendingId, Guid.NewGuid()),
-            _ => service.ApproveRangeAsync(blockId, Guid.NewGuid())
-        };
+
+        ShiftSignupService NewService(ShiftsDbContext db) =>
+            new(
+                new ShiftRepository(factory, db, Clock), new VolunteerTrackingRepository(db),
+                Substitute.For<IShiftManagement>(), NewCalendarResolver(), AuditLog, Notifier,
+                services, Clock,
+                NullLogger<ShiftSignupService>.Instance, _users, _localizer);
+
+        Task<SignupResult> EnrollAsync(ShiftSignupService service, string path, Guid userId) =>
+            path switch
+            {
+                "signup" => service.SignUpAsync(userId, shift.Id),
+                "range" => service.SignUpRangeAsync(userId, rota.Id, 1, 1),
+                "voluntell" => service.VoluntellAsync(userId, shift.Id, Guid.NewGuid()),
+                "voluntell-range" => service.VoluntellRangeAsync(userId, rota.Id, 1, 1, Guid.NewGuid()),
+                "approve" => service.ApproveAsync(pendingId, Guid.NewGuid()),
+                _ => service.ApproveRangeAsync(blockId, Guid.NewGuid())
+            };
+
         var first = EnrollAsync(NewService(firstDb), firstPath, firstUserId);
         Task<SignupResult> second;
         try
@@ -563,12 +569,12 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await SaveAllAsync();
 
         foreach (var flags in new[]
-        {
-            ShiftSignupRequestFlags.None,
-            ShiftSignupRequestFlags.Privileged,
-            ShiftSignupRequestFlags.SkipConflicts,
-            ShiftSignupRequestFlags.Privileged | ShiftSignupRequestFlags.SkipConflicts,
-        })
+                 {
+                     ShiftSignupRequestFlags.None,
+                     ShiftSignupRequestFlags.Privileged,
+                     ShiftSignupRequestFlags.SkipConflicts,
+                     ShiftSignupRequestFlags.Privileged | ShiftSignupRequestFlags.SkipConflicts,
+                 })
         {
             var result = range
                 ? await _service.SignUpRangeAsync(userId, rota.Id, -3, -1, userId, flags)
@@ -819,8 +825,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 
         result.Success.Should().BeFalse();
         result.Error.Should().Be("Shifts_Signup_AtCapacity");
-        (await ShiftsDb.ShiftSignups.CountAsync(
-            s => s.ShiftId == shift.Id && s.Status == SignupStatus.Confirmed)).Should().Be(shift.MaxVolunteers);
+        (await ShiftsDb.ShiftSignups.CountAsync(s => s.ShiftId == shift.Id && s.Status == SignupStatus.Confirmed)).Should().Be(shift.MaxVolunteers);
     }
 
     [HumansFact]
@@ -1844,8 +1849,8 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
 
         var dayMinus3Shift = await ShiftsDb.Shifts
             .FirstAsync(s => s.RotaId == buildRota.Id && s.DayOffset == -3);
-        SeedSignup(userId, dayMinus3Shift.Id, SignupStatus.Confirmed);  // already-signed-up case
-        SeedSignup(userId, crossRotaShift.Id, SignupStatus.Confirmed);  // time-conflict case
+        SeedSignup(userId, dayMinus3Shift.Id, SignupStatus.Confirmed); // already-signed-up case
+        SeedSignup(userId, crossRotaShift.Id, SignupStatus.Confirmed); // time-conflict case
         await SaveAllAsync();
 
         var result = await _service.SignUpRangeAsync(
@@ -2872,7 +2877,5 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
     /// <summary>The persisted row a <see cref="SignupResult"/> refers to; the result carries only its id.</summary>
-    private ShiftSignup Saved(SignupResult result) =>
-        ShiftsDb.ShiftSignups.Single(s => s.Id == result.SignupId!.Value);
-
+    private ShiftSignup Saved(SignupResult result) => ShiftsDb.ShiftSignups.Single(s => s.Id == result.SignupId!.Value);
 }

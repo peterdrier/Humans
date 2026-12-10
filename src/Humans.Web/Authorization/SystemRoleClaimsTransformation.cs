@@ -45,7 +45,7 @@ public class SystemRoleClaimsTransformation(
 
         // Skip duplicate claims on repeat calls within the same request.
         if (principal.HasClaim(c => string.Equals(c.Type, ClaimsAddedMarkerType, StringComparison.Ordinal)
-            && string.Equals(c.Value, ActiveClaimValue, StringComparison.Ordinal)))
+                && string.Equals(c.Value, ActiveClaimValue, StringComparison.Ordinal)))
         {
             return principal;
         }

@@ -17,7 +17,9 @@ namespace Humans.Containers.Tests.Services;
 
 public sealed class ServicePlacementTests
 {
-    private const string GeoJson = """{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[1,0.75],[1.25,0.5],[1,0.25],[1,0],[0,0]]]},"properties":{"center_lng":-0.137,"center_lat":41.699,"rotation_degrees":0}}""";
+    private const string GeoJson =
+        """{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[1,0.75],[1.25,0.5],[1,0.25],[1,0],[0,0]]]},"properties":{"center_lng":-0.137,"center_lat":41.699,"rotation_degrees":0}}""";
+
     private static readonly Guid CampId = Guid.Parse("00000000-0000-0000-0099-000000000002");
     private static readonly Guid ActorUserId = Guid.Parse("00000000-0000-0000-0099-000000000003");
 
@@ -41,8 +43,7 @@ public sealed class ServicePlacementTests
             _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
     }
 
-    private static ContainerImageUpload Sketch(string name = "sketch.jpg") =>
-        new(Stream.Null, "image/jpeg", name, 1024);
+    private static ContainerImageUpload Sketch(string name = "sketch.jpg") => new(Stream.Null, "image/jpeg", name, 1024);
 
     private async Task<Container> SeedContainerAsync()
     {
@@ -70,7 +71,7 @@ public sealed class ServicePlacementTests
 
     private async Task<ContainerPlacementDto> GetPlacementAsync(Guid containerId) =>
         (await _sut.GetPlacementsForEventAsync(TestEvents.Event.Id))
-            .Single(p => p.ContainerId == containerId);
+        .Single(p => p.ContainerId == containerId);
 
     [HumansTheory]
     [InlineData(false)]
@@ -318,7 +319,11 @@ public sealed class ServicePlacementTests
         _fileStorage.ClearReceivedCalls();
         string? uploaded = null;
         _fileStorage.SaveAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<CancellationToken>())
-            .Returns(call => { uploaded = call.Arg<string>(); return Task.CompletedTask; });
+            .Returns(call =>
+            {
+                uploaded = call.Arg<string>();
+                return Task.CompletedTask;
+            });
         var failure = new IOException("Metadata save failed");
         var options = new DbContextOptionsBuilder<ContainersDbContext>(_containersOptions)
             .AddInterceptors(new ServiceImageTests.FailImageMetadataSave(afterCommit, failure)).Options;

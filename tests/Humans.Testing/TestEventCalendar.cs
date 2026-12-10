@@ -1,5 +1,4 @@
 using Humans.Settings.Contracts;
-
 using NodaTime;
 
 namespace Humans.Testing;
@@ -35,17 +34,18 @@ public sealed class TestEventCalendar
     /// <summary>Which calendar <see cref="ISettingsService.GetActiveEventSettings"/> serves.</summary>
     public bool IsActive { get; set; }
 
-    public EventSettingsInfo ToInfo() => new(
-        Id: Id,
-        EventName: EventName,
-        Year: Year,
-        TimeZoneId: TimeZoneId,
-        GateOpeningDate: GateOpeningDate,
-        BuildStartOffset: BuildStartOffset,
-        EventEndOffset: EventEndOffset,
-        StrikeEndOffset: StrikeEndOffset,
-        EarlyEntryCapacity: new Dictionary<int, int>(EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation: BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(BarriosEarlyEntryAllocation),
-        EarlyEntryClose: EarlyEntryClose);
+    public EventSettingsInfo ToInfo() =>
+        new(
+            Id: Id,
+            EventName: EventName,
+            Year: Year,
+            TimeZoneId: TimeZoneId,
+            GateOpeningDate: GateOpeningDate,
+            BuildStartOffset: BuildStartOffset,
+            EventEndOffset: EventEndOffset,
+            StrikeEndOffset: StrikeEndOffset,
+            EarlyEntryCapacity: new Dictionary<int, int>(EarlyEntryCapacity),
+            BarriosEarlyEntryAllocation: BarriosEarlyEntryAllocation is null
+                ? null : new Dictionary<int, int>(BarriosEarlyEntryAllocation),
+            EarlyEntryClose: EarlyEntryClose);
 }

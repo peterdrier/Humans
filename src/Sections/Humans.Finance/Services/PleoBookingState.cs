@@ -11,7 +11,10 @@ internal sealed class PleoBookingState
 
     public PleoBookingRunVm? Run
     {
-        get { lock (_lock) return _run; }
+        get
+        {
+            lock (_lock) return _run;
+        }
     }
 
     public void Publish(PleoBookingRunVm run)

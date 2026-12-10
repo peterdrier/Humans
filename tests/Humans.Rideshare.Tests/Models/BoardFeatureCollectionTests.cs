@@ -17,8 +17,10 @@ public sealed class BoardFeatureCollectionTests
 {
     private static readonly LocalDate July3 = new(2026, 7, 3);
     private static readonly Instant Now = Instant.FromUtc(2026, 3, 1, 12, 0);
+
     private static readonly SettingsView Settings = new("Elsewhere", 43.2, -2.4,
         new LocalDate(2026, 7, 1), new LocalDate(2026, 7, 10), new LocalDate(2026, 7, 12), new LocalDate(2026, 7, 20));
+
     private const string StoredRoute = """{"type":"LineString","coordinates":[[2.35,48.85],[-2.4,43.2]]}""";
 
     private readonly ILogger _logger = Substitute.For<ILogger>();
@@ -135,8 +137,7 @@ public sealed class BoardFeatureCollectionTests
         args[2]!.ToString().Should().Contain(trip.Id.ToString()).And.Contain("fallback");
     }
 
-    private static List<JsonElement> Features(string json) =>
-        JsonDocument.Parse(json).RootElement.GetProperty("features").EnumerateArray().ToList();
+    private static List<JsonElement> Features(string json) => JsonDocument.Parse(json).RootElement.GetProperty("features").EnumerateArray().ToList();
 
     /// <summary>A Point's single coordinate or a LineString's list, each as (longitude, latitude).</summary>
     private static (double Lng, double Lat)[] Coordinates(JsonElement geometry)
@@ -160,8 +161,9 @@ public sealed class BoardFeatureCollectionTests
         new(Guid.NewGuid(), userId, RideshareDirection.Inbound, "Lyon", 45.76, 4.84, July3,
             1, LuggageSize.Minimal, true, null, RequestStatus.Active, false, Now);
 
-    private static UserInfo User(Guid id, string burnerName) => new(
-        id, burnerName, false, "en", Now,
-        null, null, null, null, null, null,
-        null, null, null, [], [], null);
+    private static UserInfo User(Guid id, string burnerName) =>
+        new(
+            id, burnerName, false, "en", Now,
+            null, null, null, null, null, null,
+            null, null, null, [], [], null);
 }

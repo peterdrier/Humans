@@ -51,23 +51,17 @@ internal readonly record struct RankedFraction : IComparable<RankedFraction>
             left.Numerator * right.Denominator + right.Numerator * left.Denominator,
             left.Denominator * right.Denominator);
 
-    public static bool operator <(RankedFraction left, RankedFraction right) =>
-        left.CompareTo(right) < 0;
+    public static bool operator <(RankedFraction left, RankedFraction right) => left.CompareTo(right) < 0;
 
-    public static bool operator >(RankedFraction left, RankedFraction right) =>
-        left.CompareTo(right) > 0;
+    public static bool operator >(RankedFraction left, RankedFraction right) => left.CompareTo(right) > 0;
 
-    public static bool operator <=(RankedFraction left, RankedFraction right) =>
-        left.CompareTo(right) <= 0;
+    public static bool operator <=(RankedFraction left, RankedFraction right) => left.CompareTo(right) <= 0;
 
-    public static bool operator >=(RankedFraction left, RankedFraction right) =>
-        left.CompareTo(right) >= 0;
+    public static bool operator >=(RankedFraction left, RankedFraction right) => left.CompareTo(right) >= 0;
 
-    public int CompareTo(RankedFraction other) =>
-        (Numerator * other.Denominator).CompareTo(other.Numerator * Denominator);
+    public int CompareTo(RankedFraction other) => (Numerator * other.Denominator).CompareTo(other.Numerator * Denominator);
 
-    public override string ToString() =>
-        Denominator == BigInteger.One ? Numerator.ToString() : $"{Numerator}/{Denominator}";
+    public override string ToString() => Denominator == BigInteger.One ? Numerator.ToString() : $"{Numerator}/{Denominator}";
 }
 
 internal sealed record BordaScore(string Candidate, RankedFraction Score);

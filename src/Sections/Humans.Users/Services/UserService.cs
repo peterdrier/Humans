@@ -25,12 +25,10 @@ internal sealed class UserService(
     /// Only <c>CachingUserService</c> sees the whole graph, so here raw and redirecting reads are
     /// the same; the redirect is tested through the decorator.
     /// </summary>
-    public ValueTask<UserInfo?> GetRawUserInfoAsync(Guid userId, CancellationToken ct = default) =>
-        GetUserInfoAsync(userId, ct);
+    public ValueTask<UserInfo?> GetRawUserInfoAsync(Guid userId, CancellationToken ct = default) => GetUserInfoAsync(userId, ct);
 
     /// <inheritdoc cref="GetRawUserInfoAsync" />
-    public Task<IReadOnlyCollection<UserInfo>> GetAllRawUserInfosAsync(CancellationToken ct = default) =>
-        GetAllUserInfosAsync(ct);
+    public Task<IReadOnlyCollection<UserInfo>> GetAllRawUserInfosAsync(CancellationToken ct = default) => GetAllUserInfosAsync(ct);
 
     public Task<IReadOnlyList<HumanSearchResult>> SearchUsersAsync(
         string query, PersonSearchFields fields, int limit = 10, CancellationToken ct = default) =>
@@ -111,8 +109,7 @@ internal sealed class UserService(
         CancellationToken ct = default) =>
         repo.SetDeletionPendingAsync(userId, requestedAt, scheduledFor, eligibleAfter, ct);
 
-    public Task<bool> ClearDeletionAsync(Guid userId, CancellationToken ct = default) =>
-        repo.ClearDeletionAsync(userId, ct);
+    public Task<bool> ClearDeletionAsync(Guid userId, CancellationToken ct = default) => repo.ClearDeletionAsync(userId, ct);
 
     public async Task<OnboardingResult> SetSuspensionAsync(
         Guid userId, bool suspended, bool adminSuspension = false, CancellationToken ct = default)
@@ -332,7 +329,8 @@ internal sealed class UserService(
         var allUsers = (await repo.GetAllAsync(ct)).ToDictionary(u => u.Id);
         if (!allUsers.TryGetValue(userId, out var user))
         {
-            return [
+            return
+            [
                 new UserDataSlice(Account, null),
                 new UserDataSlice(Profile, null)
             ];
@@ -488,8 +486,7 @@ internal sealed class UserService(
     /// <summary>The address belongs to an erased account; only an Admin can take it off the list.</summary>
     internal const string ErasedErrorKey = "Users_Email_Erased";
 
-    private async Task<bool> IsErasedAsync(string email, CancellationToken ct) =>
-        await repo.GetErasedOnAsync(ErasedAddressFingerprint.Compute(email), ct) is not null;
+    private async Task<bool> IsErasedAsync(string email, CancellationToken ct) => await repo.GetErasedOnAsync(ErasedAddressFingerprint.Compute(email), ct) is not null;
 
     private static readonly TrackedLock EmailAdditionLock = new("UserService.EmailAddition");
 
@@ -734,8 +731,7 @@ internal sealed class UserService(
         .Select(i => new TrackedLock($"UserService.ProfileStub[{i}]"))
         .ToArray();
 
-    private static TrackedLock ProfileStubLockFor(Guid userId) =>
-        ProfileStubLocks[(uint)userId.GetHashCode() % (uint)ProfileStubLocks.Length];
+    private static TrackedLock ProfileStubLockFor(Guid userId) => ProfileStubLocks[(uint)userId.GetHashCode() % (uint)ProfileStubLocks.Length];
 
     public async Task<bool> EnsureStubProfileAsync(
         Guid userId,

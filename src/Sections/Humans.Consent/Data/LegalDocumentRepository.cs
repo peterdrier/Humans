@@ -171,6 +171,7 @@ internal sealed class LegalDocumentRepository(IDbContextFactory<LegalDbContext> 
         await ctx.SaveChangesAsync(ct);
         return true;
     }
+
     public async Task CompleteReConsentBatchAsync(Guid batchId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);

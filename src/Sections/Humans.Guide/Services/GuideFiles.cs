@@ -59,5 +59,4 @@ internal static class GuideFiles
 
         return AllStems.TryGetValue(requested, out canonical);
     }
-
 }

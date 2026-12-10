@@ -10,7 +10,6 @@ internal sealed class OnboardingProgressBannerViewComponent(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-
         if (User.Identity?.IsAuthenticated != true)
             return View(false);
 

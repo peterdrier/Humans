@@ -10,6 +10,7 @@ public class GroupLinkResult
 
     public static GroupLinkResult Ok() => new() { Success = true };
     public static GroupLinkResult Error(string message) => new() { ErrorMessage = message };
+
     public static GroupLinkResult NeedsConfirmation(string message, Guid inactiveResourceId) =>
         new() { RequiresConfirmation = true, WarningMessage = message, InactiveResourceId = inactiveResourceId };
 }

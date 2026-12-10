@@ -14,6 +14,7 @@ internal sealed class EventFavourite
     /// event-level toggles and rows older than this column mean.
     /// </summary>
     public int? DayOffset { get; set; }
+
     public Instant CreatedAt { get; init; }
 
     public Event Event { get; set; } = null!;

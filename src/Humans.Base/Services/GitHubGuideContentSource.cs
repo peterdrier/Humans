@@ -29,8 +29,7 @@ public sealed class GitHubGuideContentSource : IGuideContentSource
         _reader = new GitHubMarkdownReader(client, logger);
     }
 
-    public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) =>
-        GetMarkdownAsync(_guideSettings.Value.FolderPath, fileStem, cancellationToken);
+    public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) => GetMarkdownAsync(_guideSettings.Value.FolderPath, fileStem, cancellationToken);
 
     public Task<string> GetMarkdownAsync(string folderPath, string fileStem, CancellationToken cancellationToken = default)
     {

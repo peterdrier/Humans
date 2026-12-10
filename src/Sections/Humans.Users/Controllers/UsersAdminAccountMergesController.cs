@@ -110,25 +110,27 @@ internal sealed class UsersAdminAccountMergesController(
         return RedirectToAction(nameof(Index));
     }
 
-    private static ProfileSummaryViewModel Card(UserInfo user) => new()
-    {
-        UserId = user.Id,
-        Email = user.Email,
-        PreferredLanguage = user.PreferredLanguage,
-        MembershipStatus = user.IsSuspended ? "Suspended" : user.State == UserState.Active ? "Active" : "Pending",
-        LastSignIn = user.LastSignInAt?.ToDateTimeUtc(),
-        MemberSince = user.CreatedAt.ToDateTimeUtc(),
-        HasProfile = user.Profile is not null
-    };
+    private static ProfileSummaryViewModel Card(UserInfo user) =>
+        new()
+        {
+            UserId = user.Id,
+            Email = user.Email,
+            PreferredLanguage = user.PreferredLanguage,
+            MembershipStatus = user.IsSuspended ? "Suspended" : user.State == UserState.Active ? "Active" : "Pending",
+            LastSignIn = user.LastSignInAt?.ToDateTimeUtc(),
+            MemberSince = user.CreatedAt.ToDateTimeUtc(),
+            HasProfile = user.Profile is not null
+        };
 
-    private static ProfileSummaryViewModel Card(DuplicateAccountInfo account) => new()
-    {
-        UserId = account.UserId,
-        Email = account.Email,
-        MembershipStatus = account.MembershipStatus,
-        LastSignIn = account.LastSignIn,
-        MemberSince = account.CreatedAt,
-        Teams = account.Teams,
-        HasProfile = account.HasProfile
-    };
+    private static ProfileSummaryViewModel Card(DuplicateAccountInfo account) =>
+        new()
+        {
+            UserId = account.UserId,
+            Email = account.Email,
+            MembershipStatus = account.MembershipStatus,
+            LastSignIn = account.LastSignIn,
+            MemberSince = account.CreatedAt,
+            Teams = account.Teams,
+            HasProfile = account.HasProfile
+        };
 }

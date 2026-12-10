@@ -58,8 +58,7 @@ public class AttendeeContactImportServiceApplyTests
         attendee.MatchedUserId.Should().Be(targetUserId);
 
         await harness.TicketRepo.Received(1)
-            .UpsertAttendeesAsync(Arg.Is<IReadOnlyList<TicketAttendee>>(
-                l => l.Count == 1 && l[0].Id == attendeeId), Arg.Any<CancellationToken>());
+            .UpsertAttendeesAsync(Arg.Is<IReadOnlyList<TicketAttendee>>(l => l.Count == 1 && l[0].Id == attendeeId), Arg.Any<CancellationToken>());
 
         await harness.UsersWrite.Received(1).RecordParticipationAsync(
             targetUserId, ApplyHarness.ActiveEventId, scanned ? ParticipationStatus.Attended : ParticipationStatus.Ticketed,
@@ -219,9 +218,9 @@ public class AttendeeContactImportServiceApplyTests
 
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(pickedId, "p@x.com", "P", "tkt_p",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
-                new AttendeeImportDecision(skippedId, "s@x.com", "S", "tkt_s",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null),
+            new AttendeeImportDecision(skippedId, "s@x.com", "S", "tkt_s",
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null)
         ], 2);
 
         var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { pickedId }, Guid.NewGuid());
@@ -290,8 +289,7 @@ public class AttendeeContactImportServiceApplyTests
 
         // Upsert receives both rows so DB is updated for every grouped attendee.
         await harness.TicketRepo.Received(1)
-            .UpsertAttendeesAsync(Arg.Is<IReadOnlyList<TicketAttendee>>(
-                l => l.Count == 2
+            .UpsertAttendeesAsync(Arg.Is<IReadOnlyList<TicketAttendee>>(l => l.Count == 2
                     && l.Any(x => x.Id == leadId)
                     && l.Any(x => x.Id == extraId)),
                 Arg.Any<CancellationToken>());
@@ -412,7 +410,7 @@ public class AttendeeContactImportServiceApplyTests
 
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(goneId, "g@x.com", "G", "tkt_g",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null)
         ], 1);
 
         var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { goneId }, Guid.NewGuid());
@@ -456,9 +454,9 @@ public class AttendeeContactImportServiceApplyTests
 
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(failId, "f@x.com", "F", "tkt_f",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
-                new AttendeeImportDecision(okId, "o@x.com", "O", "tkt_o",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null),
+            new AttendeeImportDecision(okId, "o@x.com", "O", "tkt_o",
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null)
         ], 2);
 
         var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { failId, okId }, Guid.NewGuid());
@@ -500,7 +498,8 @@ internal sealed class ApplyHarness
         Shifts.GetActiveEventSettings().Returns(BurnFixtures.Burn(id: ActiveEventId, year: year));
     }
 
-    public AttendeeContactImportService Service => new(
-        TicketRepo, UserEmails, Provisioning, Users, UsersWrite, Shifts, Audit, Clock,
-        NullLogger<AttendeeContactImportService>.Instance);
+    public AttendeeContactImportService Service =>
+        new(
+            TicketRepo, UserEmails, Provisioning, Users, UsersWrite, Shifts, Audit, Clock,
+            NullLogger<AttendeeContactImportService>.Instance);
 }

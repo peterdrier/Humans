@@ -126,8 +126,7 @@ internal sealed class AgentPreloadAugmentor(
     /// Falls back to the glossary key when nothing resolves; <c>AgentPreloadAugmentorTests</c> fails the build then,
     /// rather than shipping an unfetchable heading.
     /// </summary>
-    private static string ResolveSectionKey(string glossaryKey) =>
-        AgentSectionKeys.TryResolve(glossaryKey, out var section) ? section : glossaryKey;
+    private static string ResolveSectionKey(string glossaryKey) => AgentSectionKeys.TryResolve(glossaryKey, out var section) ? section : glossaryKey;
 
     /// <summary>Read off the "## &lt;title&gt; Glossary" heading; falls back to the glossary key.</summary>
     private static string PageTitle(string body, string glossaryKey)

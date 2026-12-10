@@ -87,8 +87,7 @@ public class AccountControllerGateSignInTests
         };
     }
 
-    private void SetupGateUser() =>
-        _userManager.FindByIdAsync(SystemUserIds.GateTerminal.ToString()).Returns(_gateUser);
+    private void SetupGateUser() => _userManager.FindByIdAsync(SystemUserIds.GateTerminal.ToString()).Returns(_gateUser);
 
     [HumansFact]
     public async Task GateSignIn_WrongUsername_ReturnsViewWithError()

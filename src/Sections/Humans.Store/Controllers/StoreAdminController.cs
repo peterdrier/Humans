@@ -7,7 +7,6 @@ using Humans.Base.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime.Text;
-
 using Humans.Users.Contracts;
 
 namespace Humans.Store.Controllers;
@@ -228,8 +227,7 @@ internal sealed class StoreAdminController(
 
     [HttpGet("Catalog/Accounts")]
     [Authorize(Policy = StorePolicies.Manage)]
-    public async Task<IActionResult> Accounts(Guid? eventSettingsId) =>
-        View("CatalogAccounts", await BuildAccountsViewAsync(eventSettingsId, posted: null));
+    public async Task<IActionResult> Accounts(Guid? eventSettingsId) => View("CatalogAccounts", await BuildAccountsViewAsync(eventSettingsId, posted: null));
 
     [HttpPost("Catalog/Accounts")]
     [Authorize(Policy = StorePolicies.Manage)]

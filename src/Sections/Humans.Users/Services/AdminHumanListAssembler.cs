@@ -1,5 +1,4 @@
 using Humans.Users.Contracts;
-
 using Humans.Users.Models;
 
 namespace Humans.Users.Services;

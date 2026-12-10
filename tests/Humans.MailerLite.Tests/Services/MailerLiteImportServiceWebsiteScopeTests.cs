@@ -21,6 +21,7 @@ public class MailerLiteImportServiceWebsiteScopeTests
 {
     // After the 2026-05-19T00:01:01Z cutoff hardcoded in MailerLiteImportService.
     private static readonly Instant AfterCutoff = Instant.FromUtc(2026, 5, 19, 12, 0);
+
     // Before the cutoff — represents genuine prior consent.
     private static readonly Instant BeforeCutoff = Instant.FromUtc(2026, 5, 18, 0, 0);
 

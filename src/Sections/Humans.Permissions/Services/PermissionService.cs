@@ -19,8 +19,7 @@ internal sealed class PermissionService(
 {
     private readonly Lazy<Dictionary<string, Permission>> _byKey = new(() => BuildCatalog(sections));
 
-    public IReadOnlyList<Permission> Permissions =>
-        [.. _byKey.Value.Values.OrderBy(p => p.Key, StringComparer.Ordinal)];
+    public IReadOnlyList<Permission> Permissions => [.. _byKey.Value.Values.OrderBy(p => p.Key, StringComparer.Ordinal)];
 
     public async Task<bool> HasAsync(Guid userId, string key, Owner owner, CancellationToken ct = default)
     {
@@ -119,7 +118,8 @@ internal sealed class PermissionService(
     internal static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
     {
         var visited = new HashSet<Guid>();
-        for (OwnerNode? current = node; current is not null && visited.Add(current.Id);
+        for (OwnerNode? current = node;
+             current is not null && visited.Add(current.Id);
              current = current.ParentId is { } parentId ? tree.GetValueOrDefault(parentId) : null)
         {
             if (granting.Contains(current.Id))

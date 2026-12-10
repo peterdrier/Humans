@@ -12,6 +12,7 @@ internal sealed class EventCategory
 
     /// <summary>Triggers the opt-out UI (Adult, Spiritual, etc.).</summary>
     public bool IsSensitive { get; set; }
+
     public int DisplayOrder { get; set; }
 
     /// <summary>Inactive categories are hidden from submission forms.</summary>

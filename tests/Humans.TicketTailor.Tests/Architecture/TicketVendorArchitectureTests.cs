@@ -31,7 +31,7 @@ public class TicketVendorArchitectureTests
 
         offenders.Should().BeEmpty(
             because: "ITicketVendorService must expose only the port's DTOs, primitives, NodaTime, and BCL collection types in its signatures; offenders: "
-                     + string.Join(", ", offenders));
+            + string.Join(", ", offenders));
 
         void CheckType(Type type, string location)
         {
@@ -79,7 +79,7 @@ public class TicketVendorArchitectureTests
 
         offenders.Should().BeEmpty(
             because: $"custom types surfaced by ITicketVendorService must live beside the port in {PortNamespace}, in the port's own assembly; offenders: "
-                     + string.Join(", ", offenders));
+            + string.Join(", ", offenders));
 
         void Inspect(Type type, string location)
         {

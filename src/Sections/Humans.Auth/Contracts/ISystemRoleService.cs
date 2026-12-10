@@ -47,6 +47,5 @@ public sealed record SystemRoleSummarySnapshot(
     Guid CreatedByUserId,
     string? CreatedByDisplayName)
 {
-    public bool IsActive(Instant now) =>
-        ValidFrom <= now && (ValidTo is null || ValidTo > now);
+    public bool IsActive(Instant now) => ValidFrom <= now && (ValidTo is null || ValidTo > now);
 }

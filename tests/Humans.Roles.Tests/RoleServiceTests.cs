@@ -71,20 +71,21 @@ public sealed class RoleServiceTests
             new KeyLocalizerFactory());
     }
 
-    public static TheoryData<string, string, bool> ManageCases => new()
-    {
-        // who the actor is, owner, expected
-        { "coordinator:Production", "Production", true },
-        { "coordinator:Production", "Cantina", true },
-        { "coordinator:Cantina", "Cantina", true },
-        { "coordinator:Cantina", "Production", false },
-        { "coordinator:Cantina", "Power", false },
-        { "narrow:Cantina", "Cantina", false },
-        { "none", "Cantina", false },
-        { "system:RolesAdmin", "Art", true },
-        { "system:Admin", "Art", true },
-        { "system:TeamsAdmin", "Art", false },
-    };
+    public static TheoryData<string, string, bool> ManageCases =>
+        new()
+        {
+            // who the actor is, owner, expected
+            { "coordinator:Production", "Production", true },
+            { "coordinator:Production", "Cantina", true },
+            { "coordinator:Cantina", "Cantina", true },
+            { "coordinator:Cantina", "Production", false },
+            { "coordinator:Cantina", "Power", false },
+            { "narrow:Cantina", "Cantina", false },
+            { "none", "Cantina", false },
+            { "system:RolesAdmin", "Art", true },
+            { "system:Admin", "Art", true },
+            { "system:TeamsAdmin", "Art", false },
+        };
 
     [HumansTheory]
     [MemberData(nameof(ManageCases))]
@@ -245,12 +246,13 @@ public sealed class RoleServiceTests
         result.Role.PermissionKeys.Should().Equal("Shifts.Manage");
     }
 
-    public static TheoryData<string, string[]> RefusedInputs => new()
-    {
-        { "shift planner", [] },
-        { "Lead", ["Budget.Edit"] },
-        { "Lead", ["Nope.Manage"] },
-    };
+    public static TheoryData<string, string[]> RefusedInputs =>
+        new()
+        {
+            { "shift planner", [] },
+            { "Lead", ["Budget.Edit"] },
+            { "Lead", ["Nope.Manage"] },
+        };
 
     [HumansTheory]
     [MemberData(nameof(RefusedInputs))]
@@ -371,17 +373,18 @@ public sealed class RoleServiceTests
         artRole.Assignments.Should().ContainSingle();
     }
 
-    public static TheoryData<string, string, bool, bool> VisibleCases => new()
-    {
-        // who the actor is, owner, public, expected
-        { "none", "Cantina", true, true },
-        { "none", "Cantina", false, false },
-        { "coordinator:Production", "Cantina", false, true },
-        { "system:Board", "Cantina", false, true },
-        { "none", "Art", true, false },
-        { "system:Board", "Art", true, true },
-        { "system:Board", "Old", true, false },
-    };
+    public static TheoryData<string, string, bool, bool> VisibleCases =>
+        new()
+        {
+            // who the actor is, owner, public, expected
+            { "none", "Cantina", true, true },
+            { "none", "Cantina", false, false },
+            { "coordinator:Production", "Cantina", false, true },
+            { "system:Board", "Cantina", false, true },
+            { "none", "Art", true, false },
+            { "system:Board", "Art", true, true },
+            { "system:Board", "Old", true, false },
+        };
 
     [HumansTheory]
     [MemberData(nameof(VisibleCases))]
@@ -472,8 +475,8 @@ public sealed class RoleServiceTests
         var handMade = Role(Cantina, "Bar lead");
         _repository.Seed(handMade);
         var import = Import(Guid.NewGuid(), "Bar lead", holders: string.Equals(mismatch, "slots", StringComparison.Ordinal)
-            ? [new(Guid.NewGuid(), 0, Instant.MinValue), new(Guid.NewGuid(), 1, Instant.MinValue)]
-            : []) with
+                ? [new(Guid.NewGuid(), 0, Instant.MinValue), new(Guid.NewGuid(), 1, Instant.MinValue)]
+                : []) with
         {
             IsCoordinator = string.Equals(mismatch, "coordinator", StringComparison.Ordinal),
             IsPublic = !string.Equals(mismatch, "public", StringComparison.Ordinal),
@@ -551,6 +554,7 @@ public sealed class RoleServiceTests
         IReadOnlyList<RoleImportHolder>? holders = null) =>
         new(id, name, null, slots, priorities ?? [], 0, RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false,
             holders ?? []);
+
     private void Arrange(string actor)
     {
         var parts = actor.Split(':');
@@ -571,37 +575,39 @@ public sealed class RoleServiceTests
 
     private static Owner Owner(Guid id) => new(Team, id);
 
-    private static Role Role(Guid owner, string name, bool coordinator = false, int slots = 1) => new()
-    {
-        Id = Guid.NewGuid(),
-        OwnerKind = Team,
-        OwnerId = owner,
-        Name = name,
-        Slug = name.ToLowerInvariant().Replace(' ', '-'),
-        SlotCount = slots,
-        Priorities = [.. Enumerable.Repeat(SlotPriority.Important, slots)],
-        IsCoordinator = coordinator,
-    };
+    private static Role Role(Guid owner, string name, bool coordinator = false, int slots = 1) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            OwnerKind = Team,
+            OwnerId = owner,
+            Name = name,
+            Slug = name.ToLowerInvariant().Replace(' ', '-'),
+            SlotCount = slots,
+            Priorities = [.. Enumerable.Repeat(SlotPriority.Important, slots)],
+            IsCoordinator = coordinator,
+        };
 
-    private static RoleInput Input(string name, bool coordinator = false, IReadOnlyList<string>? keys = null) => new(
-        name, null, null, 1, [SlotPriority.Important], 0, RolePeriod.YearRound, null, true, coordinator, keys ?? []);
+    private static RoleInput Input(string name, bool coordinator = false, IReadOnlyList<string>? keys = null) =>
+        new(
+            name, null, null, 1, [SlotPriority.Important], 0, RolePeriod.YearRound, null, true, coordinator, keys ?? []);
 
-    private static Guid Id(string name) => name switch
-    {
-        "Production" => Production,
-        "Cantina" => Cantina,
-        "Power" => Power,
-        "Art" => Art,
-        "Old" => Old,
-        _ => throw new ArgumentOutOfRangeException(nameof(name)),
-    };
+    private static Guid Id(string name) =>
+        name switch
+        {
+            "Production" => Production,
+            "Cantina" => Cantina,
+            "Power" => Power,
+            "Art" => Art,
+            "Old" => Old,
+            _ => throw new ArgumentOutOfRangeException(nameof(name)),
+        };
 
     private sealed class Teams : IOwnerKind
     {
         public string Kind => Team;
 
-        public Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<OwnerNode>>(Tree);
+        public Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<OwnerNode>>(Tree);
     }
 
     private sealed class FakeOwner : IRoleOwner
@@ -651,8 +657,7 @@ public sealed class RoleServiceTests
 
         public void Seed(Role role) => Roles.Add(role);
 
-        public Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<Role>>(Roles);
+        public Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Role>>(Roles);
 
         public Task AddAsync(Role role, CancellationToken ct = default)
         {
@@ -675,8 +680,7 @@ public sealed class RoleServiceTests
 
         public int Saves { get; private set; }
 
-        public Task<bool> DeleteAsync(Guid roleId, CancellationToken ct = default) =>
-            Task.FromResult(Roles.RemoveAll(r => r.Id == roleId) > 0);
+        public Task<bool> DeleteAsync(Guid roleId, CancellationToken ct = default) => Task.FromResult(Roles.RemoveAll(r => r.Id == roleId) > 0);
 
         public Task<bool> AddAssignmentAsync(RoleAssignment assignment, CancellationToken ct = default)
         {
@@ -704,7 +708,6 @@ public sealed class RoleServiceTests
             return Task.FromResult<IReadOnlyList<Guid>>(removed);
         }
 
-        public Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default) =>
-            Task.FromResult(0);
+        public Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default) => Task.FromResult(0);
     }
 }

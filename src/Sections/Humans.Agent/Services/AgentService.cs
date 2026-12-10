@@ -49,10 +49,18 @@ internal sealed class AgentService : IAgentService
         ILogger<AgentService> logger,
         IUserService users)
     {
-        _settings = settings; _rateLimit = rateLimit; _distressCheck = distressCheck;
-        _repo = repo; _snapshots = snapshots; _preload = preload;
-        _assembler = assembler; _tools = tools; _llms = llms;
-        _clock = clock; _logger = logger; _users = users;
+        _settings = settings;
+        _rateLimit = rateLimit;
+        _distressCheck = distressCheck;
+        _repo = repo;
+        _snapshots = snapshots;
+        _preload = preload;
+        _assembler = assembler;
+        _tools = tools;
+        _llms = llms;
+        _clock = clock;
+        _logger = logger;
+        _users = users;
     }
 
     public async Task<int> PurgeExpiredConversationsAsync(CancellationToken cancellationToken)
@@ -282,9 +290,9 @@ internal sealed class AgentService : IAgentService
             IReadOnlyList<LLMContentBlock>? iterationContent = null;
 
             await foreach (var token in _llms.StreamAsync(
-                new LLMRequest(LLMCaller, usage.Model, systemPrompt, sdkMessages, tools,
-                    MaxOutputTokens: MaxOutputTokensPerIteration, DisallowToolUse: withholdTools),
-                cancellationToken))
+                               new LLMRequest(LLMCaller, usage.Model, systemPrompt, sdkMessages, tools,
+                                   MaxOutputTokens: MaxOutputTokensPerIteration, DisallowToolUse: withholdTools),
+                               cancellationToken))
             {
                 // Record reported usage before yielding text: disposal at that yield must still bill it.
                 if ((token.Final ?? token.Usage) is { } latestUsage)
@@ -472,11 +480,9 @@ internal sealed class AgentService : IAgentService
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     /// <summary>Conversations are free-text chat transcripts — hard-deleted, messages cascade.</summary>
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        _repo.DeleteConversationsForUserAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => _repo.DeleteConversationsForUserAsync(userId, ct);
 
-    private AgentTurnToken Finalizer(string stopReason) =>
-        new(null, new AgentTurnFinalizer(0, 0, 0, 0, stopReason));
+    private AgentTurnToken Finalizer(string stopReason) => new(null, new AgentTurnFinalizer(0, 0, 0, 0, stopReason));
 
     /// <summary>Unparseable arguments become an empty object.</summary>
     /// <remarks>
@@ -484,17 +490,18 @@ internal sealed class AgentService : IAgentService
     /// <c>tool_use</c> block, so the raw payload would throw while building the recovery request. The block still
     /// pairs with its <c>IsError</c> tool_result, so the model learns the call failed.
     /// </remarks>
-    private static List<LLMToolCall> ReplayableToolCalls(List<LLMToolCall> calls) =>
-        [.. calls.Select(c => IsReplayableArguments(c.JsonArguments) ? c : c with { JsonArguments = "{}" })];
+    private static List<LLMToolCall> ReplayableToolCalls(List<LLMToolCall> calls) => [.. calls.Select(c => IsReplayableArguments(c.JsonArguments) ? c : c with { JsonArguments = "{}" })];
 
     /// <summary>The produced blocks in order, minus empty text (which the API rejects), with unparseable tool
     /// arguments neutralised as in <see cref="ReplayableToolCalls"/>.</summary>
     private static List<LLMContentBlock> ReplayableContent(IReadOnlyList<LLMContentBlock> content) =>
-        [.. content
+    [
+        .. content
             .Where(b => b is not LLMTextBlock { Text.Length: 0 })
             .Select(b => b is LLMToolUseBlock { Call: var c } && !IsReplayableArguments(c.JsonArguments)
                 ? new LLMToolUseBlock(c with { JsonArguments = "{}" })
-                : b)];
+                : b)
+    ];
 
     private static bool IsReplayableArguments(string jsonArguments)
     {
@@ -530,7 +537,7 @@ internal sealed class AgentService : IAgentService
                         && root.TryGetProperty("section", out var s))
                         slug = s.GetString();
                     else if (string.Equals(toolName, AgentToolNames.FetchFeatureSpec, StringComparison.Ordinal)
-                        && root.TryGetProperty("name", out var n))
+                             && root.TryGetProperty("name", out var n))
                         slug = n.GetString();
                     return string.IsNullOrEmpty(slug) ? toolName : $"{toolName}:{slug}";
                 }
@@ -555,8 +562,8 @@ internal sealed class AgentService : IAgentService
             var categoryRaw = root.TryGetProperty("category", out var c) ? c.GetString() : null;
             var category = Enum.TryParse<IssueCategory>(categoryRaw, ignoreCase: true, out var parsed)
                 && Enum.IsDefined(parsed)
-                ? parsed
-                : IssueCategory.Question;
+                    ? parsed
+                    : IssueCategory.Question;
 
             // Trim to the same caps the issues form enforces; the agent's
             // suggestion sometimes runs over.

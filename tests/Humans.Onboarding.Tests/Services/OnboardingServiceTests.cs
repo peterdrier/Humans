@@ -167,7 +167,9 @@ public sealed class OnboardingServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(), burnerName: "Member")
                 with
-            { PreferredLanguage = "es" });
+            {
+                PreferredLanguage = "es"
+            });
 
         (await BuildSut().RejectSignupAsync(userId, Guid.NewGuid(), reason)).Success.Should().BeTrue();
 
@@ -191,7 +193,9 @@ public sealed class OnboardingServiceTests
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(), burnerName: "Member")
                 with
-            { PreferredLanguage = "es" });
+            {
+                PreferredLanguage = "es"
+            });
 
         var result = await BuildSut().RejectSignupAsync(userId, reviewerId, reason);
 
@@ -314,7 +318,9 @@ public sealed class OnboardingServiceTests
         var userId = Guid.NewGuid();
         var info = UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(), burnerName: "Burner")
             with
-        { DeletionRequestedAt = deletionPending ? Instant.FromUnixTimeSeconds(1) : null };
+        {
+            DeletionRequestedAt = deletionPending ? Instant.FromUnixTimeSeconds(1) : null
+        };
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(info));
         Review(userId, isApproved: approved);
@@ -332,7 +338,8 @@ public sealed class OnboardingServiceTests
     {
         var userId = Guid.NewGuid();
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(createdAt: Instant.FromUnixTimeSeconds(1)), burnerName: "Burner", firstName: "First", lastName: "Last")));
+            .Returns(new ValueTask<UserInfo?>(UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile(createdAt: Instant.FromUnixTimeSeconds(1)), burnerName: "Burner", firstName: "First",
+                lastName: "Last")));
         _consentService.HasAllRequiredConsentsForTeamAsync(userId, SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
             .Returns(true);
         _consentWrite.SetConsentCheckPendingAsync(userId, Arg.Any<CancellationToken>())

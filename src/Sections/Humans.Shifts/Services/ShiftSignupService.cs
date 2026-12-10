@@ -37,6 +37,7 @@ internal sealed class ShiftSignupService(
 
     /// <summary>GDPR export key.</summary>
     internal const string ShiftSignups = "ShiftSignups";
+
     internal const string VolunteerEventProfiles = "VolunteerEventProfiles";
     internal const string GeneralAvailability = "GeneralAvailability";
     internal const string VolunteerBuildStatuses = "VolunteerBuildStatuses";
@@ -49,8 +50,7 @@ internal sealed class ShiftSignupService(
         ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None) =>
         EnrollAsync(userId, shiftId, new Enrollment(actorUserId, flags));
 
-    public Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
-        EnrollAsync(userId, shiftId, Enrollment.Voluntell(enrollerUserId));
+    public Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) => EnrollAsync(userId, shiftId, Enrollment.Voluntell(enrollerUserId));
 
     public Task<SignupResult> SignUpRangeAsync(
         Guid userId,
@@ -67,8 +67,9 @@ internal sealed class ShiftSignupService(
     /// <summary>A volunteer's own signup, or a coordinator's voluntell: privileged, auto-confirmed, conflicts skipped.</summary>
     private sealed record Enrollment(Guid? ActorUserId, ShiftSignupRequestFlags Flags, bool Voluntold = false)
     {
-        public static Enrollment Voluntell(Guid enrollerUserId) => new(
-            enrollerUserId, ShiftSignupRequestFlags.Privileged | ShiftSignupRequestFlags.SkipConflicts, Voluntold: true);
+        public static Enrollment Voluntell(Guid enrollerUserId) =>
+            new(
+                enrollerUserId, ShiftSignupRequestFlags.Privileged | ShiftSignupRequestFlags.SkipConflicts, Voluntold: true);
     }
 
     // Voluntell may target any live account; a volunteer's own signup needs an active one.
@@ -504,8 +505,8 @@ internal sealed class ShiftSignupService(
         auditLogService.LogAsync(
             action, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'"
-                + (group.Count > 1 ? $" day {signup.Shift.DayOffset} (range)" : "")
-                + (reason is not null ? $": {reason}" : ""),
+            + (group.Count > 1 ? $" day {signup.Shift.DayOffset} (range)" : "")
+            + (reason is not null ? $": {reason}" : ""),
             actorUserId,
             signup.UserId, AuditSubjectTypes.User);
 
@@ -600,8 +601,7 @@ internal sealed class ShiftSignupService(
         return AppendRangeWarning(warning, localizer["Shifts_Signup_RangeEarlyEntryCapacityDays", eeDayList].Value);
     }
 
-    private static string AppendRangeWarning(string? warning, string nextWarning)
-        => warning is null ? nextWarning : $"{warning} {nextWarning}";
+    private static string AppendRangeWarning(string? warning, string nextWarning) => warning is null ? nextWarning : $"{warning} {nextWarning}";
 
     // Audit and notice text is persisted English; keep its dates out of the actor's UI culture.
     private static string FormatAuditDay(BurnSettingsInfo eventSettings, int dayOffset)
@@ -610,15 +610,14 @@ internal sealed class ShiftSignupService(
         return eventSettings.GateOpeningDate.PlusDays(dayOffset).ToWeekdayDayMonth();
     }
 
-    private Task<bool> IsPrivilegedAsync(Guid userId, Guid teamId) =>
-        shiftMgmt.CanApproveSignupsAsync(userId, teamId);
+    private Task<bool> IsPrivilegedAsync(Guid userId, Guid teamId) => shiftMgmt.CanApproveSignupsAsync(userId, teamId);
 
     public async Task<ShiftSignupTeamProbe?> GetTeamProbeAsync(Guid id, ShiftSignupTeamProbeScope scope, CancellationToken ct = default) =>
         (await serviceProvider.GetRequiredService<IShiftRotaRows>().GetRotaRowsAsync(ct: ct))
-            .SelectMany(r => r.Shifts.SelectMany(s => s.Signups
-                .Where(signup => scope == ShiftSignupTeamProbeScope.Signup ? signup.Id == id : signup.SignupBlockId == id)
-                .Select(signup => new ShiftSignupTeamProbe(r.Rota.TeamId))))
-            .FirstOrDefault();
+        .SelectMany(r => r.Shifts.SelectMany(s => s.Signups
+            .Where(signup => scope == ShiftSignupTeamProbeScope.Signup ? signup.Id == id : signup.SignupBlockId == id)
+            .Select(signup => new ShiftSignupTeamProbe(r.Rota.TeamId))))
+        .FirstOrDefault();
 
     private bool IsStatusReasonTooLong(string? reason, Guid signupId, Guid actorUserId)
     {
@@ -664,8 +663,7 @@ internal sealed class ShiftSignupService(
         await repo.DeleteVolunteerTagPreferencesForUserAsync(userId, ct);
     }
 
-    public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
+    public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) => Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
 
     public Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
         Guid userId, string reason, CancellationToken ct = default) =>
@@ -1107,7 +1105,7 @@ internal sealed class ShiftSignupService(
             return localizer["Shifts_Signup_RangeEarlyEntryCapacityDays", FormatRangeDayList(es, [dayOffset])];
 
         var currentEeCount = (await repo
-            .GetUserIdsForDayAsync(es.Id, dayOffset, ShiftDayUserStatusScope.ConfirmedOnly))
+                .GetUserIdsForDayAsync(es.Id, dayOffset, ShiftDayUserStatusScope.ConfirmedOnly))
             .Count;
 
         if (currentEeCount >= availableSlots)
@@ -1227,8 +1225,8 @@ internal sealed class ShiftSignupService(
         return new RangeCapacitySelection(availableShifts, fullDays);
     }
 
-    private static string FormatRangeDayList(IEventSettingsInfo eventSettings, IEnumerable<int> dayOffsets)
-        => string.Join(", ", dayOffsets.Select(offset => eventSettings.GateOpeningDate.PlusDays(offset).ToWeekdayDayMonth()));
+    private static string FormatRangeDayList(IEventSettingsInfo eventSettings, IEnumerable<int> dayOffsets) =>
+        string.Join(", ", dayOffsets.Select(offset => eventSettings.GateOpeningDate.PlusDays(offset).ToWeekdayDayMonth()));
 
     private static List<Shift> SelectAllDayRangeShifts(Rota rota, int startDayOffset, int endDayOffset) =>
         rota.Shifts

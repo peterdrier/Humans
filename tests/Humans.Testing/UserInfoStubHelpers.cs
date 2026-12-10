@@ -72,8 +72,7 @@ internal static class UserInfoStubHelpers
         return userService;
     }
 
-    private static Dictionary<Guid, UserInfo> Live(Dictionary<Guid, UserInfo> rows) =>
-        rows.Where(r => !r.Value.IsTombstone).ToDictionary();
+    private static Dictionary<Guid, UserInfo> Live(Dictionary<Guid, UserInfo> rows) => rows.Where(r => !r.Value.IsTombstone).ToDictionary();
 
     /// <summary>The users with <paramref name="ids"/>, or every user when null.</summary>
     private static Dictionary<Guid, UserInfo> Read(UsersDbContext db, IEnumerable<Guid>? ids)

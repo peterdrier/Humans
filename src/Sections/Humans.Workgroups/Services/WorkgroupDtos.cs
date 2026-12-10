@@ -45,29 +45,21 @@ internal sealed record WorkgroupInfo(
     public static readonly Duration DispositionOverdueAfter = Duration.FromDays(60);
 
     /// <summary>A soft leave keeps the row off the roster; a pending request isn't on it yet.</summary>
-    public IEnumerable<WorkgroupMemberInfo> CurrentMembers() =>
-        Members.Where(m => m.LeftAt is null && !m.IsPending);
+    public IEnumerable<WorkgroupMemberInfo> CurrentMembers() => Members.Where(m => m.LeftAt is null && !m.IsPending);
 
-    public IEnumerable<WorkgroupMemberInfo> PendingMembers() =>
-        Members.Where(m => m.LeftAt is null && m.IsPending);
+    public IEnumerable<WorkgroupMemberInfo> PendingMembers() => Members.Where(m => m.LeftAt is null && m.IsPending);
 
-    public bool IsPendingMember(Guid userId) =>
-        PendingMembers().Any(m => m.UserId == userId);
+    public bool IsPendingMember(Guid userId) => PendingMembers().Any(m => m.UserId == userId);
 
-    public bool IsCoordinator(Guid userId) =>
-        Coordinators().Any(m => m.UserId == userId);
+    public bool IsCoordinator(Guid userId) => Coordinators().Any(m => m.UserId == userId);
 
-    public IEnumerable<WorkgroupMemberInfo> Coordinators() =>
-        CurrentMembers().Where(m => m.Role == WorkgroupMemberRole.Coordinator);
+    public IEnumerable<WorkgroupMemberInfo> Coordinators() => CurrentMembers().Where(m => m.Role == WorkgroupMemberRole.Coordinator);
 
-    public IReadOnlyList<Guid> CoordinatorUserIds() =>
-        Coordinators().Select(m => m.UserId).ToList();
+    public IReadOnlyList<Guid> CoordinatorUserIds() => Coordinators().Select(m => m.UserId).ToList();
 
-    public IReadOnlyList<Guid> CurrentMemberUserIds() =>
-        CurrentMembers().Select(m => m.UserId).ToList();
+    public IReadOnlyList<Guid> CurrentMemberUserIds() => CurrentMembers().Select(m => m.UserId).ToList();
 
-    public bool IsMember(Guid userId) =>
-        CurrentMembers().Any(m => m.UserId == userId);
+    public bool IsMember(Guid userId) => CurrentMembers().Any(m => m.UserId == userId);
 
     public bool AcceptsMemberWork() => Status == WorkgroupStatus.Active;
 
@@ -118,15 +110,13 @@ internal sealed record WorkgroupInfo(
         Status is WorkgroupStatus.Applied or WorkgroupStatus.Referred
         && now - AppliedAt >= RegistrationDueAfter;
 
-    public bool IsOpenForComment(Instant now) =>
-        Documents.Any(d => d.IsOpenForComment(now));
+    public bool IsOpenForComment(Instant now) => Documents.Any(d => d.IsOpenForComment(now));
 
     public IEnumerable<WorkgroupDocumentInfo> AwaitingDisposition() =>
         Documents.Where(d => d.Status == WorkgroupDocumentStatus.Delivered
             && d.Disposition is null or WorkgroupDisposition.Deferred);
 
-    public bool HasOverdueDisposition(Instant now) =>
-        AwaitingDisposition().Any(d => d.DeliveredAt is { } at && now - at >= DispositionOverdueAfter);
+    public bool HasOverdueDisposition(Instant now) => AwaitingDisposition().Any(d => d.DeliveredAt is { } at && now - at >= DispositionOverdueAfter);
 }
 
 /// <summary><paramref name="LeftAt"/> is null for a current member; <paramref name="IsPending"/> is true until a

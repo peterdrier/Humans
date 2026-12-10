@@ -1,4 +1,3 @@
-
 using NodaTime;
 using Humans.Settings.Contracts;
 
@@ -51,10 +50,8 @@ internal sealed record BurnSettingsInfo(
     public DateTimeZone TimeZone => ((IEventSettingsInfo)this).TimeZone;
 
     /// <inheritdoc cref="IBurnSettingsInfo.IsEarlyEntryClosed" />
-    public bool IsEarlyEntryClosed(Instant now) =>
-        ((IBurnSettingsInfo)this).IsEarlyEntryClosed(now);
+    public bool IsEarlyEntryClosed(Instant now) => ((IBurnSettingsInfo)this).IsEarlyEntryClosed(now);
 
     /// <inheritdoc cref="IBurnSettingsInfo.IsEarlyEntrySignupsClosedFor" />
-    public bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) =>
-        ((IBurnSettingsInfo)this).IsEarlyEntrySignupsClosedFor(isPrivileged, now);
+    public bool IsEarlyEntrySignupsClosedFor(bool isPrivileged, Instant now) => ((IBurnSettingsInfo)this).IsEarlyEntrySignupsClosedFor(isPrivileged, now);
 }

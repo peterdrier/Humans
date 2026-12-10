@@ -53,18 +53,20 @@ internal static class CronFormat
         return $"{(int)d.TotalHours} h {d.Minutes} min";
     }
 
-    public static string Label(CronJobState state) => state switch
-    {
-        CronJobState.Scheduled => "On schedule",
-        CronJobState.Hangfire => "Hangfire",
-        CronJobState.Off => "Off",
-        _ => "Broken",
-    };
+    public static string Label(CronJobState state) =>
+        state switch
+        {
+            CronJobState.Scheduled => "On schedule",
+            CronJobState.Hangfire => "Hangfire",
+            CronJobState.Off => "Off",
+            _ => "Broken",
+        };
 
-    public static string Label(CronRunTrigger trigger) => trigger switch
-    {
-        CronRunTrigger.Schedule => "Schedule",
-        CronRunTrigger.CatchUp => "Missed while down",
-        _ => "Run now",
-    };
+    public static string Label(CronRunTrigger trigger) =>
+        trigger switch
+        {
+            CronRunTrigger.Schedule => "Schedule",
+            CronRunTrigger.CatchUp => "Missed while down",
+            _ => "Run now",
+        };
 }

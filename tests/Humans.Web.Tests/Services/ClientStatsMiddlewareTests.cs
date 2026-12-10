@@ -36,24 +36,19 @@ public class ClientStatsMiddlewareTests
         return tracker;
     }
 
-    private static async Task<long> PageViewsAsync(string method, int status, string? contentType)
-        => (await RunAsync(method, status, contentType)).GetSnapshot().TotalPageViews;
+    private static async Task<long> PageViewsAsync(string method, int status, string? contentType) => (await RunAsync(method, status, contentType)).GetSnapshot().TotalPageViews;
 
     [HumansFact]
-    public async Task SuccessfulGetHtml_IsCounted()
-        => (await PageViewsAsync(HttpMethods.Get, 200, "text/html; charset=utf-8")).Should().Be(1);
+    public async Task SuccessfulGetHtml_IsCounted() => (await PageViewsAsync(HttpMethods.Get, 200, "text/html; charset=utf-8")).Should().Be(1);
 
     [HumansFact]
-    public async Task PostHtml_IsNotCounted()
-        => (await PageViewsAsync(HttpMethods.Post, 200, "text/html; charset=utf-8")).Should().Be(0);
+    public async Task PostHtml_IsNotCounted() => (await PageViewsAsync(HttpMethods.Post, 200, "text/html; charset=utf-8")).Should().Be(0);
 
     [HumansFact]
-    public async Task GetErrorPage_IsNotCounted()
-        => (await PageViewsAsync(HttpMethods.Get, 404, "text/html; charset=utf-8")).Should().Be(0);
+    public async Task GetErrorPage_IsNotCounted() => (await PageViewsAsync(HttpMethods.Get, 404, "text/html; charset=utf-8")).Should().Be(0);
 
     [HumansFact]
-    public async Task GetJson_IsNotCounted()
-        => (await PageViewsAsync(HttpMethods.Get, 200, "application/json")).Should().Be(0);
+    public async Task GetJson_IsNotCounted() => (await PageViewsAsync(HttpMethods.Get, 200, "application/json")).Should().Be(0);
 
     [HumansFact]
     public async Task ErrorResponse_IsRecordedWithRequestDetails()
@@ -137,10 +132,12 @@ public class ClientStatsMiddlewareTests
             .Which.StatusCode.Should().Be(499);
     }
 
-    private static System.Security.Claims.ClaimsPrincipal AuthenticatedUser()
-        => new(new System.Security.Claims.ClaimsIdentity(
-            [new System.Security.Claims.Claim(
-                System.Security.Claims.ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
+    private static System.Security.Claims.ClaimsPrincipal AuthenticatedUser() =>
+        new(new System.Security.Claims.ClaimsIdentity(
+            [
+                new System.Security.Claims.Claim(
+                    System.Security.Claims.ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
+            ],
             authenticationType: "Test"));
 
     [HumansFact]

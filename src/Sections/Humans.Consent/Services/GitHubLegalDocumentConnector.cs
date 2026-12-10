@@ -44,8 +44,8 @@ internal sealed partial class GitHubLegalDocumentConnector : IGitHubLegalDocumen
     private static GitHubApiException Translate(ApiException ex) =>
         new(ex.StatusCode,
             isTransient: ex is RateLimitExceededException or SecondaryRateLimitExceededException or AbuseException
-                || (int)ex.StatusCode >= 500
-                || (int)ex.StatusCode == 429,
+            || (int)ex.StatusCode >= 500
+            || (int)ex.StatusCode == 429,
             ex);
 
     public async Task<IReadOnlyDictionary<string, string>> DiscoverLanguageFilesAsync(
@@ -190,8 +190,8 @@ internal sealed partial class GitHubLegalDocumentConnector : IGitHubLegalDocumen
 
         var content = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var file in files.Where(f =>
-            f.Name.StartsWith(filePrefix, StringComparison.OrdinalIgnoreCase) &&
-            f.Name.EndsWith(".md", StringComparison.OrdinalIgnoreCase)))
+                     f.Name.StartsWith(filePrefix, StringComparison.OrdinalIgnoreCase) &&
+                     f.Name.EndsWith(".md", StringComparison.OrdinalIgnoreCase)))
         {
             var match = PrefixLanguageFilePattern().Match(file.Name);
             if (!match.Success) continue;

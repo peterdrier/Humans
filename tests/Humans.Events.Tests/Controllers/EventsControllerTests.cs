@@ -324,8 +324,8 @@ public class EventsControllerTests
         var checkedChoices = string.Equals(scenario, "validTrue", StringComparison.Ordinal)
             || string.Equals(scenario, "invalidScheduleAllDay", StringComparison.Ordinal);
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
-            default, default, default, default, 1, null, null, null, 0, null, null)
+                Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
+                default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId] };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -336,7 +336,7 @@ public class EventsControllerTests
         _settings.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(MakeBurnSettings() with { TimeZoneId = timeZoneId });
         var existing = MakeEvent(isCamp ? campId : null, userId,
-            isModerator ? EventStatus.Approved : EventStatus.ResubmitRequested) with
+                isModerator ? EventStatus.Approved : EventStatus.ResubmitRequested) with
         {
             PriorityRank = isCamp ? 2 : null,
             DurationMinutes = 180,
@@ -349,7 +349,7 @@ public class EventsControllerTests
         var author = BuildController(userId);
         Controller controller = isModerator
             ? new EventsModerationController(_guide, _settings, _users, _camps,
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsModerationController>.Instance)
+                    Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsModerationController>.Instance)
             { ControllerContext = author.ControllerContext }
             : author;
         var registrations = new ServiceCollection().AddLogging();
@@ -484,8 +484,8 @@ public class EventsControllerTests
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
-            default, default, default, default, 1, null, null, null, 0, null, null)
+                Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
+                default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId] };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -695,8 +695,8 @@ public class EventsControllerTests
         _settings.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns(MakeBurnSettings() with { Id = settings.EventSettingsId });
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Guide Camp", "", "en", [],
-            default, default, default, default, 1, null, null, null, 0, null, null)
+                Guid.NewGuid(), campId, 2026, null, "Guide Camp", "", "en", [],
+                default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId], EventSettingsId = settings.EventSettingsId };
         var future = season with { Id = Guid.NewGuid(), Year = 2027, Name = "Future Camp", EventSettingsId = Guid.NewGuid() };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0,
@@ -916,7 +916,8 @@ public class EventsControllerTests
         var controller = BuildController(userId);
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();
-        const string csv = "Id,Barrio,Status,Title,Description,Category,Date,StartTime,DurationMinutes,LocationNote,Host,IsRecurring,RecurrenceDays,PriorityRank\n,Camp,,Music,Description,Workshop,2026-08-01,09:30,60,,,false,,1\n";
+        const string csv =
+            "Id,Barrio,Status,Title,Description,Category,Date,StartTime,DurationMinutes,LocationNote,Host,IsRecurring,RecurrenceDays,PriorityRank\n,Camp,,Music,Description,Workshop,2026-08-01,09:30,60,,,false,,1\n";
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csv));
         var file = new FormFile(stream, 0, stream.Length, "file", "events.csv");
 
@@ -1132,24 +1133,26 @@ public class EventsControllerTests
         };
     }
 
-    private static EventSettingsInfo MakeBurnSettings() => new(
-        Id: Guid.NewGuid(),
-        EventName: "Test Burn",
-        Year: 2026,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: new LocalDate(2026, 8, 1),
-        BuildStartOffset: 0,
-        EventEndOffset: 2,
-        StrikeEndOffset: 0,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo MakeBurnSettings() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: "Test Burn",
+            Year: 2026,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: new LocalDate(2026, 8, 1),
+            BuildStartOffset: 0,
+            EventEndOffset: 2,
+            StrikeEndOffset: 0,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
-    private static EventInfo MakeEvent(Guid? campId, Guid submitterId, EventStatus status) => new(
-        Guid.NewGuid(), campId, campId == null ? Guid.NewGuid() : null, submitterId, Guid.NewGuid(),
-        "Music", "music", false, null, "Test Event", "Description", null, null,
-        Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null, status,
-        Instant.FromUtc(2026, 7, 1, 0, 0), []);
+    private static EventInfo MakeEvent(Guid? campId, Guid submitterId, EventStatus status) =>
+        new(
+            Guid.NewGuid(), campId, campId == null ? Guid.NewGuid() : null, submitterId, Guid.NewGuid(),
+            "Music", "music", false, null, "Test Event", "Description", null, null,
+            Instant.FromUtc(2026, 8, 1, 18, 0), 60, false, null, null, status,
+            Instant.FromUtc(2026, 7, 1, 0, 0), []);
 
     private static UserInfo MakeUserInfo(Guid userId, string burnerName)
     {

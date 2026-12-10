@@ -6,47 +6,46 @@ namespace Humans.Analyzers.Tests;
 public class CachingDecoratorRuleTests
 {
     private const string Stubs = """
-        namespace Humans.Base.Interfaces.Repositories
-        {
-            public interface IRepository { }
-            public interface ITeamRepository : IRepository
-            {
-                string GetTeam();
-            }
-        }
-        """;
+                                 namespace Humans.Base.Interfaces.Repositories
+                                 {
+                                     public interface IRepository { }
+                                     public interface ITeamRepository : IRepository
+                                     {
+                                         string GetTeam();
+                                     }
+                                 }
+                                 """;
 
     // What makes a compilation a section to AssemblyScope.IsSection: the
     // Section : ISection entry point in the assembly's root namespace, exactly as boot
     // discovery finds it. Paired with the "Humans.Teams" assembly name below.
     private const string SectionEntryPoint = """
-        namespace Humans.Base.Interfaces
-        {
-            public interface ISection { }
-        }
+                                             namespace Humans.Base.Interfaces
+                                             {
+                                                 public interface ISection { }
+                                             }
 
-        namespace Humans.Teams
-        {
-            public sealed class Section : Humans.Base.Interfaces.ISection { }
-        }
-        """;
+                                             namespace Humans.Teams
+                                             {
+                                                 public sealed class Section : Humans.Base.Interfaces.ISection { }
+                                             }
+                                             """;
 
-    private static bool IsHum0020(Diagnostic d) =>
-        string.Equals(d.Id, "HUM0020", StringComparison.Ordinal);
+    private static bool IsHum0020(Diagnostic d) => string.Equals(d.Id, "HUM0020", StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_RepositoryConstructorParameter_Fires()
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                public sealed class CachingTeamService(
-                    Humans.Base.Interfaces.Repositories.ITeamRepository repository)
-                {
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Teams
+                             {
+                                 public sealed class CachingTeamService(
+                                     Humans.Base.Interfaces.Repositories.ITeamRepository repository)
+                                 {
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -63,17 +62,17 @@ public class CachingDecoratorRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Tickets
-            {
-                public sealed class CachingTicketQueryService
-                {
-                    private sealed class OrdersCache
-                    {
-                        private readonly Humans.Base.Interfaces.Repositories.ITeamRepository _repository = null!;
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Tickets
+                             {
+                                 public sealed class CachingTicketQueryService
+                                 {
+                                     private sealed class OrdersCache
+                                     {
+                                         private readonly Humans.Base.Interfaces.Repositories.ITeamRepository _repository = null!;
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -88,17 +87,17 @@ public class CachingDecoratorRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                public sealed class CachingTeamService
-                {
-                    public string Load(Humans.Base.Interfaces.Repositories.ITeamRepository repository)
-                    {
-                        return repository.GetTeam();
-                    }
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Teams
+                             {
+                                 public sealed class CachingTeamService
+                                 {
+                                     public string Load(Humans.Base.Interfaces.Repositories.ITeamRepository repository)
+                                     {
+                                         return repository.GetTeam();
+                                     }
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -113,14 +112,14 @@ public class CachingDecoratorRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                public sealed class CachingTeamService
-                {
-                    public Humans.Base.Interfaces.Repositories.ITeamRepository Repo { get; init; } = null!;
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Teams
+                             {
+                                 public sealed class CachingTeamService
+                                 {
+                                     public Humans.Base.Interfaces.Repositories.ITeamRepository Repo { get; init; } = null!;
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -135,14 +134,14 @@ public class CachingDecoratorRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                public sealed class CachingTeamService
-                {
-                    public Humans.Base.Interfaces.Repositories.ITeamRepository GetRepo() => null!;
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Teams
+                             {
+                                 public sealed class CachingTeamService
+                                 {
+                                     public Humans.Base.Interfaces.Repositories.ITeamRepository GetRepo() => null!;
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -157,14 +156,14 @@ public class CachingDecoratorRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                public sealed class CachingTeamService(
-                    System.Func<Humans.Base.Interfaces.Repositories.ITeamRepository> repositoryFactory)
-                {
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Teams
+                             {
+                                 public sealed class CachingTeamService(
+                                     System.Func<Humans.Base.Interfaces.Repositories.ITeamRepository> repositoryFactory)
+                                 {
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -179,16 +178,16 @@ public class CachingDecoratorRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                public sealed class CachingTeamService
-                {
-                    public TRepository GetRepo<TRepository>()
-                        where TRepository : Humans.Base.Interfaces.Repositories.IRepository
-                        => default!;
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Teams
+                             {
+                                 public sealed class CachingTeamService
+                                 {
+                                     public TRepository GetRepo<TRepository>()
+                                         where TRepository : Humans.Base.Interfaces.Repositories.IRepository
+                                         => default!;
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -203,14 +202,14 @@ public class CachingDecoratorRuleTests
     {
         var source = Stubs + """
 
-            namespace Humans.Infrastructure.Services.Teams
-            {
-                public sealed class TeamService(
-                    Humans.Base.Interfaces.Repositories.ITeamRepository repository)
-                {
-                }
-            }
-            """;
+                             namespace Humans.Infrastructure.Services.Teams
+                             {
+                                 public sealed class TeamService(
+                                     Humans.Base.Interfaces.Repositories.ITeamRepository repository)
+                                 {
+                                 }
+                             }
+                             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -233,14 +232,14 @@ public class CachingDecoratorRuleTests
     {
         var source = SectionEntryPoint + Stubs + """
 
-            namespace Humans.Teams.Services
-            {
-                public sealed class CachingTeamService(
-                    Humans.Base.Interfaces.Repositories.ITeamRepository repository)
-                {
-                }
-            }
-            """;
+                                                 namespace Humans.Teams.Services
+                                                 {
+                                                     public sealed class CachingTeamService(
+                                                         Humans.Base.Interfaces.Repositories.ITeamRepository repository)
+                                                     {
+                                                     }
+                                                 }
+                                                 """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),

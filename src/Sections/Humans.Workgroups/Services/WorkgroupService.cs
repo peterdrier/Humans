@@ -142,9 +142,12 @@ internal sealed class WorkgroupService(
             edit.Audience, edit.TargetDate, edit.DiscordChannelUrl, edit.IsSensitive);
         workgroup.UpdatedAt = now;
         await repository.UpdateWorkgroupAsync(workgroup, ct, scopeChanged
-            ? [SystemEntry(workgroup.Id, WorkgroupLogKind.ScopeChanged, now,
-                $"By {workgroup.TargetDate?.ToInvariantLongDate() ?? "no date yet"} we will deliver "
-                    + $"{workgroup.Deliverable} to the {workgroup.Audience}.", authorUserId: actorUserId)]
+            ?
+            [
+                SystemEntry(workgroup.Id, WorkgroupLogKind.ScopeChanged, now,
+                    $"By {workgroup.TargetDate?.ToInvariantLongDate() ?? "no date yet"} we will deliver "
+                    + $"{workgroup.Deliverable} to the {workgroup.Audience}.", authorUserId: actorUserId)
+            ]
             : null);
         return new();
     }
@@ -180,7 +183,7 @@ internal sealed class WorkgroupService(
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
         if (RequireStatus(workgroup, WorkgroupStatus.Applied, WorkgroupStatus.Referred,
-            WorkgroupStatus.Active, WorkgroupStatus.Dormant) is { } statusRefusal) return new(Refusal: statusRefusal);
+                WorkgroupStatus.Active, WorkgroupStatus.Dormant) is { } statusRefusal) return new(Refusal: statusRefusal);
 
         if (string.Equals(workgroup.GoogleGroupPrefix, newPrefix, StringComparison.Ordinal))
             return new();
@@ -524,7 +527,7 @@ internal sealed class WorkgroupService(
         if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
         var workgroup = workgroupResult.Value!;
         if (RequireStatus(workgroup, WorkgroupStatus.Applied, WorkgroupStatus.Referred,
-            WorkgroupStatus.Active, WorkgroupStatus.Dormant) is { } statusRefusal) return new(Refusal: statusRefusal);
+                WorkgroupStatus.Active, WorkgroupStatus.Dormant) is { } statusRefusal) return new(Refusal: statusRefusal);
 
         // Finance first, before any write: a failed create or unknown account leaves the row as it was.
         ExpenseAccountRef? account = null;
@@ -549,8 +552,10 @@ internal sealed class WorkgroupService(
         }
         workgroup.UpdatedAt = now;
         await repository.UpdateWorkgroupAsync(workgroup, ct,
-            [SystemEntry(workgroup.Id, WorkgroupLogKind.BudgetSet, now, BudgetLogBody(workgroup),
-                authorUserId: actorUserId)]);
+        [
+            SystemEntry(workgroup.Id, WorkgroupLogKind.BudgetSet, now, BudgetLogBody(workgroup),
+                authorUserId: actorUserId)
+        ]);
         await AuditAsync(WorkgroupsAuditActions.WorkgroupBudgetSet, workgroup, BudgetAuditSummary(workgroup), actorUserId);
         return new(account);
     }
@@ -597,13 +602,15 @@ internal sealed class WorkgroupService(
     }
 
     // Read in all supported cultures under the localized "Budget set" badge, so it carries figures only, never English prose.
-    internal static string BudgetLogBody(Workgroup w) => w.BudgetAmount is { } amount
-        ? string.Create(CultureInfo.InvariantCulture, $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}")
-        : "—";
+    internal static string BudgetLogBody(Workgroup w) =>
+        w.BudgetAmount is { } amount
+            ? string.Create(CultureInfo.InvariantCulture, $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}")
+            : "—";
 
-    internal static string BudgetAuditSummary(Workgroup w) => w.BudgetAmount is { } amount
-        ? string.Create(CultureInfo.InvariantCulture, $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR, account {w.HoldedAccountNumber}")
-        : "Budget cleared";
+    internal static string BudgetAuditSummary(Workgroup w) =>
+        w.BudgetAmount is { } amount
+            ? string.Create(CultureInfo.InvariantCulture, $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR, account {w.HoldedAccountNumber}")
+            : "Budget cleared";
 
     /// <summary>
     /// Failures are logged, never surfaced: the lifecycle step is the Board's decision and doesn't wait on Holded.
@@ -795,8 +802,10 @@ internal sealed class WorkgroupService(
         document.UpdatedByUserId = actorUserId;
         document.UpdatedAt = now;
         await repository.UpdateDocumentAsync(document, ct,
-            [SystemEntry(workgroup.Id, WorkgroupLogKind.DocumentPublished, now,
-                document.Title, authorUserId: actorUserId, documentId: document.Id)]);
+        [
+            SystemEntry(workgroup.Id, WorkgroupLogKind.DocumentPublished, now,
+                document.Title, authorUserId: actorUserId, documentId: document.Id)
+        ]);
         ct = CancellationToken.None;
 
         var info = ToInfo(workgroup);
@@ -834,8 +843,10 @@ internal sealed class WorkgroupService(
         document.UpdatedByUserId = actorUserId;
         document.UpdatedAt = now;
         await repository.UpdateDocumentAsync(document, ct,
-            [SystemEntry(workgroup.Id, WorkgroupLogKind.CommentPeriodOpened, now,
-                document.Title, authorUserId: actorUserId, documentId: document.Id)]);
+        [
+            SystemEntry(workgroup.Id, WorkgroupLogKind.CommentPeriodOpened, now,
+                document.Title, authorUserId: actorUserId, documentId: document.Id)
+        ]);
         ct = CancellationToken.None;
 
         var info = ToInfo(workgroup);
@@ -857,8 +868,10 @@ internal sealed class WorkgroupService(
         document.UpdatedByUserId = actorUserId;
         document.UpdatedAt = now;
         await repository.UpdateDocumentAsync(document, ct,
-            [SystemEntry(workgroup.Id, WorkgroupLogKind.CommentPeriodClosed, now,
-                document.Title, authorUserId: actorUserId, documentId: document.Id)]);
+        [
+            SystemEntry(workgroup.Id, WorkgroupLogKind.CommentPeriodClosed, now,
+                document.Title, authorUserId: actorUserId, documentId: document.Id)
+        ]);
         return new();
     }
 
@@ -880,8 +893,10 @@ internal sealed class WorkgroupService(
         document.UpdatedByUserId = actorUserId;
         document.UpdatedAt = now;
         await repository.UpdateDocumentAsync(document, ct,
-            [SystemEntry(workgroup.Id, WorkgroupLogKind.Delivered, now,
-                document.Title, authorUserId: actorUserId, documentId: document.Id)]);
+        [
+            SystemEntry(workgroup.Id, WorkgroupLogKind.Delivered, now,
+                document.Title, authorUserId: actorUserId, documentId: document.Id)
+        ]);
         ct = CancellationToken.None;
 
         var info = ToInfo(workgroup);
@@ -1080,10 +1095,10 @@ internal sealed class WorkgroupService(
     }
 
     /// <summary>Secretaries paste the folder's browser URL as often as its id; only the id is kept.</summary>
-    private static string NormalizeFolderId(string value) =>
-        DriveFolderUrlId.Match(value) is { Success: true } m ? m.Groups["id"].Value : value.Trim();
+    private static string NormalizeFolderId(string value) => DriveFolderUrlId.Match(value) is { Success: true } m ? m.Groups["id"].Value : value.Trim();
 
     private static readonly Regex DriveFolderUrlId = new(@"(?:/folders/|[?&]id=)(?<id>[A-Za-z0-9_-]+)", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
+
     /// <summary>Neither failure (unset root, Google error) leaves the group half-registered.</summary>
     internal async Task<WorkgroupMutationResult<string>> CreateGroupFolderAsync(Workgroup workgroup, CancellationToken ct)
     {
@@ -1152,7 +1167,8 @@ internal sealed class WorkgroupService(
         Instant now,
         string? body,
         Guid? authorUserId = null,
-        Guid? documentId = null) => new()
+        Guid? documentId = null) =>
+        new()
         {
             Id = Guid.NewGuid(),
             WorkgroupId = workgroupId,
@@ -1165,8 +1181,7 @@ internal sealed class WorkgroupService(
             UpdatedAt = now
         };
 
-    internal static string? Trimmed(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    internal static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public async Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, Guid userId, CancellationToken ct = default)
     {
@@ -1391,8 +1406,10 @@ internal sealed class WorkgroupService(
             .Select(id => infos.TryGetValue(id, out var info) ? info.BurnerName : "A member")
             .ToList();
         await repository.UpdateMembersAsync(changed, ct,
-            [SystemEntry(workgroup.Id, WorkgroupLogKind.CoordinatorChanged, now,
-                string.Join(", ", names), authorUserId: logAuthorUserId)]);
+        [
+            SystemEntry(workgroup.Id, WorkgroupLogKind.CoordinatorChanged, now,
+                string.Join(", ", names), authorUserId: logAuthorUserId)
+        ]);
         ct = CancellationToken.None;
         await AuditAsync(WorkgroupsAuditActions.WorkgroupCoordinatorsChanged, workgroup,
             $"Coordinators set to {string.Join(", ", names)}", actorUserId);
@@ -1407,7 +1424,8 @@ internal sealed class WorkgroupService(
     }
 
     internal static WorkgroupMember NewMember(
-        Guid workgroupId, Guid userId, WorkgroupMemberRole role, Instant now, bool isPending = false) => new()
+        Guid workgroupId, Guid userId, WorkgroupMemberRole role, Instant now, bool isPending = false) =>
+        new()
         {
             Id = Guid.NewGuid(),
             WorkgroupId = workgroupId,
@@ -1447,10 +1465,10 @@ internal sealed class WorkgroupService(
             .Where(person => !person.IsTombstone)
             .DistinctBy(person => person.Id)
             .Select(person =>
-        {
-            var language = person.PreferredLanguage;
-            return (person.Id, Language: language.IsSupportedCultureCode() ? language : "en");
-        });
+            {
+                var language = person.PreferredLanguage;
+                return (person.Id, Language: language.IsSupportedCultureCode() ? language : "en");
+            });
         var dispatched = 0;
         foreach (var group in recipients.GroupBy(person => person.Language, StringComparer.OrdinalIgnoreCase))
         {
@@ -1582,69 +1600,71 @@ internal sealed class WorkgroupService(
         return register.Where(w => w.IsMember(userId)).ToList();
     }
 
-    public static WorkgroupInfo ToInfo(Workgroup w) => new(
-        w.Id,
-        w.Slug,
-        w.Name,
-        w.Purpose,
-        w.Deliverable,
-        w.DeliverableKind,
-        w.Audience,
-        w.TargetDate,
-        w.Status,
-        w.DormantReason,
-        w.Reasons,
-        w.DriveFolderId,
-        SafeHttpLink(w.DiscordChannelUrl),
-        w.AppliedAt,
-        w.RegisteredAt,
-        w.EndedAt,
-        w.Members
-            .Select(m => new WorkgroupMemberInfo(m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))
-            .ToList(),
-        // Soft-deleted meetings are gone outside the repository; the log keeps the history.
-        w.Meetings
-            .Where(m => m.DeletedAt is null)
-            .Select(m => new WorkgroupMeetingInfo(
-                m.Id, m.Title, m.StartUtc, m.EndUtc, m.Location, SafeHttpLink(m.LocationUrl), m.IsPublic,
-                m.Minutes, m.CreatedByUserId, m.Description,
-                m.RecurrenceRule, m.RecurrenceTimezone))
-            .ToList(),
-        w.LogEntries
-            .Select(e => new WorkgroupLogEntryInfo(
-                e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.CreatedAt, e.MeetingId))
-            .ToList(),
-        w.Documents
-            .Select(ToInfo)
-            .ToList(),
-        w.BudgetAmount,
-        w.HoldedAccountNumber,
-        w.HoldedAccountId,
-        w.IsSensitive == true,
-        w.GoogleGroupEmail);
+    public static WorkgroupInfo ToInfo(Workgroup w) =>
+        new(
+            w.Id,
+            w.Slug,
+            w.Name,
+            w.Purpose,
+            w.Deliverable,
+            w.DeliverableKind,
+            w.Audience,
+            w.TargetDate,
+            w.Status,
+            w.DormantReason,
+            w.Reasons,
+            w.DriveFolderId,
+            SafeHttpLink(w.DiscordChannelUrl),
+            w.AppliedAt,
+            w.RegisteredAt,
+            w.EndedAt,
+            w.Members
+                .Select(m => new WorkgroupMemberInfo(m.UserId, m.Role, m.JoinedAt, m.LeftAt, m.IsPending == true))
+                .ToList(),
+            // Soft-deleted meetings are gone outside the repository; the log keeps the history.
+            w.Meetings
+                .Where(m => m.DeletedAt is null)
+                .Select(m => new WorkgroupMeetingInfo(
+                    m.Id, m.Title, m.StartUtc, m.EndUtc, m.Location, SafeHttpLink(m.LocationUrl), m.IsPublic,
+                    m.Minutes, m.CreatedByUserId, m.Description,
+                    m.RecurrenceRule, m.RecurrenceTimezone))
+                .ToList(),
+            w.LogEntries
+                .Select(e => new WorkgroupLogEntryInfo(
+                    e.Id, e.Kind, e.OccurredOn, e.Title, e.Body, e.AuthorUserId, e.CreatedAt, e.MeetingId))
+                .ToList(),
+            w.Documents
+                .Select(ToInfo)
+                .ToList(),
+            w.BudgetAmount,
+            w.HoldedAccountNumber,
+            w.HoldedAccountId,
+            w.IsSensitive == true,
+            w.GoogleGroupEmail);
 
-    public static WorkgroupDocumentInfo ToInfo(WorkgroupDocument d) => new(
-        d.Id,
-        d.Title,
-        d.Kind,
-        d.Body,
-        d.Status,
-        d.CommentCategories.ToList(),
-        d.CommentsOpenAt,
-        d.CommentsCloseAt,
-        d.DeliveredAt,
-        d.Disposition,
-        d.DispositionNote,
-        d.CreatedByUserId,
-        d.UpdatedByUserId,
-        d.CreatedAt,
-        d.UpdatedAt,
-        d.Comments
-            .Select(c => new WorkgroupCommentInfo(
-                c.Id, c.Category, c.AuthorUserId, c.Body, c.CreatedAt,
-                c.Disposition, c.Response, c.HiddenAt,
-                c.HiddenReason))
-            .ToList());
+    public static WorkgroupDocumentInfo ToInfo(WorkgroupDocument d) =>
+        new(
+            d.Id,
+            d.Title,
+            d.Kind,
+            d.Body,
+            d.Status,
+            d.CommentCategories.ToList(),
+            d.CommentsOpenAt,
+            d.CommentsCloseAt,
+            d.DeliveredAt,
+            d.Disposition,
+            d.DispositionNote,
+            d.CreatedByUserId,
+            d.UpdatedByUserId,
+            d.CreatedAt,
+            d.UpdatedAt,
+            d.Comments
+                .Select(c => new WorkgroupCommentInfo(
+                    c.Id, c.Category, c.AuthorUserId, c.Body, c.CreatedAt,
+                    c.Disposition, c.Response, c.HiddenAt,
+                    c.HiddenReason))
+                .ToList());
 
     // Also guards stored legacy links when projecting them into an href.
     internal static string? SafeHttpLink(string? url)
@@ -1729,8 +1749,8 @@ internal sealed class WorkgroupService(
     /// True on the one daily pass that first sees <paramref name="elapsed"/> past <paramref name="threshold"/>.
     /// The queue row is the durable signal, so a missed pass costs only a nudge.
     /// </summary>
-    private static bool JustCrossed(Duration elapsed, Duration threshold) =>
-        elapsed >= threshold && elapsed - threshold < Duration.FromDays(1);
+    private static bool JustCrossed(Duration elapsed, Duration threshold) => elapsed >= threshold && elapsed - threshold < Duration.FromDays(1);
+
     private Task AuditJobAsync(AuditActionDefinition action, Workgroup w, string description) =>
         auditLog.LogAsync(action, WorkgroupsAuditSubjectTypes.Workgroup, w.Id, description,
             WorkgroupRhythmJobName);
@@ -1951,7 +1971,7 @@ internal sealed class WorkgroupService(
 
         await AuditAsync(WorkgroupsAuditActions.WorkgroupRegisteredExisting, workgroup,
             $"Registered the existing group '{workgroup.Name}', backdated to "
-                + $"{bootstrap.RegisteredAt.InUtc().Date.ToInvariantDate()}",
+            + $"{bootstrap.RegisteredAt.InUtc().Date.ToInvariantDate()}",
             actorUserId);
         await AnnounceDecisionAsync(workgroup, WorkgroupNoticeKind.Registered, detail: null, ct);
         await RequestGoogleSyncAsync(workgroup, ct);
@@ -1984,8 +2004,10 @@ internal sealed class WorkgroupService(
         document.DispositionByUserId = actorUserId;
         document.UpdatedAt = now;
         await repository.UpdateDocumentAsync(document, ct,
-            [SystemEntry(workgroup.Id, WorkgroupLogKind.DispositionRecorded, now,
-                $"{disposition}: {note.Trim()}", documentId: document.Id)]);
+        [
+            SystemEntry(workgroup.Id, WorkgroupLogKind.DispositionRecorded, now,
+                $"{disposition}: {note.Trim()}", documentId: document.Id)
+        ]);
         ct = CancellationToken.None;
         await AuditAsync(WorkgroupsAuditActions.WorkgroupDispositionRecorded, workgroup,
             $"Recorded {disposition} on '{document.Title}': {note.Trim()}", actorUserId,
@@ -2124,8 +2146,10 @@ internal sealed class WorkgroupService(
         w.EndedAt = now;
         w.UpdatedAt = now;
         await repository.UpdateWorkgroupAsync(w, ct,
-            [SystemEntry(w.Id, WorkgroupLogKind.Ended, now, Trimmed(reasons) ?? reason.ToString(),
-                authorUserId: reason == WorkgroupDormantReason.Quiet ? null : actorUserId)],
+            [
+                SystemEntry(w.Id, WorkgroupLogKind.Ended, now, Trimmed(reasons) ?? reason.ToString(),
+                    authorUserId: reason == WorkgroupDormantReason.Quiet ? null : actorUserId)
+            ],
             ClosePendingRequests(w, now));
         ct = CancellationToken.None;
 

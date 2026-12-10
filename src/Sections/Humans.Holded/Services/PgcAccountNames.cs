@@ -64,7 +64,8 @@ internal static class PgcAccountNames
         ("15", "Deudas a largo plazo con características especiales", "Long-term debt with special features"),
         ("150", "Acciones o participaciones a largo plazo consideradas como pasivos financieros", "Long-term shares classed as financial liabilities"),
         ("153", "Desembolsos no exigidos por acciones o participaciones consideradas como pasivos financieros", "Uncalled shares classed as financial liabilities"),
-        ("154", "Aportaciones no dinerarias pendientes por acciones o participaciones consideradas como pasivos financieros", "Pending non-cash contributions, shares classed as liabilities"),
+        ("154", "Aportaciones no dinerarias pendientes por acciones o participaciones consideradas como pasivos financieros",
+            "Pending non-cash contributions, shares classed as liabilities"),
         ("16", "Deudas a largo plazo con partes vinculadas", "Long-term debt with related parties"),
         ("160", "Deudas a largo plazo con entidades de crédito vinculadas", "Long-term debt with related credit institutions"),
         ("161", "Proveedores de inmovilizado a largo plazo, partes vinculadas", "Long-term fixed-asset suppliers, related parties"),
@@ -324,7 +325,8 @@ internal static class PgcAccountNames
         ("575", "Bancos e instituciones de crédito, cuentas de ahorro, moneda extranjera", "Banks, savings accounts, foreign currency"),
         ("576", "Inversiones a corto plazo de gran liquidez", "Highly liquid short-term investments"),
         ("58", "Activos no corrientes mantenidos para la venta y activos y pasivos asociados", "Non-current assets held for sale"),
-        ("59", "Deterioro del valor de inversiones financieras a corto plazo y de activos no corrientes mantenidos para la venta", "Impairment of short-term investments and assets held for sale"),
+        ("59", "Deterioro del valor de inversiones financieras a corto plazo y de activos no corrientes mantenidos para la venta",
+            "Impairment of short-term investments and assets held for sale"),
         ("593", "Deterioro de valor de participaciones a corto plazo en partes vinculadas", "Impairment of short-term holdings in related parties"),
         ("594", "Deterioro de valor de valores representativos de deuda a corto plazo de partes vinculadas", "Impairment of short-term debt securities of related parties"),
         ("595", "Deterioro de valor de créditos a corto plazo a partes vinculadas", "Impairment of short-term loans to related parties"),
@@ -616,8 +618,7 @@ internal static class PgcAccountNames
 
     /// <summary>The subgroup's English name; where PYMES and the non-profit adaptation disagree, the PYMES one.
     /// Null for a subgroup the chart does not name.</summary>
-    public static string? SubgroupName(int subgroup) =>
-        ByPrefix.TryGetValue(subgroup.ToString(CultureInfo.InvariantCulture), out var names) ? names[0].English : null;
+    public static string? SubgroupName(int subgroup) => ByPrefix.TryGetValue(subgroup.ToString(CultureInfo.InvariantCulture), out var names) ? names[0].English : null;
 
     /// <summary>Case, accents, quote marks and repeated spaces don't make a name non-standard.</summary>
     internal static string Normalize(string s)

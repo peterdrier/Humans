@@ -12,8 +12,8 @@ internal sealed class EventModerationAction
 
     /// <summary>Required for non-approval actions.</summary>
     public string? Reason { get; set; }
+
     public Instant CreatedAt { get; init; }
 
     public Event Event { get; set; } = null!;
-
 }

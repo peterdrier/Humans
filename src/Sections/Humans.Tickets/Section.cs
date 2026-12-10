@@ -55,8 +55,7 @@ public sealed class Section :
     ISectionDataMigrations,
     IUserPart
 {
-    IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [new(ChromeSlots.WidgetGallery, typeof(TicketsGalleryViewComponent))];
+    IEnumerable<ChromeComponent> ISectionChrome.Components() => [new(ChromeSlots.WidgetGallery, typeof(TicketsGalleryViewComponent))];
 
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -221,8 +220,7 @@ public sealed class Section :
         ])
     ];
 
-    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
-        [new AdminTile("tickets.holders", "Ticket holders", TicketHoldersAsync, Weight: 30)];
+    IEnumerable<AdminTile> ISectionAdminTiles.Tiles() => [new AdminTile("tickets.holders", "Ticket holders", TicketHoldersAsync, Weight: 30)];
 
     private static async ValueTask<AdminTileValue?> TicketHoldersAsync(IServiceProvider sp, CancellationToken ct)
     {
@@ -250,11 +248,12 @@ public sealed class Section :
 
     private static async Task<DataMigrationStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Year", "Event"],
-            [.. (await sp.GetRequiredService<EventParticipationService>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])]);
+        [
+            .. (await sp.GetRequiredService<EventParticipationService>().GetEventIdPlanAsync(ct))
+            .Select(p => (IReadOnlyList<string>)[p.Year.ToString(CultureInfo.InvariantCulture), p.Event.EventName])
+        ]);
 
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<EventParticipationService>().StampEventIdsAsync(ct);
+    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) => sp.GetRequiredService<EventParticipationService>().StampEventIdsAsync(ct);
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
@@ -341,15 +340,16 @@ public sealed class Section :
     /// assertion because a policy's requirements AND together.
     /// </summary>
     private sealed class TicketsAdminOrGateTerminalRequirement(bool admitsBoard) : AssertionRequirement(ctx =>
-        ctx.User.IsInRole(TicketsRoles.TicketsAdmin)
-        || (admitsBoard && ctx.User.IsInRole(RoleNames.Board))
-        || ctx.User.IsInRole(RoleNames.Admin)
-        || ctx.User.HasClaim(System.Security.Claims.ClaimTypes.NameIdentifier, SystemUserIds.GateTerminal.ToString())),
+            ctx.User.IsInRole(TicketsRoles.TicketsAdmin)
+            || (admitsBoard && ctx.User.IsInRole(RoleNames.Board))
+            || ctx.User.IsInRole(RoleNames.Admin)
+            || ctx.User.HasClaim(System.Security.Claims.ClaimTypes.NameIdentifier, SystemUserIds.GateTerminal.ToString())),
         IDescribedRequirement
     {
-        public IReadOnlyList<string> Admits => admitsBoard
-            ? [TicketsRoles.TicketsAdmin, RoleNames.Board, RoleNames.Admin]
-            : [TicketsRoles.TicketsAdmin, RoleNames.Admin];
+        public IReadOnlyList<string> Admits =>
+            admitsBoard
+                ? [TicketsRoles.TicketsAdmin, RoleNames.Board, RoleNames.Admin]
+                : [TicketsRoles.TicketsAdmin, RoleNames.Admin];
     }
 
     IEnumerable<UserPart> IUserPart.Parts() =>

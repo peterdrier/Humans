@@ -17,26 +17,27 @@ public sealed class IssuesAuthorizationHandlerTests
 {
     private readonly IssuesAuthorizationHandler _handler = new(Domain.TestIssueQueues.Shipped());
 
-    public static TheoryData<string[], string?, bool> IssueAuthorizationCases => new()
-    {
-        { [RoleNames.Admin], "Tickets", true },
-        { [RoleNames.Admin], null, true },
-        { [TicketsRoles.TicketsAdmin], "Tickets", true },
-        { [TicketsRoles.TicketsAdmin], "Scanner", true },
-        { [RoleNames.Board], "Scanner", true },
-        { [TicketsRoles.TicketsAdmin], "Camps", false },
-        { [CampsRoles.CampsAdmin], "Scanner", false },
-        { [CampsRoles.CampsAdmin], "Camps", true },
-        { [CampsRoles.CampsAdmin], "CityPlanning", true },
-        { [ConsentRoles.ConsentAdmin], "Onboarding", true },
-        { [], "Tickets", false },
-        { [TicketsRoles.TicketsAdmin, CampsRoles.CampsAdmin], null, false },
-        { [TicketsRoles.TicketsAdmin], "ZSomeUnknownSection", false },
-        // Keys that outlived their section names: Users declares Profiles, Consent declares Legal.
-        { [UsersRoles.UsersAdmin], "Profiles", true },
-        { [ConsentRoles.ConsentAdmin], "Legal", true },
-        { [TicketsRoles.TicketsAdmin], "Profiles", false },
-    };
+    public static TheoryData<string[], string?, bool> IssueAuthorizationCases =>
+        new()
+        {
+            { [RoleNames.Admin], "Tickets", true },
+            { [RoleNames.Admin], null, true },
+            { [TicketsRoles.TicketsAdmin], "Tickets", true },
+            { [TicketsRoles.TicketsAdmin], "Scanner", true },
+            { [RoleNames.Board], "Scanner", true },
+            { [TicketsRoles.TicketsAdmin], "Camps", false },
+            { [CampsRoles.CampsAdmin], "Scanner", false },
+            { [CampsRoles.CampsAdmin], "Camps", true },
+            { [CampsRoles.CampsAdmin], "CityPlanning", true },
+            { [ConsentRoles.ConsentAdmin], "Onboarding", true },
+            { [], "Tickets", false },
+            { [TicketsRoles.TicketsAdmin, CampsRoles.CampsAdmin], null, false },
+            { [TicketsRoles.TicketsAdmin], "ZSomeUnknownSection", false },
+            // Keys that outlived their section names: Users declares Profiles, Consent declares Legal.
+            { [UsersRoles.UsersAdmin], "Profiles", true },
+            { [ConsentRoles.ConsentAdmin], "Legal", true },
+            { [TicketsRoles.TicketsAdmin], "Profiles", false },
+        };
 
     [HumansTheory]
     [MemberData(nameof(IssueAuthorizationCases))]
@@ -68,26 +69,27 @@ public sealed class IssuesAuthorizationHandlerTests
         return context.HasSucceeded;
     }
 
-    private static IssueDetail CreateIssue(string? section) => new(
-        Id: Guid.NewGuid(),
-        Status: IssueStatus.Triage,
-        Category: IssueCategory.Bug,
-        Section: section,
-        Title: "test",
-        Description: "test",
-        PageUrl: null,
-        UserAgent: null,
-        AdditionalContext: null,
-        ScreenshotStoragePath: null,
-        ReporterUserId: Guid.NewGuid(),
-        AssigneeUserId: null,
-        ResolvedByUserId: null,
-        GitHubIssueNumber: null,
-        DueDate: null,
-        CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-        UpdatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-        ResolvedAt: null,
-        CommentCount: 0);
+    private static IssueDetail CreateIssue(string? section) =>
+        new(
+            Id: Guid.NewGuid(),
+            Status: IssueStatus.Triage,
+            Category: IssueCategory.Bug,
+            Section: section,
+            Title: "test",
+            Description: "test",
+            PageUrl: null,
+            UserAgent: null,
+            AdditionalContext: null,
+            ScreenshotStoragePath: null,
+            ReporterUserId: Guid.NewGuid(),
+            AssigneeUserId: null,
+            ResolvedByUserId: null,
+            GitHubIssueNumber: null,
+            DueDate: null,
+            CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
+            UpdatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
+            ResolvedAt: null,
+            CommentCount: 0);
 
     private static ClaimsPrincipal CreateUserWithRoles(params string[] roles)
     {

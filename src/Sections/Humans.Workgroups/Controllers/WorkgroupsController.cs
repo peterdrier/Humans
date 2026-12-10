@@ -100,7 +100,7 @@ internal sealed class WorkgroupsController(
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Join(string slug) =>
         ActAsync(slug, (id, userId) => workgroups.JoinAsync(id, userId), "Workgroups_Joined",
-             memberOnly: false);
+            memberOnly: false);
 
     [HttpPost("{slug}/Leave")]
     [ValidateAntiForgeryToken]
@@ -309,8 +309,7 @@ internal sealed class WorkgroupsController(
     }
 
     [HttpGet("{slug}/Documents/Create")]
-    public Task<IActionResult> CreateDocument(string slug) =>
-        MemberFormAsync(slug, w => new DocumentFormViewModel { Slug = w.Slug }, DocumentForm);
+    public Task<IActionResult> CreateDocument(string slug) => MemberFormAsync(slug, w => new DocumentFormViewModel { Slug = w.Slug }, DocumentForm);
 
     [HttpGet("{slug}/Documents/{id:guid}/Edit")]
     public Task<IActionResult> EditDocument(string slug, Guid id) =>
@@ -422,23 +421,19 @@ internal sealed class WorkgroupsController(
         return (null, userId, workgroup);
     }
 
-    private async Task<bool> MayAdministerAsync(WorkgroupInfo workgroup) =>
-        (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.Administer)).Succeeded;
+    private async Task<bool> MayAdministerAsync(WorkgroupInfo workgroup) => (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.Administer)).Succeeded;
 
-    private async Task<bool> MayDoMemberWorkAsync(WorkgroupInfo workgroup) =>
-        (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.Member)).Succeeded;
+    private async Task<bool> MayDoMemberWorkAsync(WorkgroupInfo workgroup) => (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.Member)).Succeeded;
 
     /// <summary>The nested id must belong to this group.</summary>
-    private static Func<WorkgroupInfo, bool> OwnsDocument(Guid documentId) =>
-        w => w.Documents.Any(d => d.Id == documentId);
+    private static Func<WorkgroupInfo, bool> OwnsDocument(Guid documentId) => w => w.Documents.Any(d => d.Id == documentId);
 
-    private static Func<WorkgroupInfo, bool> OwnsComment(Guid documentId, Guid commentId) =>
-        w => w.Documents.Any(d => d.Id == documentId && d.Comments.Any(c => c.Id == commentId));
+    private static Func<WorkgroupInfo, bool> OwnsComment(Guid documentId, Guid commentId) => w => w.Documents.Any(d => d.Id == documentId && d.Comments.Any(c => c.Id == commentId));
 
     private static IReadOnlyList<string> SplitCategories(string? categories) =>
         (categories ?? string.Empty)
-            .Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList();
+        .Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .ToList();
 
     private async Task<IReadOnlyDictionary<Guid, UserInfo>> PeopleAsync(
         WorkgroupInfo workgroup)
@@ -529,8 +524,7 @@ internal sealed class WorkgroupsController(
 
     private string ActionName() => ControllerContext.ActionDescriptor.ActionName;
 
-    private async Task<DateTimeZone> OrganisationZoneAsync() =>
-        CalendarEventForm.TryResolveZone(await settings.GetTimeZoneIdAsync()) ?? DateTimeZone.Utc;
+    private async Task<DateTimeZone> OrganisationZoneAsync() => CalendarEventForm.TryResolveZone(await settings.GetTimeZoneIdAsync()) ?? DateTimeZone.Utc;
 
     private const string MeetingForm = "MeetingForm";
     private const string LogEntryForm = "LogEntryForm";

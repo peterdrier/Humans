@@ -152,10 +152,10 @@ internal sealed class VolunteerTrackingExportService(
             .ToDictionary(
                 g => g.Key,
                 g => g.OrderByDescending(t => t.hours)
-                      .ThenBy(t => t.teamName, StringComparer.OrdinalIgnoreCase)
-                      .ThenBy(t => t.teamId)
-                      .Select(t => (t.teamId, t.teamName))
-                      .First());
+                    .ThenBy(t => t.teamName, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(t => t.teamId)
+                    .Select(t => (t.teamId, t.teamName))
+                    .First());
     }
 
     private async Task<Dictionary<Guid, string>> LoadPlayaNamesAsync(IReadOnlyList<Guid> userIds, CancellationToken ct)
@@ -234,8 +234,8 @@ internal sealed class VolunteerTrackingExportService(
             : "volunteer-tracking-";
         var model = new VolunteerExportModel(
             MethodologyBlurb: "Rows = humans with >=1 confirmed shift in range. Cell color = the team they worked most " +
-                "hours that day. White cell = day before their first confirmed shift (arrival day). " +
-                "Totals row = humans on-site that day (used for meal counts). Names shown are playa names.",
+            "hours that day. White cell = day before their first confirmed shift (arrival day). " +
+            "Totals row = humans on-site that day (used for meal counts). Names shown are playa names.",
             FilterSummary: string.Create(CultureInfo.CurrentCulture, $"Department: {deptName} - Range: {request.StartDate} -> {request.EndDate} ({periodLabel})"),
             GeneratedAtUtc: request.GeneratedAtUtc,
             GeneratedByName: request.ActorPlayaName,

@@ -66,9 +66,12 @@ internal static class SectionActivation
             .GroupBy(x => x.Dependency, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<string>)[.. g.Select(x => x.Dependent)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Order(StringComparer.Ordinal)],
+                g => (IReadOnlyList<string>)
+                [
+                    .. g.Select(x => x.Dependent)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Order(StringComparer.Ordinal)
+                ],
                 StringComparer.OrdinalIgnoreCase);
     }
 

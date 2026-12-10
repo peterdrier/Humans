@@ -229,7 +229,6 @@ public class CantinaRosterServiceTests
     [Xunit.InlineData(int.MaxValue - 7)]
     public async Task NoActiveEvent_StillAcceptsOffsetsWithRepresentableNavigation(int offset)
     {
-
         var week = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(offset));
         var day = Xunit.Assert.IsType<DailyMatrixDto>(await _service.GetDailyRosterAsync(offset));
 
@@ -264,8 +263,8 @@ public class CantinaRosterServiceTests
         using var provider = services.BuildServiceProvider();
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new QueryStringValueProvider(BindingSource.Query, new QueryCollection(
-                new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(StringComparer.OrdinalIgnoreCase)
-                { [field] = numeric ? int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture) : "not-an-offset" }),
+                    new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(StringComparer.OrdinalIgnoreCase)
+                    { [field] = numeric ? int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture) : "not-an-offset" }),
                 System.Globalization.CultureInfo.InvariantCulture),
             provider.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(int?)), bindingInfo: null, modelName: field);
         await new SimpleTypeModelBinder(typeof(int?), NullLoggerFactory.Instance).BindModelAsync(binding);
@@ -318,25 +317,27 @@ public class CantinaRosterServiceTests
         IReadOnlyList<string>? allergies = null,
         string? allergyOther = null,
         IReadOnlyList<string>? intolerances = null,
-        string? intoleranceOther = null) => (
+        string? intoleranceOther = null) =>
+    (
         userId,
         UserFixtures.Profile(), burner,
         dietary is null && allergies is null && intolerances is null
             ? null
             : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther));
 
-    private static EventSettingsInfo ActiveEvent() => new(
-        Id: Guid.NewGuid(),
-        EventName: EventName,
-        Year: GateOpening.Year,
-        TimeZoneId: "Europe/Madrid",
-        GateOpeningDate: GateOpening,
-        BuildStartOffset: 0,
-        EventEndOffset: 0,
-        StrikeEndOffset: 0,
-        EarlyEntryCapacity: new Dictionary<int, int>(),
-        BarriosEarlyEntryAllocation: null,
-        EarlyEntryClose: null);
+    private static EventSettingsInfo ActiveEvent() =>
+        new(
+            Id: Guid.NewGuid(),
+            EventName: EventName,
+            Year: GateOpening.Year,
+            TimeZoneId: "Europe/Madrid",
+            GateOpeningDate: GateOpening,
+            BuildStartOffset: 0,
+            EventEndOffset: 0,
+            StrikeEndOffset: 0,
+            EarlyEntryCapacity: new Dictionary<int, int>(),
+            BarriosEarlyEntryAllocation: null,
+            EarlyEntryClose: null);
 
     /// <summary>
     /// Active event with an explicit build→strike offset range so the
@@ -344,8 +345,7 @@ public class CantinaRosterServiceTests
     /// days outside the visible week. The default <see cref="ActiveEvent"/>
     /// leaves both offsets at 0, which would scan only day 0.
     /// </summary>
-    private static EventSettingsInfo ActiveEventWithRange(int buildStart, int strikeEnd) =>
-        ActiveEvent() with { BuildStartOffset = buildStart, StrikeEndOffset = strikeEnd };
+    private static EventSettingsInfo ActiveEventWithRange(int buildStart, int strikeEnd) => ActiveEvent() with { BuildStartOffset = buildStart, StrikeEndOffset = strikeEnd };
 
     [HumansFact]
     public async Task GetWeeklyRoster_NoOffset_DefaultsToThisWeek()
@@ -633,7 +633,7 @@ public class CantinaRosterServiceTests
         // medical rides on the cached UserInfo (its Profile). GDPR Art.9 boundary.
         typeof(RosterPersonDto)
             .GetProperty("MedicalConditions").Should().BeNull(
-            "RosterPersonDto must not expose MedicalConditions — GDPR Art.9 boundary.");
+                "RosterPersonDto must not expose MedicalConditions — GDPR Art.9 boundary.");
 
         var es = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(es);

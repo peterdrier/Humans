@@ -20,8 +20,10 @@ public class AgentConversationRetentionTests
         var user = Guid.NewGuid();
         var now = Instant.FromUtc(2026, 4, 21, 3, 0);
 
-        db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(200), LastMessageAt = now - Duration.FromDays(120), Locale = "es" });
-        db.AgentConversations.Add(new AgentConversation { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(30), LastMessageAt = now - Duration.FromDays(10), Locale = "es" });
+        db.AgentConversations.Add(new AgentConversation
+        { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(200), LastMessageAt = now - Duration.FromDays(120), Locale = "es" });
+        db.AgentConversations.Add(new AgentConversation
+        { Id = Guid.NewGuid(), UserId = user, StartedAt = now - Duration.FromDays(30), LastMessageAt = now - Duration.FromDays(10), Locale = "es" });
         await db.SaveChangesAsync();
 
         var clock = new FakeClock(now);
@@ -62,8 +64,10 @@ public class AgentConversationRetentionTests
             Substitute.For<Humans.Users.Contracts.IUserService>());
     }
 
-    private static AgentDbContext InMemoryDb() =>
-        new(TestDbOptions.InMemory<AgentDbContext>());
+    private static AgentDbContext InMemoryDb() => new(TestDbOptions.InMemory<AgentDbContext>());
 
-    private sealed class FakeClock(Instant now) : IClock { public Instant GetCurrentInstant() => now; }
+    private sealed class FakeClock(Instant now) : IClock
+    {
+        public Instant GetCurrentInstant() => now;
+    }
 }

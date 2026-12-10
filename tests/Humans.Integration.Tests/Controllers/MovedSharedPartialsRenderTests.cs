@@ -78,7 +78,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
         html.Should().Contain(
             "<span class=\"text-muted ms-1\">...love fire dancing and welding...</span>",
             because: "<vc:user-search-result> (Humans.Users) renders the gallery's sample match "
-                   + "snippet — the element only binds through @addTagHelper *, Humans.Users");
+            + "snippet — the element only binds through @addTagHelper *, Humans.Users");
 
         // A call site missed in the Localizer to SharedLocalizer rebind renders the key.
         foreach (var key in new[]
@@ -113,20 +113,20 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
 
         html.Should().Contain($"data-human-popover=\"true\" data-user-id=\"{userId}\"",
             because: "<vc:human> resolved the signed-in human and its Default.cshtml wrote the "
-                   + "popover attributes — nothing else in the tree emits that pair");
+            + "popover attributes — nothing else in the tree emits that pair");
         html.Should().Contain("human-search-dropdown-widget-gallery-demo",
             because: "<vc:human-search> derived its dropdown id from the gallery's instance-key");
         html.Should().Contain("widget-gallery-markdown-mde-",
             because: "<markdown-editor> rewrote the element into a textarea with a per-request "
-                   + "unique id; the raw tag has no id at all");
+            + "unique id; the raw tag has no id at all");
         html.Should().Contain("AdminOnly element rendered.",
             because: "the authorize-policy tag helper let the AdminOnly span through for an admin");
         html.Should().NotContain("Bogus policy",
             because: "an unknown policy must fail closed — unbound, the helper suppresses nothing "
-                   + "and the span renders like any element with an unrecognised attribute");
+            + "and the span renders like any element with an unrecognised attribute");
         html.Should().Contain("Google resource sync",
             because: "<vc:access-matrix section=\"Teams\"> resolved against the contributed "
-                   + "access matrices and rendered the Teams-only feature row");
+            + "access matrices and rendered the Teams-only feature row");
 
         foreach (var literal in new[]
                  {

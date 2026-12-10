@@ -56,8 +56,8 @@ public class MailerLiteImportServiceThrottleTests
         var plan = new ImportPlan(
             new[]
             {
-                new SubscriberDecision("create1@x.com",  "active",       SubscriberOutcome.CreateNewHuman,       null,  null, null),
-                new SubscriberDecision("create2@x.com",  "active",       SubscriberOutcome.CreateNewHuman,       null,  null, null),
+                new SubscriberDecision("create1@x.com", "active", SubscriberOutcome.CreateNewHuman, null, null, null),
+                new SubscriberDecision("create2@x.com", "active", SubscriberOutcome.CreateNewHuman, null, null, null),
                 new SubscriberDecision("flipout1@x.com", "unsubscribed", SubscriberOutcome.VerifiedFlipToOptOut, user1, null, null),
                 new SubscriberDecision("flipout2@x.com", "unsubscribed", SubscriberOutcome.VerifiedFlipToOptOut, user2, null, null),
             }.ToList().AsReadOnly(),
@@ -96,14 +96,14 @@ public class MailerLiteImportServiceThrottleTests
         var plan = new ImportPlan(
             new[]
             {
-                new SubscriberDecision("new1@x.com",        "active",       SubscriberOutcome.CreateNewHuman,            null,   null, null),
-                new SubscriberDecision("new2@x.com",        "active",       SubscriberOutcome.CreateNewHuman,            null,   null, null),
-                new SubscriberDecision("ambiguous1@x.com",  "active",       SubscriberOutcome.AmbiguousEmailMatches, null,   null, null),
-                new SubscriberDecision("ambiguous2@x.com",  "active",       SubscriberOutcome.AmbiguousEmailMatches, null,   null, null),
-                new SubscriberDecision("unconfirmed1@x.com","unconfirmed",  SubscriberOutcome.UnconfirmedSkipped,        null,   null, null),
-                new SubscriberDecision("unconfirmed2@x.com","unconfirmed",  SubscriberOutcome.UnconfirmedSkipped,        null,   null, null),
-                new SubscriberDecision("match1@x.com",      "active",       SubscriberOutcome.VerifiedPrefsAlreadyMatch, match1, null, null),
-                new SubscriberDecision("match2@x.com",      "active",       SubscriberOutcome.VerifiedPrefsAlreadyMatch, match2, null, null),
+                new SubscriberDecision("new1@x.com", "active", SubscriberOutcome.CreateNewHuman, null, null, null),
+                new SubscriberDecision("new2@x.com", "active", SubscriberOutcome.CreateNewHuman, null, null, null),
+                new SubscriberDecision("ambiguous1@x.com", "active", SubscriberOutcome.AmbiguousEmailMatches, null, null, null),
+                new SubscriberDecision("ambiguous2@x.com", "active", SubscriberOutcome.AmbiguousEmailMatches, null, null, null),
+                new SubscriberDecision("unconfirmed1@x.com", "unconfirmed", SubscriberOutcome.UnconfirmedSkipped, null, null, null),
+                new SubscriberDecision("unconfirmed2@x.com", "unconfirmed", SubscriberOutcome.UnconfirmedSkipped, null, null, null),
+                new SubscriberDecision("match1@x.com", "active", SubscriberOutcome.VerifiedPrefsAlreadyMatch, match1, null, null),
+                new SubscriberDecision("match2@x.com", "active", SubscriberOutcome.VerifiedPrefsAlreadyMatch, match2, null, null),
             }.ToList().AsReadOnly(),
             TotalPulled: 8);
 
@@ -210,4 +210,3 @@ internal sealed class ThrottleHarness
             .Returns(Task.FromResult<CommunicationPreferenceSnapshot?>(pref));
     }
 }
-

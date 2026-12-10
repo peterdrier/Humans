@@ -48,8 +48,8 @@ public sealed class NameLengthAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "A test name is Method_Result or Method_Condition_Result in PascalCase: two or three parts, at most " +
-            "ten words, no 'And' after the first part. The asserts list the details; a why goes in a comment.");
+        "A test name is Method_Result or Method_Condition_Result in PascalCase: two or three parts, at most " +
+        "ten words, no 'And' after the first part. The asserts list the details; a why goes in a comment.");
 
     public static readonly DiagnosticDescriptor StaleBaselineRule = new(
         id: StaleBaselineId,
@@ -61,8 +61,7 @@ public sealed class NameLengthAnalyzer : DiagnosticAnalyzer
         description: "The baseline of old names only shrinks.",
         customTags: [WellKnownDiagnosticTags.CompilationEnd]);
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [MethodNameRule, TestNameRule, StaleBaselineRule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [MethodNameRule, TestNameRule, StaleBaselineRule];
 
     public override void Initialize(AnalysisContext context)
     {

@@ -293,8 +293,7 @@ public sealed class PreMigrationSnapshotTests : IDisposable
     /// Connection string is never opened — <see cref="PreMigrationSnapshot"/> only parses it for
     /// the database name, and everything under test here is filesystem bookkeeping.
     /// </summary>
-    private static PreMigrationSnapshot Sut() =>
-        new($"Host=localhost;Database={Database};Username=humans", NullLogger.Instance);
+    private static PreMigrationSnapshot Sut() => new($"Host=localhost;Database={Database};Username=humans", NullLogger.Instance);
 
     private string Snapshot(string fileName)
     {

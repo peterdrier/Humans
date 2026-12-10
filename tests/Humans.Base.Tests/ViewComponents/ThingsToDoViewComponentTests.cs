@@ -69,5 +69,4 @@ public class ThingsToDoViewComponentTests
 
         (await component.InvokeAsync()).Should().BeOfType<ViewViewComponentResult>();
     }
-
 }

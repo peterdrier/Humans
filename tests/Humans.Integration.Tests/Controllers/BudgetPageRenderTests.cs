@@ -125,18 +125,18 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
-            [
-                new KeyValuePair<string, string>("__RequestVerificationToken", token),
-                new KeyValuePair<string, string>("culture", "es"),
-            ]));
+        [
+            new KeyValuePair<string, string>("__RequestVerificationToken", token),
+            new KeyValuePair<string, string>("culture", "es"),
+        ]));
 
         var response = await Client.GetAsync("/Budget/Summary");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Presupuesto");        // Budget_TitleYear
-        html.Should().Contain("Ingresos totales");   // Budget_TotalIncome
+        html.Should().Contain("Presupuesto"); // Budget_TitleYear
+        html.Should().Contain("Ingresos totales"); // Budget_TotalIncome
         html.Should().NotContain("Total Income");
         html.Should().NotContain("Budget_");
     }
@@ -161,7 +161,7 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
             html,
             "name=\"__RequestVerificationToken\"[^>]{0,200}value=\"(?<token>[^\"]+)\"",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase
-                | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
+            | System.Text.RegularExpressions.RegexOptions.ExplicitCapture,
             TimeSpan.FromSeconds(2));
         return match.Success ? match.Groups["token"].Value : null;
     }

@@ -29,7 +29,11 @@ public class FinanceOverviewServiceTests
 
         (LocalDate From, LocalDate To) window = default;
         var after = FinanceOverviewService.TaxFiling("111", "IRPF", new LocalDate(2027, 1, 21),
-            (from, to) => { window = (from, to); return 0m; });
+            (from, to) =>
+            {
+                window = (from, to);
+                return 0m;
+            });
         after.Should().Match<FinanceTaxFilingVm>(f =>
             f.Year == 2027 && f.Quarter == 1 && !f.IsComplete && f.DueDate == new LocalDate(2027, 4, 20));
         window.Should().Be((new LocalDate(2027, 1, 1), new LocalDate(2027, 1, 21)));
@@ -39,8 +43,7 @@ public class FinanceOverviewServiceTests
     public void TaxAmounts_CreditNotes_AreNetted()
     {
         var day = new LocalDate(2026, 11, 2).AtStartOfDayInZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).ToInstant();
-        HoldedLedgerLineInfo Line(int entry, int account, decimal debit, decimal credit) =>
-            new(entry, 1, account, day, null, null, debit, credit);
+        HoldedLedgerLineInfo Line(int entry, int account, decimal debit, decimal credit) => new(entry, 1, account, day, null, null, debit, credit);
         var (from, to) = (new LocalDate(2026, 10, 1), new LocalDate(2026, 12, 31));
 
         var vat = FinanceOverviewService.VatDue(
@@ -176,11 +179,11 @@ public class FinanceOverviewServiceTests
     {
         var older = Instant.FromUtc(2026, 11, 26, 3, 0);
         var cards = new FinanceLedgerCardsVm([],
-            [
-                new(44100001, "Stripe A", 1m, new FinanceAccountSourceVm(1m, "/Stripe", ReadAt: older.Plus(Duration.FromDays(1)))),
-                new(44100002, "Stripe B", 1m, new FinanceAccountSourceVm(1m, "/Stripe", ReadAt: older)),
-                new(44100003, "Unlinked", 1m, new FinanceAccountSourceVm(null, "/Settings#finance", "unlinked")),
-            ], [], 0m, []);
+        [
+            new(44100001, "Stripe A", 1m, new FinanceAccountSourceVm(1m, "/Stripe", ReadAt: older.Plus(Duration.FromDays(1)))),
+            new(44100002, "Stripe B", 1m, new FinanceAccountSourceVm(1m, "/Stripe", ReadAt: older)),
+            new(44100003, "Unlinked", 1m, new FinanceAccountSourceVm(null, "/Settings#finance", "unlinked")),
+        ], [], 0m, []);
 
         cards.StripeReadAt.Should().Be(older);
     }
@@ -269,6 +272,7 @@ public class FinanceOverviewServiceTests
             new(Guid.NewGuid(), Guid.NewGuid(), "f.xml", Instant.FromUnixTimeSeconds(sentAt), Guid.NewGuid(),
                 Guid.NewGuid(), 41000001, null, "N", "ES**", amount, booked, null, null, null, null, null, null,
                 WithdrawnAt: withdrawn);
+
         var now = Instant.FromUnixTimeSeconds(9);
 
         var open = FinanceOverviewService.BuildSepaInProgress(
@@ -283,7 +287,7 @@ public class FinanceOverviewServiceTests
         static CreditorContactBinding Bind() => new(Guid.NewGuid(), "c", null, CreditorContactSource.Auto);
         var rows = new[]
         {
-            Row(40000001, 50m, [Bind()]),                              // ready to pay
+            Row(40000001, 50m, [Bind()]), // ready to pay
             Row(40000002, 30m, [Bind()], pending: "f.xml", reason: "in flight"), // in a SEPA file
             Row(40000003, 20m, [Bind(), Bind()], reason: "collision"), // collision: owed, not payable
             Row(40000004, 10m, [Bind()], duplicates: true, reason: "duplicates"), // duplicate docs
@@ -302,12 +306,16 @@ public class FinanceOverviewServiceTests
             40000002, null, "Ana", "ES**1234", 30m, null, null, null, null, null, null, null);
         var pending = new ExpenseReconLine(Guid.NewGuid(), null, Guid.NewGuid(), "M", "p", 5m, new LocalDate(2026, 1, 1),
             "Queued", ExpenseReconLineStatus.Pending, null, null, null, null, [], 0m);
-        var work = FinanceOverviewService.BuildWork([], [.. rows,
-            Row(40000007, 60m, [Bind()], reason: "no IBAN")], recon with { Lines = [pending] },
-            [sent, sent with { CandidateBankMovementId = "m1" },
+        var work = FinanceOverviewService.BuildWork([], [
+                .. rows,
+                Row(40000007, 60m, [Bind()], reason: "no IBAN")
+            ], recon with { Lines = [pending] },
+            [
+                sent, sent with { CandidateBankMovementId = "m1" },
                 sent with { BatchLine = new SepaBatchLineVm("m2", new LocalDate(2026, 3, 2), -60m, null, false, null) },
                 sent with { BookedAt = sent.GeneratedAt },
-                sent with { WithdrawnAt = sent.GeneratedAt }]);
+                sent with { WithdrawnAt = sent.GeneratedAt }
+            ]);
         work.ReadyToPay.Should().Be(1);
         work.ReadyToPayAmount.Should().Be(50m);
         work.PushingToHolded.Should().Be(1);
@@ -396,9 +404,8 @@ public class FinanceOverviewServiceTests
     private static CreditorAccountRow Row(int num, decimal owed, IReadOnlyList<CreditorContactBinding> bindings,
         string? pending = null, bool duplicates = false, string? reason = null) =>
         new(num, $"N{num}", -owed, Math.Max(0m, owed), bindings, PendingPayoutFileName: pending,
-            HasDuplicateDocuments: duplicates)
+                HasDuplicateDocuments: duplicates)
         { NotPayableReason = reason };
 
-    private static BudgetCategoryDetail Category(string name, decimal allocated) =>
-        new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0, []);
+    private static BudgetCategoryDetail Category(string name, decimal allocated) => new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0, []);
 }

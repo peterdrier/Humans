@@ -46,9 +46,9 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
     }
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [
-            new(ChromeSlots.HeaderRight, typeof(NotificationBellViewComponent)),
-        ];
+    [
+        new(ChromeSlots.HeaderRight, typeof(NotificationBellViewComponent)),
+    ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

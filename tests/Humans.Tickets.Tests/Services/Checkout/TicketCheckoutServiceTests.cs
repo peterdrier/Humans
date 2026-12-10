@@ -112,12 +112,15 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
     [HumansFact]
     public async Task BuyForOther_NoLegalName_IsRefused()
     {
-        Human("noname@example.com", "", "", u => { u.FirstName = ""; u.LastName = ""; });
+        Human("noname@example.com", "", "", u =>
+        {
+            u.FirstName = "";
+            u.LastName = "";
+        });
         _userEmails.FindByAddressAsync("twice@example.com", true, true, Arg.Any<CancellationToken>())
             .Returns([Row(Guid.NewGuid(), verified: true), Row(Guid.NewGuid(), verified: true)]);
 
-        async Task<string?> RefusalAsync(string email) =>
-            (await _service.StartCheckoutAsync(Buy(others: [email]), _buyerId)).Refusal;
+        async Task<string?> RefusalAsync(string email) => (await _service.StartCheckoutAsync(Buy(others: [email]), _buyerId)).Refusal;
 
         (await RefusalAsync("nobody@example.com")).Should().Be("Tickets_Buy_OtherNotFound");
         (await RefusalAsync("not an email")).Should().Be("Tickets_Buy_OtherNotFound");
@@ -710,8 +713,9 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
     [HumansFact]
     public async Task Settings_DuplicateTypeNames_AreRefused()
     {
-        TicketingSettingsSave Save() => new(_ticketing.Id, _event.Id, "test", null, TicketSalesMode.Open, null, 3000, 0.10m,
-            _ticketing.Waves, [], []);
+        TicketingSettingsSave Save() =>
+            new(_ticketing.Id, _event.Id, "test", null, TicketSalesMode.Open, null, 3000, 0.10m,
+                _ticketing.Waves, [], []);
 
         (await _service.SaveTicketingSettingsAsync(Save() with
         {
@@ -850,9 +854,10 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
     [HumansFact]
     public async Task RulesFolder_NotPlainPath_IsRefused()
     {
-        TicketingSettingsSave Save(string folder) => new(_ticketing.Id, _event.Id, "test", null, TicketSalesMode.Open, null, 3000, 0.10m,
-            _ticketing.Waves, [], [])
-        { TermsFolder = folder };
+        TicketingSettingsSave Save(string folder) =>
+            new(_ticketing.Id, _event.Id, "test", null, TicketSalesMode.Open, null, 3000, 0.10m,
+                    _ticketing.Waves, [], [])
+            { TermsFolder = folder };
 
         (await _service.SaveTicketingSettingsAsync(Save("../secrets"), _buyerId)).Refusal.Should().Contain("path in the legal repo");
         _rules.GetAsync("TicketRules/2027", Arg.Any<bool>(), Arg.Any<CancellationToken>())
@@ -1642,7 +1647,11 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
         Human("helper@example.com", "Helper", "Ruiz");
-        Human("noname@example.com", "", "", u => { u.FirstName = ""; u.LastName = ""; });
+        Human("noname@example.com", "", "", u =>
+        {
+            u.FirstName = "";
+            u.LastName = "";
+        });
         _userEmails.FindByAddressAsync("ana@example.com", true, true, Arg.Any<CancellationToken>()).Returns([Row(_buyerId, verified: true)]);
 
         (await _service.RequestCompanionAsync(adult.Id, _otherBuyerId, "helper@example.com", "Help"))
@@ -1704,8 +1713,10 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         var helper = Human("helper@example.com", "Helper", "Ruiz");
         await _service.RequestCompanionAsync(adult.Id, _buyerId, "helper@example.com", "Uses a wheelchair");
 
-        async Task<string> ExportAsync(Guid userId) => System.Text.Json.JsonSerializer.Serialize(
-            (await _service.ContributeForUserAsync(userId, CancellationToken.None)).Select(slice => slice.Data));
+        async Task<string> ExportAsync(Guid userId) =>
+            System.Text.Json.JsonSerializer.Serialize(
+                (await _service.ContributeForUserAsync(userId, CancellationToken.None)).Select(slice => slice.Data));
+
         (await ExportAsync(helper)).Should().Contain(_repo.CompanionRequests.Single().Id.ToString()).And.NotContain("wheelchair");
         (await ExportAsync(_buyerId)).Should().Contain("Uses a wheelchair");
 

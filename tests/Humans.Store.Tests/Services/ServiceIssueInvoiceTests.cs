@@ -47,10 +47,12 @@ public class ServiceIssueInvoiceTests
     private readonly IHoldedService _holdedService = Substitute.For<IHoldedService>();
     private readonly IHoldedWrite _holded = Substitute.For<IHoldedWrite>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 9, 1, 10, 0));
+
     private readonly StoreSettings _settings = new()
     {
         SimplifiedInvoiceThresholdEur = 400m,
     };
+
     private readonly CatalogService _catalog;
     private readonly Service _orders;
     private readonly InvoiceService _service;
@@ -96,25 +98,26 @@ public class ServiceIssueInvoiceTests
             Substitute.For<Humans.Finance.Contracts.IFinanceService>(), _orders, NullLogger<InvoiceService>.Instance);
     }
 
-    private static HoldedChartAccountInfo Account(int number) =>
-        new(number, $"Account {number}", null, false, 0m);
+    private static HoldedChartAccountInfo Account(int number) => new(number, $"Account {number}", null, false, 0m);
 
     /// <summary>What Holded's tag search returns: documents of either kind.</summary>
     private static IReadOnlyList<(HoldedSalesDocumentKind Kind, HoldedSalesDocumentDto Document)> Found(
-        params (HoldedSalesDocumentKind Kind, HoldedSalesDocumentDto Document)[] docs) => docs;
+        params (HoldedSalesDocumentKind Kind, HoldedSalesDocumentDto Document)[] docs) =>
+        docs;
 
-    private Product IceProduct(decimal unitPrice = 5m, decimal vat = 21m, decimal? deposit = null, int? account = IceAccountNum) => new()
-    {
-        Id = _productId,
-        Year = 2026,
-        Name = "Ice",
-        UnitPriceEur = unitPrice,
-        VatRatePercent = vat,
-        DepositAmountEur = deposit,
-        HoldedRevenueAccountNum = account,
-        OrderableUntil = new LocalDate(2026, 8, 1),
-        IsActive = true,
-    };
+    private Product IceProduct(decimal unitPrice = 5m, decimal vat = 21m, decimal? deposit = null, int? account = IceAccountNum) =>
+        new()
+        {
+            Id = _productId,
+            Year = 2026,
+            Name = "Ice",
+            UnitPriceEur = unitPrice,
+            VatRatePercent = vat,
+            DepositAmountEur = deposit,
+            HoldedRevenueAccountNum = account,
+            OrderableUntil = new LocalDate(2026, 8, 1),
+            IsActive = true,
+        };
 
     /// <summary>An Open camp order for <paramref name="qty"/> units, with counterparty details unless suppressed.</summary>
     private Order CampOrder(int qty = 20, bool identified = true, decimal? depositSnapshot = null)
@@ -419,8 +422,8 @@ public class ServiceIssueInvoiceTests
     }
 
     [HumansTheory]
-    [InlineData(-10, true)]   // camp still owes €10
-    [InlineData(10, false)]   // org owes the camp €10 (e.g. a deposit return not yet refunded)
+    [InlineData(-10, true)] // camp still owes €10
+    [InlineData(10, false)] // org owes the camp €10 (e.g. a deposit return not yet refunded)
     [InlineData(10, true)]
     public async Task Issue_NonzeroBalance_IsRefused(int offsetEur, bool identified)
     {
@@ -589,7 +592,7 @@ public class ServiceIssueInvoiceTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test"))
         };
         var controller = new StoreController(_orders, _catalog, _service, _camps, authorization, users, logger, localizer)
         {
@@ -666,7 +669,8 @@ public class ServiceIssueInvoiceTests
     private static HoldedSalesDocumentDto SalesDoc(
         string docNumber = "2026-0003", bool? isDraft = null,
         decimal subtotal = 100m, decimal tax = 21m, decimal total = 121m,
-        string id = "doc-earlier") => new()
+        string id = "doc-earlier") =>
+        new()
         {
             Id = id,
             DocNumber = docNumber,
@@ -1023,7 +1027,7 @@ public class ServiceIssueInvoiceTests
         var order = CampOrder(qty: 10);
         Arrange(order, IceProduct(deposit: 3m));
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice, SalesDoc(
-            isDraft: false, subtotal: 74.79m, tax: 15.71m, total: 90.50m) with
+                isDraft: false, subtotal: 74.79m, tax: 15.71m, total: 90.50m) with
         {
             Lines = [new(1m, 24.79m, 21m), new(10m, 5m, 21m)],
         });

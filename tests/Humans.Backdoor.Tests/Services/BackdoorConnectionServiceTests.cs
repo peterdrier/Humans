@@ -28,7 +28,7 @@ public sealed class BackdoorConnectionServiceTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
             .Returns(call => call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Admin)
                 || (string.Equals(call.Arg<string>(), PolicyNames.BoardOrAdmin, StringComparison.Ordinal) && call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Board))
-                ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+                    ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _sut = new BackdoorConnectionService(
             _repository, Substitute.For<IOpenIddictAuthorizationManager>(), _tokens,
             Substitute.For<IBackdoorApiKeyService>(), Substitute.For<INotificationEmitter>(), _audit,
@@ -92,6 +92,8 @@ public sealed class BackdoorConnectionServiceTests
     }
 
     private static ClaimsPrincipal Principal(Guid userId, string role) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-            new Claim(ClaimTypes.Role, role)], "test"));
+        new(new ClaimsIdentity([
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+            new Claim(ClaimTypes.Role, role)
+        ], "test"));
 }

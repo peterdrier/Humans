@@ -26,15 +26,18 @@ internal static class DbContextOwnershipRule
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "An application DbContext (any section context) is the persistence " +
-            "boundary; only repositories may touch it. Classes outside the repository layer that need " +
-            "persisted state must call a service or repository.");
+        "An application DbContext (any section context) is the persistence " +
+        "boundary; only repositories may touch it. Classes outside the repository layer that need " +
+        "persisted state must call a service or repository.");
 
     private const string RepositoryInterfaceFullName = "Humans.Base.Interfaces.Repositories.IRepository";
+
     private const string DesignTimeDbContextFactoryFullName =
         "Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory`1";
+
     private const string HostedLifecycleServiceFullName =
         "Microsoft.Extensions.Hosting.IHostedLifecycleService";
+
     private const string BaseHostingNamespace = "Humans.Base.Hosting";
 
     public static void Register(CompilationStartAnalysisContext context)
@@ -193,9 +196,7 @@ internal static class DbContextOwnershipRule
         return null;
     }
 
-    private static Location? PreferFirstSyntax(INamedTypeSymbol type) =>
-        type.Locations.Length > 0 ? type.Locations[0] : null;
+    private static Location? PreferFirstSyntax(INamedTypeSymbol type) => type.Locations.Length > 0 ? type.Locations[0] : null;
 
-    private static Location? PreferFirst(ImmutableArray<Location> locations) =>
-        locations.Length > 0 ? locations[0] : null;
+    private static Location? PreferFirst(ImmutableArray<Location> locations) => locations.Length > 0 ? locations[0] : null;
 }

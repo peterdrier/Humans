@@ -128,8 +128,10 @@ public sealed class BudgetSummaryResult
     public decimal TotalIncome { get; init; }
     public decimal TotalExpenses { get; init; }
     public decimal NetBalance { get; init; }
+
     /// <summary>Signed; cashflow-only items excluded.</summary>
     public decimal TotalLineItems { get; init; }
+
     public required IReadOnlyList<BudgetSliceResult> IncomeSlices { get; init; }
     public required IReadOnlyList<BudgetSliceResult> ExpenseSlices { get; init; }
 }
@@ -138,6 +140,7 @@ public sealed class BudgetSliceResult
 {
     /// <summary>Null for synthesized VAT, reserves, taxes and group available amounts.</summary>
     public Guid? BudgetCategoryId { get; init; }
+
     public required string Name { get; init; }
     public decimal Amount { get; init; }
     public decimal Percentage { get; init; }

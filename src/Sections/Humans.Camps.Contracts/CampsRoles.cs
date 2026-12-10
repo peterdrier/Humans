@@ -13,6 +13,5 @@ public static class CampsRoles
     public const string CampsAdmin = "CampsAdmin";
 
     /// <summary>Admin or Camps Admin.</summary>
-    public static bool IsCampsAdmin(ClaimsPrincipal user) =>
-        RoleChecks.IsAdmin(user) || user.IsInRole(CampsAdmin);
+    public static bool IsCampsAdmin(ClaimsPrincipal user) => RoleChecks.IsAdmin(user) || user.IsInRole(CampsAdmin);
 }

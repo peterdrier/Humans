@@ -58,9 +58,10 @@ internal sealed record GraphNode(TaskInfo? Task, bool IsContext, int Column, int
 internal sealed record GraphEdge(GraphNode From, GraphNode To)
 {
     /// <summary>The y of the row gap a column-skipping arrow runs along: below its start row, or above it when the arrow climbs. Null for neighbours.</summary>
-    public int? Lane => To.Column - From.Column <= 1
-        ? null
-        : (To.Row < From.Row ? From.Y : From.Y + DependencyGraph.NodeHeight + DependencyGraph.RowGap) - DependencyGraph.RowGap / 2;
+    public int? Lane =>
+        To.Column - From.Column <= 1
+            ? null
+            : (To.Row < From.Row ? From.Y : From.Y + DependencyGraph.NodeHeight + DependencyGraph.RowGap) - DependencyGraph.RowGap / 2;
 
     /// <summary>The SVG path: one curve between neighbours, else a curve down into <see cref="Lane"/> in the column gap, along it, and a curve up into the target.</summary>
     public string Path

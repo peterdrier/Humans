@@ -6,8 +6,7 @@ namespace Humans.Teams.Tests;
 
 public class SectionAccessMatrixTests
 {
-    private static AccessMatrixData Matrix() =>
-        ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
+    private static AccessMatrixData Matrix() => ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
 
     [HumansFact]
     public void Contributes_the_Teams_matrix_under_the_key_the_page_calls_it_with()

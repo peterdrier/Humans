@@ -25,6 +25,7 @@ internal sealed class LegalDocumentEditViewModel
 
     [BindRequired]
     public bool IsRequired { get; set; } = true;
+
     [BindRequired]
     public bool IsActive { get; set; } = true;
 

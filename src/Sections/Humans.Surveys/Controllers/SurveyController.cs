@@ -375,14 +375,15 @@ internal sealed class SurveyController(
         };
     }
 
-    private ViewResult LinkFailed(SurveyLinkFailure? failure) => View("Closed", model: failure switch
-    {
-        SurveyLinkFailure.Expired => "expired",
-        SurveyLinkFailure.AlreadyAnswered => "answered",
-        SurveyLinkFailure.InvitationNotFound => "invitation-removed",
-        SurveyLinkFailure.SurveyNotFound => "survey-removed",
-        _ => "invalid",
-    });
+    private ViewResult LinkFailed(SurveyLinkFailure? failure) =>
+        View("Closed", model: failure switch
+        {
+            SurveyLinkFailure.Expired => "expired",
+            SurveyLinkFailure.AlreadyAnswered => "answered",
+            SurveyLinkFailure.InvitationNotFound => "invitation-removed",
+            SurveyLinkFailure.SurveyNotFound => "survey-removed",
+            _ => "invalid",
+        });
 
     private async Task<IActionResult> RenderPage(SurveyWizardState state, WizardRoute route)
     {
@@ -414,14 +415,14 @@ internal sealed class SurveyController(
                 a.TextValue,
                 a.RatingValue,
                 (a.GridRows ?? [])
-                    .Where(row => !string.IsNullOrWhiteSpace(row.RowValue))
-                    .GroupBy(row => row.RowValue, StringComparer.Ordinal)
-                    .ToDictionary(
-                        group => group.Key,
-                        group => (IReadOnlyList<string>)group
-                            .SelectMany(row => row.SelectedColumnValues ?? [])
-                            .ToList(),
-                        StringComparer.Ordinal),
+                .Where(row => !string.IsNullOrWhiteSpace(row.RowValue))
+                .GroupBy(row => row.RowValue, StringComparer.Ordinal)
+                .ToDictionary(
+                    group => group.Key,
+                    group => (IReadOnlyList<string>)group
+                        .SelectMany(row => row.SelectedColumnValues ?? [])
+                        .ToList(),
+                    StringComparer.Ordinal),
                 ToRankedAnswer(a.RankedOptions)))
             .ToList();
 
@@ -476,8 +477,8 @@ internal sealed class SurveyController(
                     NumberStyles.Integer,
                     CultureInfo.InvariantCulture,
                     out var rank) && rank > 0
-                        ? (int?)rank
-                        : null,
+                    ? (int?)rank
+                    : null,
             })
             .Where(item => item.Rank is not null && !string.IsNullOrWhiteSpace(item.Row.OptionValue))
             .GroupBy(item => item.Rank!.Value)
@@ -496,8 +497,8 @@ internal sealed class SurveyController(
     /// The invitation and user ids are carried for all invited tiers: they drive the
     /// <c>Completed</c> funnel flag. Only an Identified response gets them written onto it, at submit.
     /// </summary>
-    private static SurveyWizardState BuildState(SurveyAnswerContext ctx, ResponseAnonymity anonymity, string culture)
-        => new()
+    private static SurveyWizardState BuildState(SurveyAnswerContext ctx, ResponseAnonymity anonymity, string culture) =>
+        new()
         {
             SurveyId = ctx.SurveyId,
             InvitationId = ctx.InvitationId,
@@ -531,9 +532,8 @@ internal sealed class SurveyController(
     }
 
     /// <summary>The current UI culture if supported, else the survey's default.</summary>
-    private static string ResolveCulture(string surveyDefault)
-        => SurveyPageViewModelFactory.ResolveCulture(
+    private static string ResolveCulture(string surveyDefault) =>
+        SurveyPageViewModelFactory.ResolveCulture(
             CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
             surveyDefault);
-
 }

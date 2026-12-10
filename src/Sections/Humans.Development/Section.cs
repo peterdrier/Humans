@@ -43,7 +43,7 @@ public sealed class Section : SectionBase, ISectionAdminNav
     [
         AdminGroup([
             AdminLink<DevSeedController>("Seed data", nameof(DevSeedController.Index), "fa-solid fa-seedling", PolicyNames.AdminOnly,
-                 environmentGate: env => !env.IsProduction())
+                environmentGate: env => !env.IsProduction())
         ])
     ];
 }

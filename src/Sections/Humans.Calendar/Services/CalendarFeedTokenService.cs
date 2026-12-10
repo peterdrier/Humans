@@ -10,8 +10,7 @@ namespace Humans.Calendar.Services;
 internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditLogService audit)
     : ICalendarFeedTokenService, IUserDataContributor, IUserMerge
 {
-    public Task<Guid?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        repo.GetFeedTokenAsync(userId, ct);
+    public Task<Guid?> GetAsync(Guid userId, CancellationToken ct = default) => repo.GetFeedTokenAsync(userId, ct);
 
     // One call, not read-then-write: two racing creates would otherwise 500 on the primary key.
     public async Task<Guid> EnsureAsync(Guid userId, CancellationToken ct = default)
@@ -36,9 +35,11 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
     /// Reports whether a feed exists, never the token: it is a live credential, and export files get forwarded.
     /// </summary>
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        [new UserDataSlice(
+    [
+        new UserDataSlice(
             CalendarFeedToken,
-            new { HasFeed = await GetAsync(userId, ct) is not null })];
+            new { HasFeed = await GetAsync(userId, ct) is not null })
+    ];
 
     /// <summary>
     /// Covers the whole chain: a merge leaves <c>CreatedByUserId</c> on the archived account, and Calendar may not
@@ -49,33 +50,36 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
     {
         var ids = allUserIds.ToHashSet();
         var events = await repo.GetCreatedByAsync(ids, ct);
-        return [new UserDataSlice(CalendarEventsCreated, new
-        {
-            Events = events
-                .Where(e => ids.Contains(e.CreatedByUserId))
-                .OrderBy(e => e.CreatedAt)
-                .Select(e => new
-                {
-                    e.Title,
-                    StartUtc = e.StartUtc.ToIso8601(),
-                    StartDate = e.StartDate.ToInvariantDate(),
-                    CreatedAt = e.CreatedAt.ToIso8601(),
-                    DeletedAt = e.DeletedAt.ToIso8601()
-                })
-                .ToList(),
-            OccurrenceEdits = events
-                .SelectMany(e => e.Exceptions.Where(x => ids.Contains(x.CreatedByUserId)), (e, x) => (e.Title, Edit: x))
-                .OrderBy(p => p.Edit.CreatedAt)
-                .Select(p => new
-                {
-                    EventTitle = p.Title,
-                    OriginalStartUtc = p.Edit.OriginalOccurrenceStartUtc.ToIso8601(),
-                    OriginalDate = p.Edit.OriginalOccurrenceDate.ToInvariantDate(),
-                    p.Edit.IsCancelled,
-                    CreatedAt = p.Edit.CreatedAt.ToIso8601()
-                })
-                .ToList()
-        })];
+        return
+        [
+            new UserDataSlice(CalendarEventsCreated, new
+            {
+                Events = events
+                    .Where(e => ids.Contains(e.CreatedByUserId))
+                    .OrderBy(e => e.CreatedAt)
+                    .Select(e => new
+                    {
+                        e.Title,
+                        StartUtc = e.StartUtc.ToIso8601(),
+                        StartDate = e.StartDate.ToInvariantDate(),
+                        CreatedAt = e.CreatedAt.ToIso8601(),
+                        DeletedAt = e.DeletedAt.ToIso8601()
+                    })
+                    .ToList(),
+                OccurrenceEdits = events
+                    .SelectMany(e => e.Exceptions.Where(x => ids.Contains(x.CreatedByUserId)), (e, x) => (e.Title, Edit: x))
+                    .OrderBy(p => p.Edit.CreatedAt)
+                    .Select(p => new
+                    {
+                        EventTitle = p.Title,
+                        OriginalStartUtc = p.Edit.OriginalOccurrenceStartUtc.ToIso8601(),
+                        OriginalDate = p.Edit.OriginalOccurrenceDate.ToInvariantDate(),
+                        p.Edit.IsCancelled,
+                        CreatedAt = p.Edit.CreatedAt.ToIso8601()
+                    })
+                    .ToList()
+            })
+        ];
     }
 
     internal const string CalendarFeedToken = "CalendarFeedToken";
@@ -92,8 +96,7 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repo.DeleteFeedTokenAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => repo.DeleteFeedTokenAsync(userId, ct);
 
     /// <summary>
     /// Deletes the merged-away token rather than moving it: moving it would swap the survivor's live URL for the

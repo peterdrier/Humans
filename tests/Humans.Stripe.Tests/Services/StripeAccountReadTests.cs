@@ -35,6 +35,7 @@ public sealed class StripeAccountReadTests
         findings.Should().ContainSingle().Which.Ok.Should().BeFalse();
         _requests.Should().BeEmpty();
     }
+
     private static readonly Instant Now = Instant.FromUtc(2027, 1, 2, 10, 0);
 
     private readonly IHttpClient _http = Substitute.For<IHttpClient>();
@@ -62,15 +63,14 @@ public sealed class StripeAccountReadTests
         queue.Enqueue(body);
     }
 
-    private StripeService Service(params StripeMirrorAccount[] accounts) => new(
-        Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), _http,
-        Options.Create(new StripeMirrorOptions { Accounts = [.. accounts] }), new FakeClock(Now));
+    private StripeService Service(params StripeMirrorAccount[] accounts) =>
+        new(
+            Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), _http,
+            Options.Create(new StripeMirrorOptions { Accounts = [.. accounts] }), new FakeClock(Now));
 
-    private static StripeMirrorAccount OwnKey(string key = "rk_test_hievents") =>
-        new() { Name = "HiEvents", Id = "acct_hi", KeyVariable = "STRIPE_HIEVENTS_KEY", ApiKey = key };
+    private static StripeMirrorAccount OwnKey(string key = "rk_test_hievents") => new() { Name = "HiEvents", Id = "acct_hi", KeyVariable = "STRIPE_HIEVENTS_KEY", ApiKey = key };
 
-    private static string List(string url, params string[] items) =>
-        $$"""{"object":"list","url":"{{url}}","has_more":false,"data":[{{string.Join(',', items)}}]}""";
+    private static string List(string url, params string[] items) => $$"""{"object":"list","url":"{{url}}","has_more":false,"data":[{{string.Join(',', items)}}]}""";
 
     private static string Intent(string id, string orderId, long? fee = null, string status = "succeeded")
     {
@@ -78,9 +78,9 @@ public sealed class StripeAccountReadTests
             ? $$$"""{"id":"ch_{{{id}}}","object":"charge","balance_transaction":{"id":"txn_{{{id}}}","object":"balance_transaction","fee":{{{f}}}}}"""
             : "null";
         return $$"""
-            {"id":"{{id}}","object":"payment_intent","status":"{{status}}","description":"D-{{orderId}}",
-             "metadata":{"event_id":"7","order_id":"{{orderId}}"},"latest_charge":{{charge}}}
-            """;
+                 {"id":"{{id}}","object":"payment_intent","status":"{{status}}","description":"D-{{orderId}}",
+                  "metadata":{"event_id":"7","order_id":"{{orderId}}"},"latest_charge":{{charge}}}
+                 """;
     }
 
     private static readonly Dictionary<string, string> Order42 = new(StringComparer.Ordinal) { ["event_id"] = "7", ["order_id"] = "42" };

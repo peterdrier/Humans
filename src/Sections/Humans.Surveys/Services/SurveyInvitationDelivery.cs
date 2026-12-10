@@ -259,7 +259,9 @@ internal sealed class SurveyInvitationDelivery(
                     var title = meta.Title.Resolve(culture, meta.DefaultCulture);
                     var msg = emailMessages.SurveyReminder(inv.UserId, email, name, title, token, culture, meta.PublicSlug)
                         with
-                    { DeliveryId = inv.Id };
+                    {
+                        DeliveryId = inv.Id
+                    };
 
                     ct.ThrowIfCancellationRequested();
                     try

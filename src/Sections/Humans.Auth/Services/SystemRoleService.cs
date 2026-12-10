@@ -78,16 +78,16 @@ internal sealed class SystemRoleService(
             users.TryGetValue(assignment.UserId, out var user);
             users.TryGetValue(assignment.CreatedByUserId, out var creator);
             return new SystemRoleSummarySnapshot(
-            assignment.Id,
-            assignment.UserId,
-            user?.Email,
-            user?.BurnerName ?? "Unknown",
-            catalog.Canonical(assignment.RoleName),
-            assignment.ValidFrom,
-            assignment.ValidTo,
-            assignment.Notes,
-            assignment.CreatedByUserId,
-            creator?.BurnerName);
+                assignment.Id,
+                assignment.UserId,
+                user?.Email,
+                user?.BurnerName ?? "Unknown",
+                catalog.Canonical(assignment.RoleName),
+                assignment.ValidFrom,
+                assignment.ValidTo,
+                assignment.Notes,
+                assignment.CreatedByUserId,
+                creator?.BurnerName);
         }).ToList();
     }
 
@@ -222,14 +222,11 @@ internal sealed class SystemRoleService(
         }
     }
 
-    public Task<bool> IsUserAdminAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        HasActiveRoleAsync(userId, RoleNames.Admin, cancellationToken);
+    public Task<bool> IsUserAdminAsync(Guid userId, CancellationToken cancellationToken = default) => HasActiveRoleAsync(userId, RoleNames.Admin, cancellationToken);
 
-    public Task<bool> IsUserBoardMemberAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        HasActiveRoleAsync(userId, RoleNames.Board, cancellationToken);
+    public Task<bool> IsUserBoardMemberAsync(Guid userId, CancellationToken cancellationToken = default) => HasActiveRoleAsync(userId, RoleNames.Board, cancellationToken);
 
-    public Task<bool> IsUserTeamsAdminAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, cancellationToken);
+    public Task<bool> IsUserTeamsAdminAsync(Guid userId, CancellationToken cancellationToken = default) => HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, cancellationToken);
 
     public Task<bool> HasActiveRoleAsync(Guid userId, string roleName, CancellationToken cancellationToken = default) =>
         repository.HasActiveRoleAsync(userId, catalog.StoredNames(roleName), clock.GetCurrentInstant(), cancellationToken);
@@ -382,6 +379,5 @@ internal sealed class SystemRoleService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        RevokeAllActiveAsync(userId, ct);
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => RevokeAllActiveAsync(userId, ct);
 }

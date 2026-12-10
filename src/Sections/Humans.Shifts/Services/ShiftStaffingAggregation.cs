@@ -7,19 +7,16 @@ namespace Humans.Shifts.Services;
 
 internal static class ShiftStaffingAggregation
 {
-    internal static Guid DepartmentIdOf(Guid teamId, IReadOnlyDictionary<Guid, TeamInfo> teams) =>
-        teams.TryGetValue(teamId, out var team) ? team.ParentTeamId ?? team.Id : teamId;
+    internal static Guid DepartmentIdOf(Guid teamId, IReadOnlyDictionary<Guid, TeamInfo> teams) => teams.TryGetValue(teamId, out var team) ? team.ParentTeamId ?? team.Id : teamId;
 
     internal static List<DepartmentStaffingRow> BuildDepartmentRows(
         IReadOnlyList<EventShift> shifts,
         BurnSettingsInfo es,
         IReadOnlyDictionary<Guid, TeamInfo> teamLookup)
     {
-        string NameOf(Guid teamId) =>
-            teamLookup.TryGetValue(teamId, out var t) ? t.Name : string.Empty;
+        string NameOf(Guid teamId) => teamLookup.TryGetValue(teamId, out var t) ? t.Name : string.Empty;
 
-        string? SlugOf(Guid teamId) =>
-            teamLookup.TryGetValue(teamId, out var t) ? t.Slug : null;
+        string? SlugOf(Guid teamId) => teamLookup.TryGetValue(teamId, out var t) ? t.Slug : null;
 
         var groups = shifts
             .GroupBy(s => DepartmentIdOf(s.Rota.TeamId, teamLookup))

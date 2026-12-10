@@ -7,9 +7,7 @@ public sealed class TestDbContextFactory<TContext>(DbContextOptions<TContext> op
     : IDbContextFactory<TContext>
     where TContext : DbContext
 {
-    public TContext CreateDbContext() =>
-        (TContext)Activator.CreateInstance(typeof(TContext), options)!;
+    public TContext CreateDbContext() => (TContext)Activator.CreateInstance(typeof(TContext), options)!;
 
-    public Task<TContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult(CreateDbContext());
+    public Task<TContext> CreateDbContextAsync(CancellationToken cancellationToken = default) => Task.FromResult(CreateDbContext());
 }

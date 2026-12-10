@@ -1,4 +1,5 @@
 using Humans.Base.Interfaces;
+
 namespace Humans.Google.Contracts;
 
 public interface IGoogleTranslationService : IApplicationService

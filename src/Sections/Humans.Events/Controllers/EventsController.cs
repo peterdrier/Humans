@@ -338,13 +338,12 @@ internal sealed class EventsController(
         return (null, guideEvent);
     }
 
-    private bool IsSubmissionOpen(EventGuideSettingsView? settings) =>
-        settings?.IsSubmissionOpenAt(clock.GetCurrentInstant()) ?? false;
+    private bool IsSubmissionOpen(EventGuideSettingsView? settings) => settings?.IsSubmissionOpenAt(clock.GetCurrentInstant()) ?? false;
 
     private void ValidateSchedule(DateOnly date, TimeOnly time, int durationMinutes, EventSettingsInfo settings)
     {
         if (!ModelState.IsValid || CanDisplaySchedule(
-            LocalDateTime.FromDateTime(date.ToDateTime(time)), durationMinutes, settings.TimeZone)) return;
+                LocalDateTime.FromDateTime(date.ToDateTime(time)), durationMinutes, settings.TimeZone)) return;
         logger.LogWarning("Event form rejected: schedule is outside the supported calendar range");
         ModelState.AddModelError(nameof(IndividualEventFormViewModel.StartDate),
             localizer["Events_Upload_DateRange"].Value);
@@ -695,11 +694,9 @@ internal sealed class EventsController(
 
 
     // camp is non-null at every call site; Slug is always set, so a name always resolves.
-    private static string ResolveCampDisplayName(CampInfo camp, Guid? eventSettingsId) =>
-        ResolveCampName(camp, eventSettingsId)!;
+    private static string ResolveCampDisplayName(CampInfo camp, Guid? eventSettingsId) => ResolveCampName(camp, eventSettingsId)!;
 
-    private string FormatEventFeedback(string resourceKey, string title) =>
-        localizer[resourceKey, title];
+    private string FormatEventFeedback(string resourceKey, string title) => localizer[resourceKey, title];
 
     private async Task<CampEventFormViewModel> BuildBarrioFormAsync(string slug, CampInfo camp, EventSettingsInfo burn)
     {

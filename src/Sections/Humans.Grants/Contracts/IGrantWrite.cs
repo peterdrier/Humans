@@ -27,6 +27,7 @@ public enum GrantWriteRefusal
     NoOpenProgram,
     SourceReferenceTooLong,
     ReasonTooLong,
+
     /// <summary>The recipient is missing, erased, or an unresolved merge tombstone.</summary>
     RecipientUnavailable,
 }

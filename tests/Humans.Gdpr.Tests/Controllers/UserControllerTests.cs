@@ -32,8 +32,7 @@ public class UserControllerTests
         return new UserController(_users, _deletion, localizer).Wire(_userId, claims);
     }
 
-    private void Stub(UserInfo? info) =>
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
+    private void Stub(UserInfo? info) => _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
 
     [HumansFact]
     public async Task Status_AccountNotWalled_RedirectsHome()

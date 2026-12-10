@@ -240,21 +240,24 @@ public sealed class LegalDocumentServiceTests : IDisposable
                     : request.RequestUri!.AbsolutePath.Contains("/git/blobs/", StringComparison.Ordinal)
                         ? JsonSerializer.Serialize(new { content = Convert.ToBase64String(Encoding.UTF8.GetBytes("Consentimiento: sí 😀")), encoding = "base64", sha = "abc" })
                         : "Changed after metadata was read";
-                var mediaType = request.RequestUri!.AbsolutePath.Contains("/contents/", StringComparison.Ordinal) || request.RequestUri!.AbsolutePath.Contains("/git/blobs/", StringComparison.Ordinal)
-                    ? "application/json" : "application/octet-stream";
+                var mediaType = request.RequestUri!.AbsolutePath.Contains("/contents/", StringComparison.Ordinal) ||
+                    request.RequestUri!.AbsolutePath.Contains("/git/blobs/", StringComparison.Ordinal)
+                        ? "application/json" : "application/octet-stream";
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, mediaType) });
             }
             const string directory = """
-                [{"type":"file","name":"ESTATUTOS.md","path":"Estatutos/ESTATUTOS.md","sha":"abc"}]
-                """;
+                                     [{"type":"file","name":"ESTATUTOS.md","path":"Estatutos/ESTATUTOS.md","sha":"abc"}]
+                                     """;
             const string file = """
-                {"type":"file","name":"ESTATUTOS.md","path":"Estatutos/ESTATUTOS.md","sha":"abc","content":"aG9sYQ==","encoding":"base64"}
-                """;
+                                {"type":"file","name":"ESTATUTOS.md","path":"Estatutos/ESTATUTOS.md","sha":"abc","content":"aG9sYQ==","encoding":"base64"}
+                                """;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(commitMessage is not null
-                    ? JsonSerializer.Serialize(new { commit = new { message = commitMessage } })
-                    : Requests.Count == 1 ? directory : file,
+                        ? JsonSerializer.Serialize(new { commit = new { message = commitMessage } })
+                        : Requests.Count == 1
+                            ? directory
+                            : file,
                     Encoding.UTF8, "application/json")
             });
         }
@@ -264,6 +267,7 @@ public sealed class LegalDocumentServiceTests : IDisposable
     {
         public Dictionary<string, string> Content { get; set; } =
             new(StringComparer.Ordinal);
+
         public bool ThrowOnFetch { get; set; }
         public bool CancelFetch { get; set; }
 
@@ -272,11 +276,9 @@ public sealed class LegalDocumentServiceTests : IDisposable
             Task.FromResult<IReadOnlyDictionary<string, string>>(
                 new Dictionary<string, string>(StringComparer.Ordinal));
 
-        public Task<GitHubFileContent?> GetFileContentAsync(string path, CancellationToken ct = default) =>
-            Task.FromResult<GitHubFileContent?>(null);
+        public Task<GitHubFileContent?> GetFileContentAsync(string path, CancellationToken ct = default) => Task.FromResult<GitHubFileContent?>(null);
 
-        public Task<string?> GetCommitMessageAsync(string sha, CancellationToken ct = default) =>
-            Task.FromResult<string?>(null);
+        public Task<string?> GetCommitMessageAsync(string sha, CancellationToken ct = default) => Task.FromResult<string?>(null);
 
         public Task<IReadOnlyDictionary<string, string>> GetFolderContentByPrefixAsync(
             string folderPath, string filePrefix, CancellationToken ct = default)

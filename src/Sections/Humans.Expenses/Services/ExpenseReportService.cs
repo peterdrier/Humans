@@ -37,9 +37,10 @@ internal sealed class ExpenseReportService(
     IClock clock,
     ILogger<ExpenseReportService> logger,
     IOptions<TravelReimbursementConfig> travelConfig) : IExpenseReportManagement,
-        IUserDataContributor, IUserMerge
+    IUserDataContributor, IUserMerge
 {
     private static readonly ExpenseReportStatus[] DraftEditStatuses = [ExpenseReportStatus.Draft];
+
     private static readonly ExpenseReportStatus[] FinanceCorrectionStatuses =
         [ExpenseReportStatus.Draft, ExpenseReportStatus.Submitted, ExpenseReportStatus.CoordinatorEndorsed];
 
@@ -52,18 +53,15 @@ internal sealed class ExpenseReportService(
 
     private readonly TravelReimbursementConfig _travel = travelConfig.Value;
 
-    public Task<ExpenseReportDto?> GetAsync(Guid id, CancellationToken ct = default)
-        => repo.GetByIdAsync(id, ct);
+    public Task<ExpenseReportDto?> GetAsync(Guid id, CancellationToken ct = default) => repo.GetByIdAsync(id, ct);
 
-    public Task<IReadOnlyList<ExpenseReportDto>> GetAllAsync(CancellationToken ct = default)
-        => repo.GetAllAsync(ct);
+    public Task<IReadOnlyList<ExpenseReportDto>> GetAllAsync(CancellationToken ct = default) => repo.GetAllAsync(ct);
 
     public Task<IReadOnlyList<ExpenseReportDto>> GetForSubmitterAsync(
         Guid submitterUserId, CancellationToken ct = default) =>
         repo.GetForSubmitterAsync(submitterUserId, ct);
 
-    public Task<IReadOnlyList<ExpenseReportDto>> GetReviewQueueAsync(CancellationToken ct = default) =>
-        repo.GetForReviewQueueAsync(ct);
+    public Task<IReadOnlyList<ExpenseReportDto>> GetReviewQueueAsync(CancellationToken ct = default) => repo.GetForReviewQueueAsync(ct);
 
     public async Task<ExpenseCreateDraftResult> CreateDraftAsync(
         Guid submitterUserId, Guid actorUserId, int holdedAccountNumber, string? note,
@@ -145,7 +143,8 @@ internal sealed class ExpenseReportService(
         int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId = null,
         CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, async () => await UpdateHeaderCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), holdedAccountNumber, note, preapprovalGrantId, ct),
+        RunMutationAsync(logger, ct,
+            async () => await UpdateHeaderCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), holdedAccountNumber, note, preapprovalGrantId, ct),
             "Error updating expense report {ReportId}", reportId);
 
     public async Task<ExpenseAddLineResult> AddLineAsync(
@@ -269,8 +268,7 @@ internal sealed class ExpenseReportService(
             logger.LogInformation("Account merge moved {Count} expense report(s) to the surviving account.", moved);
     }
 
-    internal static string AttachmentKey(Guid id, string extension) =>
-        $"uploads/expense-attachments/{id}{extension}";
+    internal static string AttachmentKey(Guid id, string extension) => $"uploads/expense-attachments/{id}{extension}";
 
     private static readonly HashSet<string> AllowedExtensions =
         new(StringComparer.OrdinalIgnoreCase)
@@ -633,8 +631,7 @@ internal sealed class ExpenseReportService(
         }
     }
 
-    private static ExpenseIbanSaveResult IbanFailure(string messageKey, bool isValidationError) =>
-        new(Succeeded: false, IsValidationError: isValidationError, MessageKey: messageKey);
+    private static ExpenseIbanSaveResult IbanFailure(string messageKey, bool isValidationError) => new(Succeeded: false, IsValidationError: isValidationError, MessageKey: messageKey);
 
     private async Task RefreshPayeeIbanSnapshotAsync(
         ExpenseReportDto report, Guid actorUserId, string normalizedIban, CancellationToken ct)
@@ -690,8 +687,7 @@ internal sealed class ExpenseReportService(
     }
 
     /// <summary>Submitted, not yet approved: has a payee snapshot and a booked year, but is not final.</summary>
-    internal static bool IsPendingApproval(ExpenseReportStatus status) =>
-        status is ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed;
+    internal static bool IsPendingApproval(ExpenseReportStatus status) => status is ExpenseReportStatus.Submitted or ExpenseReportStatus.CoordinatorEndorsed;
 
     /// <summary>
     /// The grant's account, with no category or year, which routes the report past endorsement. The grant must be
@@ -805,11 +801,9 @@ internal sealed class ExpenseReportService(
             ? $" Authorized maximum {cap.ToString("0.00", CultureInfo.InvariantCulture)} EUR."
             : "";
 
-    internal static string DescribeGrant(Guid? grantId) =>
-        grantId is { } id ? $" Filed against pre-approval {id}." : "";
+    internal static string DescribeGrant(Guid? grantId) => grantId is { } id ? $" Filed against pre-approval {id}." : "";
 
-    internal static string DescribeNote(string? note) =>
-        string.IsNullOrWhiteSpace(note) ? "cleared" : $"\"{note}\"";
+    internal static string DescribeNote(string? note) => string.IsNullOrWhiteSpace(note) ? "cleared" : $"\"{note}\"";
 
     internal const string ExpenseReports = "ExpenseReports";
     internal const string ExpenseAuditLog = "ExpenseAuditLog";
@@ -1241,15 +1235,15 @@ internal sealed class ExpenseReportService(
         // releases that claim in the same transaction. A grant revoked meanwhile is left behind.
         var released = report.PreapprovalGrantId is { } held && held != preapprovalGrantId
             && (await PreapprovalGrantQueries.GetGrantAsync(preapprovals, held, ct))?.Status == GrantStatus.Claimed
-            ? held
-            : (Guid?)null;
+                ? held
+                : (Guid?)null;
         if (released is { } releasedId)
         {
             var afterCommit = new List<Func<CancellationToken, Task>>();
             using (var scope = new TransactionScope(
-                TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-                TransactionScopeAsyncFlowOption.Enabled))
+                       TransactionScopeOption.Required,
+                       new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                       TransactionScopeAsyncFlowOption.Enabled))
             {
                 var release = await preapprovalWrites.ReleaseAsync(releasedId, reportId, actorUserId, ct, afterCommit.Add);
                 if (release.Refusal is { } releaseRefusal)
@@ -1293,7 +1287,7 @@ internal sealed class ExpenseReportService(
 
         // Receipt lines (proof rows included) need their receipt; invoice lines need the invoice file.
         if (report.Lines.Any(l => l.LineType is ExpenseLineType.Receipt or ExpenseLineType.Invoice
-                                  && l.AttachmentId is null))
+                && l.AttachmentId is null))
             return ExpenseMutationResult.Failure("Expenses_Validation_ReceiptInvoiceNeedAttachment");
 
         // The payee is the report's owner, never whoever pressed Submit, or an on-behalf submit pays the wrong
@@ -1324,9 +1318,9 @@ internal sealed class ExpenseReportService(
 
             var afterCommit = new List<Func<CancellationToken, Task>>();
             using (var scope = new TransactionScope(
-                TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-                TransactionScopeAsyncFlowOption.Enabled))
+                       TransactionScopeOption.Required,
+                       new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                       TransactionScopeAsyncFlowOption.Enabled))
             {
                 var claim = await preapprovalWrites.ClaimAsync(grantId, reportId, actorUserId, ct, afterCommit.Add);
                 if (claim.Refusal is { } refusal)
@@ -1390,9 +1384,9 @@ internal sealed class ExpenseReportService(
         {
             var afterCommit = new List<Func<CancellationToken, Task>>();
             using (var scope = new TransactionScope(
-                TransactionScopeOption.Required,
-                new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-                TransactionScopeAsyncFlowOption.Enabled))
+                       TransactionScopeOption.Required,
+                       new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+                       TransactionScopeAsyncFlowOption.Enabled))
             {
                 var release = await preapprovalWrites.ReleaseAsync(report.PreapprovalGrantId!.Value, reportId, submitterUserId, ct, afterCommit.Add);
                 if (release.Refusal is { } releaseRefusal)
@@ -1413,7 +1407,9 @@ internal sealed class ExpenseReportService(
             "Withdrew expense report."
             + (releasesGrant
                 ? $" Released pre-approval {report.PreapprovalGrantId}."
-                : heldGrant is not null ? $" Pre-approval {report.PreapprovalGrantId} is {heldGrant.Status}; left as is." : ""),
+                : heldGrant is not null
+                    ? $" Pre-approval {report.PreapprovalGrantId} is {heldGrant.Status}; left as is."
+                    : ""),
             submitterUserId);
 
         return ExpenseMutationResult.Success;

@@ -1,4 +1,5 @@
 using Humans.Shifts.Contracts;
+
 namespace Humans.Shifts.Services;
 
 internal interface IShiftVolunteerProfiles

@@ -319,7 +319,7 @@ internal sealed class GoogleAdminService(
             var usersById = matchedUserIds.Count == 0
                 ? new Dictionary<Guid, UserInfo>()
                 : (await userService.GetUserInfosAsync(matchedUserIds, ct))
-                    .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+                .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 
             var accountInfos = new List<WorkspaceAccountInfo>();
 
@@ -610,7 +610,8 @@ internal sealed class GoogleAdminService(
             return new WorkspaceRecoveryCredentialsResult(
                 Success: false,
                 Email: email,
-                ErrorMessage: $"{email} is already enrolled in 2FA. Reset+2FA is for locked-out humans only — use the plain Reset Password button, or rotate 2FA in the Google Admin console.");
+                ErrorMessage:
+                $"{email} is already enrolled in 2FA. Reset+2FA is for locked-out humans only — use the plain Reset Password button, or rotate 2FA in the Google Admin console.");
         }
 
         // Step 1. No point grabbing a backup code if the member cannot sign in anyway.
@@ -621,7 +622,7 @@ internal sealed class GoogleAdminService(
                 Success: false,
                 Email: email,
                 ErrorMessage: resetResult.ErrorMessage
-                    ?? $"Failed to reset password for {email}. Check logs for details.");
+                ?? $"Failed to reset password for {email}. Check logs for details.");
         }
 
         // Step 2. On failure the password still works, so return it alone: Google rotates codes destructively.
@@ -634,8 +635,8 @@ internal sealed class GoogleAdminService(
                 TempPassword: resetResult.TemporaryPassword,
                 BackupCode: null,
                 Message: $"Password reset for {email}. Backup-code generation failed — "
-                       + (codesResult.ErrorMessage
-                            ?? "deliver the password only and ask the human to re-attempt the 2FA request out-of-band."));
+                + (codesResult.ErrorMessage
+                    ?? "deliver the password only and ask the human to re-attempt the 2FA request out-of-band."));
         }
 
         return new WorkspaceRecoveryCredentialsResult(

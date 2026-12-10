@@ -55,19 +55,19 @@ public sealed class RequestScopedCancellationOnExternalWriteAnalyzer : Diagnosti
         id: DiagnosticId,
         title: "State-changing action passes a request-scoped cancellation token to an [ExternalWrite] method",
         messageFormat:
-            "'{0}' is a state-changing action and passes a request-scoped cancellation token to " +
-            "'{1}', which reaches a write to a third-party system. Pass CancellationToken.None " +
-            "(or enqueue the work through Hangfire) — see " +
-            "memory/architecture/cancellation-token-propagation.md.",
+        "'{0}' is a state-changing action and passes a request-scoped cancellation token to " +
+        "'{1}', which reaches a write to a third-party system. Pass CancellationToken.None " +
+        "(or enqueue the work through Hangfire) — see " +
+        "memory/architecture/cancellation-token-propagation.md.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "HttpContext.RequestAborted fires when the user closes the tab or navigates away. " +
-            "A local DB write torn mid-flight rolls back; a remote write torn mid-flight leaves " +
-            "the vendor in a state we have no record of and no compensation for. A vendor sync " +
-            "must finish once started, regardless of whether the human who triggered it is still " +
-            "watching.");
+        "HttpContext.RequestAborted fires when the user closes the tab or navigates away. " +
+        "A local DB write torn mid-flight rolls back; a remote write torn mid-flight leaves " +
+        "the vendor in a state we have no record of and no compensation for. A vendor sync " +
+        "must finish once started, regardless of whether the human who triggered it is still " +
+        "watching.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

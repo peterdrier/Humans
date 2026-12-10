@@ -15,14 +15,15 @@ public class PretixPlatformTests
     private static readonly string Code = PretixPlatform.OrderCode(OrderId);
     private static readonly string OrderPath = $"{Api}orders/{Code}/";
 
-    private static PlatformOrderRequest Request(string culture = "es-ES", string currency = "EUR") => new(
-        OrderId, "nowhere2027", "Bea Buyer", "bea@example.org", currency, culture,
-        [
-            new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 22500, 0.21m, "Ana Holder"),
-            new PlatformOrderLine(OrderLineKind.Donation, "Donation", 77500, 0m, null),
-        ],
-        Instant.FromUtc(2026, 11, 21, 1, 0),
-        new Uri("https://humans.test/Tickets/Checkout/Return?order=1"));
+    private static PlatformOrderRequest Request(string culture = "es-ES", string currency = "EUR") =>
+        new(
+            OrderId, "nowhere2027", "Bea Buyer", "bea@example.org", currency, culture,
+            [
+                new PlatformOrderLine(OrderLineKind.Ticket, "Entry", 22500, 0.21m, "Ana Holder"),
+                new PlatformOrderLine(OrderLineKind.Donation, "Donation", 77500, 0m, null),
+            ],
+            Instant.FromUtc(2026, 11, 21, 1, 0),
+            new Uri("https://humans.test/Tickets/Checkout/Return?order=1"));
 
     private static FakePretix WithEvent(string currency = "EUR", string donationItemName = "humans-donation") =>
         new FakePretix()
@@ -331,7 +332,10 @@ public class PretixPlatformTests
         var pretix = new FakePretix().On("GET", OrderPath, HttpStatusCode.OK, Order(
             Code, status: "c", total: 1000m,
             payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe", payment_date = "2026-11-21T00:09:33Z" }],
-            refunds: [new { local_id = 1, state = "external", source = "external", amount = "1000.00", payment = 1, comment = (string?)null, provider = "stripe", details = new { id = "re_1" } }]));
+            refunds:
+            [
+                new { local_id = 1, state = "external", source = "external", amount = "1000.00", payment = 1, comment = (string?)null, provider = "stripe", details = new { id = "re_1" } }
+            ]));
 
         var status = await Create(pretix).GetStatusAsync($"nowhere2027/{Code}");
 
@@ -409,21 +413,22 @@ public class PretixPlatformTests
 
     private const string ShredIds = "29891ede/3f279f13/";
 
-    private static FakePretix ShreddableEvent(bool live, HttpStatusCode finalStatus = HttpStatusCode.OK) => new FakePretix()
-        .On("GET", Api, HttpStatusCode.OK, new { currency = "EUR", live, testmode = false })
-        .On("PATCH", Api, HttpStatusCode.OK, new { })
-        .On("GET", $"{Api}shredders/", HttpStatusCode.OK,
-            new { results = new[] { new { identifier = "order_emails" }, new { identifier = "payment_info" } } })
-        .On("POST", $"{Api}shredders/export/", HttpStatusCode.Accepted, new
-        {
-            download = $"https://pretix.test{Api}shredders/download/{ShredIds}",
-            shred = $"https://pretix.test{Api}shredders/shred/{ShredIds}",
-        })
-        .On("POST", $"{Api}shredders/shred/{ShredIds}", HttpStatusCode.Conflict, new { status = "running" })
-        .On("POST", $"{Api}shredders/shred/{ShredIds}", HttpStatusCode.Accepted,
-            new { status = $"https://pretix.test{Api}shredders/status/{ShredIds}" })
-        .On("GET", $"{Api}shredders/status/{ShredIds}", HttpStatusCode.Conflict, new { status = "running" })
-        .On("GET", $"{Api}shredders/status/{ShredIds}", finalStatus, new { status = "failed", message = "boom" });
+    private static FakePretix ShreddableEvent(bool live, HttpStatusCode finalStatus = HttpStatusCode.OK) =>
+        new FakePretix()
+            .On("GET", Api, HttpStatusCode.OK, new { currency = "EUR", live, testmode = false })
+            .On("PATCH", Api, HttpStatusCode.OK, new { })
+            .On("GET", $"{Api}shredders/", HttpStatusCode.OK,
+                new { results = new[] { new { identifier = "order_emails" }, new { identifier = "payment_info" } } })
+            .On("POST", $"{Api}shredders/export/", HttpStatusCode.Accepted, new
+            {
+                download = $"https://pretix.test{Api}shredders/download/{ShredIds}",
+                shred = $"https://pretix.test{Api}shredders/shred/{ShredIds}",
+            })
+            .On("POST", $"{Api}shredders/shred/{ShredIds}", HttpStatusCode.Conflict, new { status = "running" })
+            .On("POST", $"{Api}shredders/shred/{ShredIds}", HttpStatusCode.Accepted,
+                new { status = $"https://pretix.test{Api}shredders/status/{ShredIds}" })
+            .On("GET", $"{Api}shredders/status/{ShredIds}", HttpStatusCode.Conflict, new { status = "running" })
+            .On("GET", $"{Api}shredders/status/{ShredIds}", finalStatus, new { status = "failed", message = "boom" });
 
     [HumansFact]
     public async Task EraseEvent_LiveEvent_GoesOfflineThenShredsEverything()
@@ -452,22 +457,24 @@ public class PretixPlatformTests
         pretix.BodiesFor("PATCH", Api).Should().BeEmpty();
     }
 
-    private static object PaidOrder(params object[] refunds) => Order(
-        Code, status: "p",
-        payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe" }],
-        refunds: refunds);
+    private static object PaidOrder(params object[] refunds) =>
+        Order(
+            Code, status: "p",
+            payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe" }],
+            refunds: refunds);
 
-    private static object RefundFee(Guid refundId, bool canceled = false) =>
-        new { id = 7, fee_type = "other", value = "-225.00", canceled, internal_type = $"humans-refund:{refundId}" };
+    private static object RefundFee(Guid refundId, bool canceled = false) => new { id = 7, fee_type = "other", value = "-225.00", canceled, internal_type = $"humans-refund:{refundId}" };
 
-    private static object PaidOrderWithFee(Guid refundId) => Order(
-        Code, status: "p", total: 775m,
-        fees: [RefundFee(refundId)],
-        payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe" }]);
+    private static object PaidOrderWithFee(Guid refundId) =>
+        Order(
+            Code, status: "p", total: 775m,
+            fees: [RefundFee(refundId)],
+            payments: [new { local_id = 1, state = "confirmed", amount = "1000.00", provider = "stripe" }]);
 
-    private static FakePretix RefundablePretix(Guid refundId) => new FakePretix()
-        .On("GET", OrderPath, HttpStatusCode.OK, PaidOrder())
-        .On("POST", $"{OrderPath}change/", HttpStatusCode.OK, PaidOrderWithFee(refundId));
+    private static FakePretix RefundablePretix(Guid refundId) =>
+        new FakePretix()
+            .On("GET", OrderPath, HttpStatusCode.OK, PaidOrder())
+            .On("POST", $"{OrderPath}change/", HttpStatusCode.OK, PaidOrderWithFee(refundId));
 
     [HumansFact]
     public async Task Refund_RefundsTheExactAmountAgainstThePayment()
@@ -751,6 +758,7 @@ public class PretixPlatformTests
         PretixPlatform.OrderCode(first).Should().HaveLength(16)
             .And.MatchRegex("^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]+$");
     }
+
     [HumansTheory]
     [InlineData("items")]
     [InlineData("orders")]
@@ -825,24 +833,26 @@ public class PretixPlatformTests
     [InlineData(true)]
     public async Task ListOrders_SeveralPages_FollowsThem(bool absoluteNext)
     {
-        object Listed(string code, string datetime, object apiMeta, object[] fees, object[] refunds, decimal total) => new
-        {
-            code,
-            status = "p",
-            url = $"https://pretix.test/nobodies/nowhere2027/order/{code}/secret/",
-            total = total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
-            datetime,
-            positions = new object[]
+        object Listed(string code, string datetime, object apiMeta, object[] fees, object[] refunds, decimal total) =>
+            new
             {
-                new { id = 1, positionid = 1, item = 7, price = "225.00", tax_rate = "10.00", canceled = false },
-                new { id = 2, positionid = 2, item = 7, price = "0.00", tax_rate = "10.00", canceled = false },
-                new { id = 3, positionid = 3, item = 8, price = "75.00", tax_rate = "0.00", canceled = false },
-            },
-            fees,
-            payments = new object[] { new { local_id = 1, state = "confirmed", amount = "300.00", provider = "stripe", payment_date = datetime } },
-            refunds,
-            api_meta = apiMeta,
-        };
+                code,
+                status = "p",
+                url = $"https://pretix.test/nobodies/nowhere2027/order/{code}/secret/",
+                total = total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                datetime,
+                positions = new object[]
+                {
+                    new { id = 1, positionid = 1, item = 7, price = "225.00", tax_rate = "10.00", canceled = false },
+                    new { id = 2, positionid = 2, item = 7, price = "0.00", tax_rate = "10.00", canceled = false },
+                    new { id = 3, positionid = 3, item = 8, price = "75.00", tax_rate = "0.00", canceled = false },
+                },
+                fees,
+                payments = new object[] { new { local_id = 1, state = "confirmed", amount = "300.00", provider = "stripe", payment_date = datetime } },
+                refunds,
+                api_meta = apiMeta,
+            };
+
         var pretix = new FakePretix()
             .On("GET", $"{Api}items/", HttpStatusCode.OK, new
             {
@@ -902,8 +912,16 @@ public class PretixPlatformTests
                         },
                         refunds = new object[]
                         {
-                            new { local_id = 1, state = "external", source = "external", amount = "40.00", payment = 1, comment = (string?)null, provider = "stripe", details = new { id = "re_1" } },
-                            new { local_id = 2, state = "external", source = "external", amount = "60.00", payment = 2, comment = (string?)null, provider = "stripe", details = new { id = "du_1" } },
+                            new
+                            {
+                                local_id = 1, state = "external", source = "external", amount = "40.00", payment = 1, comment = (string?)null, provider = "stripe",
+                                details = new { id = "re_1" }
+                            },
+                            new
+                            {
+                                local_id = 2, state = "external", source = "external", amount = "60.00", payment = 2, comment = (string?)null, provider = "stripe",
+                                details = new { id = "du_1" }
+                            },
                         },
                         api_meta = new { humans_order_id = OrderId.ToString() },
                     },
@@ -945,7 +963,10 @@ public class PretixPlatformTests
                         positions = new object[] { new { id = 1, positionid = 1, item = 7, price = "100.00", tax_rate = "10.00", canceled = false } },
                         fees = Array.Empty<object>(),
                         payments = new object[] { new { local_id = 1, state = "confirmed", amount = "100.00", provider = "stripe", payment_date = "2027-01-05T09:31:00+00:00" } },
-                        refunds = new object[] { new { local_id = 1, state = refundState, source = "external", amount, payment = 1, comment = (string?)null, provider = "stripe", details = new { id = stripeId } } },
+                        refunds = new object[]
+                        {
+                            new { local_id = 1, state = refundState, source = "external", amount, payment = 1, comment = (string?)null, provider = "stripe", details = new { id = stripeId } }
+                        },
                         api_meta = new { humans_order_id = OrderId.ToString() },
                     },
                 },

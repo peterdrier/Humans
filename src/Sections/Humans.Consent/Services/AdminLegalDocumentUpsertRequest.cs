@@ -1,4 +1,3 @@
-
 namespace Humans.Consent.Services;
 
 internal sealed record AdminLegalDocumentUpsertRequest(

@@ -33,5 +33,4 @@ public sealed class CityPlanningMapAdminHandlerTests
         context.HasSucceeded.Should().Be(exists);
         if (!exists) cityPlanning.ReceivedCalls().Should().BeEmpty();
     }
-
 }

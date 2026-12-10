@@ -11,9 +11,11 @@ internal sealed class UserParticipationBackfillService(
     ISettingsService settingsService) : IUserParticipationBackfillService
 {
     public async Task<IReadOnlyList<EventSettingsInfo>> GetEventsAsync(CancellationToken ct = default) =>
-        [.. (await settingsService.GetAllEventSettingsAsync(ct))
-            .Where(e => e.Status != EventSettingsStatus.Deleted)
-            .OrderByDescending(e => e.GateOpeningDate)];
+    [
+        .. (await settingsService.GetAllEventSettingsAsync(ct))
+        .Where(e => e.Status != EventSettingsStatus.Deleted)
+        .OrderByDescending(e => e.GateOpeningDate)
+    ];
 
     public async Task<ParticipationBackfillResult> BackfillFromCsvAsync(
         Guid eventSettingsId,

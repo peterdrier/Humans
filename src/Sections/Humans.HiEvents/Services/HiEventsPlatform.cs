@@ -28,6 +28,7 @@ namespace Humans.HiEvents.Services;
 internal sealed class HiEventsPlatform : ITicketingPlatform
 {
     public const string PlatformKey = "hievents";
+
     /// <summary>The <c>Stripe:MirrorAccounts</c> entry for the account the fork's STRIPE_SECRET_KEY charges into.</summary>
     internal const string StripeAccountName = "Tickets";
 
@@ -239,41 +240,43 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     }
 
     /// <summary>Anonymising an order already scrubs what Hi.Events keeps of it, so nothing is left per event.</summary>
-    public Task EraseEventPersonalDataAsync(string? platformEventRef, CancellationToken ct = default) =>
-        Task.CompletedTask;
+    public Task EraseEventPersonalDataAsync(string? platformEventRef, CancellationToken ct = default) => Task.CompletedTask;
 
-    public PlatformSetup Setup => new(
-        "Hi.Events",
-        Hosting(),
-        _settings.AppBaseUri is { } app ? new Uri(app, "manage/events") : null,
-        [
-            new("HiEvents:ApiUrl", "API root of our Hi.Events fork, ending in /api", IsSecret: false,
-                !string.IsNullOrWhiteSpace(_settings.ApiUrl), string.IsNullOrWhiteSpace(_settings.ApiUrl) ? null : _settings.ApiUrl),
-            new("HiEvents:AppUrl", "Web app root for order links; optional, defaults to ApiUrl without /api", IsSecret: false,
-                !string.IsNullOrWhiteSpace(_settings.AppUrl), string.IsNullOrWhiteSpace(_settings.AppUrl) ? null : _settings.AppUrl),
-            new("HIEVENTS_API_KEY", "API key of a user who can edit the event, see financials and refund", IsSecret: true,
-                !string.IsNullOrEmpty(_settings.ApiKey), null),
-            new("HIEVENTS_WEBHOOK_SECRET", "Signing secret of the webhook below", IsSecret: true,
-                !string.IsNullOrEmpty(_settings.WebhookSecret), null),
-        ],
-        "/HiEvents/Webhook",
-        [
-            "Needs the Humans fork (peterdrier/Hi.Events): stock Hi.Events and Hi.Events Cloud have no checkout endpoint that takes Humans' prices.",
-            "Each event needs exactly one TICKET and one GENERAL product, both hidden, without taxes or fees, offline payment off, and the event live. The event id in the ticketing settings is the numeric Hi.Events event id.",
-            "The webhook goes on the order events.",
-            "The fork's Stripe webhook must include payment_intent.processing and the charge.dispute.* events, or slow bank payments get cancelled at the hold and chargebacks never reach Humans.",
-            $"Fees and payouts reconcile from the Stripe account behind the fork's STRIPE_SECRET_KEY: the shared Tickets Stripe:MirrorAccounts entry named {StripeAccountName} with that account's id and a read-only key (Balance, Balance transactions, Payouts, PaymentIntents, Charges, Refunds, Disputes read).",
-        ]);
+    public PlatformSetup Setup =>
+        new(
+            "Hi.Events",
+            Hosting(),
+            _settings.AppBaseUri is { } app ? new Uri(app, "manage/events") : null,
+            [
+                new("HiEvents:ApiUrl", "API root of our Hi.Events fork, ending in /api", IsSecret: false,
+                    !string.IsNullOrWhiteSpace(_settings.ApiUrl), string.IsNullOrWhiteSpace(_settings.ApiUrl) ? null : _settings.ApiUrl),
+                new("HiEvents:AppUrl", "Web app root for order links; optional, defaults to ApiUrl without /api", IsSecret: false,
+                    !string.IsNullOrWhiteSpace(_settings.AppUrl), string.IsNullOrWhiteSpace(_settings.AppUrl) ? null : _settings.AppUrl),
+                new("HIEVENTS_API_KEY", "API key of a user who can edit the event, see financials and refund", IsSecret: true,
+                    !string.IsNullOrEmpty(_settings.ApiKey), null),
+                new("HIEVENTS_WEBHOOK_SECRET", "Signing secret of the webhook below", IsSecret: true,
+                    !string.IsNullOrEmpty(_settings.WebhookSecret), null),
+            ],
+            "/HiEvents/Webhook",
+            [
+                "Needs the Humans fork (peterdrier/Hi.Events): stock Hi.Events and Hi.Events Cloud have no checkout endpoint that takes Humans' prices.",
+                "Each event needs exactly one TICKET and one GENERAL product, both hidden, without taxes or fees, offline payment off, and the event live. The event id in the ticketing settings is the numeric Hi.Events event id.",
+                "The webhook goes on the order events.",
+                "The fork's Stripe webhook must include payment_intent.processing and the charge.dispute.* events, or slow bank payments get cancelled at the hold and chargebacks never reach Humans.",
+                $"Fees and payouts reconcile from the Stripe account behind the fork's STRIPE_SECRET_KEY: the shared Tickets Stripe:MirrorAccounts entry named {StripeAccountName} with that account's id and a read-only key (Balance, Balance transactions, Payouts, PaymentIntents, Charges, Refunds, Disputes read).",
+            ]);
 
-    private bool IsCloud => _settings.ApiBaseUri is { } api
+    private bool IsCloud =>
+        _settings.ApiBaseUri is { } api
         && (api.Host.Equals("hi.events", StringComparison.OrdinalIgnoreCase)
             || api.Host.EndsWith(".hi.events", StringComparison.OrdinalIgnoreCase));
 
-    private string Hosting() => _settings.ApiBaseUri is not { } api
-        ? "Not set"
-        : IsCloud
-            ? "Hi.Events Cloud (not supported: it lacks the fork's checkout endpoint)"
-            : $"Self-hosted at {api.Host}";
+    private string Hosting() =>
+        _settings.ApiBaseUri is not { } api
+            ? "Not set"
+            : IsCloud
+                ? "Hi.Events Cloud (not supported: it lacks the fork's checkout endpoint)"
+                : $"Self-hosted at {api.Host}";
 
     public async Task<IReadOnlyList<PlatformFinding>> CheckAsync(string? platformEventRef, CancellationToken ct = default)
     {
@@ -347,7 +350,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
             });
         }
         catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException)
-            && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
+                                   && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
         {
             findings.Add(new(false, $"Hi.Events could not be read: {ex.Message}"));
         }
@@ -355,8 +358,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         return findings;
     }
 
-    public string EventRefOf(string platformOrderId) =>
-        ParsePlatformOrderId(platformOrderId).EventId.ToString(CultureInfo.InvariantCulture);
+    public string EventRefOf(string platformOrderId) => ParsePlatformOrderId(platformOrderId).EventId.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// The Stripe account Hi.Events charges into; null while its mirror account is not configured. A movement's Humans
@@ -432,15 +434,15 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 throw new HttpRequestException("Hi.Events answered an order page with invalid paging.");
             foreach (var order in read.Data ?? [])
                 orders[order.Id] = new PlatformOrderSummary(
-                ToPlatformOrderId(eventId, order.Id),
-                Guid.TryParseExact(order.ExternalReference, "N", out var humansOrderId) ? humansOrderId : null,
-                ParseCreatedAt(order.CreatedAt)
+                    ToPlatformOrderId(eventId, order.Id),
+                    Guid.TryParseExact(order.ExternalReference, "N", out var humansOrderId) ? humansOrderId : null,
+                    ParseCreatedAt(order.CreatedAt)
                     ?? throw new HttpRequestException($"Hi.Events order {order.Id} has an unreadable created_at '{order.CreatedAt}'."),
-                ToState(order),
-                ToMinor(order.TotalGross),
-                order.Attendees?.Count,
-                ToMinor(order.TotalRefunded ?? 0m),
-                ToMinor(order.TotalDisputed ?? 0m));
+                    ToState(order),
+                    ToMinor(order.TotalGross),
+                    order.Attendees?.Count,
+                    ToMinor(order.TotalRefunded ?? 0m),
+                    ToMinor(order.TotalDisputed ?? 0m));
             if (page < meta.LastPage)
                 continue;
             // Orders sharing a created_at second may change places between pages; one skipped shows here.
@@ -472,21 +474,22 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         }
     }
 
-    private PlatformOrderState ToState(HiEventsOrder order) => order.Status switch
-    {
-        "COMPLETED" when string.Equals(order.PaymentStatus, "PAYMENT_RECEIVED", StringComparison.Ordinal) => PlatformOrderState.Paid,
-        "COMPLETED" => PlatformOrderState.Failed,
-        "CANCELLED" => PlatformOrderState.Cancelled,
-        // The buyer finished a method that settles later (a SEPA debit): the money is on its way, whatever the hold.
-        "RESERVED" or "ABANDONED" when order.PaymentProcessingAt is not null => PlatformOrderState.Processing,
-        "ABANDONED" => PlatformOrderState.Expired,
-        "RESERVED" => DateFormattingExtensions.ParseInvariantTimestamp(order.ReservedUntil) is { } until
-            ? until <= _clock.GetCurrentInstant() ? PlatformOrderState.Expired : PlatformOrderState.Pending
-            : throw new HttpRequestException($"Hi.Events order {order.Id} has an unreadable reserved_until '{order.ReservedUntil}'."),
-        // Only reachable when offline payment is on for the event, which it must not be; the order is still unpaid.
-        "AWAITING_OFFLINE_PAYMENT" => PlatformOrderState.Pending,
-        _ => throw new HttpRequestException($"Hi.Events order {order.Id} has unknown status '{order.Status}'."),
-    };
+    private PlatformOrderState ToState(HiEventsOrder order) =>
+        order.Status switch
+        {
+            "COMPLETED" when string.Equals(order.PaymentStatus, "PAYMENT_RECEIVED", StringComparison.Ordinal) => PlatformOrderState.Paid,
+            "COMPLETED" => PlatformOrderState.Failed,
+            "CANCELLED" => PlatformOrderState.Cancelled,
+            // The buyer finished a method that settles later (a SEPA debit): the money is on its way, whatever the hold.
+            "RESERVED" or "ABANDONED" when order.PaymentProcessingAt is not null => PlatformOrderState.Processing,
+            "ABANDONED" => PlatformOrderState.Expired,
+            "RESERVED" => DateFormattingExtensions.ParseInvariantTimestamp(order.ReservedUntil) is { } until
+                ? until <= _clock.GetCurrentInstant() ? PlatformOrderState.Expired : PlatformOrderState.Pending
+                : throw new HttpRequestException($"Hi.Events order {order.Id} has an unreadable reserved_until '{order.ReservedUntil}'."),
+            // Only reachable when offline payment is on for the event, which it must not be; the order is still unpaid.
+            "AWAITING_OFFLINE_PAYMENT" => PlatformOrderState.Pending,
+            _ => throw new HttpRequestException($"Hi.Events order {order.Id} has unknown status '{order.Status}'."),
+        };
 
     private Uri? AdminUrl(int eventId, int orderId) =>
         _settings.AppBaseUri is { } app
@@ -538,8 +541,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     private static List<HiEventsProduct> CarriersOf(IReadOnlyList<HiEventsProduct> products, string productType) =>
         products.Where(p => string.Equals(p.ProductType, productType, StringComparison.Ordinal)).ToList();
 
-    private static bool IsVisibleCarrier(HiEventsProduct product) =>
-        product.ProductType is "TICKET" or "GENERAL" && product.IsHidden != true;
+    private static bool IsVisibleCarrier(HiEventsProduct product) => product.ProductType is "TICKET" or "GENERAL" && product.IsHidden != true;
 
     private async Task<HiEventsOrder> GetOrderAsync(int eventId, int orderId, CancellationToken ct)
     {
@@ -549,7 +551,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
 
     private static async Task<HiEventsOrder> ReadOrderAsync(HttpResponseMessage response, CancellationToken ct) =>
         (await ReadAsync<Envelope>(response, ct)).Data
-            ?? throw new HttpRequestException("Hi.Events returned an order response without data.");
+        ?? throw new HttpRequestException("Hi.Events returned an order response without data.");
 
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
     {
@@ -600,8 +602,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
 
     private static long ToMinor(decimal amount) => (long)decimal.Round(amount * 100m, MidpointRounding.AwayFromZero);
 
-    internal static string ToPlatformOrderId(int eventId, int orderId) =>
-        string.Create(CultureInfo.InvariantCulture, $"{eventId}:{orderId}");
+    internal static string ToPlatformOrderId(int eventId, int orderId) => string.Create(CultureInfo.InvariantCulture, $"{eventId}:{orderId}");
 
     internal static (int EventId, int OrderId) ParsePlatformOrderId(string platformOrderId)
     {

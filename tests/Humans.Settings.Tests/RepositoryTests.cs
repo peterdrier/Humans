@@ -91,16 +91,17 @@ public sealed class RepositoryTests : IDisposable
         rows[0].Value.Should().Be("false");
     }
 
-    private static EventSettings MakeEvent(Guid id, EventSettingsStatus status) => new()
-    {
-        Id = id,
-        EventName = "Nowhere 2026",
-        Year = 2026,
-        TimeZoneId = "Europe/Madrid",
-        GateOpeningDate = new NodaTime.LocalDate(2026, 7, 9),
-        EarlyEntryCapacity = new Dictionary<int, int>(),
-        Status = status,
-    };
+    private static EventSettings MakeEvent(Guid id, EventSettingsStatus status) =>
+        new()
+        {
+            Id = id,
+            EventName = "Nowhere 2026",
+            Year = 2026,
+            TimeZoneId = "Europe/Madrid",
+            GateOpeningDate = new NodaTime.LocalDate(2026, 7, 9),
+            EarlyEntryCapacity = new Dictionary<int, int>(),
+            Status = status,
+        };
 
     [HumansFact]
     public async Task UpsertEventSettingsAsync_InsertsANewRowStampingBothTimestamps()
@@ -201,7 +202,7 @@ public sealed class RepositoryTests : IDisposable
             .SingleAsync(e => e.Id == id);
         row.EarlyEntryStartOffset.Should().Be(-5,
             because: "the update branch copies every editable field — an omitted one saves "
-                     + "silently and leaves the column at its old value");
+            + "silently and leaves the column at its old value");
     }
 
     [HumansFact]

@@ -49,8 +49,7 @@ internal sealed class WorkloadService(
             ByDepartment: byDepartment);
     }
 
-    private static decimal HoursOf(ShiftInfo shift) =>
-        shift.IsAllDay ? AllDayShiftHours : (decimal)shift.DurationHours;
+    private static decimal HoursOf(ShiftInfo shift) => shift.IsAllDay ? AllDayShiftHours : (decimal)shift.DurationHours;
 
     private static (int PlannedSlots, int FilledSlots, int Pending, decimal PlannedHours, decimal FilledHours)
         SumShiftWorkload(IEnumerable<EventShift> shifts)
@@ -235,7 +234,7 @@ internal sealed class WorkloadService(
                 r.Assignments.Select(a => a.AssignedUserId).OfType<Guid>().ToList()));
         var moved = roles
             .Where(r => string.Equals(r.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal)
-                        && allTeams.TryGetValue(r.Owner.Id, out var team) && team.IsActive)
+                && allTeams.TryGetValue(r.Owner.Id, out var team) && team.IsActive)
             .Select(r => new TeamRoleHours(r.Owner.Id, allTeams[r.Owner.Id].Name, allTeams[r.Owner.Id].Slug,
                 r.SlotCount, r.EstimatedHours, r.Period, r.Holders.Select(h => h.UserId).ToList()));
         return [.. old, .. moved];

@@ -51,8 +51,7 @@ internal sealed class MailerLiteSubscriberConverter : JsonConverter<MailerLiteSu
             groupIds);
     }
 
-    public override void Write(Utf8JsonWriter writer, MailerLiteSubscriber value, JsonSerializerOptions options) =>
-        throw new NotSupportedException("MailerLiteSubscriber is read-only");
+    public override void Write(Utf8JsonWriter writer, MailerLiteSubscriber value, JsonSerializerOptions options) => throw new NotSupportedException("MailerLiteSubscriber is read-only");
 
     private static string? ReadString(JsonElement obj, string name) =>
         obj.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String

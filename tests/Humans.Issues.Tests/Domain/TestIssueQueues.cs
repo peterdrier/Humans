@@ -29,19 +29,20 @@ internal static class TestIssueQueues
 {
     public static IssueSectionRouting Routing(params IIssueQueueOwner[] owners) => new(owners);
 
-    public static IssueSectionRouting Shipped() => Routing(
-        new TestQueueOwner("Budget", [FinanceRoles.FinanceAdmin]),
-        new TestQueueOwner("Camps", [CampsRoles.CampsAdmin]),
-        new TestQueueOwner("CityPlanning", [CampsRoles.CampsAdmin]),
-        new TestQueueOwner("Governance", [RoleNames.Board]),
-        // Users declares "Profiles" and Consent declares "Legal" — the spellings their rows
-        // were stored under before those sections were renamed.
-        new TestQueueOwner("Legal", [ConsentRoles.ConsentAdmin]),
-        new TestQueueOwner("Onboarding",
-            [ConsentRoles.ConsentAdmin, ShiftsRoles.ShiftsAdmin, UsersRoles.UsersAdmin]),
-        new TestQueueOwner("Profiles", [UsersRoles.UsersAdmin]),
-        new TestQueueOwner("Scanner", [TicketsRoles.TicketsAdmin, RoleNames.Board]),
-        new TestQueueOwner("Shifts", [ShiftsRoles.ShiftsAdmin]),
-        new TestQueueOwner("Teams", [TeamsRoles.TeamsAdmin]),
-        new TestQueueOwner("Tickets", [TicketsRoles.TicketsAdmin]));
+    public static IssueSectionRouting Shipped() =>
+        Routing(
+            new TestQueueOwner("Budget", [FinanceRoles.FinanceAdmin]),
+            new TestQueueOwner("Camps", [CampsRoles.CampsAdmin]),
+            new TestQueueOwner("CityPlanning", [CampsRoles.CampsAdmin]),
+            new TestQueueOwner("Governance", [RoleNames.Board]),
+            // Users declares "Profiles" and Consent declares "Legal" — the spellings their rows
+            // were stored under before those sections were renamed.
+            new TestQueueOwner("Legal", [ConsentRoles.ConsentAdmin]),
+            new TestQueueOwner("Onboarding",
+                [ConsentRoles.ConsentAdmin, ShiftsRoles.ShiftsAdmin, UsersRoles.UsersAdmin]),
+            new TestQueueOwner("Profiles", [UsersRoles.UsersAdmin]),
+            new TestQueueOwner("Scanner", [TicketsRoles.TicketsAdmin, RoleNames.Board]),
+            new TestQueueOwner("Shifts", [ShiftsRoles.ShiftsAdmin]),
+            new TestQueueOwner("Teams", [TeamsRoles.TeamsAdmin]),
+            new TestQueueOwner("Tickets", [TicketsRoles.TicketsAdmin]));
 }

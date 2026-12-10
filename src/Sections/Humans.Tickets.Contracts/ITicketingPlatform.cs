@@ -126,29 +126,35 @@ public sealed record PaymentLedgerEntry(
     string? Description)
 {
     /// <summary>Maps Stripe reporting categories consistently across ticketing adapters.</summary>
-    public static PaymentLedgerEntryKind KindOf(string reportingCategory) => reportingCategory switch
-    {
-        "charge" or "charge_failure" or "partial_capture_reversal" => PaymentLedgerEntryKind.Charge,
-        "refund" or "refund_failure" => PaymentLedgerEntryKind.Refund,
-        "dispute" or "dispute_reversal" => PaymentLedgerEntryKind.Chargeback,
-        "fee" => PaymentLedgerEntryKind.Fee,
-        "payout" or "payout_reversal" => PaymentLedgerEntryKind.Payout,
-        _ => PaymentLedgerEntryKind.Other,
-    };
+    public static PaymentLedgerEntryKind KindOf(string reportingCategory) =>
+        reportingCategory switch
+        {
+            "charge" or "charge_failure" or "partial_capture_reversal" => PaymentLedgerEntryKind.Charge,
+            "refund" or "refund_failure" => PaymentLedgerEntryKind.Refund,
+            "dispute" or "dispute_reversal" => PaymentLedgerEntryKind.Chargeback,
+            "fee" => PaymentLedgerEntryKind.Fee,
+            "payout" or "payout_reversal" => PaymentLedgerEntryKind.Payout,
+            _ => PaymentLedgerEntryKind.Other,
+        };
 }
 
 public enum PaymentLedgerEntryKind
 {
     /// <summary>A buyer's payment.</summary>
     Charge,
+
     /// <summary>A refund, or a refund that failed and came back.</summary>
     Refund,
+
     /// <summary>A chargeback taken, or given back when won.</summary>
     Chargeback,
+
     /// <summary>A fee charged on its own, not on a payment.</summary>
     Fee,
+
     /// <summary>Money paid out to the bank, or a failed payout coming back.</summary>
     Payout,
+
     /// <summary>Anything else the provider moved (an adjustment, a top-up).</summary>
     Other,
 }
@@ -299,9 +305,11 @@ public sealed record RefundResult(
 public enum RefundState
 {
     Succeeded,
+
     /// <summary>Accepted, still being sent (a bank transfer, a SEPA refund).</summary>
     Pending,
     Failed,
+
     /// <summary>A person issues it in the platform's dashboard; Tickets reads it back through the order status.</summary>
     ManualRequired,
 }

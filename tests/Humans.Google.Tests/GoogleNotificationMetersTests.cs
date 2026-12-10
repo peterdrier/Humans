@@ -15,8 +15,7 @@ public sealed class GoogleNotificationMetersTests : IDisposable
     private readonly ServiceProvider _localization = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
     private readonly GoogleNotificationMeters _sut;
 
-    public GoogleNotificationMetersTests() =>
-        _sut = new GoogleNotificationMeters(_sync, _localization.GetRequiredService<IStringLocalizer<GoogleResource>>());
+    public GoogleNotificationMetersTests() => _sut = new GoogleNotificationMeters(_sync, _localization.GetRequiredService<IStringLocalizer<GoogleResource>>());
 
     public void Dispose() => _localization.Dispose();
 
@@ -49,6 +48,5 @@ public sealed class GoogleNotificationMetersTests : IDisposable
         await _sync.DidNotReceiveWithAnyArgs().GetFailedSyncEventCountAsync();
     }
 
-    private static ClaimsPrincipal Viewer(string role) =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
+    private static ClaimsPrincipal Viewer(string role) => new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
 }

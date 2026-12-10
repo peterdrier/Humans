@@ -7,7 +7,6 @@ using Humans.Users.Controllers;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
-
 using Humans.Base;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +19,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-
 using Humans.Google.Contracts;
 
 namespace Humans.Users.Tests.Controllers;
@@ -109,9 +107,9 @@ public class ProfileEmailsControllerGridTests
             .Returns(new ValueTask<UserInfo?>(UserInfoFixtures.FromUser(new User { Id = _userId })));
 
         _authorizationService.AuthorizeAsync(
-            Arg.Any<ClaimsPrincipal>(),
-            Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<object?>(),
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
     }
 
@@ -127,7 +125,7 @@ public class ProfileEmailsControllerGridTests
         var target = Guid.NewGuid();
         _userEmailService.AdminMarkVerifiedAsync(target, row, _userId).Returns(
             new VerifyEmailResult(outcome == AdminVerificationOutcome.NoPending ? string.Empty : "email@example.test",
-                outcome == AdminVerificationOutcome.Refused ? "Users_EmailUpdate_AccountUnavailable" : null)
+                    outcome == AdminVerificationOutcome.Refused ? "Users_EmailUpdate_AccountUnavailable" : null)
             { NoPendingVerification = outcome == AdminVerificationOutcome.NoPending });
 
         var result = await _controller.AdminVerifyEmail(target, row);
@@ -308,9 +306,9 @@ public class ProfileEmailsControllerGridTests
     public async Task Link_AuthorizationFails_ReturnsForbid()
     {
         _authorizationService.AuthorizeAsync(
-            Arg.Any<ClaimsPrincipal>(),
-            Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<object?>(),
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
         var result = await _controller.Link("Google", returnUrl: null);
@@ -352,9 +350,9 @@ public class ProfileEmailsControllerGridTests
     {
         var emailId = Guid.NewGuid();
         _authorizationService.AuthorizeAsync(
-            Arg.Any<ClaimsPrincipal>(),
-            Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<object?>(),
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
         var result = await _controller.Unlink(emailId);
@@ -407,7 +405,6 @@ public class ProfileEmailsControllerGridTests
             result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("Emails");
             _controller.ModelState[nameof(EmailsViewModel.NewEmail)]!.Errors.Single().ErrorMessage.Should().Be(expectedMessage);
         }
-
     }
 
     [HumansFact]
@@ -528,9 +525,9 @@ public class ProfileEmailsControllerGridTests
     {
         var emailId = Guid.NewGuid();
         _authorizationService.AuthorizeAsync(
-            Arg.Any<ClaimsPrincipal>(),
-            Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<object?>(),
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
         var result = await _controller.DeleteEmail(emailId);
@@ -545,9 +542,9 @@ public class ProfileEmailsControllerGridTests
     {
         var emailId = Guid.NewGuid();
         _authorizationService.AuthorizeAsync(
-            Arg.Any<ClaimsPrincipal>(),
-            Arg.Any<object?>(),
-            Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<object?>(),
+                Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
         var result = await _controller.SetEmailVisibility(emailId, "BoardOnly");
@@ -720,7 +717,7 @@ public class ProfileEmailsControllerGridTests
     public async Task UnlinkLinkedAccount_AuthorizationFails_ReturnsForbid()
     {
         _authorizationService.AuthorizeAsync(
-            Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+                Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Failed());
 
         var result = await _controller.UnlinkLinkedAccount("Google", "key");

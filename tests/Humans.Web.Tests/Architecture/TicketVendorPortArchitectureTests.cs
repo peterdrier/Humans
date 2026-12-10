@@ -31,7 +31,8 @@ public class TicketVendorPortArchitectureTests
 
         injectors.Where(t => t.Assembly != typeof(Tickets.Section).Assembly)
             .Should().BeEmpty(
-                because: "everything else asks Tickets, through Humans.Tickets.Contracts — the port has one adapter and one owning section, which is what makes the 2027 vendor swap a project delete");
+                because:
+                "everything else asks Tickets, through Humans.Tickets.Contracts — the port has one adapter and one owning section, which is what makes the 2027 vendor swap a project delete");
     }
 
     [HumansFact]
@@ -40,15 +41,18 @@ public class TicketVendorPortArchitectureTests
         var impls = SectionDiscoveryExtensions.SectionAssemblies()
             .SelectMany(a => a.GetTypes())
             .Where(t => t is { IsInterface: false, IsAbstract: false }
-                        && typeof(ITicketVendorService).IsAssignableFrom(t))
+                && typeof(ITicketVendorService).IsAssignableFrom(t))
             .Select(t => t.FullName ?? t.Name)
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
 
         impls.Should().BeEquivalentTo(
-            ["Humans.Tickets.Services.Stores.CachingTicketVendorService",
-             "Humans.TicketTailor.Services.StubTicketVendorService",
-             "Humans.TicketTailor.Services.TicketTailorService"],
-            because: "the adapter section holds the one live/stub pair, so replacing the vendor is one project deleted and one added; the caching decorator lives beside the port in Tickets so the swap doesn't touch it");
+            [
+                "Humans.Tickets.Services.Stores.CachingTicketVendorService",
+                "Humans.TicketTailor.Services.StubTicketVendorService",
+                "Humans.TicketTailor.Services.TicketTailorService"
+            ],
+            because:
+            "the adapter section holds the one live/stub pair, so replacing the vendor is one project deleted and one added; the caching decorator lives beside the port in Tickets so the swap doesn't touch it");
     }
 }

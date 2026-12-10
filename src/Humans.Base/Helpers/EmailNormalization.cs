@@ -110,6 +110,5 @@ public sealed class GmailAliasEmailComparer : IEqualityComparer<string>
 
     // CanonicalizeGmailAlias leaves non-Gmail addresses at their original casing,
     // so the hash must be case-insensitive to agree with Equals.
-    public int GetHashCode(string obj) =>
-        StringComparer.OrdinalIgnoreCase.GetHashCode(EmailNormalization.CanonicalizeGmailAlias(obj));
+    public int GetHashCode(string obj) => StringComparer.OrdinalIgnoreCase.GetHashCode(EmailNormalization.CanonicalizeGmailAlias(obj));
 }

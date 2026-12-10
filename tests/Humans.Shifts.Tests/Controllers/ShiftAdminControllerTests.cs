@@ -224,12 +224,11 @@ public class ShiftAdminControllerTests
         {
             result.Should().BeOfType<RedirectToActionResult>();
             if (staffing)
-                await _shiftMgmt.Received(1).CreateBuildStrikeShiftsAsync(Arg.Is<ConfigureBuildStrikeStaffingInput>(
-                    input => input.RotaId == rotaId && input.TeamId == TeamId
-                        && input.Days.Single().DayOffset == -1 && input.Days.Single().MinVolunteers == 2));
+                await _shiftMgmt.Received(1).CreateBuildStrikeShiftsAsync(Arg.Is<ConfigureBuildStrikeStaffingInput>(input => input.RotaId == rotaId && input.TeamId == TeamId
+                    && input.Days.Single().DayOffset == -1 && input.Days.Single().MinVolunteers == 2));
             else
-                await _shiftMgmt.Received(1).GenerateEventShiftsAsync(Arg.Is<GenerateEventShiftsInput>(
-                    input => input.RotaId == rotaId && input.TeamId == TeamId && input.StartDayOffset == 0));
+                await _shiftMgmt.Received(1)
+                    .GenerateEventShiftsAsync(Arg.Is<GenerateEventShiftsInput>(input => input.RotaId == rotaId && input.TeamId == TeamId && input.StartDayOffset == 0));
         }
     }
 
@@ -757,9 +756,13 @@ public class ShiftAdminControllerTests
         var deletedId = Guid.NewGuid();
         _shiftMgmt.GetRotaAsync(rota.Id, Arg.Any<CancellationToken>()).Returns(ToInfo(rota));
         _rotaRows.GetRotaRowsAsync(Arg.Any<IReadOnlyCollection<Guid>?>(), Arg.Any<CancellationToken>())
-            .Returns([new ShiftAdminRota(ToInfo(rota), [new ShiftAdminShift(ToShiftInfo(MakeShift(rota)),
-                new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
-                    SignupStatus.Confirmed, Instant.MinValue)).ToList())])]);
+            .Returns([
+                new ShiftAdminRota(ToInfo(rota), [
+                    new ShiftAdminShift(ToShiftInfo(MakeShift(rota)),
+                        new[] { archivedId, survivorId, deletedId }.Select(id => new ShiftAdminSignup(Guid.NewGuid(), id, null,
+                            SignupStatus.Confirmed, Instant.MinValue)).ToList())
+                ])
+            ]);
         var survivor = MakeUserInfo(survivorId) with { BurnerName = "Human", IdentityEmailColumn = "human@example.org" };
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
@@ -1044,54 +1047,61 @@ public class ShiftAdminControllerTests
         tested.Should().Be(5);
     }
 
-    private static Rota MakeRota(Guid teamId) => new()
-    {
-        Id = Guid.NewGuid(),
-        TeamId = teamId,
-        EventSettingsId = Guid.NewGuid(),
-        Name = "Rota",
-        Policy = SignupPolicy.Public,
-        Period = RotaPeriod.Event,
-    };
+    private static Rota MakeRota(Guid teamId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            TeamId = teamId,
+            EventSettingsId = Guid.NewGuid(),
+            Name = "Rota",
+            Policy = SignupPolicy.Public,
+            Period = RotaPeriod.Event,
+        };
 
-    private static Shift MakeShift(Rota rota) => new()
-    {
-        Id = Guid.NewGuid(),
-        RotaId = rota.Id,
-        Rota = rota,
-        DayOffset = 0,
-        StartTime = new LocalTime(8, 0),
-        Duration = Duration.FromHours(4),
-        MaxVolunteers = 5,
-    };
+    private static Shift MakeShift(Rota rota) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RotaId = rota.Id,
+            Rota = rota,
+            DayOffset = 0,
+            StartTime = new LocalTime(8, 0),
+            Duration = Duration.FromHours(4),
+            MaxVolunteers = 5,
+        };
 
-    private static RotaInfo ToInfo(Rota rota) => new(
-        rota.Id, rota.EventSettingsId, rota.TeamId, rota.Name, rota.Description, rota.PracticalInfo,
-        rota.Priority, rota.Policy, rota.Period, rota.IsVisibleToVolunteers, []);
+    private static RotaInfo ToInfo(Rota rota) =>
+        new(
+            rota.Id, rota.EventSettingsId, rota.TeamId, rota.Name, rota.Description, rota.PracticalInfo,
+            rota.Priority, rota.Policy, rota.Period, rota.IsVisibleToVolunteers, []);
 
     private static ShiftWithRota ToInfo(Shift shift) => new(ToShiftInfo(shift), ToInfo(shift.Rota));
 
-    private static ShiftInfo ToShiftInfo(Shift shift) => new(
-        shift.Id, shift.RotaId, shift.Description, shift.DayOffset, shift.StartTime,
-        shift.Duration.TotalHours, shift.MinVolunteers, shift.MaxVolunteers, shift.AdminOnly,
-        shift.IsAllDay, shift.IsEarlyEntry);
+    private static ShiftInfo ToShiftInfo(Shift shift) =>
+        new(
+            shift.Id, shift.RotaId, shift.Description, shift.DayOffset, shift.StartTime,
+            shift.Duration.TotalHours, shift.MinVolunteers, shift.MaxVolunteers, shift.AdminOnly,
+            shift.IsAllDay, shift.IsEarlyEntry);
 
-    private static ShiftAdminRota ToAdminRota(Rota rota) => new(
-        ToInfo(rota),
-        [.. rota.Shifts.Select(s => new ShiftAdminShift(ToShiftInfo(s), []))]);
+    private static ShiftAdminRota ToAdminRota(Rota rota) =>
+        new(
+            ToInfo(rota),
+            [.. rota.Shifts.Select(s => new ShiftAdminShift(ToShiftInfo(s), []))]);
 
-    private static TeamInfo MakeTeam(Guid id, string slug) => new(
-        id, "Gate", null, slug,
-        IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
-        RequiresApproval: false, IsPublicPage: false, IsHidden: false,
-        IsPromotedToDirectory: false, CreatedAt: Instant.MinValue, Members: []);
+    private static TeamInfo MakeTeam(Guid id, string slug) =>
+        new(
+            id, "Gate", null, slug,
+            IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
+            RequiresApproval: false, IsPublicPage: false, IsHidden: false,
+            IsPromotedToDirectory: false, CreatedAt: Instant.MinValue, Members: []);
 
-    private static UserInfo MakeUserInfo(Guid userId) => UserInfoFactory.Create(
-        user: new User { Id = userId, DisplayName = "Coord", PreferredLanguage = "en" },
-        userEmails: [],
-        externalLogins: [],
-        profile: new Profile { UserId = userId },
-        contactFields: [],
-        profileLanguages: [],
-        volunteerHistory: []);
+    private static UserInfo MakeUserInfo(Guid userId) =>
+        UserInfoFactory.Create(
+            user: new User { Id = userId, DisplayName = "Coord", PreferredLanguage = "en" },
+            userEmails: [],
+            externalLogins: [],
+            profile: new Profile { UserId = userId },
+            contactFields: [],
+            profileLanguages: [],
+            volunteerHistory: []);
 }

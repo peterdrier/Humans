@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Humans.Base.Constants;
 using Humans.Auth.Domain;
 using Humans.Auth.Data;
-
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Testing;

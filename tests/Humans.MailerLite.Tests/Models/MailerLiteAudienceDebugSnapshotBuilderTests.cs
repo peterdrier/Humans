@@ -29,7 +29,8 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
             members: [frankId]);
         var ml = StubMl(
             groups: [new MailerLiteGroup("g1", "Humans - Ticket no Shifts", 1, 0, 0, 0, 0)],
-            subscribers: [
+            subscribers:
+            [
                 new MailerLiteSubscriber("sub-1", "frank@gmail.com", "active",
                     SubscribedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
                     UnsubscribedAt: null,
@@ -149,7 +150,8 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
         var audience = StubAudience("k", "Humans - k", members: [aliceId, carolId, darioId]);
         var ml = StubMl(
             groups: [new MailerLiteGroup("g1", "Humans - k", 3, 0, 0, 0, 0)],
-            subscribers: [
+            subscribers:
+            [
                 Sub("s-alice", "alice@example.com", "active", ["g1"]),
                 Sub("s-bob", "bob@example.com", "unsubscribed", ["g1"]),
                 Sub("s-carol", "carol@example.com", "bounced", ["g1"]),
@@ -171,7 +173,8 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     public async Task Paging_SlicesPagesIndependentlyPerSection()
     {
         var rows = Enumerable.Range(0, 150)
-            .Select(i => new DebugExpectedRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), string.Create(CultureInfo.InvariantCulture, $"user{i:D3}@example.com")))
+            .Select(i => new DebugExpectedRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"),
+                string.Create(CultureInfo.InvariantCulture, $"user{i:D3}@example.com")))
             .ToList();
         var options = new DebugTableOptions(PageSizes: [50, 100, 200], DefaultPageSize: 50);
 
@@ -252,6 +255,7 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     {
         var options = new DebugTableOptions([50], 50);
         var state = new DebugTableState(section, int.MaxValue, 50, DebugSortColumn.Name, false);
+
         (IReadOnlyList<string> Names, DebugTableState State, int Total) Read(int page)
         {
             var requested = state with { Page = page };
@@ -267,10 +271,12 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
                 var result = MailerLiteAudienceDebugSnapshotBuilder.PageMl(rows, requested, options);
                 return (result.Rows.Select(r => r.Name).ToList(), result.State, result.Total);
             }
-            var nonPrimary = Enumerable.Range(0, count).Select(i => new DebugNonPrimaryRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), $"u{i}@x.com", $"p{i}@x.com")).ToList();
+            var nonPrimary = Enumerable.Range(0, count)
+                .Select(i => new DebugNonPrimaryRow(Guid.NewGuid(), string.Create(CultureInfo.InvariantCulture, $"User {i:D3}"), $"u{i}@x.com", $"p{i}@x.com")).ToList();
             var nonPrimaryResult = MailerLiteAudienceDebugSnapshotBuilder.PageNonPrimary(nonPrimary, requested, options);
             return (nonPrimaryResult.Rows.Select(r => r.Name).ToList(), nonPrimaryResult.State, nonPrimaryResult.Total);
         }
+
         Read(1).Names.Should().HaveCount(Math.Min(count, 50));
         var last = Read(int.MaxValue);
         last.Total.Should().Be(count);

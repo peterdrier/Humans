@@ -1,4 +1,3 @@
-
 using Humans.Store.Domain;
 using NodaTime;
 

@@ -35,8 +35,7 @@ public abstract class HumansCampControllerBase(
         return (camp.IsLead(viewerId), CampsRoles.IsCampsAdmin(User));
     }
 
-    protected Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampManagementAsync(string slug) =>
-        ResolveCampAccessAsync(slug, CampOperationRequirement.Manage);
+    protected Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampManagementAsync(string slug) => ResolveCampAccessAsync(slug, CampOperationRequirement.Manage);
 
     /// <summary>
     /// Authorizes via <see cref="CampOperationRequirement.SubmitEvent"/>, so Workshop Leads can submit camp events

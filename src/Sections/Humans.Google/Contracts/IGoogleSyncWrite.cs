@@ -39,8 +39,10 @@ public enum GoogleResourceGrantOutcome
 {
     /// <summary>No immediate vendor acceptance: no resources, disabled Drive sync or queued group work.</summary>
     Deferred,
+
     /// <summary>Google accepted at least one Drive grant and none failed.</summary>
     Accepted,
+
     /// <summary>A grant failed or the user has no eligible address.</summary>
     Failed
 }

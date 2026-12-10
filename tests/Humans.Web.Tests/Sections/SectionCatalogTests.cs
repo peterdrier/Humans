@@ -17,14 +17,12 @@ public class SectionCatalogTests
         public IEnumerable<SectionAnnotation> Annotations() => annotations;
     }
 
-    private static IReadOnlyList<(string Name, Assembly Assembly, ISection Section)> Shipped() =>
-        SectionDiscoveryExtensions.ShippedSections();
+    private static IReadOnlyList<(string Name, Assembly Assembly, ISection Section)> Shipped() => SectionDiscoveryExtensions.ShippedSections();
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> NoneUnmet =
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
-    private static ISectionCatalog Build(params ISectionAnnotations[] annotators) =>
-        SectionCatalogBuilder.Build(Shipped(), annotators, NoneUnmet);
+    private static ISectionCatalog Build(params ISectionAnnotations[] annotators) => SectionCatalogBuilder.Build(Shipped(), annotators, NoneUnmet);
 
     [HumansFact]
     public void Catalog_Describes_Every_Shipped_Section()

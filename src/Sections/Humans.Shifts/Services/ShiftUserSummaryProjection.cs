@@ -15,8 +15,7 @@ internal static class ShiftUserSummaryProjection
         rows.ToDictionary(kv => kv.Key, kv => kv.Value.ToSummary());
 
     /// <summary>Needs <c>Shift.Rota</c> loaded.</summary>
-    internal static ShiftSignupSummary ToSummary(ShiftSignup signup, BurnSettingsInfo settings) =>
-        ToSummary(ShiftUserSignup.From(signup), settings);
+    internal static ShiftSignupSummary ToSummary(ShiftSignup signup, BurnSettingsInfo settings) => ToSummary(ShiftUserSignup.From(signup), settings);
 
     internal static ShiftSignupSummary ToSummary(ShiftUserSignup signup, BurnSettingsInfo settings)
     {

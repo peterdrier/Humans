@@ -21,9 +21,9 @@ internal static class ControllerDbContextRule
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Controllers reaching directly for an application DbContext (any per-section " +
-            "context) bypass the service and repository layers. Keep database access behind an application or " +
-            "infrastructure service and inject that service instead.");
+        "Controllers reaching directly for an application DbContext (any per-section " +
+        "context) bypass the service and repository layers. Keep database access behind an application or " +
+        "infrastructure service and inject that service instead.");
 
     private const string ControllerBaseFullName = "Microsoft.AspNetCore.Mvc.ControllerBase";
 

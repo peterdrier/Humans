@@ -16,6 +16,7 @@ namespace Humans.Google.Tests;
 public sealed class GoogleSyncLogActivityLogTests
 {
     private static readonly Instant T0 = Instant.FromUtc(2026, 10, 1, 12, 0);
+
     private readonly DbContextOptions<GoogleIntegrationDbContext> _options =
         TestDbOptions.InMemory<GoogleIntegrationDbContext>();
 
@@ -31,7 +32,8 @@ public sealed class GoogleSyncLogActivityLogTests
     private static GoogleSyncLogEntry Entry(
         Instant at, GoogleSyncLogAction action = GoogleSyncLogAction.AccessGranted,
         GoogleSyncSource source = GoogleSyncSource.ScheduledSync, bool success = true, Guid? resourceId = null,
-        string description = "Sync: x") => new()
+        string description = "Sync: x") =>
+        new()
         {
             Id = Guid.NewGuid(),
             Action = action,
@@ -185,8 +187,7 @@ public sealed class GoogleSyncLogActivityLogTests
     {
         public GoogleIntegrationDbContext CreateDbContext() => new(options);
 
-        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) =>
-            Task.FromResult(new GoogleIntegrationDbContext(options));
+        public Task<GoogleIntegrationDbContext> CreateDbContextAsync(CancellationToken ct = default) => Task.FromResult(new GoogleIntegrationDbContext(options));
     }
 
     [HumansFact]

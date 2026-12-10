@@ -9,6 +9,8 @@ namespace Humans.Tickets.Contracts;
 public static class TicketsPlatformAdminNav
 {
     public static AdminNavGroup Group(string label, string platformKey, string iconCssClass) =>
-        new(label, [new AdminNavItem(label, "TicketsPlatformAdmin", "Index", new { key = platformKey }, null,
-            iconCssClass, TicketsPolicies.Read)]);
+        new(label, [
+            new AdminNavItem(label, "TicketsPlatformAdmin", "Index", new { key = platformKey }, null,
+                iconCssClass, TicketsPolicies.Read)
+        ]);
 }

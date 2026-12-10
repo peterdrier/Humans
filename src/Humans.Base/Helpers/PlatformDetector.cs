@@ -29,8 +29,7 @@ public static class PlatformDetector
         return new PlatformInfo(host, "fa-solid fa-link");
     }
 
-    public static bool IsSocialMedia(string url) =>
-        GetNormalizedHost(url) is { } host && KnownPlatforms.ContainsKey(host);
+    public static bool IsSocialMedia(string url) => GetNormalizedHost(url) is { } host && KnownPlatforms.ContainsKey(host);
 
     private static string? GetNormalizedHost(string url)
     {

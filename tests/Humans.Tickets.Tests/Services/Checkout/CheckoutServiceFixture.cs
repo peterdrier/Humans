@@ -125,7 +125,7 @@ public abstract class CheckoutServiceFixture
     private protected StartCheckout Buy(
         bool forSelf = true, long? vip = null, long donation = 0, Guid? settingsId = null, string?[]? others = null) =>
         new(settingsId ?? _ticketing.Id, forSelf, vip, donation, null,
-            new Uri("https://humans.example/Tickets/Buy/Order/"), "es-ES")
+                new Uri("https://humans.example/Tickets/Buy/Order/"), "es-ES")
         { OtherEmails = others ?? [] };
 
     /// <summary>A person in Humans who has verified <paramref name="email"/>.</summary>
@@ -236,43 +236,53 @@ public abstract class CheckoutServiceFixture
         public List<TicketCheckoutOrder> Orders { get; } = [];
         public List<(Guid RefundId, TicketCheckoutRefund Refund)> Refunds { get; } = [];
 
-        public Task<IReadOnlyList<TicketingSettings>> ListTicketingSettingsAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<TicketingSettings>>(Settings.ToList());
-        public Task<TicketingSettings?> GetTicketingSettingsAsync(Guid id, CancellationToken ct = default) =>
-            Task.FromResult(Settings.FirstOrDefault(e => e.Id == id));
+        public Task<IReadOnlyList<TicketingSettings>> ListTicketingSettingsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TicketingSettings>>(Settings.ToList());
+        public Task<TicketingSettings?> GetTicketingSettingsAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Settings.FirstOrDefault(e => e.Id == id));
+
         public Task<TicketingSettings?> GetTicketingSettingsForEventAsync(Guid eventSettingsId, CancellationToken ct = default) =>
             Task.FromResult(Settings.FirstOrDefault(e => e.EventSettingsId == eventSettingsId));
+
         public Task SaveTicketingSettingsAsync(TicketingSettings ticketing, CancellationToken ct = default)
         {
             Settings.RemoveAll(e => e.Id == ticketing.Id);
             Settings.Add(ticketing);
             return Task.CompletedTask;
         }
-        public Task<TicketCheckoutOrder?> GetOrderAsync(Guid id, CancellationToken ct = default) =>
-            Task.FromResult(Orders.FirstOrDefault(o => o.Id == id));
+
+        public Task<TicketCheckoutOrder?> GetOrderAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Orders.FirstOrDefault(o => o.Id == id));
+
         public Task<TicketCheckoutOrder?> GetOrderByPlatformIdAsync(string platformKey, string platformOrderId, CancellationToken ct = default) =>
-            Task.FromResult(Orders.FirstOrDefault(o => string.Equals(o.PlatformKey, platformKey, StringComparison.Ordinal) && string.Equals(o.PlatformOrderId, platformOrderId, StringComparison.Ordinal)));
+            Task.FromResult(Orders.FirstOrDefault(o =>
+                string.Equals(o.PlatformKey, platformKey, StringComparison.Ordinal) && string.Equals(o.PlatformOrderId, platformOrderId, StringComparison.Ordinal)));
+
         public Task<IReadOnlyList<TicketCheckoutOrder>> GetOrdersForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutOrder>>(Orders.Where(o => o.TicketingSettingsId == settingsId).ToList());
+
         public Task<IReadOnlyList<TicketCheckoutOrder>> GetOrdersForUserAsync(Guid userId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutOrder>>(
                 Orders.Where(o => o.BuyerUserId == userId || o.Lines.Any(l => l.HolderUserId == userId)).ToList());
+
         public Task<IReadOnlyList<TicketCheckoutOrder>> GetOpenOrdersAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutOrder>>(Orders
                 .Where(o => o.IsOpen).ToList());
+
         public Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default)
         {
             Orders.Add(order);
             return Task.CompletedTask;
         }
+
         public Task UpdateOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default) => Task.CompletedTask;
+
         public Task<IReadOnlyList<TicketCheckoutRefund>> GetRefundsAsync(Guid orderId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutRefund>>(Refunds.Select(r => r.Refund).Where(r => r.OrderId == orderId).ToList());
+
         public Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
         {
             Refunds.Add((refund.Id, refund));
             return Task.CompletedTask;
         }
+
         public Task UpdateRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();
@@ -290,13 +300,13 @@ public abstract class CheckoutServiceFixture
 
         public Task<IReadOnlyList<TicketCheckoutOrderEvent>> GetOrderEventsAsync(Guid orderId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutOrderEvent>>(Events.Where(e => e.OrderId == orderId).ToList());
+
         public List<TicketCheckoutTicket> Tickets { get; } = [];
         public List<TicketResaleOffer> Offers { get; } = [];
 
         public HashSet<Guid> ClaimedPaid { get; } = [];
 
-        public Task<bool> TryClaimPaidAsync(Guid orderId, Instant paidAt, CancellationToken ct = default) =>
-            Task.FromResult(ClaimedPaid.Add(orderId));
+        public Task<bool> TryClaimPaidAsync(Guid orderId, Instant paidAt, CancellationToken ct = default) => Task.FromResult(ClaimedPaid.Add(orderId));
 
         public Task<bool> AddTicketsAsync(IReadOnlyList<TicketCheckoutTicket> tickets, CancellationToken ct = default)
         {
@@ -305,46 +315,59 @@ public abstract class CheckoutServiceFixture
             Tickets.AddRange(tickets);
             return Task.FromResult(true);
         }
+
         public Task UpdateTicketAsync(TicketCheckoutTicket ticket, CancellationToken ct = default) => Task.CompletedTask;
-        public Task<TicketCheckoutTicket?> GetTicketAsync(Guid id, CancellationToken ct = default) =>
-            Task.FromResult(Tickets.FirstOrDefault(t => t.Id == id));
+        public Task<TicketCheckoutTicket?> GetTicketAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Tickets.FirstOrDefault(t => t.Id == id));
+
         public Task<TicketCheckoutTicket?> GetTicketByBarcodeAsync(string barcode, CancellationToken ct = default) =>
             Task.FromResult(Tickets.FirstOrDefault(t => string.Equals(t.Barcode, barcode, StringComparison.Ordinal)));
+
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForOrderAsync(Guid orderId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.OrderId == orderId).ToList());
+
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForHolderAsync(Guid userId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.HolderUserId == userId).ToList());
+
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.TicketingSettingsId == settingsId).ToList());
+
         public Task AddOfferAsync(TicketResaleOffer offer, CancellationToken ct = default)
         {
             Offers.Add(offer);
             return Task.CompletedTask;
         }
+
         public Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) => Task.CompletedTask;
-        public Task<TicketResaleOffer?> GetOfferAsync(Guid id, CancellationToken ct = default) =>
-            Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
+        public Task<TicketResaleOffer?> GetOfferAsync(Guid id, CancellationToken ct = default) => Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
+
         public Task<TicketResaleOffer?> GetOfferByTokenHashAsync(string tokenHash, CancellationToken ct = default) =>
             Task.FromResult(Offers.FirstOrDefault(o => o.InviteFor(tokenHash) is not null));
+
         public Task<IReadOnlyList<TicketResaleOffer>> GetOffersForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketResaleOffer>>(Offers.Where(o => o.TicketingSettingsId == settingsId).ToList());
+
         public List<TicketCompanionRequest> CompanionRequests { get; } = [];
+
         public Task AddCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default)
         {
             CompanionRequests.Add(request);
             return Task.CompletedTask;
         }
+
         public Task UpdateCompanionRequestAsync(TicketCompanionRequest request, CancellationToken ct = default) => Task.CompletedTask;
-        public Task<TicketCompanionRequest?> GetCompanionRequestAsync(Guid id, CancellationToken ct = default) =>
-            Task.FromResult(CompanionRequests.FirstOrDefault(r => r.Id == id));
+        public Task<TicketCompanionRequest?> GetCompanionRequestAsync(Guid id, CancellationToken ct = default) => Task.FromResult(CompanionRequests.FirstOrDefault(r => r.Id == id));
+
         public Task<IReadOnlyList<TicketCompanionRequest>> GetCompanionRequestsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCompanionRequest>>(CompanionRequests.Where(r => r.TicketingSettingsId == settingsId).ToList());
+
         public Task<IReadOnlyList<TicketCompanionRequest>> GetCompanionRequestsForUserAsync(Guid userId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCompanionRequest>>(
                 CompanionRequests.Where(r => r.HolderUserId == userId || r.CompanionUserId == userId).ToList());
+
         public Task<IReadOnlyList<TicketCheckoutRefund>> GetRefundsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutRefund>>(Refunds.Select(r => r.Refund)
                 .Where(r => Orders.Any(o => o.Id == r.OrderId && o.TicketingSettingsId == settingsId)).ToList());
+
         public int Erased { get; private set; }
 
         public IReadOnlyCollection<string> ErasedAddresses { get; private set; } = [];
@@ -355,6 +378,7 @@ public abstract class CheckoutServiceFixture
             ErasedAddresses = emails;
             return Task.FromResult(0);
         }
+
         public Task ReassignAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default) => Task.CompletedTask;
     }
 }

@@ -36,6 +36,7 @@ internal enum WorkspaceIdentityRefusal
     AccountNotFound,
     NotTheirEmail,
     Unverified,
+
     /// <summary>They have a verified <c>@nobodies.team</c> address, which always wins.</summary>
     NobodiesAddressWins
 }

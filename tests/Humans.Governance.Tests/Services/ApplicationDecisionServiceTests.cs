@@ -43,7 +43,6 @@ namespace Humans.Governance.Tests.Services;
 
 public sealed class ApplicationDecisionServiceTests : IDisposable
 {
-
     [HumansTheory]
     [InlineData(ApplicationMutation.Approve)]
     [InlineData(ApplicationMutation.Reject)]
@@ -97,8 +96,10 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     private readonly INotificationEmitter _notificationService = Substitute.For<INotificationEmitter>();
     private readonly IGoogleGroupSync _groupSync = Substitute.For<IGoogleGroupSync>();
     private readonly ISystemRoleService _systemRoleService = Substitute.For<ISystemRoleService>();
+
     private readonly CachingGovernanceManagement _badgeCache = new(
         Substitute.For<IServiceScopeFactory>(), NullLogger<CachingGovernanceManagement>.Instance);
+
     private readonly CachingGovernanceService _tierCache;
     private readonly ApplicationDecisionService _service;
 
@@ -121,30 +122,29 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     private ApplicationDecisionService CreateService(
-        IApplicationRepository? repository = null) => new(
-        repository ?? _repository,
-        _userService,
-        _systemRoleService,
-        _auditLog,
-        _emailService,
-        _emailMessages,
-        _notificationService,
-        new GovernanceBodySync(new GovernanceBodyRepository(_governanceDbFactory), _groupSync, Substitute.For<IGoogleSyncWrite>()),
-        _tierCache,
-        _badgeCache,
-        _clock,
-        NullLogger<ApplicationDecisionService>.Instance);
+        IApplicationRepository? repository = null) =>
+        new(
+            repository ?? _repository,
+            _userService,
+            _systemRoleService,
+            _auditLog,
+            _emailService,
+            _emailMessages,
+            _notificationService,
+            new GovernanceBodySync(new GovernanceBodyRepository(_governanceDbFactory), _groupSync, Substitute.For<IGoogleSyncWrite>()),
+            _tierCache,
+            _badgeCache,
+            _clock,
+            NullLogger<ApplicationDecisionService>.Instance);
 
-    private MembershipTierService CreateTierService() =>
-        new(new ApplicationRepository(_governanceDbFactory), _repository, _userService, _auditLog, _tierCache, _clock);
+    private MembershipTierService CreateTierService() => new(new ApplicationRepository(_governanceDbFactory), _repository, _userService, _auditLog, _tierCache, _clock);
 
     private void PrimeVotingBadges(params Guid[] boardMemberIds)
     {
         foreach (var id in boardMemberIds) _badgeCache.Set(id, -1);
     }
 
-    private bool VotingBadgeCached(Guid boardMemberId) =>
-        _badgeCache.ContainsKey(boardMemberId);
+    private bool VotingBadgeCached(Guid boardMemberId) => _badgeCache.ContainsKey(boardMemberId);
 
     [HumansFact]
     public async Task SubmitAsync_ValidColaborador_CreatesApplication()
@@ -570,12 +570,13 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 Vote = VoteChoice.Yay,
                 VotedAt = _clock.GetCurrentInstant(),
             });
-            if (existingTier) seed.MembershipTiers.Add(new MembershipTierRecord
-            {
-                UserId = application.UserId,
-                Tier = MembershipTier.Volunteer,
-                GrantedAt = _clock.GetCurrentInstant(),
-            });
+            if (existingTier)
+                seed.MembershipTiers.Add(new MembershipTierRecord
+                {
+                    UserId = application.UserId,
+                    Tier = MembershipTier.Volunteer,
+                    GrantedAt = _clock.GetCurrentInstant(),
+                });
             await seed.SaveChangesAsync();
         }
         interceptor.Reject = true;
@@ -610,7 +611,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (Reject && eventData.Context?.ChangeTracker.Entries<MembershipTierRecord>()
-                .Any(entry => entry.State is EntityState.Added or EntityState.Modified) == true)
+                    .Any(entry => entry.State is EntityState.Added or EntityState.Modified) == true)
                 throw new InvalidOperationException("Tier grant save failed");
             return ValueTask.FromResult(result);
         }
@@ -927,8 +928,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         args[0].Should().Be(approve ? GovernanceNotificationSources.ApplicationApproved : GovernanceNotificationSources.ApplicationRejected);
         ((IReadOnlyList<Guid>)args[4]!).Should().ContainSingle().Which.Should().Be(userId);
         var resources = new System.Resources.ResourceManager(typeof(GovernanceResource));
-        string Notice(string key, CultureInfo culture) =>
-            string.Format(culture, resources.GetString(key, culture)!, MembershipTier.Colaborador);
+        string Notice(string key, CultureInfo culture) => string.Format(culture, resources.GetString(key, culture)!, MembershipTier.Colaborador);
         var recipientCulture = CultureInfo.GetCultureInfo("es");
         var titleKey = approve ? "Governance_Notification_ApplicationApproved" : "Governance_Notification_ApplicationRejected";
         args[3].Should().Be(Notice(titleKey, recipientCulture))
@@ -1154,8 +1154,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var boardMemberId = Guid.NewGuid();
 
         (await _service.CastBoardVoteAsync(application.Id, boardMemberId, VoteChoice.Yay, "initial")).Success.Should().BeTrue();
-        var firstVote = await _governanceDb.BoardVotes.SingleAsync(
-            vote => vote.ApplicationId == application.Id && vote.BoardMemberUserId == boardMemberId);
+        var firstVote = await _governanceDb.BoardVotes.SingleAsync(vote => vote.ApplicationId == application.Id && vote.BoardMemberUserId == boardMemberId);
         _clock.AdvanceHours(1);
 
         (await _service.CastBoardVoteAsync(application.Id, boardMemberId, VoteChoice.No, "changed")).Success.Should().BeTrue();
@@ -1440,7 +1439,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())
+                    ], "Test"))
                 }
             }
         };
@@ -1471,7 +1471,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())
+                    ], "Test"))
                 }
             }
         };
@@ -1544,7 +1545,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())
+                    ], "Test")),
                 },
             },
         };
@@ -1628,8 +1630,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             Email = "a@t.com"
         };
         _userService.GetUserInfosAsync(
-            Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
-            Arg.Any<CancellationToken>())
+                Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
+                Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user) }));
 

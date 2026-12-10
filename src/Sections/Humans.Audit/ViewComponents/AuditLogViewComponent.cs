@@ -91,11 +91,12 @@ public class AuditLogViewComponent(IAuditViewerService auditViewer, ILogger<Audi
         return await auditViewer.GetFilteredAsync(subjectType, subjectId, userId, actionList, limit, includeTargets);
     }
 
-    private static string ViewNameFor(string layout) => layout switch
-    {
-        "table" => "Table",
-        _ => "Default"
-    };
+    private static string ViewNameFor(string layout) =>
+        layout switch
+        {
+            "table" => "Table",
+            _ => "Default"
+        };
 
     /// <summary>
     /// Keyed, not positional, so reordering <c>columns</c> can't mis-header the table. A localized host page passes
@@ -149,6 +150,5 @@ internal sealed class AuditLogComponentViewModel
     public IReadOnlyDictionary<string, string> ColumnLabels { get; set; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
 
-    public string Header(string column) =>
-        ColumnLabels.TryGetValue(column, out var label) ? label : column;
+    public string Header(string column) => ColumnLabels.TryGetValue(column, out var label) ? label : column;
 }

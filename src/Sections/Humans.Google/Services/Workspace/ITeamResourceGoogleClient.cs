@@ -41,7 +41,8 @@ internal sealed record GoogleClientError(int StatusCode, string? RawMessage)
     /// 400 (no Google account, notification-free domain) or 403 "Cannot share a shared drive with non Google accounts".
     /// Other 403s are caller-permission failures and fail the phrase test.
     /// </summary>
-    public bool IsDriveTargetRejection => StatusCode is 400 or 403 && RawMessage is { } message
+    public bool IsDriveTargetRejection =>
+        StatusCode is 400 or 403 && RawMessage is { } message
         && (message.Contains("does not have a google account", StringComparison.OrdinalIgnoreCase)
             || message.Contains("non google account", StringComparison.OrdinalIgnoreCase)
             || message.Contains("no google account", StringComparison.OrdinalIgnoreCase)
@@ -54,7 +55,8 @@ internal sealed record GoogleClientError(int StatusCode, string? RawMessage)
 
     /// <summary>Drive's quota errors (<c>userRateLimitExceeded</c>, <c>rateLimitExceeded</c>) are 403s whose message
     /// says so; other 403s are permission failures.</summary>
-    private bool IsRateLimited => StatusCode == 403 && RawMessage is { } message
+    private bool IsRateLimited =>
+        StatusCode == 403 && RawMessage is { } message
         && message.Contains("rate limit exceeded", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Drive's 400 "Sorry, an internal error has occurred": usually a hiccup, but also how Drive refuses
@@ -64,6 +66,5 @@ internal sealed record GoogleClientError(int StatusCode, string? RawMessage)
     /// <summary>A dropped connection is one call's failure, mapped to status 0, never the whole pass's.</summary>
     internal static bool IsTransportError(Exception ex) => ex is HttpRequestException or IOException;
 
-    internal static bool IsInternalErrorMessage(string? message) =>
-        message?.Contains("internal error has occurred", StringComparison.OrdinalIgnoreCase) == true;
+    internal static bool IsInternalErrorMessage(string? message) => message?.Contains("internal error has occurred", StringComparison.OrdinalIgnoreCase) == true;
 }

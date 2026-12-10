@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-
 using Humans.Shifts.Contracts;
+
 namespace Humans.Integration.Tests.Repositories.Shifts;
 
 /// <summary><see cref="IShiftManagementRepository.GetConfirmedShiftsInRangeAsync"/> against real PostgreSQL.</summary>
@@ -106,7 +106,8 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
     /// One event (gate opens 2026-07-01), teams A and B with a rota each, and shifts on 7/7 (A), 7/8 (B) and 7/9 (A).
     /// Signups: A 7/7 Confirmed and Pending, A 7/9 Cancelled, B 7/8 Confirmed.
     /// </summary>
-    private static async Task<(Guid eventId, EventSettingsInfo calendar, Guid teamAId, Guid teamBId, Guid userId)> SeedFixtureAsync(UsersDbContext db, TeamsDbContext teamsDb, ShiftsDbContext shiftsDb)
+    private static async Task<(Guid eventId, EventSettingsInfo calendar, Guid teamAId, Guid teamBId, Guid userId)> SeedFixtureAsync(UsersDbContext db, TeamsDbContext teamsDb,
+        ShiftsDbContext shiftsDb)
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         var suffix = Guid.NewGuid().ToString("N");
@@ -145,9 +146,9 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
         shiftsDb.Rotas.Add(rotaA);
         shiftsDb.Rotas.Add(rotaB);
 
-        var shiftA77 = NewShift(rotaA.Id, dayOffset: 6, now);   // 2026-07-07
-        var shiftA79 = NewShift(rotaA.Id, dayOffset: 8, now);   // 2026-07-09
-        var shiftB78 = NewShift(rotaB.Id, dayOffset: 7, now);   // 2026-07-08
+        var shiftA77 = NewShift(rotaA.Id, dayOffset: 6, now); // 2026-07-07
+        var shiftA79 = NewShift(rotaA.Id, dayOffset: 8, now); // 2026-07-09
+        var shiftB78 = NewShift(rotaB.Id, dayOffset: 7, now); // 2026-07-08
         shiftsDb.Shifts.Add(shiftA77);
         shiftsDb.Shifts.Add(shiftA79);
         shiftsDb.Shifts.Add(shiftB78);
@@ -170,50 +171,54 @@ public sealed class VolunteerTrackingRepositoryConfirmedShiftsTests(HumansTestDa
         return (es.Id, calendar, teamA.Id, teamB.Id, user1.Id);
     }
 
-    private static Rota NewRota(Guid eventSettingsId, Guid teamId, Instant now, string name) => new()
-    {
-        Id = Guid.NewGuid(),
-        EventSettingsId = eventSettingsId,
-        TeamId = teamId,
-        Name = name,
-        Priority = ShiftPriority.Normal,
-        Policy = SignupPolicy.Public,
-        Period = RotaPeriod.Event,
-        IsVisibleToVolunteers = true,
-        CreatedAt = now,
-        UpdatedAt = now,
-    };
+    private static Rota NewRota(Guid eventSettingsId, Guid teamId, Instant now, string name) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            EventSettingsId = eventSettingsId,
+            TeamId = teamId,
+            Name = name,
+            Priority = ShiftPriority.Normal,
+            Policy = SignupPolicy.Public,
+            Period = RotaPeriod.Event,
+            IsVisibleToVolunteers = true,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
 
-    private static Shift NewShift(Guid rotaId, int dayOffset, Instant now) => new()
-    {
-        Id = Guid.NewGuid(),
-        RotaId = rotaId,
-        DayOffset = dayOffset,
-        IsAllDay = true,
-        StartTime = new LocalTime(8, 0),
-        Duration = Duration.FromHours(10),
-        MinVolunteers = 1,
-        MaxVolunteers = 10,
-        CreatedAt = now,
-        UpdatedAt = now,
-    };
+    private static Shift NewShift(Guid rotaId, int dayOffset, Instant now) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            RotaId = rotaId,
+            DayOffset = dayOffset,
+            IsAllDay = true,
+            StartTime = new LocalTime(8, 0),
+            Duration = Duration.FromHours(10),
+            MinVolunteers = 1,
+            MaxVolunteers = 10,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
 
-    private static User NewUser(Instant now, string suffix) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserName = $"vts-{suffix}@example.test",
-        NormalizedUserName = $"VTS-{suffix}@EXAMPLE.TEST",
-        DisplayName = "Confirmed Shifts Test User",
-        CreatedAt = now,
-    };
+    private static User NewUser(Instant now, string suffix) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserName = $"vts-{suffix}@example.test",
+            NormalizedUserName = $"VTS-{suffix}@EXAMPLE.TEST",
+            DisplayName = "Confirmed Shifts Test User",
+            CreatedAt = now,
+        };
 
-    private static ShiftSignup NewSignup(Guid userId, Guid shiftId, SignupStatus status, Instant now) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        ShiftId = shiftId,
-        Status = status,
-        CreatedAt = now,
-        UpdatedAt = now,
-    };
+    private static ShiftSignup NewSignup(Guid userId, Guid shiftId, SignupStatus status, Instant now) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ShiftId = shiftId,
+            Status = status,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
 }

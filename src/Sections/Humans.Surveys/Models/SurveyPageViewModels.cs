@@ -53,8 +53,10 @@ internal sealed class SurveyPageQuestion
     public Guid Id { get; init; }
     public SurveyQuestionType Type { get; init; }
     public string Prompt { get; init; } = string.Empty;
+
     [MarkdownContent]
     public string HelpText { get; init; } = string.Empty;
+
     public bool IsRequired { get; init; }
     public int? RatingMin { get; init; }
     public int? RatingMax { get; init; }
@@ -72,8 +74,10 @@ internal sealed class SurveyPageQuestion
 
     // Prior answer (for re-render after a validation failure or a Back navigation).
     public IReadOnlyList<string> SelectedOptionValues { get; init; } = [];
+
     public IReadOnlyDictionary<string, IReadOnlyList<string>> GridSelections { get; init; }
         = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
     public string? TextValue { get; init; }
     public int? RatingValue { get; init; }
     public RankedAnswer? RankedValue { get; init; }
@@ -97,6 +101,7 @@ internal sealed class SurveyPageInputModel
     // grid/ranked values are filtered by the controller, so none of them may fail validation.
     [ValidateNever]
     public string Token { get; set; } = string.Empty;
+
     public int Page { get; set; }
     public List<SurveyPostedAnswer> Answers { get; set; } = [];
 
@@ -118,6 +123,7 @@ internal sealed class SurveyPostedGridRow
 {
     [ValidateNever]
     public string RowValue { get; set; } = string.Empty;
+
     public List<string> SelectedColumnValues { get; set; } = [];
 }
 
@@ -126,6 +132,7 @@ internal sealed class SurveyPostedRankedOption
 {
     [ValidateNever]
     public string OptionValue { get; set; } = string.Empty;
+
     public string? Selection { get; set; }
 }
 

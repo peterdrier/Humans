@@ -499,7 +499,9 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         results[1].Refusal.Should().NotBeNull();
         results[1].Refusal!.Key.Should().Be(duplicate
             ? "Rideshare_Error_AlreadyInterested"
-            : capacity ? "Rideshare_Error_NotEnoughSeats" : "Rideshare_Error_InterestNotPending");
+            : capacity
+                ? "Rideshare_Error_NotEnoughSeats"
+                : "Rideshare_Error_InterestNotPending");
     }
 
     [HumansTheory]
@@ -737,8 +739,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var thirdParty = () => service.WithdrawInterestAsync(onTrip.Id, SeedUser("Cy"));
         (await thirdParty()).AccessFailure.Should().Be(RideshareAccessFailure.Forbidden);
 
-        await service.WithdrawInterestAsync(onTrip.Id, driver);   // the trip's driver owns this posting
-        await service.WithdrawInterestAsync(onPin.Id, rider);     // the pin's rider owns that one
+        await service.WithdrawInterestAsync(onTrip.Id, driver); // the trip's driver owns this posting
+        await service.WithdrawInterestAsync(onPin.Id, rider); // the pin's rider owns that one
 
         await using var ctx = OpenContext();
         (await ctx.Interests.Where(i => i.Status == InterestStatus.Withdrawn).CountAsync()).Should().Be(2);
@@ -1491,11 +1493,11 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var theirTrip = await SeedTripAsync(other);
         var myRequest = await SeedRequestAsync(me);
         var theirRequest = await SeedRequestAsync(other);
-        await SeedInterestAsync(me, theirTrip.Id);                                  // mine → gone
-        await SeedInterestAsync(me, myTrip.Id, requestId: theirRequest.Id);         // mine → gone
-        await SeedInterestAsync(other, myTrip.Id);                                  // theirs on my trip → cascades away
+        await SeedInterestAsync(me, theirTrip.Id); // mine → gone
+        await SeedInterestAsync(me, myTrip.Id, requestId: theirRequest.Id); // mine → gone
+        await SeedInterestAsync(other, myTrip.Id); // theirs on my trip → cascades away
         await SeedInterestAsync(other, theirTrip.Id, requestId: myRequest.Id, status: InterestStatus.Accepted); // their seat for me → gone
-        var theirOwnRider = await SeedInterestAsync(SeedUser("Rider"), theirTrip.Id);  // unrelated → stays
+        var theirOwnRider = await SeedInterestAsync(SeedUser("Rider"), theirTrip.Id); // unrelated → stays
         var service = NewService();
 
         await service.EraseForUserAsync(me, CancellationToken.None);
@@ -1518,13 +1520,13 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var driverTrip = await SeedTripAsync(driver);
         var archivedRequest = await SeedRequestAsync(archived);
         var survivorRequest = await SeedRequestAsync(survivor);
-        var rider = await SeedInterestAsync(archived, driverTrip.Id);                                   // moves to survivor
-        await SeedInterestAsync(archived, survivorTrip.Id);                       // self-interest → dropped
-        await SeedInterestAsync(survivor, archivedTrip.Id);                // self-interest → dropped
+        var rider = await SeedInterestAsync(archived, driverTrip.Id); // moves to survivor
+        await SeedInterestAsync(archived, survivorTrip.Id); // self-interest → dropped
+        await SeedInterestAsync(survivor, archivedTrip.Id); // self-interest → dropped
         await SeedInterestAsync(survivor, survivorTrip.Id, requestId: archivedRequest.Id); // own request → dropped
-        var driverAnswer = await SeedInterestAsync(driver, driverTrip.Id, requestId: archivedRequest.Id);           // stays, request now survivor's
+        var driverAnswer = await SeedInterestAsync(driver, driverTrip.Id, requestId: archivedRequest.Id); // stays, request now survivor's
         Clock.Advance(Duration.FromMinutes(1));
-        await SeedInterestAsync(survivor, driverTrip.Id);                               // later pending duplicate → dropped
+        await SeedInterestAsync(survivor, driverTrip.Id); // later pending duplicate → dropped
         var accepted = await SeedInterestAsync(archived, driverTrip.Id, status: InterestStatus.Accepted); // non-pending → kept
         var unrelated = await SeedInterestAsync(SeedUser("Other"), driverTrip.Id);
         var service = NewService();

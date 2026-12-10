@@ -90,13 +90,12 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
             because: "the gallery reports the SharedResource key count it enumerated");
         translations.Should().Contain("Common_",
             because: "the page lists shared resource keys as data — the one place a raw key "
-                   + "prefix in the body is correct rather than a missed carve");
+            + "prefix in the body is correct rather than a missed carve");
     }
 
     [HumansFact(Timeout = 120000)]
     public async Task DbVersion_Anonymous_ReturnsMigrationJson()
     {
-
         var response = await Client.GetAsync("/Debug/DbVersion");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);

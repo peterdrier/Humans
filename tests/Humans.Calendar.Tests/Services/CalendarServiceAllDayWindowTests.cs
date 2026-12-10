@@ -8,7 +8,6 @@ namespace Humans.Calendar.Tests.Services;
 /// <summary>All-day forms round-trip an inclusive last day through an exclusive date.</summary>
 public sealed class CalendarServiceAllDayWindowTests
 {
-
     [HumansTheory]
     // A one-day event: the stored end is the following midnight, not the same one.
     [InlineData(2026, 6, 10, 2026, 6, 10)]

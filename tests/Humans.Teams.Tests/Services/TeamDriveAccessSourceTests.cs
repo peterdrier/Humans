@@ -80,13 +80,15 @@ public sealed class TeamDriveAccessSourceTests
             .Returns(resources.GroupBy(r => r.TeamId).ToDictionary(g => g.Key, g => (IReadOnlyList<GoogleResourceSnapshot>)g.ToList()));
     }
 
-    private static TeamInfo Team(string slug, params Guid[] users) => new(
-        Guid.NewGuid(), slug, null, slug, true, false, SystemTeamType.None,
-        false, false, false, false, Instant.MinValue,
-        users.Select(id => new TeamMemberInfo(Guid.NewGuid(), id, slug, null,
-            TeamMemberRole.Member, Instant.MinValue)).ToList());
+    private static TeamInfo Team(string slug, params Guid[] users) =>
+        new(
+            Guid.NewGuid(), slug, null, slug, true, false, SystemTeamType.None,
+            false, false, false, false, Instant.MinValue,
+            users.Select(id => new TeamMemberInfo(Guid.NewGuid(), id, slug, null,
+                TeamMemberRole.Member, Instant.MinValue)).ToList());
 
-    private static GoogleResourceSnapshot Resource(Guid teamId, string googleId, DrivePermissionLevel level) => new(
-        Guid.NewGuid(), teamId, googleId, googleId, GoogleResourceType.DriveFolder, null,
-        DrivePermissionLevel: level);
+    private static GoogleResourceSnapshot Resource(Guid teamId, string googleId, DrivePermissionLevel level) =>
+        new(
+            Guid.NewGuid(), teamId, googleId, googleId, GoogleResourceType.DriveFolder, null,
+            DrivePermissionLevel: level);
 }

@@ -108,7 +108,10 @@ public class TrackedCacheStartupSafetyTests
         switch (mutation)
         {
             case "Refresh": sut.Replace(1, "fresh"); break;
-            case "Delete": sut.Source.Remove(1); sut.DeleteKey(1); break;
+            case "Delete":
+                sut.Source.Remove(1);
+                sut.DeleteKey(1);
+                break;
             case "Invalidate": sut.Invalidate(1); break;
             case "Clear": sut.Clear(); break;
         }

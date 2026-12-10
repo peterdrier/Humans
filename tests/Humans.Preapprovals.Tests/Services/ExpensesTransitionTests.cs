@@ -54,7 +54,8 @@ public sealed class ExpensesTransitionTests : PreapprovalsTestHarness
             if (commits) scope.Complete();
         }
         if (commits)
-            foreach (var complete in afterCommit) await complete(CancellationToken.None);
+            foreach (var complete in afterCommit)
+                await complete(CancellationToken.None);
 
         AuditLog.ReceivedCalls().Should().HaveCount(commits ? 1 : 0);
         Notifications.ReceivedCalls().Should().HaveCount(commits && string.Equals(transition, "release", StringComparison.Ordinal) ? 1 : 0);
@@ -192,7 +193,8 @@ public sealed class ExpensesTransitionTests : PreapprovalsTestHarness
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantReleased, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), person, Report, PreapprovalsAuditSubjectTypes.ExpenseReport);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantReleased, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), person, Report,
+            PreapprovalsAuditSubjectTypes.ExpenseReport);
     }
 
     [HumansFact]
@@ -208,7 +210,8 @@ public sealed class ExpensesTransitionTests : PreapprovalsTestHarness
         stored.Status.Should().Be(GrantStatus.Consumed);
         stored.ExpenseReportId.Should().Be(Report);
         stored.MaxAmount.Should().Be(300m);
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantConsumed, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), person, Report, PreapprovalsAuditSubjectTypes.ExpenseReport);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantConsumed, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Any<string>(), person, Report,
+            PreapprovalsAuditSubjectTypes.ExpenseReport);
         await Notifications.DidNotReceiveWithAnyArgs().SendAsync(default!, default, default, default!, default!);
     }
 

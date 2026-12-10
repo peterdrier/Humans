@@ -17,7 +17,7 @@ internal sealed class CachingRoleService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingRoleService> logger)
     : TrackedCache<Guid, RoleInfo>("Roles.Role", warmOnStartup: true, logger),
-      IRoleManagementService, IPermissionSource, IUserDataContributor, IUserMerge
+        IRoleManagementService, IPermissionSource, IUserDataContributor, IUserMerge
 {
     public const string InnerServiceKey = "roles-inner";
 
@@ -29,24 +29,19 @@ internal sealed class CachingRoleService(
 
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetRolesAsync(ct))
-            .SelectMany(r => r.Holders.Select(h =>
-                new Holding(h.UserId, r.Owner, r.IsCoordinator, r.PermissionKeys, $"Role: {r.Name}")))
-            .ToList();
+        .SelectMany(r => r.Holders.Select(h =>
+            new Holding(h.UserId, r.Owner, r.IsCoordinator, r.PermissionKeys, $"Role: {r.Name}")))
+        .ToList();
 
-    public Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.CanManageAsync(owner, userId, ct));
+    public Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.CanManageAsync(owner, userId, ct));
 
-    public Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetOwnersAsync(ct));
+    public Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default) => WithInnerAsync(inner => inner.GetOwnersAsync(ct));
 
-    public Task<IReadOnlyList<RoleInfo>> GetVisibleRolesAsync(Guid userId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetVisibleRolesAsync(userId, ct));
+    public Task<IReadOnlyList<RoleInfo>> GetVisibleRolesAsync(Guid userId, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetVisibleRolesAsync(userId, ct));
 
-    public Task<IReadOnlyList<Guid>> GetContactsAsync(Owner owner, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetContactsAsync(owner, ct));
+    public Task<IReadOnlyList<Guid>> GetContactsAsync(Owner owner, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetContactsAsync(owner, ct));
 
-    public Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetPermissionChoicesAsync(owner, ct));
+    public Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default) => WithInnerAsync(inner => inner.GetPermissionChoicesAsync(owner, ct));
 
     public Task<RoleResult> CreateAsync(Owner owner, RoleInput input, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.CreateAsync(owner, input, actorUserId, ct));
@@ -54,8 +49,7 @@ internal sealed class CachingRoleService(
     public Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.UpdateAsync(roleId, input, actorUserId, ct));
 
-    public Task<RoleResult> DeleteAsync(Guid roleId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.DeleteAsync(roleId, actorUserId, ct));
+    public Task<RoleResult> DeleteAsync(Guid roleId, Guid actorUserId, CancellationToken ct = default) => MutateAsync(inner => inner.DeleteAsync(roleId, actorUserId, ct));
 
     public Task<RoleResult> AssignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.AssignAsync(roleId, userId, actorUserId, ct));
@@ -63,14 +57,12 @@ internal sealed class CachingRoleService(
     public Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.UnassignAsync(roleId, userId, actorUserId, ct));
 
-    public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));
+    public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) => MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));
 
     public Task<string?> ImportAsync(Owner owner, RoleImport role, Guid? actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.ImportAsync(owner, role, actorUserId, ct));
 
-    public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));
+    public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) => MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));
 
     // Static: the erasure-coverage architecture test reads it from an uninitialized instance.
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
@@ -78,11 +70,9 @@ internal sealed class CachingRoleService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) =>
-        WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
+    public Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct) => WithInnerAsync(inner => inner.ContributeForUserAsync(userId, ct));
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => MutateAsync(inner => inner.EraseForUserAsync(userId, ct));
 
     public Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>
         MutateAsync(inner => inner.ReassignAsync(mergedFromUserId, mergedToUserId, actorUserId, now, ct));

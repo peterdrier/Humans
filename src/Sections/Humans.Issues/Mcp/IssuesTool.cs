@@ -27,8 +27,10 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
         RequestContext<CallToolRequestParams> context,
         [Description("Only this status.")] IssueStatus? status = null,
         [Description("Only this area.")] string? section = null,
-        [Description("Words in the title or description.")] string? search = null,
-        [Description("Rows to return, 1 to 200. Default 50.")] int limit = 50,
+        [Description("Words in the title or description.")]
+        string? search = null,
+        [Description("Rows to return, 1 to 200. Default 50.")]
+        int limit = 50,
         CancellationToken ct = default)
     {
         var filter = new IssueListFilter(
@@ -38,9 +40,12 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
             Limit: Math.Clamp(limit, 1, MaxItems));
 
         var rows = await issues.GetIssueListAsync(filter, Viewer(context), ct);
-        return [.. rows.Select(r => new IssueRow(
-            r.Id, r.Status, r.Category, r.Section, r.Title, r.ReporterDisplayName, r.AssigneeDisplayName,
-            r.CreatedAt.ToIso8601(), r.UpdatedAt.ToIso8601(), r.CommentCount, r.GitHubIssueNumber))];
+        return
+        [
+            .. rows.Select(r => new IssueRow(
+                r.Id, r.Status, r.Category, r.Section, r.Title, r.ReporterDisplayName, r.AssigneeDisplayName,
+                r.CreatedAt.ToIso8601(), r.UpdatedAt.ToIso8601(), r.CommentCount, r.GitHubIssueNumber))
+        ];
     }
 
     [McpServerTool(Name = "issue", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -64,12 +69,14 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
             issue.AssigneeUserId is { } assignee ? names.GetValueOrDefault(assignee)?.BurnerName : null,
             issue.DueDate is { } due ? LocalDatePattern.Iso.Format(due) : null, issue.GitHubIssueNumber,
             issue.CreatedAt.ToIso8601(),
-            [.. thread.Select(e => e switch
-            {
-                IssueCommentEvent c => new ThreadEntry(c.At.ToIso8601(), c.ActorDisplayName, c.ActorIsReporter, c.Content),
-                IssueAuditEvent h => new ThreadEntry(h.At.ToIso8601(), h.ActorDisplayName, false, h.Description),
-                _ => throw new InvalidOperationException($"Unknown issue thread event {e.GetType().Name}."),
-            })]);
+            [
+                .. thread.Select(e => e switch
+                {
+                    IssueCommentEvent c => new ThreadEntry(c.At.ToIso8601(), c.ActorDisplayName, c.ActorIsReporter, c.Content),
+                    IssueAuditEvent h => new ThreadEntry(h.At.ToIso8601(), h.ActorDisplayName, false, h.Description),
+                    _ => throw new InvalidOperationException($"Unknown issue thread event {e.GetType().Name}."),
+                })
+            ]);
     }
 
     private static IssueViewer Viewer(RequestContext<CallToolRequestParams> context)

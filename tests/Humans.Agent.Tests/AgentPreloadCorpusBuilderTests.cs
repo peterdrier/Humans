@@ -187,8 +187,7 @@ public class AgentPreloadCorpusBuilderTests
         public IReadOnlyList<string> CommunityFiles { get; init; } = [];
         public string? FailingRead { get; set; }
 
-        public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) =>
-            Task.FromResult($"# {fileStem}\n\nTagline for {fileStem}.");
+        public Task<string> GetMarkdownAsync(string fileStem, CancellationToken cancellationToken = default) => Task.FromResult($"# {fileStem}\n\nTagline for {fileStem}.");
 
         public Task<string> GetMarkdownAsync(string folderPath, string fileStem, CancellationToken cancellationToken = default) =>
             string.Equals(FailingRead, fileStem, StringComparison.Ordinal) ? Task.FromException<string>(new IOException("temporary outage")) : Task.FromResult(
@@ -198,7 +197,7 @@ public class AgentPreloadCorpusBuilderTests
 
         public Task<IReadOnlyList<string>> ListMarkdownStemsAsync(string folderPath, CancellationToken cancellationToken = default) =>
             string.Equals(FailingRead, "listing", StringComparison.Ordinal) ? Task.FromException<IReadOnlyList<string>>(new IOException("temporary outage")) :
-            Task.FromResult(string.Equals(folderPath, CommunityFaqReader.FolderPath, StringComparison.Ordinal) ? CommunityFiles : []);
+                Task.FromResult(string.Equals(folderPath, CommunityFaqReader.FolderPath, StringComparison.Ordinal) ? CommunityFiles : []);
 
         public Task<(IReadOnlyList<string> Paths, bool IsComplete)> ListMarkdownPathsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<(IReadOnlyList<string>, bool)>(([], true));

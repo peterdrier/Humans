@@ -12,7 +12,6 @@ using NodaTime;
 using NSubstitute;
 using Humans.Tickets.Domain;
 using Humans.Tickets.Contracts;
-
 using Humans.Tickets.Services.Checkout;
 
 namespace Humans.Tickets.Tests.Services;

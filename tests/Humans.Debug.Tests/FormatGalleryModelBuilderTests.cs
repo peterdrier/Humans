@@ -10,8 +10,7 @@ namespace Humans.Debug.Tests;
 /// </summary>
 public class FormatGalleryModelBuilderTests
 {
-    private static IReadOnlyList<FormatterCard> AllFormatters(FormatGalleryViewModel vm) =>
-        vm.CultureSensitive.Concat(vm.CultureStable).ToList();
+    private static IReadOnlyList<FormatterCard> AllFormatters(FormatGalleryViewModel vm) => vm.CultureSensitive.Concat(vm.CultureStable).ToList();
 
     [HumansFact]
     public void Build_Overloads_ShareOneCard()

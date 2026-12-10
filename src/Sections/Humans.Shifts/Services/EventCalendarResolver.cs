@@ -35,22 +35,23 @@ internal sealed class EventCalendarResolver(ISettingsService settingsService, IS
     private async Task<BurnSettingsInfo?> WithSubPeriodsAsync(EventSettingsInfo? calendar, CancellationToken ct) =>
         calendar is null ? null : WithSubPeriods(calendar, await repo.GetEventSettingsByIdAsync(calendar.Id, ct));
 
-    internal static BurnSettingsInfo WithSubPeriods(EventSettingsInfo calendar, EventSettings? local) => new(
-        Id: calendar.Id,
-        EventName: calendar.EventName,
-        Year: calendar.Year,
-        TimeZoneId: calendar.TimeZoneId,
-        GateOpeningDate: calendar.GateOpeningDate,
-        BuildStartOffset: calendar.BuildStartOffset,
-        EventEndOffset: calendar.EventEndOffset,
-        StrikeEndOffset: calendar.StrikeEndOffset,
-        FirstCrewStartOffset: local?.SubPeriodFirstCrewStart ?? BuildSubPeriodStarts.Default.FirstCrew,
-        SetupWeekStartOffset: local?.SubPeriodSetupWeekStart ?? BuildSubPeriodStarts.Default.SetupWeek,
-        PreEventWeekStartOffset: local?.SubPeriodPreEventWeekStart ?? BuildSubPeriodStarts.Default.PreEventWeek,
-        FinishingWeekendStartOffset: local?.SubPeriodFinishingWeekendStart ?? BuildSubPeriodStarts.Default.FinishingWeekend,
-        EarlyEntryCapacity: new Dictionary<int, int>(calendar.EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation: calendar.BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(calendar.BarriosEarlyEntryAllocation),
-        EarlyEntryClose: calendar.EarlyEntryClose,
-        IsShiftBrowsingOpen: local?.IsShiftBrowsingOpen ?? false);
+    internal static BurnSettingsInfo WithSubPeriods(EventSettingsInfo calendar, EventSettings? local) =>
+        new(
+            Id: calendar.Id,
+            EventName: calendar.EventName,
+            Year: calendar.Year,
+            TimeZoneId: calendar.TimeZoneId,
+            GateOpeningDate: calendar.GateOpeningDate,
+            BuildStartOffset: calendar.BuildStartOffset,
+            EventEndOffset: calendar.EventEndOffset,
+            StrikeEndOffset: calendar.StrikeEndOffset,
+            FirstCrewStartOffset: local?.SubPeriodFirstCrewStart ?? BuildSubPeriodStarts.Default.FirstCrew,
+            SetupWeekStartOffset: local?.SubPeriodSetupWeekStart ?? BuildSubPeriodStarts.Default.SetupWeek,
+            PreEventWeekStartOffset: local?.SubPeriodPreEventWeekStart ?? BuildSubPeriodStarts.Default.PreEventWeek,
+            FinishingWeekendStartOffset: local?.SubPeriodFinishingWeekendStart ?? BuildSubPeriodStarts.Default.FinishingWeekend,
+            EarlyEntryCapacity: new Dictionary<int, int>(calendar.EarlyEntryCapacity),
+            BarriosEarlyEntryAllocation: calendar.BarriosEarlyEntryAllocation is null
+                ? null : new Dictionary<int, int>(calendar.BarriosEarlyEntryAllocation),
+            EarlyEntryClose: calendar.EarlyEntryClose,
+            IsShiftBrowsingOpen: local?.IsShiftBrowsingOpen ?? false);
 }

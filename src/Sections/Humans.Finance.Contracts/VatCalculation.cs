@@ -6,8 +6,7 @@ namespace Humans.Finance.Contracts;
 public static class VatCalculation
 {
     /// <summary>The VAT portion of a VAT-inclusive amount: |amount| × rate / (100 + rate).</summary>
-    public static decimal ComputePortion(decimal amount, int vatRate) =>
-        Math.Abs(amount) * vatRate / (100m + vatRate);
+    public static decimal ComputePortion(decimal amount, int vatRate) => Math.Abs(amount) * vatRate / (100m + vatRate);
 
     /// <summary>Spanish quarterly VAT settles 45 days after the expected date's quarter-end.</summary>
     public static LocalDate ComputeSettlementDate(LocalDate expectedDate)

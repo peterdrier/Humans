@@ -46,13 +46,14 @@ internal sealed class LowIncomeAdminController(
             return result.Revoked ? (true, "Low Income grant removed") : (false, "That person holds no Low Income grant.");
         });
 
-    private static string RefusalMessage(GrantWriteRefusal refusal) => refusal switch
-    {
-        GrantWriteRefusal.NoOpenProgram => NoProgram,
-        GrantWriteRefusal.ReasonTooLong => "The reason is too long.",
-        GrantWriteRefusal.RecipientUnavailable => "That person is no longer available.",
-        _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "Unknown grant write refusal.")
-    };
+    private static string RefusalMessage(GrantWriteRefusal refusal) =>
+        refusal switch
+        {
+            GrantWriteRefusal.NoOpenProgram => NoProgram,
+            GrantWriteRefusal.ReasonTooLong => "The reason is too long.",
+            GrantWriteRefusal.RecipientUnavailable => "That person is no longer available.",
+            _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "Unknown grant write refusal.")
+        };
 
     private async Task<IActionResult> ActAsync(
         string action, Guid? userId, Func<Guid, Guid, Task<(bool Ok, string Message)>> act)

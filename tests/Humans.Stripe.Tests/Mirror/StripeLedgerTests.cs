@@ -9,7 +9,8 @@ public sealed class StripeLedgerTests
     private static int _next;
 
     internal static StripeBalanceTransaction Row(long amount, LocalDate availableOn, string category = StripeLedger.RiskReserve,
-        LocalDate? created = null) => new()
+        LocalDate? created = null) =>
+        new()
         {
             Id = $"txn_{++_next}",
             AccountId = "acct_t",

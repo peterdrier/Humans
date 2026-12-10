@@ -29,10 +29,10 @@ public sealed class IdentityFindByEmailAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "PR 2 of the email-identity-decoupling spec stops populating the " +
-            "AspNetUsers.Email / NormalizedEmail / NormalizedUserName columns. " +
-            "Identity's FindByEmailAsync / FindByNameAsync silently return null " +
-            "for users created post-PR 1.");
+        "PR 2 of the email-identity-decoupling spec stops populating the " +
+        "AspNetUsers.Email / NormalizedEmail / NormalizedUserName columns. " +
+        "Identity's FindByEmailAsync / FindByNameAsync silently return null " +
+        "for users created post-PR 1.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

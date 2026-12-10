@@ -36,6 +36,7 @@ internal sealed partial class PretixPlatform(
     IStripeService stripe) : ITicketingPlatform
 {
     public const string PlatformKey = "pretix";
+
     /// <summary>The <c>Stripe:MirrorAccounts</c> entry for the account pretix's Stripe settings charge into.</summary>
     internal const string StripeAccountName = "Tickets";
 
@@ -45,6 +46,7 @@ internal sealed partial class PretixPlatform(
     /// event rather than configured.
     /// </summary>
     internal const string TicketItemName = "humans-ticket";
+
     internal const string DonationItemName = "humans-donation";
 
     private const string HumansOrderIdMeta = "humans_order_id";
@@ -322,40 +324,46 @@ internal sealed partial class PretixPlatform(
         throw new HttpRequestException($"pretix shred {method} {url} still running after {ShredPollCap} polls.");
     }
 
-    public PlatformSetup Setup => new(
-        "pretix",
-        Hosting(),
-        !string.IsNullOrWhiteSpace(Settings.BaseUrl) && !string.IsNullOrWhiteSpace(Settings.Organizer)
-            ? new Uri(new Uri(Settings.BaseUrl, UriKind.Absolute), $"control/organizer/{Uri.EscapeDataString(Settings.Organizer)}/")
-            : null,
-        [
-            new("Pretix:BaseUrl", "Instance root: our own instance, or https://pretix.eu/ for pretix Hosted", IsSecret: false,
-                !string.IsNullOrWhiteSpace(Settings.BaseUrl), NullIfBlank(Settings.BaseUrl)),
-            new("Pretix:Organizer", "Organizer slug", IsSecret: false, !string.IsNullOrWhiteSpace(Settings.Organizer),
-                NullIfBlank(Settings.Organizer)),
-            new("PRETIX_API_TOKEN", "Team API token with order read and write, and general event settings write (to take a shop offline for the shred), on the events Humans sells", IsSecret: true,
-                !string.IsNullOrWhiteSpace(Settings.ApiToken), null),
-            new("PRETIX_WEBHOOK_SECRET", "The secret in the webhook URL below", IsSecret: true,
-                !string.IsNullOrWhiteSpace(Settings.WebhookSecret), null),
-        ],
-        "/Pretix/Webhook?secret=<PRETIX_WEBHOOK_SECRET>",
-        [
-            $"Each event needs two active free-price items with internal names {TicketItemName} and {DonationItemName}, the returnurl plugin, Stripe with card, iDEAL and Klarna and no method fees, and buyer mails off.",
-            IsHosted
-                ? "pretix Hosted gives no shell for deploy/pretix/bootstrap.py: make the same settings by hand in the pretix control panel, following what bootstrap.py does."
-                : "deploy/pretix/bootstrap.py, run in the pretix container, sets this up.",
-            "The webhook goes on the order actions; the event id in the ticketing settings is the pretix event slug.",
-            $"Fees and payouts reconcile from the Stripe account set in pretix's Stripe settings: the shared Tickets Stripe:MirrorAccounts entry named {StripeAccountName} with that account's id and a read-only key (Balance, Balance transactions, Payouts, PaymentIntents, Charges, Refunds, Disputes read).",
-        ]);
+    public PlatformSetup Setup =>
+        new(
+            "pretix",
+            Hosting(),
+            !string.IsNullOrWhiteSpace(Settings.BaseUrl) && !string.IsNullOrWhiteSpace(Settings.Organizer)
+                ? new Uri(new Uri(Settings.BaseUrl, UriKind.Absolute), $"control/organizer/{Uri.EscapeDataString(Settings.Organizer)}/")
+                : null,
+            [
+                new("Pretix:BaseUrl", "Instance root: our own instance, or https://pretix.eu/ for pretix Hosted", IsSecret: false,
+                    !string.IsNullOrWhiteSpace(Settings.BaseUrl), NullIfBlank(Settings.BaseUrl)),
+                new("Pretix:Organizer", "Organizer slug", IsSecret: false, !string.IsNullOrWhiteSpace(Settings.Organizer),
+                    NullIfBlank(Settings.Organizer)),
+                new("PRETIX_API_TOKEN", "Team API token with order read and write, and general event settings write (to take a shop offline for the shred), on the events Humans sells",
+                    IsSecret: true,
+                    !string.IsNullOrWhiteSpace(Settings.ApiToken), null),
+                new("PRETIX_WEBHOOK_SECRET", "The secret in the webhook URL below", IsSecret: true,
+                    !string.IsNullOrWhiteSpace(Settings.WebhookSecret), null),
+            ],
+            "/Pretix/Webhook?secret=<PRETIX_WEBHOOK_SECRET>",
+            [
+                $"Each event needs two active free-price items with internal names {TicketItemName} and {DonationItemName}, the returnurl plugin, Stripe with card, iDEAL and Klarna and no method fees, and buyer mails off.",
+                IsHosted
+                    ? "pretix Hosted gives no shell for deploy/pretix/bootstrap.py: make the same settings by hand in the pretix control panel, following what bootstrap.py does."
+                    : "deploy/pretix/bootstrap.py, run in the pretix container, sets this up.",
+                "The webhook goes on the order actions; the event id in the ticketing settings is the pretix event slug.",
+                $"Fees and payouts reconcile from the Stripe account set in pretix's Stripe settings: the shared Tickets Stripe:MirrorAccounts entry named {StripeAccountName} with that account's id and a read-only key (Balance, Balance transactions, Payouts, PaymentIntents, Charges, Refunds, Disputes read).",
+            ]);
 
-    private bool IsHosted => !string.IsNullOrWhiteSpace(Settings.BaseUrl)
+    private bool IsHosted =>
+        !string.IsNullOrWhiteSpace(Settings.BaseUrl)
         && new Uri(Settings.BaseUrl, UriKind.Absolute).Host is var host
         && (host.Equals("pretix.eu", StringComparison.OrdinalIgnoreCase)
             || host.EndsWith(".pretix.eu", StringComparison.OrdinalIgnoreCase));
 
-    private string Hosting() => string.IsNullOrWhiteSpace(Settings.BaseUrl)
-        ? "Not set"
-        : IsHosted ? "pretix Hosted (pretix.eu)" : $"Self-hosted at {new Uri(Settings.BaseUrl, UriKind.Absolute).Host}";
+    private string Hosting() =>
+        string.IsNullOrWhiteSpace(Settings.BaseUrl)
+            ? "Not set"
+            : IsHosted
+                ? "pretix Hosted (pretix.eu)"
+                : $"Self-hosted at {new Uri(Settings.BaseUrl, UriKind.Absolute).Host}";
 
     private static string? NullIfBlank(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
@@ -413,7 +421,7 @@ internal sealed partial class PretixPlatform(
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException
-            || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+                                   || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
             findings.Add(new(false, $"pretix could not be read: {ex.Message}"));
         }
@@ -650,12 +658,10 @@ internal sealed partial class PretixPlatform(
         && (stripeId.StartsWith("dp_", StringComparison.Ordinal) || stripeId.StartsWith("du_", StringComparison.Ordinal));
 
     /// <summary>The order still holds <paramref name="amountMinor"/> beyond its total: no refund has paid it out.</summary>
-    private static bool StillHolds(PretixOrder order, long amountMinor) =>
-        ToMinor(NetPaid(order) - order.Total) >= amountMinor;
+    private static bool StillHolds(PretixOrder order, long amountMinor) => ToMinor(NetPaid(order) - order.Total) >= amountMinor;
 
     /// <summary>What the buyer paid in: a payment refunded since still came in.</summary>
-    private static decimal Received(PretixOrder order) =>
-        order.Payments.Where(p => p.State is "confirmed" or "refunded").Sum(p => p.Amount);
+    private static decimal Received(PretixOrder order) => order.Payments.Where(p => p.State is "confirmed" or "refunded").Sum(p => p.Amount);
 
     private static decimal NetPaid(PretixOrder order) =>
         Received(order)
@@ -665,12 +671,13 @@ internal sealed partial class PretixPlatform(
     /// pretix keeps a payment confirmed after expiry or cancellation but cannot mark the order paid, and a refund made
     /// outside this adapter can reopen a paid order. The money decides, so a late payment is reported, never stranded.
     /// </summary>
-    private static bool IsCovered(PretixOrder order, PlatformOrderState state) => state switch
-    {
-        PlatformOrderState.Pending or PlatformOrderState.Expired => Received(order) > 0 && NetPaid(order) >= order.Total,
-        PlatformOrderState.Cancelled => NetPaid(order) > 0,
-        _ => false,
-    };
+    private static bool IsCovered(PretixOrder order, PlatformOrderState state) =>
+        state switch
+        {
+            PlatformOrderState.Pending or PlatformOrderState.Expired => Received(order) > 0 && NetPaid(order) >= order.Total,
+            PlatformOrderState.Cancelled => NetPaid(order) > 0,
+            _ => false,
+        };
 
     private static int CarrierItem(IReadOnlyList<PretixItem> items, string internalName) =>
         items.SingleOrDefault(i => string.Equals(i.InternalName, internalName, StringComparison.Ordinal))?.Id
@@ -765,21 +772,21 @@ internal sealed partial class PretixPlatform(
             .Select(x => x.Payment)
             .LastOrDefault();
 
-    private static RefundResult MapRefund(PretixRefund refund, Uri manualUrl) => refund.State switch
-    {
-        "done" => new RefundResult(RefundState.Succeeded, refund.LocalId.ToString(CultureInfo.InvariantCulture), null),
-        // A manual-provider refund is created and then waits for a person to send the money and mark it done.
-        "created" when string.Equals(refund.Provider, "manual", StringComparison.Ordinal) => new RefundResult(
-            RefundState.ManualRequired, refund.LocalId.ToString(CultureInfo.InvariantCulture), null, manualUrl),
-        "created" or "transit" or "external" => new RefundResult(
-            RefundState.Pending, refund.LocalId.ToString(CultureInfo.InvariantCulture), null),
-        _ => new RefundResult(
-            RefundState.Failed, refund.LocalId.ToString(CultureInfo.InvariantCulture), $"pretix refund {refund.State}"),
-    };
+    private static RefundResult MapRefund(PretixRefund refund, Uri manualUrl) =>
+        refund.State switch
+        {
+            "done" => new RefundResult(RefundState.Succeeded, refund.LocalId.ToString(CultureInfo.InvariantCulture), null),
+            // A manual-provider refund is created and then waits for a person to send the money and mark it done.
+            "created" when string.Equals(refund.Provider, "manual", StringComparison.Ordinal) => new RefundResult(
+                RefundState.ManualRequired, refund.LocalId.ToString(CultureInfo.InvariantCulture), null, manualUrl),
+            "created" or "transit" or "external" => new RefundResult(
+                RefundState.Pending, refund.LocalId.ToString(CultureInfo.InvariantCulture), null),
+            _ => new RefundResult(
+                RefundState.Failed, refund.LocalId.ToString(CultureInfo.InvariantCulture), $"pretix refund {refund.State}"),
+        };
 
     /// <summary>pretix's 400 for a provider that cannot refund this amount itself; every other 400 is a decline.</summary>
-    internal static bool IsManualOnly(string body) =>
-        body.Contains("refund not available for this payment method", StringComparison.Ordinal);
+    internal static bool IsManualOnly(string body) => body.Contains("refund not available for this payment method", StringComparison.Ordinal);
 
     private async Task<PretixFee> AddRefundFeeAsync(
         string eventSlug, string code, string marker, long amountMinor, CancellationToken ct)
@@ -813,8 +820,7 @@ internal sealed partial class PretixPlatform(
             logger.LogError("Could not take refund fee {FeeId} off pretix order {Code}: {Body}", feeId, code, response.Body);
     }
 
-    private Uri AdminOrderUrl(string eventSlug, string code) =>
-        new(new Uri(Settings.BaseUrl), $"control/event/{Settings.Organizer}/{eventSlug}/orders/{code}/");
+    private Uri AdminOrderUrl(string eventSlug, string code) => new(new Uri(Settings.BaseUrl), $"control/event/{Settings.Organizer}/{eventSlug}/orders/{code}/");
 
     private async Task CancelOrderAsync(string eventSlug, string code, CancellationToken ct)
     {
@@ -823,14 +829,11 @@ internal sealed partial class PretixPlatform(
         EnsureSuccess(response, "cancel order");
     }
 
-    private Task<RawResponse> PostOrderAsync(string eventSlug, JsonObject body, CancellationToken ct) =>
-        SendRawAsync(HttpMethod.Post, $"{EventPath(eventSlug)}orders/", body, ct);
+    private Task<RawResponse> PostOrderAsync(string eventSlug, JsonObject body, CancellationToken ct) => SendRawAsync(HttpMethod.Post, $"{EventPath(eventSlug)}orders/", body, ct);
 
-    private string EventPath(string eventSlug) =>
-        $"api/v1/organizers/{Uri.EscapeDataString(Settings.Organizer)}/events/{Uri.EscapeDataString(eventSlug)}/";
+    private string EventPath(string eventSlug) => $"api/v1/organizers/{Uri.EscapeDataString(Settings.Organizer)}/events/{Uri.EscapeDataString(eventSlug)}/";
 
-    private string OrderPath(string eventSlug, string code) =>
-        $"{EventPath(eventSlug)}orders/{Uri.EscapeDataString(code)}/";
+    private string OrderPath(string eventSlug, string code) => $"{EventPath(eventSlug)}orders/{Uri.EscapeDataString(code)}/";
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
     {
@@ -888,8 +891,7 @@ internal sealed partial class PretixPlatform(
             throw new TicketingPlatformException("pretix is not configured.");
     }
 
-    private static string FormatMoney(long minor) =>
-        (minor / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+    private static string FormatMoney(long minor) => (minor / 100m).ToString("0.00", CultureInfo.InvariantCulture);
 
     private static long ToMinor(decimal amount) => (long)decimal.Round(amount * 100m, MidpointRounding.AwayFromZero);
 

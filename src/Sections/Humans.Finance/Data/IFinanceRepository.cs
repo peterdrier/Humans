@@ -18,6 +18,7 @@ internal interface IFinanceRepository : IRepository
 
     Task<HoldedCreditorContact?> GetCreditorContactByUserAsync(Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<HoldedCreditorContact>> GetCreditorContactsAsync(CancellationToken ct = default);
+
     /// <summary>Inserts or updates in place. False only when a concurrent insert won the member's unique slot; nothing
     /// was written and the caller re-reads to adopt the winner.</summary>
     Task<bool> UpsertCreditorContactAsync(HoldedCreditorContact row, Instant now, CancellationToken ct = default);

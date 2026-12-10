@@ -25,8 +25,7 @@ public abstract class GoogleTestHarness : IDisposable
         Clock = new FakeClock(now ?? Instant.FromUtc(2026, 3, 1, 12, 0));
     }
 
-    private protected Task SaveAllAsync(CancellationToken ct = default) =>
-        GoogleDb.SaveChangesAsync(ct);
+    private protected Task SaveAllAsync(CancellationToken ct = default) => GoogleDb.SaveChangesAsync(ct);
 
     public virtual void Dispose()
     {

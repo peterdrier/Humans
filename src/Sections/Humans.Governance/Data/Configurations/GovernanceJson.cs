@@ -16,8 +16,8 @@ internal static class GovernanceJson
 
     public static void LocalizedText<TEntity>(
         EntityTypeBuilder<TEntity> b,
-        Expression<Func<TEntity, GovernanceLocalizedText>> prop) where TEntity : class
-        => b.Property(prop)
+        Expression<Func<TEntity, GovernanceLocalizedText>> prop) where TEntity : class =>
+        b.Property(prop)
             .HasColumnType("jsonb")
             .HasDefaultValueSql("'{}'::jsonb")
             .HasConversion(
@@ -37,8 +37,8 @@ internal static class GovernanceJson
     /// </summary>
     public static void Ranking<TEntity>(
         EntityTypeBuilder<TEntity> b,
-        Expression<Func<TEntity, IReadOnlyList<string>?>> prop) where TEntity : class
-        => b.Property(prop)
+        Expression<Func<TEntity, IReadOnlyList<string>?>> prop) where TEntity : class =>
+        b.Property(prop)
             .HasColumnType("jsonb")
             .HasConversion(
                 v => v == null ? null : JsonSerializer.Serialize(v, Options),

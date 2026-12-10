@@ -23,14 +23,15 @@ public static class LoggerTimingExtensions
     }
 
     // Visible to tests so the threshold logic can be verified without sleeping.
-    internal static LogLevel SelectLogLevel(double elapsedMs) => elapsedMs switch
-    {
-        >= 30_000 => LogLevel.Error,
-        >= 15_000 => LogLevel.Warning,
-        >= 5_000 => LogLevel.Information,
-        >= 1_000 => LogLevel.Debug,
-        _ => LogLevel.None,
-    };
+    internal static LogLevel SelectLogLevel(double elapsedMs) =>
+        elapsedMs switch
+        {
+            >= 30_000 => LogLevel.Error,
+            >= 15_000 => LogLevel.Warning,
+            >= 5_000 => LogLevel.Information,
+            >= 1_000 => LogLevel.Debug,
+            _ => LogLevel.None,
+        };
 
     private static string DeriveClassName(string filePath)
     {

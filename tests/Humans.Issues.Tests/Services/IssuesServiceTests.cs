@@ -44,6 +44,7 @@ namespace Humans.Issues.Tests.Services;
 public sealed class IssuesServiceTests
 {
     public enum DeliveryFailure { Fault, Cancellation }
+
     public enum EmailFailureStage { Lookup, Template, Enqueue }
 
     /// <summary>
@@ -85,8 +86,13 @@ public sealed class IssuesServiceTests
     {
         _fileStorage.DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>(), true).Returns(call =>
         {
-            try { Directory.Delete(Path.Combine(Path.GetTempPath(), "wwwroot", call.ArgAt<string>(0)), recursive: true); }
-            catch (DirectoryNotFoundException) { }
+            try
+            {
+                Directory.Delete(Path.Combine(Path.GetTempPath(), "wwwroot", call.ArgAt<string>(0)), recursive: true);
+            }
+            catch (DirectoryNotFoundException)
+            {
+            }
             return Task.CompletedTask;
         });
         _emailService = Substitute.For<IEmailService>();
@@ -198,7 +204,8 @@ public sealed class IssuesServiceTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Role, RoleNames.Admin)], "test"))
+                new Claim(ClaimTypes.Role, RoleNames.Admin)
+            ], "test"))
         };
         var controller = new IssuesController(mutations, authorization, _userService,
             Domain.TestIssueQueues.Shipped(), services.GetRequiredService<IStringLocalizer<IssuesResource>>(),
@@ -239,9 +246,12 @@ public sealed class IssuesServiceTests
                 }
             }
         };
-        Task<IActionResult> ReadAsync() => detail
-            ? controller.Detail(issueId, partial: true)
-            : controller.Index(null, null, null, null, null, null);
+
+        Task<IActionResult> ReadAsync() =>
+            detail
+                ? controller.Detail(issueId, partial: true)
+                : controller.Index(null, null, null, null, null, null);
+
         var healthy = await ReadAsync();
         if (detail)
             healthy.Should().BeOfType<PartialViewResult>().Which.Model.Should().BeOfType<IssueDetailViewModel>();
@@ -307,8 +317,10 @@ public sealed class IssuesServiceTests
                 Arg.Any<string?>(), issueId, Arg.Any<Guid?>(), Arg.Any<IReadOnlyList<string>?>(),
                 Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<AuditEntry>>(
-            [new(Guid.NewGuid(), auditAt, IssuesAuditActions.IssueGitHubLinked, null, null, nameof(Issue), issueId,
-                null, null, null, null, null, null, null, "GitHub link: 123")]));
+            [
+                new(Guid.NewGuid(), auditAt, IssuesAuditActions.IssueGitHubLinked, null, null, nameof(Issue), issueId,
+                    null, null, null, null, null, null, null, "GitHub link: 123")
+            ]));
 
         await _service.PostCommentAsync(
             issueId, Admin, commenterId, "A comment");
@@ -445,7 +457,10 @@ public sealed class IssuesServiceTests
             else remaining.Should().BeEmpty();
             await _fileStorage.Received(1).DeleteAsync(Arg.Any<string>(), CancellationToken.None);
         }
-        finally { root.Delete(recursive: true); }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
     }
 
     [HumansTheory]
@@ -725,21 +740,23 @@ public sealed class IssuesServiceTests
         return string.Format(info, new System.Resources.ResourceManager(typeof(IssuesResource)).GetString(key, info)!, arguments);
     }
 
-    public static TheoryData<NotificationSourceDefinition, DeliveryFailure> FanoutNoticeFailures => new()
-    {
-        { IssuesNotificationSources.IssueSubmitted, DeliveryFailure.Fault },
-        { IssuesNotificationSources.IssueSubmitted, DeliveryFailure.Cancellation },
-        { IssuesNotificationSources.IssueComment, DeliveryFailure.Fault },
-        { IssuesNotificationSources.IssueComment, DeliveryFailure.Cancellation },
-        { IssuesNotificationSources.IssueStatusChanged, DeliveryFailure.Fault },
-        { IssuesNotificationSources.IssueStatusChanged, DeliveryFailure.Cancellation },
-    };
+    public static TheoryData<NotificationSourceDefinition, DeliveryFailure> FanoutNoticeFailures =>
+        new()
+        {
+            { IssuesNotificationSources.IssueSubmitted, DeliveryFailure.Fault },
+            { IssuesNotificationSources.IssueSubmitted, DeliveryFailure.Cancellation },
+            { IssuesNotificationSources.IssueComment, DeliveryFailure.Fault },
+            { IssuesNotificationSources.IssueComment, DeliveryFailure.Cancellation },
+            { IssuesNotificationSources.IssueStatusChanged, DeliveryFailure.Fault },
+            { IssuesNotificationSources.IssueStatusChanged, DeliveryFailure.Cancellation },
+        };
 
-    public static TheoryData<NotificationSourceDefinition> AllNoticeSources => new(
-        IssuesNotificationSources.IssueSubmitted,
-        IssuesNotificationSources.IssueComment,
-        IssuesNotificationSources.IssueStatusChanged,
-        IssuesNotificationSources.IssueAssigned);
+    public static TheoryData<NotificationSourceDefinition> AllNoticeSources =>
+        new(
+            IssuesNotificationSources.IssueSubmitted,
+            IssuesNotificationSources.IssueComment,
+            IssuesNotificationSources.IssueStatusChanged,
+            IssuesNotificationSources.IssueAssigned);
 
     [HumansTheory]
     [MemberData(nameof(FanoutNoticeFailures))]
@@ -761,9 +778,9 @@ public sealed class IssuesServiceTests
             ? new OperationCanceledException("notification dependency timed out")
             : new IOException("first language delivery failed");
         _notificationService.SendAsync(
-            Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
-            Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+                Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
+                Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(call => call.ArgAt<IReadOnlyList<Guid>>(4).Contains(failedRecipient.Id)
                 ? Task.FromException(deliveryError) : Task.CompletedTask);
 
@@ -881,8 +898,7 @@ public sealed class IssuesServiceTests
 
         await _service.PostCommentAsync(issueId, Admin, adminId, "Looking at it");
 
-        _renderedEmailCultures.Should().NotBeEmpty().And.OnlyContain(
-            value => string.Equals(value, expectedLanguage, StringComparison.Ordinal));
+        _renderedEmailCultures.Should().NotBeEmpty().And.OnlyContain(value => string.Equals(value, expectedLanguage, StringComparison.Ordinal));
         System.Globalization.CultureInfo.CurrentUICulture.Name.Should().Be("fr");
         await _emailService.Received(1).SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "issue_comment"
@@ -962,8 +978,7 @@ public sealed class IssuesServiceTests
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(async _ =>
             {
-                observedStatus = (await _issuesDb.Issues.AsNoTracking().SingleAsync(
-                    i => i.Id == issueId)).Status;
+                observedStatus = (await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId)).Status;
             });
 
         var result = await _service.PostCommentAsync(issueId, Admin, Admin.UserId, "Fixed this",
@@ -1008,8 +1023,7 @@ public sealed class IssuesServiceTests
 
         result.Comment.Should().NotBeNull();
         result.Comment.Content.Should().Be("Fixed this");
-        var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(
-            i => i.Id == issueId);
+        var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId);
         stored.Status.Should().Be(IssueStatus.Resolved);
         (await _issuesDb.IssueComments.CountAsync(c => c.IssueId == issueId)).Should().Be(1);
         await _notificationService.Received().SendAsync(
@@ -1035,7 +1049,7 @@ public sealed class IssuesServiceTests
             issueId, Admin,
             actorId,
             "Fixed this",
-                       resolveOnPost: true);
+            resolveOnPost: true);
 
         var stored = await _issuesDb.Issues.AsNoTracking().FirstAsync(i => i.Id == issueId);
         stored.Status.Should().Be(IssueStatus.Resolved);
@@ -1461,7 +1475,7 @@ public sealed class IssuesServiceTests
             nameof(Issue),
             issueId,
             Arg.Is<string>(s => s.Contains("Old Person", StringComparison.Ordinal)
-                                && s.Contains("New Person", StringComparison.Ordinal)),
+                && s.Contains("New Person", StringComparison.Ordinal)),
             actorId,
             Arg.Any<Guid?>(),
             Arg.Any<string?>());
@@ -1559,7 +1573,7 @@ public sealed class IssuesServiceTests
             nameof(Issue),
             issueId,
             Arg.Is<string>(s => s.Contains("Tickets", StringComparison.Ordinal)
-                                && s.Contains("Teams", StringComparison.Ordinal)),
+                && s.Contains("Teams", StringComparison.Ordinal)),
             actorId,
             Arg.Any<Guid?>(),
             Arg.Any<string?>());
@@ -1926,8 +1940,7 @@ public sealed class IssuesServiceTests
         (await _service.GetActionableCountForViewerAsync(reporter)).Should().Be(1);
 
         // Alice assigned to, and commented on, an issue that is not hers.
-        var bobRow = await _issuesDb.Issues.FirstAsync(
-            i => i.Id == bobIssue);
+        var bobRow = await _issuesDb.Issues.FirstAsync(i => i.Id == bobIssue);
         bobRow.AssigneeUserId = aliceId;
         _issuesDb.IssueComments.Add(new IssueComment
         {
@@ -2442,10 +2455,12 @@ public sealed class IssuesServiceTests
     private sealed class FailRetentionSave(Exception failure, bool beforeCommit) : SaveChangesInterceptor
     {
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
-            InterceptionResult<int> result, CancellationToken cancellationToken = default)
-            => beforeCommit ? throw failure : ValueTask.FromResult(result);
+            InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            beforeCommit ? throw failure : ValueTask.FromResult(result);
+
         public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData,
-            int result, CancellationToken cancellationToken = default) => throw failure;
+            int result, CancellationToken cancellationToken = default) =>
+            throw failure;
     }
 
     [HumansFact]
@@ -2695,4 +2710,3 @@ public sealed class IssuesServiceTests
                 .ToDictionary(x => x.Key, x => x.Info!));
     }
 }
-

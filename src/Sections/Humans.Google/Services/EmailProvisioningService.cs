@@ -161,7 +161,8 @@ internal sealed class EmailProvisioningService(
                 catch (Exception ex)
                 {
                     logger.LogError(ex, "Workspace account created but credentials email handoff failed for user {UserId}", userId);
-                    warningMessage = $"Account {fullEmail} provisioned and linked, but the credentials email could not be confirmed. If credentials do not arrive, ask an admin to reset the password.";
+                    warningMessage =
+                        $"Account {fullEmail} provisioned and linked, but the credentials email could not be confirmed. If credentials do not arrive, ask an admin to reset the password.";
                 }
             }
             else

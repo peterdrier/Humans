@@ -192,17 +192,22 @@ public sealed class OAuthReconcileConcurrencyException : Exception
 {
     public OAuthReconcileConcurrencyException() { }
     public OAuthReconcileConcurrencyException(string message) : base(message) { }
+
     public OAuthReconcileConcurrencyException(string message, Exception inner)
-        : base(message, inner) { }
+        : base(message, inner)
+    {
+    }
 }
 
 public enum ReconcileOutcome
 {
     NoChange,
     EmailRewritten,
+
     /// <summary>Flags unioned, old row deleted.</summary>
     TagMoved,
     NewRowCreated,
+
     /// <summary>Another account has the claim email confirmed. Nothing changed.</summary>
     CrossUserBlocked,
 }

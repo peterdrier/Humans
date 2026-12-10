@@ -22,11 +22,12 @@ public class GuideControllerTests
     private readonly ResourceManagerStringLocalizerFactory _localizers = new(
         Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
 
-    private GuideController CreateController() => new(_content, _roles,
-        new StringLocalizer<GuideResource>(_localizers), new StringLocalizer<SharedResource>(_localizers))
-    {
-        ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-    };
+    private GuideController CreateController() =>
+        new(_content, _roles,
+            new StringLocalizer<GuideResource>(_localizers), new StringLocalizer<SharedResource>(_localizers))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
 
     [HumansFact]
     public async Task Document_OtherCulture_LocalizesNavigation()

@@ -50,7 +50,7 @@ internal sealed class SubmitIssueViewModel
 internal enum IssueViewMode
 {
     All,
-    Open,    // Non-terminal: Triage, Open, InProgress — wider than the nav badge
+    Open, // Non-terminal: Triage, Open, InProgress — wider than the nav badge
     Mine,
     Closed
 }
@@ -121,6 +121,7 @@ internal sealed class IssueThreadEventViewModel
 {
     /// <summary>"comment" or "audit".</summary>
     public string Type { get; set; } = string.Empty;
+
     public DateTime At { get; set; }
     public Guid? ActorUserId { get; set; }
 

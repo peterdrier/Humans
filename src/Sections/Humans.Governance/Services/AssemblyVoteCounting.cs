@@ -329,8 +329,7 @@ internal static class AssemblyVoteCounting
             .ToList());
     }
 
-    private static HashSet<string> Keys(IEnumerable<ChainExclusion> exclusions) =>
-        exclusions.SelectMany(e => e.Keys).ToHashSet(StringComparer.Ordinal);
+    private static HashSet<string> Keys(IEnumerable<ChainExclusion> exclusions) => exclusions.SelectMany(e => e.Keys).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>A stored instant-runoff result (counted before ranked pairs) elects its winner only.</summary>
     private static ElectionCount Outcome(ChainItem item, IReadOnlySet<string> excluded)

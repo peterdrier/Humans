@@ -236,10 +236,10 @@ public sealed class Section :
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
-        [
-            new(ChromeSlots.AdminDashboard, typeof(StaffingByDepartmentViewComponent), Weight: 10),
-            new(ChromeSlots.WidgetGallery, typeof(ShiftsGalleryViewComponent)),
-        ];
+    [
+        new(ChromeSlots.AdminDashboard, typeof(StaffingByDepartmentViewComponent), Weight: 10),
+        new(ChromeSlots.WidgetGallery, typeof(ShiftsGalleryViewComponent)),
+    ];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 
@@ -249,11 +249,9 @@ public sealed class Section :
         SectionHelpEntry.FromEmbeddedMarkdown(typeof(Section).Assembly, "Shifts", 40),
     ];
 
-    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() =>
-        [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(DashboardShiftsViewComponent), Weight: 30)];
+    IEnumerable<ChromeComponent> ISectionMemberDashboard.Components() => [new ChromeComponent(ChromeSlots.MemberDashboard, typeof(DashboardShiftsViewComponent), Weight: 30)];
 
-    IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("Nav_Shifts", Controller: "Shifts", Action: "Index", Policy: PolicyNames.AppAccess, Weight: 60)];
+    IEnumerable<MemberNavItem> ISectionNav.Items() => [new("Nav_Shifts", Controller: "Shifts", Action: "Index", Policy: PolicyNames.AppAccess, Weight: 60)];
 
     Type IOnboardingShiftsStep.ShiftsList => typeof(OnboardingShiftsListViewComponent);
 
@@ -334,7 +332,7 @@ public sealed class Section :
         var signups = (await services.GetRequiredService<IShiftView>().GetUserAsync(userId, ct)).Signups;
 
         return signups.Any(s => s.Status == SignupStatus.Pending)
-               || signups.Any(s => s.Status == SignupStatus.Confirmed && s.AbsoluteEnd > now);
+            || signups.Any(s => s.Status == SignupStatus.Confirmed && s.AbsoluteEnd > now);
     }
 
     private static async ValueTask<bool> NeedsShiftInfoAsync(IServiceProvider services, Guid userId, CancellationToken ct)
@@ -362,6 +360,8 @@ public sealed class Section :
     // Hits are rotas (named shift groupings), not individual shifts.
     private static async Task<IReadOnlyList<SearchHit>> SearchRotasAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<IShiftService>().SearchAsync(query, int.MaxValue, ct))
-            .Select(r => new SearchHit(r.RotaId, r.Name, r.Score))];
+    [
+        .. (await sp.GetRequiredService<IShiftService>().SearchAsync(query, int.MaxValue, ct))
+        .Select(r => new SearchHit(r.RotaId, r.Name, r.Score))
+    ];
 }

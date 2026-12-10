@@ -6,8 +6,7 @@ namespace Humans.Users.Tests;
 
 public class SectionAccessMatrixTests
 {
-    private static AccessMatrixData Matrix() =>
-        ((ISectionAccessMatrix)new Section()).AccessMatrices.Single(m => string.Equals(m.Key, "Profile", StringComparison.Ordinal));
+    private static AccessMatrixData Matrix() => ((ISectionAccessMatrix)new Section()).AccessMatrices.Single(m => string.Equals(m.Key, "Profile", StringComparison.Ordinal));
 
     [HumansFact]
     public void AccessMatrix_Profile_UsesPageKey()

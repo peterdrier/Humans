@@ -64,6 +64,7 @@ public sealed class CalendarEventFormViewModelTests
     {
         CalendarEventFormViewModel.ErrorFieldFor(serviceMember).Should().BeEmpty();
     }
+
     [HumansFact]
     public void EventForm_InvalidInput_LocalizesErrors()
     {
@@ -92,5 +93,4 @@ public sealed class CalendarEventFormViewModelTests
         AssertError(new() { LocationUrl = "https://example.com/" + new string('x', 2000) }, "LocationUrl", "Validation_MaxLength", "", 2000);
         AssertError(new() { LocationUrl = "invalid" }, "LocationUrl", "Validation_InvalidValue");
     }
-
 }

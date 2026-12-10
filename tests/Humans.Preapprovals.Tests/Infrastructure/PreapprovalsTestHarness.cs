@@ -77,14 +77,17 @@ public abstract class PreapprovalsTestHarness : IDisposable
     private protected CapturingLogger<PreapprovalService> Logger { get; }
 
     /// <summary>The service over the real repository and the substitutes above.</summary>
-    private protected PreapprovalService NewService(PreapprovalsEmails? emailFactory = null) => new(
-        FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), Users, Finance, NewNotices(emailFactory), AuditLog, Clock, Logger);
+    private protected PreapprovalService NewService(PreapprovalsEmails? emailFactory = null) =>
+        new(
+            FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), Users, Finance, NewNotices(emailFactory), AuditLog, Clock, Logger);
 
-    private protected PreapprovalNotices NewNotices(PreapprovalsEmails? emailFactory = null) => new(
-        Users, Notifications, NotificationResolve, Email, emailFactory ?? EmailFactory, Logger);
+    private protected PreapprovalNotices NewNotices(PreapprovalsEmails? emailFactory = null) =>
+        new(
+            Users, Notifications, NotificationResolve, Email, emailFactory ?? EmailFactory, Logger);
 
-    private protected PreapprovalDeadlineReminders NewReminders() => new(
-        FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), NewNotices(), AuditLog, Clock, Logger);
+    private protected PreapprovalDeadlineReminders NewReminders() =>
+        new(
+            FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), NewNotices(), AuditLog, Clock, Logger);
 
     /// <summary>A fresh context over the same store — what a test reads back through.</summary>
     private protected PreapprovalsDbContext OpenContext() => DbFactory.CreateDbContext();
@@ -97,10 +100,10 @@ public abstract class PreapprovalsTestHarness : IDisposable
     {
         var userId = id ?? Guid.NewGuid();
         _users[userId] = new UserInfo(
-            userId, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
-            null, null, null, null, null, null,
-            null, null, null, [], [],
-            UserFixtures.Profile())
+                userId, burnerName, false, language, Instant.FromUtc(2026, 1, 1, 0, 0),
+                null, null, null, null, null, null,
+                null, null, null, [], [],
+                UserFixtures.Profile())
         { IdentityEmailColumn = $"{userId}@example.org", MergedUserIds = mergedIds ?? [] };
         return userId;
     }

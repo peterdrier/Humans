@@ -7,62 +7,61 @@ public class SectionRulesAnalyzerTests
     // What makes the compilation a section: the entry point AssemblyScope.IsSection looks
     // up as <assemblyName>.Section. Prefixed to every source that needs one.
     private const string SectionEntryPoint = """
-        namespace Humans.Test
-        {
-            public sealed class Section : Humans.Base.Interfaces.ISection { }
-        }
-        """;
+                                             namespace Humans.Test
+                                             {
+                                                 public sealed class Section : Humans.Base.Interfaces.ISection { }
+                                             }
+                                             """;
 
     // Marker/base types the analyzer carves out live in other assemblies in production, so
     // they are compiled here as a referenced assembly rather than as symbols of the
     // compilation under test.
     private const string ReferencedStubs = """
-        namespace Humans.Base.Interfaces
-        {
-            public interface ISection { }
+                                           namespace Humans.Base.Interfaces
+                                           {
+                                               public interface ISection { }
 
-            public interface IRecurringJob
-            {
-                System.Threading.Tasks.Task ExecuteAsync(System.Threading.CancellationToken cancellationToken = default);
-            }
-        }
+                                               public interface IRecurringJob
+                                               {
+                                                   System.Threading.Tasks.Task ExecuteAsync(System.Threading.CancellationToken cancellationToken = default);
+                                               }
+                                           }
 
-        namespace Microsoft.EntityFrameworkCore.Migrations
-        {
-            public abstract class Migration { }
-        }
+                                           namespace Microsoft.EntityFrameworkCore.Migrations
+                                           {
+                                               public abstract class Migration { }
+                                           }
 
-        namespace Microsoft.AspNetCore.Mvc
-        {
-            [System.AttributeUsage(System.AttributeTargets.Class)]
-            public sealed class ViewComponentAttribute : System.Attribute
-            {
-                public string Name { get; set; }
-            }
+                                           namespace Microsoft.AspNetCore.Mvc
+                                           {
+                                               [System.AttributeUsage(System.AttributeTargets.Class)]
+                                               public sealed class ViewComponentAttribute : System.Attribute
+                                               {
+                                                   public string Name { get; set; }
+                                               }
 
-            [System.AttributeUsage(System.AttributeTargets.Class)]
-            public sealed class NonViewComponentAttribute : System.Attribute { }
-        }
+                                               [System.AttributeUsage(System.AttributeTargets.Class)]
+                                               public sealed class NonViewComponentAttribute : System.Attribute { }
+                                           }
 
-        namespace Microsoft.AspNetCore.Razor.TagHelpers
-        {
-            public interface ITagHelper { }
-        }
-        """;
+                                           namespace Microsoft.AspNetCore.Razor.TagHelpers
+                                           {
+                                               public interface ITagHelper { }
+                                           }
+                                           """;
 
-    private static bool IsHum0034(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, "HUM0034", StringComparison.Ordinal);
+    private static bool IsHum0034(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, "HUM0034", StringComparison.Ordinal);
 
     [HumansFact]
     public async Task Analyze_PublicTypeWithoutExemption_Fires()
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test
-            {
-                public sealed class LeakedType { }
-            }
-            """;
+                                         namespace Humans.Test
+                                         {
+                                             public sealed class LeakedType { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -78,11 +77,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test
-            {
-                internal sealed class NotLeaked { }
-            }
-            """;
+                                         namespace Humans.Test
+                                         {
+                                             internal sealed class NotLeaked { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -112,11 +111,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test
-            {
-                public class TestResource { }
-            }
-            """;
+                                         namespace Humans.Test
+                                         {
+                                             public class TestResource { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -133,11 +132,11 @@ public class SectionRulesAnalyzerTests
         // Only a name ENDING in "Resource" is the carve-out (the runtime SectionResourceTypes() matcher is stricter: exactly <Section>Resource).
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test
-            {
-                public sealed class ResourceLoader { }
-            }
-            """;
+                                         namespace Humans.Test
+                                         {
+                                             public sealed class ResourceLoader { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -153,11 +152,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.Contracts
-            {
-                public interface ITestService { }
-            }
-            """;
+                                         namespace Humans.Test.Contracts
+                                         {
+                                             public interface ITestService { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -173,11 +172,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.Contracts
-            {
-                public interface ITestManagement { }
-            }
-            """;
+                                         namespace Humans.Test.Contracts
+                                         {
+                                             public interface ITestManagement { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -192,13 +191,13 @@ public class SectionRulesAnalyzerTests
     public async Task Analyze_ManagementInterfaceInLeaf_Fires()
     {
         const string source = """
-            namespace Humans.Test.Contracts
-            {
-                public interface ITestWrite { }
-                public interface ITestManagement { }
-                internal interface IOtherManagement { }
-            }
-            """;
+                              namespace Humans.Test.Contracts
+                              {
+                                  public interface ITestWrite { }
+                                  public interface ITestManagement { }
+                                  internal interface IOtherManagement { }
+                              }
+                              """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -215,15 +214,15 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.Jobs
-            {
-                public sealed class SyncStuffJob : Humans.Base.Interfaces.IRecurringJob
-                {
-                    public System.Threading.Tasks.Task ExecuteAsync(System.Threading.CancellationToken cancellationToken = default) =>
-                        System.Threading.Tasks.Task.CompletedTask;
-                }
-            }
-            """;
+                                         namespace Humans.Test.Jobs
+                                         {
+                                             public sealed class SyncStuffJob : Humans.Base.Interfaces.IRecurringJob
+                                             {
+                                                 public System.Threading.Tasks.Task ExecuteAsync(System.Threading.CancellationToken cancellationToken = default) =>
+                                                     System.Threading.Tasks.Task.CompletedTask;
+                                             }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -241,11 +240,11 @@ public class SectionRulesAnalyzerTests
         // IRecurringJob — only the *Job naming convention marks them.
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.Jobs
-            {
-                public sealed class ProvisionThingJob { }
-            }
-            """;
+                                         namespace Humans.Test.Jobs
+                                         {
+                                             public sealed class ProvisionThingJob { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -261,11 +260,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.Jobs
-            {
-                public sealed class JobHelper { }
-            }
-            """;
+                                         namespace Humans.Test.Jobs
+                                         {
+                                             public sealed class JobHelper { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -281,11 +280,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.Data.Migrations
-            {
-                public partial class BaselineTest : Microsoft.EntityFrameworkCore.Migrations.Migration { }
-            }
-            """;
+                                         namespace Humans.Test.Data.Migrations
+                                         {
+                                             public partial class BaselineTest : Microsoft.EntityFrameworkCore.Migrations.Migration { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -304,11 +303,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.ViewComponents
-            {
-                public sealed class ProfileCardViewComponent { }
-            }
-            """;
+                                         namespace Humans.Test.ViewComponents
+                                         {
+                                             public sealed class ProfileCardViewComponent { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -324,12 +323,12 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.ViewComponents
-            {
-                [Microsoft.AspNetCore.Mvc.ViewComponent(Name = "ProfileCard")]
-                public sealed class ProfileCardWidget { }
-            }
-            """;
+                                         namespace Humans.Test.ViewComponents
+                                         {
+                                             [Microsoft.AspNetCore.Mvc.ViewComponent(Name = "ProfileCard")]
+                                             public sealed class ProfileCardWidget { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -347,12 +346,12 @@ public class SectionRulesAnalyzerTests
         // so it is ordinary section internals again and the carve-out must not cover it.
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.ViewComponents
-            {
-                [Microsoft.AspNetCore.Mvc.NonViewComponent]
-                public sealed class HelperViewComponent { }
-            }
-            """;
+                                         namespace Humans.Test.ViewComponents
+                                         {
+                                             [Microsoft.AspNetCore.Mvc.NonViewComponent]
+                                             public sealed class HelperViewComponent { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -368,11 +367,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.ViewComponents
-            {
-                public sealed class ViewComponentRegistry { }
-            }
-            """;
+                                         namespace Humans.Test.ViewComponents
+                                         {
+                                             public sealed class ViewComponentRegistry { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -392,11 +391,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.TagHelpers
-            {
-                public sealed class BurnDateTagHelper : Microsoft.AspNetCore.Razor.TagHelpers.ITagHelper { }
-            }
-            """;
+                                         namespace Humans.Test.TagHelpers
+                                         {
+                                             public sealed class BurnDateTagHelper : Microsoft.AspNetCore.Razor.TagHelpers.ITagHelper { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -414,11 +413,11 @@ public class SectionRulesAnalyzerTests
         // carves nothing out — this one is ordinary section internals.
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.TagHelpers
-            {
-                public sealed class BurnDateTagHelper { }
-            }
-            """;
+                                         namespace Humans.Test.TagHelpers
+                                         {
+                                             public sealed class BurnDateTagHelper { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -435,11 +434,11 @@ public class SectionRulesAnalyzerTests
         // ...and conversely, discovery does not care what an implementation is called.
         var source = SectionEntryPoint + """
 
-            namespace Humans.Test.TagHelpers
-            {
-                public sealed class BurnDateWidget : Microsoft.AspNetCore.Razor.TagHelpers.ITagHelper { }
-            }
-            """;
+                                         namespace Humans.Test.TagHelpers
+                                         {
+                                             public sealed class BurnDateWidget : Microsoft.AspNetCore.Razor.TagHelpers.ITagHelper { }
+                                         }
+                                         """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -454,11 +453,11 @@ public class SectionRulesAnalyzerTests
     public async Task Analyze_OutsideSectionAssembly_IsSilent()
     {
         var source = """
-            namespace Humans.Test
-            {
-                public sealed class LeakedType { }
-            }
-            """;
+                     namespace Humans.Test
+                     {
+                         public sealed class LeakedType { }
+                     }
+                     """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -469,27 +468,26 @@ public class SectionRulesAnalyzerTests
         diagnostics.Should().BeEmpty();
     }
 
-    private static bool IsHum0035(Microsoft.CodeAnalysis.Diagnostic d) =>
-        string.Equals(d.Id, "HUM0035", StringComparison.Ordinal);
+    private static bool IsHum0035(Microsoft.CodeAnalysis.Diagnostic d) => string.Equals(d.Id, "HUM0035", StringComparison.Ordinal);
 
     private const string RepositoryStub = """
 
-        namespace Humans.Base.Interfaces.Repositories
-        {
-            public interface IRepository { }
-        }
-        """;
+                                          namespace Humans.Base.Interfaces.Repositories
+                                          {
+                                              public interface IRepository { }
+                                          }
+                                          """;
 
     [HumansFact]
     public async Task Analyze_RepositoryUnderContracts_Fires()
     {
         var source = SectionEntryPoint + RepositoryStub + """
 
-            namespace Humans.Test.Contracts
-            {
-                public interface ITestRepository : Humans.Base.Interfaces.Repositories.IRepository { }
-            }
-            """;
+                                                          namespace Humans.Test.Contracts
+                                                          {
+                                                              public interface ITestRepository : Humans.Base.Interfaces.Repositories.IRepository { }
+                                                          }
+                                                          """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),
@@ -505,11 +503,11 @@ public class SectionRulesAnalyzerTests
     {
         var source = SectionEntryPoint + RepositoryStub + """
 
-            namespace Humans.Test.Data
-            {
-                internal interface ITestRepository : Humans.Base.Interfaces.Repositories.IRepository { }
-            }
-            """;
+                                                          namespace Humans.Test.Data
+                                                          {
+                                                              internal interface ITestRepository : Humans.Base.Interfaces.Repositories.IRepository { }
+                                                          }
+                                                          """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(
             new SectionRulesAnalyzer(),

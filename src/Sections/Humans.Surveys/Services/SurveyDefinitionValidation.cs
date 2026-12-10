@@ -87,14 +87,14 @@ internal static class SurveyDefinitionValidation
             }
 
             if (images.Any(image =>
-                !image.Label.Values.Values.Any(value => !string.IsNullOrWhiteSpace(value))))
+                    !image.Label.Values.Values.Any(value => !string.IsNullOrWhiteSpace(value))))
             {
                 return new("Surveys_Validation_InformationLabelRequired",
                     $"Every image in Information item {question.Id} must have a label.", question.Id);
             }
 
             if (images.Any(image =>
-                !image.AltText.Values.Values.Any(value => !string.IsNullOrWhiteSpace(value))))
+                    !image.AltText.Values.Values.Any(value => !string.IsNullOrWhiteSpace(value))))
             {
                 return new("Surveys_Validation_InformationAltTextRequired",
                     $"Every image in Information item {question.Id} must have alt text.", question.Id);
@@ -121,9 +121,9 @@ internal static class SurveyDefinitionValidation
             }
 
             return ValidateStableValues(rows.Select(row => row.Value), $"Grid question {question.Id} row",
-                       question.Id, "Surveys_Validation_GridRow")
-                   ?? ValidateStableValues(question.Options.Select(option => option.Value), $"Grid question {question.Id} column",
-                       question.Id, "Surveys_Validation_GridColumn");
+                    question.Id, "Surveys_Validation_GridRow")
+                ?? ValidateStableValues(question.Options.Select(option => option.Value), $"Grid question {question.Id} column",
+                    question.Id, "Surveys_Validation_GridColumn");
         }
 
         static SurveyAuthoringError? ValidateRankedQuestion(SurveyQuestion question)
@@ -173,7 +173,8 @@ internal static class SurveyDefinitionValidation
         if (emptyClauses.Count > 0)
         {
             return new("Surveys_Validation_BranchEmptyClause",
-                $"A branching Is/IsNot clause has no option values (the condition would be vacuous). Offending question ids: {string.Join(", ", emptyClauses)}.", string.Join(", ", emptyClauses));
+                $"A branching Is/IsNot clause has no option values (the condition would be vacuous). Offending question ids: {string.Join(", ", emptyClauses)}.",
+                string.Join(", ", emptyClauses));
         }
 
         // An option a later "show if" names must still exist, or that question silently never (or always) shows.
@@ -202,7 +203,8 @@ internal static class SurveyDefinitionValidation
         if (nonAnswerSources.Count > 0)
         {
             return new("Surveys_Validation_BranchUnsupportedSource",
-                $"Grid, RankedChoice, and Information questions cannot be branching sources. Offending question ids: {string.Join(", ", nonAnswerSources)}.", string.Join(", ", nonAnswerSources));
+                $"Grid, RankedChoice, and Information questions cannot be branching sources. Offending question ids: {string.Join(", ", nonAnswerSources)}.",
+                string.Join(", ", nonAnswerSources));
         }
         return null;
     }
@@ -266,17 +268,16 @@ internal static class SurveyDefinitionValidation
         LocalizedText subject,
         LocalizedText message)
     {
-        var multilineSubject = subject.Values.FirstOrDefault(
-            pair => pair.Value.Contains('\r', StringComparison.Ordinal)
-                    || pair.Value.Contains('\n', StringComparison.Ordinal));
+        var multilineSubject = subject.Values.FirstOrDefault(pair => pair.Value.Contains('\r', StringComparison.Ordinal)
+            || pair.Value.Contains('\n', StringComparison.Ordinal));
         if (!string.IsNullOrEmpty(multilineSubject.Key))
             return new("Surveys_Validation_SubjectSingleLine",
                 $"Survey invitation email subjects must be a single line ({multilineSubject.Key}).", multilineSubject.Key);
 
         return ValidateLocalizedLength(subject, InvitationEmailSubjectMaxLength,
-                   "Survey invitation email subjects", "Surveys_Validation_SubjectLength")
-               ?? ValidateLocalizedLength(message, InvitationEmailMessageMaxLength,
-                   "Survey invitation email messages", "Surveys_Validation_MessageLength");
+                "Survey invitation email subjects", "Surveys_Validation_SubjectLength")
+            ?? ValidateLocalizedLength(message, InvitationEmailMessageMaxLength,
+                "Survey invitation email messages", "Surveys_Validation_MessageLength");
 
         static SurveyAuthoringError? ValidateLocalizedLength(
             LocalizedText text, int maxLength, string description, string key)

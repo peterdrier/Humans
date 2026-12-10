@@ -7,8 +7,7 @@ internal sealed class GovernanceLocalizedText : IEquatable<GovernanceLocalizedTe
 {
     private readonly Dictionary<string, string> _values;
 
-    public GovernanceLocalizedText(IDictionary<string, string> values)
-        => _values = new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase);
+    public GovernanceLocalizedText(IDictionary<string, string> values) => _values = new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase);
 
     public static GovernanceLocalizedText Empty { get; } =
         new(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
@@ -23,7 +22,9 @@ internal sealed class GovernanceLocalizedText : IEquatable<GovernanceLocalizedTe
     {
         if (_values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v)) return v;
         if (_values.TryGetValue(officialCulture, out var d) && !string.IsNullOrWhiteSpace(d)) return d;
-        foreach (var s in _values.Values) if (!string.IsNullOrWhiteSpace(s)) return s;
+        foreach (var s in _values.Values)
+            if (!string.IsNullOrWhiteSpace(s))
+                return s;
         return string.Empty;
     }
 
@@ -33,8 +34,7 @@ internal sealed class GovernanceLocalizedText : IEquatable<GovernanceLocalizedTe
     /// culture was authored — the page would otherwise drop the "this is a translation"
     /// notice while showing the official culture's text.
     /// </summary>
-    public bool HasCulture(string culture) =>
-        _values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
+    public bool HasCulture(string culture) => _values.TryGetValue(culture, out var v) && !string.IsNullOrWhiteSpace(v);
 
     public bool Equals(GovernanceLocalizedText? other) =>
         other is not null && _values.Count == other._values.Count &&
@@ -44,8 +44,8 @@ internal sealed class GovernanceLocalizedText : IEquatable<GovernanceLocalizedTe
 
     public override int GetHashCode() =>
         _values.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase)
-               .Aggregate(0, (h, kv) => HashCode.Combine(
-                   h,
-                   StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key),
-                   StringComparer.Ordinal.GetHashCode(kv.Value)));
+            .Aggregate(0, (h, kv) => HashCode.Combine(
+                h,
+                StringComparer.OrdinalIgnoreCase.GetHashCode(kv.Key),
+                StringComparer.Ordinal.GetHashCode(kv.Value)));
 }

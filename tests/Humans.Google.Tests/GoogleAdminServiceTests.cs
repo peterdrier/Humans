@@ -1052,5 +1052,4 @@ public class GoogleAdminServiceTests
         new(id, name, null, slug, IsActive: true, IsSystemTeam: false,
             SystemTeamType.None, RequiresApproval: false, IsPublicPage: false, IsHidden: false,
             IsPromotedToDirectory: false, SystemClock.Instance.GetCurrentInstant(), []);
-
 }

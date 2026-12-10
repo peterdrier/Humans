@@ -33,9 +33,9 @@ public sealed class DateTimeFormatStringAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "Custom (multi-character) date/time format strings on DateTime/DateTimeOffset/DateOnly/TimeOnly " +
-            "or NodaTime value types, custom interpolation format clauses, and NodaTime *Pattern.Create(...) " +
-            "calls must route through the named extensions in the single formatting home.");
+        "Custom (multi-character) date/time format strings on DateTime/DateTimeOffset/DateOnly/TimeOnly " +
+        "or NodaTime value types, custom interpolation format clauses, and NodaTime *Pattern.Create(...) " +
+        "calls must route through the named extensions in the single formatting home.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 
@@ -140,8 +140,7 @@ public sealed class DateTimeFormatStringAnalyzer : DiagnosticAnalyzer
         return true;
     }
 
-    private static void Report(OperationAnalysisContext context, Location location, string format) =>
-        context.ReportDiagnostic(Diagnostic.Create(Rule, location, format));
+    private static void Report(OperationAnalysisContext context, Location location, string format) => context.ReportDiagnostic(Diagnostic.Create(Rule, location, format));
 
     private static bool IsExempt(ISymbol? containingSymbol, string? filePath)
     {

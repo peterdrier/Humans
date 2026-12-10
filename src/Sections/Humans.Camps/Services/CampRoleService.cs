@@ -373,12 +373,10 @@ internal sealed class CampRoleService(
     }
 
     /// <inheritdoc />
-    Task<int> ICampRoleSeeding.SeedSystemRolesAsync(Guid actorUserId, CancellationToken cancellationToken) =>
-        SeedSystemRolesAsync(actorUserId, cancellationToken);
+    Task<int> ICampRoleSeeding.SeedSystemRolesAsync(Guid actorUserId, CancellationToken cancellationToken) => SeedSystemRolesAsync(actorUserId, cancellationToken);
 
     /// <inheritdoc />
-    async Task<Guid?> ICampRoleSeeding.GetDefinitionIdBySlugAsync(string slug, CancellationToken cancellationToken) =>
-        (await GetDefinitionBySlugAsync(slug, cancellationToken))?.Id;
+    async Task<Guid?> ICampRoleSeeding.GetDefinitionIdBySlugAsync(string slug, CancellationToken cancellationToken) => (await GetDefinitionBySlugAsync(slug, cancellationToken))?.Id;
 
     public async Task<IReadOnlyList<CampRoleDefinitionInfo>> ListDefinitionsAsync(bool includeDeactivated, CancellationToken ct = default)
     {
@@ -462,9 +460,9 @@ internal sealed class CampRoleService(
             season => season.CampSeasonId,
             season => (IReadOnlyList<CampDirectoryRoleSummary>)definitions
                 .Select(def => new CampDirectoryRoleSummary(
-                    def.Name,
-                    countLookup[season.CampSeasonId].FirstOrDefault(r => r.DefinitionId == def.Id).Count,
-                    def.SlotCount)
+                        def.Name,
+                        countLookup[season.CampSeasonId].FirstOrDefault(r => r.DefinitionId == def.Id).Count,
+                        def.SlotCount)
                 { SortOrder = def.SortOrder })
                 .ToList());
     }
@@ -627,6 +625,5 @@ internal sealed class CampRoleService(
         return result;
     }
 
-    public string BuildGroupKey(int year, string slug) =>
-        $"barrios-{year}-{slug}@{googleOptions.Value.Domain}";
+    public string BuildGroupKey(int year, string slug) => $"barrios-{year}-{slug}@{googleOptions.Value.Domain}";
 }

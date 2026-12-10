@@ -129,8 +129,7 @@ internal sealed class LLMsService(
     }
 
     /// <summary>Only a call the model answered clears the flag: an interrupted or otherwise failed call says nothing about credit.</summary>
-    public async Task<bool> IsOutOfCreditAsync(CancellationToken ct = default) =>
-        (await repo.GetLatestAsync(CreditOutcomes, ct))?.Outcome == LLMCallOutcome.OutOfCredit;
+    public async Task<bool> IsOutOfCreditAsync(CancellationToken ct = default) => (await repo.GetLatestAsync(CreditOutcomes, ct))?.Outcome == LLMCallOutcome.OutOfCredit;
 
     private static readonly LLMCallOutcome[] CreditOutcomes =
         [LLMCallOutcome.Succeeded, LLMCallOutcome.Refused, LLMCallOutcome.OutOfCredit];
@@ -175,8 +174,7 @@ internal sealed class LLMsService(
 
     private const string AuditSubjectType = "LLMsSettings";
 
-    public Task<int> PruneAsync(CancellationToken ct = default) =>
-        repo.DeleteStartedBeforeAsync(clock.GetCurrentInstant() - Retention, ct);
+    public Task<int> PruneAsync(CancellationToken ct = default) => repo.DeleteStartedBeforeAsync(clock.GetCurrentInstant() - Retention, ct);
 
     private async Task LogAsync(LLMRequest request, Instant startedAt, LLMUsage? usage, LLMStreamEvent? final)
     {
@@ -211,15 +209,15 @@ internal sealed class LLMsService(
         }
     }
 
-    private static LLMCallOutcome Outcome(LLMStreamEvent? final) => final switch
-    {
-        null => LLMCallOutcome.Interrupted,
-        { Failure.OutOfCredit: true } => LLMCallOutcome.OutOfCredit,
-        { Failure: not null } => LLMCallOutcome.Failed,
-        { Final.StopReason: "refusal" } => LLMCallOutcome.Refused,
-        _ => LLMCallOutcome.Succeeded,
-    };
+    private static LLMCallOutcome Outcome(LLMStreamEvent? final) =>
+        final switch
+        {
+            null => LLMCallOutcome.Interrupted,
+            { Failure.OutOfCredit: true } => LLMCallOutcome.OutOfCredit,
+            { Failure: not null } => LLMCallOutcome.Failed,
+            { Final.StopReason: "refusal" } => LLMCallOutcome.Refused,
+            _ => LLMCallOutcome.Succeeded,
+        };
 
-    private static LLMsCallRow ToRow(LLMCall c) =>
-        new(c.StartedAt, c.Caller, c.Model, c.Outcome, c.Error);
+    private static LLMsCallRow ToRow(LLMCall c) => new(c.StartedAt, c.Caller, c.Model, c.Outcome, c.Error);
 }

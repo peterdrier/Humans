@@ -56,10 +56,13 @@ internal sealed class AdminProgramViewModel
     public required bool CanManage { get; init; }
 
 
-    public IEnumerable<GrantInfo> Applications => Program.Grants
-        .Where(g => g.Status == GrantStatus.Applied).OrderBy(g => g.CreatedAt);
-    public IEnumerable<GrantInfo> Decided => Program.Grants.Where(g => g.Status != GrantStatus.Applied)
-        .OrderBy(g => g.IsTerminal).ThenBy(g => g.CreatedAt);
+    public IEnumerable<GrantInfo> Applications =>
+        Program.Grants
+            .Where(g => g.Status == GrantStatus.Applied).OrderBy(g => g.CreatedAt);
+
+    public IEnumerable<GrantInfo> Decided =>
+        Program.Grants.Where(g => g.Status != GrantStatus.Applied)
+            .OrderBy(g => g.IsTerminal).ThenBy(g => g.CreatedAt);
 }
 
 /// <summary>Managers arrive as a list of ids from the people picker.</summary>
@@ -98,27 +101,30 @@ internal sealed class ProgramFormViewModel
 
     /// <summary>Set by the controller for rendering; never posted.</summary>
     public IReadOnlyList<ExpenseAccountOption> Accounts { get; set; } = [];
+
     public bool KindLocked { get; set; }
 
-    public ProgramSave ToSave() => new(
-        Name, Description, Kind,
-        Kind == ProgramKind.FixedPerPerson ? PerPersonAmount : null,
-        TotalCeiling, HoldedAccountNumber!.Value, AcceptsApplications, ClaimBy!.Value, Status,
-        ManagerUserIds.Distinct().ToList());
+    public ProgramSave ToSave() =>
+        new(
+            Name, Description, Kind,
+            Kind == ProgramKind.FixedPerPerson ? PerPersonAmount : null,
+            TotalCeiling, HoldedAccountNumber!.Value, AcceptsApplications, ClaimBy!.Value, Status,
+            ManagerUserIds.Distinct().ToList());
 
-    public static ProgramFormViewModel From(ProgramInfo p) => new()
-    {
-        Id = p.Id,
-        Name = p.Name,
-        Description = p.Description,
-        Kind = p.Kind,
-        PerPersonAmount = p.PerPersonAmount,
-        TotalCeiling = p.TotalCeiling,
-        HoldedAccountNumber = p.HoldedAccountNumber,
-        AcceptsApplications = p.AcceptsApplications,
-        ClaimBy = p.ClaimBy,
-        Status = p.Status,
-        ManagerUserIds = p.ManagerUserIds.ToList(),
-        KindLocked = p.KindLocked
-    };
+    public static ProgramFormViewModel From(ProgramInfo p) =>
+        new()
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Description = p.Description,
+            Kind = p.Kind,
+            PerPersonAmount = p.PerPersonAmount,
+            TotalCeiling = p.TotalCeiling,
+            HoldedAccountNumber = p.HoldedAccountNumber,
+            AcceptsApplications = p.AcceptsApplications,
+            ClaimBy = p.ClaimBy,
+            Status = p.Status,
+            ManagerUserIds = p.ManagerUserIds.ToList(),
+            KindLocked = p.KindLocked
+        };
 }

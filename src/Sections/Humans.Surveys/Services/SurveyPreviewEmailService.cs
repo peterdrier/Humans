@@ -93,4 +93,5 @@ internal sealed class SurveyPreviewEmailService(
 }
 
 internal sealed record SurveyEmailPreviewResult(RenderedEmailPreview? Preview = null, string? ErrorKey = null);
+
 internal sealed record SurveyPreviewEmailSendResult(string? RecipientEmail = null, string? ErrorKey = null);

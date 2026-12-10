@@ -38,20 +38,21 @@ public static class UserAgentClassifier
         return new ClientClassification(os, browser, device);
     }
 
-    private static string MapOs(HttpUserAgentPlatformType? platform) => platform switch
-    {
-        HttpUserAgentPlatformType.Windows => "Windows",
-        HttpUserAgentPlatformType.MacOS => "macOS",
-        HttpUserAgentPlatformType.IOS => "iOS",
-        HttpUserAgentPlatformType.Android => "Android",
-        HttpUserAgentPlatformType.Linux => "Linux",
-        HttpUserAgentPlatformType.Unix => "Unix",
-        HttpUserAgentPlatformType.ChromeOS => "ChromeOS",
-        HttpUserAgentPlatformType.BlackBerry => "BlackBerry",
-        HttpUserAgentPlatformType.Symbian => "Symbian",
-        HttpUserAgentPlatformType.Generic => "Other",
-        _ => "Unknown",
-    };
+    private static string MapOs(HttpUserAgentPlatformType? platform) =>
+        platform switch
+        {
+            HttpUserAgentPlatformType.Windows => "Windows",
+            HttpUserAgentPlatformType.MacOS => "macOS",
+            HttpUserAgentPlatformType.IOS => "iOS",
+            HttpUserAgentPlatformType.Android => "Android",
+            HttpUserAgentPlatformType.Linux => "Linux",
+            HttpUserAgentPlatformType.Unix => "Unix",
+            HttpUserAgentPlatformType.ChromeOS => "ChromeOS",
+            HttpUserAgentPlatformType.BlackBerry => "BlackBerry",
+            HttpUserAgentPlatformType.Symbian => "Symbian",
+            HttpUserAgentPlatformType.Generic => "Other",
+            _ => "Unknown",
+        };
 }
 
 /// <summary>

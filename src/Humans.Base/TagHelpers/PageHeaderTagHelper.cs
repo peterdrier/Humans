@@ -85,8 +85,8 @@ public class PageHeaderTagHelper : TagHelper
             titleInner.Append("<div class=\"d-flex align-items-center gap-2\">");
         }
         titleInner.Append(compact ? "<h1 class=\"title\">" : "<h1 class=\"mb-0\">")
-                  .Append(string.IsNullOrWhiteSpace(slots.Title) ? enc.Encode(Title ?? string.Empty) : slots.Title)
-                  .Append("</h1>");
+            .Append(string.IsNullOrWhiteSpace(slots.Title) ? enc.Encode(Title ?? string.Empty) : slots.Title)
+            .Append("</h1>");
         if (hasBadge)
         {
             titleInner.Append(badgeHtml).Append("</div>");
@@ -157,8 +157,7 @@ public class PageHeaderTagHelper : TagHelper
 [HtmlTargetElement("page-header-title", ParentTag = "page-header")]
 public class PageHeaderTitleTagHelper : TagHelper
 {
-    public override Task ProcessAsync(TagHelperContext context, TagHelperOutput output) =>
-        PageHeaderTagHelper.Slots.CaptureAsync(context, output, (s, html) => s.Title = html);
+    public override Task ProcessAsync(TagHelperContext context, TagHelperOutput output) => PageHeaderTagHelper.Slots.CaptureAsync(context, output, (s, html) => s.Title = html);
 }
 
 /// <summary>
@@ -168,8 +167,7 @@ public class PageHeaderTitleTagHelper : TagHelper
 [HtmlTargetElement("page-header-badge", ParentTag = "page-header")]
 public class PageHeaderBadgeTagHelper : TagHelper
 {
-    public override Task ProcessAsync(TagHelperContext context, TagHelperOutput output) =>
-        PageHeaderTagHelper.Slots.CaptureAsync(context, output, (s, html) => s.Badge = html);
+    public override Task ProcessAsync(TagHelperContext context, TagHelperOutput output) => PageHeaderTagHelper.Slots.CaptureAsync(context, output, (s, html) => s.Badge = html);
 }
 
 /// <summary>
@@ -179,6 +177,5 @@ public class PageHeaderBadgeTagHelper : TagHelper
 [HtmlTargetElement("page-header-subtitle", ParentTag = "page-header")]
 public class PageHeaderSubtitleTagHelper : TagHelper
 {
-    public override Task ProcessAsync(TagHelperContext context, TagHelperOutput output) =>
-        PageHeaderTagHelper.Slots.CaptureAsync(context, output, (s, html) => s.Subtitle = html);
+    public override Task ProcessAsync(TagHelperContext context, TagHelperOutput output) => PageHeaderTagHelper.Slots.CaptureAsync(context, output, (s, html) => s.Subtitle = html);
 }

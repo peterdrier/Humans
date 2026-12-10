@@ -21,8 +21,7 @@ public sealed class InMemoryFileStorage : IFileStorage
         return Task.CompletedTask;
     }
 
-    public Task<byte[]?> TryReadAsync(string key, CancellationToken ct = default) =>
-        Task.FromResult(Files.TryGetValue(key, out var bytes) ? bytes : null);
+    public Task<byte[]?> TryReadAsync(string key, CancellationToken ct = default) => Task.FromResult(Files.TryGetValue(key, out var bytes) ? bytes : null);
 
     public Task DeleteAsync(string key, CancellationToken ct = default, bool recursiveDirectory = false)
     {

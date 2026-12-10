@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using NodaTime;
-
 using Humans.Base.Attributes;
 
 namespace Humans.Users.Domain;

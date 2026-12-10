@@ -36,8 +36,7 @@ internal sealed record ActiveRequiredLegalDocumentSnapshot(
     Instant LastSyncedAt,
     IReadOnlyList<LegalDocumentVersionSnapshot> Versions)
 {
-    public LegalDocumentVersionSnapshot? CurrentVersionAt(Instant now) =>
-        Versions.Where(version => version.EffectiveFrom <= now).MaxBy(version => version.EffectiveFrom);
+    public LegalDocumentVersionSnapshot? CurrentVersionAt(Instant now) => Versions.Where(version => version.EffectiveFrom <= now).MaxBy(version => version.EffectiveFrom);
 }
 
 internal sealed record LegalDocumentVersionSnapshot(

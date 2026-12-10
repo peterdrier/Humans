@@ -300,7 +300,7 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
                 body.Meta.CurrentPage != page || body.Meta.LastPage < page)
                 throw new HttpRequestException("MailerLite returned invalid group pagination metadata.");
             if (body.Data.Any(group => group is null ||
-                string.IsNullOrWhiteSpace(group.Id) || string.IsNullOrWhiteSpace(group.Name)))
+                    string.IsNullOrWhiteSpace(group.Id) || string.IsNullOrWhiteSpace(group.Name)))
                 throw new HttpRequestException("MailerLite returned an incomplete group page item.");
             foreach (var group in body.Data)
                 if (!seenIds.Add(group.Id))
@@ -319,7 +319,7 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
             return await content.ReadFromJsonAsync<T>(Json, ct);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
-            or KeyNotFoundException or FormatException or OverflowException)
+                                       or KeyNotFoundException or FormatException or OverflowException)
         {
             throw new HttpRequestException($"MailerLite {kind} page could not be read.", ex);
         }
@@ -429,15 +429,18 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
         [property: JsonPropertyName("data")] MailerLiteSubscriber? Data);
 
     private sealed record SubscriberMeta(
-        [property: JsonPropertyName("next_cursor"), JsonRequired] string? NextCursor);
+        [property: JsonPropertyName("next_cursor"), JsonRequired]
+        string? NextCursor);
 
     private sealed record GroupListEnvelope(
         [property: JsonPropertyName("data")] IReadOnlyList<MailerLiteGroup> Data,
         [property: JsonPropertyName("meta")] GroupMeta Meta);
 
     private sealed record GroupMeta(
-        [property: JsonPropertyName("current_page")] int CurrentPage,
-        [property: JsonPropertyName("last_page")] int LastPage);
+        [property: JsonPropertyName("current_page")]
+        int CurrentPage,
+        [property: JsonPropertyName("last_page")]
+        int LastPage);
 
     private sealed record GroupSingleEnvelope(
         [property: JsonPropertyName("data")] MailerLiteGroup Data);

@@ -45,7 +45,7 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
             because: "the seeded grant's source label must reach the Source(s) column");
         html.Should().Contain("Legal name",
             because: "the TableModel column headers must render through the _Table partial, "
-                   + "which resolves by name across application parts");
+            + "which resolves by name across application parts");
         html.Should().NotContain("No early entry grants",
             because: "the empty branch would render none of the markup this test guards");
 

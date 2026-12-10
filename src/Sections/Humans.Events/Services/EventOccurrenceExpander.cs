@@ -35,8 +35,8 @@ internal static class EventOccurrenceExpander
                 // non-recurring cards (and unexpanded ones) favourite the whole event.
                 var favouriteDayOffset = e.IsRecurring && !string.IsNullOrWhiteSpace(e.RecurrenceDays)
                     && gateOpeningDate.HasValue && timeZone != null
-                    ? dayOffset
-                    : (int?)null;
+                        ? dayOffset
+                        : (int?)null;
 
                 items.Add(new EventOccurrence(
                     Event: e,

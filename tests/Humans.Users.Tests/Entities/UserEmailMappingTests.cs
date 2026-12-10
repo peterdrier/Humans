@@ -20,6 +20,6 @@ public class UserEmailMappingTests
 
         prop.GetColumnName().Should().Be("IsNotificationTarget",
             because: "PR 4 renames the C# property but the DB column stays — see " +
-                     "architecture_dont_drop_columns_for_decoupling.");
+            "architecture_dont_drop_columns_for_decoupling.");
     }
 }

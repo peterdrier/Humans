@@ -1,4 +1,3 @@
-
 namespace Humans.Teams.Contracts;
 
 public class CallToAction

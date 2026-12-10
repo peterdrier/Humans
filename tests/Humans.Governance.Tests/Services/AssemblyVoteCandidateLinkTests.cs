@@ -150,8 +150,7 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
         (await _fx.Service.UpdateDraftAsync(vote.Id, draft, Guid.NewGuid())).Should().Be(AssemblyVoteActionResult.Ok);
     }
 
-    private async Task<List<string>> KeysAsync(Guid voteId) =>
-        [.. (await _fx.Service.GetDraftAsync(voteId))!.Options.OrderBy(o => o.Order).Select(o => o.Key)];
+    private async Task<List<string>> KeysAsync(Guid voteId) => [.. (await _fx.Service.GetDraftAsync(voteId))!.Options.OrderBy(o => o.Order).Select(o => o.Key)];
 
     private AssemblyVoteDraft Linked(AssemblyVote vote, Guid member)
     {
@@ -170,6 +169,5 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
         return member;
     }
 
-    private Task<AssemblyVoteOption> OptionAsync(Guid voteId, string key) =>
-        _fx.Db.AssemblyVoteOptions.AsNoTracking().SingleAsync(o => o.VoteId == voteId && o.Key == key);
+    private Task<AssemblyVoteOption> OptionAsync(Guid voteId, string key) => _fx.Db.AssemblyVoteOptions.AsNoTracking().SingleAsync(o => o.VoteId == voteId && o.Key == key);
 }

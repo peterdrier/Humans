@@ -29,9 +29,9 @@ public sealed class UserEmailLegacyFieldAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description:
-            "PR 3 of the email-identity-decoupling spec deletes UserEmail.IsOAuth, " +
-            "UserEmail.DisplayOrder, User.GoogleEmail, and User.GetGoogleServiceEmail(). " +
-            "This analyzer is the build-time tombstone preventing accidental re-introduction.");
+        "PR 3 of the email-identity-decoupling spec deletes UserEmail.IsOAuth, " +
+        "UserEmail.DisplayOrder, User.GoogleEmail, and User.GetGoogleServiceEmail(). " +
+        "This analyzer is the build-time tombstone preventing accidental re-introduction.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
 

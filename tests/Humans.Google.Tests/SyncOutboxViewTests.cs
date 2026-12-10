@@ -27,8 +27,11 @@ public class SyncOutboxViewTests
     {
         var prefix = new string('a', fits ? 118 : 119);
         var error = prefix + "😀tail";
-        IList<GoogleSyncOutboxEventSnapshot> events = [new(Guid.NewGuid(), "AddMember", Guid.NewGuid(),
-            Guid.Empty, Instant.FromUtc(2026, 7, 1, 0, 0), null, 1, error, true)];
+        IList<GoogleSyncOutboxEventSnapshot> events =
+        [
+            new(Guid.NewGuid(), "AddMember", Guid.NewGuid(),
+                Guid.Empty, Instant.FromUtc(2026, 7, 1, 0, 0), null, 1, error, true)
+        ];
         var html = await RenderAsync("_SyncOutboxTable", events);
 
         html.Should().Contain(HtmlEncoder.Default.Encode(prefix + (fits ? "😀" : "") + "..."));

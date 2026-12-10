@@ -95,8 +95,7 @@ internal sealed class FinanceOverviewService(
             : new FinanceBankFeedVm(mirror.Movements.Count(m => !Service.IsReconciled(m)), mirror.LastSyncAt);
     }
 
-    private static bool Under(int accountNum, string prefix) =>
-        accountNum.ToString(CultureInfo.InvariantCulture).StartsWith(prefix, StringComparison.Ordinal);
+    private static bool Under(int accountNum, string prefix) => accountNum.ToString(CultureInfo.InvariantCulture).StartsWith(prefix, StringComparison.Ordinal);
 
     /// <summary>A 441 subaccount. 44100000 itself is the chart's generic debtors account, not a Stripe gateway.</summary>
     internal static bool IsStripeGateway(int accountNum) => Under(accountNum, "441") && accountNum % 100000 != 0;
@@ -108,9 +107,10 @@ internal sealed class FinanceOverviewService(
         ("470", "Hacienda and public bodies (470)"),
     ];
 
-    internal static FinanceAccountSourceVm PleoSource(PleoWalletBalance? wallet) => wallet is null
-        ? new FinanceAccountSourceVm(null, "/Finance/Pleo", "Pleo has not been swept yet.")
-        : new FinanceAccountSourceVm(wallet.CurrentEur, "/Finance/Pleo", ReadAt: wallet.SyncedAt);
+    internal static FinanceAccountSourceVm PleoSource(PleoWalletBalance? wallet) =>
+        wallet is null
+            ? new FinanceAccountSourceVm(null, "/Finance/Pleo", "Pleo has not been swept yet.")
+            : new FinanceAccountSourceVm(wallet.CurrentEur, "/Finance/Pleo", ReadAt: wallet.SyncedAt);
 
     /// <summary>Every Stripe ledger account gets a source, unknown when no Stripe account is linked to it or the
     /// mirror holds no EUR balance for the linked one. <paramref name="links"/> maps a ledger account to its Stripe
@@ -191,12 +191,13 @@ internal sealed class FinanceOverviewService(
     {
         decimal Balance(int num) => balances.GetValueOrDefault(num);
 
-        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => chart
-            .Where(a => match(a.Number) && (!a.Archived || Balance(a.Number) != 0m))
-            .Select(a => new FinanceAccountLineVm(a.Number, a.Name, Balance(a.Number),
-                sources?.GetValueOrDefault(a.Number),
-                a.Number == bankFeedAccount ? bankFeed : null))
-            .ToList();
+        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) =>
+            chart
+                .Where(a => match(a.Number) && (!a.Archived || Balance(a.Number) != 0m))
+                .Select(a => new FinanceAccountLineVm(a.Number, a.Name, Balance(a.Number),
+                    sources?.GetValueOrDefault(a.Number),
+                    a.Number == bankFeedAccount ? bankFeed : null))
+                .ToList();
 
         var receivables = ReceivableGroups
             .Select(g => new FinanceAccountLineVm(
@@ -283,9 +284,10 @@ internal sealed class FinanceOverviewService(
     }
 
     /// <summary>The 20th of the month after the quarter; Q4's 303 has until 30 January.</summary>
-    internal static LocalDate DueDate(string model, int year, int quarter) => quarter == 4
-        ? new LocalDate(year + 1, 1, string.Equals(model, "303", StringComparison.Ordinal) ? 30 : 20)
-        : new LocalDate(year, quarter * 3 + 1, 20);
+    internal static LocalDate DueDate(string model, int year, int quarter) =>
+        quarter == 4
+            ? new LocalDate(year + 1, 1, string.Equals(model, "303", StringComparison.Ordinal) ? 30 : 20)
+            : new LocalDate(year, quarter * 3 + 1, 20);
 
     /// <summary>A row bound to any member counts as a member's; unbound rows are suppliers. Debit balances (a
     /// prepayment) are left out: that is not owed by us.</summary>
@@ -305,10 +307,11 @@ internal sealed class FinanceOverviewService(
 
     /// <summary>Sent to the bank, not booked and not withdrawn.</summary>
     internal static IReadOnlyList<FinanceSepaTransferVm> BuildSepaInProgress(
-        IReadOnlyList<SepaPayoutTransferRow> transfers) => transfers
-        .Where(t => !t.IsBooked && !t.IsWithdrawn)
-        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))
-        .ToList();
+        IReadOnlyList<SepaPayoutTransferRow> transfers) =>
+        transfers
+            .Where(t => !t.IsBooked && !t.IsWithdrawn)
+            .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))
+            .ToList();
 
     /// <summary>Ready to pay uses the same service-derived eligibility as the Creditors page and payout planning. An
     /// open transfer either has a Sabadell line paired to it (its own, or one debiting its whole file), so it can be
@@ -381,8 +384,7 @@ internal sealed class FinanceOverviewService(
     internal static FinanceRunwayVm BuildRunway(CashFlowViewModel plan, LocalDate today)
     {
         var thisMonth = new LocalDate(today.Year, today.Month, 1);
-        decimal Spend(LocalDate month) =>
-            -plan.Periods.Where(p => p.PeriodStart == month).Sum(p => p.ExpenseTotal);
+        decimal Spend(LocalDate month) => -plan.Periods.Where(p => p.PeriodStart == month).Sum(p => p.ExpenseTotal);
 
         return new FinanceRunwayVm(
             Spend(thisMonth),

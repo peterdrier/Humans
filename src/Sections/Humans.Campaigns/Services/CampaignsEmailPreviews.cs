@@ -11,7 +11,6 @@ internal sealed class CampaignsEmailPreviews(CampaignsEmails emails) : IEmailPre
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
-
         return
         [
             new EmailPreviewSample("campaign-code", "Campaign Code",

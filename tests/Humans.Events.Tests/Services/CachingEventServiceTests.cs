@@ -53,7 +53,11 @@ public sealed class CachingEventServiceTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = new TaskCompletionSource<IReadOnlyList<ApprovedEventView>>(TaskCreationOptions.RunContinuationsAsynchronously);
         _inner.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>())
-            .Returns(async _ => { started.SetResult(); return await pending.Task.WaitAsync(TestContext.Current.CancellationToken); });
+            .Returns(async _ =>
+            {
+                started.SetResult();
+                return await pending.Task.WaitAsync(TestContext.Current.CancellationToken);
+            });
         var population = fullRefresh
             ? _service.EraseForUserAsync(Guid.NewGuid(), CancellationToken.None)
             : _service.WarmAllAsync();
@@ -338,12 +342,13 @@ public sealed class CachingEventServiceTests
         (await _service.GetCategoryAsync(category.Id)).Should().BeNull();
     }
 
-    private static ApprovedEventView Approved(string title, string description = "Anything at all") => new(
-        Id: Guid.NewGuid(), CampId: null, GuideSharedVenueId: null, SubmitterUserId: Guid.NewGuid(),
-        CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
-        VenueName: null, Title: title, Description: description, LocationNote: null, Host: null,
-        StartAt: Instant.FromUtc(2026, 8, 1, 10, 0), DurationMinutes: 60, IsRecurring: false, RecurrenceDays: null,
-        PriorityRank: 0);
+    private static ApprovedEventView Approved(string title, string description = "Anything at all") =>
+        new(
+            Id: Guid.NewGuid(), CampId: null, GuideSharedVenueId: null, SubmitterUserId: Guid.NewGuid(),
+            CategoryId: Guid.NewGuid(), CategorySlug: "music", CategoryName: "Music", CategoryIsSensitive: false,
+            VenueName: null, Title: title, Description: description, LocationNote: null, Host: null,
+            StartAt: Instant.FromUtc(2026, 8, 1, 10, 0), DurationMinutes: 60, IsRecurring: false, RecurrenceDays: null,
+            PriorityRank: 0);
 
     [HumansFact]
     public async Task EventSettingsChanged_ReloadsTheGuideSettingsProjection()
@@ -426,12 +431,13 @@ public sealed class CachingEventServiceTests
         fresh!.TimeZoneId.Should().Be("Atlantic/Canary");
     }
 
-    private static EventGuideSettingsView GuideSettings(string timeZoneId) => new(
-        Id: Guid.NewGuid(),
-        EventSettingsId: Guid.NewGuid(),
-        SubmissionOpenAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-        SubmissionCloseAt: Instant.FromUtc(2026, 2, 1, 0, 0),
-        GuidePublishAt: Instant.FromUtc(2026, 3, 1, 0, 0),
-        MaxPrintSlots: 3,
-        TimeZoneId: timeZoneId);
+    private static EventGuideSettingsView GuideSettings(string timeZoneId) =>
+        new(
+            Id: Guid.NewGuid(),
+            EventSettingsId: Guid.NewGuid(),
+            SubmissionOpenAt: Instant.FromUtc(2026, 1, 1, 0, 0),
+            SubmissionCloseAt: Instant.FromUtc(2026, 2, 1, 0, 0),
+            GuidePublishAt: Instant.FromUtc(2026, 3, 1, 0, 0),
+            MaxPrintSlots: 3,
+            TimeZoneId: timeZoneId);
 }

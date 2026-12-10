@@ -41,6 +41,5 @@ public sealed class SearchToolTests
         _search.SearchAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new GlobalSearchResults("q", null, buckets));
 
-    private static SearchBucket Bucket(string key, int weight, params SearchHit[] hits) =>
-        new(key, weight, key, string.Empty, typeof(object), hits);
+    private static SearchBucket Bucket(string key, int weight, params SearchHit[] hits) => new(key, weight, key, string.Empty, typeof(object), hits);
 }

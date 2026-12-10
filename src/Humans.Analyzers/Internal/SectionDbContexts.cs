@@ -15,8 +15,7 @@ internal static class SectionDbContexts
     /// Resolves EF's <c>DbContext</c> base type in this compilation. Null when EF
     /// is unreferenced — no context type can exist there, so callers bail out.
     /// </summary>
-    public static INamedTypeSymbol? ResolveEfDbContext(Compilation compilation) =>
-        compilation.GetTypeByMetadataName(EfDbContextFullName);
+    public static INamedTypeSymbol? ResolveEfDbContext(Compilation compilation) => compilation.GetTypeByMetadataName(EfDbContextFullName);
 
     /// <summary>
     /// EF's own <c>DbContext</c> does not match (the walk starts at the base type), so plumbing that takes the
@@ -40,8 +39,7 @@ internal static class SectionDbContexts
     /// Walks generic arguments and array elements too: <c>IDbContextFactory&lt;TContext&gt;</c>,
     /// <c>UserStore&lt;…, UsersDbContext, …&gt;</c>.
     /// </summary>
-    public static bool ReferencesSectionDbContext(ITypeSymbol? candidate, INamedTypeSymbol efDbContext) =>
-        FindReferencedSectionDbContext(candidate, efDbContext) is not null;
+    public static bool ReferencesSectionDbContext(ITypeSymbol? candidate, INamedTypeSymbol efDbContext) => FindReferencedSectionDbContext(candidate, efDbContext) is not null;
 
     /// <summary>
     /// Same walk as <see cref="ReferencesSectionDbContext"/>, returning the matched context so a diagnostic can name it.

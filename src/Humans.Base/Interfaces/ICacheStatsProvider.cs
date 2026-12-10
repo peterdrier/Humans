@@ -35,9 +35,10 @@ public sealed class CacheStatEntry(string keyType, long hits, long misses)
     public long Hits => Interlocked.Read(ref _hits);
     public long Misses => Interlocked.Read(ref _misses);
 
-    public double HitRatePercent => Hits + Misses > 0
-        ? Math.Round(Hits * 100.0 / (Hits + Misses), 1)
-        : 0;
+    public double HitRatePercent =>
+        Hits + Misses > 0
+            ? Math.Round(Hits * 100.0 / (Hits + Misses), 1)
+            : 0;
 
     public CacheStatEntry RecordHit()
     {

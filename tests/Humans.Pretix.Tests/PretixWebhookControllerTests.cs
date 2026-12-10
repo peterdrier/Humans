@@ -19,8 +19,7 @@ public class PretixWebhookControllerTests
         return new PretixWebhookController(_events, Options.Create(settings), NullLogger<PretixWebhookController>.Instance);
     }
 
-    private static PretixWebhookController.PretixNotification Paid(string organizer = "nobodies") =>
-        new(organizer, "nowhere2027", "ABC23");
+    private static PretixWebhookController.PretixNotification Paid(string organizer = "nobodies") => new(organizer, "nowhere2027", "ABC23");
 
     [HumansFact]
     public async Task MatchingSecret_NudgesTicketsWithThePlatformOrderId()

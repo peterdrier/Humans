@@ -53,15 +53,24 @@ public sealed class TermRenewalReminderJobTests
         if (boundary == ReminderReadBoundary.Applications)
             run.Applications.GetExpiringApplicationsNeedingReminderAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), shutdown.Token)
                 .Returns(async Task<IReadOnlyList<ApplicationRenewalReminderCandidate>> (_) =>
-                { await shutdown.CancelAsync(); throw failure; });
+                {
+                    await shutdown.CancelAsync();
+                    throw failure;
+                });
         else if (boundary == ReminderReadBoundary.Pending)
             run.Applications.GetPendingApplicationUserTiersAsync(shutdown.Token)
                 .Returns(async Task<IReadOnlySet<(Guid UserId, MembershipTier Tier)>> (_) =>
-                { await shutdown.CancelAsync(); throw failure; });
+                {
+                    await shutdown.CancelAsync();
+                    throw failure;
+                });
         else
             run.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), shutdown.Token)
                 .Returns(async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> (_) =>
-                { await shutdown.CancelAsync(); throw failure; });
+                {
+                    await shutdown.CancelAsync();
+                    throw failure;
+                });
 
         var error = await Xunit.Record.ExceptionAsync(() => run.Job.ExecuteAsync(shutdown.Token));
 
@@ -94,10 +103,10 @@ public sealed class TermRenewalReminderJobTests
             Arg.Any<NotificationPriority>(), Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<CancellationToken>()).Returns(async call =>
-            {
-                if (boundary == ReminderSendBoundary.Notice) await shutdown.CancelAsync();
-                call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-            });
+        {
+            if (boundary == ReminderSendBoundary.Notice) await shutdown.CancelAsync();
+            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+        });
 
         var error = await Xunit.Record.ExceptionAsync(() => run.Job.ExecuteAsync(shutdown.Token));
 
@@ -121,7 +130,11 @@ public sealed class TermRenewalReminderJobTests
         var run = new ReminderRun();
         var failure = new IOException("Email enqueue failed");
         run.Email.SendAsync(Arg.Is<EmailMessage>(message => message.UserId == run.First.UserId), Arg.Any<CancellationToken>())
-            .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
+            .Returns(async _ =>
+            {
+                await shutdown.CancelAsync();
+                throw failure;
+            });
 
         var error = await Xunit.Record.ExceptionAsync(() => run.Job.ExecuteAsync(shutdown.Token));
 

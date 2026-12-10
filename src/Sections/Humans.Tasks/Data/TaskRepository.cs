@@ -13,8 +13,7 @@ internal sealed class TaskRepository(IDbContextFactory<TasksDbContext> factory, 
             .Include(t => t.Dependencies)
             .ToListAsync(ct), ct);
 
-    public async Task AddAsync(TaskItem task, CancellationToken ct = default) =>
-        await InsertAsync(task, ct);
+    public async Task AddAsync(TaskItem task, CancellationToken ct = default) => await InsertAsync(task, ct);
 
     public async Task AddManyAsync(
         IReadOnlyList<TaskItem> tasks, IReadOnlyList<TaskDependency> dependencies, CancellationToken ct = default)

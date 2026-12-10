@@ -459,7 +459,7 @@ public class AuditLogServiceTests : IDisposable
         var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
         var slice = slices.Single(s => string.Equals(s.SectionName, AuditLogService.Audit, StringComparison.Ordinal));
         using (var temporary = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(
-            slices.Single(s => string.Equals(s.SectionName, AuditLogService.AuditTemporary, StringComparison.Ordinal)).Data)))
+                   slices.Single(s => string.Equals(s.SectionName, AuditLogService.AuditTemporary, StringComparison.Ordinal)).Data)))
             temporary.RootElement.EnumerateArray().Select(r => r.GetProperty("Description").GetString())
                 .Should().Equal(null, "about you");
 

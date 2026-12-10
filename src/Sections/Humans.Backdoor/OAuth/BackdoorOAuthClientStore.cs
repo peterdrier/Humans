@@ -22,17 +22,13 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
         Func<IQueryable<BackdoorOAuthClient>, IQueryable<TResult>> query, CancellationToken cancellationToken) =>
         new(query(BackdoorOAuthClients.All.AsQueryable()).LongCount());
 
-    public ValueTask CreateAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask CreateAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
-    public ValueTask DeleteAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask DeleteAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
-    public ValueTask<BackdoorOAuthClient?> FindByIdAsync(string identifier, CancellationToken cancellationToken) =>
-        new(metadata.FindAsync(identifier, cancellationToken));
+    public ValueTask<BackdoorOAuthClient?> FindByIdAsync(string identifier, CancellationToken cancellationToken) => new(metadata.FindAsync(identifier, cancellationToken));
 
-    public ValueTask<BackdoorOAuthClient?> FindByClientIdAsync(string identifier, CancellationToken cancellationToken) =>
-        new(metadata.FindAsync(identifier, cancellationToken));
+    public ValueTask<BackdoorOAuthClient?> FindByClientIdAsync(string identifier, CancellationToken cancellationToken) => new(metadata.FindAsync(identifier, cancellationToken));
 
     public async IAsyncEnumerable<BackdoorOAuthClient> FindByPostLogoutRedirectUriAsync(
         string uri, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -49,39 +45,31 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
             yield return client;
     }
 
-    public ValueTask<string?> GetApplicationTypeAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(ApplicationTypes.Web);
+    public ValueTask<string?> GetApplicationTypeAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new(ApplicationTypes.Web);
 
     public ValueTask<TResult?> GetAsync<TState, TResult>(
         Func<IQueryable<BackdoorOAuthClient>, TState, IQueryable<TResult>> query, TState state,
         CancellationToken cancellationToken) =>
         new(query(BackdoorOAuthClients.All.AsQueryable(), state).FirstOrDefault());
 
-    public ValueTask<string?> GetClientIdAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(application.ClientId);
+    public ValueTask<string?> GetClientIdAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new(application.ClientId);
 
-    public ValueTask<string?> GetClientSecretAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new((string?)null);
+    public ValueTask<string?> GetClientSecretAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new((string?)null);
 
-    public ValueTask<string?> GetClientTypeAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(ClientTypes.Public);
+    public ValueTask<string?> GetClientTypeAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new(ClientTypes.Public);
 
     /// <summary>Explicit: the person is asked every time, never approved silently.</summary>
-    public ValueTask<string?> GetConsentTypeAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(ConsentTypes.Explicit);
+    public ValueTask<string?> GetConsentTypeAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new(ConsentTypes.Explicit);
 
-    public ValueTask<string?> GetDisplayNameAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(application.ClientName);
+    public ValueTask<string?> GetDisplayNameAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new(application.ClientName);
 
     public ValueTask<ImmutableDictionary<CultureInfo, string>> GetDisplayNamesAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
         new(ImmutableDictionary<CultureInfo, string>.Empty);
 
-    public ValueTask<string?> GetIdAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new(application.ClientId);
+    public ValueTask<string?> GetIdAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new(application.ClientId);
 
-    public ValueTask<JsonWebKeySet?> GetJsonWebKeySetAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        new((JsonWebKeySet?)null);
+    public ValueTask<JsonWebKeySet?> GetJsonWebKeySetAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => new((JsonWebKeySet?)null);
 
     public ValueTask<ImmutableArray<string>> GetPermissionsAsync(
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
@@ -107,8 +95,7 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
         BackdoorOAuthClient application, CancellationToken cancellationToken) =>
         new(ImmutableDictionary<string, string>.Empty);
 
-    public ValueTask<BackdoorOAuthClient> InstantiateAsync(CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask<BackdoorOAuthClient> InstantiateAsync(CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
     public async IAsyncEnumerable<BackdoorOAuthClient> ListAsync(
         int? count, int? offset, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -127,30 +114,23 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
             yield return result;
     }
 
-    public ValueTask SetApplicationTypeAsync(BackdoorOAuthClient application, string? type, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask SetApplicationTypeAsync(BackdoorOAuthClient application, string? type, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
-    public ValueTask SetClientIdAsync(BackdoorOAuthClient application, string? identifier, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask SetClientIdAsync(BackdoorOAuthClient application, string? identifier, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
-    public ValueTask SetClientSecretAsync(BackdoorOAuthClient application, string? secret, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask SetClientSecretAsync(BackdoorOAuthClient application, string? secret, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
-    public ValueTask SetClientTypeAsync(BackdoorOAuthClient application, string? type, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask SetClientTypeAsync(BackdoorOAuthClient application, string? type, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
-    public ValueTask SetConsentTypeAsync(BackdoorOAuthClient application, string? type, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask SetConsentTypeAsync(BackdoorOAuthClient application, string? type, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
-    public ValueTask SetDisplayNameAsync(BackdoorOAuthClient application, string? name, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask SetDisplayNameAsync(BackdoorOAuthClient application, string? name, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
     public ValueTask SetDisplayNamesAsync(
         BackdoorOAuthClient application, ImmutableDictionary<CultureInfo, string> names, CancellationToken cancellationToken) =>
         throw new NotSupportedException(ReadOnly);
 
-    public ValueTask SetJsonWebKeySetAsync(BackdoorOAuthClient application, JsonWebKeySet? set, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask SetJsonWebKeySetAsync(BackdoorOAuthClient application, JsonWebKeySet? set, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 
     public ValueTask SetPermissionsAsync(
         BackdoorOAuthClient application, ImmutableArray<string> permissions, CancellationToken cancellationToken) =>
@@ -176,6 +156,5 @@ internal sealed class BackdoorOAuthClientStore(BackdoorClientMetadataReader meta
         BackdoorOAuthClient application, ImmutableDictionary<string, string> settings, CancellationToken cancellationToken) =>
         throw new NotSupportedException(ReadOnly);
 
-    public ValueTask UpdateAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) =>
-        throw new NotSupportedException(ReadOnly);
+    public ValueTask UpdateAsync(BackdoorOAuthClient application, CancellationToken cancellationToken) => throw new NotSupportedException(ReadOnly);
 }

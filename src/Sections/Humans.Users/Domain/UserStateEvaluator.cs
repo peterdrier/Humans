@@ -47,8 +47,7 @@ internal static class UserStateEvaluator
     /// member could type. Reads <see cref="User.IdentityEmailColumn"/>: erasure removes the
     /// UserEmail rows, so the raw column is the only place the tombstone lives (null never means erased).
     /// </summary>
-    internal static bool IsGdprTombstoned(User user) =>
-        user.IdentityEmailColumn is { } email && email.EndsWith(DeletedEmailSuffix, StringComparison.OrdinalIgnoreCase);
+    internal static bool IsGdprTombstoned(User user) => user.IdentityEmailColumn is { } email && email.EndsWith(DeletedEmailSuffix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Terminal accounts must not acquire new personal data or credentials.</summary>
     internal static bool IsTombstone(User user) =>

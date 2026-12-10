@@ -22,8 +22,7 @@ public sealed record LogoLibraryEntry
     public IReadOnlyDictionary<string, string> Notes { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
     public LogoRunStats? Stats { get; init; }
 
-    public string NotesIn(string cultureCode) =>
-        Notes.GetValueOrDefault(cultureCode) ?? Notes.GetValueOrDefault("en") ?? string.Empty;
+    public string NotesIn(string cultureCode) => Notes.GetValueOrDefault(cultureCode) ?? Notes.GetValueOrDefault("en") ?? string.Empty;
 }
 
 /// <summary>

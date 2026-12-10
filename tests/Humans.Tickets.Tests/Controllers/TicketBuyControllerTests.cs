@@ -50,8 +50,11 @@ public class TicketBuyControllerTests
     public async Task Mine_Dependents_StayBesideHolder()
     {
         var eventId = Guid.NewGuid();
-        TicketCheckoutTicket Ticket(Instant issued, Guid? holder, Guid? parent = null) => new()
-        { Id = Guid.NewGuid(), TicketingSettingsId = eventId, HolderUserId = holder, ParentTicketId = parent, IssuedAt = issued };
+
+        TicketCheckoutTicket Ticket(Instant issued, Guid? holder, Guid? parent = null) =>
+            new()
+            { Id = Guid.NewGuid(), TicketingSettingsId = eventId, HolderUserId = holder, ParentTicketId = parent, IssuedAt = issued };
+
         HeldTicket Held(TicketCheckoutTicket ticket) => new(ticket, "Event", null, null, false, false, false);
         var later = Held(Ticket(Now + Duration.FromDays(1), _userId));
         var laterChild = Held(Ticket(Now, null, later.Ticket.Id));

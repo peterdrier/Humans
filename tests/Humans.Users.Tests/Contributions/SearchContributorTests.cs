@@ -46,8 +46,7 @@ public sealed class SearchContributorTests
             new SearchHit(human.UserId, "Sparkle", 40, "Bio", "…builds <em>kitchens</em>…"));
     }
 
-    private static SearchCategory Category() =>
-        ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
+    private static SearchCategory Category() => ((ISearchContributor)new Section()).Categories().Should().ContainSingle().Subject;
 
     private ServiceProvider Services()
     {

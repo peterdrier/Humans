@@ -1,8 +1,8 @@
 using Humans.Base.Interfaces.Repositories;
 using Humans.Teams.Domain;
 using NodaTime;
-
 using Humans.Teams.Contracts;
+
 namespace Humans.Teams.Data;
 
 internal interface ITeamRepository : IRepository

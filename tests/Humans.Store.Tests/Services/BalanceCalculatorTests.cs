@@ -190,7 +190,7 @@ public class BalanceCalculatorTests
 
         var r = BalanceCalculator.Compute(order, current);
 
-        r.LinesSubtotalEur.Should().Be(80m);   // 2 × current 40, not snapshot 50
+        r.LinesSubtotalEur.Should().Be(80m); // 2 × current 40, not snapshot 50
         r.VatTotalEur.Should().Be(16.80m);
         r.BalanceEur.Should().Be(96.80m);
         r.Lines.Single().EffectiveUnitPrice.Should().Be(40m);
@@ -205,8 +205,11 @@ public class BalanceCalculatorTests
             State = OrderState.Open,
             Lines = new List<OrderLine>
             {
-                new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 1,
-                        UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, DepositAmountSnapshot = 10m }
+                new()
+                {
+                    Id = Guid.NewGuid(), ProductId = productId, Qty = 1,
+                    UnitPriceSnapshot = 50m, VatRateSnapshot = 21m, DepositAmountSnapshot = 10m
+                }
             }
         };
         var current = Prices((productId, 60m, 10m, 25m));
@@ -214,8 +217,8 @@ public class BalanceCalculatorTests
         var r = BalanceCalculator.Compute(order, current);
 
         r.LinesSubtotalEur.Should().Be(60m);
-        r.VatTotalEur.Should().Be(6m);       // 10% of 60, not snapshot 21%
-        r.DepositTotalEur.Should().Be(25m);  // current deposit, not snapshot 10
+        r.VatTotalEur.Should().Be(6m); // 10% of 60, not snapshot 21%
+        r.DepositTotalEur.Should().Be(25m); // current deposit, not snapshot 10
         r.BalanceEur.Should().Be(91m);
         var line = r.Lines.Single();
         line.EffectiveUnitPrice.Should().Be(60m);
@@ -278,8 +281,11 @@ public class BalanceCalculatorTests
             State = OrderState.Open,
             Lines = new List<OrderLine>
             {
-                new() { Id = Guid.NewGuid(), ProductId = productId, Qty = 2,
-                        UnitPriceSnapshot = snapshotUnit, VatRateSnapshot = snapshotVat }
+                new()
+                {
+                    Id = Guid.NewGuid(), ProductId = productId, Qty = 2,
+                    UnitPriceSnapshot = snapshotUnit, VatRateSnapshot = snapshotVat
+                }
             }
         };
 

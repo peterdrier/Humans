@@ -179,4 +179,3 @@ public class NotificationRetentionTests : IDisposable
         remaining.Should().ContainSingle().Which.Title.Should().Be("Live issue");
     }
 }
-
