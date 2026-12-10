@@ -259,7 +259,7 @@ internal sealed class CachingEventService(
     {
         using var gate = await AcquireLoadedAsync(ct);
 
-        var excluded = excludedSlugs?.Count > 0
+        var excluded = excludedSlugs.Count > 0
             ? new HashSet<string>(excludedSlugs, StringComparer.Ordinal)
             : null;
 
