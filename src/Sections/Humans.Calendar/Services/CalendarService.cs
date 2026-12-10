@@ -291,7 +291,10 @@ internal sealed class CalendarService(
             try
             {
                 var contributed = await contributor.GetPublicItemsForWindowAsync(from, to, ct);
-                var occurrences = contributed.SelectMany(item => ToOccurrences(item, from, to)).ToList();
+                var occurrences = contributed.SelectMany(item => item.RecurrenceRule is null
+                    ? new[] { ToOccurrence(item, item.Start, item.End, recurring: false) }
+                    : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
+                        .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true))).ToList();
                 items.AddRange(occurrences);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -304,12 +307,6 @@ internal sealed class CalendarService(
 
         return items;
     }
-
-    private static IEnumerable<CalendarOccurrence> ToOccurrences(CalendarFeedItem item, Instant from, Instant to) =>
-        item.RecurrenceRule is null
-            ? [ToOccurrence(item, item.Start, item.End, recurring: false)]
-            : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
-                .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true));
 
     private static CalendarOccurrence ToOccurrence(CalendarFeedItem item, Instant start, Instant end, bool recurring) => new(
         EventId: Guid.Empty,
