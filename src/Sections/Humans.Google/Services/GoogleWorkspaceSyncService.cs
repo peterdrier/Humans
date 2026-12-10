@@ -733,9 +733,6 @@ internal sealed class GoogleWorkspaceSyncService(
         };
     }
 
-    public Task<int> GetFailedSyncEventCountAsync(CancellationToken cancellationToken = default)
-        => googleSyncOutboxRepository.CountFailedAsync(cancellationToken);
-
     public Task<int> GetPendingSyncEventCountAsync(CancellationToken cancellationToken = default)
         => googleSyncOutboxRepository.CountPendingAsync(cancellationToken);
 

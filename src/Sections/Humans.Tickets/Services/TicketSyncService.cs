@@ -427,12 +427,6 @@ internal sealed class TicketSyncService(
         return Math.Round(taxableAmount * TicketConstants.VatRate / (1 + TicketConstants.VatRate), 2);
     }
 
-    public async Task<bool> IsInErrorStateAsync(CancellationToken ct = default)
-    {
-        var syncState = await ticketRepository.GetSyncStateAsync(ct);
-        return syncState?.SyncStatus == TicketSyncStatus.Error;
-    }
-
     /// <summary>
     /// Check-in is read from the persisted <see cref="TicketAttendee.CheckedInAt"/>, not inferred from
     /// <see cref="TicketAttendeeStatus"/>: TicketTailor keeps a scanned ticket "valid".
