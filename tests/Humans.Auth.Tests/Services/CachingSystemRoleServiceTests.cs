@@ -272,13 +272,11 @@ public sealed class CachingSystemRoleServiceTests
             Id: Guid.NewGuid(),
             UserId: userId,
             UserEmail: null,
-            UserDisplayName: string.Empty,
             RoleName: role,
             ValidFrom: validFrom,
             ValidTo: validTo,
             Notes: null,
-            CreatedByUserId: Guid.Empty,
-            CreatedByDisplayName: null);
+            CreatedByUserId: Guid.Empty);
 
     private static SystemRoleSummarySnapshot Active(string role, Instant now) =>
         ActiveFor(Guid.NewGuid(), role, now);

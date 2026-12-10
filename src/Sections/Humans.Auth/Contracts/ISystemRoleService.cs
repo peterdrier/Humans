@@ -39,13 +39,11 @@ public sealed record SystemRoleSummarySnapshot(
     Guid Id,
     Guid UserId,
     string? UserEmail,
-    string UserDisplayName,
     string RoleName,
     Instant ValidFrom,
     Instant? ValidTo,
     string? Notes,
-    Guid CreatedByUserId,
-    string? CreatedByDisplayName)
+    Guid CreatedByUserId)
 {
     public bool IsActive(Instant now) =>
         ValidFrom <= now && (ValidTo is null || ValidTo > now);
