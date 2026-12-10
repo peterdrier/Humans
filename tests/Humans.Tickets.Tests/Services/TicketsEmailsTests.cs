@@ -30,6 +30,37 @@ public sealed class TicketsEmailsTests
             .And.Contain($"{TestTicketsEmails.BaseUrl}/Tickets/Admin/Sales/Recon?from=2027-01-01&amp;to=2027-01-09");
     }
 
+    private static ChargebackMail SampleChargeback(string reference = "3F9A0C1B") => new(
+        Guid.Parse("00000000-0000-0000-0000-0000000000aa"), reference, "Nowhere 2027", "Bo <B>", "bo@example.com", 22500, "EUR",
+        ["H7K2M9QX4T8VB3NRP (Adult, Valid)"]);
+
+    [HumansFact]
+    public void ChargebackAlert_New_LinksOrderForTeam()
+    {
+        var msg = Create().ChargebackAlert([SampleChargeback()], reminder: false);
+
+        msg.RecipientEmail.Should().Be(TicketConstants.TicketsTeamEmail);
+        msg.UserId.Should().BeNull();
+        msg.Category.Should().Be(MessageCategory.System);
+        msg.TemplateName.Should().Be("ticket_chargeback_alert");
+        msg.Subject.Should().Be("Ticket chargeback on order 3F9A0C1B");
+        msg.HtmlBody.Should().Contain($"{TestTicketsEmails.BaseUrl}/Tickets/Admin/Sales/Order/00000000-0000-0000-0000-0000000000aa")
+            .And.Contain("225.00 EUR")
+            .And.Contain("Bo &lt;B&gt; (bo@example.com)")
+            .And.Contain("H7K2M9QX4T8VB3NRP (Adult, Valid)")
+            .And.Contain("Nowhere 2027");
+    }
+
+    [HumansFact]
+    public void ChargebackAlert_Reminder_ListsEveryOrder()
+    {
+        var msg = Create().ChargebackAlert([SampleChargeback("AAAA0001"), SampleChargeback("BBBB0002")], reminder: true);
+
+        msg.TemplateName.Should().Be("ticket_chargeback_reminder");
+        msg.Subject.Should().Be("2 ticket chargeback(s) still open");
+        msg.HtmlBody.Should().Contain("Order AAAA0001").And.Contain("Order BBBB0002").And.Contain("repeats every day");
+    }
+
     private static IssuedTicketMail SampleTicket(string holderName = "Ana", string? buyerName = null, params TicketCard[] riders) => new(
         Guid.NewGuid(), "ana@x.com", holderName, "Nowhere 2027",
         [new TicketCard(holderName, TicketHolderKind.Adult, "H7K2M9QX4T8VB3NRP", new Uri("https://humans.example/Tickets/Code/tok")), .. riders],
@@ -172,6 +203,7 @@ public sealed class TicketsEmailsTests
         if (type == typeof(int)) return 3;
         if (type == typeof(long)) return 22500L;
         if (type == typeof(IReadOnlyList<string>)) return new[] { "sample" };
+        if (type == typeof(IReadOnlyList<ChargebackMail>)) return new[] { SampleChargeback() };
         if (type == typeof(string)) return string.Equals(parameter.Name, "culture", StringComparison.Ordinal) ? "en" : "sample";
         throw new NotSupportedException(
             $"TicketsEmails.{parameter.Member.Name} takes a {type.Name}; teach this test how to sample one.");

@@ -18,6 +18,7 @@ using NodaTime;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Humans.Tickets.Domain;
+using Humans.Tickets.Domain.Checkout;
 using Humans.Stripe.Contracts;
 using Humans.Users.Contracts;
 
@@ -35,6 +36,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
     private readonly ITicketService _ticketReads;
     private readonly ISettingsService _shiftManagementService;
     private readonly ITicketRepository _ticketRepository;
+    private readonly ITicketCheckoutRepository _checkoutRepo = Substitute.For<ITicketCheckoutRepository>();
     private readonly TicketSyncService _service;
 
     public TicketSyncServiceTests()
@@ -72,7 +74,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             _userService,
             _participations, _ticketReads,
             _campaignService,
-            _shiftManagementService, Substitute.For<IAuditLogService>());
+            _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
 
         TicketsDb.TicketSyncStates.Add(new TicketSyncState
         {
@@ -136,7 +138,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(_ticketRepository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings
             { EventId = "ev_test_123", ApiKey = "test_key" }), logger,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>());
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
 
         var error = await Xunit.Record.ExceptionAsync(() => service.SyncAsync(shutdown.Token));
 
@@ -176,7 +178,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(repository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings
             { EventId = "ev_test_123", ApiKey = "test_key" }), logger,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>());
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
 
         var error = await Xunit.Record.ExceptionAsync(() => service.SyncAsync(shutdown.Token));
 
@@ -284,7 +286,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(_ticketRepository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings()),
             NullLogger<TicketSyncService>.Instance, _userService, _participations, _ticketReads,
-            _campaignService, _shiftManagementService, audit);
+            _campaignService, _shiftManagementService, audit, _checkoutRepo);
         var actor = Guid.NewGuid();
 
         (await service.IsScheduledSyncEnabledAsync()).Should().BeFalse();
@@ -329,7 +331,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         var service = new TicketSyncService(repository, new TicketTransferRepository(TicketsDbFactory),
             _vendorService, _stripeService, Clock, Options.Create(new TicketVendorSettings
             { EventId = "ev_test_123", ApiKey = "test_key" }), logger,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>());
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
 
         var observed = await Xunit.Record.ExceptionAsync(() => service.SyncAsync(cancellation.Token));
 
@@ -369,7 +371,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             new TicketRepository(new TestDbContextFactory<TicketsDbContext>(options), Clock),
             transferRepository, _vendorService, _stripeService, Clock,
             Options.Create(new TicketVendorSettings()), NullLogger<TicketSyncService>.Instance,
-            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>());
+            _userService, _participations, _ticketReads, _campaignService, _shiftManagementService, Substitute.For<IAuditLogService>(), _checkoutRepo);
 
         if (failTransferWrite)
         {
@@ -671,7 +673,7 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
             Substitute.For<ITicketService>(),
             Substitute.For<ICampaignWrite>(),
             Substitute.For<ISettingsService>(),
-            Substitute.For<IAuditLogService>());
+            Substitute.For<IAuditLogService>(), _checkoutRepo);
 
         var result = await service.SyncAsync();
 
@@ -1044,6 +1046,43 @@ public sealed class TicketSyncServiceTests : TicketsTestHarness
         await _participations.DidNotReceive().RecordParticipationAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ParticipationStatus>(),
             Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task SyncEventParticipations_CheckoutHolder_KeepsTicketed()
+    {
+        // The vendor ticket is void, but the member holds a 2027 checkout ticket for the same event.
+        var userId = Guid.NewGuid();
+        SeedUser(userId);
+        SeedUserEmail(userId, "alice@example.com", isOAuth: true);
+        await SaveAllAsync();
+
+        _shiftManagementService.GetActiveEventSettings()
+            .Returns(BurnFixtures.Burn(id: SyncEventId, year: 2026));
+        _ticketReads.GetAllParticipationsAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<EventParticipationInfo>
+            {
+                new(userId, SyncEventId, 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null)
+            });
+        var ticketing = new TicketingSettings { Id = Guid.NewGuid(), EventSettingsId = SyncEventId };
+        _checkoutRepo.ListTicketingSettingsAsync(Arg.Any<CancellationToken>()).Returns([ticketing]);
+        _checkoutRepo.GetTicketsForSettingsAsync(ticketing.Id, Arg.Any<CancellationToken>()).Returns(
+        [
+            new TicketCheckoutTicket { Id = Guid.NewGuid(), TicketingSettingsId = ticketing.Id, HolderUserId = userId, State = TicketCheckoutTicketState.Offered },
+        ]);
+
+        _vendorService.GetOrdersAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new List<VendorOrderDto> { MakeOrderDto("ord_void", "Alice", "alice@example.com") });
+        _vendorService.GetIssuedTicketsAsync(Arg.Any<Instant?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new List<VendorTicketDto>
+            {
+                MakeTicketDto("tkt_void", "ord_void", "Alice", "alice@example.com", status: "void")
+            });
+
+        await _service.SyncAsync();
+
+        await _participations.DidNotReceive().RemoveTicketSyncParticipationAsync(
+            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
