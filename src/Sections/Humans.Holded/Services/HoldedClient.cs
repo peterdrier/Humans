@@ -151,7 +151,8 @@ internal sealed class HoldedClient : IHoldedClient
                 // A manufactured 0 key would survive into ReplaceLedgerWindowAsync and evict the real row.
                 EntryNumber = ReadRequiredInt(Prop(n, "entry_number"), "entry_number"),
                 Line = ReadRequiredInt(Prop(n, "line"), "line"),
-                Date = ParseLedgerDate(Prop(n, "date")?.GetValue<string>() ?? ""),
+                Date = DateFormattingExtensions.HoldedLedgerDatePattern.Parse(Prop(n, "date")?.GetValue<string>() ?? "").Value
+                    .AtStartOfDayInZone(Zone).ToInstant(),
                 AccountNum = ReadRequiredInt(Prop(n, "account"), "account"),
                 Debit = ReadRequiredDecimalV2(Prop(n, "debit"), "debit"),
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
@@ -220,10 +221,6 @@ internal sealed class HoldedClient : IHoldedClient
             throw new HoldedPermanentException("Holded usage could not be read.", ex);
         }
     }
-
-    private Instant ParseLedgerDate(string s) =>
-        DateFormattingExtensions.HoldedLedgerDatePattern.Parse(s).Value
-            .AtStartOfDayInZone(Zone).ToInstant();
 
     public async Task<string> CreateContactAsync(HoldedContactInput input, CancellationToken ct = default)
     {
@@ -515,9 +512,6 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
-    private Instant ParseIsoDate(string s) =>
-        LocalDatePattern.Iso.Parse(s).Value.AtStartOfDayInZone(Zone).ToInstant();
-
     /// <summary>Holded supplies local timestamps or explicit offsets; only local values use the org zone.</summary>
     private Instant? ParseApprovedAt(string? s)
     {
@@ -537,7 +531,8 @@ internal sealed class HoldedClient : IHoldedClient
         ContactId = Prop(n, "contact_id")?.GetValue<string>(),
         ContactName = Prop(n, "contact_name")?.GetValue<string>() ?? "",
         Description = Prop(n, "description")?.GetValue<string>(),
-        Date = ParseIsoDate(Prop(n, "date")?.GetValue<string>() ?? ""),
+        Date = LocalDatePattern.Iso.Parse(Prop(n, "date")?.GetValue<string>() ?? "").Value
+            .AtStartOfDayInZone(Zone).ToInstant(),
         Subtotal = ReadDecimalV2(Prop(n, "subtotal")),
         Tax = ReadDecimalV2(Prop(n, "tax")),
         // Total feeds the budget actuals; an absent field must fail the page, not upsert 0.00.
