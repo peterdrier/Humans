@@ -150,12 +150,6 @@ internal interface ITeamManagementService : ITeamManagement
     /// </summary>
     Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Deletes the role slots left on the Asociados, Colaboradores and Board teams, so their rows can be deleted.
-    /// Returns how many role definitions it deleted.
-    /// </summary>
-    Task<int> RemoveGovernanceBodyRolesAsync(Guid actorUserId, CancellationToken cancellationToken = default);
-
     /// <summary>Every person in an old role still to move to Roles, one row per vacant role; blocked rows say why.</summary>
     Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default);
 

@@ -12,7 +12,7 @@ namespace Humans.Permissions.Services;
 /// engine reads, plus owner display names.
 /// </summary>
 internal sealed class PermissionOverviewService(
-    IPermissionService permissions,
+    IEnumerable<ISectionPermissions> sections,
     IEnumerable<IOwnerKind> ownerKinds,
     IEnumerable<IPermissionSource> sources,
     ISystemRoleService roleAssignments,
@@ -21,7 +21,8 @@ internal sealed class PermissionOverviewService(
 {
     public async Task<PermissionOverview> GetOverviewAsync(CancellationToken ct = default)
     {
-        var allPermissions = permissions.Permissions;
+        IReadOnlyList<Permission> allPermissions =
+            [.. sections.SelectMany(s => s.Permissions).OrderBy(p => p.Key, StringComparer.Ordinal)];
         var trees = await LoadTreesAsync(ct);
         var allHoldings = await LoadHoldingsAsync(ct);
         var names = await ResolveOwnerNamesAsync(trees, ct);
@@ -136,15 +137,12 @@ internal sealed class PermissionOverviewService(
         foreach (var holding in holdings)
         {
             if (!trees.TryGetValue(holding.Owner.Kind, out var tree)
-                || !tree.TryGetValue(holding.Owner.Id, out var node)
-                || !node.IsActive
-                || node.IsSystem)
+                || !tree.TryGetValue(holding.Owner.Id, out var node))
                 continue;
 
             var effectiveKeys = allPermissions
                 .Where(p => p.OwnerKinds.Contains(holding.Owner.Kind, StringComparer.Ordinal)
-                    && (!p.TopLevelOnly || node.ParentId is null)
-                    && (holding.IsCoordinator || holding.Keys.Contains(p.Key, StringComparer.Ordinal)))
+                    && PermissionService.HoldingGrants(holding, node, p))
                 .Select(p => p.Key)
                 .ToList();
             if (effectiveKeys.Count == 0)

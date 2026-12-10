@@ -41,6 +41,12 @@ internal sealed class GovernanceIndexViewModel
 
     /// <summary>The upcoming or still-voting General Assemblies this viewer may see, soonest first, one card each.</summary>
     public IReadOnlyList<AssemblyVotingViewModel> UpcomingAssemblies { get; set; } = [];
+
+    /// <summary>Assemblies whose results came in within two weeks, newest first, one "Results are in" card each.</summary>
+    public IReadOnlyList<AssemblyResultsViewModel> NewResults { get; set; } = [];
+
+    /// <summary>Every other assembly that has started and has no item open, newest first.</summary>
+    public IReadOnlyList<PastAssembly> PastAssemblies { get; set; } = [];
     public int UnvotedApplicationCount { get; set; }
 
     /// <summary>The group and files of each body the viewer is in.</summary>

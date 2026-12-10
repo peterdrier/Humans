@@ -656,30 +656,6 @@
   <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
     <value>Wann</value>
   </data>
-  <data name="Governance_Votes_YourBallotResultHeading" xml:space="preserve">
-    <value>Deine Stimme</value>
-  </data>
-  <data name="Governance_Votes_DisclosedBallotsHeading" xml:space="preserve">
-    <value>Einzelne Stimmen</value>
-  </data>
-  <data name="Governance_Votes_DisclosedMemberHeader" xml:space="preserve">
-    <value>Human</value>
-  </data>
-  <data name="Governance_Votes_DisclosedAudienceHeader" xml:space="preserve">
-    <value>Wählerliste</value>
-  </data>
-  <data name="Governance_Votes_DisclosedChoiceHeader" xml:space="preserve">
-    <value>Stimme</value>
-  </data>
-  <data name="Governance_Votes_DisclosedRevisionHeader" xml:space="preserve">
-    <value>Version</value>
-  </data>
-  <data name="Governance_Votes_AudienceOfficial" xml:space="preserve">
-    <value>Offiziell</value>
-  </data>
-  <data name="Governance_Votes_AudienceIndicative" xml:space="preserve">
-    <value>Indikativ</value>
-  </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Abstimmung</value>
   </data>
@@ -898,6 +874,7 @@
   <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Die vorgeschlagene Änderung hier lesen</value></data>
   <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Geänderte Dateien</value></data>
   <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub zeigt für diese Datei keine Änderungen an.</value></data>
+  <data name="Governance_Assembly_PullRequest_OtherLanguages" xml:space="preserve"><value>Dieselbe Änderung in anderen Sprachen:</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Tagesordnung</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>Die Tagesordnung hat noch keine Punkte.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Ja/Nein-Abstimmung, einfache Mehrheit</value></data>
@@ -1086,4 +1063,39 @@
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Deine Stimme</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Beteiligung</value></data>
   <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Weitere Abstimmungen</value></data>
+  <data name="Governance_Results_In" xml:space="preserve"><value>Die Ergebnisse liegen vor</value></data>
+  <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>Abstimmung beendet</value></data>
+  <data name="Governance_Results_See" xml:space="preserve"><value>Ergebnisse ansehen</value></data>
+  <data name="Governance_Results_Past" xml:space="preserve"><value>Frühere Mitgliederversammlungen</value></data>
+  <data name="Governance_Results_NotPassed" xml:space="preserve"><value>Abgelehnt</value></data>
+  <data name="Governance_Results_Tied" xml:space="preserve"><value>Gleichstand</value></data>
+  <data name="Governance_Results_ElectedNames" xml:space="preserve"><value>Gewählt: {0}</value></data>
+  <data name="Governance_Results_NobodyElected" xml:space="preserve"><value>Niemand gewählt</value></data>
+  <data name="Governance_Results_Decided" xml:space="preserve"><value>Was beschlossen wurde</value></data>
+  <data name="Governance_Results_OneSeat" xml:space="preserve"><value>1 Sitz</value></data>
+  <data name="Governance_Results_Seats" xml:space="preserve"><value>{0} Sitze</value></data>
+  <data name="Governance_Results_OfVoted" xml:space="preserve"><value>von {0} haben abgestimmt</value></data>
+  <data name="Governance_Results_NoBallots" xml:space="preserve"><value>Es wurden keine Stimmen abgegeben.</value></data>
+  <data name="Governance_Results_YesAgainstNo" xml:space="preserve"><value>{0} Ja gegen {1} Nein.</value></data>
+  <data name="Governance_Results_TwoThirdsNeeded" xml:space="preserve"><value>Dieser Antrag brauchte {0} Ja: zwei Drittel der {1} Ja- und Nein-Stimmen.</value></data>
+  <data name="Governance_Results_TwoThirdsMark" xml:space="preserve"><value>zwei Drittel</value></data>
+  <data name="Governance_Results_ElectedSeats" xml:space="preserve"><value>Gewählt für die {0} Sitze</value></data>
+  <data name="Governance_Results_PairBar" xml:space="preserve"><value>{0} Stimmzettel setzten {1} höher, {2} setzten {3} höher.</value></data>
+  <data name="Governance_Results_AllCandidates" xml:space="preserve"><value>Alle Kandidierenden</value></data>
+  <data name="Governance_Results_CandidateHeader" xml:space="preserve"><value>Kandidatur</value></data>
+  <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>Dafür und dagegen</value></data>
+  <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} dafür, {1} dagegen</value></data>
+  <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Gewählt in „{0}“</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>Nicht mehr dafür als dagegen</value></data>
+  <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>{0} von {1} haben abgestimmt, {2} davon haben sich enthalten.</value></data>
+  <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Die Balken unter einer gewählten Person: Stimmzettel, die sie über die andere Kandidatur setzten, und umgekehrt. Dafür: Stimmzettel, die die Kandidatur einordneten. Dagegen: Stimmzettel, die sie ausließen.</value></data>
+  <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>Dafür: Stimmzettel, die die Kandidatur einordneten. Dagegen: Stimmzettel, die sie ausließen.</value></data>
+  <data name="Governance_Results_Grid" xml:space="preserve"><value>Alle Ergebnisse im direkten Vergleich</value></data>
+  <data name="Governance_Results_GridHelp" xml:space="preserve"><value>Zeilenweise lesen: Die erste Zahl gibt an, wie viele Stimmzettel diese Kandidatur über die in der Spalte setzten.</value></data>
+  <data name="Governance_Results_Minutes" xml:space="preserve"><value>Für das Protokoll (acta)</value></data>
+  <data name="Governance_Results_Csv" xml:space="preserve"><value>Zählung von Punkt {0} herunterladen (CSV): {1}</value></data>
+  <data name="Governance_Results_NobodyPeeked" xml:space="preserve"><value>Niemand hat die Zählung vor dem Ende der Abstimmung angesehen.</value></data>
+  <data name="Governance_Results_Peeked" xml:space="preserve"><value>Die Zählung vor dem Ende der Abstimmung angesehen haben:</value></data>
+  <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>Punkt {0}, {1}</value></data>
+  <data name="Governance_Results_Secret" xml:space="preserve"><value>Wer wofür gestimmt hat, wird nirgends angezeigt.</value></data>
 </root>

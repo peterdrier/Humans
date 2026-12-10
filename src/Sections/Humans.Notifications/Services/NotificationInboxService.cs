@@ -31,29 +31,16 @@ internal sealed class NotificationInboxService(
         var recipients = await repo.GetInboxAsync(
             userId, search, parsedFilter, groupSources, effectiveTab, cutoff, ct);
 
-        var needsAttention = new List<NotificationRowDto>();
-        var informational = new List<NotificationRowDto>();
-        var resolved = new List<NotificationRowDto>();
-
-        foreach (var nr in recipients)
-        {
-            var row = MapToRow(nr);
-            if (row.IsResolved)
-                resolved.Add(row);
-            else if (nr.Notification.Class == NotificationClass.Actionable)
-                needsAttention.Add(row);
-            else
-                informational.Add(row);
-        }
+        var rows = recipients.Select(MapToRow).ToList();
 
         var unreadCount = recipients.Count(nr =>
             nr.Notification.ResolvedAt == null && nr.ReadAt == null);
 
         return new NotificationInboxResult
         {
-            NeedsAttention = needsAttention,
-            Informational = informational,
-            Resolved = resolved,
+            NeedsAttention = rows.Where(r => !r.IsResolved && r.Class == NotificationClass.Actionable).ToList(),
+            Informational = rows.Where(r => !r.IsResolved && r.Class != NotificationClass.Actionable).ToList(),
+            Resolved = rows.Where(r => r.IsResolved).ToList(),
             UnreadCount = unreadCount,
             EffectiveTab = effectiveTab == NotificationInboxTab.Unread ? "unread" : "all",
         };
@@ -65,22 +52,12 @@ internal sealed class NotificationInboxService(
     {
         var recipients = await repo.GetPopupAsync(userId, ct);
 
-        var actionable = new List<NotificationRowDto>();
-        var informational = new List<NotificationRowDto>();
-
-        foreach (var nr in recipients)
-        {
-            var row = MapToRow(nr);
-            if (nr.Notification.Class == NotificationClass.Actionable)
-                actionable.Add(row);
-            else
-                informational.Add(row);
-        }
+        var rows = recipients.Select(MapToRow).ToList();
 
         return new NotificationPopupResult
         {
-            Actionable = actionable,
-            Informational = informational,
+            Actionable = rows.Where(r => r.Class == NotificationClass.Actionable).ToList(),
+            Informational = rows.Where(r => r.Class != NotificationClass.Actionable).ToList(),
         };
     }
 

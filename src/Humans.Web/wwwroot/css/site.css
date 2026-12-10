@@ -1612,6 +1612,11 @@ footer {
     height: .6rem;
 }
 
+/* A stacked bar's segments size from the view as style="--share: 40%", so no view sets width itself. */
+.progress-stacked > .progress {
+    width: var(--share);
+}
+
 .spinner-border,
 .spinner-grow {
     color: var(--h-aged-ink);

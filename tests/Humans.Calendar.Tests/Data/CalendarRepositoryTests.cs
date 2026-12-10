@@ -52,7 +52,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         var info = (await service.GetEventInfoAsync(stored.Id))!;
         var resultOccurrences = CalendarOccurrenceExpander.Expand([info],
             Instant.FromUtc(2026, 3, 27, 0, 0), Instant.FromUtc(2026, 3, 31, 0, 0),
-            new Dictionary<Guid, string>(), NullLogger.Instance);
+            new Dictionary<Guid, string>());
         resultOccurrences.Should().HaveCount(3);
     }
 
@@ -213,7 +213,7 @@ public sealed class CalendarRepositoryTests : IDisposable
 
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!;
         var occurrence = CalendarOccurrenceExpander.Expand([CalendarOccurrenceExpander.ToInfo(stored)],
-            original, original.Plus(Duration.FromDays(1)), new Dictionary<Guid, string>(), NullLogger.Instance)
+            original, original.Plus(Duration.FromDays(1)), new Dictionary<Guid, string>())
             .Should().ContainSingle().Subject;
         occurrence.OccurrenceStartUtc.Should().Be(moveStart ? moved : original);
         occurrence.OccurrenceEndUtc.Should().Be(setEnd

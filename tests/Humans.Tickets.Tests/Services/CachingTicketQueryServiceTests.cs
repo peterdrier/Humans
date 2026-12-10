@@ -285,7 +285,6 @@ public sealed class CachingTicketQueryServiceTests
     {
         await PrimeAsync(UserA);
 
-        await _decorator.IsInErrorStateAsync();
         await _decorator.ResetSyncStateForFullResyncAsync();
         await _decorator.BuildPlanAsync();
         await _decorator.ContributeForUserAsync(UserA, CancellationToken.None);

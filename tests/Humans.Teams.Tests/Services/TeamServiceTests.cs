@@ -3685,29 +3685,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
         (await stored.TeamMembers.CountAsync(m => m.TeamId == team.Id)).Should().Be(1);
     }
 
-    [HumansFact]
-    public async Task RemoveGovernanceBodyRolesAsync_FilledSlot_DeletesRoleWithAudit()
-    {
-        var holder = SeedUser(displayName: "President");
-        var board = await TeamsDb.Teams.FindAsync([SystemTeamIds.Board])
-            ?? SeedTeam("Board", SystemTeamType.Board, SystemTeamIds.Board);
-        var membership = SeedTeamMember(board.Id, holder.Id);
-        var role = SeedTeamRoleDefinition(board.Id, isManagement: false);
-        SeedTeamRoleAssignment(role.Id, membership.Id);
-        await SaveAllAsync();
-        var actor = Guid.NewGuid();
-
-        (await _service.RemoveGovernanceBodyRolesAsync(actor)).Should().Be(1);
-
-        await using var stored = await TeamsDbFactory.CreateDbContextAsync();
-        (await stored.TeamRoleDefinitions.AnyAsync(d => d.TeamId == board.Id)).Should().BeFalse();
-        (await stored.TeamRoleAssignments.AnyAsync()).Should().BeFalse();
-        await AuditLog.Received(1).LogAsync(
-            TeamsAuditActions.TeamRoleUnassigned, nameof(TeamRoleDefinition), role.Id,
-            "Unassigned from role 'Member Role' in Board before the team was deleted", actor, holder.Id, AuditSubjectTypes.User);
-        (await _service.RemoveGovernanceBodyRolesAsync(actor)).Should().Be(0);
-    }
-
     private TeamRoleDefinition SeedTeamRoleDefinition(Guid teamId, bool isManagement)
     {
         var definition = new TeamRoleDefinition

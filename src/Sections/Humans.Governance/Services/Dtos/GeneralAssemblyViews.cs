@@ -54,6 +54,17 @@ internal sealed record GeneralAssemblyAgendaItem(
     IReadOnlyList<AssemblyVoteOptionView> Options,
     int? Seats = null);
 
+/// <summary>
+/// An assembly that has started and has no item open. <paramref name="ResultsAt"/> is when its last closed item
+/// closed; null when none closed (nothing to show results for). <paramref name="ResultsAreNew"/>: results came in
+/// within the last two weeks, so the assembly still shows as a card above the past list.
+/// </summary>
+internal sealed record PastAssembly(Guid Id, Instant StartsAt, Instant? ResultsAt, bool ResultsAreNew);
+
+/// <summary>An assembly's agenda and, by vote id, the totals of each closed item: no ballot of anyone.</summary>
+internal sealed record AssemblyResults(
+    GeneralAssemblyAgenda Agenda, IReadOnlyDictionary<Guid, AssemblyVoteResultsView> Results);
+
 /// <summary>Authored content of an assembly, as submitted by the Board.</summary>
 internal sealed record GeneralAssemblyDraft(
     Instant StartsAt,

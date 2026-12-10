@@ -9,12 +9,14 @@
 
 Answers one question for the whole app: may this person do this on this owner?
 
+Permissions is the one place that decides whether a person may act on a team, a work group or, later, a camp. It stores nothing: the section that checks an action names it, the sections that own teams and work groups say how they nest and which are closed, and the sections that hand out roles say who holds what. Good looks like every guarded action in the app asking this section, and the admin page showing exactly what those checks would answer. Out of scope: storing grants, editing roles (Roles does that), section-wide admin roles themselves (Auth), and anything that is not tied to an owner.
+
 ## Concepts
 
-- An **owner** (`Owner(Kind, Id)`, in Base) is what a role, task or permission belongs to: a `Team`, later a `Camp`. The owner's section registers its kind.
+- An **owner** (`Owner(Kind, Id)`, in Base) is what a role, task or permission belongs to: a `Team` or a `Workgroup`, later a `Camp`. The owner's section registers its kind.
 - A **permission** (`Permission`) is something a person may do on an owner, such as `Shifts.Manage`. The section that checks it declares it through `ISectionPermissions`. Its title and blurb are keys in the declaring section's resource set (`Resource`), so they show in every culture.
 - An **owner kind** (`IOwnerKind`) gives the tree of owners of that kind: id, parent, active, system.
-- An owner kind's **key** (`Team`) is chosen by its section and declared as a const in that section's contracts (`TeamOwner.Kind`). A section registers a kind only when something else points at its things as owners; nothing gets a key for its own sake. Owners are stored as two plain columns, `OwnerKind` and `OwnerId`, never a database foreign key.
+- An owner kind's **key** (`Team`) is chosen by its section and declared as a const there (`TeamOwner.Kind`, `WorkgroupOwner.Kind`); a section that checks permissions on another section's owners and cannot reference it keeps its own copy (`SurveysPermissions.WorkgroupKind`). A section registers a kind only when something else points at its things as owners; nothing gets a key for its own sake. Owners are stored as plain `OwnerKind` and `OwnerId` columns, never a database foreign key.
 - A **permission source** (`IPermissionSource`) says what a person holds on which owners, and why: Roles, later Tasks, Workgroups (its members and coordinators), and for now Teams (today's coordinators, until departments move to Roles). A holding is either the owner's coordinator role (every permission) or a list of keys.
 - A **system role** (Auth's roles: Admin, ShiftsAdmin, FinanceAdmin…) is tied to a section, not an owner. A permission lists the system roles that hold it on every owner (`AdminRoles`).
 
@@ -73,7 +75,7 @@ None. Permissions writes nothing; audit happens where a holding changes (Roles, 
 
 | Public interface | Methods | Notes |
 |---|---:|---|
-| `IPermissionService` | 3 | `Permissions`, `HasAsync`, `GetOwnersAsync` |
+| `IPermissionService` | 2 | `HasAsync`, `GetOwnersAsync` |
 | `PermissionsPolicies` | — | `Read`: the policy name for `/Permissions/Admin` (Admin, Board, RolesAdmin; registered in Shell's `AuthorizationPolicyExtensions` because Roles depends on Permissions) |
 | `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections (`IPermissionSource.GetHoldingsAsync()` returns every active holding with `UserId` and `Source`) |
 | `PermissionRequirement` | — | Resource-based requirement; the resource is the `Owner`. Its handler resolves the cookie id to the surviving account first, so a merged-away id still works and a missing account is denied |

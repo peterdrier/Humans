@@ -631,8 +631,6 @@ internal sealed class EventService(
         var eventSettings = guideSettings is null
             ? null
             : await settingsService.GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct);
-        // An unknown zone id must not expand recurrences in UTC, so this checks the raw id, not TimeZone.
-        var canExpand = eventSettings is not null && DateTimeZoneProviders.Tzdb.GetZoneOrNull(eventSettings.TimeZoneId) is not null;
         var projected = favourites.Where(f => f.Event.IsInEvent(guideEventId)).Select(f => new EventFavouriteInfo(
                 f.GuideEventId, f.DayOffset, EventInfo.FromEvent(f.Event)))
             .GroupBy(f => f.GuideEventId)
@@ -640,7 +638,7 @@ internal sealed class EventService(
             {
                 // A recurrence edit can leave several day bookmarks for one single event.
                 // Project a whole-event target so the existing remove path clears them all.
-                var wholeEvent = group.FirstOrDefault(f => !canExpand || !f.Event.IsRecurring
+                var wholeEvent = group.FirstOrDefault(f => eventSettings is null || !f.Event.IsRecurring
                     || string.IsNullOrWhiteSpace(f.Event.RecurrenceDays) || f.DayOffset is null);
                 return wholeEvent is null ? group.ToArray() : [wholeEvent with { DayOffset = null }];
             }).ToList();
@@ -661,7 +659,14 @@ internal sealed class EventService(
             return AddFavouriteOutcome.InvalidDay;
         }
 
-        return await repo.AddFavouriteIfAbsentAsync(BuildFavourite(userId, eventId, dayOffset), ct)
+        return await repo.AddFavouriteIfAbsentAsync(new EventFavourite
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            GuideEventId = eventId,
+            DayOffset = dayOffset,
+            CreatedAt = clock.GetCurrentInstant()
+        }, ct)
             ? AddFavouriteOutcome.Added
             : AddFavouriteOutcome.AlreadyExists;
     }
@@ -681,15 +686,6 @@ internal sealed class EventService(
         => repo.UpsertPreferenceAsync(userId,
             JsonSerializer.Serialize(slugs.Select(slug => slug.ToLowerInvariant())), clock.GetCurrentInstant(), ct);
 
-    private EventFavourite BuildFavourite(Guid userId, Guid eventId, int? dayOffset) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        GuideEventId = eventId,
-        DayOffset = dayOffset,
-        CreatedAt = clock.GetCurrentInstant()
-    };
-
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
     {
         // Moderation can drop an event out of the feed without touching the favourite row.
@@ -697,15 +693,7 @@ internal sealed class EventService(
         var approved = favourites.Where(f => f.Event.Status == EventStatus.Approved).ToList();
         if (approved.Count == 0) return [];
 
-        // Deliberately not burn.TimeZone: an unknown id must fall back to single occurrences, not expand in UTC.
-        var tz = burn is null ? null : DateTimeZoneProviders.Tzdb.GetZoneOrNull(burn.TimeZoneId);
-        if (burn is not null && tz is null)
-        {
-            logger.LogWarning(
-                "Burn settings {EventSettingsId} have unknown timezone {TimeZoneId}; iCal feed falls back to single occurrences keyed by UTC date",
-                burn.Id,
-                burn.TimeZoneId);
-        }
+        var tz = burn?.TimeZone;
 
         var items = new List<CalendarFeedItem>();
         foreach (var favourite in approved)
