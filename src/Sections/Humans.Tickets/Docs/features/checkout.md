@@ -329,7 +329,8 @@ A live ticket (valid or offered) marks its holder Ticketed for the event, so 202
 read (shift planning, mailing cohorts, the admin ticket-holder tile). Every change of who holds a ticket or whether it is held (issue, companion, rename,
 void, restore, resale, cancellation) reconciles the people it touched: losing the last live ticket clears only the
 sync-made Ticketed row, never Attended, a self-declaration or an admin backfill, and not while the vendor sync still
-sees a valid ticket of theirs. Vendor sync in turn never clears a checkout holder. Erasure voids tickets but keeps the
+sees a valid ticket of theirs; where it cannot say (another event, no vendor configured), only rows of people who held a
+ticket here are cleared. Vendor sync in turn never clears a checkout holder. Erasure voids tickets but keeps the
 participation, which is retained. The reconcile job sweeps every event each run, so a missed reconcile heals. Rules:
 [Tickets triggers](../Tickets.md#triggers).
 

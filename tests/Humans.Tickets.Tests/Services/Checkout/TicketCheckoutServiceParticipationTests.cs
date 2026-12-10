@@ -180,12 +180,32 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
         var holder = Guid.NewGuid();
         var stale = Guid.NewGuid();
         AddTicket(holder: holder);
+        AddTicket(holder: stale, state: TicketCheckoutTicketState.Void);
         await _participations.RecordParticipationAsync(stale, _event.Id, ParticipationStatus.Ticketed, null);
 
         await _service.ReconcileOpenOrdersAsync();
 
         (await ParticipationOfAsync(holder))!.Status.Should().Be(ParticipationStatus.Ticketed);
         (await ParticipationOfAsync(stale)).Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task Sweep_InactiveEventVendorHolder_KeepsTicketed()
+    {
+        _vendorSettings.EventId = "ev_2028";
+        _vendorSettings.ApiKey = "key";
+        _settings.GetActiveEventSettings().Returns(_event with { Id = Guid.NewGuid(), Year = 2028 });
+        var vendorOnly = Guid.NewGuid();
+        await _participations.RecordParticipationAsync(vendorOnly, _event.Id, ParticipationStatus.Ticketed, null);
+        AddTicket(holder: _buyerId);
+
+        await _service.ReconcileOpenOrdersAsync();
+
+        (await ParticipationOfAsync(vendorOnly)).Should().BeEquivalentTo(new
+        {
+            Status = ParticipationStatus.Ticketed,
+            Source = ParticipationSource.TicketSync,
+        });
     }
 
     [HumansFact]
