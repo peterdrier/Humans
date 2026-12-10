@@ -82,6 +82,9 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         Assert.True(result.Success);
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync();
+        row.ResourceType.Should().Be(type);
+        row.GoogleId.Should().Be(googleId);
+        row.TeamId.Should().Be(teamId);
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceLinked, TeamGoogleResource.AuditSubjectType, row.Id,
             Arg.Any<string>(), actorId, teamId, TeamAuditSubjectType);
     }
