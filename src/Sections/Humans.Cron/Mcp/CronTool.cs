@@ -58,9 +58,8 @@ internal sealed class CronTool(ICronService cron, IOrgTimeZone orgTimeZone)
                 r.StartedAt.ToIso8601(), Seconds(r.Took), r.Trigger, r.Result, r.ErrorType))]);
     }
 
-    /// <summary>When Cron has not run it yet, as the page says; Hangfire jobs have no runs here, their state says so.</summary>
-    private static string? LastRun(CronJobRow job) =>
-        job.LastRun?.StartedAt.ToIso8601() ?? (job.State == CronJobState.Hangfire ? null : "not yet");
+    /// <summary>"not yet" before Cron first runs it, as the page says.</summary>
+    private static string LastRun(CronJobRow job) => job.LastRun?.StartedAt.ToIso8601() ?? "not yet";
 
     /// <summary>"daily 04:15", "Mon,Thu 06:15", "every 10 minutes", or null when it runs less than weekly.</summary>
     internal static string? When(CronTiming timing) => timing.Cadence switch
