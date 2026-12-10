@@ -1063,4 +1063,39 @@
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Jouw stem</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Opkomst</value></data>
   <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Andere stemmingen</value></data>
+  <data name="Governance_Results_In" xml:space="preserve"><value>De uitslag is bekend</value></data>
+  <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>stemming gesloten</value></data>
+  <data name="Governance_Results_See" xml:space="preserve"><value>Bekijk de uitslag</value></data>
+  <data name="Governance_Results_Past" xml:space="preserve"><value>Eerdere Algemene Vergaderingen</value></data>
+  <data name="Governance_Results_NotPassed" xml:space="preserve"><value>Niet aangenomen</value></data>
+  <data name="Governance_Results_Tied" xml:space="preserve"><value>Gelijkspel</value></data>
+  <data name="Governance_Results_ElectedNames" xml:space="preserve"><value>Gekozen: {0}</value></data>
+  <data name="Governance_Results_NobodyElected" xml:space="preserve"><value>Niemand gekozen</value></data>
+  <data name="Governance_Results_Decided" xml:space="preserve"><value>Wat er besloten is</value></data>
+  <data name="Governance_Results_OneSeat" xml:space="preserve"><value>1 zetel</value></data>
+  <data name="Governance_Results_Seats" xml:space="preserve"><value>{0} zetels</value></data>
+  <data name="Governance_Results_OfVoted" xml:space="preserve"><value>van {0} stemden</value></data>
+  <data name="Governance_Results_NoBallots" xml:space="preserve"><value>Er zijn geen stemmen uitgebracht.</value></data>
+  <data name="Governance_Results_YesAgainstNo" xml:space="preserve"><value>{0} Ja tegen {1} Nee.</value></data>
+  <data name="Governance_Results_TwoThirdsNeeded" xml:space="preserve"><value>Dit voorstel had {0} Ja nodig: twee derde van de {1} Ja- en Nee-stemmen.</value></data>
+  <data name="Governance_Results_TwoThirdsMark" xml:space="preserve"><value>twee derde</value></data>
+  <data name="Governance_Results_ElectedSeats" xml:space="preserve"><value>Gekozen voor de {0} zetels</value></data>
+  <data name="Governance_Results_PairBar" xml:space="preserve"><value>{0} stembiljetten zetten {1} hoger, {2} zetten {3} hoger.</value></data>
+  <data name="Governance_Results_AllCandidates" xml:space="preserve"><value>Alle kandidaten</value></data>
+  <data name="Governance_Results_CandidateHeader" xml:space="preserve"><value>Kandidaat</value></data>
+  <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>Voor en tegen</value></data>
+  <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} voor, {1} tegen</value></data>
+  <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Gekozen in ‘{0}’</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>Niet meer voor dan tegen</value></data>
+  <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>{0} van {1} stemden, {2} van hen onthielden zich.</value></data>
+  <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>De balken onder een gekozen persoon: stembiljetten die hen boven de andere kandidaat zetten, en andersom. Voor: stembiljetten die de kandidaat rangschikten. Tegen: stembiljetten die hen weglieten.</value></data>
+  <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>Voor: stembiljetten die de kandidaat rangschikten. Tegen: stembiljetten die hen weglieten.</value></data>
+  <data name="Governance_Results_Grid" xml:space="preserve"><value>Alle één-op-één-uitslagen</value></data>
+  <data name="Governance_Results_GridHelp" xml:space="preserve"><value>Lees per rij: het eerste getal is hoeveel stembiljetten die kandidaat boven die in de kolom zetten.</value></data>
+  <data name="Governance_Results_Minutes" xml:space="preserve"><value>Voor de notulen (acta)</value></data>
+  <data name="Governance_Results_Csv" xml:space="preserve"><value>Telling van punt {0} downloaden (CSV): {1}</value></data>
+  <data name="Governance_Results_NobodyPeeked" xml:space="preserve"><value>Niemand heeft de telling bekeken voordat de stemming sloot.</value></data>
+  <data name="Governance_Results_Peeked" xml:space="preserve"><value>Hebben de telling bekeken voordat de stemming sloot:</value></data>
+  <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>punt {0}, {1}</value></data>
+  <data name="Governance_Results_Secret" xml:space="preserve"><value>Wie wat gestemd heeft, wordt nergens getoond.</value></data>
 </root>

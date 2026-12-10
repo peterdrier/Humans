@@ -1,0 +1,153 @@
+@model AssemblyItemResult
+@using System.Globalization
+@* A ranked election's result. Bars only where every seat went to one unbeaten candidate; any other count keeps its sentences. *@
+@{
+    var result = Model.Result!;
+    var vote = result.Vote;
+    var official = result.Result.Official;
+    var options = vote.Options.OrderBy(o => o.Order).ToList();
+    var byKey = options.ToDictionary(o => o.Key, StringComparer.Ordinal);
+    string Label(string key) => byKey.TryGetValue(key, out var option) ? option.Label : key;
+    AssemblyVoteOptionView Option(string key) => byKey.TryGetValue(key, out var option) ? option : new(key, key, 0);
+    string Width(int part, int whole) => (100.0 * part / whole).ToString("0.###", CultureInfo.InvariantCulture);
+
+    var branch = result.Elections?.Official is { WaitingFor: null, Branches: [var only] } ? only : null;
+    var count = branch?.Count;
+    var seatWins = Model.SeatWins();
+    var pairs = official.Pairs ?? [];
+    var support = (official.Support ?? []).OrderBy(s => byKey.TryGetValue(s.Key, out var o) ? o.Order : int.MaxValue).ToList();
+
+    // Why the count left a candidate out, in words; only when the outcome stands on its own.
+    var leftOut = new Dictionary<string, string>(StringComparer.Ordinal);
+    foreach (var excluded in branch?.Excluded ?? [])
+    {
+        foreach (var key in excluded.Keys) leftOut[key] = Localizer["Governance_Results_ElectedEarlier", excluded.Item.Shown].Value;
+    }
+    foreach (var key in count?.NoMajority ?? [])
+    {
+        leftOut.TryAdd(key, Localizer["Governance_Results_NoMajority"].Value);
+    }
+    var gridKeys = count?.Candidates ?? support.Select(s => s.Key).ToList();
+
+    Func<CandidateSupport, IHtmlContent> nameCell = @<text>
+        <partial name="~/Views/Governance/Assembly/_CandidateName.cshtml" model="Option(item.Key)" />
+        @if (count?.Elected.Contains(item.Key) == true)
+        {
+            <span class="badge bg-success ms-1"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Governance_Votes_ElectedLabel"]</span>
+        }
+        @if (leftOut.TryGetValue(item.Key, out var reason))
+        {
+            <div class="small">@reason</div>
+        }
+    </text>;
+    Func<CandidateSupport, IHtmlContent> supportCell = @<text>
+        <div class="d-flex align-items-center gap-2">
+            @if (item.For + item.Against > 0)
+            {
+                <div class="progress-stacked flex-grow-1 d-none d-md-flex" aria-hidden="true">
+                    <div class="progress" style="--share: @Width(item.For, item.For + item.Against)%"><div class="progress-bar bg-success"></div></div>
+                    <div class="progress" style="--share: @Width(item.Against, item.For + item.Against)%"><div class="progress-bar bg-danger"></div></div>
+                </div>
+            }
+            <span class="text-nowrap small">@Localizer["Governance_Results_ForAgainst", item.For, item.Against]</span>
+        </div>
+    </text>;
+    var standings = TableModel.For(support)
+        .Template(Localizer["Governance_Results_CandidateHeader"].Value, nameCell, o => o.NoSort())
+        .Template(Localizer["Governance_Results_ForAgainstHeader"].Value, supportCell, o => o.NoSort().Css("align-middle"))
+        .RowCss(s => leftOut.ContainsKey(s.Key) ? "text-muted" : null)
+        .Build();
+
+    Func<string, IHtmlContent> rowLabel = @<span class="fw-semibold text-nowrap">@Label(item)</span>;
+    var grid = TableModel.For(gridKeys).Template("", rowLabel, o => o.NoSort());
+    foreach (var column in gridKeys)
+    {
+        var against = column;
+        Func<string, IHtmlContent> cell = @<text>
+            @if (item == against)
+            {
+                <span class="text-muted">·</span>
+            }
+            else if (AssemblyItemResult.Between(pairs, item, against) is { } pair)
+            {
+                var css = pair.Ahead > pair.Behind ? "badge bg-success" : pair.Ahead == pair.Behind ? "badge bg-warning" : "text-muted";
+                <span class="@css">@pair.Ahead–@pair.Behind</span>
+            }
+        </text>;
+        grid.Template(Label(column), cell, o => o.NoSort().Css("text-center text-nowrap").HeaderCss("text-center"));
+    }
+}
+
+@if (seatWins is not null)
+{
+    <p class="h2 mb-3">
+        <i class="fa-solid fa-circle-check text-success me-2" aria-hidden="true"></i>@(seatWins.Count == 1
+            ? Localizer["Governance_Votes_ElectedLabel"]
+            : Localizer["Governance_Results_ElectedSeats", seatWins.Count])
+    </p>
+    <div class="row g-4 mb-3">
+        @foreach (var win in seatWins)
+        {
+            <div class="@(seatWins.Count > 1 ? "col-md-6" : "col-12")">
+                @if (seatWins.Count > 1 && win.Against.Count > 0)
+                {
+                    <div class="small text-uppercase text-muted mb-1">@Localizer["Governance_Votes_SeatHeading", win.Seat]</div>
+                }
+                <p class="h3 mb-1">@Label(win.Winner)</p>
+                @if (Option(win.Winner).UserId is { } winnerId)
+                {
+                    <div class="small mb-2"><vc:human user-id="@winnerId" layout="AvatarName" size="24" /></div>
+                }
+                @foreach (var pair in win.Against)
+                {
+                    <div class="row g-2 align-items-center small mb-1">
+                        <span class="visually-hidden">@Localizer["Governance_Results_PairBar", pair.Ahead, Label(win.Winner), pair.Behind, Label(pair.Other)]</span>
+                        <div class="col-1 text-end fw-semibold" aria-hidden="true">@pair.Ahead</div>
+                        <div class="col" aria-hidden="true">
+                            @if (pair.Ahead + pair.Behind > 0)
+                            {
+                                <div class="progress-stacked">
+                                    <div class="progress" style="--share: @Width(pair.Ahead, pair.Ahead + pair.Behind)%"><div class="progress-bar bg-success"></div></div>
+                                    <div class="progress" style="--share: @Width(pair.Behind, pair.Ahead + pair.Behind)%"><div class="progress-bar bg-secondary bg-opacity-50"></div></div>
+                                </div>
+                            }
+                        </div>
+                        <div class="col-1 text-muted" aria-hidden="true">@pair.Behind</div>
+                        <div class="col-4 text-truncate" aria-hidden="true">@Label(pair.Other)</div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+else if (result.Elections?.Official is { } election)
+{
+    <partial name="~/Views/Governance/Votes/_RankedSentences.cshtml" model="new RankedOutcomeViewModel(official, election, vote.Options)" />
+}
+
+@if (support.Count > 0)
+{
+    <h3 class="h6 mt-4 mb-2">@Localizer["Governance_Results_AllCandidates"]</h3>
+    <div class="mb-3">
+        <partial name="_Table" model="standings" />
+    </div>
+}
+
+<p class="small text-muted">
+    @Localizer["Governance_Results_ElectionTurnout", official.BallotsCast, official.RosterSize, official.Abstained ?? 0]
+    @Localizer[seatWins?.Any(w => w.Against.Count > 0) != true ? "Governance_Results_SupportHelp" : "Governance_Results_ElectionHelp"]
+</p>
+
+@if (pairs.Count > 0 && gridKeys.Count > 1)
+{
+    <details class="mb-2">
+        <summary class="fw-semibold">@Localizer["Governance_Results_Grid"]</summary>
+        <p class="small text-muted mt-2 mb-2">@Localizer["Governance_Results_GridHelp"]</p>
+        <partial name="_Table" model="grid.Build()" />
+    </details>
+}
+
+@if (result.Elections?.Official is { } counted)
+{
+    <partial name="~/Views/Governance/Votes/_RankedSteps.cshtml" model="new RankedOutcomeViewModel(official, counted, vote.Options)" />
+}

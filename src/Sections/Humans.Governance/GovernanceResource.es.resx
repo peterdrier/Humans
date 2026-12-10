@@ -1063,4 +1063,39 @@
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Tu voto</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Participación</value></data>
   <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Otras votaciones</value></data>
+  <data name="Governance_Results_In" xml:space="preserve"><value>Ya hay resultados</value></data>
+  <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>votación cerrada</value></data>
+  <data name="Governance_Results_See" xml:space="preserve"><value>Ver resultados</value></data>
+  <data name="Governance_Results_Past" xml:space="preserve"><value>Asambleas Generales anteriores</value></data>
+  <data name="Governance_Results_NotPassed" xml:space="preserve"><value>No aprobada</value></data>
+  <data name="Governance_Results_Tied" xml:space="preserve"><value>Empate</value></data>
+  <data name="Governance_Results_ElectedNames" xml:space="preserve"><value>Elegido: {0}</value></data>
+  <data name="Governance_Results_NobodyElected" xml:space="preserve"><value>Nadie elegido</value></data>
+  <data name="Governance_Results_Decided" xml:space="preserve"><value>Qué se decidió</value></data>
+  <data name="Governance_Results_OneSeat" xml:space="preserve"><value>1 puesto</value></data>
+  <data name="Governance_Results_Seats" xml:space="preserve"><value>{0} puestos</value></data>
+  <data name="Governance_Results_OfVoted" xml:space="preserve"><value>de {0} votaron</value></data>
+  <data name="Governance_Results_NoBallots" xml:space="preserve"><value>No se emitió ningún voto.</value></data>
+  <data name="Governance_Results_YesAgainstNo" xml:space="preserve"><value>{0} Sí contra {1} No.</value></data>
+  <data name="Governance_Results_TwoThirdsNeeded" xml:space="preserve"><value>Esta propuesta necesitaba {0} Sí: dos tercios de los {1} votos Sí y No.</value></data>
+  <data name="Governance_Results_TwoThirdsMark" xml:space="preserve"><value>dos tercios</value></data>
+  <data name="Governance_Results_ElectedSeats" xml:space="preserve"><value>Elegidos para los {0} puestos</value></data>
+  <data name="Governance_Results_PairBar" xml:space="preserve"><value>{0} votos pusieron a {1} por delante, {2} pusieron a {3} por delante.</value></data>
+  <data name="Governance_Results_AllCandidates" xml:space="preserve"><value>Todas las candidaturas</value></data>
+  <data name="Governance_Results_CandidateHeader" xml:space="preserve"><value>Candidatura</value></data>
+  <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>A favor y en contra</value></data>
+  <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} a favor, {1} en contra</value></data>
+  <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Elegido en «{0}»</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>No más a favor que en contra</value></data>
+  <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>Votaron {0} de {1}; {2} se abstuvieron.</value></data>
+  <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Las barras bajo cada persona elegida: votos que la pusieron por delante de la otra candidatura, y al revés. A favor: votos que incluyeron a la candidatura. En contra: votos que la dejaron fuera.</value></data>
+  <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>A favor: votos que incluyeron a la candidatura. En contra: votos que la dejaron fuera.</value></data>
+  <data name="Governance_Results_Grid" xml:space="preserve"><value>Todos los resultados uno contra uno</value></data>
+  <data name="Governance_Results_GridHelp" xml:space="preserve"><value>Lee cada fila: el primer número es cuántos votos pusieron a esa candidatura por delante de la de la columna.</value></data>
+  <data name="Governance_Results_Minutes" xml:space="preserve"><value>Para el acta</value></data>
+  <data name="Governance_Results_Csv" xml:space="preserve"><value>Descargar el recuento del punto {0} (CSV): {1}</value></data>
+  <data name="Governance_Results_NobodyPeeked" xml:space="preserve"><value>Nadie miró el recuento antes de que cerrara la votación.</value></data>
+  <data name="Governance_Results_Peeked" xml:space="preserve"><value>Miraron el recuento antes de que cerrara la votación:</value></data>
+  <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>punto {0}, {1}</value></data>
+  <data name="Governance_Results_Secret" xml:space="preserve"><value>Lo que votó cada persona no se muestra en ningún sitio.</value></data>
 </root>

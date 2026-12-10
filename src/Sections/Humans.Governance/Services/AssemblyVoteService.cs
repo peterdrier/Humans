@@ -2405,6 +2405,38 @@ internal sealed class AssemblyVoteService(
     private async Task<GeneralAssembly?> FindAssemblyAsync(Guid assemblyId, CancellationToken ct) =>
         (await repository.GetAssembliesAsync(ct)).FirstOrDefault(a => a.Id == assemblyId);
 
+    /// <summary>How long a closed assembly keeps its "Results are in" card before it is only in the past list.</summary>
+    private static readonly Duration NewResultsFor = Duration.FromDays(14);
+
+    public async Task<IReadOnlyList<PastAssembly>> GetPastAssembliesAsync(
+        bool viewerIsBoardOrAdmin, CancellationToken ct = default)
+    {
+        var now = clock.GetCurrentInstant();
+        var votes = await SettleAllAsync(ct);
+        return (await repository.GetAssembliesAsync(ct))
+            .Where(a => a.StartsAt <= now && (viewerIsBoardOrAdmin || a.AnnouncedAt is not null))
+            .Select(a => (Assembly: a, Items: AgendaVotes(votes, a.Id)))
+            .Where(x => x.Items.TrueForAll(v => v.Status != AssemblyVoteStatus.Open))
+            .Select(x => (x.Assembly, ResultsAt: x.Items.Where(v => v.Status == AssemblyVoteStatus.Closed).Max(v => v.ClosedAt)))
+            .Select(x => new PastAssembly(x.Assembly.Id, x.Assembly.StartsAt, x.ResultsAt, x.ResultsAt >= now - NewResultsFor))
+            .OrderByDescending(p => p.StartsAt)
+            .ToList();
+    }
+
+    public async Task<AssemblyResults?> GetAssemblyResultsAsync(
+        Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default)
+    {
+        if (await GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin, ct) is not { } agenda) return null;
+
+        var results = new Dictionary<Guid, AssemblyVoteResultsView>();
+        foreach (var item in agenda.Items.Where(i => i.Status == AssemblyVoteStatus.Closed))
+        {
+            if (await GetResultsAsync(item.VoteId, ct) is { } result) results[item.VoteId] = result;
+        }
+
+        return new AssemblyResults(agenda, results);
+    }
+
     private async Task<GeneralAssemblyAgenda?> AgendaForAsync(
         GeneralAssembly assembly, bool viewerIsBoardOrAdmin, CancellationToken ct)
     {

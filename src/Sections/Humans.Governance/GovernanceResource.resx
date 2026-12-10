@@ -497,4 +497,39 @@
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Your ballot</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Turnout</value></data>
   <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Other votes</value></data>
+  <data name="Governance_Results_In" xml:space="preserve"><value>Results are in</value></data>
+  <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>voting closed</value></data>
+  <data name="Governance_Results_See" xml:space="preserve"><value>See results</value></data>
+  <data name="Governance_Results_Past" xml:space="preserve"><value>Past General Assemblies</value></data>
+  <data name="Governance_Results_NotPassed" xml:space="preserve"><value>Not passed</value></data>
+  <data name="Governance_Results_Tied" xml:space="preserve"><value>Tied</value></data>
+  <data name="Governance_Results_ElectedNames" xml:space="preserve"><value>Elected: {0}</value></data>
+  <data name="Governance_Results_NobodyElected" xml:space="preserve"><value>Nobody elected</value></data>
+  <data name="Governance_Results_Decided" xml:space="preserve"><value>What was decided</value></data>
+  <data name="Governance_Results_OneSeat" xml:space="preserve"><value>1 seat</value></data>
+  <data name="Governance_Results_Seats" xml:space="preserve"><value>{0} seats</value></data>
+  <data name="Governance_Results_OfVoted" xml:space="preserve"><value>of {0} voted</value></data>
+  <data name="Governance_Results_NoBallots" xml:space="preserve"><value>No ballots were cast.</value></data>
+  <data name="Governance_Results_YesAgainstNo" xml:space="preserve"><value>{0} Yes against {1} No.</value></data>
+  <data name="Governance_Results_TwoThirdsNeeded" xml:space="preserve"><value>This motion needed {0} Yes: two thirds of the {1} Yes and No votes.</value></data>
+  <data name="Governance_Results_TwoThirdsMark" xml:space="preserve"><value>two thirds</value></data>
+  <data name="Governance_Results_ElectedSeats" xml:space="preserve"><value>Elected to the {0} seats</value></data>
+  <data name="Governance_Results_PairBar" xml:space="preserve"><value>{0} ballots ranked {1} higher, {2} ranked {3} higher.</value></data>
+  <data name="Governance_Results_AllCandidates" xml:space="preserve"><value>All candidates</value></data>
+  <data name="Governance_Results_CandidateHeader" xml:space="preserve"><value>Candidate</value></data>
+  <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>For and against</value></data>
+  <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} for, {1} against</value></data>
+  <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Elected in “{0}”</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>Not more for than against</value></data>
+  <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>{0} of {1} voted, {2} of them abstained.</value></data>
+  <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>The bars under an elected person: ballots that ranked them above the other candidate, and the other way round. For: ballots that ranked the candidate. Against: ballots that left them out.</value></data>
+  <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>For: ballots that ranked the candidate. Against: ballots that left them out.</value></data>
+  <data name="Governance_Results_Grid" xml:space="preserve"><value>Every one-on-one result</value></data>
+  <data name="Governance_Results_GridHelp" xml:space="preserve"><value>Read across a row: the first number is how many ballots ranked that candidate above the one in the column.</value></data>
+  <data name="Governance_Results_Minutes" xml:space="preserve"><value>For the minutes (acta)</value></data>
+  <data name="Governance_Results_Csv" xml:space="preserve"><value>Download the counts of item {0} (CSV): {1}</value></data>
+  <data name="Governance_Results_NobodyPeeked" xml:space="preserve"><value>Nobody looked at the counts before voting closed.</value></data>
+  <data name="Governance_Results_Peeked" xml:space="preserve"><value>Looked at the counts before voting closed:</value></data>
+  <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>item {0}, {1}</value></data>
+  <data name="Governance_Results_Secret" xml:space="preserve"><value>Who voted for what is not shown anywhere.</value></data>
 </root>
