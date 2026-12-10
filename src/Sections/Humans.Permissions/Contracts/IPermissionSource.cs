@@ -3,7 +3,7 @@ using Humans.Base.Authorization;
 namespace Humans.Permissions.Contracts;
 
 /// <summary>
-/// A section that knows what people hold on owners: Roles, and later Tasks. Implement it on the section's caching
+/// A section that knows what people hold on owners, such as Roles. Implement it on the section's caching
 /// singleton, under the same DI rule as <see cref="IOwnerKind"/>.
 /// </summary>
 public interface IPermissionSource
