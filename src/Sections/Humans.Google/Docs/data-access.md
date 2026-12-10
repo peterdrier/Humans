@@ -186,7 +186,7 @@ Repository: `IGoogleSyncOutboxRepository`.
 |-------|-----|
 | GoogleSyncOutboxEvents | R/W (`GetProcessingBatchAsync` / `MarkProcessedAsync` / `MarkPermanentlyFailedAsync` / `IncrementRetryAsync`) |
 
-The outbox drain, run via Hangfire.
+The outbox drain, run by Cron.
 Outbox processing writes Google email status back to the user:
 `AddUserToTeamResources` / `RemoveUserFromTeamResources`
 events are dispatched via `IGoogleSyncManagement`, then the user's

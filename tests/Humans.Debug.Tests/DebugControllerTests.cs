@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -88,19 +87,6 @@ public class DebugControllerTests
 
         floor.Should().HaveCount(1);
         ceiling.Should().HaveCount(3);
-    }
-
-    [HumansFact]
-    public async Task ClearHangfireLocks_LogsWarning()
-    {
-        _diagnostics.ClearHangfireLocksAsync(Arg.Any<CancellationToken>()).Returns(3);
-
-        var result = await BuildSut().ClearHangfireLocks();
-
-        result.Should().BeOfType<RedirectToActionResult>()
-            .Which.ActionName.Should().Be(nameof(DebugController.Maintenance));
-        _logger.Entries.Should().ContainSingle()
-            .Which.Level.Should().Be(LogLevel.Warning, because: "the clear must reach production logs");
     }
 
     [HumansFact]

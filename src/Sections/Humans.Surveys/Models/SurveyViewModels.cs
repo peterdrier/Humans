@@ -189,12 +189,28 @@ internal sealed class SurveyBuilderViewModel
     public LocalDate? AudienceLoggedInSince { get; set; }
     public string? PublicSlug { get; set; }
 
+    /// <summary>The work group the survey is made for; null for a survey made for no group.</summary>
+    public Guid? MadeForId { get; set; }
+
+    /// <summary>Not posted outside Draft (the box is disabled); the service keeps the stored value then.</summary>
+    public bool ShareResults { get; set; }
+
     public List<SurveyQuestionBuilderViewModel> Questions { get; set; } = [];
 
     // Render-only (not bound back).
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
     public IReadOnlyList<TeamInfo> Teams { get; set; } = [];
     public bool HasSavedAnswers { get; set; }
+
+    /// <summary>The work groups the viewer may make surveys for, plus the survey's own group.</summary>
+    [BindNever]
+    public IReadOnlyList<SurveyMadeForChoice> MadeForChoices { get; set; } = [];
+
+    /// <summary>
+    /// "No group" is offered for a new survey, a survey already made for no group, and to Surveys Admin: taking a
+    /// survey out of its group would hand it to whoever made it.
+    /// </summary>
+    public bool OffersNoGroup => IsNew || ManagesEverySurvey || MadeForId is null;
 
     /// <summary>
     /// Opening, closing and reviewing recipients are Surveys Admin actions, though any approved human may author:
@@ -236,7 +252,9 @@ internal sealed class SurveyBuilderViewModel
         AudienceType == SurveyAudienceType.LoggedInSince ? ToStartOfDayInstant(AudienceLoggedInSince, zone) : null,
         string.IsNullOrWhiteSpace(PublicSlug) ? null : PublicSlug,
         ToQuestionInputsInPageOrder(),
-        IsAsociadoVote);
+        IsAsociadoVote,
+        MadeForId,
+        ShareResults);
 
     private IReadOnlyList<QuestionInput> ToQuestionInputsInPageOrder()
     {
@@ -272,6 +290,8 @@ internal sealed class SurveyBuilderViewModel
             AudienceTeamId = e.AudienceTeamId,
             AudienceLoggedInSince = e.AudienceLoggedInSince?.InZone(zone).Date,
             PublicSlug = e.PublicSlug,
+            MadeForId = e.MadeForId,
+            ShareResults = e.ShareResults,
             Questions = e.Questions.Select(SurveyQuestionBuilderViewModel.FromInput).ToList(),
             Teams = teams,
         };

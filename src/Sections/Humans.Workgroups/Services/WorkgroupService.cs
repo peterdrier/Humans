@@ -9,7 +9,6 @@ using Humans.Holded.Contracts;
 using Humans.Google.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Settings.Contracts;
-using Humans.Surveys.Contracts;
 using Humans.Users.Contracts;
 using Humans.Workgroups.Data;
 using Humans.Workgroups.Domain;
@@ -25,7 +24,6 @@ namespace Humans.Workgroups.Services;
 internal sealed class WorkgroupService(
     IWorkgroupRepository repository,
     IUserService users,
-    ISurveyAnalysisRead surveys,
     ISystemRoleService roles,
     ISettingsService settings,
     IGoogleSyncService googleSync,
@@ -405,34 +403,6 @@ internal sealed class WorkgroupService(
         await AuditAsync(WorkgroupsAuditActions.WorkgroupLogEntryDeleted, workgroup,
             $"Deleted the {entry.Kind} entry of {entry.OccurredOn.ToInvariantDate()}", actorUserId,
             WorkgroupsAuditSubjectTypes.WorkgroupLogEntry, entryId);
-        return new();
-    }
-
-    public async Task<WorkgroupMutationResult> LinkSurveyAsync(
-        Guid workgroupId, Guid actorUserId, Guid surveyId, CancellationToken ct = default)
-    {
-        var workgroupResult = await RequireActiveAsync(workgroupId, ct);
-        if (workgroupResult.Refusal is { } workgroupRefusal) return new(Refusal: workgroupRefusal);
-        var workgroup = workgroupResult.Value!;
-
-        // The entry is a trusted record naming a survey, so it must be one the actor authored.
-        var survey = (await surveys.GetSummariesAsync(ct))
-            .FirstOrDefault(s => s.Id == surveyId);
-        if (survey is null || survey.CreatedByUserId != actorUserId)
-            return new(Refusal: new(WorkgroupErrorKeys.SurveyNotYours));
-
-        var now = clock.GetCurrentInstant();
-        await repository.AddLogEntryAsync(new WorkgroupLogEntry
-        {
-            Id = Guid.NewGuid(),
-            WorkgroupId = workgroup.Id,
-            Kind = WorkgroupLogKind.SurveySubmitted,
-            OccurredOn = now.InUtc().Date,
-            AuthorUserId = actorUserId,
-            SurveyId = surveyId,
-            CreatedAt = now,
-            UpdatedAt = now
-        }, ct);
         return new();
     }
 

@@ -346,7 +346,7 @@
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>Voorbeeldmail van de enquête in de wachtrij gezet voor {0}.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>Enquête niet gevonden.</value></data>
   <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Het e-mailvoorbeeld kon niet worden geladen. Probeer het opnieuw.</value></data>
-  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Alleen de auteur van de enquête mag deze ter goedkeuring indienen.</value></data>
+  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Alleen wie de enquête beheert, mag haar ter goedkeuring indienen.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Alleen een conceptenquête kan ter goedkeuring worden ingediend.</value></data>
   <data name="Surveys_SubmitFailed" xml:space="preserve"><value>De enquête kon niet ter goedkeuring worden ingediend. Probeer het opnieuw.</value></data>
   <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Je account heeft geen e-mailadres voor meldingen.</value></data>
@@ -399,7 +399,7 @@
   <data name="Surveys_Validation_ImageFileNameLength" xml:space="preserve"><value>Bestandsnamen van afbeeldingen mogen maximaal {0} tekens bevatten.</value></data>
   <data name="Surveys_Validation_SlugLength" xml:space="preserve"><value>De slug van de openbare link mag niet langer zijn dan {0} tekens.</value></data>
   <data name="Surveys_Validation_SlugReserved" xml:space="preserve"><value>De slug “{0}” van de openbare link is gereserveerd.</value></data>
-  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Alleen de maker van de enquête mag deze bewerken.</value></data>
+  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Alleen wie de enquête beheert, mag haar bewerken.</value></data>
   <data name="Surveys_Validation_VoteReadOnly" xml:space="preserve"><value>Een Asociado-stemming kan na opening niet meer worden bewerkt.</value></data>
   <data name="Surveys_Validation_VoteModeFrozen" xml:space="preserve"><value>De Asociado-stemmodus kan niet meer worden gewijzigd nadat de enquête is geopend.</value></data>
   <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>De enquête kon niet worden opgeslagen. Probeer het opnieuw.</value></data>
@@ -485,4 +485,17 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Optie</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Nog niets te vertalen. Schrijf eerst de enquête.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Schrijf de enquête in {0} en controleer haar voordat je vertaalt. Als je een tekst in {0} wijzigt, worden de vertalingen ervan gewist, zodat ze nooit woorden beschrijven die er niet meer zijn. Een lege taal toont de tekst in {0}.</value></data>
+  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Enquêtes van de werkgroep beheren</value></data>
+  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Enquêtes voor deze werkgroep maken, bewerken en indienen.</value></data>
+  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Enquêteresultaten van de werkgroep zien</value></data>
+  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>De resultaten van de enquêtes van deze werkgroep lezen en exporteren zodra ze gesloten zijn.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Alleen een lid van de werkgroep mag er een enquête voor maken.</value></data>
+  <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Alleen een enquêtebeheerder mag een enquête uit haar werkgroep halen.</value></data>
+  <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Gemaakt voor</value></data>
+  <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Geen werkgroep</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>De enquête is van de werkgroep: de leden kunnen haar bewerken en de coördinatoren zien de resultaten.</value></data>
+  <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Resultaten na afloop openbaar delen</value></data>
+  <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Na het sluiten van de enquête kan iedereen de totalen zien. Geschreven antwoorden en namen blijven verborgen.</value></data>
+  <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Gemaakt voor</value></data>
+  <data name="Surveys_Admin_Results_SharedNote" xml:space="preserve"><value>Gedeelde resultaten: alleen totalen. Geschreven antwoorden en namen zijn verborgen.</value></data>
 </root>

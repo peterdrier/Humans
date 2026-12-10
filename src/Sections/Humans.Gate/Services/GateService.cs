@@ -304,8 +304,9 @@ internal sealed class GateService(
         return new GateUndoResult(GateUndoOutcome.Undone);
     }
 
+    // Ticket Tailor's only: checkout tickets come through issuedTickets, which knows resale and entry holders.
     private async Task<IEnumerable<TicketAttendeeInfo>> CurrentEventAttendeesAsync(CancellationToken ct) =>
-        (await tickets.GetTicketOrdersAsync(ct)).Where(o => o.IsCurrentEvent).SelectMany(o => o.Attendees);
+        (await tickets.GetTicketOrdersAsync(ct)).Where(o => o.IsCurrentEvent && !o.IsCheckout).SelectMany(o => o.Attendees);
 
     // A checked-in ticket keeps Status Valid, so testing Status alone would miss every synced check-in.
     private static bool IsCheckedInAtVendor(TicketAttendeeInfo attendee) =>

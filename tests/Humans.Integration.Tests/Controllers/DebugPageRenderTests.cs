@@ -17,7 +17,6 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
     [
         ("/Debug/Logs", "Application Logs"),
         ("/Debug/HttpErrors", "HTTP Errors"),
-        ("/Debug/Maintenance", "Maintenance"),
         ("/Debug/DataMigrations", "Data migrations"),
         ("/Debug/Configuration", "Configuration Status"),
         ("/Debug/Database", "Cache hit rate"),
@@ -50,25 +49,6 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
             // ReSharper can rewrite <vc:name> to <name-view-component>, which also renders inert.
             html.Should().NotContain("-view-component", $"GET {url} has a rewritten vc tag");
         }
-    }
-
-    /// <summary>
-    /// <c>/Debug/Maintenance</c>'s only control posts to a real action; the sweep's heading match passes on a page that
-    /// lost its form. AdminOnly, and E2E has no Admin persona, so it lives here.
-    /// </summary>
-    [HumansFact(Timeout = 120000)]
-    public async Task MaintenancePage_Renders_ClearLocksForm()
-    {
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-
-        var html = await (await Client.GetAsync("/Debug/Maintenance")).Content.ReadAsStringAsync();
-
-        html.Should().Contain("ClearHangfireLocks",
-            "asp-action must resolve to an href — a pair that routes nowhere renders a form "
-            + "that posts to the current page instead");
-        html.Should().Contain("Clear Hangfire Locks", "the page's only control must render");
-        html.Should().Contain("__RequestVerificationToken",
-            "the form posts, so it must carry its antiforgery token");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -111,7 +91,7 @@ public class DebugPageRenderTests(HumansTestDatabase database) : IntegrationTest
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        foreach (var url in new[] { "/Debug/Logs", "/Debug/Configuration", "/Debug/CacheStats", "/Debug/Maintenance" })
+        foreach (var url in new[] { "/Debug/Logs", "/Debug/Configuration", "/Debug/CacheStats" })
         {
             var response = await Client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.Found, $"GET {url} must be gated");

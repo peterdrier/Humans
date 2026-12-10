@@ -1,14 +1,16 @@
 using Humans.Base.Enums;
+using Humans.Base.Interfaces;
 using Humans.Google.Contracts;
-using Hangfire;
 
 namespace Humans.Google.Services;
 
-internal sealed class HangfireGoogleDriveAccessSyncScheduler(
-    IBackgroundJobClient backgroundJobs,
+internal sealed class CronGoogleDriveAccessSyncScheduler(
+    ICronRunNow cron,
     IGoogleDriveActivityClient googleClient,
-    ILogger<HangfireGoogleDriveAccessSyncScheduler> logger) : IGoogleDriveAccessSyncScheduler
+    ILogger<CronGoogleDriveAccessSyncScheduler> logger) : IGoogleDriveAccessSyncScheduler
 {
+    internal const string JobId = "google-drive-access-sync";
+
     public void Enqueue(string folderId)
     {
         if (!googleClient.IsConfigured)
@@ -19,7 +21,7 @@ internal sealed class HangfireGoogleDriveAccessSyncScheduler(
             return;
         }
 
-        backgroundJobs.Enqueue<IGoogleDriveSync>(
-            sync => sync.ReconcileOneAsync(folderId, SyncAction.Execute, CancellationToken.None, GoogleSyncSource.ManualSync));
+        cron.Run<IGoogleDriveSync>(JobId,
+            (sync, ct) => sync.ReconcileOneAsync(folderId, SyncAction.Execute, ct, GoogleSyncSource.ManualSync));
     }
 }

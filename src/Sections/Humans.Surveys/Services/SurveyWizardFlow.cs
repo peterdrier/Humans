@@ -122,6 +122,13 @@ internal static class SurveyWizardFlow
         return true;
     }
 
+    /// <summary>
+    /// The status people see: an Open survey whose end date has passed is Closed. The end date is what closes a
+    /// survey; the Close button only sets it to now. Draft and PendingApproval are never closed by the clock.
+    /// </summary>
+    public static SurveyStatus EffectiveStatus(SurveyStatus status, Instant? closesAt, Instant now)
+        => status == SurveyStatus.Open && closesAt is { } until && now > until ? SurveyStatus.Closed : status;
+
     public static Dictionary<string, SurveyWizardAnswer> ToWizardAnswers(IReadOnlyList<SurveyDraftAnswer> answers)
     {
         var result = new Dictionary<string, SurveyWizardAnswer>(StringComparer.Ordinal);

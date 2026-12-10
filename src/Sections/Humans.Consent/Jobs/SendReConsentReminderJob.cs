@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Humans.Base.Extensions;
-using Hangfire;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using Humans.Base.Interfaces;
@@ -14,7 +13,6 @@ using Humans.Users.Contracts;
 
 namespace Humans.Consent.Jobs;
 
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class SendReConsentReminderJob(
     IConsentService consentService,
     IUserService userService,

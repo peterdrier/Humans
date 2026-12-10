@@ -7,6 +7,12 @@ namespace Humans.Tickets.Services;
 /// <summary>Tickets-internal; other sections depend on <see cref="ITicketService"/>.</summary>
 internal interface ITicketManagement : ITicketService
 {
+    /// <summary>The Ticket Tailor mirror alone, current by the sync state; the slice the caching decorator keeps.</summary>
+    Task<IReadOnlyList<TicketOrderInfo>> GetVendorTicketOrdersAsync(CancellationToken ct = default);
+
+    /// <summary>Checkout orders that took or are taking money, read live: checkout writes never pass the decorator.</summary>
+    Task<CheckoutTicketOrders> GetCheckoutTicketOrdersAsync(CancellationToken ct = default);
+
     Task<TicketDashboardStats> GetDashboardStatsAsync(CancellationToken ct = default);
 
     Task<BreakEvenResult> CalculateBreakEvenAsync(

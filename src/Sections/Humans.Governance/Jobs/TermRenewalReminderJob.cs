@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Resources;
-using Hangfire;
 using NodaTime;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
@@ -12,7 +11,6 @@ using Humans.Users.Contracts;
 namespace Humans.Governance.Jobs;
 
 /// <summary>Reminds members whose term expires within 90 days to apply for renewal.</summary>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class TermRenewalReminderJob(
     IGovernanceManagement applicationDecisionService,
     IUserService userService,

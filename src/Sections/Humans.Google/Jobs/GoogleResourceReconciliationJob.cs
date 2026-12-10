@@ -1,5 +1,4 @@
 using Humans.Google.Services;
-using Hangfire;
 using NodaTime;
 using Humans.Base.Interfaces;
 using Humans.Base.Constants;
@@ -12,7 +11,6 @@ namespace Humans.Google.Jobs;
 /// Each phase runs in isolation, so one failing does not abort the others; any failure raises one summary alert.
 /// Public because Section.cs names it (HUM0034 allows public job types).
 /// </summary>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class GoogleResourceReconciliationJob(
     IGoogleSyncManagement googleSyncService,
     IGoogleGroupSync googleGroupSync,
@@ -200,7 +198,7 @@ internal sealed class GoogleResourceReconciliationJob(
             }
         }
 
-        // One summary alert and no rethrow: Hangfire must not fail the whole run when only some phases failed.
+        // One summary alert and no rethrow: the run must not fail as a whole when only some phases failed.
         if (phaseFailures.Count > 0)
         {
             var failedPhaseList = string.Join(", ", phaseFailures);

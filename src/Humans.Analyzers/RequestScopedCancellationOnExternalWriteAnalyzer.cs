@@ -57,7 +57,7 @@ public sealed class RequestScopedCancellationOnExternalWriteAnalyzer : Diagnosti
         messageFormat:
             "'{0}' is a state-changing action and passes a request-scoped cancellation token to " +
             "'{1}', which reaches a write to a third-party system. Pass CancellationToken.None " +
-            "(or enqueue the work through Hangfire) — see " +
+            "(or start the work through ICronRunNow) — see " +
             "memory/architecture/cancellation-token-propagation.md.",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,

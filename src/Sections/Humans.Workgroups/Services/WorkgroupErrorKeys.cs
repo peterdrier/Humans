@@ -34,7 +34,6 @@ internal static class WorkgroupErrorKeys
     public const string BudgetNegative = "Workgroups_Error_BudgetNegative";
     public const string BudgetAccountFailed = "Workgroups_Error_BudgetAccountFailed";
 
-    public const string SurveyNotYours = "Workgroups_Error_SurveyNotYours";
     public const string WindowInvalid = "Workgroups_Error_WindowInvalid";
     public const string RecurrenceInvalid = "Workgroups_Error_RecurrenceInvalid";
     public const string CommentsClosed = "Workgroups_Error_CommentsClosed";

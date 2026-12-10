@@ -14,7 +14,7 @@ namespace Humans.Holded.Tests.Services;
 /// <summary>
 /// The nightly Holded sync must no-op when no API key is configured (PR-preview / local dev),
 /// and run the purchase-document sync and the ledger sweep when a key is present.
-/// A sweep the gate refuses is reported, never silent. The Hangfire target
+/// A sweep the gate refuses is reported, never silent. The Cron job
 /// <c>HoldedSyncJob</c> is a shim over this — see <see cref="IHoldedNightlySync"/>.
 /// </summary>
 public class HoldedNightlySyncTests

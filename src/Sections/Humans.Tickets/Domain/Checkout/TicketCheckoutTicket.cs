@@ -53,6 +53,9 @@ internal sealed class TicketCheckoutTicket
     public Instant? VoidedAt { get; set; }
 
     public string? VoidReason { get; set; }
+
+    /// <summary>When the holder's invitation to volunteer is due: set when the tickets are emailed, cleared once sent.</summary>
+    public Instant? JoinInvitationDueAt { get; set; }
 }
 
 internal enum TicketHolderKind

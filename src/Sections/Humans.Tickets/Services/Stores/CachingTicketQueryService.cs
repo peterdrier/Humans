@@ -13,6 +13,7 @@ namespace Humans.Tickets.Services.Stores;
 /// <summary>
 /// The cached rows' writers (sync, contact import, GDPR erasure, merge fold) all go through this decorator:
 /// each write delegates to its keyed inner and evicts in a <c>finally</c>. Nothing else evicts the slices.
+/// Only Ticket Tailor's orders are cached; checkout's are read live on every order read, since checkout writes them.
 /// </summary>
 internal sealed class CachingTicketQueryService
     : ITicketManagement, ITicketSyncService, IAttendeeContactImportService,
@@ -33,7 +34,7 @@ internal sealed class CachingTicketQueryService
     {
         _scopeFactory = scopeFactory;
         _orders = new OrdersCache(
-            async ct => await WithInnerAsync(inner => inner.GetTicketOrdersAsync(ct)),
+            async ct => await WithInnerAsync(inner => inner.GetVendorTicketOrdersAsync(ct)),
             logger);
         _userHoldings = new UserHoldingsCache(
             (userId, ct) => WithInnerAsync(inner => inner.GetUserTicketHoldingsAsync(userId, ct)),
@@ -49,11 +50,17 @@ internal sealed class CachingTicketQueryService
     /// </summary>
     internal void InvalidateHoldings(Guid userId) => _userHoldings.Invalidate(userId);
 
-    public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
+        TicketQueryService.MergeOrders(await GetVendorTicketOrdersAsync(ct), await GetCheckoutTicketOrdersAsync(ct));
+
+    public async Task<IReadOnlyList<TicketOrderInfo>> GetVendorTicketOrdersAsync(CancellationToken ct = default)
     {
         await _orders.EnsureWarmedForReadAsync(ct);
         return _orders.AsReadOnlyDictionary.Values.ToList();
     }
+
+    public Task<CheckoutTicketOrders> GetCheckoutTicketOrdersAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetCheckoutTicketOrdersAsync(ct));
 
     public async Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(
         string? barcode, CancellationToken ct = default)

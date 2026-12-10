@@ -61,7 +61,45 @@ internal sealed class TicketQueryService(
             r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
     }
 
-    public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
+        MergeOrders(await GetVendorTicketOrdersAsync(ct), await GetCheckoutTicketOrdersAsync(ct));
+
+    /// <summary>
+    /// An event sells through Ticket Tailor or through checkout, never both: once the active event has ticketing
+    /// settings, no Ticket Tailor order is current, so last year's mirror never counts as this year's sales.
+    /// </summary>
+    internal static IReadOnlyList<TicketOrderInfo> MergeOrders(
+        IEnumerable<TicketOrderInfo> vendor, CheckoutTicketOrders checkout) =>
+    [
+        .. vendor.Select(o => checkout.ActiveEventSellsInHumans && o.IsCurrentEvent ? o with { IsCurrentEvent = false } : o),
+        .. checkout.Orders,
+    ];
+
+    public async Task<CheckoutTicketOrders> GetCheckoutTicketOrdersAsync(CancellationToken ct = default)
+    {
+        var sales = await LoadCheckoutSalesAsync(ct);
+        var activeEventId = settingsService.GetActiveEventSettings()?.Id;
+        return new CheckoutTicketOrders(
+            [.. sales.SelectMany(s => s.Orders.Select(o => CheckoutOrderProjection.ToOrderInfo(
+                o, s.TicketsByOrder[o.Id], s.Ticketing.EventSettingsId, activeEventId)))],
+            ActiveEventSellsInHumans: sales.Any(s => s.Ticketing.EventSettingsId == activeEventId));
+    }
+
+    private async Task<List<CheckoutSale>> LoadCheckoutSalesAsync(CancellationToken ct)
+    {
+        var sales = new List<CheckoutSale>();
+        foreach (var ticketing in await checkout.ListTicketingSettingsAsync(ct))
+        {
+            var orders = (await checkout.GetOrdersForSettingsAsync(ticketing.Id, ct))
+                .Where(CheckoutOrderProjection.Counts)
+                .ToList();
+            var tickets = orders.Count == 0 ? [] : await checkout.GetTicketsForSettingsAsync(ticketing.Id, ct);
+            sales.Add(new CheckoutSale(ticketing, orders, tickets.ToLookup(t => t.OrderId)));
+        }
+        return sales;
+    }
+
+    public async Task<IReadOnlyList<TicketOrderInfo>> GetVendorTicketOrdersAsync(CancellationToken ct = default)
     {
         var syncState = await ticketRepository.GetSyncStateAsync(ct);
         var currentEventId = syncState?.VendorEventId;
@@ -411,12 +449,22 @@ internal sealed class TicketQueryService(
 
     private async Task<HashSet<Guid>> GetCurrentEventTicketHolderIdsAsync(CancellationToken ct)
     {
+        var checkoutOrders = await GetCheckoutTicketOrdersAsync(ct);
+        var ids = checkoutOrders.Orders
+            .Where(o => o.IsCurrentEvent)
+            .SelectMany(o => o.Attendees)
+            .Where(a => a.Status == TicketAttendeeStatus.Valid && a.MatchedUserId is not null)
+            .Select(a => a.MatchedUserId!.Value)
+            .ToHashSet();
+        if (checkoutOrders.ActiveEventSellsInHumans)
+            return ids;
+
         var syncState = await ticketRepository.GetSyncStateAsync(ct);
         if (syncState is null || string.IsNullOrEmpty(syncState.VendorEventId))
-            return [];
+            return ids;
 
-        var ids = await ticketRepository.GetEventTicketHolderUserIdsAsync(syncState.VendorEventId, ct);
-        return ids.ToHashSet();
+        ids.UnionWith(await ticketRepository.GetEventTicketHolderUserIdsAsync(syncState.VendorEventId, ct));
+        return ids;
     }
 
     public async Task<TicketDashboardStats> GetDashboardStatsAsync(CancellationToken ct = default)
@@ -430,17 +478,26 @@ internal sealed class TicketQueryService(
             errorMessage: "Sync state was stuck in Running for >30 minutes (likely crash). Auto-reset.", ct);
 
         var totals = await ticketRepository.GetDashboardTotalsAsync(ct);
+        var checkoutSales = await LoadCheckoutSalesAsync(ct);
+        var checkoutPaid = CheckoutOrderProjection.SalesRows(checkoutSales).Where(r => r.Paid is not null).ToList();
 
-        var revenue = totals.GrossRevenue;
-        var totalStripeFees = totals.TotalStripeFees;
+        var revenue = totals.GrossRevenue + checkoutPaid.Sum(r => r.Paid!.TotalAmount);
+        var totalStripeFees = totals.TotalStripeFees + checkoutPaid.Sum(r => r.Paid!.StripeFee ?? 0m);
         var totalAppFees = totals.TotalApplicationFees;
-        var ticketsSold = totals.TicketsSold;
+        var ticketsSold = totals.TicketsSold + checkoutPaid.Sum(r => r.Paid!.AttendeeCount);
         // Stripe keeps fee VAT and withheld tax like the fees, so they reduce the payout too.
         var netRevenue = revenue - totalStripeFees - totalAppFees - totals.TotalFeeTax - totals.TotalWithheldTax;
         var grossAvgPrice = ticketsSold > 0 ? revenue / ticketsSold : 0;
         var unmatchedCount = totals.UnmatchedOrderCount;
 
-        var feeData = await ticketRepository.GetPaidOrderPaymentMethodsAsync(ct);
+        // A checkout order's fee was charged on its whole total, so the effective rate reads against that.
+        var feeData = (await ticketRepository.GetPaidOrderPaymentMethodsAsync(ct))
+            .Concat(checkoutPaid.Where(r => r.Order.PaymentMethod is not null).Select(r => new PaidOrderPaymentMethodRow
+            {
+                PaymentMethod = r.Order.PaymentMethod,
+                TotalAmount = r.Order.TotalMinor / 100m,
+                StripeFee = r.Paid!.StripeFee,
+            }));
 
         var feesByMethod = feeData
             .GroupBy(
@@ -462,7 +519,12 @@ internal sealed class TicketQueryService(
             })
             .ToList();
 
-        var orderDates = await ticketRepository.GetOrderDateAttendeeCountsAsync(ct);
+        var orderDates = (await ticketRepository.GetOrderDateAttendeeCountsAsync(ct))
+            .Concat(checkoutPaid.Select(r => new OrderDateAndCount
+            {
+                PurchasedAt = r.Paid!.PurchasedAt,
+                AttendeeCount = r.Paid.AttendeeCount,
+            }));
 
         var salesByDate = orderDates
             .GroupBy(o => o.PurchasedAt.InUtc().Date)
@@ -494,7 +556,20 @@ internal sealed class TicketQueryService(
             }
         }
 
-        var recentOrders = await ticketRepository.GetRecentOrdersAsync(count: 10, ct);
+        var recentOrders = (await ticketRepository.GetRecentOrdersAsync(count: RecentOrderCount, ct))
+            .Concat(checkoutSales.SelectMany(s => s.Orders.Select(o => new RecentOrder
+            {
+                BuyerName = o.BuyerName,
+                TicketCount = s.TicketsByOrder[o.Id].Count(),
+                Amount = (o.TotalMinor - CheckoutOrderProjection.ReturnedMinor(o)) / 100m,
+                Currency = o.Currency,
+                PurchasedAt = CheckoutOrderProjection.PurchasedAt(o),
+                IsMatched = true,
+                PaymentStatus = CheckoutOrderProjection.PaymentStatus(o),
+            })))
+            // arch:db-sort-ok top-N selector over both order sources
+            .OrderByDescending(o => o.PurchasedAt)
+            .Take(RecentOrderCount);
 
         return new TicketDashboardStats
         {
@@ -515,6 +590,8 @@ internal sealed class TicketQueryService(
             LastSyncAt = syncState?.LastSyncAt,
         };
     }
+
+    private const int RecentOrderCount = 10;
 
     public async Task<BreakEvenResult> CalculateBreakEvenAsync(
         int ticketsSold,
@@ -633,7 +710,10 @@ internal sealed class TicketQueryService(
 
     public async Task<TicketSalesAggregates> GetSalesAggregatesAsync(CancellationToken ct = default)
     {
-        var orders = await ticketRepository.GetPaidOrderSalesRowsAsync(ct);
+        var checkoutRows = CheckoutOrderProjection.SalesRows(await LoadCheckoutSalesAsync(ct));
+        var orders = (await ticketRepository.GetPaidOrderSalesRowsAsync(ct))
+            .Concat(checkoutRows.Where(r => r.Paid is not null).Select(r => r.Paid!))
+            .ToList();
 
         var weeklySales = orders
             .GroupBy(o =>
@@ -681,7 +761,8 @@ internal sealed class TicketQueryService(
             })
             .ToList();
 
-        var refunded = await ticketRepository.GetRefundedOrderRowsAsync(ct);
+        var refunded = (await ticketRepository.GetRefundedOrderRowsAsync(ct))
+            .Concat(checkoutRows.Where(r => r.Refunded is not null).Select(r => r.Refunded!));
         var refundedByMonth = refunded
             .GroupBy(r => MonthKey(r.PurchasedAt))
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -715,7 +796,13 @@ internal sealed class TicketQueryService(
             })
             .ToList();
 
-        var attendees = await ticketRepository.GetPaidAttendeeTypePriceRowsAsync(ct);
+        var attendees = (await ticketRepository.GetPaidAttendeeTypePriceRowsAsync(ct))
+            .Concat(checkoutRows.Where(r => r.Paid is not null).SelectMany(r => r.Tickets.Where(t => t.IsHeld))
+                .Select(t => new PaidAttendeeTypePriceRow
+                {
+                    TicketTypeName = TicketGateLookup.Label(t),
+                    Price = t.PricePaidMinor / 100m,
+                }));
 
         var byTicketType = attendees
             .GroupBy(a => (a.TicketTypeName, a.Price))

@@ -130,7 +130,7 @@ internal sealed class DriveActivityMonitorService(
                 JobName);
         }
 
-        // All-resources-failed = connector outage (revoked key / network). Throw so Hangfire records a failed run, not a hollow success.
+        // All-resources-failed = connector outage (revoked key / network). Throw so Cron records a failed run, not a hollow success.
         if (hadFailures && !anyResourceQueried)
         {
             throw new InvalidOperationException(

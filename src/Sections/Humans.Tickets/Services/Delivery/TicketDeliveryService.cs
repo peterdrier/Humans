@@ -1,53 +1,57 @@
 using System.Security.Cryptography;
 using System.Text;
-using Hangfire;
 using Humans.Audit.Contracts;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Services.Checkout;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
+using NodaTime;
 
 namespace Humans.Tickets.Services.Delivery;
 
 /// <summary>
-/// The checkout's hand-off: it only enqueues, so a failure while sending is retried by Hangfire instead of lost
-/// inside the paid transition. The stable delivery ids keep a retry from mailing anyone twice.
+/// The checkout's hand-off: it only starts a run of the <c>tickets-delivery</c> Cron job, so a failure while sending
+/// never fails the paid transition. Checkout's reconcile hands a paid order over again when its tickets were never
+/// emailed; the stable delivery ids keep that from mailing anyone twice.
 /// </summary>
-internal sealed class TicketDeliveryHandOff(IBackgroundJobClient jobs) : ITicketDelivery
+internal sealed class TicketDeliveryHandOff(ICronRunNow cron) : ITicketDelivery
 {
+    internal const string JobId = "tickets-delivery";
+
     public Task TicketsIssuedAsync(Guid orderId, CancellationToken ct = default)
     {
-        jobs.Enqueue<TicketDeliveryService>(d => d.DeliverAsync(orderId, CancellationToken.None));
+        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.DeliverAsync(orderId, ct));
         return Task.CompletedTask;
     }
 
     public Task PaymentEndedAsync(Guid orderId, CancellationToken ct = default)
     {
-        jobs.Enqueue<TicketDeliveryService>(d => d.SendPaymentEndedAsync(orderId, CancellationToken.None));
+        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendPaymentEndedAsync(orderId, ct));
         return Task.CompletedTask;
     }
 
     public Task ResaleSoldAsync(Guid ticketId, long refundMinor, CancellationToken ct = default)
     {
-        jobs.Enqueue<TicketDeliveryService>(d => d.SendResaleSoldAsync(ticketId, refundMinor, CancellationToken.None));
+        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendResaleSoldAsync(ticketId, refundMinor, ct));
         return Task.CompletedTask;
     }
 
     public Task ResaleUnsoldAsync(Guid ticketId, CancellationToken ct = default)
     {
-        jobs.Enqueue<TicketDeliveryService>(d => d.SendResaleUnsoldAsync(ticketId, CancellationToken.None));
+        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendResaleUnsoldAsync(ticketId, ct));
         return Task.CompletedTask;
     }
 
-    /// <summary>Each rename is its own mail; the id minted here keeps a Hangfire retry of it from mailing twice.</summary>
+    /// <summary>Each rename is its own mail, so its delivery id is minted here.</summary>
     public Task TicketRenamedAsync(Guid ticketId, CancellationToken ct = default)
     {
         var deliveryId = Guid.NewGuid();
-        jobs.Enqueue<TicketDeliveryService>(d => d.SendRenamedTicketAsync(ticketId, deliveryId, CancellationToken.None));
+        cron.Run<TicketDeliveryService>(JobId, (d, ct) => d.SendRenamedTicketAsync(ticketId, deliveryId, ct));
         return Task.CompletedTask;
     }
 }
@@ -63,7 +67,7 @@ internal sealed class TicketDeliveryService(
     IEmailService email,
     TicketsEmails emails,
     TicketCodeImages codeImages,
-    IBackgroundJobClient jobs,
+    IClock clock,
     IAuditLogService auditLog,
     IOptions<EmailSettings> emailSettings,
     ILogger<TicketDeliveryService> logger)
@@ -71,18 +75,18 @@ internal sealed class TicketDeliveryService(
     private const string JobName = "TicketDelivery";
 
     /// <summary>Long enough that it does not land beside the ticket, soon enough that the order is fresh.</summary>
-    internal static readonly TimeSpan JoinInvitationDelay = TimeSpan.FromDays(2);
+    internal static readonly Duration JoinInvitationDelay = Duration.FromDays(2);
 
-    /// <summary>The Hangfire job behind <see cref="TicketDeliveryHandOff"/>. Throws on failure so Hangfire retries.</summary>
+    /// <summary>The run behind <see cref="TicketDeliveryHandOff"/>. Throws on failure, so the run shows Failed on /Cron.</summary>
     public async Task DeliverAsync(Guid orderId, CancellationToken ct = default)
     {
         var sent = await SendAsync(orderId, fresh: false, ct);
         if (sent is null)
             return;
 
-        foreach (var ticket in sent.Tickets.Where(t => t.HolderUserId is not null && t.Kind != TicketHolderKind.Child))
-            jobs.Schedule<TicketDeliveryService>(
-                d => d.SendJoinInvitationAsync(orderId, ticket.Id, CancellationToken.None), JoinInvitationDelay);
+        var invited = sent.Tickets.Where(t => t.HolderUserId is not null && t.Kind != TicketHolderKind.Child).Select(t => t.Id).ToList();
+        if (invited.Count > 0)
+            await checkout.SetJoinInvitationDueAsync(invited, clock.GetCurrentInstant() + JoinInvitationDelay, ct);
 
         await auditLog.LogAsync(TicketsAuditActions.TicketDeliverySent, TicketCheckoutService.AuditSubjectType, orderId,
             sent.Describe(), JobName);
@@ -105,7 +109,17 @@ internal sealed class TicketDeliveryService(
         return CheckoutMutationResult.Ok;
     }
 
-    /// <summary>The scheduled follow-up; skipped once the ticket is no longer valid.</summary>
+    /// <summary>The daily <c>tickets-join-invitations</c> run: sends each invitation that has come due, then clears it.</summary>
+    public async Task SendDueJoinInvitationsAsync(CancellationToken ct = default)
+    {
+        foreach (var ticket in await checkout.GetJoinInvitationsDueAsync(ct))
+        {
+            await SendJoinInvitationAsync(ticket.OrderId, ticket.Id, ct);
+            await checkout.SetJoinInvitationDueAsync([ticket.Id], null, ct);
+        }
+    }
+
+    /// <summary>One holder's invitation to volunteer; skipped once the ticket is no longer valid.</summary>
     public async Task SendJoinInvitationAsync(Guid orderId, Guid ticketId, CancellationToken ct = default)
     {
         var detail = await checkout.GetOrderDetailAsync(orderId, ct);

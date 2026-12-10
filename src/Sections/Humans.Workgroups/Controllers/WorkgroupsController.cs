@@ -271,12 +271,6 @@ internal sealed class WorkgroupsController(
         ActAsync(slug, (_, userId) => workgroups.DeleteLogEntryAsync(id, userId),
             "Workgroups_LogEntryDeleted", owns: w => w.LogEntries.Any(e => e.Id == id));
 
-    [HttpPost("{slug}/Surveys/Link")]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> LinkSurvey(string slug, Guid surveyId) =>
-        ActAsync(slug, (id, userId) => workgroups.LinkSurveyAsync(id, userId, surveyId),
-            "Workgroups_SurveyLinked");
-
     [HttpPost("{slug}/Done")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Done(string slug, [BindRequired] WorkgroupDormantReason reason) =>

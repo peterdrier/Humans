@@ -3,6 +3,7 @@ using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Cron.Domain;
+using Humans.Cron.Models;
 using Humans.Cron.Services;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
@@ -22,7 +23,7 @@ internal sealed class CronTool(ICronService cron, IOrgTimeZone orgTimeZone)
     private static readonly Duration FailedWindow = Duration.FromDays(7);
 
     [McpServerTool(Name = "cron", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Every recurring job: state, when it runs, last run, failures in the last 7 days.")]
+    [Description("Every recurring job: state, when it runs (org time, see zone), last run (UTC), failures in the last 7 days.")]
     public async Task<CronList> ListAsync(CancellationToken ct = default)
     {
         var overview = await cron.GetOverviewAsync(ct);
@@ -31,13 +32,13 @@ internal sealed class CronTool(ICronService cron, IOrgTimeZone orgTimeZone)
             orgTimeZone.Zone.Id,
             overview.SchedulerEnabled,
             [.. overview.Jobs.Select(j => new CronRow(
-                j.Id, j.State, j.Cron, When(j.Timing), j.LastRun?.StartedAt.ToIso8601(), j.LastRun?.Result,
-                Seconds(j.LastRun?.Took), failed.GetValueOrDefault(j.Id)?.Count, j.IsRunning ? true : null,
+                j.Id, j.State, j.Cron, When(j.Timing), LastRun(j), j.LastRun?.Result,
+                Seconds(j.LastRun?.Took), failed.GetValueOrDefault(j.Id)?.Count ?? 0, j.IsRunning ? true : null,
                 j.Problem))]);
     }
 
     [McpServerTool(Name = "cron_job", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("One job: description, next run and its runs, newest first. Missing if no such job.")]
+    [Description("One job: description, next run (UTC) and its runs, newest first. A failed run names only the error type: its message is in logs (search the job id) until the next restart.")]
     public async Task<CronJobView?> GetAsync(
         [Description("The job id.")] string id,
         [Description("Only failed runs, from the last 90 days.")] bool failedOnly = false,
@@ -56,6 +57,9 @@ internal sealed class CronTool(ICronService cron, IOrgTimeZone orgTimeZone)
             [.. runs.Take(Math.Clamp(limit, 1, 100)).Select(r => new CronRunEntry(
                 r.StartedAt.ToIso8601(), Seconds(r.Took), r.Trigger, r.Result, r.ErrorType))]);
     }
+
+    /// <summary>"not yet" before Cron first runs it, as the page says.</summary>
+    private static string LastRun(CronJobRow job) => job.LastRun?.StartedAt.ToIso8601() ?? "not yet";
 
     /// <summary>"daily 04:15", "Mon,Thu 06:15", "every 10 minutes", or null when it runs less than weekly.</summary>
     internal static string? When(CronTiming timing) => timing.Cadence switch
@@ -77,7 +81,7 @@ internal sealed record CronList(string Zone, bool SchedulerOn, IReadOnlyList<Cro
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CronRow(
     string Id, CronJobState State, string Cron, string? When, string? Last, CronRunResult? Result, int? TookSec,
-    int? Failed7d, bool? Running, string? Problem);
+    int Failed7d, bool? Running, string? Problem);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record CronJobView(

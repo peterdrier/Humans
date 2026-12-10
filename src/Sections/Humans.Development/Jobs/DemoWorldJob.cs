@@ -8,6 +8,8 @@ internal sealed class DemoWorldJob(
     DemoRunStatus status,
     ILogger<DemoWorldJob> logger)
 {
+    internal const string JobId = "development-demo-world";
+
     public async Task ExecuteAsync(bool reset, Guid actorUserId, CancellationToken cancellationToken)
     {
         IReadOnlyList<string> lines = ["Failed before finishing; see the logs."];

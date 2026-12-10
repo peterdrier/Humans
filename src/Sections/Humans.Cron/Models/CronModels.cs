@@ -28,6 +28,7 @@ internal sealed record CronJobRow(
     string? Problem,
     Instant? NextRunAt,
     bool IsRunning,
+    bool CanRunNow,
     CronRunRow? LastRun,
     string Description,
     CronTiming Timing);
@@ -56,8 +57,7 @@ internal static class CronFormat
     public static string Label(CronJobState state) => state switch
     {
         CronJobState.Scheduled => "On schedule",
-        CronJobState.Hangfire => "Hangfire",
-        CronJobState.Off => "Off",
+        CronJobState.Off => "No schedule",
         _ => "Broken",
     };
 

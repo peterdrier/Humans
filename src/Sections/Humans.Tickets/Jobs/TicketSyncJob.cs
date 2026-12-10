@@ -1,4 +1,3 @@
-using Hangfire;
 using Humans.Base.Interfaces;
 using Humans.Tickets.Contracts;
 using Humans.Tickets.Services;
@@ -7,7 +6,6 @@ using Microsoft.Extensions.Options;
 namespace Humans.Tickets.Jobs;
 
 // An explicit resource: the default lock key includes the method name, so ExecuteAsync and RunNowAsync would not exclude each other.
-[DisableConcurrentExecution("tickets-vendor-sync", 300)]
 internal sealed class TicketSyncJob(
     ITicketSyncService syncService,
     IOptions<TicketVendorSettings> settings,

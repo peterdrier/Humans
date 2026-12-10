@@ -59,6 +59,12 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     /// <summary>Appends a ticket delivery step (emailed, resent, skipped) to the order's timeline.</summary>
     Task RecordDeliveryAsync(Guid orderId, TicketCheckoutOrderEventKind kind, string detail, Guid? actorUserId, CancellationToken ct = default);
 
+    /// <summary>Tickets whose holder's invitation to volunteer has come due.</summary>
+    Task<IReadOnlyList<TicketCheckoutTicket>> GetJoinInvitationsDueAsync(CancellationToken ct = default);
+
+    /// <summary>Sets when each ticket's invitation to volunteer is due; null clears it once sent.</summary>
+    Task SetJoinInvitationDueAsync(IReadOnlyCollection<Guid> ticketIds, Instant? dueAt, CancellationToken ct = default);
+
     /// <summary>Every ticket the person holds or held, any event and state, newest first.</summary>
     Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForHolderAsync(Guid userId, CancellationToken ct = default);
 

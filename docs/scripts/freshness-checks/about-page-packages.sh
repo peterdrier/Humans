@@ -101,11 +101,7 @@ alias_for() {
     serilog.sinks.debug)                               echo "serilog" ;;
     serilog.sinks.opentelemetry)                       echo "serilog" ;;
     aspnetcore.healthchecks.npgsql)                    echo "healthchecks" ;;
-    aspnetcore.healthchecks.hangfire)                  echo "healthchecks" ;;
     aspnetcore.healthchecks.uris)                      echo "healthchecks" ;;
-    hangfire.aspnetcore)                               echo "hangfire" ;;
-    hangfire.postgresql)                               echo "hangfire" ;;
-    hangfire.core)                                     echo "hangfire" ;;
     magick.net-q8-anycpu)                              echo "magick.net"; echo "imagemagick" ;;
     system.security.cryptography.xml)                  echo "cryptography" ;;
   esac

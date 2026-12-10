@@ -43,8 +43,6 @@
          is shaped by this section's {name}.md / {name}-{lang}.md convention and has no
          consumer outside it. -->
     <PackageReference Include="Octokit" />
-    <!-- Hangfire.Core: [DisableConcurrentExecution] on Jobs/SyncLegalDocumentsJob.cs. -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />

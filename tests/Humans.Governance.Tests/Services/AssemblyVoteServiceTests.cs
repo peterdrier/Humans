@@ -64,10 +64,8 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
     public void Dispose() => _fx.Dispose();
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task VoteLists_ApplyTheirDisplayOrder(bool admin)
+    [HumansFact]
+    public async Task VoteList_AppliesItsDisplayOrder()
     {
         var userId = Guid.NewGuid();
         _fx.Users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
@@ -81,7 +79,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var late = Item(AssemblyVoteStatus.Open, 2);
         var votes = Substitute.For<IAssemblyVoteService>();
         votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>()).Returns([closed, early, late]);
-        votes.GetAllForAdminAsync(Arg.Any<CancellationToken>()).Returns([early, closed, late]);
         votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns([]);
         var context = new ControllerContext
         {
@@ -90,26 +87,13 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
             }
         };
-        IReadOnlyList<AssemblyVoteListItem> ordered;
-        if (admin)
-        {
-            var controller = new GovernanceVotesAdminController(_fx.Users, votes, FixedOrgTimeZone.Madrid,
-                Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
-            { ControllerContext = context };
-            var view = (await controller.Index())
-                .Should().BeOfType<ViewResult>().Subject;
-            ordered = view.Model.Should().BeOfType<AssemblyVoteListViewModel>().Subject.Votes;
-        }
-        else
-        {
-            var controller = new GovernanceVotesController(_fx.Users, votes,
-                Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(),
-                NullLogger<GovernanceVotesController>.Instance)
-            { ControllerContext = context };
-            var view = (await controller.Index())
-                .Should().BeOfType<ViewResult>().Subject;
-            ordered = view.Model.Should().BeOfType<AssemblyVoteListViewModel>().Subject.Votes;
-        }
+        var controller = new GovernanceVotesController(_fx.Users, votes,
+            Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(),
+            NullLogger<GovernanceVotesController>.Instance)
+        { ControllerContext = context };
+        var view = (await controller.Index())
+            .Should().BeOfType<ViewResult>().Subject;
+        var ordered = view.Model.Should().BeOfType<AssemblyVoteListViewModel>().Subject.Votes;
         ordered.Select(v => v.Id).Should().Equal(closed.Id, late.Id, early.Id);
     }
 
