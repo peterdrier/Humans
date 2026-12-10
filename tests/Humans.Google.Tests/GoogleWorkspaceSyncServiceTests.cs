@@ -1409,6 +1409,8 @@ public sealed class GoogleWorkspaceSyncServiceTests
             .Returns(Task.FromException<DriveFileMetadataResult>(new OperationCanceledException(ct)));
         _drivePermissions.GetFileAsync("next", Arg.Any<CancellationToken>()).Returns(new DriveFileMetadataResult(
             new DriveFileMetadata("Next", [], null, null), null));
+        _drivePermissions.GetSharedDriveAsync("next", Arg.Any<CancellationToken>())
+            .Returns(new SharedDriveMetadataResult(null, new GoogleClientError(404, "not a drive")));
 
         var updated = await _syncService.UpdateDriveFolderPathsAsync(ct);
 

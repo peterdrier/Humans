@@ -49,7 +49,7 @@ internal sealed class GateService(
         var settings = await repository.GetSettingsAsync(ct);
         var priorAdmit = await repository.GetAdmitForBarcodeAsync(code, ct);
         var now = clock.GetCurrentInstant();
-        var zone = EventZone(burn?.TimeZoneId);
+        var zone = burn?.TimeZone ?? DateTimeZone.Utc;
         var today = now.InZone(zone).Date;
 
         EarlyEntryRosterRow? ee = ticket.EntryUserId is { } uid
@@ -346,7 +346,7 @@ internal sealed class GateService(
         var burn = settingsService.GetActiveEventSettings();
         if (burn is null)
             return null;
-        var zone = EventZone(burn.TimeZoneId);
+        var zone = burn.TimeZone;
 
         var attendees = (await CurrentEventAttendeesAsync(ct)).ToList();
         var issued = await issuedTickets.GetIssuedTicketsForEventAsync(burn.Id, ct);
@@ -504,7 +504,4 @@ internal sealed class GateService(
     private static bool IsAdmit(GateVerdict v) =>
         v is GateVerdict.Admitted or GateVerdict.AdmittedEarly
             or GateVerdict.AdmittedChildWithAdult or GateVerdict.AdmittedEarlyOverride;
-
-    private static DateTimeZone EventZone(string? timeZoneId) =>
-        (timeZoneId is not null ? DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId) : null) ?? DateTimeZone.Utc;
 }

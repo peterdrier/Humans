@@ -352,12 +352,9 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, false)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(false, true)]
-    [Xunit.InlineData(true, true)]
-    public async Task RequiredVersionReads_FutureOnlyDocument_IsOmitted(
-        bool forTeam, bool cached)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task RequiredVersionReads_FutureOnlyDocument_IsOmitted(bool cached)
     {
         var document = await SeedDocumentAsync("Privacy");
         var futureOnly = await SeedDocumentAsync("Future agreement");
@@ -393,9 +390,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
                 provider.GetRequiredService<IServiceScopeFactory>(), Clock,
                 NullLogger<CachingLegalDocumentSyncService>.Instance)
             : _service;
-        var versions = forTeam
-            ? await reader.GetRequiredDocumentVersionsForTeamAsync(_team.Id)
-            : await reader.GetRequiredVersionsAsync();
+        var versions = await reader.GetRequiredDocumentVersionsForTeamAsync(_team.Id);
 
         versions.Should().ContainSingle().Which.Id.Should().Be(currentId);
     }
@@ -439,7 +434,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         required.Versions.Should().ContainSingle().Which.Id.Should().Be(version.Id);
         (await cache.GetActiveRequiredDocumentsForTeamsAsync([])).Should().BeEmpty();
         (await cache.GetVersionByIdAsync(version.Id))!.Id.Should().Be(version.Id);
-        (await cache.GetRequiredVersionsAsync()).Should().ContainSingle().Which.Id.Should().Be(version.Id);
+        (await cache.GetRequiredDocumentVersionsForTeamAsync(_team.Id)).Should().ContainSingle().Which.Id.Should().Be(version.Id);
     }
 
     [HumansFact]

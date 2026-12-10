@@ -242,16 +242,11 @@ internal sealed class AnthropicClient : IAnthropicClient
             },
         };
 
-        var result = await ReadAsync(() => _sdk.Messages.CountTokens(request, cancellationToken: cancellationToken))
-            .ConfigureAwait(false);
-        return ClampToInt(result.InputTokens);
-    }
-
-    private static async Task<T> ReadAsync<T>(Func<Task<T>> read)
-    {
         try
         {
-            return await read().ConfigureAwait(false);
+            var result = await _sdk.Messages.CountTokens(request, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            return ClampToInt(result.InputTokens);
         }
         catch (AnthropicServiceException ex)
         {

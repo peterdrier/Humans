@@ -41,7 +41,12 @@ internal static class OnboardingShiftsStepBuilder
             ImportantOpenCount = importantOpenCount,
             HasAnyImportant = important.Count > 0,
             EventSettings = eventSettings,
-            Shifts = FilterByPriority(allShifts, normalizedPriority).ToList(),
+            Shifts = normalizedPriority switch
+            {
+                PriorityCritical => critical,
+                PriorityImportant => important,
+                _ => allShifts.ToList(),
+            },
             ViewerUserId = viewerUserId,
             EarlyEntrySignupsClosed = earlyEntry.Count > 0 && earlyEntry.All(s => s.EarlyEntrySignupsClosed),
         };
@@ -60,15 +65,6 @@ internal static class OnboardingShiftsStepBuilder
             PriorityImportant => PriorityImportant,
             PriorityAll => PriorityAll,
             _ => PriorityCritical,
-        };
-
-    private static IEnumerable<UrgentShiftInfo> FilterByPriority(
-        IReadOnlyList<UrgentShiftInfo> all, string normalizedPriority) =>
-        normalizedPriority switch
-        {
-            PriorityCritical => all.Where(u => u.Rota.Priority == ShiftPriority.Essential),
-            PriorityImportant => all.Where(u => u.Rota.Priority == ShiftPriority.Important),
-            _ => all,
         };
 
 }

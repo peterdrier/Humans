@@ -1,6 +1,5 @@
 using Humans.Calendar.Services;
 using Humans.Calendar.Services.Dtos;
-using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 
 namespace Humans.Calendar.Contracts;
@@ -17,7 +16,7 @@ public static class CalendarRecurrence
     /// <summary>
     /// The occurrences of a timed item overlapping [<paramref name="from"/>, <paramref name="to"/>), first-occurrence
     /// <paramref name="start"/>..<paramref name="end"/> repeated by <paramref name="rule"/> in <paramref name="timeZoneId"/>.
-    /// A blank rule yields the one item; an unknown zone yields nothing.
+    /// A blank rule yields the one item; a repeating item requires a valid IANA timezone.
     /// </summary>
     public static IReadOnlyList<Interval> Occurrences(
         Instant start, Instant end, string? rule, string? timeZoneId, Instant from, Instant to)
@@ -30,7 +29,7 @@ public static class CalendarRecurrence
             RecurrenceUntilUtc: null, CreatedAt: start, UpdatedAt: start,
             Exceptions: []);
         return CalendarOccurrenceExpander
-            .Expand([info], from, to, new Dictionary<Guid, string>(), NullLogger.Instance)
+            .Expand([info], from, to, new Dictionary<Guid, string>())
             .Select(o => new Interval(o.OccurrenceStartUtc!.Value, o.OccurrenceEndUtc!.Value))
             .ToList();
     }

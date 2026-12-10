@@ -291,20 +291,6 @@ internal sealed class AssemblyVotePeekViewModel
         Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
 }
 
-/// <summary>Admin/Board ballots list on a closed vote.</summary>
-internal sealed class AssemblyVoteBallotsViewModel
-{
-    public Guid VoteId { get; init; }
-    public IReadOnlyList<AssemblyBallotDisclosureRow> Ballots { get; init; } = [];
-
-    /// <summary>The authored options, so a ranking prints the names voters saw rather than the keys.</summary>
-    public IReadOnlyList<AssemblyVoteOptionView> Options { get; init; } = [];
-
-    /// <summary>The option's label, falling back to its key when the option is gone.</summary>
-    public string LabelFor(string key) =>
-        Options.FirstOrDefault(o => string.Equals(o.Key, key, StringComparison.Ordinal))?.Label ?? key;
-}
-
 /// <summary>Posted Cancel action: a required reason (statutes Art. 8.2 exit).</summary>
 internal sealed class AssemblyVoteCancelFormModel
 {

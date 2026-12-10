@@ -36,10 +36,8 @@ internal sealed class CantinaController : HumansControllerBase
     [HttpGet("Roster")]
     public async Task<IActionResult> Roster(int? weekStartOffset = null)
     {
-        if (!ModelState.IsValid) return InvalidOffset(nameof(weekStartOffset));
         // No sort: the weekly page renders none of People; the CSV sorts for itself.
         var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset).ConfigureAwait(false);
-        if (roster is null) return InvalidOffset(nameof(weekStartOffset));
         ViewData[HealthRevealedKey] = TakeReveal(RevealToken("week", roster.WeekStartOffset));
         return View(roster);
     }
@@ -50,10 +48,8 @@ internal sealed class CantinaController : HumansControllerBase
     public async Task<IActionResult> RevealHealth(int? weekStartOffset = null)
     {
         if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-        if (!ModelState.IsValid) return InvalidOffset(nameof(weekStartOffset));
 
         var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.HealthReveal(actorId)).ConfigureAwait(false);
-        if (roster is null) return InvalidOffset(nameof(weekStartOffset));
         TempData[HealthRevealedKey] = RevealToken("week", roster.WeekStartOffset);
         return RedirectToAction(nameof(Roster), new { weekStartOffset = roster.WeekStartOffset });
     }
@@ -63,10 +59,8 @@ internal sealed class CantinaController : HumansControllerBase
     public async Task<IActionResult> Csv(int? weekStartOffset = null)
     {
         if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-        if (!ModelState.IsValid) return InvalidOffset(nameof(weekStartOffset));
 
         var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.Export(actorId)).ConfigureAwait(false);
-        if (roster is null) return InvalidOffset(nameof(weekStartOffset));
         roster = roster with { People = CantinaRosterAssembler.SortForDisplay(roster.People) };
 
         var bytes = CantinaRosterCsvWriter.Write(roster);
@@ -81,9 +75,7 @@ internal sealed class CantinaController : HumansControllerBase
     [HttpGet("Roster/Day")]
     public async Task<IActionResult> Day(int? dayOffset = null)
     {
-        if (!ModelState.IsValid) return InvalidOffset(nameof(dayOffset));
         var matrix = await _roster.GetDailyRosterAsync(dayOffset).ConfigureAwait(false);
-        if (matrix is null) return InvalidOffset(nameof(dayOffset));
         ViewData[HealthRevealedKey] = TakeReveal(RevealToken("day", matrix.DayOffset));
         return View(CantinaRosterAssembler.WithSortedPeople(matrix));
     }
@@ -94,10 +86,8 @@ internal sealed class CantinaController : HumansControllerBase
     public async Task<IActionResult> RevealDayHealth(int? dayOffset = null)
     {
         if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-        if (!ModelState.IsValid) return InvalidOffset(nameof(dayOffset));
 
         var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.HealthReveal(actorId)).ConfigureAwait(false);
-        if (matrix is null) return InvalidOffset(nameof(dayOffset));
         TempData[HealthRevealedKey] = RevealToken("day", matrix.DayOffset);
         return RedirectToAction(nameof(Day), new { dayOffset = matrix.DayOffset });
     }
@@ -107,10 +97,8 @@ internal sealed class CantinaController : HumansControllerBase
     public async Task<IActionResult> DayCsv(int? dayOffset = null)
     {
         if (GetCurrentUserId() is not { } actorId) return Unauthorized();
-        if (!ModelState.IsValid) return InvalidOffset(nameof(dayOffset));
 
         var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.Export(actorId)).ConfigureAwait(false);
-        if (matrix is null) return InvalidOffset(nameof(dayOffset));
         matrix = CantinaRosterAssembler.WithSortedPeople(matrix);
 
         var bytes = CantinaDailyMatrixCsvWriter.Write(matrix);
@@ -120,14 +108,6 @@ internal sealed class CantinaController : HumansControllerBase
             "Cantina day matrix CSV exported for dayOffset={DayOffset}, people={PeopleCount}",
             matrix.DayOffset, matrix.People.Count);
         return File(bytes, "text/csv; charset=utf-8", filename);
-    }
-
-    private BadRequestObjectResult InvalidOffset(string parameter)
-    {
-        if (ModelState.IsValid)
-            ModelState.AddModelError(parameter, "The requested roster period is outside the supported date range.");
-        _logger.LogWarning("Rejected invalid Cantina roster offset {Parameter}", parameter);
-        return BadRequest(ModelState);
     }
 
     // The token names the page the reveal was for, so a reveal never unlocks a different week or day.

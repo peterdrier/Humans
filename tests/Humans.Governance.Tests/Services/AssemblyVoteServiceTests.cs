@@ -73,7 +73,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var now = Instant.FromUtc(2026, 10, 1, 0, 0);
         AssemblyVoteListItem Item(AssemblyVoteStatus status, int days) =>
             new(Guid.NewGuid(), "Vote", status, AssemblyVoteKind.YesNo, now + Duration.FromDays(days),
-                null, false, false, false, new(0, 0, 0, 0, 0, 0, null));
+                null, false, false, new(0, 0, 0, 0, 0, 0, null));
         var closed = Item(AssemblyVoteStatus.Closed, 3);
         var early = Item(AssemblyVoteStatus.Open, 1);
         var late = Item(AssemblyVoteStatus.Open, 2);
@@ -494,8 +494,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // Long enough ago that no request could still be finishing this close.
         _fx.Clock.AdvanceMinutes(10);
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, userId, viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results.Should().NotBeNull("a process that died between the two writes must not leave the page blank forever");
         (await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vote.Id)).ResultJson.Should().NotBeNull();
@@ -512,8 +511,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.Db.ChangeTracker.Clear();
         _fx.Clock.AdvanceMinutes(10);
 
-        await _fx.Service.GetResultsAsync(
-            vote.Id, adminId, viewerIsBoardOrAdmin: false);
+        await _fx.Service.GetResultsAsync(vote.Id);
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteStopped, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
@@ -1152,8 +1150,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         _fx.Clock.AdvanceMinutes(10);
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, userId, viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results!.Result.ComputedAt.Should().NotBe(Instant.MinValue,
             "an Instant needs NodaTime's converters — the default ones silently read back MinValue");

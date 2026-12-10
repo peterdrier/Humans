@@ -29,88 +29,6 @@ internal sealed partial class TeamResourceService(
     public Task RecordResourceErrorAsync(Guid resourceId, string errorMessage, CancellationToken ct = default)
         => repository.SetErrorMessageManyAsync([resourceId], errorMessage, ct);
 
-    private async Task<LinkResourceResult> LinkDriveFolderAsync(
-        Guid teamId,
-        string folderUrl,
-        DrivePermissionLevel permissionLevel,
-        CancellationToken ct)
-    {
-        var folderId = ParseDriveFolderId(folderUrl);
-        if (folderId is null)
-        {
-            return new LinkResourceResult(false,
-                ErrorMessage: "Invalid Google Drive folder URL. Please use a URL like https://drive.google.com/drive/folders/...");
-        }
-
-        var duplicate = await repository.FindActiveByGoogleIdAsync(teamId, folderId, GoogleResourceType.DriveFolder, ct);
-        if (duplicate is not null)
-        {
-            return new LinkResourceResult(false,
-                ErrorMessage: "This Drive folder is already linked to this team.");
-        }
-
-        var lookup = await googleClient.GetDriveItemAsync(folderId, expectFolder: true, ct);
-        if (lookup.Item is null)
-        {
-            return await BuildDriveLookupErrorAsync(lookup.Error, isFolder: true, ct);
-        }
-
-        if (!lookup.Item.IsFolder)
-        {
-            return new LinkResourceResult(false,
-                ErrorMessage: "The provided URL does not point to a Google Drive folder.");
-        }
-
-        var resource = await ReactivateOrInsertDriveItemAsync(
-            teamId, folderId, GoogleResourceType.DriveFolder, lookup.Item, permissionLevel, ct);
-
-        logger.LogInformation("Linked Drive folder {FolderId} ({FolderName}) to team {TeamId} with permission {Permission}",
-            lookup.Item.Id, lookup.Item.Name, teamId, permissionLevel);
-
-        return new LinkResourceResult(true, Resource: resource);
-    }
-
-    private async Task<LinkResourceResult> LinkDriveFileAsync(
-        Guid teamId,
-        string fileUrl,
-        DrivePermissionLevel permissionLevel,
-        CancellationToken ct)
-    {
-        var fileId = ParseDriveFileId(fileUrl);
-        if (fileId is null)
-        {
-            return new LinkResourceResult(false,
-                ErrorMessage: "Invalid Google Drive file URL. Please use a URL like https://docs.google.com/spreadsheets/d/... or https://drive.google.com/file/d/...");
-        }
-
-        var duplicate = await repository.FindActiveByGoogleIdAsync(teamId, fileId, GoogleResourceType.DriveFile, ct);
-        if (duplicate is not null)
-        {
-            return new LinkResourceResult(false,
-                ErrorMessage: "This Drive file is already linked to this team.");
-        }
-
-        var lookup = await googleClient.GetDriveItemAsync(fileId, expectFolder: false, ct);
-        if (lookup.Item is null)
-        {
-            return await BuildDriveLookupErrorAsync(lookup.Error, isFolder: false, ct);
-        }
-
-        if (lookup.Item.IsFolder)
-        {
-            return new LinkResourceResult(false,
-                ErrorMessage: "The provided URL points to a folder, not a file. Please use the 'Link Drive Resource' form instead.");
-        }
-
-        var resource = await ReactivateOrInsertDriveItemAsync(
-            teamId, fileId, GoogleResourceType.DriveFile, lookup.Item, permissionLevel, ct);
-
-        logger.LogInformation("Linked Drive file {FileId} ({FileName}) to team {TeamId} with permission {Permission}",
-            lookup.Item.Id, lookup.Item.Name, teamId, permissionLevel);
-
-        return new LinkResourceResult(true, Resource: resource);
-    }
-
     private const string TeamAuditSubjectType = "Team";
 
     public async Task<LinkResourceResult> LinkDriveResourceAsync(
@@ -120,27 +38,52 @@ internal sealed partial class TeamResourceService(
         Guid? actorUserId = null,
         CancellationToken ct = default)
     {
-        LinkResourceResult result;
-        if (ParseDriveFolderId(url) is not null)
-        {
-            result = await LinkDriveFolderAsync(teamId, url, permissionLevel, ct);
-        }
-        else if (ParseDriveFileId(url) is not null)
-        {
-            result = await LinkDriveFileAsync(teamId, url, permissionLevel, ct);
-        }
-        else
+        var folderId = ParseDriveFolderId(url);
+        var googleId = folderId ?? ParseDriveFileId(url);
+        if (googleId is null)
         {
             return new LinkResourceResult(false,
                 ErrorMessage: "Invalid Google Drive URL. Please use a folder URL (https://drive.google.com/drive/folders/...) or a file URL (https://docs.google.com/spreadsheets/d/...).");
         }
 
-        if (result.Success && result.Resource is not null)
+        var isFolder = folderId is not null;
+        var resourceType = isFolder ? GoogleResourceType.DriveFolder : GoogleResourceType.DriveFile;
+        var duplicate = await repository.FindActiveByGoogleIdAsync(teamId, googleId, resourceType, ct);
+        if (duplicate is not null)
         {
-            await AuditResourceChangeAsync(GoogleAuditActions.GoogleResourceLinked, result.Resource,
-                $"Linked {result.Resource.ResourceType} resource to team.", actorUserId);
+            return new LinkResourceResult(false,
+                ErrorMessage: isFolder
+                    ? "This Drive folder is already linked to this team."
+                    : "This Drive file is already linked to this team.");
         }
-        return result;
+
+        var lookup = await googleClient.GetDriveItemAsync(googleId, expectFolder: isFolder, ct);
+        if (lookup.Item is null)
+        {
+            return await BuildDriveLookupErrorAsync(lookup.Error, isFolder, ct);
+        }
+
+        if (lookup.Item.IsFolder != isFolder)
+        {
+            return new LinkResourceResult(false,
+                ErrorMessage: isFolder
+                    ? "The provided URL does not point to a Google Drive folder."
+                    : "The provided URL points to a folder, not a file. Please use the 'Link Drive Resource' form instead.");
+        }
+
+        var resource = await ReactivateOrInsertDriveItemAsync(
+            teamId, googleId, resourceType, lookup.Item, permissionLevel, ct);
+
+        if (isFolder)
+            logger.LogInformation("Linked Drive folder {FolderId} ({FolderName}) to team {TeamId} with permission {Permission}",
+                lookup.Item.Id, lookup.Item.Name, teamId, permissionLevel);
+        else
+            logger.LogInformation("Linked Drive file {FileId} ({FileName}) to team {TeamId} with permission {Permission}",
+                lookup.Item.Id, lookup.Item.Name, teamId, permissionLevel);
+
+        await AuditResourceChangeAsync(GoogleAuditActions.GoogleResourceLinked, resource,
+            $"Linked {resource.ResourceType} resource to team.", actorUserId);
+        return new LinkResourceResult(true, Resource: resource);
     }
 
     public async Task<LinkResourceResult> LinkGroupAsync(Guid teamId, string groupEmail, Guid? actorUserId = null, CancellationToken ct = default)

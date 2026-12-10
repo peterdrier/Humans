@@ -267,7 +267,7 @@ internal sealed class CalendarService(
             from, to, teamId, viewerZone);
 
         var teamNames = await ResolveTeamNamesAsync(matched, ct);
-        var occurrences = CalendarOccurrenceExpander.Expand(matched, from, to, teamNames, logger, viewerZone).ToList();
+        var occurrences = CalendarOccurrenceExpander.Expand(matched, from, to, teamNames, viewerZone).ToList();
 
         // Community items carry no team, so a ?teamId filter has nothing of theirs to show.
         if (teamId is null)
@@ -291,7 +291,10 @@ internal sealed class CalendarService(
             try
             {
                 var contributed = await contributor.GetPublicItemsForWindowAsync(from, to, ct);
-                var occurrences = contributed.SelectMany(item => ToOccurrences(item, from, to)).ToList();
+                var occurrences = contributed.SelectMany(item => item.RecurrenceRule is null
+                    ? new[] { ToOccurrence(item, item.Start, item.End, recurring: false) }
+                    : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
+                        .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true))).ToList();
                 items.AddRange(occurrences);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -304,12 +307,6 @@ internal sealed class CalendarService(
 
         return items;
     }
-
-    private static IEnumerable<CalendarOccurrence> ToOccurrences(CalendarFeedItem item, Instant from, Instant to) =>
-        item.RecurrenceRule is null
-            ? [ToOccurrence(item, item.Start, item.End, recurring: false)]
-            : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
-                .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true));
 
     private static CalendarOccurrence ToOccurrence(CalendarFeedItem item, Instant start, Instant end, bool recurring) => new(
         EventId: Guid.Empty,
@@ -427,7 +424,7 @@ internal sealed class CalendarService(
             var from = info.IsAllDay ? originalDate!.Value.AtMidnight().InUtc().ToInstant() : originalUtc!.Value;
             var to = from.Plus(info.IsAllDay ? Duration.FromDays(1) : Duration.FromTicks(1));
             return CalendarOccurrenceExpander.Expand([info with { Exceptions = [] }], from, to,
-                new Dictionary<Guid, string>(), logger, DateTimeZone.Utc)
+                new Dictionary<Guid, string>(), DateTimeZone.Utc)
                 .Any(x => info.IsAllDay
                     ? x.OriginalOccurrenceDate == originalDate
                     : x.OriginalOccurrenceStartUtc == originalUtc);

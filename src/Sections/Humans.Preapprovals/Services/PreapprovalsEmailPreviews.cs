@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Humans.Email.Contracts;
 using NodaTime;
 
@@ -19,7 +20,7 @@ internal sealed class PreapprovalsEmailPreviews(PreapprovalsEmails emails) : IEm
         return
         [
             .. Enum.GetValues<PreapprovalNoticeKind>().Select(kind => new EmailPreviewSample(
-                $"preapproval-{Kebab(kind)}",
+                $"preapproval-{JsonNamingPolicy.KebabCaseLower.ConvertName(kind.ToString())}",
                 $"Pre-approval — {kind}",
                 emails.Notice(new PreapprovalNoticeRequest(
                     Guid.Empty, persona.Email, persona.Name, kind, "2026 Creativity", "Fire Lotus", 1500m,
@@ -29,7 +30,4 @@ internal sealed class PreapprovalsEmailPreviews(PreapprovalsEmails emails) : IEm
         ];
     }
 
-    private static string Kebab(PreapprovalNoticeKind kind) =>
-        string.Concat(kind.ToString().Select((c, i) =>
-            char.IsUpper(c) && i > 0 ? $"-{char.ToLowerInvariant(c)}" : $"{char.ToLowerInvariant(c)}"));
 }
