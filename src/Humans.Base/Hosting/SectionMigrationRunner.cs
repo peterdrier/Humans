@@ -74,8 +74,10 @@ internal static class SectionMigrationRunner
                 ? (await db.Database.GetPendingMigrationsAsync(ct)).ToList()
                 : db.Database.GetMigrations().ToList();
 
-            // Warning level so the per-boot migration breadcrumb survives production's default log filtering.
-            logger.LogWarning(
+            // Warning only when something will change, so it survives production's log filtering; a boot with
+            // nothing pending logged one warning per section and buried the real ones.
+            logger.Log(
+                pending.Count > 0 ? LogLevel.Warning : LogLevel.Information,
                 "{Context}: {AppliedCount} applied migrations, {PendingCount} pending",
                 contextName, applied.Count, pending.Count);
 

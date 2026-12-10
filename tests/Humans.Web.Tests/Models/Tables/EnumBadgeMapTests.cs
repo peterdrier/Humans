@@ -61,4 +61,18 @@ public class EnumBadgeMapTests
             EnumBadgeMap.SetLoggerForTests(Log.ForContext(typeof(EnumBadgeMap)));
         }
     }
+
+    private enum Sample
+    {
+        First,
+        Second,
+    }
+
+    [HumansFact]
+    public void Register_ValueLeftOut_Throws()
+    {
+        var register = () => EnumBadgeMap.Register(new Dictionary<Enum, string> { [Sample.First] = "bg-success" });
+
+        register.Should().Throw<ArgumentException>().WithMessage("*Second*");
+    }
 }

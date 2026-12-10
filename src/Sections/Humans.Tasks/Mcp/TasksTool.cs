@@ -19,7 +19,7 @@ internal sealed class TasksTool(TasksMcpKit kit, ITaskService tasks)
     private const int MaxItems = 200;
 
     [McpServerTool(Name = "tasks", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Tasks you can see, most needed first; with id, that one task in full. Filters: the active event's and undated, unfinished.")]
+    [Description("Tasks you can see, most needed first; with id, that one task in full. By default unfinished tasks of the active event and undated ones.")]
     public async Task<object> TasksAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("One task, in full; no filters.")] Guid? id = null,

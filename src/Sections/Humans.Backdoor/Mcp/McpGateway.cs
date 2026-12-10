@@ -21,7 +21,7 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         new HashSet<string>(["find_tools", "describe_tool", "read", "write"], StringComparer.Ordinal);
 
     internal const string Instructions =
-        "Humans lists only its gateway tools. Call find_tools to see what you may use, describe_tool for a tool's arguments, then read or write to run it. Results are Markdown.";
+        "Humans lists only its gateway tools. Call find_tools to see what you may use, describe_tool for the arguments of one or more tools, then read or write to run one. Results are Markdown.";
 
     /// <summary>
     /// Leaves only the gateway in the server's own collection, so <c>tools/list</c> shows nothing else and a direct
@@ -67,12 +67,17 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
     }
 
     [McpServerTool(Name = "describe_tool", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("What a tool from find_tools does, and its arguments.")]
+    [Description("What tools from find_tools do, and their arguments.")]
     public async Task<string> DescribeAsync(
         RequestContext<CallToolRequestParams> context,
-        [Description("Tool name.")] string tool,
-        CancellationToken ct = default) =>
-        Describe(await FindAdmittedAsync(context, tool, ct));
+        [Description("Tool name, or several separated by spaces.")] string tool,
+        CancellationToken ct = default)
+    {
+        var described = new List<string>();
+        foreach (var name in tool.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            described.Add(Describe(await FindAdmittedAsync(context, name, ct)));
+        return string.Join("\n\n", described);
+    }
 
     [McpServerTool(Name = "read", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Runs a read tool.")]

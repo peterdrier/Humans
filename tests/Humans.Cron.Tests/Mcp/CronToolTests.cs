@@ -79,7 +79,7 @@ public sealed class CronToolTests
         prune.Failed7d.Should().Be(2);
         prune.Result.Should().Be(CronRunResult.Failed);
         prune.TookSec.Should().Be(42);
-        list.Jobs.Single(j => string.Equals(j.Id, "issues-cleanup", StringComparison.Ordinal)).Failed7d.Should().BeNull();
+        list.Jobs.Single(j => string.Equals(j.Id, "issues-cleanup", StringComparison.Ordinal)).Failed7d.Should().Be(0);
     }
 
     [HumansFact]

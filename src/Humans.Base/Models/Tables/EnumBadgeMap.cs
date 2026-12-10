@@ -52,7 +52,7 @@ public static class EnumBadgeMap
     /// <exception cref="ArgumentException">
     /// The value is already mapped to a <em>different</em> class. That is two owners disagreeing
     /// about one badge colour — a section-boundary bug — and letting the last registration win
-    /// silently would hide it.
+    /// silently would hide it. Also thrown when the rows leave out a value of an enum they map.
     /// </exception>
     public static void Register(IReadOnlyDictionary<Enum, string> rows)
     {
@@ -67,6 +67,18 @@ public static class EnumBadgeMap
                     $"{value.GetType().Name}.{value} is already mapped to '{existing}'; "
                     + $"cannot re-map it to '{cssClass}'.",
                     nameof(rows));
+            }
+        }
+
+        // A section that maps some values of an enum must map them all: a value left out only shows up as a
+        // grey badge and a warning in production, long after the enum grew.
+        foreach (var type in rows.Keys.Select(v => v.GetType()).Distinct())
+        {
+            var missing = Enum.GetValues(type).Cast<Enum>().Where(v => !Map.ContainsKey(v)).ToList();
+            if (missing.Count > 0)
+            {
+                throw new ArgumentException(
+                    $"{type.Name} has no badge for {string.Join(", ", missing)}.", nameof(rows));
             }
         }
     }

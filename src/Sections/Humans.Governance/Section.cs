@@ -120,6 +120,7 @@ public sealed class Section :
             [ApplicationStatus.Submitted] = "bg-primary",
             [ApplicationStatus.Approved] = "bg-success",
             [ApplicationStatus.Rejected] = "bg-danger",
+            [ApplicationStatus.Withdrawn] = "bg-secondary",
 
             [VoteChoice.Yay] = "bg-success",
             [VoteChoice.Maybe] = "bg-warning text-dark",

@@ -195,7 +195,7 @@ Resolve/dismiss share one actor-and-result path, and their bulk variants share o
 The section has no key-authed route of its own. `INotificationInboxRead` (`Humans.Notifications.Contracts`) supplies Backdoor's `GET /api/backdoor/notifications`, scoped to its personal key owner and restricted by Backdoor's Admin-and-Board scope. Authentication and key lifecycle belong to [Backdoor](../../Humans.Backdoor/Docs/Backdoor.md). Polling never marks anything read, dismissed or resolved.
 
 The JSON response has `notifications` and `meters` arrays, empty as `[]`. Notifications are unread, unresolved rows ordered newest first, with fields `date`, `source`, `subject`, `link`, lowercase `priority`, lowercase `class`, and `unread`. Meters follow the owner's roles, highest priority first, with `label`, `count` and `link`. The [machine API use cases](features/notification-api.md) describe the integration journey.
- The MCP tool `notifications` (`Mcp/NotificationsTool.cs`, any signed-in member) reads the same snapshot for its caller only: a count per source, the newest items, the meters. It marks nothing read.
+ The MCP tool `notifications` (`Mcp/NotificationsTool.cs`, any signed-in member) reads the same snapshot for its caller only: a count per source, the newest items with their body, and the meters unless a source is asked for. It marks nothing read.
 The read snapshot carries meter priority without sorting either collection. Backdoor owns newest-first row and highest-priority-first meter ordering in its JSON projection.
 
 ### Touch-and-clean guidance
