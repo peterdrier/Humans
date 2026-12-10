@@ -39,7 +39,6 @@ pages render for a resource or a person.
 | "Provision `name@nobodies.team` for this person" | Teams' team-admin page, this section's person page | `IEmailProvisioningService.ProvisionNobodiesEmailAsync` |
 | "What happened in these Drive folders since T?" | Monitor | `IGoogleDriveActivityClient` + `ITeamResourceService.GetActiveDriveFoldersAsync` |
 | "Translate this text" | Surveys, Governance | `IGoogleTranslationService.TranslateAsync` |
-| "How many sync events have failed?" | Admin's notification meter (`GoogleNotificationMeters`) | `IGoogleSyncManagement.GetFailedSyncEventCountAsync` |
 | "What did sync do to this resource / person / overall?" | `/Google/Resource/{id}`, `/Google/Human/{id}`, `/Google/ActivityLog` | `IGoogleSyncLogViewer` / `IGoogleSyncLogService` |
 | Everything an admin does by hand: modes, outbox, accounts, groups, renames, flags, checks | the section's own `/Google/*` screens and its `/Settings` tab | `GoogleController` → internal services |
 | Nightly: reconcile, inheritance, paths, settings; every 10 min: drain the queue | Hangfire | `GoogleResourceReconciliationJob`, `ProcessGoogleSyncOutboxJob` |
@@ -156,8 +155,8 @@ The shapes imply:
 - **No immediate per-user removal.** Removals wait for the reconcile, which sees every
   source's claim at once; removing on one team's leave event would revoke access another
   team or workgroup still grants.
-- **No per-event failure notification.** Failed outbox events surface through the admin
-  meter and the outbox screen with Retry; the alert was removed as noise.
+- **No Google-specific failure pipe.** Failures go to the logs; failed outbox events also
+  show on the outbox screen with Retry, and a failed reconcile phase fails the run on `/Cron`.
 - **No admin fix for renamed addresses.** Renames self-heal on the person's next Google
   sign-in; the screen is read-only by design.
 - **No resx for the admin screens** (`localization-admin-exempt`); the section's resx keys
