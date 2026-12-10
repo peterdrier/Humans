@@ -36,7 +36,11 @@ Rules every platform follows (request/write boundaries, order GETs and receipt r
   still on its way 14 days after it was created goes to the audit log as needing attention, once.
 - **Chargebacks.** `ChargedBackMinor` is what the buyer's bank has taken back and the event has not won. Each change goes on
   the timeline and to the audit log as needing attention; tickets stay valid until the ticketing team decides. It comes
-  off what can still be refunded, and the order's tickets cannot be offered for resale while it stands.
+  off what can still be refunded, and the order's tickets cannot be offered for resale while it stands. When it opens
+  or grows, the ticketing team's mailbox (`tickets@`) gets one email with the order reference, event, buyer, amount,
+  the order's tickets and a link to `/Tickets/Admin/Sales/Order/{id}`; reading the same amount again sends nothing.
+  `TicketReconJob` re-reads every paid order with a chargeback each night and mails one reminder listing those still
+  open whose order holds a live ticket; a won dispute (back to 0) or voided tickets end it.
 - **Refund cancellation.** Cancellation is checked before each attempt. A started platform refund and its local completion finish independently of request abort or job shutdown. The initial read-only status fetch stays cancellable; settlement replays finish their saved outcome and timeline before cancellation stops the next refund.
 - **Refund outcome.** `RefundedMinor` moves only once money went back. Webhooks and background recovery settle Tickets'
   `Pending` and `ManualRequired` refunds, oldest first. A pending refund the platform knows by id is repeated under that
@@ -319,6 +323,16 @@ and nothing goes to Consent.
   (unreadable or invalid), the event is unavailable to buy (`Tickets_Buy_TermsUnavailable`).
 - The order keeps `TermsFolder` and `TermsVersion`; its `TermsAccepted` timeline entry links that exact version on GitHub.
 
+## Participation
+
+A live ticket (valid or offered) marks its holder Ticketed for the event, so 2027 buyers count wherever participation is
+read (shift planning, mailing cohorts, the admin ticket-holder tile). Every change of who holds a ticket or whether it is held (issue, companion, rename,
+void, restore, resale, cancellation) reconciles the people it touched: losing the last live ticket clears only the
+sync-made Ticketed row, never Attended, a self-declaration or an admin backfill, and not while the vendor sync still
+sees a valid ticket of theirs. Vendor sync in turn never clears a checkout holder. Erasure voids tickets but keeps the
+participation, which is retained. The reconcile job sweeps every event each run, so a missed reconcile heals. Rules:
+[Tickets triggers](../Tickets.md#triggers).
+
 ## Integrated ticket views and Gate
 
 Humans-issued tickets already appear in private holder views and Gate's name search/admission flow. [Ticket delivery](ticket-delivery.md) owns the member-facing card/QR journey; [Gate](../../../Humans.Gate/Docs/Gate.md) owns its arrivals report and admission/undo rules. `IGateAdmissions` gives Tickets the live admitted-code read used to refuse resale of used tickets. These are shipped integrations, distinct from Scanner's inspection page.
@@ -326,17 +340,14 @@ Humans-issued tickets already appear in private holder views and Gate's name sea
 ## Not yet
 
 - Scanner inspection of Humans-issued tickets: Scanner still inspects the TicketTailor mirror; this is separate from Gate admission.
-- Telling the team about a chargeback: an email to the ticketing team when one opens, with a link to the order, and a
-  daily reminder while it stays open. Today it is only recorded (`ChargedBackMinor`) and flagged on the order and in the
-  audit log. Tickets are never voided automatically on a chargeback (Peter, 2026-11-22); see "Chargebacks" above.
 - Fee transparency: one price for every payment method, but the buy page shows what each method costs the association
   for this order (a range for cards, iDEAL, Klarna; rates per method in the ticketing settings) and asks buyers to pick the
   cheapest that works for them, on every platform. Once Stripe reports the fee, the order page shows what it really
   cost, with a thank-you for a cheap method (Peter, 2026-11-22).
 - Telling the holder who bought their resold ticket: only if the buyer opts in at checkout (off by default), and then by
   burner name, never legal name (Peter, 2026-11-22).
-- Participation: a ticket issued here does not yet mark its holder Ticketed for the event year, so 2027 buyers would read
-  as not having bought on "Who Hasn't Bought", shift planning and mailing cohorts.
+- "Who Hasn't Bought": its has-a-ticket column still reads the vendor's matched attendees (`TicketSyncState.VendorEventId`),
+  not participation, so a 2027 checkout holder shows there as not having bought.
 - Moving a paid child ticket to another adult: refund and reissue for now; a reattach action only if a real case needs it.
 - Payment-method-dependent prices: not planned. One price for every method until the lawyer says a surcharge is allowed.
 - Renaming a ticket to another person moves its order line, so the order is no longer the previous holder's and erasing them

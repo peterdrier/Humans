@@ -10,6 +10,7 @@ using NodaTime;
 using Humans.Stripe.Contracts;
 using Humans.Tickets.Data;
 using Humans.Tickets.Domain;
+using Humans.Tickets.Services.Checkout;
 using Humans.Users.Contracts;
 
 namespace Humans.Tickets.Services;
@@ -27,7 +28,8 @@ internal sealed class TicketSyncService(
     ITicketService participationReads,
     ICampaignWrite campaignService,
     ISettingsService settingsService,
-    IAuditLogService auditLog) : ITicketSyncService
+    IAuditLogService auditLog,
+    ITicketCheckoutRepository checkoutRepository) : ITicketSyncService
 {
     private readonly TicketVendorSettings _settings = settings.Value;
 
@@ -499,10 +501,12 @@ internal sealed class TicketSyncService(
             }
         }
 
-        // Clear stale Ticketed for users who no longer hold a valid ticket.
+        // Clear stale Ticketed for users who no longer hold a valid ticket from either source.
+        var checkoutHolders = await TicketHolderParticipation.CheckoutHoldersAsync(checkoutRepository, eventSettingsId, ct);
         var stalePreviousTicketed = current.Values
             .Where(ep => ep.Source == ParticipationSource.TicketSync
-                && ep.Status == ParticipationStatus.Ticketed);
+                && ep.Status == ParticipationStatus.Ticketed
+                && !checkoutHolders.Contains(ep.UserId));
 
         foreach (var ep in stalePreviousTicketed)
         {
