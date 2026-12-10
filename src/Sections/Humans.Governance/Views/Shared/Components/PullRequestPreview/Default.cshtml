@@ -1,5 +1,11 @@
 @model GitHubPullRequestPreview
+@using Humans.Governance.Services
 @{
+    var culture = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var fileNames = Model.Files.Select(f => f.FileName).ToList();
+    var readerFiles = Model.Files.Where(f => GitHubPullRequestSource.IsInReaderLanguage(f.FileName, fileNames, culture)).ToList();
+    var otherLanguageFiles = Model.Files.Except(readerFiles).ToList();
+
     // Bootstrap's subtle backgrounds mark the diff; the +/- prefix stays, so colour is never the only cue.
     static string LineClass(string line) =>
         line.StartsWith('+') ? "bg-success-subtle" : line.StartsWith('-') ? "bg-danger-subtle" : line.StartsWith("@@", StringComparison.Ordinal) ? "text-muted" : "";
@@ -15,7 +21,7 @@
             <div class="small">@Html.SanitizedMarkdown(Model.Body)</div>
         }
         <h4 class="h6 mt-3">@Localizer["Governance_Assembly_PullRequest_Files"]</h4>
-        @foreach (var file in Model.Files)
+        @foreach (var file in readerFiles)
         {
             <p class="small fw-semibold mb-1 mt-3"><code>@file.FileName</code></p>
             @if (file.Patch is { } patch)
@@ -26,6 +32,16 @@
             {
                 <p class="small text-muted mb-0">@Localizer["Governance_Assembly_PullRequest_NoDiff"]</p>
             }
+        }
+        @if (otherLanguageFiles.Count > 0)
+        {
+            <p class="small text-muted mt-3 mb-0">
+                @Localizer["Governance_Assembly_PullRequest_OtherLanguages"]
+                @for (var i = 0; i < otherLanguageFiles.Count; i++)
+                {
+                    <code>@otherLanguageFiles[i].FileName</code>@(i < otherLanguageFiles.Count - 1 ? ", " : "")
+                }
+            </p>
         }
     </div>
 </details>
