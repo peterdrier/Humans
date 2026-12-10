@@ -53,7 +53,7 @@ Context: `CantinaDbContext` (history table `__EFMigrationsHistory_Cantina`).
 | `/Cantina/Roster/Day/Csv?dayOffset=<int>` | GET | `[Authorize(Policy = CantinaPolicies.Manage)]` | CSV of the per-day matrix |
 | `/Cantina/Dietary` | GET/POST | `[Authorize]`, own answers only | The member's dietary form. POST saves answers, or with `DeclineToAnswer=true` (the form's and the `/Shifts` banner's "I don't want to answer" button) records the opt-out without validating answers. `returnAction=shifts` lands on `/Shifts`, otherwise Home. |
 
-`weekStartOffset` is the day-offset of the week's Monday relative to `EventSettingsInfo.GateOpeningDate`. When omitted, the service resolves the week containing today in the event's timezone, off the active event it has already loaded. With no active event the offset is `0` and the page renders its empty state. `/Cantina/Roster/Day` resolves `dayOffset` the same way.
+`weekStartOffset` is the day-offset of the week's Monday relative to `EventSettingsInfo.GateOpeningDate`. When omitted, the service resolves the week containing today in the event's timezone, off the active event it has already loaded. With no active event the offset is `0` and the page renders its empty state. `/Cantina/Roster/Day` resolves `dayOffset` the same way. Roster dates use Settings' validated timezone accessor; an unknown stored timezone fails lookup rather than selecting Madrid.
 
 All six roster, reveal and CSV actions reject malformed offset binding with HTTP 400 and a Warning before loading a roster, recording a disclosure or setting a reveal token. Omitted offsets still select the current period. Reveal and CSV actions retain their account preflight before this validation, so missing actors remain Unauthorized.
 

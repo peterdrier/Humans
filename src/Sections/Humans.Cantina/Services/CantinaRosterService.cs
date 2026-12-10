@@ -346,13 +346,6 @@ internal sealed class CantinaRosterService : ICantinaRosterService
         return firstOffsetByUser;
     }
 
-    private LocalDate? GetEventTodayDate(EventSettingsInfo? burn)
-    {
-        if (burn is null)
-            return null;
-
-        var zone = DateTimeZoneProviders.Tzdb.GetZoneOrNull(burn.TimeZoneId)
-            ?? DateTimeZoneProviders.Tzdb["Europe/Madrid"];
-        return _clock.GetCurrentInstant().InZone(zone).Date;
-    }
+    private LocalDate? GetEventTodayDate(EventSettingsInfo? burn) =>
+        burn is null ? null : _clock.GetCurrentInstant().InZone(burn.TimeZone).Date;
 }
