@@ -51,7 +51,7 @@ contribution, role understanding) and reviewer prose on `Applications` and
 Board member — the tier/status/date skeleton stays (Ley Orgánica 1/2002
 Art. 14, GDPR Art. 17(3)(b)).
 
-Tier reads, the grant on approval, term-expiry sync and expiry downgrades
+Tier reads, the grant on approval and expiry downgrades
 delegate to `MembershipTierService`.
 
 ### MembershipTierService (Scoped, internal)

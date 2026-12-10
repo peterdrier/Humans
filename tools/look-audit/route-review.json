@@ -709,10 +709,6 @@
       "safe": true,
       "reason": "read-only"
     },
-    "/Governance/Applications/Admin/TermExpiry": {
-      "safe": true,
-      "reason": "read-only drift report; fix is POST"
-    },
     "/Governance/Applications/Admin/{id}": {
       "safe": true,
       "reason": "read-only"

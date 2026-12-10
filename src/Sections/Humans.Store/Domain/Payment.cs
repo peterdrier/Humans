@@ -10,8 +10,8 @@ internal sealed class Payment
     public PaymentMethod Method { get; set; }
 
     /// <summary>
-    /// String-stored twin of <see cref="Method"/>. Every insert writes both; older rows stay null until a Store admin
-    /// fills them, and <see cref="Method"/> stays the one read until then.
+    /// String-stored twin of <see cref="Method"/>, and the one every reader uses. Every insert writes both until the int
+    /// column is dropped; older rows stay null until a Store admin fills them on /Store/Admin/PaymentMethods.
     /// </summary>
     public PaymentMethod? MethodName { get; set; }
 

@@ -208,7 +208,7 @@ public sealed class RepositoryTests
             Id = paymentId,
             OrderId = orderId,
             AmountEur = 10m,
-            Method = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_1",
             ReceivedAt = at,

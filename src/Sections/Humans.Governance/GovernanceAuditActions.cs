@@ -13,7 +13,7 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition TierDowngraded = new("TierDowngraded", AuditKept.Forever);
 
-    // From the temporary /Governance/Applications/Admin/TermExpiry screen.
+    // Kept so past entries stay readable; nothing writes it now.
     public static readonly AuditActionDefinition TierTermExpiryCorrected = new("TierTermExpiryCorrected", AuditKept.Forever);
 
     public static readonly AuditActionDefinition GovernanceBodyLinksCopied = new("GovernanceBodyLinksCopied", AuditKept.Forever);

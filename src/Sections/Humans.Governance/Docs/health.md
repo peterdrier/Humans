@@ -196,9 +196,6 @@ Specified but not built. Reserved, not ranked, not to be built by a doctor run.
   decision, and is meant to become Board-or-Admin once the process has run once or twice
   (`Controllers/GovernanceVotesAdminController.cs:127`). A policy-constant change, not a
   redesign.
-- **The temporary term-expiry repair page.** `GET /Governance/Applications/Admin/TermExpiry`
-  and its POST exist to rewrite rows approved under the pre-September-2026 rule, and are marked
-  for deletion once QA and production are clean (`Section.cs:184`).
 
 ## 6. Deliberately not done
 

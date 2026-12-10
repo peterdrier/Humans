@@ -346,7 +346,7 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = amount,
-            Method = method,
+            Method = method, MethodName = method,
             Status = PaymentStatus.Paid,
             ExternalRef = "ref-1",
             ReceivedAt = Instant.FromUtc(2026, 8, 1, 9, 30),
@@ -425,7 +425,7 @@ public sealed class StoreControllerRecordPaymentTests
     {
         var controller = BuildController(RoleNames.Admin);
         var failure = new InvalidOperationException("Private persistence diagnostic");
-        var payment = new Payment { Id = Guid.NewGuid(), OrderId = _order.Id };
+        var payment = new Payment { Id = Guid.NewGuid(), OrderId = _order.Id, MethodName = PaymentMethod.Stripe };
         if (string.Equals(operation, "payment-delete", StringComparison.Ordinal)) _order.Payments.Add(payment);
         _repo.AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         _repo.DeletePaymentAsync(payment.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
@@ -468,7 +468,7 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = 10m,
-            Method = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
         });
         var controller = BuildController(RoleNames.Admin);

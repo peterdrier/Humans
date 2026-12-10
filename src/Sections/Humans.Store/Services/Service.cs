@@ -419,7 +419,7 @@ internal sealed class Service(
             var lineTotals = totals.Lines.ToDictionary(t => t.LineId);
             var depositTotal = order.Lines.Where(l => l.ProductId == productId).Sum(l => lineTotals[l.Id].DepositEur);
             var returns = order.Payments
-                .Where(p => p.Method == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
+                .Where(p => p.MethodName == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
                 .ToList();
             // Returns recorded before they named a product returned every deposit on their order.
             var alreadyReturned = returns.Any(p => p.ProductId is null)
@@ -480,12 +480,16 @@ internal sealed class Service(
         await repo.DeletePaymentAsync(paymentId, ct);
         await audit.LogAsync(
             StoreAuditActions.StorePaymentDeleted, StoreAuditSubjectTypes.Payment, payment.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.Method} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
+            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.MethodName} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
                 + string.Create(CultureInfo.InvariantCulture, $"received {payment.ReceivedAt}, ref {payment.ExternalRef ?? "none"}, PI {payment.StripePaymentIntentId ?? "none"}, ")
                 + $"recorded by {payment.RecordedByUserId?.ToString() ?? "none"}, notes {payment.Notes ?? "none"}",
             actorUserId, orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
+
+    // Rows from before the string column are filled by /Store/Admin/PaymentMethods; one still empty is a missed repair.
+    private static PaymentMethod MethodOf(Payment p) => p.MethodName
+        ?? throw new InvalidOperationException($"Payment {p.Id} has no MethodName; run the repair on /Store/Admin/PaymentMethods.");
 
     private static string MethodDescription(PaymentMethod method) => method switch
     {
@@ -661,7 +665,7 @@ internal sealed class Service(
 
         var payments = o.Payments
             .Select(p => new OrderPaymentDto(
-                p.Id, p.AmountEur, p.Method, p.Status, p.StripePaymentIntentId, p.ExternalRef, p.ReceivedAt, p.Notes, p.ProductId))
+                p.Id, p.AmountEur, MethodOf(p), p.Status, p.StripePaymentIntentId, p.ExternalRef, p.ReceivedAt, p.Notes, p.ProductId))
             .ToList();
 
         var counterpartyType = o.TeamId is not null
@@ -908,7 +912,7 @@ internal sealed class Service(
                     label,
                     p.Id,
                     p.AmountEur,
-                    p.Method.ToString(),
+                    MethodOf(p).ToString(),
                     p.StripePaymentIntentId,
                     p.ExternalRef,
                     p.ReceivedAt));
@@ -1138,7 +1142,7 @@ internal sealed class Service(
         if (order.TeamId is not null) return RefuseRefundCheck(orderId, "Team orders are non-billable.");
 
         var paymentIntents = order.Payments
-            .Where(p => p.Method == PaymentMethod.Stripe && p.Status == PaymentStatus.Paid && p.StripePaymentIntentId is not null)
+            .Where(p => p.MethodName == PaymentMethod.Stripe && p.Status == PaymentStatus.Paid && p.StripePaymentIntentId is not null)
             .Select(p => p.StripePaymentIntentId!)
             .ToList();
         if (paymentIntents.Count == 0)
@@ -1159,7 +1163,7 @@ internal sealed class Service(
         order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseRefundCheck(orderId, "Order not found.");
         var booked = order.Payments
-            .Where(p => p.Method == PaymentMethod.Refund && p.ExternalRef is not null)
+            .Where(p => p.MethodName == PaymentMethod.Refund && p.ExternalRef is not null)
             .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
