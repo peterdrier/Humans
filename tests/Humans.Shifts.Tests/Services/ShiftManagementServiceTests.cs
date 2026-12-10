@@ -24,7 +24,7 @@ namespace Humans.Shifts.Tests.Services;
 public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 {
     private readonly ITeamService _teamService;
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly Humans.Settings.Contracts.ISettingsService _settingsService = Substitute.For<Humans.Settings.Contracts.ISettingsService>();
     private readonly ShiftManagementService _service;
 
@@ -431,10 +431,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedShift(otherRota, dayOffset: -1);
         var viewer = Guid.NewGuid();
         if (viewerKind is "coordinator")
-            _permissions.HasAsync(viewer, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
                 .Returns(true);
         if (viewerKind is "admin")
-            _permissions.HasAsync(viewer, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
                 .Returns(true);
         await SaveAllAsync();
 

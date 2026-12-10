@@ -32,7 +32,7 @@ public class ServiceStripeRefundCheckTests
         settings.GetActiveEventSettings().Returns(storeBurn);
         settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<ICampService>(), Substitute.For<ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), settings, _stripe,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<ICampService>(), Substitute.For<ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), settings, _stripe,
             new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), Substitute.For<IHoldedService>(), new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<CatalogService>.Instance),
             new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<Service>.Instance);
     }

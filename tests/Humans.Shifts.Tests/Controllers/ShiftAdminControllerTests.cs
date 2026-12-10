@@ -96,7 +96,7 @@ public class ShiftAdminControllerTests
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(
             new Dictionary<Guid, TeamInfo> { [TeamId] = MakeTeam(TeamId, Slug) });
         // The caller manages and approves on the URL's department and nothing else.
-        _permissions.HasAsync(UserId, Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HasAsync(Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(true);
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(Event);
         _teamService.GetTeamAsync(TeamId, Arg.Any<CancellationToken>()).Returns(MakeTeam(TeamId, Slug));
         _shiftMgmt.GetTagsAsync().Returns([]);
@@ -113,8 +113,8 @@ public class ShiftAdminControllerTests
     public async Task Index_ControlsFollowThePermissionsOnTheTeam(
         bool manage, bool approve, bool canRead, bool? canManage, bool? canApprove)
     {
-        _permissions.HasAsync(UserId, ShiftsPermissions.Manage, Team(TeamId), Arg.Any<CancellationToken>()).Returns(manage);
-        _permissions.HasAsync(UserId, ShiftsPermissions.Approve, Team(TeamId), Arg.Any<CancellationToken>()).Returns(approve);
+        _permissions.HasAsync(ShiftsPermissions.Manage, Team(TeamId), Arg.Any<CancellationToken>()).Returns(manage);
+        _permissions.HasAsync(ShiftsPermissions.Approve, Team(TeamId), Arg.Any<CancellationToken>()).Returns(approve);
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), ShiftsPolicies.Read)
             .Returns(canRead ? AuthorizationResult.Success() : AuthorizationResult.Failed());
@@ -252,7 +252,7 @@ public class ShiftAdminControllerTests
     public async Task BulkShiftForms_IncompleteInput_IsRejected(bool staffing, string omitted, bool zero, bool allowed)
     {
         var rotaId = Guid.NewGuid();
-        _permissions.HasAsync(UserId, Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(allowed);
+        _permissions.HasAsync(Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(allowed);
         _shiftMgmt.CreateBuildStrikeShiftsAsync(Arg.Any<ConfigureBuildStrikeStaffingInput>())
             .Returns(ShiftGenerationResult.Success("Created"));
         _shiftMgmt.GenerateEventShiftsAsync(Arg.Any<GenerateEventShiftsInput>())

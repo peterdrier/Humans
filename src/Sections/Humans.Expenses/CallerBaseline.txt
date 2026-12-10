@@ -1,0 +1,19 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.AddLineAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.AttachFileToLineAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.CreateDraftAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.RemoveAttachmentFromLineAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.RemoveLineAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.SaveSubmitterIbanAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.SubmitAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.UpdateHeaderAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReportManagement.UpdateLineAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReview.ApproveAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReview.DeclineLineAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReview.FinanceRejectAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReview.RequeueHoldedPushAsync
+HUM0049 Humans.Expenses.Controllers.ExpensesController: IExpenseReview.UndoDeclineLineAsync
+HUM0054 Humans.Expenses.Authorization.ExpenseReportAuthorizationHandler
+HUM0054 Humans.Expenses.Services.ExpenseReviewService

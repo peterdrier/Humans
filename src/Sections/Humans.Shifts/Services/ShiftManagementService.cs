@@ -25,7 +25,7 @@ namespace Humans.Shifts.Services;
 internal sealed class ShiftManagementService(
     IShiftManagementRepository repo,
     IAuditLogService auditLogService,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IServiceProvider serviceProvider,
     EventCalendarResolver calendarResolver,
     IClock clock,
@@ -42,11 +42,11 @@ internal sealed class ShiftManagementService(
     }
 
     public Task<bool> CanApproveSignupsAsync(Guid userId, Guid departmentTeamId, CancellationToken ct = default) =>
-        permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, departmentTeamId), ct);
+        permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, departmentTeamId), ct);
 
     public async Task<bool> CanManageOrApproveAnyShiftsAsync(Guid userId, CancellationToken ct = default) =>
-        (await permissions.GetOwnersAsync(userId, ShiftsPermissions.Manage, ct)).Count > 0
-        || (await permissions.GetOwnersAsync(userId, ShiftsPermissions.Approve, ct)).Count > 0;
+        (await permissions.GetOwnersOfAsync(userId, ShiftsPermissions.Manage, ct)).Count > 0
+        || (await permissions.GetOwnersOfAsync(userId, ShiftsPermissions.Approve, ct)).Count > 0;
 
     public async Task<ShiftEventKnobs?> GetKnobsAsync(Guid eventSettingsId, CancellationToken ct = default)
     {

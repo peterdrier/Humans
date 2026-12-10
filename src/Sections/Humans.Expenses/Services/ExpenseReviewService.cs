@@ -22,7 +22,7 @@ internal sealed class ExpenseReviewService(
     IExpenseRepository repo,
     IExpenseReportManagement reports,
     IBudgetService budgetService,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IUserService userService,
     ISystemRoleService roles,
     IEmailService emailService,
@@ -116,7 +116,7 @@ internal sealed class ExpenseReviewService(
         var coordinatedTeamIds = new HashSet<Guid>();
         foreach (var teamId in categories.Select(c => c.TeamId!.Value).Distinct())
         {
-            if (await permissions.HasAsync(coordinatorUserId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), ct))
+            if (await permissions.HoldsAsync(coordinatorUserId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, teamId), ct))
                 coordinatedTeamIds.Add(teamId);
         }
 

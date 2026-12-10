@@ -13,7 +13,7 @@ namespace Humans.Expenses.Authorization;
 
 /// <summary>Deny by default: only explicit Succeed paths grant access.</summary>
 internal sealed class ExpenseReportAuthorizationHandler(
-    IBudgetService budgetService, IPermissionService permissions, IPreapprovalService preapprovals)
+    IBudgetService budgetService, IPermissionLookup permissions, IPreapprovalService preapprovals)
     : AuthorizationHandler<ExpenseReportOperationRequirement, ExpenseReportDto>
 {
     protected override async Task HandleRequirementAsync(
@@ -113,6 +113,6 @@ internal sealed class ExpenseReportAuthorizationHandler(
         if (category?.TeamId is null)
             return false;
 
-        return await permissions.HasAsync(userId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId.Value));
+        return await permissions.HoldsAsync(userId, ExpensesPermissions.Endorse, new Owner(TeamOwner.Kind, category.TeamId.Value));
     }
 }

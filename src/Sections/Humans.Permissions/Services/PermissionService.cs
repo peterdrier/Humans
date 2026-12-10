@@ -15,11 +15,34 @@ internal sealed class PermissionService(
     IEnumerable<ISectionPermissions> sections,
     IEnumerable<IOwnerKind> ownerKinds,
     IEnumerable<IPermissionSource> sources,
-    ISystemRoleService roleAssignments) : IPermissionService
+    ISystemRoleService roleAssignments,
+    ICurrentUserContext caller) : IPermissionService, IPermissionLookup
 {
     private readonly Lazy<Dictionary<string, Permission>> _byKey = new(() => BuildCatalog(sections));
 
-    public async Task<bool> HasAsync(Guid userId, string key, Owner owner, CancellationToken ct = default)
+    public Task<bool> HasAsync(string key, Owner owner, CancellationToken ct = default)
+    {
+        if (caller.SystemName is not null)
+            return Task.FromResult(Find(key).OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal));
+
+        return caller.UserId is { } userId ? HoldsAsync(userId, key, owner, ct) : Task.FromResult(false);
+    }
+
+    public async Task<IReadOnlyList<Owner>> GetOwnersAsync(string key, CancellationToken ct = default)
+    {
+        if (caller.SystemName is not null)
+            return await GetEveryOwnerAsync(Find(key), ct);
+
+        return caller.UserId is { } userId ? await GetOwnersOfAsync(userId, key, ct) : [];
+    }
+
+    public async Task RequireAsync(string key, Owner owner, CancellationToken ct = default)
+    {
+        if (!await HasAsync(key, owner, ct))
+            throw new AccessDeniedException($"The caller does not hold '{key}' on {owner.Kind} {owner.Id}.");
+    }
+
+    public async Task<bool> HoldsAsync(Guid userId, string key, Owner owner, CancellationToken ct = default)
     {
         var permission = Find(key);
         if (!permission.OwnerKinds.Contains(owner.Kind, StringComparer.Ordinal))
@@ -39,21 +62,16 @@ internal sealed class PermissionService(
         return SelfOrAncestorIn(target, tree, granting);
     }
 
-    public async Task<IReadOnlyList<Owner>> GetOwnersAsync(Guid userId, string key, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Owner>> GetOwnersOfAsync(Guid userId, string key, CancellationToken ct = default)
     {
         var permission = Find(key);
-        var isAdmin = await HoldsAdminRoleAsync(userId, permission, ct);
-        var owners = new List<Owner>();
+        if (await HoldsAdminRoleAsync(userId, permission, ct))
+            return await GetEveryOwnerAsync(permission, ct);
 
+        var owners = new List<Owner>();
         foreach (var kind in permission.OwnerKinds)
         {
             var tree = await GetTreeAsync(kind, ct);
-            if (isAdmin)
-            {
-                owners.AddRange(tree.Keys.Select(id => new Owner(kind, id)));
-                continue;
-            }
-
             var granting = await GetGrantingOwnerIdsAsync(userId, permission, kind, tree, ct);
             if (granting.Count == 0)
                 continue;
@@ -62,6 +80,15 @@ internal sealed class PermissionService(
                 .Where(node => node.IsActive && SelfOrAncestorIn(node, tree, granting))
                 .Select(node => new Owner(kind, node.Id)));
         }
+
+        return owners;
+    }
+
+    private async Task<IReadOnlyList<Owner>> GetEveryOwnerAsync(Permission permission, CancellationToken ct)
+    {
+        var owners = new List<Owner>();
+        foreach (var kind in permission.OwnerKinds)
+            owners.AddRange((await GetTreeAsync(kind, ct)).Keys.Select(id => new Owner(kind, id)));
 
         return owners;
     }

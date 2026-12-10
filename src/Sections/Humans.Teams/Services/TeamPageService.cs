@@ -13,7 +13,7 @@ internal sealed class TeamPageService(
     ITeamManagementService teamService,
     ITeamResourceService teamResourceService,
     ISystemRoleService systemRoleService,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IRoleService roles) : ITeamPageService
 {
     public async Task<TeamDirectoryResult> GetTeamDirectoryAsync(
@@ -251,7 +251,7 @@ internal sealed class TeamPageService(
                 continue;
 
             var canManage = !team.IsSystemTeam && (isBoardMember
-                || await permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken));
+                || await permissions.HoldsAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken));
 
             var pendingCount = 0;
             if (canManage)
@@ -347,7 +347,7 @@ internal sealed class TeamPageService(
         var isTeamsAdmin = await systemRoleService.IsUserTeamsAdminAsync(currentUserId, cancellationToken);
         var canSeeHiddenTeams = isBoardMember || isAdmin || isTeamsAdmin;
         // Board reads every team's admin pages and changes nothing.
-        var canManage = await permissions.HasAsync(currentUserId, TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken);
+        var canManage = await permissions.HoldsAsync(currentUserId, TeamsPermissions.Manage, TeamOwner.Of(team.Id), cancellationToken);
 
         if (team.IsHidden && !canSeeHiddenTeams)
             return null;

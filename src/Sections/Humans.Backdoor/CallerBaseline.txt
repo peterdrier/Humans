@@ -1,0 +1,20 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Backdoor.Controllers.BackdoorController: IBackdoorApiKeyService.CreateAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorController: IBackdoorApiKeyService.ListAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorController: IBackdoorApiKeyService.RevokeAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorController: IBackdoorApiKeyService.RotateAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorController: IBackdoorConnectionService.ListAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorController: IBackdoorConnectionService.RevokeAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.CreateIssueAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.SetGitHubIssueNumberAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.UpdateAssigneeAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.UpdateSectionAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.UpdateStatusAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorNotificationsController: INotificationInboxRead.GetUnreadInboxAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorStoreController: IStoreAccountingRead.GetOrderHistoryAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorSurveysController: ISurveyAnalysisRead.GetResponseExportAsync
+HUM0049 Humans.Backdoor.Controllers.BackdoorTasksController: ITaskWrite.BulkLoadAsync
+HUM0051 Humans.Backdoor.Services.BackdoorApiKeyService
+HUM0051 Humans.Backdoor.Services.BackdoorConnectionService

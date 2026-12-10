@@ -29,7 +29,7 @@ public class BackdoorApiKeyServiceTests
     private readonly IBackdoorApiKeyRepository _repository = Substitute.For<IBackdoorApiKeyRepository>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly IAuthorizationService _authorization = Substitute.For<IAuthorizationService>();
     private readonly BackdoorApiKeyService _sut;
@@ -47,7 +47,7 @@ public class BackdoorApiKeyServiceTests
                 || (string.Equals(call.Arg<string>(), PolicyNames.BoardOrAdmin, StringComparison.Ordinal) && call.Arg<ClaimsPrincipal>().IsInRole(RoleNames.Board))
                 ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         MakeEligible(_actor);
-        _permissions.GetOwnersAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
+        _permissions.GetOwnersOfAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
     private static ClaimsPrincipal Principal(Guid userId, params string[] roles) =>
@@ -136,7 +136,7 @@ public class BackdoorApiKeyServiceTests
     public async Task Issue_TasksManager_KeyExpires()
     {
         MakeEligible(_owner, admin: false, board: false);
-        _permissions.GetOwnersAsync(_owner, TasksPermissions.Manage, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersOfAsync(_owner, TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([new Owner("Team", Guid.NewGuid())]);
         BackdoorApiKey? stored = null;
         await _repository.AddAsync(Arg.Do<BackdoorApiKey>(k => stored = k), Arg.Any<CancellationToken>());

@@ -40,7 +40,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         var shiftMgmt = new ShiftManagementService(
             repo,
             AuditLog,
-            Substitute.For<IPermissionService>(),
+            Substitute.For<IPermissionLookup>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

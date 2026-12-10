@@ -1348,7 +1348,7 @@ public sealed class SurveyAdminControllerTests
             var users = Substitute.For<IUserService>();
             users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
                 .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-            _handler = new SurveyAuthorizationHandler(users, new SurveyAccess(Substitute.For<IPermissionService>(), []));
+            _handler = new SurveyAuthorizationHandler(users, new SurveyAccess(Substitute.For<IPermissionLookup>(), []));
         }
 
         public async Task<AuthorizationResult> AuthorizeAsync(

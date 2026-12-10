@@ -56,7 +56,7 @@ public sealed class TasksMcpToolTests
 
     private RequestContext<CallToolRequestParams> As(Guid[] manages, string[]? roles = null)
     {
-        _permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
         return Context(Principal(_me, roles ?? []));
     }
@@ -110,7 +110,7 @@ public sealed class TasksMcpToolTests
     [HumansFact]
     public async Task ManagerPolicy_PermissionOnANonTeamOwner_Refused()
     {
-        _permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>()).Returns([new Owner("Camp", Guid.NewGuid())]);
+        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>()).Returns([new Owner("Camp", Guid.NewGuid())]);
 
         var result = await BuildAuthorization(_permissions).AuthorizeAsync(Principal(_me), TasksManagerPolicy.Name);
 

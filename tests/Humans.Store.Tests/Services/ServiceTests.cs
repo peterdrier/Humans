@@ -63,7 +63,7 @@ public class ServiceTests
             .Returns(new List<CampInfo>());
         _catalog = new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance);
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), _clock, _shifts, _stripeService,
             _catalog, new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
     }
 
@@ -686,7 +686,7 @@ public class ServiceTests
         _repo.GetProductByIdAsync(product.Id, Arg.Any<CancellationToken>()).Returns(string.Equals(missing, "product", StringComparison.Ordinal) ? null : product);
         var logger = Substitute.For<ILogger<Service>>();
         var service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), _clock, _shifts, _stripeService,
             _catalog, new StoreEvents(_shifts, _clock), logger);
 
         var result = await service.AddLineAsync(order.Id, product.Id, 1, Guid.NewGuid());
@@ -795,7 +795,7 @@ public class ServiceTests
         var catalogLogger = Substitute.For<ILogger<CatalogService>>();
         var catalog = new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), catalogLogger);
         var service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), _clock, _shifts, _stripeService,
             catalog, new StoreEvents(_shifts, _clock), serviceLogger);
         var isCatalog = string.Equals(operation, "Catalog", StringComparison.Ordinal);
         ILogger logger = isCatalog ? catalogLogger : serviceLogger;
@@ -2756,7 +2756,7 @@ public class ServiceTests
             .Returns(call => real.AddPaymentAsync(call.ArgAt<Payment>(0)));
         intercepted.UpdatePaymentStatusAsync(Arg.Any<Guid>(), Arg.Any<PaymentStatus>(), Arg.Any<CancellationToken>())
             .Returns(call => real.UpdatePaymentStatusAsync(call.ArgAt<Guid>(0), call.ArgAt<PaymentStatus>(1)));
-        Service NewService() => new(intercepted, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts,
+        Service NewService() => new(intercepted, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), _clock, _shifts,
             _stripeService, new CatalogService(intercepted, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
             new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
         var orderId = Guid.NewGuid();

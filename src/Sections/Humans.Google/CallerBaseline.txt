@@ -1,0 +1,21 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Google.Controllers.GoogleController: IEmailProvisioningService.ProvisionNobodiesEmailAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleAdminService.IssueRecoveryCredentialsAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleAdminService.LinkAccountAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleAdminService.ProvisionStandaloneAccountAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleAdminService.ReactivateAccountAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleAdminService.ResetPasswordAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleAdminService.SuspendAccountAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleSyncManagement.EnqueueUserSyncAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleSyncManagement.RequeueAllFailedOutboxEventsAsync
+HUM0049 Humans.Google.Controllers.GoogleController: IGoogleSyncManagement.RequeueOutboxEventAsync
+HUM0049 Humans.Google.Controllers.GoogleController: ISyncSettingsService.UpdateModeAsync
+HUM0049 Humans.Google.Controllers.TeamResourcesController: ITeamResourceManagement.LinkDriveResourceAsync
+HUM0049 Humans.Google.Controllers.TeamResourcesController: ITeamResourceManagement.LinkGroupAsync
+HUM0049 Humans.Google.Controllers.TeamResourcesController: ITeamResourceManagement.SetRestrictInheritedAccessWithResultAsync
+HUM0049 Humans.Google.Controllers.TeamResourcesController: ITeamResourceManagement.UnlinkResourceAsync
+HUM0049 Humans.Google.Controllers.TeamResourcesController: ITeamResourceManagement.UpdatePermissionLevelAsync
+HUM0049 Humans.Google.Controllers.WorkspaceIdentityController: IWorkspaceIdentityManagement.SetAsync
+HUM0054 Humans.Google.Services.TeamResourceService

@@ -1,0 +1,5 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Notifications.Controllers.NotificationsController: NotificationMeterProvider.GetMetersForUserAsync
+HUM0049 Humans.Notifications.Mcp.NotificationsTool: INotificationInboxRead.GetUnreadInboxAsync

@@ -10,7 +10,7 @@ namespace Humans.Surveys.Services;
 /// system answers for it. A survey made for no group belongs to its maker. Used by the service, which enforces, and by
 /// the authorization handler, which shapes the page.
 /// </summary>
-internal sealed class SurveyAccess(IPermissionService permissions, IEnumerable<IEntityNameContributor> names)
+internal sealed class SurveyAccess(IPermissionLookup permissions, IEnumerable<IEntityNameContributor> names)
 {
     public Task<bool> CanRunAsync(Guid userId, Guid makerId, Guid? madeForId, CancellationToken ct = default)
         => HoldsAsync(userId, SurveysPermissions.Run, makerId, madeForId, ct);
@@ -20,7 +20,7 @@ internal sealed class SurveyAccess(IPermissionService permissions, IEnumerable<I
 
     /// <summary>The work groups the person may make surveys for.</summary>
     public async Task<IReadOnlySet<Guid>> GetGroupsAsync(Guid userId, string key, CancellationToken ct = default)
-        => (await permissions.GetOwnersAsync(userId, key, ct))
+        => (await permissions.GetOwnersOfAsync(userId, key, ct))
             .Where(owner => string.Equals(owner.Kind, SurveysPermissions.WorkgroupKind, StringComparison.Ordinal))
             .Select(owner => owner.Id)
             .ToHashSet();
@@ -41,6 +41,6 @@ internal sealed class SurveyAccess(IPermissionService permissions, IEnumerable<I
 
     private Task<bool> HoldsAsync(Guid userId, string key, Guid makerId, Guid? madeForId, CancellationToken ct)
         => madeForId is { } groupId
-            ? permissions.HasAsync(userId, key, new Owner(SurveysPermissions.WorkgroupKind, groupId), ct)
+            ? permissions.HoldsAsync(userId, key, new Owner(SurveysPermissions.WorkgroupKind, groupId), ct)
             : Task.FromResult(makerId != Guid.Empty && makerId == userId);
 }

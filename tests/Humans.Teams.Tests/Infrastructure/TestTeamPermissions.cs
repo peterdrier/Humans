@@ -12,10 +12,10 @@ namespace Humans.Teams.Tests.Infrastructure;
 /// </summary>
 internal static class TestTeamPermissions
 {
-    public static IPermissionService Create(ISystemRoleService roles, Func<ITeamService> teams)
+    public static IPermissionLookup Create(ISystemRoleService roles, Func<ITeamService> teams)
     {
-        var permissions = Substitute.For<IPermissionService>();
-        permissions.HasAsync(Arg.Any<Guid>(), TeamsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+        var permissions = Substitute.For<IPermissionLookup>();
+        permissions.HoldsAsync(Arg.Any<Guid>(), TeamsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
                 var userId = call.ArgAt<Guid>(0);

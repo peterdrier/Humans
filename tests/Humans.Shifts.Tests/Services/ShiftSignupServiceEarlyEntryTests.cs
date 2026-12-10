@@ -43,7 +43,7 @@ public sealed class ShiftSignupServiceEarlyEntryTests : ShiftsTestHarness
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
-            Substitute.For<IPermissionService>(),
+            Substitute.For<IPermissionLookup>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

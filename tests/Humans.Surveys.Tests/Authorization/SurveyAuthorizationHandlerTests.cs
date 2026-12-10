@@ -38,7 +38,7 @@ public sealed class SurveyAuthorizationHandlerTests
     }
 
     private readonly SurveyAuthorizationHandler _handler;
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
 
     public SurveyAuthorizationHandlerTests()
     {
@@ -75,7 +75,7 @@ public sealed class SurveyAuthorizationHandlerTests
                 ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
         });
         using var services = new ServiceCollection().AddSingleton(users)
-            .AddSingleton(new SurveyAccess(Substitute.For<IPermissionService>(), []))
+            .AddSingleton(new SurveyAccess(Substitute.For<IPermissionLookup>(), []))
             .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
             { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
         var handler = ActivatorUtilities.CreateInstance<SurveyAuthorizationHandler>(services);
@@ -294,7 +294,7 @@ public sealed class SurveyAuthorizationHandlerTests
     }
 
     private void HoldOnGroup(Guid userId, string key, Guid groupId) =>
-        _permissions.HasAsync(userId, key, new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
+        _permissions.HoldsAsync(userId, key, new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
             .Returns(true);
 
     [HumansFact]

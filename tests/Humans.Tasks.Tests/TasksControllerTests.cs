@@ -44,7 +44,7 @@ public sealed class TasksControllerTests
     private TasksController As(Guid[] manages, params string[] roles)
     {
         var permissions = Substitute.For<IPermissionService>();
-        permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>())
+        permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
 
         var identity = new ClaimsIdentity(

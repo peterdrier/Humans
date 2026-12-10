@@ -58,7 +58,7 @@ public class CachingShiftServiceTests
         services.AddSingleton(Substitute.For<ISettingsService>());
         services.AddSingleton(Substitute.For<IAuditLogService>());
         services.AddSingleton(Substitute.For<IAdminAuthorizationService>());
-        services.AddSingleton(Substitute.For<IPermissionService>());
+        services.AddSingleton(Substitute.For<IPermissionLookup>());
         services.AddSingleton(Substitute.For<IUserService>());
         services.AddSingleton(Substitute.For<ITicketService>());
         services.AddSingleton(Substitute.For<IHostEnvironment>());
