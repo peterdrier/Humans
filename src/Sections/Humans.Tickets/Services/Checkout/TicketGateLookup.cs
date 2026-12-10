@@ -38,7 +38,6 @@ internal sealed class TicketGateLookup(ITicketCheckoutRepository repository, ICl
     {
         var entryUserId = ticket.HolderUserId ?? parent?.HolderUserId;
 
-        var label = ticket.ClassLabel ?? ticket.WaveName;
         var now = clock.GetCurrentInstant();
         var canStillSell = !ticketing.IsClosed(now);
         // A child goes wherever its adult goes: while the adult's offer can sell, the child would be voided with it.
@@ -51,8 +50,15 @@ internal sealed class TicketGateLookup(ITicketCheckoutRepository repository, ICl
             ticket.HolderName,
             ticket.HolderUserId,
             entryUserId,
-            ticket.Kind == TicketHolderKind.Adult ? label : $"{ticket.Kind} · {label}",
+            Label(ticket),
             IsValid: !inResaleQueue && ticket.IsHeld,
             InResaleQueue: inResaleQueue);
+    }
+
+    /// <summary>The ticket's class or wave, prefixed with its kind unless adult.</summary>
+    internal static string Label(TicketCheckoutTicket ticket)
+    {
+        var label = ticket.ClassLabel ?? ticket.WaveName;
+        return ticket.Kind == TicketHolderKind.Adult ? label : $"{ticket.Kind} · {label}";
     }
 }

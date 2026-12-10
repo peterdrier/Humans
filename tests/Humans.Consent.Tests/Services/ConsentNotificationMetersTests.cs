@@ -78,6 +78,16 @@ public sealed class ConsentNotificationMetersTests : IDisposable
     }
 
     [HumansFact]
+    public async Task AdminOnBoard_SeesQueueOnce()
+    {
+        _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(NeedsConsentReview(1));
+
+        var meters = await _sut.GetMetersAsync(Viewer(RoleNames.Admin, RoleNames.Board), Guid.NewGuid());
+
+        meters.Should().ContainSingle().Which.Title.Should().Be("Consent reviews pending");
+    }
+
+    [HumansFact]
     public async Task NothingPending_ShowsNoMeter()
     {
         _users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<UserInfo>());

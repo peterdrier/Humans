@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 using Humans.Tickets.Contracts;
 using Humans.Finance.Contracts;
 using CsvHelper;
-using Hangfire;
 using Humans.Base.Csv;
+using Humans.Base.Interfaces;
 using Humans.Tickets.Jobs;
 using Humans.Tickets.Services;
 using Humans.Tickets.Services.Dtos;
@@ -26,6 +26,7 @@ internal sealed class TicketController(
     IUserParticipationBackfillService participationBackfillService,
     TicketDashboardPageBuilder dashboardPageBuilder,
     IUserService userService,
+    ICronRunNow cron,
     ILogger<TicketController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
@@ -172,7 +173,7 @@ internal sealed class TicketController(
     [Authorize(Policy = TicketsPolicies.Manage)]
     public IActionResult Sync()
     {
-        BackgroundJob.Enqueue<TicketSyncJob>(job => job.RunNowAsync(CancellationToken.None));
+        StartSync();
         SetSuccess("Ticket sync triggered. Data will update shortly.");
         return RedirectToAction(nameof(Index));
     }
@@ -184,10 +185,13 @@ internal sealed class TicketController(
     {
         await ticketSyncService.ResetSyncStateForFullResyncAsync();
 
-        BackgroundJob.Enqueue<TicketSyncJob>(job => job.RunNowAsync(CancellationToken.None));
+        StartSync();
         SetSuccess("Full re-sync triggered. All orders will be re-fetched.");
         return RedirectToAction(nameof(Index));
     }
+
+    private void StartSync() =>
+        cron.Run<TicketSyncJob>("tickets-vendor-sync", (job, ct) => job.RunNowAsync(ct));
 
     [HttpPost("ScheduledSync")]
     [ValidateAntiForgeryToken]

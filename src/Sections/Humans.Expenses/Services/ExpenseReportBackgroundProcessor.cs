@@ -34,12 +34,12 @@ internal sealed class ExpenseReportBackgroundProcessor(
     // Fits the outbox's varchar(2000) and the prefixed audit description; logs retain the exception.
     private const int MaxOutboxErrorLength = 2000;
 
-    /// <summary>Audit actor for these unattended pushes; matches the Hangfire job's type name.</summary>
+    /// <summary>Audit actor for these unattended pushes; matches the job's type name.</summary>
     internal const string OutboxJobName = "HoldedExpenseOutboxJob";
 
     /// <summary>
-    /// One drain at a time; one process on one server makes this enough. The job's
-    /// <c>[DisableConcurrentExecution]</c> stays as the outer guard. Static because the processor is Scoped.
+    /// One drain at a time; one process on one server makes this enough. Cron's one-run-per-job lock
+    /// stays as the outer guard. Static because the processor is Scoped.
     /// </summary>
     private static readonly SemaphoreSlim DrainGate = new(1, 1);
 

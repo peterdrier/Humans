@@ -36,10 +36,7 @@
       No AspNetCore package here: those ship with no PackageVersion on purpose and would fail
       the build with NU1010 under Central Package Management. No EF Core either — the section
       owns no tables.
-
-      Hangfire.Core is here for [DisableConcurrentExecution] on DriveActivityMonitorJob.
     -->
-    <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="NodaTime" />
   </ItemGroup>
 

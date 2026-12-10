@@ -136,14 +136,14 @@ public sealed class AssemblyVoteFlowTests
         _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns([laterFirst, soonSecond, soonFirst]);
         _votes.GetAssembliesAsync(Arg.Any<CancellationToken>()).Returns(
         [
-            new GeneralAssemblyListItem(later, ClosesAt + Duration.FromDays(30), "Online", null, "", null, 1),
-            new GeneralAssemblyListItem(_assemblyId, ClosesAt, "Online", null, "", null, 2)
+            new GeneralAssemblyListItem(later, ClosesAt + Duration.FromDays(30), "Online", null, "", null, 1, null, 0),
+            new GeneralAssemblyListItem(_assemblyId, ClosesAt, "Online", null, "", null, 2, null, 0)
         ]);
 
         var result = await Controller().Index();
 
-        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeAssignableTo<IReadOnlyList<AssemblyVoteListItem>>()
-            .Which.Should().Equal(soonFirst, soonSecond, laterFirst);
+        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<AssemblyVoteListViewModel>()
+            .Which.Votes.Should().Equal(soonFirst, soonSecond, laterFirst);
     }
 
     private AssemblyVoteSteps Steps(params AssemblyVoteListItem[] mine) =>
@@ -160,7 +160,7 @@ public sealed class AssemblyVoteFlowTests
         new(_assemblyId, ClosesAt, "Online", null, string.Empty, ClosesAt,
             [.. voteIds.Select((id, i) => new GeneralAssemblyAgendaItem(
                 id, i + 1, "Item", "Text", "en", false, AssemblyVoteKind.YesNo, RequiredMajority.Simple, null,
-                AssemblyVoteStatus.Open, []))]);
+                AssemblyVoteStatus.Open, []))], ClosesAt);
 
     private AssemblyVoteListItem Mine(Guid voteId, bool onRoster = true, bool hasBallot = false) =>
         new(voteId, "Item", AssemblyVoteStatus.Open, AssemblyVoteKind.YesNo, ClosesAt, null,

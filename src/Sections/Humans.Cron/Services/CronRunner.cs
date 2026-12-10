@@ -29,7 +29,7 @@ internal sealed class CronRunner(
     /// </summary>
     public Guid? TryStart(CronJob job, CronRunTrigger trigger)
     {
-        var gate = _gates.GetOrAdd(job.Id, _ => new SemaphoreSlim(1, 1));
+        var gate = Gate(job.Id);
         if (!gate.Wait(0))
         {
             logger.LogInformation("Cron job {JobId} is still running; this {Trigger} does nothing", job.Id, trigger);
@@ -39,8 +39,34 @@ internal sealed class CronRunner(
         }
 
         var runId = Guid.NewGuid();
-        Track(Task.Run(() => RunAsync(runId, job, trigger, gate)));
+        Track(Task.Run(() => RunAsync(runId, job, trigger, null, gate)));
         return runId;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> as a run of the job after <paramref name="delay"/>, once the job is free, in place of
+    /// its <see cref="IRecurringJob.ExecuteAsync"/>. Nothing is stored until it starts, so a restart loses what was waiting.
+    /// </summary>
+    public void Queue(CronJob job, TimeSpan delay, Func<IServiceProvider, CancellationToken, Task> work)
+    {
+        var gate = Gate(job.Id);
+        Track(Task.Run(async () =>
+        {
+            if (delay > TimeSpan.Zero)
+            {
+                try
+                {
+                    await Task.Delay(delay, lifetime.ApplicationStopping);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+            }
+
+            await gate.WaitAsync();
+            await RunAsync(Guid.NewGuid(), job, CronRunTrigger.RunNow, work, gate);
+        }));
     }
 
     /// <summary>Lets runs in flight finish on shutdown, so none is cut off with its scope disposed under it.</summary>
@@ -56,9 +82,10 @@ internal sealed class CronRunner(
         }
     }
 
-    private async Task RunAsync(Guid runId, CronJob job, CronRunTrigger trigger, SemaphoreSlim gate)
+    private async Task RunAsync(
+        Guid runId, CronJob job, CronRunTrigger trigger, Func<IServiceProvider, CancellationToken, Task>? work, SemaphoreSlim gate)
     {
-        // The app's shutdown signal, the same token Hangfire handed its jobs: a job checks it between units of work.
+        // The app's shutdown signal: a job checks it between units of work.
         var stopping = lifetime.ApplicationStopping;
         try
         {
@@ -66,7 +93,7 @@ internal sealed class CronRunner(
             var cron = scope.ServiceProvider.GetRequiredService<ICronService>();
             await cron.StartRunAsync(runId, job.Id, trigger, CancellationToken.None);
 
-            var (result, errorType) = await ExecuteAsync(scope.ServiceProvider, job, stopping);
+            var (result, errorType) = await ExecuteAsync(scope.ServiceProvider, job, work, stopping);
 
             await cron.FinishRunAsync(runId, result, errorType, CancellationToken.None);
         }
@@ -81,12 +108,14 @@ internal sealed class CronRunner(
     }
 
     private async Task<(CronRunResult Result, string? ErrorType)> ExecuteAsync(
-        IServiceProvider services, CronJob job, CancellationToken stopping)
+        IServiceProvider services, CronJob job, Func<IServiceProvider, CancellationToken, Task>? work, CancellationToken stopping)
     {
         try
         {
-            var target = (IRecurringJob)services.GetRequiredService(job.JobType);
-            await target.ExecuteAsync(stopping);
+            if (work is not null)
+                await work(services, stopping);
+            else
+                await ((IRecurringJob)services.GetRequiredService(job.JobType)).ExecuteAsync(stopping);
             return (CronRunResult.Succeeded, null);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
@@ -113,6 +142,8 @@ internal sealed class CronRunner(
             logger.LogError(ex, "Cron could not record a skipped run of {JobId}", jobId);
         }
     }
+
+    private SemaphoreSlim Gate(string jobId) => _gates.GetOrAdd(jobId, _ => new SemaphoreSlim(1, 1));
 
     private void Track(Task task)
     {

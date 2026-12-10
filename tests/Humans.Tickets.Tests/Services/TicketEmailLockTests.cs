@@ -25,6 +25,21 @@ public sealed class TicketEmailLockTests
         locked.Should().BeEquivalentTo(["buyer@example.com", "attendee@example.com", "second@example.com"]);
     }
 
+    [HumansFact]
+    public async Task EmailLock_CheckoutOrders_LockNothing()
+    {
+        var userId = Guid.NewGuid();
+        var tickets = Substitute.For<ITicketService>();
+        tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<TicketOrderInfo>>(
+        [
+            Order(userId, "buyer@example.com", Attendee(userId, "holder@example.com")) with { IsCheckout = true },
+        ]));
+
+        var locked = await new TicketEmailLock(tickets).GetLockedAddressesAsync(userId);
+
+        locked.Should().BeEmpty();
+    }
+
     private static TicketOrderInfo Order(Guid buyerId, string buyerEmail, params TicketAttendeeInfo[] attendees) => new(
         Guid.NewGuid(), buyerEmail, 100m, TicketPaymentStatus.Paid, "event",
         Instant.MinValue, buyerId, true, attendees);

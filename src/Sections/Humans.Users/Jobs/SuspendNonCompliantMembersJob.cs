@@ -1,5 +1,4 @@
 using Humans.Users.Services;
-using Hangfire;
 using NodaTime;
 using Humans.Base.Interfaces;
 
@@ -9,7 +8,6 @@ namespace Humans.Users.Jobs;
 /// <remarks>
 /// The schedule, metric and failure boundary; the sweep is <see cref="INonCompliantMemberSuspension"/>.
 /// </remarks>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class SuspendNonCompliantMembersJob(
     INonCompliantMemberSuspension suspension,
     ILogger<SuspendNonCompliantMembersJob> logger,

@@ -100,9 +100,14 @@
                             @for (var i = 0; i < Model.Detail.RankedOptions.Count; i++)
                             {
                                 var row = Model.Detail.RankedOptions[i];
+                                var candidateId = vote.Options.FirstOrDefault(o => o.Key == row.OptionKey)?.UserId;
                                 <tr>
                                     <th scope="row">
-                                        @row.Label
+                                        <span class="rank-name">@row.Label</span>
+                                        @if (candidateId is { } id)
+                                        {
+                                            <span class="rank-burner fw-normal">(<vc:human user-id="@id" />)</span>
+                                        }
                                         <input type="hidden" name="RankedOptions[@i].OptionKey" value="@row.OptionKey" />
                                     </th>
                                     <td>
@@ -185,7 +190,11 @@
 
         function readSelects() {
             options = Array.prototype.map.call(fallback.querySelectorAll('tbody tr'), function (tr, i) {
-                return { index: i, label: tr.querySelector('th').textContent.trim(), select: tr.querySelector('select') };
+                var th = tr.querySelector('th');
+                var label = th.querySelector('.rank-name').textContent.trim();
+                var burner = th.querySelector('.rank-burner');
+                var full = burner ? label + ' ' + burner.textContent.replace(/\s+/g, ' ').replace('( ', '(').replace(' )', ')').trim() : label;
+                return { index: i, label: label, full: full, burner: burner, select: tr.querySelector('select') };
             });
             order = options.filter(function (o) { return o.select.value !== ''; })
                 .sort(function (a, b) { return (a.select.value - b.select.value) || (a.index - b.index); });
@@ -203,6 +212,27 @@
             el.className = className;
             if (content) el.textContent = content;
             return el;
+        }
+
+        // The name, then the burner name with its profile hover card. Inside a button a link is not
+        // allowed, so there the burner name keeps the hover card on a plain span.
+        function nameLabel(o, inControl) {
+            var span = element('span', 'rank-label', o.label);
+            if (!o.burner) return span;
+            var burner = o.burner.cloneNode(true);
+            if (inControl) {
+                burner.querySelectorAll('a').forEach(function (a) {
+                    var plain = document.createElement('span');
+                    Array.prototype.forEach.call(a.attributes, function (attr) {
+                        if (attr.name !== 'href') plain.setAttribute(attr.name, attr.value);
+                    });
+                    plain.textContent = a.textContent;
+                    a.replaceWith(plain);
+                });
+            }
+            span.appendChild(document.createTextNode(' '));
+            span.appendChild(burner);
+            return span;
         }
 
         function control(o, role, className, onClick) {
@@ -239,7 +269,9 @@
             handle.addEventListener('pointerdown', function (ev) { startDrag(ev, li, o); });
             body.appendChild(handle);
             body.appendChild(element('span', 'fw-bold fs-5 rank-number', (i + 1) + '.'));
-            body.appendChild(element('span', 'flex-grow-1 fs-5 rank-label', o.label));
+            var name = nameLabel(o, false);
+            name.classList.add('flex-grow-1', 'fs-5');
+            body.appendChild(name);
 
             var controls = element('div', 'd-flex gap-2 ms-auto');
             var up = control(o, 'up', 'btn-outline-secondary rank-control', function () { move(o, -1); });
@@ -272,7 +304,7 @@
                 render(o.index + 'remove');
             });
             btn.appendChild(icon('fa-plus'));
-            btn.appendChild(element('span', 'rank-label', o.label));
+            btn.appendChild(nameLabel(o, true));
             return btn;
         }
 
@@ -328,10 +360,10 @@
                 summary = text.summaryAbstain;
             } else {
                 summary = order.length === 0 ? text.summaryNone : fmt(text.summaryOrder,
-                    order.map(function (o, i) { return (i + 1) + '. ' + o.label; }).join(', '));
+                    order.map(function (o, i) { return (i + 1) + '. ' + o.full; }).join(', '));
                 var leftOut = options.filter(function (o) { return order.indexOf(o) < 0; });
                 if (leftOut.length > 0) {
-                    summary += ' ' + fmt(text.summaryLeftOut, leftOut.map(function (o) { return o.label; }).join(', '));
+                    summary += ' ' + fmt(text.summaryLeftOut, leftOut.map(function (o) { return o.full; }).join(', '));
                 }
             }
             document.getElementById('rank-summary').textContent = summary;

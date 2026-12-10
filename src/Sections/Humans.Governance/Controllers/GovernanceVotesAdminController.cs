@@ -26,16 +26,9 @@ internal sealed class GovernanceVotesAdminController(
     IStringLocalizer<GovernanceResource> localizer,
     ILogger<GovernanceVotesAdminController> logger) : HumansControllerBase(userService)
 {
-    [HttpGet("")]
-    public async Task<IActionResult> Index()
-    {
-        var votes = await voteService.GetAllForAdminAsync();
-        return View("~/Views/Governance/Votes/Admin/Index.cshtml", votes.OrderByDescending(v => v.ClosesAt).ToList());
-    }
-
     /// <summary>The assembly's "Add item" link preselects it and the next agenda position.</summary>
     [HttpGet("Create")]
-    public Task<IActionResult> Create(Guid? assemblyId, int? agendaOrder) =>
+    public Task<IActionResult> Create(Guid assemblyId, int? agendaOrder) =>
         FormAsync(CreateView, new AssemblyVoteDraftFormViewModel { GeneralAssemblyId = assemblyId, AgendaOrder = agendaOrder });
 
     [HttpPost("Create")]
@@ -56,9 +49,12 @@ internal sealed class GovernanceVotesAdminController(
         var (voteId, result) = await voteService.CreateDraftAsync(draft, actorId);
         if (voteId is null)
         {
-            SetError(result == AssemblyVoteActionResult.ChainLocked
-                ? ChainLockedMessage
-                : await voteService.FindDraftProblemAsync(draft) ?? NotSaved);
+            SetError(result switch
+            {
+                AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
+                AssemblyVoteActionResult.WrongState => AgendaLockedMessage,
+                _ => await voteService.FindDraftProblemAsync(draft) ?? NotSaved
+            });
             return await FormAsync(CreateView, model);
         }
 
@@ -111,7 +107,7 @@ internal sealed class GovernanceVotesAdminController(
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
             case AssemblyVoteActionResult.WrongState:
-                return await RedisplayEditAsync(voteId, model, "This vote is no longer a draft — content is locked once it opens.");
+                return await RedisplayEditAsync(voteId, model, AgendaLockedMessage);
             case AssemblyVoteActionResult.ChainLocked:
                 return await RedisplayEditAsync(voteId, model, ChainLockedMessage);
             default:
@@ -122,33 +118,17 @@ internal sealed class GovernanceVotesAdminController(
 
     [HttpPost("{voteId:guid}/Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(Guid voteId)
+    public async Task<IActionResult> Delete(Guid voteId, Guid assemblyId)
     {
         if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var result = await voteService.DeleteDraftAsync(voteId, actorId);
         return result switch
         {
-            AssemblyVoteActionResult.Ok => Success("Draft deleted.", nameof(Index)),
+            AssemblyVoteActionResult.Ok => Success("Draft deleted.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
-            AssemblyVoteActionResult.WrongState => Error("Only a draft can be deleted.", nameof(Index)),
-            _ => Error("That delete was rejected.", nameof(Index))
-        };
-    }
-
-    [HttpPost("{voteId:guid}/Open")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> Open(Guid voteId)
-    {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
-        var (result, earlierItem) = await voteService.OpenAsync(voteId, actorId);
-        return result switch
-        {
-            AssemblyVoteActionResult.Ok => Success("Vote opened.", nameof(Index)),
-            AssemblyVoteActionResult.NotFound => NotFound(),
-            _ => Error(OpenRefusal(result, earlierItem), nameof(Index))
+            AssemblyVoteActionResult.WrongState => Error("Only a draft can be deleted.", assemblyId),
+            _ => Error("That delete was rejected.", assemblyId)
         };
     }
 
@@ -171,54 +151,37 @@ internal sealed class GovernanceVotesAdminController(
     [HttpPost("{voteId:guid}/Stop")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> Stop(Guid voteId)
+    public async Task<IActionResult> Stop(Guid voteId, Guid assemblyId)
     {
         if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         var result = await voteService.StopAsync(voteId, actorId);
         return result switch
         {
-            AssemblyVoteActionResult.Ok => Success("Vote closed.", nameof(Index)),
+            AssemblyVoteActionResult.Ok => Success("Vote closed.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
-            AssemblyVoteActionResult.WrongState => Error("Only an open vote can be stopped.", nameof(Index)),
-            _ => Error("That vote could not be stopped.", nameof(Index))
-        };
-    }
-
-    [HttpPost("{voteId:guid}/Extend")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> Extend(Guid voteId, AssemblyVoteExtendFormModel model)
-    {
-        if (GetCurrentUserId() is not { } actorId) return Challenge();
-
-        var result = await voteService.ExtendAsync(voteId, model.ToInstant(orgTimeZone.Zone), actorId);
-        return result switch
-        {
-            AssemblyVoteActionResult.Ok => Success("Closing time extended.", nameof(Index)),
-            AssemblyVoteActionResult.NotFound => NotFound(),
-            AssemblyVoteActionResult.WrongState => Error("Only an open vote can be extended.", nameof(Index)),
-            _ => Error("The new closing time must be later than the current one.", nameof(Index))
+            AssemblyVoteActionResult.WrongState => Error("Only an open vote can be stopped.", assemblyId),
+            _ => Error("That vote could not be stopped.", assemblyId)
         };
     }
 
     [HttpPost("{voteId:guid}/Cancel")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.AdminOnly)]
-    public async Task<IActionResult> Cancel(Guid voteId, AssemblyVoteCancelFormModel model)
+    public async Task<IActionResult> Cancel(Guid voteId, Guid assemblyId, AssemblyVoteCancelFormModel model)
     {
         if (GetCurrentUserId() is not { } actorId) return Challenge();
 
         if (string.IsNullOrWhiteSpace(model.Reason))
-            return Error("A cancellation reason is required.", nameof(Index));
+            return Error("A cancellation reason is required.", assemblyId);
 
         var result = await voteService.CancelAsync(voteId, model.Reason, actorId);
         return result switch
         {
-            AssemblyVoteActionResult.Ok => Success("Vote cancelled.", nameof(Index)),
+            AssemblyVoteActionResult.Ok => Success("Vote cancelled.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
-            AssemblyVoteActionResult.WrongState => Error("Only an open vote can be cancelled.", nameof(Index)),
-            _ => Error("A cancellation reason is required.", nameof(Index))
+            AssemblyVoteActionResult.WrongState => Error("Only an open vote can be cancelled.", assemblyId),
+            _ => Error("A cancellation reason is required.", assemblyId)
         };
     }
 
@@ -248,6 +211,7 @@ internal sealed class GovernanceVotesAdminController(
         return View("~/Views/Governance/Votes/Admin/Peek.cshtml", new AssemblyVotePeekViewModel
         {
             VoteId = voteId,
+            AssemblyId = vote?.GeneralAssemblyId,
             Result = result,
             Elections = elections,
             Options = vote?.Options ?? []
@@ -272,6 +236,9 @@ internal sealed class GovernanceVotesAdminController(
             Options = vote?.Options ?? []
         });
     }
+
+    private const string AgendaLockedMessage =
+        "Voting on that assembly has opened, so no items can be added to its agenda.";
 
     private const string ChainLockedMessage =
         "A ranked item cannot come before a ranked item of this assembly that has already opened or closed: "
@@ -304,16 +271,16 @@ internal sealed class GovernanceVotesAdminController(
         }
     }
 
-    private IActionResult Success(string message, string action)
+    private IActionResult Success(string message, Guid assemblyId)
     {
         SetSuccess(message);
-        return RedirectToAction(action);
+        return BackToAssembly(assemblyId);
     }
 
-    private IActionResult Error(string message, string action)
+    private IActionResult Error(string message, Guid assemblyId)
     {
         SetError(message);
-        return RedirectToAction(action);
+        return BackToAssembly(assemblyId);
     }
 
     private Task<IActionResult> RedisplayEditAsync(
@@ -371,9 +338,12 @@ internal sealed class GovernanceVotesAdminController(
         return View(view, model);
     }
 
-    /// <summary>An agenda item goes back to its assembly's page, where it was added from.</summary>
+    /// <summary>Every vote is an agenda item, managed from its assembly's page.</summary>
+    private IActionResult BackToAssembly(Guid assemblyId) =>
+        RedirectToAction("Edit", "GovernanceAssemblyAdmin", new { assemblyId });
+
     private IActionResult BackToList(AssemblyVoteDraftFormViewModel model) =>
         model.GeneralAssemblyId is { } assemblyId
-            ? RedirectToAction("Edit", "GovernanceAssemblyAdmin", new { assemblyId })
-            : RedirectToAction(nameof(Index));
+            ? BackToAssembly(assemblyId)
+            : RedirectToAction("Index", "GovernanceAssemblyAdmin");
 }

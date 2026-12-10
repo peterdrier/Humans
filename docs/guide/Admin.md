@@ -28,7 +28,7 @@
 
 ## What this section is for
 
-The Admin section is the global control panel: managing humans (suspending, rejecting, assigning roles, purging in non-production), configuring Google sync, reading the audit log, triaging the notification inbox, and running technical operations like configuration review, in-memory logs, database version, cache and query stats, and Hangfire lock cleanup.
+The Admin section is the global control panel: managing humans (suspending, rejecting, assigning roles, purging in non-production), configuring Google sync, reading the audit log, triaging the notification inbox, and running technical operations like configuration review, in-memory logs, database version, and cache and query stats.
 
 Admin is layered. **UsersAdmin** does human management — the list, detail, role assignments, suspend/unsuspend, reject, and workspace-account provisioning. **Board** reads the same list and detail pages but changes nothing there. **Admin** is the superset and additionally owns technical operations, sync settings, and duplicate-account resolution; Board can open the technical pages read-only. Domain admins like Teams Admin, Camps Admin, and Tickets Admin are separate roles covered in their own section guides.
 
@@ -44,10 +44,9 @@ Admin is layered. **UsersAdmin** does human management — the list, detail, rol
 - `/Notifications` — your notification inbox.
 - `/Settings#google-sync` — per-service sync mode (Admin only), a tab on the Settings page.
 - `/Debug/Configuration`, `/Debug/Logs`, `/Debug/HttpErrors`, `/Debug/Database`, `/Debug/DbStats`, `/Debug/CacheStats`, `/Debug/DbVersion` — technical diagnostics.
-- `/Debug/Maintenance/ClearHangfireLocks` — clear stuck job locks (Admin only; requires restart).
 - `/Users/Admin/AccountMerges` — the unified duplicate-detection + merge-request queue.
 - `/Users/Admin/{id}/Purge` — permanent delete, disabled in production.
-- `/hangfire` — Hangfire dashboard; Board can look, only Admin can act.
+- `/Cron` — scheduled jobs and their runs; Board can look, only Admin can run one.
 
 ## As a Volunteer
 
@@ -99,8 +98,7 @@ Board can open these pages and read them; every action on them is **Admin only**
 - **HTTP errors** (`/Debug/HttpErrors`) shows recent HTTP error responses for quick diagnosis.
 - **Database** (`/Debug/Database`) shows the database server's version, size, connections and settings, plus per-table row counts, sizes and activity and per-index size and scans.
 - **DbStats**, **CacheStats**, **DbVersion** report query statistics, cache hit/miss rates, and applied and pending EF migrations.
-- **ClearHangfireLocks** removes stuck background-job locks; the app must be restarted afterwards to re-register recurring jobs.
-- **Hangfire dashboard** (`/hangfire`) opens for Board and Admin; only Admin can re-queue or otherwise change jobs.
+- **Cron** (`/Cron`) opens for Board and Admin; only Admin can run a job now.
 
 ### Resolve duplicate accounts
 

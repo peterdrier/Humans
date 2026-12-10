@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Humans.Base.Extensions;
 using System.Globalization;
 using System.Security.Claims;
@@ -58,6 +59,9 @@ public sealed class Section :
         services.AddKeyedScoped<IWorkgroupService, WorkgroupService>(CachingWorkgroupService.InnerServiceKey);
         services.AddSingleton<CachingWorkgroupService>();
         services.AddSingleton<IWorkgroupService>(sp => sp.GetRequiredService<CachingWorkgroupService>());
+        services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CachingWorkgroupService>());
+        services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingWorkgroupService>());
+        services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingWorkgroupService>());
 
         // The GDPR and merge fan-outs bind to the decorator: erasure and the merge fold change cached rows.
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingWorkgroupService>());

@@ -17,7 +17,7 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
     private const int MaxItems = 100;
 
     [McpServerTool(Name = "notifications", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Your unread notifications: a count per source, the newest items, and your to-do counters. Marks nothing read.")]
+    [Description("Your unread notifications: a count per source, the newest items, and your to-do counters (left out when a source is given). Marks nothing read.")]
     public async Task<NotificationsResult> ListAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("Only this source.")] string? source = null,
@@ -38,13 +38,13 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
             [.. rows.OrderByDescending(n => n.CreatedAt)
                 .Take(Math.Clamp(limit, 0, MaxItems))
                 .Select(n => new Item(Instant.FromDateTimeUtc(n.CreatedAt).ToIso8601(), n.Source, n.Title, n.ActionUrl, n.Priority.ToString()))],
-            [.. snapshot.Meters.OrderByDescending(m => m.Priority).Select(m => new Counter(m.Title, m.Count, m.ActionUrl))]);
+            source is not null ? null : [.. snapshot.Meters.OrderByDescending(m => m.Priority).Select(m => new Counter(m.Title, m.Count, m.ActionUrl))]);
     }
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record NotificationsResult(
-    int Unread, IReadOnlyList<SourceCount> Sources, IReadOnlyList<Item> Items, IReadOnlyList<Counter> Counters);
+    int Unread, IReadOnlyList<SourceCount> Sources, IReadOnlyList<Item> Items, IReadOnlyList<Counter>? Counters);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record SourceCount(string Source, int Count);

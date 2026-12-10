@@ -1,7 +1,6 @@
 using Humans.Email.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Governance.Services.Dtos;
-using NodaTime;
 
 namespace Humans.Governance.Services;
 
@@ -62,7 +61,8 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Creates a draft. Returns its id, or a null id with why the draft was rejected
-    /// (<see cref="AssemblyVoteActionResult.Invalid"/> or <see cref="AssemblyVoteActionResult.ChainLocked"/>).
+    /// (<see cref="AssemblyVoteActionResult.Invalid"/>, <see cref="AssemblyVoteActionResult.ChainLocked"/>, or
+    /// <see cref="AssemblyVoteActionResult.WrongState"/> when its assembly's voting has opened).
     /// </summary>
     Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
@@ -72,7 +72,8 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Replaces a draft's authored content. Draft-only: content is immutable once the vote
-    /// is Open, where the sole permitted change is extending <c>ClosesAt</c>.
+    /// is Open. Moving it onto an
+    /// assembly whose voting has opened is <see cref="AssemblyVoteActionResult.WrongState"/>.
     /// </summary>
     Task<AssemblyVoteActionResult> UpdateDraftAsync(
         Guid voteId, AssemblyVoteDraft draft, Guid actorUserId, CancellationToken ct = default);
@@ -103,13 +104,6 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>Closes an open vote now, computing and storing the result. Terminal.</summary>
     Task<AssemblyVoteActionResult> StopAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
-
-    /// <summary>
-    /// Moves <c>ClosesAt</c> later on an open vote. Shortening is not offered — that is
-    /// what Stop is for — so an earlier time is rejected.
-    /// </summary>
-    Task<AssemblyVoteActionResult> ExtendAsync(
-        Guid voteId, Instant newClosesAt, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>
     /// TEMPORARY (December 2026 test GA): changes how many seats an open election fills.
@@ -176,7 +170,8 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Replaces an assembly's content, audited, and moves its draft items' acta date with it.
-    /// Allowed after the announcement too.
+    /// Allowed after the announcement too; once voting opens the start time is fixed
+    /// (<see cref="AssemblyVoteActionResult.WrongState"/>).
     /// </summary>
     Task<AssemblyVoteActionResult> UpdateAssemblyAsync(
         Guid assemblyId, GeneralAssemblyDraft draft, Guid actorUserId, CancellationToken ct = default);
@@ -205,7 +200,8 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Publishes the agenda to members (first press only) and emails it to the Asociados and Board plus
     /// <paramref name="audience"/>, each in their language, then audits the send. A repeat press
-    /// re-mails only those who have not had this exact text.
+    /// re-mails only those who have not had this exact text. Refused once voting has opened
+    /// (<see cref="AssemblyVoteActionResult.WrongState"/>).
     /// </summary>
     Task<(AssemblyVoteActionResult Result, int Recipients)> AnnounceAsync(
         Guid assemblyId, Domain.IndicativeAudience audience, Guid actorUserId, CancellationToken ct = default);

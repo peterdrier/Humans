@@ -19,7 +19,7 @@ public sealed class SearchToolTests
 
         var result = await new SearchTool(_search).SearchAsync("sparkle");
 
-        result.Should().Equal(new SearchToolHit("Human", "Sparkle", id, 40));
+        result.Should().Equal(new SearchToolHit("Human", "Sparkle", id));
     }
 
     [HumansFact]

@@ -1,4 +1,3 @@
-using Hangfire;
 using NodaTime;
 using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
@@ -10,7 +9,6 @@ namespace Humans.Governance.Jobs;
 /// System-team membership does not wait on this job: Teams' sync reads the date-filtered active
 /// approvals, so a lapsed term leaves the team on the first sync after the date turns.
 /// </summary>
-[DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class MembershipTierExpiryJob(
     MembershipTierService governance,
     ILogger<MembershipTierExpiryJob> logger,

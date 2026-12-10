@@ -384,3 +384,9 @@ internal sealed record DonationExportRow(
     public const string VipTicket = "VIP ticket";
     public const string SeparateDonation = "Separate donation";
 }
+
+/// <summary>
+/// <see cref="ActiveEventSellsInHumans"/>: the active event has ticketing settings, so it sells through checkout and no
+/// Ticket Tailor order is current any more.
+/// </summary>
+internal sealed record CheckoutTicketOrders(IReadOnlyList<TicketOrderInfo> Orders, bool ActiveEventSellsInHumans);

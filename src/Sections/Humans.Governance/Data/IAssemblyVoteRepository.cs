@@ -26,8 +26,7 @@ internal interface IAssemblyVoteRepository : IRepository
     /// <summary>
     /// Writes a vote snapshot under the row's lock only while the persisted row is still in
     /// <paramref name="expectedStatus"/> (and, when given, at <paramref name="expectedUpdatedAt"/>);
-    /// returns false otherwise. An automatic close is also refused once an Extend has moved the
-    /// deadline it read.
+    /// returns false otherwise.
     /// </summary>
     Task<bool> UpdateAsync(
         AssemblyVote vote,
@@ -82,29 +81,13 @@ internal interface IAssemblyVoteRepository : IRepository
     Task<AssemblyVoteRoster?> GetRosterRowAsync(
         Guid voteId, Guid userId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Stamps <c>NotifiedAt</c> only while the vote still closes at
-    /// <paramref name="announcedClosesAt"/>; an extension mid-batch leaves the row for the retry
-    /// sweep to send a corrected notice.
-    /// </summary>
-    Task StampNotifiedAsync(
-        IReadOnlyCollection<Guid> rosterIds, Instant at, Instant announcedClosesAt,
-        CancellationToken ct = default);
+    /// <summary>Stamps <c>NotifiedAt</c> on the given roster rows.</summary>
+    Task StampNotifiedAsync(IReadOnlyCollection<Guid> rosterIds, Instant at, CancellationToken ct = default);
 
     /// <summary>
-    /// Stamps <c>ReminderSentAt</c> only while the vote still closes at
-    /// <paramref name="announcedClosesAt"/>: the stamp is the reminder's idempotency anchor, so it
-    /// must never stand for a deadline the recipient was not told.
+    /// Stamps <c>ReminderSentAt</c> on the given roster rows: the reminder's idempotency anchor.
     /// </summary>
-    Task StampReminderSentAsync(
-        IReadOnlyCollection<Guid> rosterIds, Instant at, Instant announcedClosesAt,
-        CancellationToken ct = default);
-
-    /// <summary>
-    /// Re-arms the T-24h reminder after an extension by clearing stamps at or before
-    /// <paramref name="stampedBy"/>. Later stamps already announced the new deadline.
-    /// </summary>
-    Task ClearReminderStampsAsync(Guid voteId, Instant stampedBy, CancellationToken ct = default);
+    Task StampReminderSentAsync(IReadOnlyCollection<Guid> rosterIds, Instant at, CancellationToken ct = default);
 
     /// <summary>
     /// Roster rows for a vote that have no ballot and no reminder yet — who the T-24h

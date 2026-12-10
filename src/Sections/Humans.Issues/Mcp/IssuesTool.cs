@@ -22,17 +22,18 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
     private const int MaxItems = 200;
 
     [McpServerTool(Name = "issues", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Issues you may see: your own reports, plus your queue if you handle issues. Newest first.")]
+    [Description("Issues you may see: your own reports, plus your queue if you handle issues. Unfinished only unless a status or includeClosed is given; most recently updated first.")]
     public async Task<IReadOnlyList<IssueRow>> ListAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("Only this status.")] IssueStatus? status = null,
+        [Description("Also Resolved, WontFix and Duplicate.")] bool includeClosed = false,
         [Description("Only this area.")] string? section = null,
         [Description("Words in the title or description.")] string? search = null,
-        [Description("Rows to return, 1 to 200. Default 50.")] int limit = 50,
+        [Description("Rows to return, 1 to 200. Default 20.")] int limit = 20,
         CancellationToken ct = default)
     {
         var filter = new IssueListFilter(
-            Statuses: status is { } s ? [s] : null,
+            Statuses: status is { } s ? [s] : includeClosed ? null : [.. Enum.GetValues<IssueStatus>().Where(x => !x.IsTerminal())],
             Sections: section is null ? null : [section],
             SearchText: string.IsNullOrWhiteSpace(search) ? null : search,
             Limit: Math.Clamp(limit, 1, MaxItems));
@@ -92,4 +93,4 @@ internal sealed record IssueView(
     IReadOnlyList<ThreadEntry> Thread);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record ThreadEntry(string At, string? Who, bool Reporter, string Text);
+internal sealed record ThreadEntry(string At, string? Who, bool FromReporter, string Text);

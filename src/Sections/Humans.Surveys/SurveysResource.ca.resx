@@ -332,7 +332,7 @@
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>El correu de previsualització de l’enquesta s’ha posat a la cua per a {0}.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>No s’ha trobat l’enquesta.</value></data>
   <data name="Surveys_PreviewFailed" xml:space="preserve"><value>No s’ha pogut carregar la previsualització del correu. Torna-ho a provar.</value></data>
-  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Només qui ha creat l’enquesta la pot enviar perquè s’aprovi.</value></data>
+  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Només qui gestiona l’enquesta la pot enviar perquè s’aprovi.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Només es pot enviar perquè s’aprovi una enquesta en esborrany.</value></data>
   <data name="Surveys_SubmitFailed" xml:space="preserve"><value>No s’ha pogut enviar l’enquesta perquè s’aprovi. Torna-ho a provar.</value></data>
   <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>El teu compte no té cap adreça electrònica de notificació.</value></data>
@@ -385,7 +385,7 @@
   <data name="Surveys_Validation_ImageFileNameLength" xml:space="preserve"><value>Els noms dels fitxers d’imatge no poden superar els {0} caràcters.</value></data>
   <data name="Surveys_Validation_SlugLength" xml:space="preserve"><value>El slug de l’enllaç públic no pot tenir més de {0} caràcters.</value></data>
   <data name="Surveys_Validation_SlugReserved" xml:space="preserve"><value>El slug de l’enllaç públic «{0}» està reservat.</value></data>
-  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Només qui ha creat l’enquesta la pot editar.</value></data>
+  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Només qui gestiona l’enquesta la pot editar.</value></data>
   <data name="Surveys_Validation_VoteReadOnly" xml:space="preserve"><value>Una votació d’Asociado no es pot editar després d’obrir-se.</value></data>
   <data name="Surveys_Validation_VoteModeFrozen" xml:space="preserve"><value>El mode de votació d’Asociado no es pot canviar després d’obrir-se l’enquesta.</value></data>
   <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>No s’ha pogut desar l’enquesta. Torna-ho a provar.</value></data>
@@ -471,4 +471,17 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Opció</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Encara no hi ha res a traduir. Escriu primer l'enquesta.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Escriu l'enquesta en {0} i revisa-la abans de traduir-la. Si canvies un text en {0}, se n'esborren les traduccions, perquè mai descriguin paraules que ja no hi són. Un idioma en blanc mostra el text en {0}.</value></data>
+  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Gestionar les enquestes del grup de treball</value></data>
+  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Crear, editar i enviar enquestes fetes per a aquest grup de treball.</value></data>
+  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Veure els resultats de les enquestes del grup de treball</value></data>
+  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>Llegir i exportar els resultats de les enquestes d’aquest grup de treball quan es tanquen.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Només un membre del grup de treball hi pot crear una enquesta.</value></data>
+  <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Només un administrador d’enquestes pot treure una enquesta del seu grup de treball.</value></data>
+  <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Feta per a</value></data>
+  <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Cap grup de treball</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>L’enquesta és del grup de treball: els seus membres la poden editar i els seus coordinadors en veuen els resultats.</value></data>
+  <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Compartir els resultats públicament en acabar</value></data>
+  <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Quan l’enquesta es tanca, qualsevol pot veure’n els totals. Les respostes escrites i els noms continuen ocults.</value></data>
+  <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Feta per a</value></data>
+  <data name="Surveys_Admin_Results_SharedNote" xml:space="preserve"><value>Resultats compartits: només totals. Les respostes escrites i els noms estan ocults.</value></data>
 </root>

@@ -1,4 +1,3 @@
-using Hangfire;
 using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
 using Humans.Tickets.Services;
@@ -14,7 +13,6 @@ namespace Humans.Tickets.Jobs;
 /// fees and payouts where Humans can read them. Changes nothing. Whatever is out of balance or could not be checked is
 /// logged and mailed to the ticketing team in one message, every night until it balances.
 /// </summary>
-[DisableConcurrentExecution(timeoutInSeconds: 1800)]
 internal sealed class TicketReconJob(
     ITicketCheckoutService checkout,
     ITicketReconService reconService,

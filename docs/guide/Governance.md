@@ -18,7 +18,7 @@
   src/Humans.Base/Constants/SystemTeamIds.cs
 -->
 <!-- freshness:flag-on-change
-  Tier application workflow (Submitted/Approved/Rejected/Withdrawn), Board voting dashboard, finalization, term expiry, and role-assignment management. Assembly votes: who is on the roster, what the ballot page shows while a vote is open, when the result becomes visible, and who may open, stop, extend, cancel or peek. Review when governance views, services, entities, or role constants change.
+  Tier application workflow (Submitted/Approved/Rejected/Withdrawn), Board voting dashboard, finalization, term expiry, and role-assignment management. Assembly votes: who is on the roster, what the ballot page shows while a vote is open, when the result becomes visible, and who may open, stop, cancel or peek. Review when governance views, services, entities, or role constants change.
 -->
 
 # Governance
@@ -92,7 +92,7 @@ A vote is either a straight **yes / no / abstain**, or a **ranked choice** (an e
 
 While the vote is open, the page shows everyone how many people are on the roster, how many have voted, the turnout, how many ballots have been changed, and the closing time. It shows **nothing about how anyone voted** — no running tally, no partial rounds, no export. That stays true until the vote closes, for everybody.
 
-Votes close at their announced time, or for an agenda item when the Board stops voting during the assembly. If the Board extends a vote, the deadline only ever moves **later**, never earlier.
+Votes close at their announced time, or for an agenda item when the Board stops voting during the assembly. Once open, the deadline never moves.
 
 ### See a result
 
@@ -108,7 +108,7 @@ Whether individual names appear beside the ballots depends on what the Board cho
 
 Drafting is at `/Governance/Votes/Admin` — Board and Admin can create, edit and delete drafts. A draft carries the title and text in each supported language, which of them is official, an optional information link, whether it is yes/no or ranked choice, the options for a ranked vote, the majority it needs, who gets an indicative ballot, whether names are shown beside ballots, and the closing time.
 
-**Opening a vote is Admin-only, and it is not reversible.** Opening freezes the roster, mails everybody on it, and writes an audit entry. From then on the motion text cannot be edited. Admin can **stop** a vote early, **extend** its deadline (later only), or **cancel** it with a recorded reason — all audited, all Admin-only. Board members draft and read; they do not open, stop, extend or cancel.
+**Opening a vote is Admin-only, and it is not reversible.** Opening freezes the roster, mails everybody on it, and writes an audit entry. From then on the motion text cannot be edited. Admin can **stop** a vote early or **cancel** it with a recorded reason — all audited, all Admin-only. Board members draft and read; they do not open, stop or cancel.
 
 For a General Assembly, Board and Admin build the agenda at `/Governance/Assembly/Admin`: the date, place or meeting link, an introduction, and the items (elections, motions and bylaw amendments) in order. An Admin **announces** it, which shows the agenda to members and emails it to the chosen audience; **Preview** and **Send to me** show the same email to you alone first. At the assembly an Admin uses **Open voting** to open every item in order and **Stop voting** to close them all.
 

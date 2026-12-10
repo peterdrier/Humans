@@ -155,7 +155,6 @@
   <data name="Workgroups_MeetingDeleted" xml:space="preserve"><value>Meeting deleted.</value></data>
   <data name="Workgroups_LogEntrySaved" xml:space="preserve"><value>Log entry saved.</value></data>
   <data name="Workgroups_LogEntryDeleted" xml:space="preserve"><value>Log entry deleted.</value></data>
-  <data name="Workgroups_SurveyLinked" xml:space="preserve"><value>Survey linked.</value></data>
   <data name="Workgroups_MarkedDone" xml:space="preserve"><value>Group marked done.</value></data>
   <data name="Workgroups_DocumentSaved" xml:space="preserve"><value>Document saved.</value></data>
   <data name="Workgroups_DocumentPublished" xml:space="preserve"><value>Document published.</value></data>
@@ -227,9 +226,8 @@
   <data name="Workgroups_NewDocument" xml:space="preserve"><value>New document</value></data>
   <data name="Workgroups_NoDocuments" xml:space="preserve"><value>No documents yet.</value></data>
   <data name="Workgroups_Surveys" xml:space="preserve"><value>Surveys</value></data>
-  <data name="Workgroups_SurveyIdPlaceholder" xml:space="preserve"><value>Survey id</value></data>
-  <data name="Workgroups_LinkSurvey" xml:space="preserve"><value>Link survey</value></data>
   <data name="Workgroups_MySurveys" xml:space="preserve"><value>My surveys</value></data>
+  <data name="Workgroups_NewSurvey" xml:space="preserve"><value>New survey</value></data>
   <data name="Workgroups_History" xml:space="preserve"><value>History</value></data>
   <data name="Workgroups_NewMeeting" xml:space="preserve"><value>New meeting</value></data>
   <data name="Workgroups_NewLogEntry" xml:space="preserve"><value>New log entry</value></data>
@@ -291,9 +289,6 @@
   <data name="Workgroups_ViewRegister" xml:space="preserve"><value>View register</value></data>
   <data name="Workgroups_MyWorkgroups" xml:space="preserve"><value>My workgroups</value></data>
   <data name="Workgroups_MyWorkgroupsEmpty" xml:space="preserve"><value>You haven't joined a working group yet.</value></data>
-  <data name="Workgroups_Error_SurveyNotYours" xml:space="preserve">
-    <value>You can only link a survey you created yourself.</value>
-  </data>
   <data name="Workgroups_Error_TextTooLong" xml:space="preserve"><value>Use {0} characters or fewer.</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Named" xml:space="preserve"><value>&lt;p&gt;Hi {0},&lt;/p&gt;</value><comment>{0} = recipient name</comment></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Generic" xml:space="preserve"><value>&lt;p&gt;Hello,&lt;/p&gt;</value><comment>used when the notice has no individual recipient name (e.g. a Board-role inbox)</comment></data>
