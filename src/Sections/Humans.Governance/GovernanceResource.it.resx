@@ -874,6 +874,7 @@
   <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Leggi qui la modifica proposta</value></data>
   <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>File modificati</value></data>
   <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub non mostra differenze per questo file.</value></data>
+  <data name="Governance_Assembly_PullRequest_OtherLanguages" xml:space="preserve"><value>La stessa modifica in altre lingue:</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordine del giorno</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordine del giorno non ha ancora punti.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votazione sì/no, maggioranza semplice</value></data>

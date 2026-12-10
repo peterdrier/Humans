@@ -392,6 +392,7 @@
   <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Read the proposed change here</value></data>
   <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Changed files</value></data>
   <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub shows no diff for this file.</value></data>
+  <data name="Governance_Assembly_PullRequest_OtherLanguages" xml:space="preserve"><value>Same change in other languages:</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>The agenda has no items yet.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Yes/no vote, simple majority</value></data>

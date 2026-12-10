@@ -874,6 +874,7 @@
   <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Llegeix aquí el canvi proposat</value></data>
   <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Fitxers modificats</value></data>
   <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub no mostra diferències per a aquest fitxer.</value></data>
+  <data name="Governance_Assembly_PullRequest_OtherLanguages" xml:space="preserve"><value>El mateix canvi en altres idiomes:</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordre del dia</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordre del dia encara no té punts.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votació sí/no, majoria simple</value></data>
