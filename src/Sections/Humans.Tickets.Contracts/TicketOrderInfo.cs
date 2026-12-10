@@ -17,6 +17,9 @@ public sealed record TicketAttendeeInfo(
 
 /// <summary>
 /// <paramref name="FeeTax"/> (VAT on Stripe's fees) is null on orders enriched before that bucket was captured.
+/// <paramref name="IsCheckout"/> marks an order Humans' own checkout took (2027 on): its <paramref name="VendorEventId"/>
+/// is the Settings event id, <paramref name="TotalAmount"/> is net of refunds and chargebacks, and its attendees are the
+/// issued tickets (Valid while held, Void once resold or voided).
 /// </summary>
 public sealed record TicketOrderInfo(
     Guid Id,
@@ -30,7 +33,8 @@ public sealed record TicketOrderInfo(
     IReadOnlyList<TicketAttendeeInfo> Attendees,
     decimal? StripeFee = null,
     decimal? ApplicationFee = null,
-    decimal? FeeTax = null)
+    decimal? FeeTax = null,
+    bool IsCheckout = false)
 {
     /// <summary>
     /// Matches a configured vendor event exactly, or the current event when no event is configured.

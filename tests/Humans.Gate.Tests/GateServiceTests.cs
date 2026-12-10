@@ -680,6 +680,26 @@ public class GateServiceTests
         (await _svc.EvaluateAsync(IssuedBarcode)).Outcome.Should().Be(GatePreCheckOutcome.Duplicate);
     }
 
+    [HumansFact]
+    public async Task IssuedTicket_InOrderList_ReadsAsCheckoutTicket()
+    {
+        var ticket = StubIssued(holder: GuestId);
+        var attendee = new TicketAttendeeInfo(ticket.Id, "Ana Ruiz", null, "Wave 1", TicketAttendeeStatus.Valid,
+            GuestId, Barcode: IssuedBarcode);
+        _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(new List<TicketOrderInfo>
+        {
+            new(Guid.NewGuid(), "ana@example.com", 225m, TicketPaymentStatus.Paid, _activeEvent.Id.ToString(),
+                _clock.GetCurrentInstant(), GuestId, IsCurrentEvent: true, [attendee], IsCheckout: true),
+        });
+
+        var result = await RecordIssuedAsync();
+
+        result.Verdict.Should().Be(GateVerdict.Admitted);
+        var row = await _gateDb.GateScanEvents.AsNoTracking().SingleAsync();
+        row.CheckoutTicketId.Should().Be(ticket.Id);
+        row.TicketAttendeeId.Should().BeNull();
+    }
+
     [HumansTheory]
     [Xunit.InlineData(false, false)]
     [Xunit.InlineData(true, true)]
