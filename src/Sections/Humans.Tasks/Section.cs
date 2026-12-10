@@ -110,7 +110,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             return [];
 
         var managed = (await services.GetRequiredService<IPermissionService>()
-                .GetOwnersAsync(userId, TasksPermissions.Manage, ct))
+                .GetOwnersAsync(TasksPermissions.Manage, ct))
             .Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal))
             .Select(o => o.Id)
             .ToHashSet();

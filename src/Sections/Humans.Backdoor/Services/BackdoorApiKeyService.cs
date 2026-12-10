@@ -20,7 +20,7 @@ namespace Humans.Backdoor.Services;
 internal sealed class BackdoorApiKeyService(
     IBackdoorApiKeyRepository repository,
     ISystemRoleService roles,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IUserService users,
     IAuditLogService audit,
     IClock clock,
@@ -222,7 +222,7 @@ internal sealed class BackdoorApiKeyService(
         scope switch
         {
             BackdoorScope.AdminAndBoard => owner.Roles.Any(a => a.RoleName is RoleNames.Admin or RoleNames.Board),
-            BackdoorScope.Tasks => (await permissions.GetOwnersAsync(owner.UserId, TasksPermissions.Manage, ct)).Count > 0,
+            BackdoorScope.Tasks => (await permissions.GetOwnersOfAsync(owner.UserId, TasksPermissions.Manage, ct)).Count > 0,
             BackdoorScope.Member => await users.GetUserInfoAsync(owner.UserId, ct) is { State: UserState.Active, HasRequiredNameFields: true },
             _ => false,
         };

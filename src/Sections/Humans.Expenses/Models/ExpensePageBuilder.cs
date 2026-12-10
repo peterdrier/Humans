@@ -34,7 +34,7 @@ internal sealed class ExpensePageBuilder(
         var bookingLabels = await ResolveBookingLabelsAsync(reports, ct);
 
         var coordinatorQueue = await review.GetCoordinatorQueueAsync(userId, ct);
-        var endorsesSomewhere = (await permissions.GetOwnersAsync(userId, ExpensesPermissions.Endorse, ct)).Count > 0;
+        var endorsesSomewhere = (await permissions.GetOwnersAsync(ExpensesPermissions.Endorse, ct)).Count > 0;
         var openGrants = (await PreapprovalGrantQueries.ListClaimableAsync(preapprovals, userId, ct))
             .OrderBy(g => g.ClaimBy).ThenBy(g => g.ProgramName, StringComparer.OrdinalIgnoreCase).ToList();
 

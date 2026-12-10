@@ -67,7 +67,7 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             repo,
             AuditLog,
-            Substitute.For<IPermissionService>(),
+            Substitute.For<IPermissionLookup>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

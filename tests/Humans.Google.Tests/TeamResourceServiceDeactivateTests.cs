@@ -31,7 +31,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             googleClient: _googleClient,
             drivePermissions: _drivePermissions,
             systemRoleService: Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
-            permissions: Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
+            permissions: Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(),
             auditLogService: AuditLog,
             resourceOptions: new TeamResourceManagementOptions(),
             clock: Clock,

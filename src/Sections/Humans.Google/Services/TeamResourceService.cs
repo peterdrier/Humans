@@ -17,7 +17,7 @@ internal sealed partial class TeamResourceService(
     ITeamResourceGoogleClient googleClient,
     IGoogleDrivePermissionsClient drivePermissions,
     ISystemRoleService systemRoleService,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IAuditLogService auditLogService,
     TeamResourceManagementOptions resourceOptions,
     IClock clock,
@@ -346,7 +346,7 @@ internal sealed partial class TeamResourceService(
 
         if (resourceOptions.AllowCoordinatorsToManageResources)
         {
-            return await permissions.HasAsync(userId, GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, teamId), ct);
+            return await permissions.HoldsAsync(userId, GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, teamId), ct);
         }
 
         return false;

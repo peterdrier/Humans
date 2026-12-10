@@ -22,7 +22,7 @@ public sealed class TasksThingsToDoTests
 
     private async Task<IReadOnlyList<ThingsToDoEntry>> EntriesAsync(Guid? userId, params Guid[] managedTeams)
     {
-        _permissions.GetOwnersAsync(Arg.Any<Guid>(), TasksPermissions.Manage, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns(managedTeams.Select(t => new Owner(TeamOwner.Kind, t)).ToList());
         using var services = new ServiceCollection()
             .AddSingleton(_permissions)
@@ -92,7 +92,7 @@ public sealed class TasksThingsToDoTests
         await RequestAsync(Production, "Bar");
 
         (await EntriesAsync(userId: null, Production)).Should().BeEmpty();
-        await _permissions.DidNotReceiveWithAnyArgs().GetOwnersAsync(default, default!, default);
+        await _permissions.DidNotReceiveWithAnyArgs().GetOwnersAsync(default!, default);
     }
 
     [HumansFact]

@@ -64,7 +64,7 @@ public sealed class CachingTeamServiceGetTeamDetailTests : IDisposable
             service,
             Substitute.For<Humans.Google.Contracts.ITeamResourceService>(),
             _systemRoleService,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
+            Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(),
             Infrastructure.TestRoles.With());
     }
 

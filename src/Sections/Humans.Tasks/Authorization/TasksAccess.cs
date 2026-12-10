@@ -29,7 +29,7 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
         if (user.GetUserId() is not { } userId)
             return null;
 
-        var managed = await permissions.GetOwnersAsync(userId, TasksPermissions.Manage, ct);
+        var managed = await permissions.GetOwnersAsync(TasksPermissions.Manage, ct);
         return new TasksAccess(
             userId,
             (await authorization.AuthorizeAsync(user, TasksPolicies.Read)).Succeeded,

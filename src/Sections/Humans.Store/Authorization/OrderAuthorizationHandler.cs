@@ -22,7 +22,7 @@ namespace Humans.Store.Authorization;
 /// </summary>
 internal sealed class OrderAuthorizationHandler(
     ICampService campService,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IUserService users,
     ISettingsService settingsService,
     IClock clock) : IAuthorizationHandler
@@ -92,7 +92,7 @@ internal sealed class OrderAuthorizationHandler(
         }
         else if (resource.TeamId is { } tid)
         {
-            authorized = await permissions.HasAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, tid));
+            authorized = await permissions.HoldsAsync(userId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, tid));
         }
         if (!authorized) return;
 

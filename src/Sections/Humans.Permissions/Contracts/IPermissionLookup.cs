@@ -5,7 +5,7 @@ using Humans.Base.Interfaces;
 namespace Humans.Permissions.Contracts;
 
 /// <summary>
-/// What another person holds: a read, not an authorization decision. Only the types on the HUM0053 allow-list take
+/// What another person holds: a read, not an authorization decision. Only the types on the HUM0054 allow-list take
 /// it; anything else checks the caller through <see cref="IPermissionService"/>.
 /// </summary>
 [InternalContract]

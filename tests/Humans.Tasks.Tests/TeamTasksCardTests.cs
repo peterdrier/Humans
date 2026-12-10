@@ -41,7 +41,7 @@ public sealed class TeamTasksCardTests
     private async Task<IViewComponentResult> CardAsync(Guid teamId, Guid[]? manages = null, params string[] roles)
     {
         var permissions = Substitute.For<IPermissionService>();
-        permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>())
+        permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([.. (manages ?? []).Select(id => new Owner(TeamOwner.Kind, id))]);
 
         var url = Substitute.For<IUrlHelper>();

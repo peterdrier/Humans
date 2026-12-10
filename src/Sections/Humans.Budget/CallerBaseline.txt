@@ -1,5 +1,5 @@
 # Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
-# edge type and service method (HUM0049, HUM0050) or per service (HUM0051). This list only shrinks:
+# edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
 # fix the code, then delete its line. Never add a line.
 HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.ArchiveYearAsync
 HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.CreateCategoryAsync
@@ -21,3 +21,4 @@ HUM0049 Humans.Budget.Controllers.BudgetAdminController: TicketingBudgetService.
 HUM0049 Humans.Budget.Controllers.BudgetController: IBudgetManagement.CreateLineItemAsync
 HUM0049 Humans.Budget.Controllers.BudgetController: IBudgetManagement.DeleteLineItemAsync
 HUM0049 Humans.Budget.Controllers.BudgetController: IBudgetManagement.UpdateLineItemAsync
+HUM0054 Humans.Budget.Authorization.BudgetAuthorizationHandler

@@ -42,3 +42,4 @@ HUM0050 | Humans.Architecture   | Error    | Edge code calls an internal contrac
 HUM0051 | Humans.Architecture   | Error    | An IApplicationService or IOrchestrator injects IAuthorizationService; CallerBaseline.txt lists the debt
 HUM0052 | Humans.Architecture   | Error    | ISystemCallerScope taken by a type outside the off-request runner allow-list
 HUM0053 | Humans.Architecture   | Error    | CallerBaseline.txt lists debt that is gone
+HUM0054 | Humans.Architecture   | Error    | IPermissionLookup taken by a type outside its allow-list; CallerBaseline.txt lists the debt

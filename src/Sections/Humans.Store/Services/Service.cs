@@ -24,7 +24,7 @@ internal sealed class Service(
     IAuditViewerService auditViewer,
     ICampService campService,
     ITeamService teamService,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IClock clock,
     ISettingsService settingsService,
     IStripeService stripeService,
@@ -543,7 +543,7 @@ internal sealed class Service(
 
         HashSet<Guid> orderingFor = allCounterparties
             ? []
-            : (await permissions.GetOwnersAsync(userId, StorePermissions.TeamOrders, ct)).Select(o => o.Id).ToHashSet();
+            : (await permissions.GetOwnersOfAsync(userId, StorePermissions.TeamOrders, ct)).Select(o => o.Id).ToHashSet();
         var teams = (await teamService.GetTeamsAsync(ct)).Values
             .Where(t => t.ParentTeamId is null && (allCounterparties || orderingFor.Contains(t.Id)))
             .ToList();

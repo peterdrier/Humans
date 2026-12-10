@@ -53,7 +53,7 @@ public class SurveyServiceTests
     private readonly ISurveyInviteTokenProvider _tokenProvider = Substitute.For<ISurveyInviteTokenProvider>();
     private readonly IGoogleTranslationService _translation = Substitute.For<IGoogleTranslationService>();
     private readonly IFileStorage _fileStorage = Substitute.For<IFileStorage>();
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
 
     public SurveyServiceTests()
     {
@@ -1514,7 +1514,7 @@ public class SurveyServiceTests
     }
 
     private void RunsGroup(Guid userId, Guid groupId) =>
-        _permissions.HasAsync(userId, SurveysPermissions.Run,
+        _permissions.HoldsAsync(userId, SurveysPermissions.Run,
                 new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
             .Returns(true);
 

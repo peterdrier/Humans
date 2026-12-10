@@ -38,9 +38,9 @@ public sealed class BackdoorTasksControllerTests
         _teams.GetTeamBySlugAsync("production", Arg.Any<CancellationToken>()).Returns(Team(Production, "production"));
         _teams.GetTeamBySlugAsync("art", Arg.Any<CancellationToken>()).Returns(Team(Art, "art"));
         _teams.GetTeamAsync(Art, Arg.Any<CancellationToken>()).Returns(Team(Art, "art"));
-        _permissions.HasAsync(KeyOwnerId, TasksPermissions.Manage, new Owner(TeamOwner.Kind, Production), Arg.Any<CancellationToken>())
+        _permissions.HasAsync(TasksPermissions.Manage, new Owner(TeamOwner.Kind, Production), Arg.Any<CancellationToken>())
             .Returns(true);
-        _permissions.HasAsync(KeyOwnerId, TasksPermissions.Manage, new Owner(TeamOwner.Kind, Art), Arg.Any<CancellationToken>())
+        _permissions.HasAsync(TasksPermissions.Manage, new Owner(TeamOwner.Kind, Art), Arg.Any<CancellationToken>())
             .Returns(false);
         _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new BulkLoadResult(

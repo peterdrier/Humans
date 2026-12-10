@@ -61,7 +61,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
-            Substitute.For<IPermissionService>(),
+            Substitute.For<IPermissionLookup>(),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

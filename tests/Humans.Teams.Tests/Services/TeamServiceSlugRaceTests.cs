@@ -107,7 +107,7 @@ public class TeamServiceSlugRaceTests
             Substitute.For<IAuditLogService>(),
             Substitute.For<INotificationEmitter>(),
             Substitute.For<IAdminAuthorizationService>(),
-            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
+            Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(),
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
                 .Build(),

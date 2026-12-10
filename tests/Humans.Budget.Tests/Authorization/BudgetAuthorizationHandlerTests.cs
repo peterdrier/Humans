@@ -17,7 +17,7 @@ namespace Humans.Budget.Tests.Authorization;
 public sealed class BudgetAuthorizationHandlerTests
 {
     private readonly IUserService _users = Substitute.For<IUserService>();
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly BudgetAuthorizationHandler _handler;
 
     private static readonly Guid EditorTeamId = Guid.NewGuid();
@@ -117,9 +117,9 @@ public sealed class BudgetAuthorizationHandlerTests
 
     private void Holds(Guid userId)
     {
-        _permissions.HasAsync(userId, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, EditorTeamId), Arg.Any<CancellationToken>())
+        _permissions.HoldsAsync(userId, BudgetPermissions.Edit, new Owner(TeamOwner.Kind, EditorTeamId), Arg.Any<CancellationToken>())
             .Returns(true);
-        _permissions.GetOwnersAsync(userId, BudgetPermissions.Edit, Arg.Any<CancellationToken>())
+        _permissions.GetOwnersOfAsync(userId, BudgetPermissions.Edit, Arg.Any<CancellationToken>())
             .Returns([new Owner(TeamOwner.Kind, EditorTeamId)]);
     }
 

@@ -43,10 +43,10 @@ internal sealed class ShiftAdminController(
         var canApprove = false;
         var (teamError, _, team) = await ResolveDepartmentAccessAsync(
             slug,
-            async (resolvedTeam, resolvedUser) =>
+            async (resolvedTeam, _) =>
             {
-                canManage = await CanManageDepartmentAsync(resolvedUser, resolvedTeam);
-                canApprove = await CanApproveDepartmentAsync(resolvedUser, resolvedTeam);
+                canManage = await CanManageDepartmentAsync(resolvedTeam);
+                canApprove = await CanApproveDepartmentAsync(resolvedTeam);
                 // Board reads every department's rotas with both flags off.
                 return canManage || canApprove
                     || (await AuthorizationService.AuthorizeAsync(User, ShiftsPolicies.Read)).Succeeded;
@@ -771,7 +771,7 @@ internal sealed class ShiftAdminController(
     private Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentManagementAsync(string slug) =>
         ResolveDepartmentAccessAsync(
             slug,
-            (team, userId) => CanManageDepartmentAsync(userId, team));
+            (team, _) => CanManageDepartmentAsync(team));
 
     [HttpGet("Tags/Search")]
     public async Task<IActionResult> SearchTags(string slug, string? q)
@@ -803,7 +803,7 @@ internal sealed class ShiftAdminController(
     private Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveDepartmentApprovalAsync(string slug) =>
         ResolveDepartmentAccessAsync(
             slug,
-            (team, userId) => CanApproveDepartmentAsync(userId, team));
+            (team, _) => CanApproveDepartmentAsync(team));
 
     private async Task<RotaInfo?> GetRotaForTeamAsync(Guid rotaId, Guid teamId)
     {
@@ -841,11 +841,11 @@ internal sealed class ShiftAdminController(
             .ToList();
     }
 
-    private Task<bool> CanManageDepartmentAsync(Guid userId, TeamInfo team) =>
-        permissions.HasAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, team.Id));
+    private Task<bool> CanManageDepartmentAsync(TeamInfo team) =>
+        permissions.HasAsync(ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, team.Id));
 
-    private Task<bool> CanApproveDepartmentAsync(Guid userId, TeamInfo team) =>
-        permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id));
+    private Task<bool> CanApproveDepartmentAsync(TeamInfo team) =>
+        permissions.HasAsync(ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, team.Id));
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]

@@ -25,7 +25,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 {
     private static readonly Instant TestNow = Instant.FromUtc(2026, 6, 15, 12, 0);
 
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly ITeamService _teamService;
     private readonly ShiftManagementService _service;
 
@@ -124,7 +124,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         using var cancellation = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
-        _permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
             .Returns(holds);
 
         (await _service.CanApproveSignupsAsync(userId, teamId, cancellation.Token)).Should().Be(holds);

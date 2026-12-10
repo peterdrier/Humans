@@ -14,9 +14,10 @@ using Microsoft.CodeAnalysis.Text;
 namespace Humans.Analyzers;
 
 /// <summary>
-/// HUM0049-HUM0053: the caller-context rules (design-rules.md, <i>Authorization</i>). Edge code (controllers, view
+/// HUM0049-HUM0054: the caller-context rules (design-rules.md, <i>Authorization</i>). Edge code (controllers, view
 /// components, views, MCP tools) never hands a service the actor and never calls an internal contract; services never
-/// inject <c>IAuthorizationService</c>; only the listed off-request runners may enter a system caller scope.
+/// inject <c>IAuthorizationService</c>; only the listed off-request runners may enter a system caller scope, and only
+/// the listed readers may ask what another person holds.
 /// </summary>
 /// <remarks>
 /// Code not yet migrated is listed in the project's <c>CallerBaseline.txt</c>, one <c>HUMxxxx key</c> per line. The
@@ -31,6 +32,7 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
     public const string AuthorizationServiceId = "HUM0051";
     public const string SystemCallerId = "HUM0052";
     public const string StaleBaselineId = "HUM0053";
+    public const string PermissionLookupId = "HUM0054";
 
     public const string BaselineFileName = "CallerBaseline.txt";
 
@@ -43,6 +45,7 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
     private const string AuthorizationServiceFullName = "Microsoft.AspNetCore.Authorization.IAuthorizationService";
     private const string ClaimsPrincipalFullName = "System.Security.Claims.ClaimsPrincipal";
     private const string PolledGaugeFullName = "Humans.Base.Hosting.PolledGaugeService";
+    private const string PermissionLookupFullName = "Humans.Permissions.Contracts.IPermissionLookup";
 
     private static readonly string[] EdgeBaseTypes =
     [
@@ -66,6 +69,12 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
         "Humans.Pretix.Controllers.PretixWebhookController",
         "Humans.Web.Middleware.HealthCheckCallerMiddleware",
         PolledGaugeFullName);
+
+    /// <summary>The types that read what another person holds. Adding one needs review.</summary>
+    private static readonly ImmutableHashSet<string> PermissionLookupAllowList = ImmutableHashSet.Create(
+        StringComparer.Ordinal,
+        "Humans.Permissions.Authorization.PermissionHandler",
+        "Humans.Backdoor.Services.BackdoorApiKeyService");
 
     private static readonly string[] ActorPrefixes =
         ["actor", "viewer", "caller", "signedin", "admin", "requester", "reviewer", "approver"];
@@ -108,6 +117,15 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "The allow-list in CallerContextAnalyzer is the guard on running as the system.");
 
+    public static readonly DiagnosticDescriptor PermissionLookupRule = new(
+        id: PermissionLookupId,
+        title: "IPermissionLookup outside its allow-list",
+        messageFormat: "'{0}' takes IPermissionLookup; check the caller with IPermissionService",
+        category: AnalyzerCategories.Architecture,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "What another person holds is a read for the admin overview and API keys, never a way to check the caller.");
+
     public static readonly DiagnosticDescriptor StaleBaselineRule = new(
         id: StaleBaselineId,
         title: "CallerBaseline.txt lists debt that is gone",
@@ -119,7 +137,7 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
         customTags: [WellKnownDiagnosticTags.CompilationEnd]);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [ActorParameterRule, InternalContractRule, AuthorizationServiceRule, SystemCallerRule, StaleBaselineRule];
+        [ActorParameterRule, InternalContractRule, AuthorizationServiceRule, SystemCallerRule, PermissionLookupRule, StaleBaselineRule];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -217,6 +235,11 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
         var scope = parameters.FirstOrDefault(p => IsType(p.Type, SystemCallerScopeFullName));
         if (scope is not null && !Implements(type, SystemCallerScopeFullName) && !IsAllowedSystemCaller(type))
             report(SystemCallerRule, type.ToDisplayString(), scope.Locations[0], [type.ToDisplayString()]);
+
+        var lookup = parameters.FirstOrDefault(p => IsType(p.Type, PermissionLookupFullName));
+        if (lookup is not null && !Implements(type, PermissionLookupFullName)
+            && !PermissionLookupAllowList.Contains(type.ToDisplayString()))
+            report(PermissionLookupRule, type.ToDisplayString(), lookup.Locations[0], [type.ToDisplayString()]);
     }
 
     private static bool IsEdge(INamedTypeSymbol type) =>

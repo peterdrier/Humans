@@ -32,7 +32,7 @@ internal sealed class TeamService(
     IAuditLogService auditLogService,
     INotificationEmitter notificationService,
     IAdminAuthorizationService adminAuthorization,
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IServiceProvider serviceProvider,
     IClock clock,
     ILogger<TeamService> logger) : ITeamManagementService, ITeamSeeding, IGoogleGroupMembershipSource, IUserMerge, IEarlyEntryProvider
@@ -2362,7 +2362,7 @@ internal sealed class TeamService(
         Guid teamId,
         Guid userId,
         CancellationToken cancellationToken = default) =>
-        permissions.HasAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(teamId), cancellationToken);
+        permissions.HoldsAsync(userId, TeamsPermissions.Manage, TeamOwner.Of(teamId), cancellationToken);
 
     public async Task<bool> IsUserCoordinatorOfTeamAsync(
         Guid teamId,

@@ -69,7 +69,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             googleClient: Substitute.For<ITeamResourceGoogleClient>(),
             drivePermissions: _drivePermissions,
             systemRoleService: Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
-            permissions: Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
+            permissions: Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(),
             auditLogService: AuditLog,
             resourceOptions: new TeamResourceManagementOptions(),
             clock: Clock,

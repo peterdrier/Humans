@@ -32,7 +32,7 @@ public class OrderAuthorizationHandlerTests
     private static readonly LocalDate FutureDeadline = new(2026, 12, 31);
 
     private readonly ICampService _campService = Substitute.For<ICampService>();
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly ISettingsService _shifts = Substitute.For<ISettingsService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 14, 12, 0));
@@ -67,7 +67,7 @@ public class OrderAuthorizationHandlerTests
         var ownerId = accountExists && survivorOwns ? survivorId : cookieId;
         if (teamOrder)
         {
-            _permissions.HasAsync(ownerId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, order.TeamId!.Value),
+            _permissions.HoldsAsync(ownerId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, order.TeamId!.Value),
                 Arg.Any<CancellationToken>()).Returns(true);
         }
         else

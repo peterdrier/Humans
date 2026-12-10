@@ -34,7 +34,7 @@ internal sealed class BudgetController(
             if (GetCurrentUserId() is not { } userId) return NotFound();
 
             var isFinanceAdmin = (await authService.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
-            var editableTeamIds = (await permissions.GetOwnersAsync(userId, BudgetPermissions.Edit))
+            var editableTeamIds = (await permissions.GetOwnersAsync(BudgetPermissions.Edit))
                 .Select(o => o.Id).ToHashSet();
             if (!isFinanceAdmin && editableTeamIds.Count == 0)
                 return RedirectToAction(nameof(Summary));
@@ -79,7 +79,7 @@ internal sealed class BudgetController(
             var visibleGroups = activeYear.Groups.OrderBy(group => group.SortOrder).ToList();
             var summary = budgetService.ComputeBudgetSummaryWithAvailable(visibleGroups);
 
-            var canEditSomewhere = (await permissions.GetOwnersAsync(userId, BudgetPermissions.Edit)).Count > 0;
+            var canEditSomewhere = (await permissions.GetOwnersAsync(BudgetPermissions.Edit)).Count > 0;
 
             var model = new BudgetSummaryViewModel
             {
