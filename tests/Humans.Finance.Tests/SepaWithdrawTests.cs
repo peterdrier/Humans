@@ -40,7 +40,7 @@ public class SepaWithdrawTests
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
         Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(FixedNow),
-        _audit, _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
+        _audit, Substitute.For<IAuditViewerService>(), _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
         Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
 

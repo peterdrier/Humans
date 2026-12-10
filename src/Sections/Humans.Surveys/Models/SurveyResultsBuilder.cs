@@ -38,6 +38,7 @@ internal static class SurveyResultsBuilder
             RankedQuestions = scoped.RankedQuestions ?? new Dictionary<Guid, RankedQuestionResult>(),
             IsAsociadoVote = scoped.IsAsociadoVote,
             UnattributedBallots = scoped.UnattributedBallots ?? [],
+            IsShared = scoped.IsShared,
         };
     }
 
@@ -92,8 +93,11 @@ internal sealed class SurveyResultsViewModel
     public int SelectedResponseCount { get; init; }
     public IReadOnlyList<SurveyResultsQuestionViewModel> Questions { get; init; } = [];
     public IReadOnlyList<SurveyResultsRespondentViewModel> Respondents { get; init; } = [];
-    public bool ShowIdentifiedRespondents => !IsAsociadoVote && Scope != SurveyResultsScope.Anonymous;
-    public bool ShowUnattributedBallots => IsAsociadoVote && !IsEmbargoed;
+    public bool ShowIdentifiedRespondents => !IsShared && !IsAsociadoVote && Scope != SurveyResultsScope.Anonymous;
+    public bool ShowUnattributedBallots => !IsShared && IsAsociadoVote && !IsEmbargoed;
+
+    /// <summary>The shared summary of a closed survey: counts only, one scope, no downloads.</summary>
+    public bool IsShared { get; init; }
     public bool IsEmbargoed { get; init; }
     public bool IsAsociadoVote { get; init; }
     public IReadOnlyList<UnattributedBallotDetail> UnattributedBallots { get; init; } = [];

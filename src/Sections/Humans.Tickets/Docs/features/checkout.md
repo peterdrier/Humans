@@ -333,21 +333,44 @@ sees a valid ticket of theirs. Vendor sync in turn never clears a checkout holde
 participation, which is retained. The reconcile job sweeps every event each run, so a missed reconcile heals. Rules:
 [Tickets triggers](../Tickets.md#triggers).
 
+## Reports and other sections
+
+Checkout's orders reach every `ITicketService.GetTicketOrdersAsync` reader (Budget actuals, Finance cash flow and
+overview, Shifts, MailerLite and survey cohorts, Users segmentation) and Tickets' own dashboard, sales aggregates,
+accountant recap and Who Hasn't Bought, beside the Ticket Tailor mirror and never twice:
+
+- An order counts once it took money or is taking it: Paid, or Processing (read as Pending). Open, failed, expired and
+  cancelled orders never do, as Ticket Tailor only ever held completed orders.
+- Its event is its ticketing settings' Settings event: `VendorEventId` holds that id, so a budget year selects it by
+  leaving `PlatformEventId` blank while it is the active event, or by setting it to the Settings event id. It is current
+  while that event is the active one. Once the active event has ticketing settings, no Ticket Tailor order is current.
+- Money is net of what went back: `TotalAmount` is the total less refunds and chargebacks. A refunded order stays Paid
+  while anything is left (donations are never refunded) and reads Refunded once nothing is. Refunds and chargebacks come
+  off the ticket lines first. The fee is the platform's recorded fee (`StripeFee`); checkout records no application fee
+  and no fee VAT, so Budget reads its fee VAT as unknown.
+- Sales aggregates and the accountant recap split a paid order like a Ticket Tailor one: what stayed is gross revenue
+  (its donation lines as donations, the ticket lines' VAT scaled to what stayed, held tickets counted), what went back is
+  refunded gross, and the fee counts once, with what went back only when nothing stayed. The VIP remainder is a donation
+  line, so the VIP column stays zero.
+- Attendees are the issued tickets: Valid while held, Void once resold or voided, never CheckedIn (Gate's scan row is the
+  admission record). Scanner's `/Scanner/Tickets` card and the early-entry team lookup resolve their barcodes through
+  `FindCurrentEventAttendeeByBarcodeAsync`. Gate skips checkout orders in that list and reads them through
+  `ITicketGateLookup`, which knows resale and entry holders.
+- They are read live on every read; the Ticket Tailor slice alone is cached.
+- `GetUserTicketHoldingsAsync` stays Ticket Tailor only: holder views count checkout tickets on their own.
+
 ## Integrated ticket views and Gate
 
 Humans-issued tickets already appear in private holder views and Gate's name search/admission flow. [Ticket delivery](ticket-delivery.md) owns the member-facing card/QR journey; [Gate](../../../Humans.Gate/Docs/Gate.md) owns its arrivals report and admission/undo rules. `IGateAdmissions` gives Tickets the live admitted-code read used to refuse resale of used tickets. These are shipped integrations, distinct from Scanner's inspection page.
 
 ## Not yet
 
-- Scanner inspection of Humans-issued tickets: Scanner still inspects the TicketTailor mirror; this is separate from Gate admission.
 - Fee transparency: one price for every payment method, but the buy page shows what each method costs the association
   for this order (a range for cards, iDEAL, Klarna; rates per method in the ticketing settings) and asks buyers to pick the
   cheapest that works for them, on every platform. Once Stripe reports the fee, the order page shows what it really
   cost, with a thank-you for a cheap method (Peter, 2026-11-22).
 - Telling the holder who bought their resold ticket: only if the buyer opts in at checkout (off by default), and then by
   burner name, never legal name (Peter, 2026-11-22).
-- "Who Hasn't Bought": its has-a-ticket column still reads the vendor's matched attendees (`TicketSyncState.VendorEventId`),
-  not participation, so a 2027 checkout holder shows there as not having bought.
 - Moving a paid child ticket to another adult: refund and reissue for now; a reattach action only if a real case needs it.
 - Payment-method-dependent prices: not planned. One price for every method until the lawyer says a surcharge is allowed.
 - Renaming a ticket to another person moves its order line, so the order is no longer the previous holder's and erasing them

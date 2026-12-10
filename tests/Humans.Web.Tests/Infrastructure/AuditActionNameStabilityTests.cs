@@ -53,7 +53,7 @@ public sealed class AuditActionNameStabilityTests
         "GoogleResourceUpdated", "GoogleSyncRetryScheduled", "GrantIssued", "GrantNoticeResent",
         "GrantProgramCreated", "GrantProgramEdited", "GrantProgramManagerAdded", "GrantProgramManagerRemoved",
         "GrantRevoked", "HoldedCategoryAccountProvisioned", "HoldedCreditorAccountNumChanged",
-        "HoldedCreditorBound", "HoldedCreditorUnbound", "HoldedDuplicateRemoved",
+        "HoldedCreditorBound", "HoldedCreditorContactUpdated", "HoldedCreditorDriftDetected", "HoldedCreditorUnbound", "HoldedDuplicateRemoved",
         "HoldedExpenseAccountActiveChanged", "HoldedExpenseAccountCreated", "HoldedExpenseAccountLinked",
         "IbanRemove", "IbanReveal", "IbanSet", "IssueAssigneeChanged", "IssueCreated", "IssueGitHubLinked",
         "IssueSectionChanged", "IssueStatusChanged", "LegacyIdentityEmailBackfilled", "LegalDocumentArchived",

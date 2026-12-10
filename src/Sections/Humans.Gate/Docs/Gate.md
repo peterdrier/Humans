@@ -215,7 +215,7 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
 - **Tickets** —
   - Reads: `ITicketGateLookup.FindIssuedTicketAsync` (checkout-issued tickets, live) and
     `GetIssuedTicketsForEventAsync` (name search and arrivals report); `ITicketService.GetTicketOrdersAsync`
-    (Ticket Tailor barcode lookup). Tickets in turn reads Gate's `IGateAdmissions` before offering or
+    (Ticket Tailor barcode lookup; its checkout orders, `IsCheckout`, are skipped there). Tickets in turn reads Gate's `IGateAdmissions` before offering or
     selling a returned ticket.
   - Writes: `ITicketWrite.RecordParticipationAsync` projects an admit with a matched guest onto the
     guest's `EventParticipation` row (Attended, `CheckedInAt` = admit instant, event = the active

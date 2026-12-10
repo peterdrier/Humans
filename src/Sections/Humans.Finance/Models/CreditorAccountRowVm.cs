@@ -45,8 +45,10 @@ internal sealed record CreditorAccountRowVm(
         : string.Join(", ", Bindings.Select(b => b.MemberName)).ToUpperInvariant();
 }
 
-/// <summary>MemberName supports server-side sorting and native confirmation prompts; visible names render UserId.</summary>
-internal sealed record CreditorBindingVm(Guid UserId, string MemberName, string Source);
+/// <summary>MemberName supports server-side sorting and native confirmation prompts; visible names render UserId.
+/// <paramref name="DriftedFromAccountNum"/> is the binding's stored number when the Holded contact now carries the row's
+/// different one: flagged for an admin, never rebound automatically.</summary>
+internal sealed record CreditorBindingVm(Guid UserId, string MemberName, string Source, int? DriftedFromAccountNum = null);
 
 /// <summary>
 /// <paramref name="Unresolved"/> is the bindings with no 400000xx. Nothing retries their resolution, so this is the
@@ -69,6 +71,9 @@ internal sealed record CreditorsPageVm(
     /// <summary>Zero means the check ran and found nothing.</summary>
     public int DuplicateFlaggedAccounts => Accounts.Count(a => a.HasDuplicateDocuments == true);
 
+    /// <summary>Bindings whose Holded contact moved to another account since they were bound.</summary>
+    public int DriftedBindings => Accounts.Sum(a => a.Bindings.Count(b => b.DriftedFromAccountNum is not null));
+
     /// <summary>Holded's document list was unreadable for at least one bound row.</summary>
     public bool DuplicateCheckUnavailable => Accounts.Any(a => a.HasDuplicateDocuments is null);
 }
@@ -79,4 +84,11 @@ internal sealed record CreditorBindResult(bool Succeeded, string? ErrorMessage)
     public static CreditorBindResult Success { get; } = new(true, null);
 
     public static CreditorBindResult Failure(string message) => new(false, message);
+}
+
+/// <summary>One link-check run: bindings with a number checked, how many drifted, how many contacts were updated in
+/// Holded and how many updates failed. <paramref name="SkippedReason"/> is set when nothing was checked.</summary>
+internal sealed record CreditorLinkCheckResult(int Checked, int Drifted, int Updated, int Failed, string? SkippedReason = null)
+{
+    public static CreditorLinkCheckResult Skipped(string reason) => new(0, 0, 0, 0, reason);
 }

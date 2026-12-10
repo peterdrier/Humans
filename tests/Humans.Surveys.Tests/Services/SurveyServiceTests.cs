@@ -23,6 +23,8 @@ using NodaTime.Testing;
 using NSubstitute;
 using Xunit;
 using Humans.Surveys.Contracts;
+using Humans.Permissions.Contracts;
+using Humans.Base.Authorization;
 using Humans.Surveys.Tests.Infrastructure;
 
 namespace Humans.Surveys.Tests.Services;
@@ -51,6 +53,7 @@ public class SurveyServiceTests
     private readonly ISurveyInviteTokenProvider _tokenProvider = Substitute.For<ISurveyInviteTokenProvider>();
     private readonly IGoogleTranslationService _translation = Substitute.For<IGoogleTranslationService>();
     private readonly IFileStorage _fileStorage = Substitute.For<IFileStorage>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
 
     public SurveyServiceTests()
     {
@@ -70,7 +73,8 @@ public class SurveyServiceTests
         var ownerLogger = logger ?? NullLogger<SurveyService>.Instance;
         var audience = CreateAudience();
         return new SurveyService(ownerRepo, _audit, _clock, ownerLogger, _userService, audience,
-            CreateInvitationDelivery(ownerRepo, audience), _tokenProvider, _translation, _fileStorage);
+            CreateInvitationDelivery(ownerRepo, audience), _tokenProvider, _translation, _fileStorage,
+            new SurveyAccess(_permissions, []));
     }
 
     private SurveyResponseService CreateResponses(
@@ -87,7 +91,7 @@ public class SurveyServiceTests
     private SurveyResultsService CreateResults(ISurveyRepository? repository = null)
     {
         var ownerRepo = repository ?? _repo;
-        return new SurveyResultsService(ownerRepo, CreateService(repository: ownerRepo), _audit, _userService);
+        return new SurveyResultsService(ownerRepo, CreateService(repository: ownerRepo), _audit, _userService, _clock);
     }
 
     private SurveyAudience CreateAudience(ILogger<SurveyAudience>? logger = null) =>
@@ -1330,20 +1334,20 @@ public class SurveyServiceTests
     [HumansFact]
     public async Task OpenAsync_Draft_BecomesOpen()
     {
-        var id = Guid.NewGuid();
-        _repo.GetStatusAsync(id, Arg.Any<CancellationToken>()).Returns(SurveyStatus.Draft);
+        var survey = StoredSurvey(SurveyStatus.Draft);
+        var id = survey.Id;
 
         var result = await CreateService().OpenAsync(id, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
-        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Open, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
+        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Open, null, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(SurveysAuditActions.SurveyOpened, "Survey", id, Arg.Any<string>(), Arg.Any<Guid>());
     }
 
     [HumansFact]
     public async Task OpenAsync_SurveyMissing_ReturnsRefusal()
     {
-        _repo.GetStatusAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((SurveyStatus?)null);
+        _repo.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Survey?)null);
 
         var result = await CreateService().OpenAsync(Guid.NewGuid(), Guid.NewGuid());
 
@@ -1352,16 +1356,176 @@ public class SurveyServiceTests
     }
 
     [HumansFact]
-    public async Task CloseAsync_Open_WritesClosedAudit()
+    public async Task CloseAsync_Open_SetsEndDateToNow()
     {
-        var id = Guid.NewGuid();
-        _repo.GetStatusAsync(id, Arg.Any<CancellationToken>()).Returns(SurveyStatus.Open);
+        var id = StoredSurvey(SurveyStatus.Open, closesAt: _clock.GetCurrentInstant() + Duration.FromDays(3)).Id;
 
         var result = await CreateService().CloseAsync(id, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
-        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Closed, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
+        var now = _clock.GetCurrentInstant();
+        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Closed, now, now, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(SurveysAuditActions.SurveyClosed, "Survey", id, Arg.Any<string>(), Arg.Any<Guid>());
+    }
+
+    [HumansFact]
+    public async Task CloseAsync_EndDatePassed_KeepsEndDate()
+    {
+        var ended = _clock.GetCurrentInstant() - Duration.FromDays(1);
+        var id = StoredSurvey(SurveyStatus.Open, closesAt: ended).Id;
+
+        await CreateService().CloseAsync(id, Guid.NewGuid());
+
+        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Closed, ended, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_EndDatePassed_ClearsEndDate()
+    {
+        var id = StoredSurvey(SurveyStatus.Open, closesAt: _clock.GetCurrentInstant() - Duration.FromDays(1)).Id;
+
+        var result = await CreateService().OpenAsync(id, Guid.NewGuid());
+
+        result.Succeeded.Should().BeTrue();
+        await _repo.Received(1).SetStatusAsync(id, SurveyStatus.Open, null, _clock.GetCurrentInstant(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task GetForEditAsync_EndDatePassed_ShowsClosed()
+    {
+        var survey = StoredSurvey(SurveyStatus.Open, closesAt: _clock.GetCurrentInstant() - Duration.FromDays(1));
+
+        var detail = await CreateService().GetForEditAsync(survey.Id);
+
+        detail!.Status.Should().Be(SurveyStatus.Closed);
+    }
+
+    [HumansFact]
+    public async Task CreateAsync_GroupNotMine_ReturnsRefusal()
+    {
+        var result = await CreateService().CreateAsync(Input() with { MadeForId = Guid.NewGuid() }, Guid.NewGuid());
+
+        result.Error!.Key.Should().Be("Surveys_Validation_MadeForNotMember");
+        await _repo.DidNotReceive().AddAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task CreateAsync_GroupMember_SavesGroupOwner()
+    {
+        Survey? captured = null;
+        _repo.When(r => r.AddAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>())).Do(ci => captured = ci.Arg<Survey>());
+        var actor = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        RunsGroup(actor, group);
+
+        var result = await CreateService().CreateAsync(Input() with { MadeForId = group }, actor);
+
+        result.Succeeded.Should().BeTrue();
+        captured!.OwnerKind.Should().Be(SurveysPermissions.WorkgroupKind);
+        captured.OwnerId.Should().Be(group);
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_GroupMemberNotMaker_Saves()
+    {
+        var id = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        var member = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id, Guid.NewGuid());
+        existing.OwnerKind = SurveysPermissions.WorkgroupKind;
+        existing.OwnerId = group;
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(existing);
+        RunsGroup(member, group);
+
+        var result = await CreateService().UpdateAsync(
+            id, Input() with { MadeForId = group }, new SurveyViewer(member, SeesEverySurvey: false, ManagesEverySurvey: false));
+
+        result.Succeeded.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_MemberClearsGroup_ReturnsRefusal()
+    {
+        var id = Guid.NewGuid();
+        var group = Guid.NewGuid();
+        var member = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id, member);
+        existing.OwnerKind = SurveysPermissions.WorkgroupKind;
+        existing.OwnerId = group;
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(existing);
+        RunsGroup(member, group);
+
+        var result = await CreateService().UpdateAsync(
+            id, Input(), new SurveyViewer(member, SeesEverySurvey: false, ManagesEverySurvey: false));
+
+        result.Error!.Key.Should().Be("Surveys_Validation_MadeForRemove");
+        await _repo.DidNotReceive().UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_ShareResultsOutsideDraft_KeepsStoredValue()
+    {
+        var id = Guid.NewGuid();
+        var existing = ExistingSurveyMatchingInput(id);
+        existing.Status = SurveyStatus.Open;
+        _repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(existing);
+        Survey? saved = null;
+        _repo.When(r => r.UpdateAsync(Arg.Any<Survey>(), Arg.Any<CancellationToken>())).Do(ci => saved = ci.Arg<Survey>());
+
+        await CreateService().UpdateAsync(id, Input() with { ShareResults = true }, SurveysAdmin(Guid.NewGuid()));
+
+        saved?.ShareResults.Should().NotBe(true);
+        existing.ShareResults.Should().NotBe(true);
+    }
+
+    [HumansFact]
+    public async Task GetSharedResultsAsync_SharedClosed_DropsWrittenAnswers()
+    {
+        var choiceId = Guid.NewGuid();
+        var textId = Guid.NewGuid();
+        var survey = StoredSurvey(SurveyStatus.Closed);
+        survey.ShareResults = true;
+        var choice = ChoiceQuestion(choiceId, survey.Id, SurveyQuestionType.SingleChoice, 1, ("yes", "Yes", 1), ("no", "No", 2));
+        choice.Comment = new SurveyCommentSettings(LocalizedText.Empty, []);
+        survey.Questions = new List<SurveyQuestion> { choice, TextQuestion(textId, survey.Id, 2) };
+        var answer = ChoiceAnswer(choiceId, "yes");
+        answer.TextValue = "my neighbour Sally";
+        _repo.GetResponsesForResultsAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(new List<SurveyResponse>
+        {
+            SubmittedResponse(survey.Id, ResponseAnonymity.Anonymous, SurveyInputMethod.Slug, _clock.GetCurrentInstant(),
+                null, answer, TextAnswer(textId, "free text")),
+        });
+
+        var shared = await CreateResults().GetSharedResultsAsync(survey.Id);
+
+        shared!.IsShared.Should().BeTrue();
+        shared.Results.Questions.Should().ContainSingle().Which.QuestionId.Should().Be(choiceId);
+        shared.Results.Questions.Single().FreeTextByParentChoice.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetSharedResultsAsync_NotShared_ReturnsNull()
+    {
+        var survey = StoredSurvey(SurveyStatus.Closed);
+
+        var shared = await CreateResults().GetSharedResultsAsync(survey.Id);
+
+        shared.Should().BeNull();
+    }
+
+    private void RunsGroup(Guid userId, Guid groupId) =>
+        _permissions.HasAsync(userId, SurveysPermissions.Run,
+                new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+    private Survey StoredSurvey(SurveyStatus status, Instant? closesAt = null, Guid? madeFor = null, Guid? makerId = null)
+    {
+        var survey = SurveyWith(status, null, null, createdByUserId: makerId);
+        survey.ClosesAt = closesAt;
+        survey.OwnerId = madeFor;
+        survey.OwnerKind = madeFor is null ? null : SurveysPermissions.WorkgroupKind;
+        _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
+        return survey;
     }
 
     private void StubTranslationAsMarker() =>
@@ -1606,6 +1770,19 @@ public class SurveyServiceTests
         facts.RecipientsCoordinatedByAuthor.Should().Be(2);
         facts.ReadersWhoCoordinateRecipients.Should().Be(1);
         facts.RecipientsCoordinatedByReaders.Should().Be(2);
+    }
+
+    [HumansFact]
+    public async Task DescribeAsync_WorkGroupSurvey_CoordinatorsReadNotAuthor()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _teamService.GetTeamsAsync(ct).Returns(new Dictionary<Guid, TeamInfo>());
+        _userService.GetAllUserInfosAsync(ct).Returns([]);
+
+        var facts = await CreateAudience().DescribeAsync(Input() with { MadeForId = Guid.NewGuid() }, Guid.NewGuid(), ct);
+
+        facts.AuthorReadsAfterClose.Should().BeFalse();
+        facts.WorkGroupCoordinatorsReadAfterClose.Should().BeTrue();
     }
 
     private static TeamInfo TeamWith(Guid teamId, params Guid[] memberUserIds) => new(
@@ -5889,7 +6066,6 @@ public class SurveyServiceTests
     {
         var survey = SurveyWith(SurveyStatus.Closed, null, null);
         survey.IsAsociadoVote = true;
-        _repo.GetStatusAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(SurveyStatus.Closed);
         _repo.GetByIdAsync(survey.Id, Arg.Any<CancellationToken>()).Returns(survey);
 
         var result = await CreateService().OpenAsync(
@@ -5898,7 +6074,7 @@ public class SurveyServiceTests
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("A closed Asociado vote cannot be reopened.");
         await _repo.DidNotReceive().SetStatusAsync(
-            Arg.Any<Guid>(), Arg.Any<SurveyStatus>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<SurveyStatus>(), Arg.Any<Instant?>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -6414,14 +6590,13 @@ public class SurveyServiceTests
     [HumansFact]
     public async Task OpenAsync_PendingApproval_ReturnsRefusal()
     {
-        var id = Guid.NewGuid();
-        _repo.GetStatusAsync(id, Arg.Any<CancellationToken>()).Returns(SurveyStatus.PendingApproval);
+        var id = StoredSurvey(SurveyStatus.PendingApproval).Id;
 
         var result = await CreateService().OpenAsync(id, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("A survey pending approval must be approved or rejected, not opened directly.");
-        await _repo.DidNotReceive().SetStatusAsync(Arg.Any<Guid>(), Arg.Any<SurveyStatus>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+        await _repo.DidNotReceive().SetStatusAsync(Arg.Any<Guid>(), Arg.Any<SurveyStatus>(), Arg.Any<Instant?>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -6429,14 +6604,13 @@ public class SurveyServiceTests
     {
         // Closed reopens through OpenAsync, so closing a pending submission would walk it out of
         // the approval gate: PendingApproval → Closed → Open, no approval recorded, nobody invited.
-        var id = Guid.NewGuid();
-        _repo.GetStatusAsync(id, Arg.Any<CancellationToken>()).Returns(SurveyStatus.PendingApproval);
+        var id = StoredSurvey(SurveyStatus.PendingApproval).Id;
 
         var result = await CreateService().CloseAsync(id, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Be("A survey pending approval must be approved or rejected, not closed.");
-        await _repo.DidNotReceive().SetStatusAsync(Arg.Any<Guid>(), Arg.Any<SurveyStatus>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
+        await _repo.DidNotReceive().SetStatusAsync(Arg.Any<Guid>(), Arg.Any<SurveyStatus>(), Arg.Any<Instant?>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

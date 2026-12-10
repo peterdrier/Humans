@@ -88,9 +88,6 @@ internal interface IWorkgroupService : IApplicationService
     /// <summary>Deletes a member log entry. Audited, because the log itself keeps no tombstone.</summary>
     Task<WorkgroupMutationResult> DeleteLogEntryAsync(Guid entryId, Guid actorUserId, CancellationToken ct = default);
 
-    /// <summary>Attaches a survey the member authored in Surveys, by id. Writes SurveySubmitted.</summary>
-    Task<WorkgroupMutationResult> LinkSurveyAsync(Guid workgroupId, Guid actorUserId, Guid surveyId, CancellationToken ct = default);
-
     /// <summary>A member ends the group: Dormant with reason Delivered or Abandoned.</summary>
     Task<WorkgroupMutationResult> MarkDoneAsync(
         Guid workgroupId, Guid actorUserId, WorkgroupDormantReason reason, CancellationToken ct = default);

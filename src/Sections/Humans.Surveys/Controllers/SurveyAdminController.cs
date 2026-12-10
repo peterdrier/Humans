@@ -19,9 +19,10 @@ using Humans.Users.Contracts;
 namespace Humans.Surveys.Controllers;
 
 /// <summary>
-/// Any Human with an approved profile may author their own Draft and submit it; Surveys Admin and Admin get the rest,
-/// and Board reads everything without changing it. The author reads their own survey's results once it closes. Ownership is enforced by <see cref="SurveyAuthorizationHandler"/>,
-/// never by filtering in the view.
+/// Any Human with an approved profile may make a survey, for no group or for a work group they are in, and submit it;
+/// Surveys Admin and Admin get the rest, and Board reads everything without changing it. A group's members run its
+/// surveys and its coordinators read the results once closed; a no-group survey is its maker's. Access is enforced by
+/// <see cref="SurveyAuthorizationHandler"/>, never by filtering in the view.
 /// </summary>
 [Authorize(Policy = PolicyNames.AppAccess)]
 [Route("Survey/Admin")]
@@ -250,13 +251,19 @@ internal sealed class SurveyAdminController(
         return RedirectToAction(nameof(Send), new { id });
     }
 
+    /// <summary><paramref name="madeFor"/> prefills "Made for" from a work group's New survey button.</summary>
     [HttpGet("Create")]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(Guid? madeFor)
     {
+        if (GetCurrentUserId() is not { } userId) return Forbid();
+
+        var choices = await surveyService.GetMadeForChoicesAsync(userId, current: null);
         var vm = new SurveyBuilderViewModel
         {
             Teams = await LoadTeamsAsync(),
-            ManagesEverySurvey = SurveysRoles.ManagesEverySurvey(User)
+            ManagesEverySurvey = SurveysRoles.ManagesEverySurvey(User),
+            MadeForChoices = choices,
+            MadeForId = choices.Any(choice => choice.Id == madeFor) ? madeFor : null,
         };
         return View("Builder", vm);
     }
@@ -270,9 +277,12 @@ internal sealed class SurveyAdminController(
         var auth = await authorizationService.AuthorizeAsync(User, detail, new SurveyOperationRequirement(SurveyOperation.Edit));
         if (!auth.Succeeded) return Forbid();
 
+        if (GetCurrentUserId() is not { } userId) return Forbid();
+
         var vm = SurveyBuilderViewModel.FromDetail(detail, await LoadTeamsAsync(), OrgZone);
         vm.HasSavedAnswers = await surveyService.HasSavedAnswersAsync(id);
         vm.ManagesEverySurvey = SurveysRoles.ManagesEverySurvey(User);
+        vm.MadeForChoices = await surveyService.GetMadeForChoicesAsync(userId, detail.Editable.MadeForId);
         vm.CanSubmit = (await authorizationService.AuthorizeAsync(
             User, detail, new SurveyOperationRequirement(SurveyOperation.Submit))).Succeeded;
         return View("Builder", vm);
@@ -660,7 +670,13 @@ internal sealed class SurveyAdminController(
         SurveyResultsScope scope = SurveyResultsScope.Combined)
     {
         var auth = await AuthorizeResultsAsync(id, SurveyOperation.ViewResults);
-        if (auth is not null) return auth;
+        if (auth is not null)
+        {
+            // Someone who may not read the full results still sees the counts a closed survey shares.
+            if (await AuthorizeResultsAsync(id, SurveyOperation.ViewSharedResults) is not null) return auth;
+            var shared = await surveyResults.GetSharedResultsAsync(id);
+            return shared is null ? NotFound() : View(SurveyResultsBuilder.Build(shared, OrgZone));
+        }
 
         var results = await surveyResults.GetScopedResultsAsync(id, scope);
         if (results is null) return NotFound();
@@ -766,6 +782,9 @@ internal sealed class SurveyAdminController(
             && await surveyService.HasSavedAnswersAsync(id);
         model.ManagesEverySurvey = SurveysRoles.ManagesEverySurvey(User);
         var detail = model.Id.HasValue ? await surveyService.GetForEditAsync(model.Id.Value) : null;
+        if (GetCurrentUserId() is { } userId)
+            model.MadeForChoices = await surveyService.GetMadeForChoicesAsync(
+                userId, detail?.Editable.MadeForId ?? model.MadeForId);
         model.CanSubmit = detail is not null && (await authorizationService.AuthorizeAsync(
             User, detail, new SurveyOperationRequirement(SurveyOperation.Submit))).Succeeded;
     }

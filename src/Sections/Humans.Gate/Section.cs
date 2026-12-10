@@ -39,13 +39,18 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionSettings
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<GateService>());
         services.AddScoped<IGateAdmissions, GateAdmissionReads>();
 
-        // Only admit verdicts reach the arrivals report's badge column.
+        // Only admit verdicts reach the arrivals report's badge column today; the map must still cover every verdict.
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
             [GateVerdict.Admitted] = "bg-success",
             [GateVerdict.AdmittedEarly] = "bg-success",
             [GateVerdict.AdmittedEarlyOverride] = "bg-warning text-dark",
             [GateVerdict.AdmittedChildWithAdult] = "bg-warning text-dark",
+            [GateVerdict.RejectedInvalid] = "bg-danger",
+            [GateVerdict.RejectedDuplicate] = "bg-danger",
+            [GateVerdict.RejectedTooEarly] = "bg-danger",
+            [GateVerdict.RejectedNameMismatch] = "bg-danger",
+            [GateVerdict.Unresolved] = "bg-secondary",
         });
 
     }

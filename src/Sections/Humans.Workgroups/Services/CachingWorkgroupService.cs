@@ -1,8 +1,12 @@
+using Humans.Base.Authorization;
 using Humans.Base.Caching;
+using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Finance.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Holded.Contracts;
+using Humans.Permissions.Contracts;
+using Humans.Surveys.Contracts;
 using Humans.Users.Contracts;
 using Humans.Workgroups.Domain;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +22,7 @@ internal sealed class CachingWorkgroupService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingWorkgroupService> logger)
     : TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>("Workgroups.Register", warmOnStartup: false, logger),
-      IWorkgroupService, IUserDataContributor, IUserMerge
+      IWorkgroupService, IUserDataContributor, IUserMerge, IOwnerKind, IPermissionSource, IEntityNameContributor
 {
     public const string InnerServiceKey = "workgroups-inner";
 
@@ -31,6 +35,41 @@ internal sealed class CachingWorkgroupService(
 
     protected override async ValueTask<IReadOnlyList<WorkgroupInfo>?> LoadRowAsync(byte key, CancellationToken ct) =>
         await WithInnerAsync(inner => inner.GetRegisterAsync(ct));
+
+    string IOwnerKind.Kind => WorkgroupOwner.Kind;
+
+    /// <summary>
+    /// Only Board-registered groups (Active, and Dormant once finished) are owners, so nothing is held on an
+    /// application. Groups are flat.
+    /// </summary>
+    public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
+        (await GetRegisterAsync(ct))
+            .Where(w => w.Status is WorkgroupStatus.Active or WorkgroupStatus.Dormant)
+            .Select(w => new OwnerNode(w.Id, ParentId: null, IsActive: true, IsSystem: false))
+            .ToList();
+
+    /// <summary>
+    /// Every current member runs the group's surveys; coordinators hold every key on the group, so they also read
+    /// the results.
+    /// </summary>
+    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
+        (await GetRegisterAsync(ct))
+            .SelectMany(w => w.CurrentMembers().Select(m => new Holding(
+                m.UserId,
+                new Owner(WorkgroupOwner.Kind, w.Id),
+                IsCoordinator: m.Role == WorkgroupMemberRole.Coordinator,
+                [SurveysPermissions.Run],
+                m.Role == WorkgroupMemberRole.Coordinator ? "Work group coordinator" : "Work group member")))
+            .ToList();
+
+    public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0) return new Dictionary<Guid, EntityName>();
+        return (await GetRegisterAsync(ct))
+            .Where(w => ids.Contains(w.Id))
+            .ToDictionary(w => w.Id, w => new EntityName(w.Name, w.Slug));
+    }
 
     public async Task<WorkgroupInfo?> GetBySlugAsync(string slug, CancellationToken ct = default) =>
         (await GetRegisterAsync(ct)).FirstOrDefault(w => string.Equals(w.Slug, slug, StringComparison.Ordinal));
@@ -110,10 +149,6 @@ internal sealed class CachingWorkgroupService(
 
     public Task<WorkgroupMutationResult> DeleteLogEntryAsync(Guid entryId, Guid actorUserId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.DeleteLogEntryAsync(entryId, actorUserId, ct));
-
-    public Task<WorkgroupMutationResult> LinkSurveyAsync(
-        Guid workgroupId, Guid actorUserId, Guid surveyId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.LinkSurveyAsync(workgroupId, actorUserId, surveyId, ct));
 
     public Task<WorkgroupMutationResult> MarkDoneAsync(
         Guid workgroupId, Guid actorUserId, WorkgroupDormantReason reason, CancellationToken ct = default) =>

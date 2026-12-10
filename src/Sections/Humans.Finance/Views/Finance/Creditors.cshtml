@@ -40,6 +40,13 @@
        title="Approved expense lines against the Holded documents and creditor balances.">
         <i class="fa-solid fa-scale-balanced me-1"></i>Expense recon
     </a>
+    <form authorize-policy="@FinancePolicies.Manage" asp-action="RunCreditorLinkCheck" method="post" class="d-inline">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-outline-secondary"
+                title="Checks every binding against its Holded contact now (it also runs nightly): flags drift, and carries changed legal names and IBANs to Holded.">
+            <i class="fa-solid fa-link me-1"></i>Check links
+        </button>
+    </form>
     <a href="/Holded" class="btn btn-outline-secondary"
        title="Ledger mirror status, sync buttons and the full account list live on the Holded admin screen.">
         <i class="fa-solid fa-rotate me-1"></i>Holded sync
@@ -64,6 +71,16 @@ else if (Model.DuplicateFlaggedAccounts > 0)
         carr@(Model.DuplicateFlaggedAccounts == 1 ? "ies" : "y") duplicate documents in Holded: an expense line matches more
         than one purchase document, so the balance is inflated. Those rows cannot be paid until the extras are removed on
         <a asp-action="HoldedDuplicates" class="alert-link">Duplicate docs</a>.
+    </div>
+}
+@if (Model.DriftedBindings > 0)
+{
+    <div class="alert alert-danger">
+        <i class="fa-solid fa-link-slash me-1"></i>
+        <strong>@Model.DriftedBindings creditor link@(Model.DriftedBindings == 1 ? "" : "s") drifted</strong>:
+        the member's Holded contact now carries a different account than the one they were bound to, usually because
+        Holded reset the contact and minted a new account. Nothing was rebound. Check the member's accounts in Holded,
+        then bind the right one on the flagged row.
     </div>
 }
 @if (Model.ReconProblems > 0)
@@ -321,6 +338,13 @@ else
                             }
                             @foreach (var b in r.Bindings)
                             {
+                                @if (b.DriftedFromAccountNum is { } driftedFrom)
+                                {
+                                    <div class="text-danger small fw-semibold mb-1">
+                                        <i class="fa-solid fa-link-slash me-1"></i>Drift — bound to @driftedFrom; Holded's contact now carries @r.SupplierAccountNum.
+                                    </div>
+                                    @bindCell(b)
+                                }
                                 <div class="d-flex align-items-center gap-2 mb-1">
                                     <span><i class="fa-solid fa-link me-1 text-success"></i><vc:human user-id="@b.UserId" /></span>
                                     <span class="text-muted small">(@b.Source)</span>

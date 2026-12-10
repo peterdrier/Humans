@@ -41,6 +41,7 @@ public class HoldedFinanceServiceTests
     private readonly TrackedCache<string, Dictionary<string, int>> _bookingState = new(
         "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance);
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly IAuditViewerService _auditViewer = Substitute.For<IAuditViewerService>();
     private static readonly Guid Admin = Guid.NewGuid();
     private readonly IUserService _users = NoUsers();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
@@ -110,6 +111,7 @@ public class HoldedFinanceServiceTests
         _expenses,
         _clock,
         _audit,
+        _auditViewer,
         _users,
         _emailService,
         emailTemplates ?? TestFinanceEmails.Create(),
@@ -118,7 +120,7 @@ public class HoldedFinanceServiceTests
 
     /// <summary>Same service, with a logger the test can read back.</summary>
     private Service MakeService(ILogger<Service> logger) => new(
-        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, _expenses, _clock, _audit,
+        FixedOrgTimeZone.Madrid, _repo, _budget, _holded, _write, _expenses, _clock, _audit, _auditViewer,
         _users, _emailService, TestFinanceEmails.Create(), Options.Create(_sepa), _bookingState,
         Substitute.For<IPaymentDetailsManagement>(), logger);
 
@@ -1005,13 +1007,12 @@ public class HoldedFinanceServiceTests
             FixedNow, Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData(40000004, "40000004")]
-    [InlineData(null, "(unresolved)")]
-    public async Task SetCreditorAccountNum_ChangedNumber_IsAudited(int? before, string beforeText)
+    [HumansFact]
+    public async Task SetCreditorAccountNum_FirstResolution_IsAudited()
     {
-        // Holded can reset a contact's supplier_record, moving the member's account. Every change of the
-        // account a member is paid from is audited, naming the job, the member and both numbers.
+        // Every change of the account a member is paid from is audited, naming the job, the member and both numbers.
+        int? before = null;
+        const string beforeText = "(unresolved)";
         var userId = Guid.NewGuid();
         _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
             new HoldedCreditorContact
@@ -1031,6 +1032,37 @@ public class HoldedFinanceServiceTests
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorAccountNumChanged, "HoldedCreditorAccount", userId,
             Arg.Is<string>(d => d.Contains(beforeText) && d.Contains("40000060") && d.Contains("c-member")),
             "HoldedExpenseOutboxJob", userId, nameof(User));
+    }
+
+    [HumansFact]
+    public async Task SetCreditorAccountNum_NumberedBindingMoved_IsRefused()
+    {
+        // Holded resetting a contact's supplier_record is how 40000004 became 40000060: a numbered binding is moved by
+        // an admin only, so the push flags the drift instead of following it.
+        var userId = Guid.NewGuid();
+        var logger = new CapturingLogger<Service>();
+        _repo.GetCreditorContactByUserAsync(userId, Arg.Any<CancellationToken>()).Returns(
+            new HoldedCreditorContact
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                HoldedContactId = "c-member",
+                SupplierAccountNum = 40000004,
+                Source = CreditorContactSource.Auto,
+            });
+        _auditViewer.GetFilteredAsync(default, default, default, default, default, default, default)
+            .ReturnsForAnyArgs(new List<AuditEntry>());
+
+        await MakeService(logger).SetCreditorAccountNumAsync(userId, 40000060, "HoldedExpenseOutboxJob");
+
+        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default, default);
+        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error)
+            .Which.Message.Should().Contain("40000004").And.Contain("40000060");
+        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorDriftDetected, "HoldedCreditorAccount", userId,
+            Arg.Is<string>(d => d.Contains("40000004") && d.Contains("40000060") && d.Contains("c-member")),
+            "HoldedExpenseOutboxJob", userId, nameof(User));
+        await _audit.DidNotReceive().LogAsync(FinanceAuditActions.HoldedCreditorAccountNumChanged, Arg.Any<string>(),
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]

@@ -287,6 +287,49 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
+    public async Task UpdateContactIdentityAsync(
+        string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default)
+    {
+        // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, every field kept
+        // verbatim, with only name and IBAN changed.
+        JsonObject contact;
+        using (var get = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/contacts/{contactId}"))
+        using (var resp = await _transport.SendWithRetryAsync(get, ct))
+        {
+            try
+            {
+                contact = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct)) as JsonObject
+                    ?? throw new HoldedPermanentException($"Holded contact {contactId} came back empty; nothing was written.");
+            }
+            catch (JsonException ex)
+            {
+                throw new HoldedPermanentException($"Holded contact {contactId} could not be read; nothing was written.", ex);
+            }
+        }
+
+        // The account is what a PUT gone wrong destroys, so it must be present and the one the caller expects.
+        int? held;
+        try
+        {
+            held = ReadInt(Prop(Prop(contact, "supplier_record"), "num"));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException)
+        {
+            throw new HoldedPermanentException($"Holded contact {contactId} has an unreadable supplier_record; nothing was written.", ex);
+        }
+        if (held != expectedSupplierAccountNum)
+            throw new HoldedPermanentException(
+                $"Holded contact {contactId} carries creditor account {held?.ToString(CultureInfo.InvariantCulture) ?? "(none)"}, "
+                + $"not {expectedSupplierAccountNum}; nothing was written.");
+
+        if (name is not null) contact["name"] = name;
+        if (iban is not null) contact["iban"] = iban;
+
+        using var put = new HttpRequestMessage(HttpMethod.Put, $"/api/v2/contacts/{contactId}");
+        put.Content = new StringContent(contact.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+        using var _ = await _transport.SendWithRetryAsync(put, ct);
+    }
+
     public async Task DeleteContactAsync(string contactId, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Delete, $"/api/v2/contacts/{contactId}");
@@ -518,12 +561,16 @@ internal sealed class HoldedClient : IHoldedClient
     private Instant ParseIsoDate(string s) =>
         LocalDatePattern.Iso.Parse(s).Value.AtStartOfDayInZone(Zone).ToInstant();
 
-    /// <summary>Offset-less ISO (e.g. "2024-01-15T13:00:00"), read as org-zone local time like every other Holded
-    /// date-time.</summary>
-    private Instant? ParseApprovedAt(string? s) =>
-        string.IsNullOrEmpty(s)
-            ? null
+    /// <summary>ISO with an offset (e.g. "2026-12-08T00:00:00+01:00") is taken as that instant; offset-less ISO
+    /// (e.g. "2024-01-15T13:00:00") is read as org-zone local time. Anything else throws.</summary>
+    private Instant? ParseApprovedAt(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return null;
+        var withOffset = OffsetDateTimePattern.GeneralIso.Parse(s);
+        return withOffset.Success
+            ? withOffset.Value.ToInstant()
             : LocalDateTimePattern.GeneralIso.Parse(s).Value.InZoneLeniently(Zone).ToInstant();
+    }
 
     private HoldedPurchaseDocListItemDto ParsePurchaseDoc(JsonNode? n) => new()
     {

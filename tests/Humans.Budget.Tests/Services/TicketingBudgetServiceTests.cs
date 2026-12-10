@@ -397,6 +397,49 @@ public class TicketingBudgetServiceTests
             default, default!, default);
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SyncActualsAsync_CheckoutEvent_CountsOnlyItsPaidOrders(bool configured)
+    {
+        var eventId = Guid.NewGuid();
+        if (configured)
+            _budgetService.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
+                new BudgetYearDetail(_yearId, "2027", "2027", BudgetYearStatus.Active, false, [], eventId.ToString()));
+        var at = Instant.FromUtc(2026, 3, 3, 10, 0);
+        _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
+            .Returns(new List<TicketOrderInfo>
+            {
+                // Last year's mirror stops being current once the active event sells through checkout.
+                BuildOrder(at, 999m, 9m, 9m, TicketAttendeeStatus.Valid) with { IsCurrentEvent = false },
+                Checkout(BuildOrder(at, 220m, 4m, null, TicketAttendeeStatus.Valid, TicketAttendeeStatus.Void)),
+                Checkout(BuildOrder(at, 0m, 4m, null, TicketPaymentStatus.Refunded, TicketAttendeeStatus.Valid)),
+                Checkout(BuildOrder(at, 225m, null, null, TicketPaymentStatus.Pending)),
+            });
+
+        List<TicketingWeeklyActualsInput>? capturedActuals = null;
+        _budgetService.SyncTicketingActualsAsync(
+                Arg.Any<Guid>(),
+                Arg.Do<IReadOnlyList<TicketingWeeklyActualsInput>>(a => capturedActuals = a.ToList()),
+                Arg.Any<Guid?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(1);
+
+        await CreateSut().SyncActualsAsync(_yearId, actorUserId: null);
+
+        var week = capturedActuals.Should().ContainSingle().Subject;
+        week.Revenue.Should().Be(220m);
+        week.TicketCount.Should().Be(1);
+        week.StripeFees.Should().Be(4m);
+
+        TicketOrderInfo Checkout(TicketOrderInfo order) => order with
+        {
+            VendorEventId = eventId.ToString(),
+            IsCurrentEvent = true,
+            IsCheckout = true,
+        };
+    }
+
     [HumansFact]
     public async Task SyncActualsAsync_AllOrdersRefunded_StillSyncsEmptyActuals()
     {

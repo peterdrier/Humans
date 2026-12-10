@@ -32,7 +32,7 @@ As a connected agent, I want to find the tools my human may use without carrying
 
 1. `tools/list` shows only the gateway, and the server's instructions say to start with `find_tools`.
 2. `find_tools` with a few words (or none) answers a table of the tools I may use: name, read or write, and what each does.
-3. `describe_tool` gives one tool's arguments as a table.
+3. `describe_tool` gives the arguments of one or more tools (names separated by spaces) as tables.
 4. `read` runs a read tool and `write` a write tool, with the tool's name and its arguments; my app may ask my human before a write.
 5. Results come back as Markdown: a table for a list, `key: value` lines for one record.
 

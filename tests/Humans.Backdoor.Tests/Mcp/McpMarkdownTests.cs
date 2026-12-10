@@ -11,14 +11,14 @@ public sealed class McpMarkdownTests
             .Should().Be("| id | name | late |\n| --- | --- | --- |\n| 1 | Ann |  |\n| 2 |  | true |");
 
     [HumansFact]
-    public void Render_Record_IsKeyValueLines() =>
+    public void Render_Record_IsKeyValueLinesWithoutEmptyFields() =>
         McpMarkdown.Render("""{"name":"Ann","roles":["Admin","Board"],"note":null}""")
-            .Should().Be("name: Ann\nroles: Admin, Board\nnote: ");
+            .Should().Be("name: Ann\nroles: Admin, Board");
 
     [HumansFact]
     public void Render_RecordHoldingRecords_AddsSubTable() =>
         McpMarkdown.Render("""{"zone":"UTC","jobs":[{"id":"a"},{"id":"b"}],"empty":[]}""")
-            .Should().Be("zone: UTC\nempty: \n\n**jobs**\n\n| id |\n| --- |\n| a |\n| b |");
+            .Should().Be("zone: UTC\nempty: none\n\n**jobs**\n\n| id |\n| --- |\n| a |\n| b |");
 
     [HumansFact]
     public void Render_CellBreakers_Escaped() =>
@@ -30,7 +30,10 @@ public sealed class McpMarkdownTests
         McpMarkdown.Render("""{"description":"one\ntwo"}""").Should().Be("description: one\n  two");
 
     [HumansFact]
-    public void Render_Null_IsEmpty() => McpMarkdown.Render("null").Should().BeEmpty();
+    public void Render_Null_SaysNotFound() => McpMarkdown.Render("null").Should().Be("Not found.");
+
+    [HumansFact]
+    public void Render_EmptyList_SaysNoneFound() => McpMarkdown.Render("[]").Should().Be("None found.");
 
     [HumansFact]
     public void Render_PlainText_PassesThrough() =>

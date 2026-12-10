@@ -1,3 +1,4 @@
+using Humans.Permissions.Contracts;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.Extensions.DependencyInjection;
@@ -1347,7 +1348,7 @@ public sealed class SurveyAdminControllerTests
             var users = Substitute.For<IUserService>();
             users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
                 .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-            _handler = new SurveyAuthorizationHandler(users);
+            _handler = new SurveyAuthorizationHandler(users, new SurveyAccess(Substitute.For<IPermissionService>(), []));
         }
 
         public async Task<AuthorizationResult> AuthorizeAsync(
