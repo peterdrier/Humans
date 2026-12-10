@@ -77,7 +77,6 @@ public sealed class Section :
         });
 
         services.AddSingleton<IAuditActionContributor, TicketsAuditActions>();
-        services.AddScoped<INotificationMeterContributor, TicketsNotificationMeters>();
         services.AddSectionDbContext<TicketsDbContext>(sentinelTable: "ticket_orders");
 
         services.AddSingleton<ITicketRepository, TicketRepository>();

@@ -177,7 +177,6 @@ Every source today, and what it becomes. Audience is who the entry is published 
 | ReConsentRequired, LegalDocumentPublished, consents things-to-do | Consent | one per required consent outstanding | `User` | consent signed |
 | Consent-review meter, onboarding-pending meter | Consent | one per profile awaiting review | `Role:ConsentAdmin`, `Role:Board` | reviewed |
 | Pending-deletions meter | Users | one per pending deletion | `Role:Admin` | deletion executed or cancelled |
-| Ticket-sync meter | Tickets | one while in error state | `Role:Admin` | sync recovers |
 | Camp-lead meter | Camps | one per pending requester on a season you lead | `CampLeads:<seasonId>` | request decided or season closed |
 | Shift-info things-to-do | Shifts | one while a signed-up volunteer's shift profile is empty | `User` | profile filled |
 | Profile things-to-do | Users | one while profile completion is below the contributor's 80% threshold | `User` | threshold reached |
@@ -211,7 +210,7 @@ These have no channel once the in-app row goes. The list is a recommendation Pet
 
 ### Deleted with no replacement
 
-TeamMemberAdded (both branches; the member branch already emails), TeamJoinRequestDecided approve branch (already emails), ApplicationApproved, ApplicationRejected, ProfileRejected, FeedbackResponse, WorkspaceCredentialsReady, CampaignReceived (all already email), IssueComment (assignee sees it on the issue; the admin-comment email to the reporter stays), ShiftSignupChange (a coordinator's news about a signup; the consequence that matters is the coverage-gap entry), CampRoleAssigned, GoogleDriftDetected, SyncError and the failed-sync meter (Google failures are in the logs; a failed reconcile fails its run on `/Cron`), FacilitatedMessageReceived (already emails), and the three dead sources ConsentReviewNeeded, ApplicationSubmitted, VolunteerApproved.
+TeamMemberAdded (both branches; the member branch already emails), TeamJoinRequestDecided approve branch (already emails), ApplicationApproved, ApplicationRejected, ProfileRejected, FeedbackResponse, WorkspaceCredentialsReady, CampaignReceived (all already email), IssueComment (assignee sees it on the issue; the admin-comment email to the reporter stays), ShiftSignupChange (a coordinator's news about a signup; the consequence that matters is the coverage-gap entry), CampRoleAssigned, GoogleDriftDetected, SyncError, the failed-sync meter and the ticket-sync meter (Google and Tickets failures are in the logs; a failed reconcile fails its run on `/Cron`), FacilitatedMessageReceived (already emails), and the three dead sources ConsentReviewNeeded, ApplicationSubmitted, VolunteerApproved.
 
 Every `NotificationSourceDefinition` declared at the time of writing appears in exactly one of the three tables above. A source added between now and phase 4 gets a row before the switch lands.
 
