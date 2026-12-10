@@ -43,6 +43,12 @@ internal interface IAssemblyVoteRepository : IRepository
         AssemblyVote vote, IReadOnlyList<AssemblyVoteOption> options, CancellationToken ct = default);
 
     /// <summary>
+    /// Adds one option to an Open vote, under the row's lock. Returns false without writing when
+    /// the persisted row is no longer Open — a closed vote's options are what its result counted.
+    /// </summary>
+    Task<bool> AddOptionAsync(AssemblyVoteOption option, CancellationToken ct = default);
+
+    /// <summary>
     /// Deletes a draft and its options, under the row's lock. Returns false without deleting
     /// when the persisted row is no longer a draft — an opened vote has an electorate and a
     /// frozen roster, and is never deleted.

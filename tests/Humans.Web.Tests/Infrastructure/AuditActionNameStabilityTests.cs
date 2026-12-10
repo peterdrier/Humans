@@ -16,7 +16,7 @@ public sealed class AuditActionNameStabilityTests
         "AccountAnonymized", "AccountMergeAccepted", "AccountMergeRejected", "AccountPurged",
         "AgentSettingsUpdated", "AnomalousPermissionDetected", "AssemblyBallotCast", "AssemblyBallotChanged",
         "AssemblyBallotsViewed", "AssemblyVoteCancelled", "AssemblyVoteClosed", "AssemblyVoteExtended",
-        "AssemblyVoteOpened", "AssemblyVotePeeked", "AssemblyVoteRemindersSent", "AssemblyVoteRosterMerged",
+        "AssemblyVoteOpened", "AssemblyVoteOptionAdded", "AssemblyVotePeeked", "AssemblyVoteRemindersSent", "AssemblyVoteRosterMerged",
         "AssemblyVoteSeatsChanged", "AssemblyVoteStopped", "BackdoorApiKeyCreated", "BackdoorApiKeyIssued", "BackdoorApiKeyRevoked",
         "CalendarEventCreated",
         "CalendarEventDeleted", "CalendarEventUpdated", "CalendarFeedTokenCreated", "CalendarFeedTokenRotated",

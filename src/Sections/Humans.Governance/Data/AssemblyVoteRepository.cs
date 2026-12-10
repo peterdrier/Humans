@@ -103,6 +103,23 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         return true;
     }
 
+    public async Task<bool> AddOptionAsync(AssemblyVoteOption option, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        await using var tx = await BeginLockedWriteAsync(ctx, option.VoteId, ct);
+
+        var status = await ctx.AssemblyVotes.AsNoTracking()
+            .Where(v => v.Id == option.VoteId)
+            .Select(v => (AssemblyVoteStatus?)v.Status)
+            .FirstOrDefaultAsync(ct);
+        if (status != AssemblyVoteStatus.Open) return false;
+
+        ctx.AssemblyVoteOptions.Add(option);
+        await ctx.SaveChangesAsync(ct);
+        if (tx is not null) await tx.CommitAsync(ct);
+        return true;
+    }
+
     public async Task<bool> DeleteAsync(Guid voteId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);

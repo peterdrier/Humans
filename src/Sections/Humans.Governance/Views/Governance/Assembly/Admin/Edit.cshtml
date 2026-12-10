@@ -91,6 +91,26 @@
     </text>;
     @* Behind the row's expander: rarely used, and terminal. *@
     Func<GeneralAssemblyAgendaItem, IHtmlContent> cancelDetail = @<text>
+            @if (item.Kind == AssemblyVoteKind.RankedChoice)
+            {
+                <div authorize-policy="AdminOnly" class="mb-3">
+                    <form asp-action="AddOption" asp-route-assemblyId="@Model.AssemblyId" asp-route-voteId="@item.VoteId" method="post" class="row g-2 align-items-end">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-4">
+                            <label for="add-name-@item.VoteId" class="form-label small mb-0">Add a candidate by name</label>
+                            <input id="add-name-@item.VoteId" type="text" name="name" maxlength="200" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-0">or pick a member</label>
+                            <vc:human-search field-name="userId" instance-key="@($"add-{item.VoteId}")" scope="Name" placeholder="Find a person" />
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-outline-primary btn-sm"
+                                    data-confirm="Add this candidate to the open election? Ballots already cast leave them off, which counts against them until the voter changes their ballot.">Add candidate</button>
+                        </div>
+                    </form>
+                </div>
+            }
             <div authorize-policy="AdminOnly">
                 <form asp-controller="GovernanceVotesAdmin" asp-action="Cancel" asp-route-voteId="@item.VoteId" asp-route-assemblyId="@Model.AssemblyId" method="post" class="row g-2 align-items-end">
                     @Html.AntiForgeryToken()

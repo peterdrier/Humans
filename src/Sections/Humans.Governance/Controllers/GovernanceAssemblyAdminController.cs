@@ -314,6 +314,39 @@ internal sealed class GovernanceAssemblyAdminController(
         return RedirectToAction(nameof(Edit), new { assemblyId });
     }
 
+    [HttpPost("{assemblyId:guid}/Items/{voteId:guid}/Options")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> AddOption(Guid assemblyId, Guid voteId, string? name, Guid? userId)
+    {
+        if (GetCurrentUserId() is not { } actorId) return Challenge();
+
+        var result = await voteService.AddOptionAsync(voteId, name, userId, actorId);
+        switch (result)
+        {
+            case AssemblyVoteActionResult.Ok:
+                SetSuccess("Candidate added. Ballots already cast leave them off, which counts against them until the voter changes their ballot.");
+                break;
+            case AssemblyVoteActionResult.NotFound:
+                return NotFound();
+            case AssemblyVoteActionResult.WrongState:
+                SetError("Candidates can only be added to an open election; edit a draft instead.");
+                break;
+            case AssemblyVoteActionResult.ChainLocked:
+                SetError("A later election of this assembly has already opened, so this one can no longer change.");
+                break;
+            case AssemblyVoteActionResult.CandidateUnderTwoKeys:
+            case AssemblyVoteActionResult.KeyForTwoCandidates:
+                SetError("That member already stands in this assembly under a different key, or the key belongs to another member.");
+                break;
+            default:
+                SetError("Give the candidate a name or pick a member who is not already standing.");
+                break;
+        }
+
+        return RedirectToAction(nameof(Edit), new { assemblyId });
+    }
+
     private static bool IsTranslate(string? submitAction) =>
         string.Equals(submitAction, TranslateAction, StringComparison.Ordinal);
 

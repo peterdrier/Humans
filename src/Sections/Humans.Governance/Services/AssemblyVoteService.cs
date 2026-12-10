@@ -455,6 +455,46 @@ internal sealed class AssemblyVoteService(
         return AssemblyVoteActionResult.Ok;
     }
 
+    public async Task<AssemblyVoteActionResult> AddOptionAsync(
+        Guid voteId, string? name, Guid? userId, Guid adminUserId, CancellationToken ct = default)
+    {
+        var vote = await SettleAsync(voteId, ct);
+        if (vote is null) return AssemblyVoteActionResult.NotFound;
+        if (vote.Status != AssemblyVoteStatus.Open || vote.Kind != AssemblyVoteKind.RankedChoice)
+            return AssemblyVoteActionResult.WrongState;
+
+        // Validated as the whole election, so the newcomer meets every rule a draft candidate does:
+        // a name in the official culture, a key of its own, a safe length.
+        var draft = ToDraft(vote);
+        var next = vote.Options.Select(o => o.Order).DefaultIfEmpty(-1).Max() + 1;
+        var label = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(name)) label[vote.OfficialCulture] = name.Trim();
+        var completed = await CompleteCandidatesAsync(
+            draft with { Options = [.. draft.Options, new AssemblyVoteDraftOption(string.Empty, next, label, userId, null)] }, ct);
+        if (DraftProblem(completed) is not null) return AssemblyVoteActionResult.Invalid;
+
+        var added = OptionsFor(vote.Id, completed)[^1];
+        vote.Options.Add(added);
+        var all = await repository.GetAllAsync(ct);
+        var (place, _) = ChainPlace(vote, all, opening: false);
+        if (place != AssemblyVoteActionResult.Ok) return place;
+        var links = CandidateLinks(vote, all);
+        if (links != AssemblyVoteActionResult.Ok) return links;
+
+        // Refused means the vote closed or was cancelled since it was read.
+        if (!await repository.AddOptionAsync(added, ct)) return AssemblyVoteActionResult.WrongState;
+
+        await AfterTransitionAsync(
+            "auditing the added candidate", vote.Id,
+            _ => audit.LogAsync(
+                GovernanceAuditActions.AssemblyVoteOptionAdded, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
+                $"Added candidate '{added.Label.Resolve(vote.OfficialCulture, vote.OfficialCulture)}' to open assembly vote {vote.Id}; "
+                + "ballots cast earlier leave them off, which counts against them.",
+                adminUserId));
+
+        return AssemblyVoteActionResult.Ok;
+    }
+
     public async Task<AssemblyVoteActionResult> CancelAsync(
         Guid voteId, string reason, Guid adminUserId, CancellationToken ct = default)
     {
@@ -616,8 +656,11 @@ internal sealed class AssemblyVoteService(
     public async Task<AssemblyVoteDraft?> GetDraftAsync(Guid voteId, CancellationToken ct = default)
     {
         var vote = await repository.GetByIdAsync(voteId, ct);
-        if (vote is null) return null;
+        return vote is null ? null : ToDraft(vote);
+    }
 
+    private static AssemblyVoteDraft ToDraft(AssemblyVote vote)
+    {
         return new AssemblyVoteDraft(
             vote.Title.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
             vote.OfficialText.Values.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),

@@ -114,6 +114,14 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid voteId, int seats, Guid adminUserId, CancellationToken ct = default);
 
     /// <summary>
+    /// Adds a candidate to an open election, named in the vote's official culture or by the linked
+    /// member. Ballots already cast leave the newcomer off, which counts against them until the
+    /// voter changes their ballot. Refused when a later ranked item of the assembly has opened.
+    /// </summary>
+    Task<AssemblyVoteActionResult> AddOptionAsync(
+        Guid voteId, string? name, Guid? userId, Guid adminUserId, CancellationToken ct = default);
+
+    /// <summary>
     /// Cancels an open vote with a required reason: ballots are retained for the record, no
     /// result is computed, and the roster is emailed. Terminal. This is the exit for an
     /// assembly that refuses electronic voting (statutes Art. 8.2).

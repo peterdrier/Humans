@@ -812,6 +812,121 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
+    public async Task AddOptionAsync_OpenElection_EarlierBallotsCountAgainstNewcomer()
+    {
+        var vote = await _fx.AddVoteAsync(
+            kind: AssemblyVoteKind.RankedChoice,
+            options: [("a", 0), ("b", 1)]);
+        for (var i = 0; i < 2; i++)
+        {
+            var voter = Guid.NewGuid();
+            await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
+            await _fx.Service.CastBallotAsync(vote.Id, voter, AssemblyBallotChoice.Ranked, ["a", "b"]);
+        }
+        var late = Guid.NewGuid();
+        await _fx.AddRosterRowAsync(vote.Id, late, isOfficial: true);
+        _fx.Db.ChangeTracker.Clear();
+        await _fx.Service.ChangeSeatsAsync(vote.Id, 2, Guid.NewGuid());
+        _fx.Db.ChangeTracker.Clear();
+
+        (await _fx.Service.AddOptionAsync(vote.Id, "Dana", null, Guid.NewGuid())).Should().Be(AssemblyVoteActionResult.Ok);
+        _fx.Db.ChangeTracker.Clear();
+        (await _fx.Service.CastBallotAsync(vote.Id, late, AssemblyBallotChoice.Ranked, ["dana", "a", "b"]))
+            .Should().Be(BallotSubmissionOutcome.Recorded);
+        _fx.Db.ChangeTracker.Clear();
+
+        // Dana has one vote for and two against, so she lacks a majority and a and b keep the seats.
+        var (_, elections, _) = await _fx.Service.PeekAsync(vote.Id, Guid.NewGuid());
+        elections!.Official.Branches.Single().Count.Elected.Should().BeEquivalentTo(["a", "b"]);
+    }
+
+    [HumansFact]
+    public async Task AddOptionAsync_LoneCandidateElection_KeepsAbstainBallotsAbstained()
+    {
+        var vote = await _fx.AddVoteAsync(kind: AssemblyVoteKind.RankedChoice, options: [("a", 0)]);
+        foreach (var choice in new[] { AssemblyBallotChoice.Yes, AssemblyBallotChoice.Abstain })
+        {
+            var voter = Guid.NewGuid();
+            await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
+            await _fx.Service.CastBallotAsync(vote.Id, voter, choice, null);
+        }
+        _fx.Db.ChangeTracker.Clear();
+
+        await _fx.Service.AddOptionAsync(vote.Id, "Dana", null, Guid.NewGuid());
+        _fx.Db.ChangeTracker.Clear();
+
+        var (result, elections, _) = await _fx.Service.PeekAsync(vote.Id, Guid.NewGuid());
+        result!.Official.Abstained.Should().Be(1);
+        elections!.Official.Branches.Single().Count.Elected.Should().BeEquivalentTo(["a"]);
+    }
+
+    [HumansFact]
+    public async Task CastBallotAsync_LoneCandidateYesAfterSecondAdded_IsRejected()
+    {
+        var vote = await _fx.AddVoteAsync(kind: AssemblyVoteKind.RankedChoice, options: [("a", 0)]);
+        var voter = Guid.NewGuid();
+        await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
+        _fx.Db.ChangeTracker.Clear();
+        await _fx.Service.AddOptionAsync(vote.Id, "Dana", null, Guid.NewGuid());
+        _fx.Db.ChangeTracker.Clear();
+
+        // The form the voter opened before the add offered Yes/No on a lone candidate.
+        var outcome = await _fx.Service.CastBallotAsync(vote.Id, voter, AssemblyBallotChoice.Yes, null);
+
+        outcome.Should().Be(BallotSubmissionOutcome.InvalidBallot);
+    }
+
+    [HumansFact]
+    public async Task AddOptionAsync_BlankName_ReturnsInvalid()
+    {
+        var vote = await _fx.AddVoteAsync(kind: AssemblyVoteKind.RankedChoice, options: [("a", 0), ("b", 1)]);
+
+        var result = await _fx.Service.AddOptionAsync(vote.Id, "  ", null, Guid.NewGuid());
+
+        result.Should().Be(AssemblyVoteActionResult.Invalid);
+    }
+
+    [HumansFact]
+    public async Task AddOptionAsync_NameWithTakenKey_ReturnsInvalid()
+    {
+        var vote = await _fx.AddVoteAsync(kind: AssemblyVoteKind.RankedChoice, options: [("a", 0), ("b", 1)]);
+
+        var result = await _fx.Service.AddOptionAsync(vote.Id, "A", null, Guid.NewGuid());
+
+        result.Should().Be(AssemblyVoteActionResult.Invalid);
+    }
+
+    [HumansFact]
+    public async Task AddOptionAsync_DraftVote_ReturnsWrongState()
+    {
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice);
+
+        var result = await _fx.Service.AddOptionAsync(vote.Id, "Dana", null, Guid.NewGuid());
+
+        result.Should().Be(AssemblyVoteActionResult.WrongState);
+    }
+
+    [HumansFact]
+    public async Task AddOptionAsync_ClosedVote_ReturnsWrongState()
+    {
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Closed, kind: AssemblyVoteKind.RankedChoice);
+
+        var result = await _fx.Service.AddOptionAsync(vote.Id, "Dana", null, Guid.NewGuid());
+
+        result.Should().Be(AssemblyVoteActionResult.WrongState);
+    }
+
+    [HumansFact]
+    public async Task AddOptionAsync_YesNoVote_ReturnsWrongState()
+    {
+        var vote = await _fx.AddVoteAsync();
+
+        var result = await _fx.Service.AddOptionAsync(vote.Id, "Dana", null, Guid.NewGuid());
+
+        result.Should().Be(AssemblyVoteActionResult.WrongState);
+    }
+
+    [HumansFact]
     public async Task CastBallotAsync_OnCancelledVote_IsRejected()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Cancelled);
