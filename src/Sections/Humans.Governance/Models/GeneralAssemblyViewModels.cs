@@ -1,4 +1,5 @@
 using Humans.Base.Extensions;
+using Humans.Governance.Data;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -23,6 +24,10 @@ internal sealed class GeneralAssemblyFormViewModel
     /// <summary>The agenda shown under the edit form; filled by the controller, never posted.</summary>
     [BindNever]
     public GeneralAssemblyAgenda? Agenda { get; set; }
+
+    /// <summary>Roster and ballot counts of each agenda item, by vote id; filled by the controller, never posted.</summary>
+    [BindNever]
+    public IReadOnlyDictionary<Guid, AssemblyVoteParticipation> Participation { get; set; } = new Dictionary<Guid, AssemblyVoteParticipation>();
 
     public IReadOnlyList<string> Cultures { get; } = CultureCatalog.SupportedCultureCodes;
 
@@ -58,3 +63,8 @@ internal sealed record AssemblyVoteSummaryRow(int Number, AssemblyVoteDetail Vot
 
 internal sealed record AssemblyVoteSummaryViewModel(
     GeneralAssemblyAgenda Agenda, AssemblyVoteSteps Steps, IReadOnlyList<AssemblyVoteSummaryRow> Rows);
+
+/// <summary>The admin list of assemblies in time order; those from earlier days sit in a collapsed archive.</summary>
+internal sealed record GeneralAssemblyListViewModel(
+    IReadOnlyList<GeneralAssemblyListItem> Current,
+    IReadOnlyList<GeneralAssemblyListItem> Archive);

@@ -37,8 +37,12 @@ internal sealed class GovernanceAssemblyAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var assemblies = await voteService.GetAssembliesAsync();
-        return View(IndexView, assemblies.OrderBy(a => a.StartsAt).ToList());
+        var assemblies = (await voteService.GetAssembliesAsync()).OrderBy(a => a.StartsAt).ToList();
+        var today = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date;
+        bool IsEarlierDay(GeneralAssemblyListItem a) => a.StartsAt.InZone(orgTimeZone.Zone).Date < today;
+        return View(IndexView, new GeneralAssemblyListViewModel(
+            [.. assemblies.Where(a => !IsEarlierDay(a))],
+            [.. assemblies.Where(IsEarlierDay)]));
     }
 
     [HttpGet("Create")]
@@ -333,9 +337,13 @@ internal sealed class GovernanceAssemblyAdminController(
 
     private async Task<IActionResult> EditFormAsync(GeneralAssemblyFormViewModel model)
     {
-        model.Agenda = model.AssemblyId is { } id
-            ? await voteService.GetAgendaAsync(id, viewerIsBoardOrAdmin: true)
-            : null;
+        if (model.AssemblyId is { } id)
+        {
+            model.Agenda = await voteService.GetAgendaAsync(id, viewerIsBoardOrAdmin: true);
+            model.Participation = (await voteService.GetAllForAdminAsync())
+                .Where(v => v.GeneralAssemblyId == id)
+                .ToDictionary(v => v.Id, v => v.Participation);
+        }
         return View(EditView, model);
     }
 }

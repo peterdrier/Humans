@@ -1,9 +1,9 @@
-@model IReadOnlyList<GeneralAssemblyListItem>
+@model GeneralAssemblyListViewModel
 @inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
 @{
     ViewData["Title"] = "General Assemblies";
     var orgZone = OrgTimeZone.Zone;
-    var table = TableModel.For(Model)
+    ITableModel BuildTable(IReadOnlyList<GeneralAssemblyListItem> rows, string empty) => TableModel.For(rows)
         .Link($"Starts ({orgZone.Id})", a => a.StartsAt.ToDateTime(orgZone),
             a => Url.Action("Edit", new { assemblyId = a.Id }), o => o.NoSort())
         .Column("Place", a => a.Location)
@@ -11,15 +11,16 @@
         .Column("Voting opened", a => a.VotingOpenedAt is { } at ? at.ToDateTime(orgZone) : "Not yet", o => o.NoSort())
         .Column("Agenda items", a => a.ItemCount)
         .Column("Voters", a => a.Voters)
-        .Empty("No assemblies yet.")
+        .Empty(empty)
         .Build();
+    var currentTable = BuildTable(Model.Current, Model.Archive.Count > 0 ? "No upcoming assemblies." : "No assemblies yet.");
+    var archiveTable = BuildTable(Model.Archive, string.Empty);
 }
 
 @* Admin routes are localization-exempt — plain English literals throughout. *@
 
 @section Crumbs {
     <a asp-controller="Governance" asp-action="Index">Governance</a>
-    <a asp-controller="GovernanceVotesAdmin" asp-action="Index">Assembly Votes</a>
     <span>General Assemblies</span>
 }
 
@@ -28,5 +29,13 @@
 </page-header>
 
 <div class="card">
-    <partial name="_Table" model="table" />
+    <partial name="_Table" model="currentTable" />
 </div>
+
+@if (Model.Archive.Count > 0)
+{
+    <details class="card mt-3">
+        <summary class="card-header fw-semibold">Archive (@Model.Archive.Count, from earlier days)</summary>
+        <partial name="_Table" model="archiveTable" />
+    </details>
+}
