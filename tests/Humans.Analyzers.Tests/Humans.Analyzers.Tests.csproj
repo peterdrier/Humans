@@ -52,6 +52,10 @@
                       LogicalName="ProductionAttributes.ExternalWriteAttribute.cs" />
     <EmbeddedResource Include="..\..\src\Humans.Base\Attributes\ExpiresOnAttribute.cs"
                       LogicalName="ProductionAttributes.ExpiresOnAttribute.cs" />
+    <EmbeddedResource Include="..\..\src\Humans.Base\Attributes\InternalContractAttribute.cs"
+                      LogicalName="ProductionAttributes.InternalContractAttribute.cs" />
+    <EmbeddedResource Include="..\..\src\Humans.Base\Authorization\ISystemCallerScope.cs"
+                      LogicalName="ProductionAttributes.ISystemCallerScope.cs" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,39 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per service (HUM0051). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.AppointCoordinatorsAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.CloseAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.ReactivateAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.RecordDispositionAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.ReferAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.RefuseAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.RegisterAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.RegisterExistingAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.SetBudgetAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.SetGoogleGroupAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.SetRootDriveFolderIdAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsAdminController: IWorkgroupService.WithdrawAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.AddCommentAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.AddLogEntryAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.AddMemberAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.ApplyAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.ApproveMemberAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.CloseCommentsAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.CreateDocumentAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.CreateMeetingAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.DeclineMemberAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.DeleteLogEntryAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.DeleteMeetingAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.DeliverDocumentAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.EditRegisterAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.HideCommentAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.MarkDoneAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.OpenCommentsAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.PublishDocumentAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.RequestStatusAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.RespondToCategoryAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.RespondToCommentAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.SetCoordinatorsAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.UpdateDocumentAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.UpdateLogEntryAsync
+HUM0049 Humans.Workgroups.Controllers.WorkgroupsController: IWorkgroupService.UpdateMeetingAsync

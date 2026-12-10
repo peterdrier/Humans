@@ -1,0 +1,15 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per service (HUM0051). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftManagement.DeleteRotaAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftManagement.DeleteShiftAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftSignupSeeding.RefuseAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftSignupService.ApproveAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftSignupService.ApproveRangeAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftSignupService.BailRangeAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftSignupService.MarkNoShowAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftSignupService.RefuseRangeAsync
+HUM0049 Humans.Shifts.Controllers.ShiftAdminController: IShiftSignupService.RemoveSignupAsync
+HUM0049 Humans.Shifts.Controllers.ShiftsController: IShiftManagement.SaveKnobsAsync
+HUM0049 Humans.Shifts.Controllers.ShiftsController: IShiftSignupSeeding.BailAsync
+HUM0049 Humans.Shifts.Controllers.ShiftsController: IShiftSignupService.BailRangeAsync

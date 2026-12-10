@@ -37,3 +37,8 @@ HUM0044 | Humans.Naming         | Error    | NameBaseline.txt lists a method tha
 HUM0045 | Humans.Architecture   | Error    | string.Format over a localized string (LocalizedString or its .Value) — pass the arguments to the localizer indexer, localizer[key, args]; analyzes Razor-generated code mapped to a .cshtml line
 HUM0046 | Humans.Structure      | Error    | A hand-written type is declared in more than one non-generated file — partial is for generated code only
 HUM0047 | Humans.Architecture   | Error    | A view writes a decimal, double, float or date into an HTML attribute without formatting it, so it renders in the member's culture; analyzes Razor-generated code mapped to a .cshtml line
+HUM0049 | Humans.Architecture   | Error    | Edge code (controller, view component, view, MCP tool) passes an actor (an actor-named Guid or a ClaimsPrincipal) to a service; CallerBaseline.txt lists the debt
+HUM0050 | Humans.Architecture   | Error    | Edge code calls an internal contract ([InternalContract] or an IFanout interface); CallerBaseline.txt lists the debt
+HUM0051 | Humans.Architecture   | Error    | An IApplicationService or IOrchestrator injects IAuthorizationService; CallerBaseline.txt lists the debt
+HUM0052 | Humans.Architecture   | Error    | ISystemCallerScope taken by a type outside the off-request runner allow-list
+HUM0053 | Humans.Architecture   | Error    | CallerBaseline.txt lists debt that is gone

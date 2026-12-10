@@ -1,0 +1,11 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per service (HUM0051). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningApiController: CityPlanningService.RestoreCampPolygonVersionAsync
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningApiController: CityPlanningService.SaveCampPolygonAsync
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningApiController: IContainerService.ClearPlacementAsync
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningApiController: IContainerService.SavePlacementAsync
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningApiController: IContainerService.UpdatePlacementNotesAsync
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningController: IContainerService.CreateAsync
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningController: IContainerService.DeleteAsync
+HUM0049 Humans.CityPlanning.Controllers.CityPlanningController: IContainerService.UpdateAsync

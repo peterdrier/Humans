@@ -1,0 +1,8 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per service (HUM0051). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Grants.Controllers.GrantsAdminController: IGrantManagement.CreateProgramAsync
+HUM0049 Humans.Grants.Controllers.GrantsAdminController: IGrantManagement.IssueToAsync
+HUM0049 Humans.Grants.Controllers.GrantsAdminController: IGrantManagement.ResendNoticeAsync
+HUM0049 Humans.Grants.Controllers.GrantsAdminController: IGrantManagement.RevokeGrantAsync
+HUM0049 Humans.Grants.Controllers.GrantsAdminController: IGrantManagement.UpdateProgramAsync

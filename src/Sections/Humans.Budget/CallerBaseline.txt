@@ -1,0 +1,23 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per service (HUM0051). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.ArchiveYearAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.CreateCategoryAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.CreateGroupAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.CreateLineItemAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.CreateYearAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.DeleteCategoryAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.DeleteGroupAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.DeleteLineItemAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.EnsureTicketingGroupAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.SyncDepartmentsAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.UpdateCategoryAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.UpdateGroupAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.UpdateLineItemAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.UpdateYearAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: IBudgetManagement.UpdateYearStatusAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: TicketingBudgetService.SyncActualsAsync
+HUM0049 Humans.Budget.Controllers.BudgetAdminController: TicketingBudgetService.UpdateProjectionAsync
+HUM0049 Humans.Budget.Controllers.BudgetController: IBudgetManagement.CreateLineItemAsync
+HUM0049 Humans.Budget.Controllers.BudgetController: IBudgetManagement.DeleteLineItemAsync
+HUM0049 Humans.Budget.Controllers.BudgetController: IBudgetManagement.UpdateLineItemAsync

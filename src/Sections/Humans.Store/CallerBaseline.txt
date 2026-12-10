@@ -1,0 +1,23 @@
+# Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
+# edge type and service method (HUM0049, HUM0050) or per service (HUM0051). This list only shrinks:
+# fix the code, then delete its line. Never add a line.
+HUM0049 Humans.Store.Controllers.StoreAdminController: CatalogService.DeactivateProductAsync
+HUM0049 Humans.Store.Controllers.StoreAdminController: CatalogService.SaveAccountsAsync
+HUM0049 Humans.Store.Controllers.StoreAdminController: CatalogService.SaveProductWithResultAsync
+HUM0049 Humans.Store.Controllers.StoreAdminController: CatalogService.SaveSettingsAsync
+HUM0049 Humans.Store.Controllers.StoreAdminController: Service.RecordMissingStripePaymentsAsync
+HUM0049 Humans.Store.Controllers.StoreAdminController: Service.RepairOrderYearsAsync
+HUM0049 Humans.Store.Controllers.StoreAdminController: Service.RepairPaymentMethodNamesAsync
+HUM0049 Humans.Store.Controllers.StoreAdminController: StoreTransferBooking.BookAsync
+HUM0049 Humans.Store.Controllers.StoreController: InvoiceService.BookAsync
+HUM0049 Humans.Store.Controllers.StoreController: InvoiceService.IssueInvoiceAsync
+HUM0049 Humans.Store.Controllers.StoreController: InvoiceService.ResendInvoiceAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.AddLineAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.CreateOrderAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.CreateTeamOrderAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.DeleteOrderAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.DeletePaymentAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.RecordAdminPaymentAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.RecordStripeRefundsAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.RemoveLineAsync
+HUM0049 Humans.Store.Controllers.StoreController: Service.UpdateCounterpartyAsync
