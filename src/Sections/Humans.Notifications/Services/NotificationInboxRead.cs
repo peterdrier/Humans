@@ -18,7 +18,7 @@ internal sealed class NotificationInboxRead(
             notifications = result.NeedsAttention
                 .Concat(result.Informational)
                 .Select(n => new UnreadNotificationDto(
-                    n.CreatedAt, n.Source, n.Title, n.ActionUrl, n.Priority, n.Class, !n.IsRead, n.Body))
+                    n.CreatedAt, n.Source, n.Title, n.ActionUrl, n.Priority, n.Class, !n.IsRead))
                 .ToList();
         }
 

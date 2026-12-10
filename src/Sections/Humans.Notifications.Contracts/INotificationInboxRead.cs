@@ -25,8 +25,7 @@ public sealed record UnreadNotificationDto(
     string? ActionUrl,
     NotificationPriority Priority,
     NotificationClass Class,
-    bool IsUnread,
-    string? Body = null);
+    bool IsUnread);
 
 public sealed record NotificationMeterDto(string Title, int Count, string ActionUrl)
 {

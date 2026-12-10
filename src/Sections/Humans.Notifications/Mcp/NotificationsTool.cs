@@ -37,7 +37,7 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
                 .OrderByDescending(s => s.Count)],
             [.. rows.OrderByDescending(n => n.CreatedAt)
                 .Take(Math.Clamp(limit, 0, MaxItems))
-                .Select(n => new Item(Instant.FromDateTimeUtc(n.CreatedAt).ToIso8601(), n.Source, n.Title, n.Body, n.ActionUrl, n.Priority.ToString()))],
+                .Select(n => new Item(Instant.FromDateTimeUtc(n.CreatedAt).ToIso8601(), n.Source, n.Title, n.ActionUrl, n.Priority.ToString()))],
             source is not null ? null : [.. snapshot.Meters.OrderByDescending(m => m.Priority).Select(m => new Counter(m.Title, m.Count, m.ActionUrl))]);
     }
 }
@@ -50,7 +50,7 @@ internal sealed record NotificationsResult(
 internal sealed record SourceCount(string Source, int Count);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
-internal sealed record Item(string Date, string Source, string Title, string? Body, string? Link, string Priority);
+internal sealed record Item(string Date, string Source, string Title, string? Link, string Priority);
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record Counter(string Label, int Count, string Link);
