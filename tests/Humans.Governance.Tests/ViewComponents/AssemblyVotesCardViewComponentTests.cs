@@ -31,12 +31,15 @@ public sealed class AssemblyVotesCardViewComponentTests
     private static readonly GeneralAssemblyAgenda Agenda = new(
         Guid.NewGuid(), Instant.FromUtc(2026, 12, 16, 18, 0), "Online", null, "", Instant.FromUtc(2026, 12, 1, 0, 0), [], null);
 
+    private IReadOnlyList<PastAssembly> _past = [];
+
     private ClaimsPrincipal User => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _userId.ToString())], "test"));
 
     private async Task<IViewComponentResult> InvokeAsync(MembershipTier tier, params GeneralAssemblyAgenda[] agendas)
     {
         _tiers.GetMembershipTierAsync(_userId, Arg.Any<CancellationToken>()).Returns(tier);
         _votes.GetUpcomingAgendasAsync(false, Arg.Any<CancellationToken>()).Returns(agendas);
+        _votes.GetPastAssembliesAsync(false, Arg.Any<CancellationToken>()).Returns(_past);
         var component = new AssemblyVotesCardViewComponent(_votes, _tiers)
         {
             ViewComponentContext = new ViewComponentContext
@@ -84,8 +87,27 @@ public sealed class AssemblyVotesCardViewComponentTests
         var result = await InvokeAsync(tier, Agenda);
 
         var model = result.Should().BeOfType<ViewViewComponentResult>().Subject.ViewData!.Model;
-        model.Should().BeAssignableTo<IReadOnlyList<AssemblyVotingViewModel>>()
-            .Which.Should().ContainSingle(c => c.Agenda.Id == Agenda.Id);
+        model.Should().BeOfType<AssemblyCardsViewModel>()
+            .Which.Upcoming.Should().ContainSingle(c => c.Agenda.Id == Agenda.Id);
+    }
+
+    [HumansFact]
+    public async Task InvokeAsync_VolunteerVotedInClosedAssembly_RendersResults()
+    {
+        var item = new GeneralAssemblyAgendaItem(Guid.NewGuid(), 1, "Budget", "", "en", false,
+            AssemblyVoteKind.YesNo, default, null, AssemblyVoteStatus.Closed, []);
+        var closed = Agenda with { Items = [item] };
+        _past = [new PastAssembly(closed.Id, closed.StartsAt, closed.StartsAt, ResultsAreNew: true)];
+        _votes.GetAssemblyResultsAsync(closed.Id, false, Arg.Any<CancellationToken>())
+            .Returns(new AssemblyResults(closed, new Dictionary<Guid, AssemblyVoteResultsView>()));
+        _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(
+            [ListItem(item.VoteId) with { Status = AssemblyVoteStatus.Closed, GeneralAssemblyId = closed.Id }]);
+
+        var result = await InvokeAsync(MembershipTier.Volunteer);
+
+        var model = result.Should().BeOfType<ViewViewComponentResult>().Subject.ViewData!.Model;
+        model.Should().BeOfType<AssemblyCardsViewModel>()
+            .Which.Recent.Should().ContainSingle(r => r.WasOnRoster);
     }
 
     [HumansFact]

@@ -37,7 +37,7 @@ As an Admin, I use the audited Peek when an emergency requires it. As a human re
 
 ### US-V7: Read the result and minutes summary
 
-As a human, I read official and indicative results separately and inspect the counting explanation. As the Secretary, I copy the acta summary or download the tally CSV for the minutes, including unresolved ties or vacant seats.
+As a human, I read the results of a whole assembly on one page (totals only, nobody's ballot), official and indicative results separately, and inspect the counting explanation. As the Secretary, I copy the acta summary or download the tally CSV for the minutes, including unresolved ties or vacant seats.
 
 ### US-V8: Trace what happened
 

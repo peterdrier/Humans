@@ -149,6 +149,19 @@ internal interface IAssemblyVoteService : IApplicationService
     /// </summary>
     Task<IReadOnlyList<GeneralAssemblyAgenda>> GetUpcomingAgendasAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
 
+    /// <summary>
+    /// Every assembly <see cref="GetUpcomingAgendasAsync"/> no longer lists (started, no item open) that the
+    /// viewer may see, newest first.
+    /// </summary>
+    Task<IReadOnlyList<PastAssembly>> GetPastAssembliesAsync(bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
+    /// <summary>
+    /// An assembly's agenda with the totals of every closed item (see <see cref="GetResultsAsync"/>); open,
+    /// draft and cancelled items carry none. Null as for <see cref="GetAgendaAsync"/>.
+    /// </summary>
+    Task<AssemblyResults?> GetAssemblyResultsAsync(
+        Guid assemblyId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+
     /// <summary>The authored content of an assembly, for the edit form.</summary>
     Task<GeneralAssemblyDraft?> GetAssemblyDraftAsync(Guid assemblyId, CancellationToken ct = default);
 
