@@ -75,7 +75,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var now = Instant.FromUtc(2026, 10, 1, 0, 0);
         AssemblyVoteListItem Item(AssemblyVoteStatus status, int days) =>
             new(Guid.NewGuid(), "Vote", status, AssemblyVoteKind.YesNo, now + Duration.FromDays(days),
-                null, false, false, false, new(0, 0, 0, 0, 0, 0, null));
+                null, false, false, new(0, 0, 0, 0, 0, 0, null));
         var closed = Item(AssemblyVoteStatus.Closed, 3);
         var early = Item(AssemblyVoteStatus.Open, 1);
         var late = Item(AssemblyVoteStatus.Open, 2);
