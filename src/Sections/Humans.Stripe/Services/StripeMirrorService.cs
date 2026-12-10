@@ -173,6 +173,41 @@ internal sealed class StripeMirrorService(
             .Select(b => new StripeAccountBalance(b.AccountId, Eur(b.Available), Eur(b.Pending), b.SyncedAt))
             .ToList();
 
+    public async Task<IReadOnlyList<StripeAccountActivity>> GetAccountActivityAsync(CancellationToken ct = default)
+    {
+        bool IsEur(string currency) => string.Equals(currency, EurCode, StringComparison.Ordinal);
+        var transactions = (await repo.GetTransactionsAsync(ct)).Where(t => IsEur(t.Currency))
+            .ToLookup(t => t.AccountId, StringComparer.Ordinal);
+        var payouts = (await repo.GetPayoutsAsync(ct)).Where(p => IsEur(p.Currency))
+            .ToLookup(p => p.AccountId, StringComparer.Ordinal);
+        var today = clock.GetCurrentInstant().InUtc().Date;
+
+        return transactions.Select(g => g.Key).Concat(payouts.Select(g => g.Key))
+            .Distinct(StringComparer.Ordinal)
+            .Select(id => new StripeAccountActivity(
+                id,
+                Eur(StripeLedger.HeldOn(StripeLedger.HeldOverTime(transactions[id].Where(StripeLedger.IsRiskReserve)), today)),
+                transactions[id].GroupBy(t => t.Created.InUtc().Date.ToYearMonth()).Select(Month).ToList(),
+                payouts[id].Select(p => new StripePayoutInfo(
+                    p.Id, Eur(p.Amount), p.Status, p.Automatic, p.ArrivalDate.InUtc().Date)).ToList()))
+            .ToList();
+    }
+
+    /// <summary>The same buckets as the Accounts page, by month: fees are every row's fee plus fee-category rows.</summary>
+    private static StripeMonthActivity Month(IGrouping<YearMonth, StripeBalanceTransaction> rows)
+    {
+        long Amount(params string[] categories) =>
+            rows.Where(t => categories.Any(c => Is(t, c))).Sum(t => t.Amount);
+        var charges = Amount("charge");
+        var refunds = Amount("refund");
+        var reserves = Amount(StripeLedger.RiskReserve);
+        var payouts = Amount("payout", "payout_reversal");
+        var fees = rows.Sum(t => t.Fee) - Amount("fee");
+        var other = rows.Sum(t => t.Net) - (charges - fees + refunds + reserves + payouts);
+        return new StripeMonthActivity(rows.Key.Year, rows.Key.Month,
+            Eur(charges), Eur(fees), Eur(refunds), Eur(reserves), Eur(payouts), Eur(other));
+    }
+
     public async Task<StripeSummary> GetSummaryAsync(CancellationToken ct = default)
     {
         var transactions = await repo.GetTransactionsAsync(ct);

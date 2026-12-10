@@ -4,10 +4,12 @@ using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
+using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Data;
 using Humans.Finance.Jobs;
+using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Finance.ViewComponents;
 using Humans.Gdpr.Contracts;
@@ -42,6 +44,15 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [SupplierDocPayment.Paid] = "bg-success",
+            [SupplierDocPayment.PartlyPaid] = "bg-warning text-dark",
+            [SupplierDocPayment.Unpaid] = "bg-secondary",
+            [SupplierDocPayment.Draft] = "bg-info text-dark",
+            [SupplierDocPayment.Unknown] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, FinanceAuditActions>();
         services.AddSectionDbContext<FinanceDbContext>(sentinelTable: "holded_category_map");
 
@@ -101,6 +112,8 @@ public sealed class Section :
             AdminLink<FinanceController>("SEPA payouts", nameof(FinanceController.Sepa), "fa-solid fa-money-bill-transfer", FinancePolicies.Read),
             AdminLink<FinanceController>("Pleo reconcile", nameof(FinanceController.Pleo), "fa-solid fa-credit-card", FinancePolicies.Read),
             AdminLink<FinanceController>("Expense recon", nameof(FinanceController.ExpenseRecon), "fa-solid fa-scale-balanced", FinancePolicies.Read),
+            AdminLink<FinanceController>("Supplier recon", nameof(FinanceController.SupplierRecon), "fa-solid fa-file-invoice", FinancePolicies.Read),
+            AdminLink<FinanceController>("Stripe recon", nameof(FinanceController.StripeRecon), "fa-brands fa-stripe-s", FinancePolicies.Read),
             AdminLink<FinanceController>("Account map", nameof(FinanceController.HoldedAccounts), "fa-solid fa-diagram-project", FinancePolicies.Read),
             AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read)
         ])

@@ -1319,4 +1319,15 @@ public class FinanceControllerTests
         UserEmails: [],
         ExternalLogins: [],
         Profile: null);
+
+    [HumansTheory]
+    [InlineData(1)]
+    [InlineData(99999)]
+    public async Task ReconPages_YearOutOfRange_BadRequest(int year)
+    {
+        var controller = MakeController();
+
+        (await controller.SupplierRecon(year)).Should().BeOfType<BadRequestResult>();
+        (await controller.StripeRecon(year)).Should().BeOfType<BadRequestResult>();
+    }
 }
