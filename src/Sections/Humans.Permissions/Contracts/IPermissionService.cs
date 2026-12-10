@@ -9,9 +9,6 @@ namespace Humans.Permissions.Contracts;
 /// </summary>
 public interface IPermissionService : IOrchestrator
 {
-    /// <summary>Every declared permission, ordered by key.</summary>
-    IReadOnlyList<Permission> Permissions { get; }
-
     Task<bool> HasAsync(Guid userId, string key, Owner owner, CancellationToken ct = default);
 
     /// <summary>Every owner the person holds the permission on. <c>.Count &gt; 0</c> answers "can do this somewhere".</summary>

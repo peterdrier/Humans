@@ -12,7 +12,7 @@ namespace Humans.Permissions.Services;
 /// engine reads, plus owner display names.
 /// </summary>
 internal sealed class PermissionOverviewService(
-    IPermissionService permissions,
+    IEnumerable<ISectionPermissions> sections,
     IEnumerable<IOwnerKind> ownerKinds,
     IEnumerable<IPermissionSource> sources,
     ISystemRoleService roleAssignments,
@@ -21,7 +21,8 @@ internal sealed class PermissionOverviewService(
 {
     public async Task<PermissionOverview> GetOverviewAsync(CancellationToken ct = default)
     {
-        var allPermissions = permissions.Permissions;
+        IReadOnlyList<Permission> allPermissions =
+            [.. sections.SelectMany(s => s.Permissions).OrderBy(p => p.Key, StringComparer.Ordinal)];
         var trees = await LoadTreesAsync(ct);
         var allHoldings = await LoadHoldingsAsync(ct);
         var names = await ResolveOwnerNamesAsync(trees, ct);

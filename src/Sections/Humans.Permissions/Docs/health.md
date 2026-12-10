@@ -26,7 +26,6 @@ person to see what that person may do and why.
 |---|---|---|
 | **May they, here?** | `IPermissionService.HasAsync`, `PermissionRequirement` + `PermissionHandler` | "Can this person do this on this owner?" — the check every guarded action runs. |
 | **Where may they?** | `IPermissionService.GetOwnersAsync` | "Which owners can this person do this on?" — lists to scope a page, and "anywhere at all" as a non-empty list. |
-| **What exists?** | `IPermissionService.Permissions` | The declared catalog, ordered by key. Read only by this section's own overview. |
 | **Tell the section** | `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | Other sections declare permissions, register an owner tree, report holdings. |
 | **Who holds what?** | `/Permissions/Admin` via internal `IPermissionOverviewService` | The admin overview: catalog, grants, filters. |
 

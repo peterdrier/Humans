@@ -26,7 +26,7 @@ Numbered as in the ranked list.
 4. Chaff SLOP0005 on the throw assertions in `PermissionServiceTests`. Fixed: they check the parameter name and the message.
 5. The `/Permissions/Admin` role set and its deny path are pinned by no test; the policy lives in the Shell and only the policy name is checked here. Not ledgered: `BoardReadsEverythingTests` covers read/manage policy pairs, and a single-policy role test would restate the one `RequireRole` line.
 6. `PermissionsController.Admin` works out the selected person's keys and the stat-tile figures from the overview's grants. Borderline presentation on an admin-only read; left.
-7. `IPermissionService.Permissions` has no caller outside the section. Raised in the section review, not struck: shrinking public surface is Peter's call.
+7. `IPermissionService.Permissions` has no caller outside the section. Raised in the section review; Peter said yes on 2026-12-10, so it left the interface and the overview builds the list from the declarations.
 
 ## Debt verified
 

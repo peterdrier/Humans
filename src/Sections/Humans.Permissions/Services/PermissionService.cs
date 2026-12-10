@@ -19,9 +19,6 @@ internal sealed class PermissionService(
 {
     private readonly Lazy<Dictionary<string, Permission>> _byKey = new(() => BuildCatalog(sections));
 
-    public IReadOnlyList<Permission> Permissions =>
-        [.. _byKey.Value.Values.OrderBy(p => p.Key, StringComparer.Ordinal)];
-
     public async Task<bool> HasAsync(Guid userId, string key, Owner owner, CancellationToken ct = default)
     {
         var permission = Find(key);

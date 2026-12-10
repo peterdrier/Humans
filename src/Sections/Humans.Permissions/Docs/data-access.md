@@ -17,6 +17,6 @@ Its in-section callers are `PermissionHandler` (Scoped `IAuthorizationHandler`, 
 ### PermissionOverviewService (Scoped)
 
 No repository. Implements internal `IPermissionOverviewService` for `PermissionsController`
-(`/Permissions/Admin`). Reads the catalog from `IPermissionService`, the same owner trees and
+(`/Permissions/Admin`). Reads the declared permissions from every `ISectionPermissions`, the same owner trees and
 holdings, admin-role holders through `ISystemRoleService.GetActiveUserIdsInRoleAsync`, and owner
 names through `IEntityNameContributor`.

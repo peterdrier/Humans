@@ -126,14 +126,14 @@ public sealed class PermissionServiceTests
     }
 
     [HumansFact]
-    public void Permissions_RefusesAKeyDeclaredTwice()
+    public async Task HasAsync_KeyDeclaredTwice_Throws()
     {
         var service = new PermissionService(
             [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>());
 
-        var act = () => service.Permissions;
+        var act = () => service.HasAsync(_userId, "Shifts.Manage", new Owner(Team, Cantina));
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*Shifts.Manage*declared by two sections*");
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Shifts.Manage*declared by two sections*");
     }
 
     [HumansFact]
@@ -162,10 +162,8 @@ public sealed class PermissionServiceTests
             new(Guid.NewGuid(), new Owner(Team, SystemTeam), IsCoordinator: true, [], "Role: Coordinator"),
         };
 
-        var engine = new PermissionService(
-            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)], [new Teams()], [new Source(holdings)], roles);
         var service = new PermissionOverviewService(
-            engine,
+            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
             [new Teams()],
             [new Source(holdings)],
             roles,
