@@ -1065,8 +1065,6 @@ internal sealed class ShiftSignupService(
 
         var userSignups = await GetActiveUserSignupsAsync(userId);
 
-        IReadOnlyDictionary<Guid, string>? teamNames = null;
-
         foreach (var existing in userSignups)
         {
             if (existing.ShiftId == targetShift.Id) continue;
@@ -1082,16 +1080,10 @@ internal sealed class ShiftSignupService(
                 var tz = existingEs.TimeZone;
                 var dateStr = existingStart.InZone(tz).ToDateTimeUnspecified().ToMonthDayTime();
 
-                if (teamNames is null)
-                {
-                    var teamsById = await TeamService.GetTeamsAsync();
-                    teamNames = userSignups
-                        .Select(s => s.Shift.Rota.TeamId)
-                        .Distinct()
-                        .Where(teamsById.ContainsKey)
-                        .ToDictionary(id => id, id => teamsById[id].Name);
-                }
-                var teamName = teamNames.GetValueOrDefault(existing.Shift.Rota.TeamId, localizer["Shifts_Signup_UnknownTeam"]);
+                var teamsById = await TeamService.GetTeamsAsync();
+                var teamName = teamsById.TryGetValue(existing.Shift.Rota.TeamId, out var team)
+                    ? team.Name
+                    : localizer["Shifts_Signup_UnknownTeam"].Value;
 
                 return localizer["Shifts_Signup_TimeConflict", existing.Shift.Rota.Name, teamName, dateStr];
             }
