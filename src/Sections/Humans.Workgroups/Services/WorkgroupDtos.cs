@@ -85,22 +85,12 @@ internal sealed record WorkgroupInfo(
     /// An Update, meeting notes, or a meeting's stored start; a Note or Disclosure doesn't count. A series' later
     /// occurrences are only scheduled, not evidence anyone met: the notes posted for them are.
     /// </summary>
-    public Instant? LastActivityAt(Instant now)
-    {
-        var lastUpdate = LogEntries
+    public Instant? LastActivityAt(Instant now) =>
+        LogEntries
             .Where(e => e.Kind is WorkgroupLogKind.Update or WorkgroupLogKind.MeetingNotes)
             .Select(e => (Instant?)e.CreatedAt)
+            .Concat(Meetings.Where(m => m.StartUtc <= now).Select(m => (Instant?)m.StartUtc))
             .Max();
-        var lastMeeting = Meetings.Where(m => m.StartUtc <= now).Select(m => (Instant?)m.StartUtc).Max();
-
-        return (lastUpdate, lastMeeting) switch
-        {
-            (null, null) => null,
-            (null, var m) => m,
-            (var u, null) => u,
-            var (u, m) => Instant.Max(u.Value, m.Value)
-        };
-    }
 
     /// <summary>Measured from registration when the group has never shown activity.</summary>
     public Duration? SilenceFor(Instant now)
