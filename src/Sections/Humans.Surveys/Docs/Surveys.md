@@ -187,7 +187,7 @@ First-party, GDPR-compliant surveys: author typed/branching multi-language surve
 - **Admin results read in survey order.** Questions are numbered Q1..n by page, then position, and show their help text. A question whose `ShowIf` is a single `Is` clause on an earlier Single/Multi choice question is a follow-up: it renders inside that question's card with the options that trigger it, and its free-text answers group by the respondent's chosen parent options. Grouped comments never carry names, in any scope. Choice counts use a compact table, never page-wide bars. Respondent and unattributed-ballot answers follow survey order, with answered follow-ups nested under their parent answer.
 - **Wording check.** One `ILLMsService` call (caller `Surveys`, default model, structured JSON) reads the draft in its
   default language with audience facts computed in code (`SurveyAudience.DescribeAsync`): recipient and team counts,
-  who reads named answers as a count, how many recipients the author or those readers coordinate (a coordinator
+  who reads named answers as a count (for a work group's survey, its coordinators rather than the author), how many recipients the author or those readers coordinate (a coordinator
   coordinates their team and, for a department, its sub-teams), and recipient languages. No names or user ids are
   sent. It returns, per question, what a respondent will hear, findings from a fixed list of twelve, an optional
   off-purpose note and an optional whole-question rewrite; also findings and rewrites for the title and introduction.

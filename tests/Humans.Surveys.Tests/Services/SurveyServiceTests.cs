@@ -1772,6 +1772,19 @@ public class SurveyServiceTests
         facts.RecipientsCoordinatedByReaders.Should().Be(2);
     }
 
+    [HumansFact]
+    public async Task DescribeAsync_WorkGroupSurvey_CoordinatorsReadNotAuthor()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _teamService.GetTeamsAsync(ct).Returns(new Dictionary<Guid, TeamInfo>());
+        _userService.GetAllUserInfosAsync(ct).Returns([]);
+
+        var facts = await CreateAudience().DescribeAsync(Input() with { MadeForId = Guid.NewGuid() }, Guid.NewGuid(), ct);
+
+        facts.AuthorReadsAfterClose.Should().BeFalse();
+        facts.WorkGroupCoordinatorsReadAfterClose.Should().BeTrue();
+    }
+
     private static TeamInfo TeamWith(Guid teamId, params Guid[] memberUserIds) => new(
         teamId, "Team", null, "team",
         IsActive: true, IsSystemTeam: false, SystemTeamType.None, RequiresApproval: false,
