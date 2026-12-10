@@ -4,6 +4,7 @@ using Humans.Base.Interfaces;
 using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,7 +37,8 @@ public sealed class CronServiceTests
         var services = new ServiceCollection().AddScoped<Job>().AddScoped(_ => Substitute.For<ICronService>())
             .BuildServiceProvider();
         var runner = new CronRunner(
-            services.GetRequiredService<IServiceScopeFactory>(), Substitute.For<IHostApplicationLifetime>(),
+            services.GetRequiredService<IServiceScopeFactory>(), new TestCallerContext(new HttpContextAccessor()),
+            Substitute.For<IHostApplicationLifetime>(),
             new CronSettings(true), NullLogger<CronRunner>.Instance);
         return new CronService(_repo, new CronJobs([new Contributor()], services), runner, _audit, new FakeClock(Now),
             FixedOrgTimeZone.Madrid);

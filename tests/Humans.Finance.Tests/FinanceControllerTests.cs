@@ -52,7 +52,7 @@ public class FinanceControllerTests
     private SepaBookingRunner SepaRunner => _sepaRunner ??= new(
         new ServiceCollection().AddSingleton(_connector).BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>(),
-        SystemClock.Instance, NullLogger<SepaBookingRunner>.Instance);
+        new TestCallerContext(new HttpContextAccessor()), SystemClock.Instance, NullLogger<SepaBookingRunner>.Instance);
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
     private readonly IExpenseReportService _expenses = Substitute.For<IExpenseReportService>();
@@ -153,6 +153,7 @@ public class FinanceControllerTests
         await _connector.DidNotReceiveWithAnyArgs().BookSepaFileMatchesAsync(default, default, default);
 
         release.SetResult(new SepaBookingResult(false, "Holded refused the payment"));
+        await WaitUntilAsync(() => SepaRunner.Run!.Result is not null);
         SepaRunner.Run!.Result!.Message.Should().Be("Holded refused the payment");
     }
 
@@ -961,6 +962,7 @@ public class FinanceControllerTests
 
         await controller.BookSepaTransfer(transferId, "mov-1");
 
+        await WaitUntilAsync(() => SepaRunner.Run!.Result is not null);
         await _connector.Received(1).BookSepaTransferAsync(transferId, "mov-1", Ana);
     }
 
@@ -1082,6 +1084,7 @@ public class FinanceControllerTests
 
         await controller.BookSepaFile(fileId, "mov-batch");
 
+        await WaitUntilAsync(() => SepaRunner.Run!.Result is not null);
         await _connector.Received(1).BookSepaFileAsync(fileId, "mov-batch", Ana);
     }
 
@@ -1095,6 +1098,7 @@ public class FinanceControllerTests
 
         await controller.BookSepaFileMatches(fileId, days: 7);
 
+        await WaitUntilAsync(() => SepaRunner.Run!.Result is not null);
         await _connector.Received(1).BookSepaFileMatchesAsync(fileId, Ana, 7);
     }
 
@@ -1319,4 +1323,12 @@ public class FinanceControllerTests
         UserEmails: [],
         ExternalLogins: [],
         Profile: null);
+
+    /// <summary>The booking finishes on its own thread; five seconds is the bound, not the cost.</summary>
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!condition() && DateTime.UtcNow < deadline)
+            await Task.Delay(10);
+    }
 }

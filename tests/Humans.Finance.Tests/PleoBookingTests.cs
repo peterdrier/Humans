@@ -7,6 +7,7 @@ using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using Humans.Pleo.Contracts;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -25,7 +26,8 @@ internal static class TestPleo
         SystemClock.Instance, NullLogger<PleoBooking>.Instance);
 
     public static PleoBookingRunner Runner() =>
-        new(Substitute.For<IServiceScopeFactory>(), NullLogger<PleoBookingRunner>.Instance);
+        new(Substitute.For<IServiceScopeFactory>(), new TestCallerContext(new HttpContextAccessor()),
+            NullLogger<PleoBookingRunner>.Instance);
 }
 
 public class PleoBookingTests

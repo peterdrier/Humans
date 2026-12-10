@@ -208,7 +208,7 @@ its job-name attribution. Anonymous audited actions need a defined actor before 
 |---|---|---|
 | 0 | Rewrite design-rules "Authorization" around the edge-facing / internal principle. Peter approves the wording. | Merged, docs only |
 | 1 | Caller context in Base; `ISystemCallerScope`; `AccessDeniedException` and its three mappings; a fake in `tests/Humans.Testing`. No call site changes. | Tests for cookie, API key, MCP token, anonymous, system |
-| 2 | Off-request entry points enter a system scope and suppress context flow where they spawn: Cron, a Hangfire server filter, `PleoBookingState`, hosted services, webhooks, the health check. | A test per entry point; "Run now" does not carry the admin |
+| 2 | Off-request entry points enter a system scope and suppress context flow where they spawn: Cron, a Hangfire server filter, `PleoBookingState`, hosted services, webhooks, the health check. | A test per entry point; "Run now" does not carry the admin. Built: Cron, Pleo and SEPA booking runners, gauges, four webhooks, `/health`. Hangfire is gone; cache loads move with step 9 |
 | 3 | `BackdoorApiKeyAuthFilter` installs the principal before it calls `AdmitsAsync`. Controllers stay `[AllowAnonymous]`. | Scope gate reads the installed principal |
 | 4 | Remove the three lazy `IPermissionService` resolutions; move the overview to its own class. | App boots with DI validation and eager injection; if it does not, the error names the real cycle |
 | 5 | The analyzers and the baseline file. | Baseline lists today's debt; a new violation fails the build |
