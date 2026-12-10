@@ -45,8 +45,12 @@ internal sealed class CachingEventService(
 
     public ICacheStats EventCacheStats => _eventCache;
 
-    public Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default) =>
-        GetSettingsViewAsync(ct);
+    public async Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default)
+    {
+        using var gate = await AcquireLoadedAsync(ct);
+        await RefreshSettingsAsync(ct, onlyIfStale: true);
+        return _settings;
+    }
 
     public Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
@@ -468,13 +472,6 @@ internal sealed class CachingEventService(
             gate.Dispose();
             throw;
         }
-    }
-
-    private async Task<EventGuideSettingsView?> GetSettingsViewAsync(CancellationToken ct)
-    {
-        using var gate = await AcquireLoadedAsync(ct);
-        await RefreshSettingsAsync(ct, onlyIfStale: true);
-        return _settings;
     }
 
     private async Task RefreshSettingsAsync(CancellationToken ct, bool onlyIfStale = false)

@@ -661,7 +661,14 @@ internal sealed class EventService(
             return AddFavouriteOutcome.InvalidDay;
         }
 
-        return await repo.AddFavouriteIfAbsentAsync(BuildFavourite(userId, eventId, dayOffset), ct)
+        return await repo.AddFavouriteIfAbsentAsync(new EventFavourite
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            GuideEventId = eventId,
+            DayOffset = dayOffset,
+            CreatedAt = clock.GetCurrentInstant()
+        }, ct)
             ? AddFavouriteOutcome.Added
             : AddFavouriteOutcome.AlreadyExists;
     }
@@ -680,15 +687,6 @@ internal sealed class EventService(
     public Task SavePreferenceAsync(Guid userId, List<string> slugs, CancellationToken ct = default)
         => repo.UpsertPreferenceAsync(userId,
             JsonSerializer.Serialize(slugs.Select(slug => slug.ToLowerInvariant())), clock.GetCurrentInstant(), ct);
-
-    private EventFavourite BuildFavourite(Guid userId, Guid eventId, int? dayOffset) => new()
-    {
-        Id = Guid.NewGuid(),
-        UserId = userId,
-        GuideEventId = eventId,
-        DayOffset = dayOffset,
-        CreatedAt = clock.GetCurrentInstant()
-    };
 
     public async Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct)
     {
