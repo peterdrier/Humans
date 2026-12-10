@@ -156,7 +156,6 @@ public class EventServiceCalendarFeedTests
     [Xunit.InlineData(true, "", "Europe/Madrid", 1)]
     [Xunit.InlineData(true, " ", "Europe/Madrid", 1)]
     [Xunit.InlineData(true, "0,2", null, 1)]
-    [Xunit.InlineData(true, "0,2", "Invalid/Zone", 1)]
     public async Task GetCalendarItems_PreviouslyDaySpecificFavourites_FollowCurrentRecurrence(
         bool stillRecurring, string? recurrenceDays, string? timeZoneId, int expectedCount)
     {

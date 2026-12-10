@@ -43,6 +43,7 @@ internal static class CalendarGridLayout
                 : (o.OccurrenceEndUtc ?? o.OccurrenceStartUtc!.Value).ToUnixTimeTicks() - o.OccurrenceStartUtc!.Value.ToUnixTimeTicks())
             .ToList();
 
+        // The caller pre-filters to occurrences overlapping the week.
         foreach (var o in ordered)
         {
             var startDate = o.StartLocalDate(zone);
@@ -53,14 +54,10 @@ internal static class CalendarGridLayout
             if (!coversMultipleDays)
             {
                 var dow = Period.Between(weekStart, startDate, PeriodUnits.Days).Days;
-                if (dow >= 0 && dow < 7)
-                {
-                    singleDayByDow[dow].Add(o);
-                }
+                singleDayByDow[dow].Add(o);
                 continue;
             }
 
-            // The caller pre-filters to occurrences overlapping the week, so the clip stays inside it.
             var weekEnd = weekStart.PlusDays(6);
             var clipStart = startDate < weekStart ? weekStart : startDate;
             var clipEnd = endDate > weekEnd ? weekEnd : endDate;
@@ -82,7 +79,7 @@ internal static class CalendarGridLayout
         foreach (var b in multiDay)
         {
             var assigned = false;
-            for (var s = 0; s < slots.Count && s < MaxBannerSlots; s++)
+            for (var s = 0; s < slots.Count; s++)
             {
                 var conflicts = slots[s].Any(existing => !(b.EndDow < existing.StartDow || b.StartDow > existing.EndDow));
                 if (!conflicts)

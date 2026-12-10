@@ -2245,7 +2245,7 @@ public sealed class BudgetServiceTests
             new(groupId, Guid.NewGuid(), "Main", 0, false, false, false, null, [cat])
         ];
 
-        _service.ComputeBudgetSummaryWithAvailable(groups).TotalLineItems.Should().Be(150m);
+        _service.ComputeBudgetSummaryWithAvailable(groups).NetBalance.Should().Be(150m);
         cat.LineItemTotal.Should().Be(150m);
         cat.AvailableAmount.Should().Be(-150m);
         var snapshot = new BudgetCategorySnapshot(cat.Id, groupId, cat.Name, cat.AllocatedAmount,

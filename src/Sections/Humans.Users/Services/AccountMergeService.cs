@@ -73,7 +73,7 @@ internal sealed class AccountMergeService(
 
             // 2. Settle the pending email the row-collapse missed. A missing or consumed one is
             //    the desired end state, so the result is ignored.
-            if (pendingEmailIdToVerify is Guid pendingId)
+            if (pendingEmailIdToVerify is { } pendingId)
                 await userRepository.MarkUserEmailVerifiedAsync(pendingId, now, ct);
 
             // 3. Tombstone the archived account LAST: the observable commit point. No wipe —

@@ -74,21 +74,14 @@ internal static class BoardFeatureCollection
 
         var coords = new JsonArray();
         var member = Coordinate(trip.MemberLatitude, trip.MemberLongitude);
-        var vias = trip.Waypoints.Select(w => Coordinate(w.Latitude, w.Longitude)).ToList();
         var destination = settings is null ? null : Coordinate(settings.DestinationLatitude, settings.DestinationLongitude);
 
-        if (trip.Direction == RideshareDirection.Inbound)
-        {
-            coords.Add(member);
-            foreach (var v in vias) coords.Add(v);
-            if (destination is not null) coords.Add(destination);
-        }
-        else
-        {
-            if (destination is not null) coords.Add(destination);
-            foreach (var v in vias) coords.Add(v);
-            coords.Add(member);
-        }
+        var first = trip.Direction == RideshareDirection.Inbound ? member : destination;
+        var last = trip.Direction == RideshareDirection.Inbound ? destination : member;
+        if (first is not null) coords.Add(first);
+        foreach (var waypoint in trip.Waypoints)
+            coords.Add(Coordinate(waypoint.Latitude, waypoint.Longitude));
+        if (last is not null) coords.Add(last);
 
         return coords.Count < 2
             ? Point(trip.MemberLatitude, trip.MemberLongitude)

@@ -35,9 +35,9 @@ internal static class DriveFolderPath
                 var fileResult = depth == 0 && initialFile is not null
                     ? new DriveFileMetadataResult(initialFile, null)
                     : await drivePermissions.GetFileAsync(currentId, ct);
-                if (fileResult?.File is null)
+                if (fileResult.File is null)
                 {
-                    if (fileResult?.Error?.StatusCode == 404)
+                    if (fileResult.Error?.StatusCode == 404)
                         logger.LogWarning("Drive folder {GoogleId} not found", currentId);
                     return null;
                 }
@@ -52,8 +52,8 @@ internal static class DriveFolderPath
                     // Parentless and unlabelled: only drives.get distinguishes a drive root from an orphan.
                     // A 403 may be a rate limit; only "not a drive" (400/404) keeps the folder's own name.
                     driveResult = await drivePermissions.GetSharedDriveAsync(currentId, ct);
-                    isDriveRoot = driveResult?.Drive is not null;
-                    if (!isDriveRoot && driveResult?.Error is { StatusCode: not (400 or 404) })
+                    isDriveRoot = driveResult.Drive is not null;
+                    if (!isDriveRoot && driveResult.Error is { StatusCode: not (400 or 404) })
                         return null;
                 }
             }
@@ -61,11 +61,11 @@ internal static class DriveFolderPath
             if (isDriveRoot)
             {
                 driveResult ??= await drivePermissions.GetSharedDriveAsync(currentId, ct);
-                if (driveResult?.Drive?.Name is not { Length: > 0 } driveName)
+                if (driveResult.Drive?.Name is not { Length: > 0 } driveName)
                 {
                     logger.LogWarning(
                         "Shared Drive {DriveId} name unavailable (HTTP {StatusCode}); not resolving the path",
-                        currentId, driveResult?.Error?.StatusCode);
+                        currentId, driveResult.Error?.StatusCode);
                     return null;
                 }
 

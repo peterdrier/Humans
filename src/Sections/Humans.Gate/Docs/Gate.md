@@ -229,7 +229,8 @@ PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
     transferred, or refunded at the door won't scan correctly until the next Tickets sync.
 - **Early Entry** — `IEarlyEntryService.GetForUserAsync`.
 - **Settings** — `ISettingsService.GetActiveEventSettings` (event time zone for "today"; active
-  event/year for the Attended write).
+  event/year for the Attended write). Admission dates and arrivals reports use Settings’ validated
+  `TimeZone` contract; unknown configured IDs fail lookup. Evaluation without an active event retains UTC.
 - **Users** — `IUserService` (resolving the signed-in account to its survivor for scanner/actor
   attribution; the kiosk name search by burner or legal name; names render via `<vc:human>`).
 

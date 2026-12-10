@@ -33,7 +33,9 @@ internal sealed class CachingSyncSettingsService(
     {
         try
         {
-            await WithInnerAsync(inner => inner.UpdateModeAsync(serviceType, mode, actorUserId, ct));
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var inner = scope.ServiceProvider.GetRequiredKeyedService<ISyncSettingsService>(InnerServiceKey);
+            await inner.UpdateModeAsync(serviceType, mode, actorUserId, ct);
         }
         finally
         {
@@ -48,11 +50,5 @@ internal sealed class CachingSyncSettingsService(
         var inner = scope.ServiceProvider.GetRequiredKeyedService<ISyncSettingsService>(InnerServiceKey);
         foreach (var row in await inner.GetAllAsync(ct))
             publish(row.ServiceType, row);
-    }
-
-    private async Task WithInnerAsync(Func<ISyncSettingsService, Task> work)
-    {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        await work(scope.ServiceProvider.GetRequiredKeyedService<ISyncSettingsService>(InnerServiceKey));
     }
 }

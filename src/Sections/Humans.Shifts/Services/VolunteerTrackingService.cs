@@ -320,7 +320,7 @@ internal sealed class VolunteerTrackingService(
         return mainRows;
     }
 
-    private static MainCohortCells BuildMainCohortCells(
+    private static (List<VolunteerCell> Cells, int GapCount) BuildMainCohortCells(
         BurnSettingsInfo es,
         IReadOnlyDictionary<int, VolunteerDaySignup> daySignups,
         VolunteerBuildStatus? bs,
@@ -340,7 +340,7 @@ internal sealed class VolunteerTrackingService(
             cells.Add(cell);
         }
 
-        return new MainCohortCells(cells, gapCount);
+        return (cells, gapCount);
     }
 
     private static VolunteerCell BuildMainCohortCell(
@@ -414,7 +414,7 @@ internal sealed class VolunteerTrackingService(
         return unbookedRows;
     }
 
-    private static UnbookedCohortCells BuildUnbookedCohortCells(
+    private static (List<VolunteerCell> Cells, int UnbookedCount) BuildUnbookedCohortCells(
         BurnSettingsInfo es,
         IReadOnlySet<int> inBuild,
         int todayOffset,
@@ -431,7 +431,7 @@ internal sealed class VolunteerTrackingService(
             cells.Add(new VolunteerCell(day, state, []));
         }
 
-        return new UnbookedCohortCells(cells, unbookedCount);
+        return (cells, unbookedCount);
     }
 
     private static VolunteerCellState GetUnbookedCohortCellState(
@@ -538,11 +538,4 @@ internal sealed class VolunteerTrackingService(
         SignupStatus Status,
         IReadOnlyList<string> RotaNames);
 
-    private sealed record MainCohortCells(
-        List<VolunteerCell> Cells,
-        int GapCount);
-
-    private sealed record UnbookedCohortCells(
-        List<VolunteerCell> Cells,
-        int UnbookedCount);
 }

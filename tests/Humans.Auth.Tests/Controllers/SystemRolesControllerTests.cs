@@ -83,8 +83,8 @@ public sealed class SystemRolesControllerTests
     public async Task Roles_RendersFilteredRoster()
     {
         var summary = new SystemRoleSummarySnapshot(
-            Guid.NewGuid(), TargetId, "m@example.org", "Member", RoleNames.Board,
-            Now - Duration.FromDays(1), null, "n", ActorId, "Actor");
+            Guid.NewGuid(), TargetId, "m@example.org", RoleNames.Board,
+            Now - Duration.FromDays(1), null, "n", ActorId);
         _roles.GetFilteredAsync(RoleNames.Board, false, 2, 50, Now, Arg.Any<CancellationToken>())
             .Returns(([summary], 51));
 

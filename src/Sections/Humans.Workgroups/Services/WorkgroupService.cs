@@ -202,7 +202,7 @@ internal sealed class WorkgroupService(
     /// <summary>Same rule as a team's group prefix. Admins paste the full address as often as its local part; only our own domain is accepted.</summary>
     private static WorkgroupMutationResult<string?> ParseGoogleGroupPrefix(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return new(null);
+        if (string.IsNullOrWhiteSpace(value)) return new();
 
         var prefix = value.Trim().ToLowerInvariant();
         var at = prefix.IndexOf('@', StringComparison.Ordinal);
@@ -718,7 +718,7 @@ internal sealed class WorkgroupService(
             WorkgroupId = workgroup.Id,
             Title = save.Title.Trim(),
             Kind = save.Kind,
-            Body = save.Body ?? string.Empty,
+            Body = save.Body,
             Status = WorkgroupDocumentStatus.Draft,
             CreatedByUserId = actorUserId,
             UpdatedByUserId = actorUserId,
@@ -743,7 +743,7 @@ internal sealed class WorkgroupService(
 
         document.Title = save.Title.Trim();
         document.Kind = save.Kind;
-        document.Body = save.Body ?? string.Empty;
+        document.Body = save.Body;
         document.UpdatedByUserId = actorUserId;
         document.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateDocumentAsync(document, ct);
@@ -785,7 +785,7 @@ internal sealed class WorkgroupService(
             return new(Refusal: new(WorkgroupErrorKeys.NotPublished));
 
         var categories = window.Categories
-            .Select(c => c?.Trim() ?? string.Empty)
+            .Select(c => c.Trim())
             .Where(c => c.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -878,7 +878,7 @@ internal sealed class WorkgroupService(
             return new(Refusal: new(WorkgroupErrorKeys.CommentsClosed));
 
         var matched = document.CommentCategories
-            .FirstOrDefault(c => string.Equals(c, category?.Trim(), StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(c => string.Equals(c, category.Trim(), StringComparison.OrdinalIgnoreCase));
         if (matched is null) return new(Refusal: new(WorkgroupErrorKeys.UnknownCategory));
         if (string.IsNullOrWhiteSpace(body))
             return new(Refusal: new(WorkgroupErrorKeys.BodyRequired));
@@ -943,7 +943,7 @@ internal sealed class WorkgroupService(
         var (workgroup, document) = documentResult.Value;
 
         var matched = document.CommentCategories
-            .FirstOrDefault(c => string.Equals(c, category?.Trim(), StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(c => string.Equals(c, category.Trim(), StringComparison.OrdinalIgnoreCase));
         if (matched is null) return new(Refusal: new(WorkgroupErrorKeys.UnknownCategory));
 
         // Only still-Pending comments: one answered individually keeps its own answer.
