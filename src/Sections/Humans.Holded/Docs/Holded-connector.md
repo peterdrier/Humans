@@ -88,6 +88,9 @@ section** it belongs to (ledger mirror, sync, `/Holded` admin screen) has its ow
   as `Checked`, false when absent. `doc_description` and `tags` are not read.
 - `ledger-entries` dates arrive as `DD/MM/YYYY` (parsed via `HoldedLedgerDatePattern` in
   `DateFormattingExtensions`); purchases/contacts dates are ISO. Decimals arrive as strings.
+- A purchase document's `approved_at` is ISO with or without a UTC offset: with one it is that
+  instant; without one it is Europe/Madrid local time. Null or empty reads as not approved; any
+  other unparsable value fails the read with `HoldedPermanentException`.
 - The live `ledger-entries` API's `end_date` is **exclusive** — an entry dated `end_date` itself
   is never returned. `ListLedgerEntriesAsync` requests `end_date = to + 1 day` so its own `to`
   parameter stays inclusive for callers; without this, same-day entries never reach the ledger

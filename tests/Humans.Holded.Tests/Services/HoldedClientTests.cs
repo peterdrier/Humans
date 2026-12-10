@@ -6,6 +6,7 @@ using Humans.Holded.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using NodaTime.Text;
 using NodaTime.Testing;
 
 namespace Humans.Holded.Tests.Services;
@@ -161,6 +162,44 @@ public class HoldedClientTests
         doc.Payments[0].Should().Be(new HoldedPaymentDetailDto(
             "6ad492bfadfbf95ccf087fde", 17.00m, new LocalDate(2026, 10, 16), "69d65af9b42dd1dd620d9330"));
         doc.Payments[1].BankId.Should().BeNull();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("2026-05-10T09:00:00", "2026-05-10T07:00:00Z")] // offset-less: Madrid summer time
+    [Xunit.InlineData("2026-12-08T00:00:00+01:00", "2026-12-07T23:00:00Z")]
+    [Xunit.InlineData("2026-12-08T00:00:00Z", "2026-12-08T00:00:00Z")]
+    [Xunit.InlineData("2026-12-08T00:00:00-05:00", "2026-12-08T05:00:00Z")]
+    public async Task GetPurchaseDocumentAsync_IsoApprovedAt_ReadsInstant(string approvedAt, string expected)
+    {
+        var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, $$"""{"approved_at":"{{approvedAt}}"}"""));
+
+        var doc = await Make(handler).GetPurchaseDocumentAsync("doc-123");
+
+        doc.ApprovedAt.Should().Be(InstantPattern.General.Parse(expected).Value);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("""{"approved_at":null}""")]
+    [Xunit.InlineData("""{"approved_at":""}""")]
+    [Xunit.InlineData("{}")]
+    public async Task GetPurchaseDocumentAsync_NoApprovedAt_ReadsNull(string json)
+    {
+        var doc = await Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json))).GetPurchaseDocumentAsync("doc-123");
+
+        doc.ApprovedAt.Should().BeNull();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("yesterday")]
+    [Xunit.InlineData("2026-12-08")]
+    [Xunit.InlineData("2026-12-08T00:00:00+25:00")]
+    public async Task GetPurchaseDocumentAsync_MalformedApprovedAt_IsPermanent(string approvedAt)
+    {
+        var handler = new StubHandler(_ => Respond(HttpStatusCode.OK, $$"""{"approved_at":"{{approvedAt}}"}"""));
+
+        var act = async () => await Make(handler).GetPurchaseDocumentAsync("doc-123");
+
+        await act.Should().ThrowAsync<HoldedPermanentException>();
     }
 
     [HumansFact]
