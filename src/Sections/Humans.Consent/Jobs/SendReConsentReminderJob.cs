@@ -17,7 +17,6 @@ namespace Humans.Consent.Jobs;
 [DisableConcurrentExecution(timeoutInSeconds: 300)]
 internal sealed class SendReConsentReminderJob(
     IConsentService consentService,
-    ILegalDocumentSyncManagement legalDocService,
     IUserService userService,
     ConsentReminderService reminders,
     IEmailService emailService,
@@ -43,12 +42,6 @@ internal sealed class SendReConsentReminderJob(
             var usersNeedingReminder = await consentService
                 .GetUsersPastConsentDeadlineAsync(Duration.FromDays(daysBeforeSuspension), cancellationToken);
 
-            var requiredVersions = await legalDocService.GetRequiredVersionsAsync(cancellationToken);
-            var requiredDocNames = requiredVersions
-                .Select(v => v.LegalDocumentName)
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
-
             var userIds = usersNeedingReminder.ToList();
             var users = await userService.GetUserInfosAsync(userIds, cancellationToken);
             var recipients = userIds.Select(id => users.GetValueOrDefault(id))
@@ -57,6 +50,10 @@ internal sealed class SendReConsentReminderJob(
                 .DistinctBy(user => user.Id)
                 .ToList();
             var lastSent = await reminders.GetLastSentAsync(recipients, cancellationToken);
+
+            var pendingByUser = new Dictionary<Guid, IReadOnlyList<string>>();
+            foreach (var user in recipients)
+                pendingByUser[user.Id] = await consentService.GetPendingDocumentNamesAsync(user.Id, cancellationToken);
 
             var now = clock.GetCurrentInstant();
             var cooldown = Duration.FromDays(cooldownDays);
@@ -75,6 +72,10 @@ internal sealed class SendReConsentReminderJob(
                     continue;
                 }
 
+                var pendingDocuments = pendingByUser[user.Id];
+                if (pendingDocuments.Count == 0)
+                    continue;
+
                 var effectiveEmail = user.Email;
                 if (effectiveEmail is not null)
                 {
@@ -85,7 +86,7 @@ internal sealed class SendReConsentReminderJob(
                             user.Id,
                             effectiveEmail,
                             user.BurnerName,
-                            requiredDocNames,
+                            pendingDocuments,
                             daysBeforeSuspension,
                             language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode);
                         // Only a successful stamp advances the delivery cycle; retrying keeps its prior anchor.
