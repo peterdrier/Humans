@@ -176,7 +176,7 @@ internal sealed class InvoiceService(
                 string.Create(CultureInfo.InvariantCulture, $"An order of EUR {totalDue:0.00} needs a full factura: fill in the counterparty's ")
                 + "name, address and tax id (or passport number) first.");
         // Money beyond the total books as a collection and a refund as a payment, both on the contact a receipt lacks.
-        if (counterparty is null && order.Payments.Any(p => p.Method == PaymentMethod.Refund && p.Status != PaymentStatus.Failed))
+        if (counterparty is null && order.Payments.Any(p => p.MethodName!.Value == PaymentMethod.Refund && p.Status != PaymentStatus.Failed))
             return Refuse(order.Id, actorUserId,
                 "This order had a refund, which can only be booked against a contact: fill in the counterparty's "
                 + "name, address and tax id (or passport number) so it gets a full factura.");
@@ -466,18 +466,18 @@ internal sealed class InvoiceService(
         var bank = finance.BankTreasuryAccountId;
 
         var legs = new List<Leg>();
-        foreach (var p in order.Payments.Where(p => p.Method is PaymentMethod.Stripe or PaymentMethod.BankTransfer
+        foreach (var p in order.Payments.Where(p => p.MethodName!.Value is PaymentMethod.Stripe or PaymentMethod.BankTransfer
                      or PaymentMethod.Refund or PaymentMethod.Manual))
         {
             if (p.Status == PaymentStatus.Failed || (p.Status == PaymentStatus.Pending && p.AmountEur > 0m)) continue;
             if (p.Status == PaymentStatus.Pending)
                 return (InvoiceBookingState.WaitingForFeed, "A refund is still pending in Stripe.");
-            if (p.Method == PaymentMethod.Manual)
+            if (p.MethodName!.Value == PaymentMethod.Manual)
                 return (InvoiceBookingState.Stopped,
                     string.Create(CultureInfo.InvariantCulture, $"Payment of EUR {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
 
-            var isStripe = p.Method == PaymentMethod.Stripe
-                || (p.Method == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
+            var isStripe = p.MethodName!.Value == PaymentMethod.Stripe
+                || (p.MethodName!.Value == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
             var treasury = isStripe ? gateway : bank;
             if (string.IsNullOrWhiteSpace(treasury))
                 return (InvoiceBookingState.Stopped, isStripe
@@ -663,7 +663,7 @@ internal sealed class InvoiceService(
 
     private static string Describe(Payment p) => p.AmountEur < 0m
         ? string.Create(CultureInfo.InvariantCulture, $"refund of EUR {-p.AmountEur:0.00} ({p.ExternalRef})")
-        : string.Create(CultureInfo.InvariantCulture, $"{(p.Method == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of EUR {p.AmountEur:0.00} ")
+        : string.Create(CultureInfo.InvariantCulture, $"{(p.MethodName!.Value == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of EUR {p.AmountEur:0.00} ")
           + $"({p.StripePaymentIntentId ?? p.ExternalRef})";
 
     private static HoldedPaymentDetailDto? Claim(
