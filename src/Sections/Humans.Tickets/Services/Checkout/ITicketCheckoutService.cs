@@ -161,6 +161,13 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     [ExternalWrite]
     Task<int> ReconcileOpenOrdersAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// Re-reads each paid order with a chargeback and mails the ticketing team one list of those still open whose order
+    /// holds a live ticket; returns how many it listed.
+    /// </summary>
+    [ExternalWrite]
+    Task<int> RemindOpenChargebacksAsync(CancellationToken ct = default);
+
     /// <summary>The evening batch of resale refunds to holders whose tickets sold and whose buyers' payments held.</summary>
     [ExternalWrite]
     Task<ResaleRefundBatch> RunResaleRefundBatchAsync(CancellationToken ct = default);

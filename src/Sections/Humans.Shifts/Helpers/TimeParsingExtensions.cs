@@ -1,22 +1,19 @@
-using System.Globalization;
+using Humans.Base.Extensions;
 using NodaTime;
+using NodaTime.Text;
 
 namespace Humans.Shifts.Helpers;
 
 internal static class TimeParsingExtensions
 {
-    internal static bool TryParseInvariantTimeOnly(this string value, out TimeOnly parsedTime) =>
-        TimeOnly.TryParse(value, CultureInfo.InvariantCulture, out parsedTime);
-
+    /// <summary>Parses "HH:mm" (or ISO with seconds) and keeps hours and minutes only.</summary>
     internal static bool TryParseInvariantLocalTime(this string value, out LocalTime localTime)
     {
-        if (!value.TryParseInvariantTimeOnly(out var parsedTime))
-        {
-            localTime = default;
-            return false;
-        }
+        var parsed = DateFormattingExtensions.TimeOfDayPattern.Parse(value);
+        if (!parsed.Success)
+            parsed = LocalTimePattern.ExtendedIso.Parse(value);
 
-        localTime = new LocalTime(parsedTime.Hour, parsedTime.Minute);
-        return true;
+        localTime = parsed.Success ? new LocalTime(parsed.Value.Hour, parsed.Value.Minute) : default;
+        return parsed.Success;
     }
 }

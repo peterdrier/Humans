@@ -212,7 +212,7 @@ internal sealed class UsersAdminController(
         if (!result.Success)
             return NotFound();
 
-        SetSuccess($"Deletion requested. It runs on {result.EffectiveDeletionDate?.ToDateTimeUtc().ToDate()} unless they cancel.");
+        SetSuccess($"Deletion requested. It runs on {result.EffectiveDeletionDate?.ToDate()} unless they cancel.");
         return RedirectToAction(nameof(AdminDetail), new { id });
     }
 

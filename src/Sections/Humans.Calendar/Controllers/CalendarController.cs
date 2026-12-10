@@ -150,8 +150,8 @@ internal sealed class CalendarController : HumansControllerBase
 
     [HttpGet("Agenda")]
     public async Task<IActionResult> Agenda(
-        [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to,
+        [FromQuery] LocalDate? from,
+        [FromQuery] LocalDate? to,
         [FromQuery] Guid? teamId)
     {
         if (!ModelState.IsValid)
@@ -164,8 +164,8 @@ internal sealed class CalendarController : HumansControllerBase
         try
         {
             var today = _clock.GetCurrentInstant().InZone(zone).Date;
-            var start = from is null ? today : LocalDate.FromDateTime(from.Value);
-            var end = to is null ? today.PlusDays(60) : LocalDate.FromDateTime(to.Value);
+            var start = from ?? today;
+            var end = to ?? today.PlusDays(60);
             if (end < start)
             {
                 _logger.LogWarning("Rejected reversed calendar agenda range from {From} to {To}", from, to);
@@ -396,10 +396,10 @@ internal sealed class CalendarController : HumansControllerBase
             IsAllDay = ev.IsAllDay,
             OriginalOccurrenceStartUtc = originalStartUtc,
             RecurrenceTimezone = zone.Id,
-            OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime.ToDateTimeUnspecified(),
-            OverrideEndLocal = exception?.OverrideEndUtc?.InZone(zone).LocalDateTime.ToDateTimeUnspecified(),
-            OverrideStartDateLocal = exception?.OverrideStartDate?.ToDateTimeUnspecified(),
-            OverrideEndDateLocal = exception?.OverrideEndDateExclusive?.PlusDays(-1).ToDateTimeUnspecified(),
+            OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime,
+            OverrideEndLocal = exception?.OverrideEndUtc?.InZone(zone).LocalDateTime,
+            OverrideStartDateLocal = exception?.OverrideStartDate,
+            OverrideEndDateLocal = exception?.OverrideEndDateExclusive?.PlusDays(-1),
             OverrideTitle = exception?.OverrideTitle,
             OverrideDescription = exception?.OverrideDescription,
             OverrideLocation = exception?.OverrideLocation,

@@ -14,11 +14,11 @@ internal sealed class OccurrenceOverrideFormViewModel
     public string OriginalOccurrenceStartUtc { get; set; } = string.Empty;
 
     public bool IsAllDay { get; set; }
-    public DateTime? OverrideStartDateLocal { get; set; }
-    public DateTime? OverrideEndDateLocal { get; set; }
+    public LocalDate? OverrideStartDateLocal { get; set; }
+    public LocalDate? OverrideEndDateLocal { get; set; }
 
-    public DateTime? OverrideStartLocal { get; set; }
-    public DateTime? OverrideEndLocal { get; set; }
+    public LocalDateTime? OverrideStartLocal { get; set; }
+    public LocalDateTime? OverrideEndLocal { get; set; }
     [StringLength(200, ErrorMessage = "Validation_MaxLength")]
     public string? OverrideTitle { get; set; }
     [StringLength(4000, ErrorMessage = "Validation_MaxLength")]
@@ -32,24 +32,23 @@ internal sealed class OccurrenceOverrideFormViewModel
     public string RecurrenceTimezone { get; set; } = "Europe/Madrid";
 
     /// <summary>
-    /// False when an all-day field carries a time of day (the post didn't come from the form) or its inclusive end
-    /// can't advance to an exclusive date, or a timed field can't map to a supported instant.
+    /// False when an all-day inclusive end can't advance to an exclusive date, or a timed field can't map to a
+    /// supported instant.
     /// The caller re-renders rather than saving.
     /// </summary>
     public bool TryBuildOverride(DateTimeZone zone, out OverrideOccurrenceDto dto)
     {
         dto = null!;
-        if (OverrideStartDateLocal?.TimeOfDay > TimeSpan.Zero || OverrideEndDateLocal?.TimeOfDay > TimeSpan.Zero
-            || (OverrideEndDateLocal is { } inclusiveEnd && LocalDate.FromDateTime(inclusiveEnd) == LocalDate.MaxIsoValue))
+        if (OverrideEndDateLocal == LocalDate.MaxIsoValue)
             return false;
         try
         {
             dto = new(
-                OverrideStartLocal is { } start ? LocalDateTime.FromDateTime(start).InZoneLeniently(zone).ToInstant() : null,
-                OverrideEndLocal is { } end ? LocalDateTime.FromDateTime(end).InZoneLeniently(zone).ToInstant() : null,
+                OverrideStartLocal is { } start ? start.InZoneLeniently(zone).ToInstant() : null,
+                OverrideEndLocal is { } end ? end.InZoneLeniently(zone).ToInstant() : null,
                 OverrideTitle, OverrideDescription, OverrideLocation, OverrideLocationUrl,
-                OverrideStartDateLocal is { } date ? LocalDate.FromDateTime(date) : null,
-                OverrideEndDateLocal is { } last ? LocalDate.FromDateTime(last).PlusDays(1) : null);
+                OverrideStartDateLocal,
+                OverrideEndDateLocal?.PlusDays(1));
             return true;
         }
         catch (OverflowException)

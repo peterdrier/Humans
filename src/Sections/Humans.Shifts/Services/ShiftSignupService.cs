@@ -1078,7 +1078,7 @@ internal sealed class ShiftSignupService(
             if (targetStart < existingEnd && targetEnd > existingStart)
             {
                 var tz = existingEs.TimeZone;
-                var dateStr = existingStart.InZone(tz).ToDateTimeUnspecified().ToMonthDayTime();
+                var dateStr = existingStart.InZone(tz).LocalDateTime.ToMonthDayTime();
 
                 var teamsById = await TeamService.GetTeamsAsync();
                 var teamName = teamsById.TryGetValue(existing.Shift.Rota.TeamId, out var team)

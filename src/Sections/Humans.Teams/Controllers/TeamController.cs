@@ -102,11 +102,11 @@ internal sealed class TeamController(
             RequiresApproval = team.RequiresApproval,
             IsSystemTeam = team.IsSystemTeam,
             SystemTeamType = team.SystemTeamType != SystemTeamType.None ? team.SystemTeamType : null,
-            CreatedAt = team.CreatedAt.ToDateTimeUtc(),
+            CreatedAt = team.CreatedAt,
             ShowCoordinatorsOnPublicPage = team.ShowCoordinatorsOnPublicPage,
             PageContentHtml = pageContentHtml,
             CallsToAction = team.CallsToAction,
-            PageContentUpdatedAt = team.PageContentUpdatedAt?.ToDateTimeUtc(),
+            PageContentUpdatedAt = team.PageContentUpdatedAt,
             PageContentUpdatedByUserId = team.PageContentUpdatedByUserId,
             IsAuthenticated = teamPage.IsAuthenticated,
             CanEditPageContent = teamPage.CanCurrentUserManage,
@@ -212,7 +212,7 @@ internal sealed class TeamController(
                 TeamSlug = m.TeamSlug,
                 IsSystemTeam = m.IsSystemTeam,
                 IsCoordinator = m.Role == TeamMemberRole.Coordinator,
-                JoinedAt = m.JoinedAt.ToDateTimeUtc(),
+                JoinedAt = m.JoinedAt,
                 CanLeave = m.CanLeave,
                 PendingRequestCount = m.PendingRequestCount
             }).ToList();
@@ -417,7 +417,7 @@ internal sealed class TeamController(
             GoogleGroupEmail = summary.GoogleGroupEmail,
             DriveResourceCount = summary.DriveResourceCount,
             RoleSlotCount = summary.RoleSlotCount,
-            CreatedAt = summary.CreatedAt.ToDateTimeUtc(),
+            CreatedAt = summary.CreatedAt,
             IsChildTeam = summary.ParentTeamId.HasValue,
             IsHidden = summary.IsHidden
         }))

@@ -10,6 +10,7 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
+using NodaTime.Serialization.SystemTextJson;
 
 namespace Humans.Backdoor.Controllers;
 
@@ -146,14 +147,13 @@ internal sealed class ApiBulkTaskModel
 [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class ApiBulkDateModel
 {
-    public DateOnly? Fixed { get; set; }
+    [NodaTimeDefaultJsonConverter]
+    public LocalDate? Fixed { get; set; }
 
     public int? Day { get; set; }
 
-    public DateOnly? RelativeDate { get; set; }
+    [NodaTimeDefaultJsonConverter]
+    public LocalDate? RelativeDate { get; set; }
 
-    public BulkLoadDate ToDate() => new(Convert(Fixed), Day, Convert(RelativeDate));
-
-    private static LocalDate? Convert(DateOnly? date) =>
-        date is { } d ? new LocalDate(d.Year, d.Month, d.Day) : null;
+    public BulkLoadDate ToDate() => new(Fixed, Day, RelativeDate);
 }

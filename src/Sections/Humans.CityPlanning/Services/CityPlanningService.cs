@@ -91,7 +91,7 @@ internal sealed class CityPlanningService(
         var entry = await repo.GetHistoryEntryAsync(campSeasonId, historyId, cancellationToken);
         if (entry is null) return null;
 
-        var note = $"Restored from {entry.ModifiedAt.ToDateTimeUtc().ToInvariantTimestamp()} UTC";
+        var note = $"Restored from {entry.ModifiedAt.ToInvariantTimestamp()} UTC";
         return await SaveCampPolygonAsync(
             campSeasonId, entry.GeoJson, entry.AreaSqm, restoredByUserId, note, cancellationToken);
     }

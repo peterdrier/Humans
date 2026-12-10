@@ -53,6 +53,12 @@ public abstract class CheckoutServiceFixture
     private protected readonly EventSettingsInfo _event;
     private protected readonly TicketingSettings _ticketing;
     private protected readonly TicketCheckoutService _service;
+    private protected readonly EventParticipationService _participations;
+    private protected readonly EventParticipationRepository _participationRepo;
+    private protected readonly ITicketRepository _vendorTickets = Substitute.For<ITicketRepository>();
+    private protected readonly TicketVendorSettings _vendorSettings = new();
+    /// <summary>What <see cref="IUserService.GetUserInfosAsync"/> resolves: merged-away and erased ids.</summary>
+    private protected readonly Dictionary<Guid, UserInfo> _resolved = [];
 
     protected CheckoutServiceFixture()
     {
@@ -117,10 +123,32 @@ public abstract class CheckoutServiceFixture
         _sync.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
         _holdings = new CachingTicketQueryService(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             _clock, NullLogger<CachingTicketQueryService>.Instance);
+        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([_event]);
+        _participationRepo = new EventParticipationRepository(
+            new TestDbContextFactory<TicketsDbContext>(TestDbOptions.InMemory<TicketsDbContext>()));
+        var participationReads = Substitute.For<ITicketService>();
+        participationReads.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => ReadParticipationsAsync());
+        _participations = new EventParticipationService(_participationRepo, participationReads, _settings, _audit, _clock,
+            NullLogger<EventParticipationService>.Instance);
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(ci.Arg<IEnumerable<Guid>>().Distinct()
+                .Where(_resolved.ContainsKey).ToDictionary(id => id, id => _resolved[id])));
+        var participation = new TicketHolderParticipation(_repo, _vendorTickets, Options.Create(_vendorSettings), _settings, _users,
+            _participations, participationReads, NullLogger<TicketHolderParticipation>.Instance);
         _service = new TicketCheckoutService(_repo, [_platform], _grants, _settings, _users, _provisioning, _userEmails,
             _preferenceReads, _preferences, _email, emails, [_delivery], _gate, _rules, localizer, _audit,
-            _clock, _holdings, NullLogger<TicketCheckoutService>.Instance);
+            _clock, _holdings, participation, NullLogger<TicketCheckoutService>.Instance);
     }
+
+    private async Task<IReadOnlyList<EventParticipationInfo>> ReadParticipationsAsync() =>
+        (await _participationRepo.GetAllAsync())
+            .Where(p => p.Status is not null)
+            .Select(p => new EventParticipationInfo(p.UserId, p.EventSettingsId, p.Year, p.Status!.Value, p.Source, p.DeclaredAt, p.CheckedInAt))
+            .ToList();
+
+    /// <summary>The member's participation in the fixture's event, null when there is none.</summary>
+    private protected async Task<EventParticipationInfo?> ParticipationOfAsync(Guid userId) =>
+        (await ReadParticipationsAsync()).SingleOrDefault(p => p.UserId == userId && p.EventSettingsId == _event.Id);
 
     private protected StartCheckout Buy(
         bool forSelf = true, long? vip = null, long donation = 0, Guid? settingsId = null, string?[]? others = null) =>

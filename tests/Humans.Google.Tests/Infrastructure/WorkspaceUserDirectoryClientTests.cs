@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Xunit;
+using NodaTime;
 
 namespace Humans.Google.Tests.Infrastructure;
 
@@ -31,10 +32,8 @@ public sealed class WorkspaceUserDirectoryClientTests
         var accounts = await client.ListAccountsAsync();
 
         var account = accounts.Should().ContainSingle().Subject;
-        account.CreationTime.Should().Be(new DateTime(2026, 9, 29, 0, 10, 0, DateTimeKind.Utc));
-        account.CreationTime.Kind.Should().Be(DateTimeKind.Utc);
-        account.LastLoginTime.Should().Be(new DateTime(2026, 9, 30, 0, 20, 0, DateTimeKind.Utc));
-        account.LastLoginTime!.Value.Kind.Should().Be(DateTimeKind.Utc);
+        account.CreationTime.Should().Be(Instant.FromUtc(2026, 9, 29, 0, 10));
+        account.LastLoginTime.Should().Be(Instant.FromUtc(2026, 9, 30, 0, 20));
     }
 
     [HumansFact]
@@ -47,7 +46,7 @@ public sealed class WorkspaceUserDirectoryClientTests
         var accounts = await client.ListAccountsAsync();
 
         var account = accounts.Should().ContainSingle().Subject;
-        account.CreationTime.Should().Be(DateTime.MinValue);
+        account.CreationTime.Should().Be(Instant.FromUtc(1, 1, 1, 0, 0));
         account.LastLoginTime.Should().BeNull();
     }
 

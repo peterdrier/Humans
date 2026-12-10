@@ -149,8 +149,8 @@ internal sealed class CashFlowService(IBudgetService budgetService, ITicketServi
             })
             .Select(g => new CashFlowPeriodGroup(
                 isWeekly
-                    ? $"{g.Key.ToDateTimeUnspecified().ToWeekdayDayMonth()} - {g.Key.PlusDays(6).ToDate()}"
-                    : g.Key.ToDateTimeUnspecified().ToMonthYear(),
+                    ? $"{g.Key.ToWeekdayDayMonth()} - {g.Key.PlusDays(6).ToDate()}"
+                    : g.Key.ToYearMonth().ToMonthYear(),
                 g.Key,
                 g.ToList()))
             .ToList();

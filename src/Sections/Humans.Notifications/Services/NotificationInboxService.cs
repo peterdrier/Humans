@@ -202,10 +202,10 @@ internal sealed class NotificationInboxService(
             Priority = n.Priority,
             Source = n.Source,
             Class = n.Class,
-            CreatedAt = n.CreatedAt.ToDateTimeUtc(),
+            CreatedAt = n.CreatedAt,
             IsRead = nr.ReadAt is not null,
             IsResolved = n.ResolvedAt is not null,
-            ResolvedAt = n.ResolvedAt?.ToDateTimeUtc(),
+            ResolvedAt = n.ResolvedAt,
             ResolvedByUserId = n.ResolvedByUserId,
         };
     }

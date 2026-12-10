@@ -8,7 +8,7 @@
         <div class="card-body text-center p-5">
             <i class="fa-solid fa-trash-can fa-2x text-danger mb-3"></i>
             <h1 class="h4 mb-3">@Localizer["Gdpr_AccountDeletion_Heading"]</h1>
-            @if (Model.EffectiveDeletionDate?.ToDateTimeUtc() is { } scheduledFor)
+            @if (Model.EffectiveDeletionDate is { } scheduledFor)
             {
                 <p class="text-muted">
                     @Localizer["Gdpr_AccountDeletion_ScheduledFor", scheduledFor.ToDate()]

@@ -43,7 +43,7 @@ else
                 <div class="tl-track">
                     @foreach (var month in timeline.Months)
                     {
-                        <span class="tl-month" style="--left: @month.Left; --width: @month.Width">@month.First.AtMidnight().ToDateTimeUnspecified().ToMonthYear()</span>
+                        <span class="tl-month" style="--left: @month.Left; --width: @month.Width">@month.First.ToYearMonth().ToMonthYear()</span>
                     }
                 </div>
             </div>

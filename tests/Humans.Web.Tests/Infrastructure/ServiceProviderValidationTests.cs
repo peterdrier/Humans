@@ -3,6 +3,7 @@ using Humans.Base;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
 using Humans.Web.ModelBinders;
+using Humans.Base.ModelBinding;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;

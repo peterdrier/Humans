@@ -198,6 +198,25 @@ internal sealed class FinanceController(
     public async Task<IActionResult> ExpenseRecon(int? year)
         => View(await finance.GetExpenseReconAsync(year));
 
+    /// <summary>Mirrors only; it names candidates and never picks or writes. Fixes are made in Holded.</summary>
+    [HttpGet("SupplierRecon")]
+    public async Task<IActionResult> SupplierRecon(int? year)
+    {
+        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        return View(await overview.GetSupplierReconAsync(year));
+    }
+
+    /// <summary>Mirrors only; nothing is matched in Holded.</summary>
+    [HttpGet("StripeRecon")]
+    public async Task<IActionResult> StripeRecon(int? year)
+    {
+        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        return View(await overview.GetStripeReconAsync(year));
+    }
+
+    private const int MinReconYear = 2000;
+    private const int MaxReconYear = 2100;
+
     /// <summary>The "are you sure" step: the same refusals as generation, nothing written. Posted, not linked, because
     /// the selection is a form.</summary>
     [HttpPost("Sepa/Review")]

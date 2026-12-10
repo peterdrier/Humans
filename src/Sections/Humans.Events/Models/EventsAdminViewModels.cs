@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
 using Humans.Settings.Contracts;
+using NodaTime;
 
 namespace Humans.Events.Models;
 
@@ -15,17 +16,17 @@ internal sealed class GuideSettingsViewModel
     [Required]
     [Display(Name = "Submission Opens")]
     [BindRequired]
-    public DateTime SubmissionOpenAt { get; set; }
+    public LocalDateTime SubmissionOpenAt { get; set; }
 
     [Required]
     [Display(Name = "Submission Closes")]
     [BindRequired]
-    public DateTime SubmissionCloseAt { get; set; }
+    public LocalDateTime SubmissionCloseAt { get; set; }
 
     [Required]
     [Display(Name = "Guide Published")]
     [BindRequired]
-    public DateTime GuidePublishAt { get; set; }
+    public LocalDateTime GuidePublishAt { get; set; }
 
     [Required]
     [Range(0, 10000)]

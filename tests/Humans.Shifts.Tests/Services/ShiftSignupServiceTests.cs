@@ -669,7 +669,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             resources.GetString("Shifts_Signup_TimeConflict", CultureInfo.CurrentUICulture)!,
             rota.Name, resources.GetString("Shifts_Signup_UnknownTeam", CultureInfo.CurrentUICulture),
             Calendars[es.Id].GateOpeningDate.PlusDays(shift1.DayOffset).At(shift1.StartTime)
-                .ToDateTimeUnspecified().ToMonthDayTime());
+                .ToMonthDayTime());
         result.Error.Should().Be(expected);
     }
 

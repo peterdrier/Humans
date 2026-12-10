@@ -29,7 +29,7 @@ internal sealed class BackdoorNotificationsController(INotificationInboxRead inb
         {
             notifications = snapshot.Notifications.OrderByDescending(n => n.CreatedAt).Select(n => new
             {
-                date = n.CreatedAt,
+                date = n.CreatedAt.ToDateTimeUtc(),
                 source = n.Source,
                 subject = n.Title,
                 link = n.ActionUrl,

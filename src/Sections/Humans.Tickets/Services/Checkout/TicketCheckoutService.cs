@@ -40,6 +40,7 @@ internal sealed partial class TicketCheckoutService(
     IAuditLogService auditLog,
     IClock clock,
     CachingTicketQueryService holdings,
+    TicketHolderParticipation participation,
     ILogger<TicketCheckoutService> logger) : ITicketCheckoutService, IUserDataContributor, IUserMerge
 {
     private const int MaxChildren = 6;
@@ -555,7 +556,57 @@ internal sealed partial class TicketCheckoutService(
         changed += await RepairPaidAsync(ct);
         changed += await SweepOffersAsync(ct);
         changed += await SweepCancelledEventsAsync(ct);
+        await participation.SweepAsync(ct);
         return changed;
+    }
+
+    public async Task<int> RemindOpenChargebacksAsync(CancellationToken ct = default)
+    {
+        var open = new List<ChargebackMail>();
+        foreach (var ticketing in await repository.ListTicketingSettingsAsync(ct))
+            foreach (var order in (await repository.GetOrdersForSettingsAsync(ticketing.Id, ct))
+                         .Where(o => o is { State: TicketCheckoutOrderState.Paid, ChargedBackMinor: > 0 }))
+            {
+                try
+                {
+                    // A dispute won while its webhook went missing must not keep reminding.
+                    await RecoverAsync(order, ct);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogWarning(ex, "Chargeback order {OrderId} could not be re-read; reminding from what Humans holds", order.Id);
+                }
+                if (order.ChargedBackMinor > 0 && (await repository.GetTicketsForOrderAsync(order.Id, ct)).Any(t => t.IsHeld))
+                    open.Add(await ChargebackMailAsync(order, ct));
+            }
+        if (open.Count > 0)
+            await email.SendAsync(emails.ChargebackAlert(open, reminder: true), ct);
+        return open.Count;
+    }
+
+    private async Task<ChargebackMail> ChargebackMailAsync(TicketCheckoutOrder order, CancellationToken ct)
+    {
+        var ticketing = await repository.GetTicketingSettingsAsync(order.TicketingSettingsId, ct);
+        var eventName = ticketing is null ? string.Empty
+            : (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId, ct))?.EventName ?? string.Empty;
+        var tickets = (await repository.GetTicketsForOrderAsync(order.Id, ct))
+            .Select(t => $"{t.Barcode} ({t.Kind}, {t.State})")
+            .ToList();
+        return new ChargebackMail(order.Id, order.Reference, eventName, order.BuyerName, order.BuyerEmail,
+            order.ChargedBackMinor, order.Currency, tickets);
+    }
+
+    /// <summary>Only when the chargeback opened or grew, so a re-read of the same amount never mails again.</summary>
+    private async Task AlertChargebackAsync(TicketCheckoutOrder order, CancellationToken ct)
+    {
+        try
+        {
+            await email.SendAsync(emails.ChargebackAlert([await ChargebackMailAsync(order, ct)], reminder: false), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Chargeback alert for order {OrderId} could not be queued; the daily reminder lists it", order.Id);
+        }
     }
 
     private async Task<IReadOnlyList<Guid>> UnsettledRefundOrdersAsync(CancellationToken ct)
@@ -690,6 +741,8 @@ internal sealed partial class TicketCheckoutService(
                 : $"{order.PlatformKey} reports the chargeback closed in the event's favour";
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged, detail, null, ct);
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutNeedsAttention, AuditSubjectType, order.Id, detail, JobName);
+            if (order.ChargedBackMinor > before.ChargedBackMinor)
+                await AlertChargebackAsync(order, ct);
         }
 
         if (late)
@@ -1751,6 +1804,7 @@ internal sealed partial class TicketCheckoutService(
                 return;
             foreach (var holder in tickets.Select(t => t.HolderUserId).OfType<Guid>().Distinct())
                 holdings.InvalidateHoldings(holder);
+            await participation.ReconcileHoldersAsync(order.TicketingSettingsId, tickets.Select(t => t.HolderUserId), ct);
             issuedNow = true;
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.TicketsIssued,
                 $"{tickets.Count} ticket(s) issued: {string.Join(", ", tickets.Select(t => t.Barcode))}", null, ct);
@@ -1892,6 +1946,7 @@ internal sealed partial class TicketCheckoutService(
                 await TimelineAsync(child.OrderId, TicketCheckoutOrderEventKind.Voided,
                     $"Ticket {child.Barcode} voided: its adult's ticket {old.Barcode} was resold", null, ct);
         }
+        await participation.ReconcileHoldersAsync(old.TicketingSettingsId, [old.HolderUserId], ct);
     }
 
     /// <summary>
@@ -2193,6 +2248,7 @@ internal sealed partial class TicketCheckoutService(
         ticket.HolderEmail = holderEmail;
         await repository.UpdateTicketAsync(ticket, ct);
         holdings.InvalidateHoldings(holderUserId);
+        await participation.ReconcileHoldersAsync(ticket.TicketingSettingsId, [fromUserId, holderUserId], ct);
         // The order line follows the ticket, so the new holder can open the order and the old one no longer can.
         var order = await repository.GetOrderAsync(ticket.OrderId, ct);
         var line = order?.Lines.FirstOrDefault(l =>
@@ -2290,6 +2346,8 @@ internal sealed partial class TicketCheckoutService(
                 (voided == ticket ? note + (offer is not null ? "; taken out of the resale queue" : string.Empty) : string.Empty),
                 actorUserId, ct);
         }
+        await participation.ReconcileHoldersAsync(ticket.TicketingSettingsId,
+            dependents.Prepend(ticket).Select(t => t.HolderUserId), ct);
         return dependents.Count;
     }
 
@@ -2319,6 +2377,7 @@ internal sealed partial class TicketCheckoutService(
         await repository.UpdateTicketAsync(ticket, ct);
         if (ticket.HolderUserId is { } holderId)
             holdings.InvalidateHoldings(holderId);
+        await participation.ReconcileHoldersAsync(ticket.TicketingSettingsId, [ticket.HolderUserId], ct);
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.Restored,
             $"Ticket {ticket.Barcode} restored by an override: {why} (it was voided: {wasVoided})", actorUserId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketOverride, AuditSubjectType, ticket.OrderId,
@@ -2429,6 +2488,7 @@ internal sealed partial class TicketCheckoutService(
         await repository.AddTicketsAsync([companion], ct);
         if (holderUserId is { } companionHolder)
             holdings.InvalidateHoldings(companionHolder);
+        await participation.ReconcileHoldersAsync(ticketing.Id, [holderUserId], ct);
 
         await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.CompanionIssued,
             $"Free companion ticket {companion.Barcode} for ticket {parent.Barcode}: {why}", actorUserId, ct);
@@ -2707,6 +2767,7 @@ internal sealed partial class TicketCheckoutService(
             if (ticket.HolderUserId is { } holder)
                 holdings.InvalidateHoldings(holder);
         }
+        await participation.ReconcileHoldersAsync(ticketing.Id, live.Select(t => t.HolderUserId), ct);
 
         // A repeat after a stop part way finds the refund already asked for, so the email still names it.
         var (refundMinor, refundByHand) = state.CancelRefund(order) is { } asked

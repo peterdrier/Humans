@@ -1,4 +1,5 @@
 using Humans.Base.Authorization;
+using NodaTime;
 
 namespace Humans.Users.Models;
 
@@ -9,8 +10,8 @@ internal sealed class ProfileSummaryViewModel
     public string? Email { get; set; }
     public string? PreferredLanguage { get; set; }
     public string? MembershipStatus { get; set; }
-    public DateTime? MemberSince { get; set; }
-    public DateTime? LastSignIn { get; set; }
+    public Instant? MemberSince { get; set; }
+    public Instant? LastSignIn { get; set; }
     public string? City { get; set; }
     public string? CountryCode { get; set; }
     public bool IsSuspended { get; set; }

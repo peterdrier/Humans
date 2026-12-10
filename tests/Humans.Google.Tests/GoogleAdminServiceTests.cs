@@ -55,7 +55,7 @@ public class GoogleAdminServiceTests
                 FirstName: "Test",
                 LastName: "User",
                 IsSuspended: false,
-                CreationTime: DateTime.UtcNow,
+                CreationTime: Instant.FromUtc(2026, 1, 1, 0, 0),
                 LastLoginTime: null,
                 IsEnrolledIn2Sv: false));
 
@@ -129,10 +129,10 @@ public class GoogleAdminServiceTests
         _workspaceUserService.ListAccountsAsync(Arg.Any<CancellationToken>())
             .Returns([
                 new WorkspaceUserAccount("alice@nobodies.team", "Alice", "Smith", false,
-                    DateTime.UtcNow, DateTime.UtcNow, IsEnrolledIn2Sv: true,
+                    Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 1, 1, 0, 0), IsEnrolledIn2Sv: true,
                     RecoveryEmail: "alice.personal@example.com"),
                 new WorkspaceUserAccount("bob@nobodies.team", "Bob", "Jones", true,
-                    DateTime.UtcNow, null, IsEnrolledIn2Sv: false,
+                    Instant.FromUtc(2026, 1, 1, 0, 0), null, IsEnrolledIn2Sv: false,
                     RecoveryEmail: null),
             ]);
 
@@ -181,11 +181,11 @@ public class GoogleAdminServiceTests
         _workspaceUserService.ListAccountsAsync(Arg.Any<CancellationToken>())
             .Returns([
                 new WorkspaceUserAccount("alice@nobodies.team", "Alice", "Smith", false,
-                    DateTime.UtcNow, DateTime.UtcNow, IsEnrolledIn2Sv: true),
+                    Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 1, 1, 0, 0), IsEnrolledIn2Sv: true),
                 new WorkspaceUserAccount("carol@nobodies.team", "Carol", "Doe", false,
-                    DateTime.UtcNow, null, IsEnrolledIn2Sv: false),
+                    Instant.FromUtc(2026, 1, 1, 0, 0), null, IsEnrolledIn2Sv: false),
                 new WorkspaceUserAccount("bob@nobodies.team", "Bob", "Jones", true,
-                    DateTime.UtcNow, null, IsEnrolledIn2Sv: false),
+                    Instant.FromUtc(2026, 1, 1, 0, 0), null, IsEnrolledIn2Sv: false),
             ]);
 
         var result = await _service.GetWorkspaceAccountListAsync();
@@ -206,7 +206,7 @@ public class GoogleAdminServiceTests
         _workspaceUserService.ListAccountsAsync(Arg.Any<CancellationToken>())
             .Returns([
                 new WorkspaceUserAccount("dup@nobodies.team", "Dup", "User", false,
-                    DateTime.UtcNow, null, IsEnrolledIn2Sv: false),
+                    Instant.FromUtc(2026, 1, 1, 0, 0), null, IsEnrolledIn2Sv: false),
             ]);
 
         _userEmailService.MatchByEmailsAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
@@ -335,7 +335,7 @@ public class GoogleAdminServiceTests
     {
         _workspaceUserService.GetAccountAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new WorkspaceUserAccount("test@nobodies.team", "Test", "User", false,
-                DateTime.UtcNow, null, IsEnrolledIn2Sv: false));
+                Instant.FromUtc(2026, 1, 1, 0, 0), null, IsEnrolledIn2Sv: false));
 
         var result = await _service.ProvisionStandaloneAccountAsync(
             "test", "Test", "User", _actorUserId);
@@ -824,7 +824,7 @@ public class GoogleAdminServiceTests
                 "alice@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new WorkspaceUserAccount(
                 "alice@nobodies.team", "Alice", "Smith", IsSuspended: false,
-                CreationTime: DateTime.UtcNow, LastLoginTime: null,
+                CreationTime: Instant.FromUtc(2026, 1, 1, 0, 0), LastLoginTime: null,
                 IsEnrolledIn2Sv: true));
 
         var result = await _service.IssueRecoveryCredentialsAsync(
@@ -860,7 +860,7 @@ public class GoogleAdminServiceTests
                 "alice@nobodies.team", Arg.Any<CancellationToken>())
             .Returns(new WorkspaceUserAccount(
                 "alice@nobodies.team", "Alice", "Smith", IsSuspended: false,
-                CreationTime: DateTime.UtcNow, LastLoginTime: null,
+                CreationTime: Instant.FromUtc(2026, 1, 1, 0, 0), LastLoginTime: null,
                 IsEnrolledIn2Sv: true));
         _auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountResetBlockedFor2Sv,

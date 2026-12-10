@@ -1,5 +1,6 @@
 using Humans.Base.Attributes;
 using Humans.Base.Interfaces;
+using NodaTime;
 
 namespace Humans.Google.Services;
 
@@ -82,8 +83,8 @@ internal sealed record WorkspaceAccountInfo(
     string FirstName,
     string LastName,
     bool IsSuspended,
-    DateTime CreationTime,
-    DateTime? LastLoginTime,
+    Instant CreationTime,
+    Instant? LastLoginTime,
     Guid? MatchedUserId,
     string? MatchedDisplayName,
     bool IsUsedAsPrimary,

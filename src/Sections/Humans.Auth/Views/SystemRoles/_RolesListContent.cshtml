@@ -52,7 +52,7 @@
                 @<text>
                     @if (item.Assignment.ValidTo.HasValue)
                     {
-                        @item.Assignment.ValidTo.Value.ToDateTimeUtc().ToDate()
+                        @item.Assignment.ValidTo.Value.ToDate()
                     }
                     else
                     {
@@ -85,7 +85,7 @@
             var rolesTable = TableModel.For(Model.SystemRoles)
                 .Template(Localizer["Auth_Roles_User"].Value, userCell)
                 .Template(SharedLocalizer["MyTeams_Role"].Value, roleCell)
-                .Column(Localizer["Auth_Roles_ValidFrom"].Value, ra => ra.Assignment.ValidFrom.ToDateTimeUtc().ToDate(), c => c.Css("text-nowrap"))
+                .Column(Localizer["Auth_Roles_ValidFrom"].Value, ra => ra.Assignment.ValidFrom.ToDate(), c => c.Css("text-nowrap"))
                 .Template(Localizer["Auth_Roles_ValidTo"].Value, validToCell)
                 .Template(SharedLocalizer["Common_Status"].Value, statusCell, c => c.NoSort())
                 .Template("", actionCell, c => c.NoSort().End())

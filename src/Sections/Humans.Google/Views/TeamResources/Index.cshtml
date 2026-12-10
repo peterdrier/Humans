@@ -134,7 +134,7 @@
             Func<GoogleResourceSnapshot, IHtmlContent> lastsyncedCell = @<text>
                 @if (item.LastSyncedAt.HasValue)
                 {
-                            @item.LastSyncedAt.Value.ToDateTimeUtc().ToDateTime()
+                            @item.LastSyncedAt.Value.ToDateTime()
                 }
                 else
                 {
@@ -170,7 +170,7 @@
                 .Template(Localizer["Google_TeamResources_Type"], typeCell)
                 .Template("Permission", permissionCell)
                 .Template("Restrict Inheritance", restrictInheritanceCell)
-                .Template(Localizer["Google_TeamResources_LastSynced"], lastsyncedCell, sortBy: r => r.LastSyncedAt?.ToDateTimeUtc())
+                .Template(Localizer["Google_TeamResources_LastSynced"], lastsyncedCell, sortBy: r => r.LastSyncedAt)
                 .Template(SharedLocalizer["Common_Status"], statusCell)
                 .Template(Localizer["Google_TeamResources_Actions"], actionsCell, o => o.NoSort())
                 .Css("align-middle")

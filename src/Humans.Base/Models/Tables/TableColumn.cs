@@ -180,7 +180,6 @@ public sealed class TableColumn<TRow>(
         {
             LocalDate date => date.AtMidnight().InUtc().ToInstant().ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
             Instant instant => instant.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
-            DateTime dateTime => dateTime.Ticks.ToString(CultureInfo.InvariantCulture),
             string text => text,
             Enum enumValue => enumValue.ToString(),
             IConvertible => ToDecimal(raw).ToString(CultureInfo.InvariantCulture),

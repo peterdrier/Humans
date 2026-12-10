@@ -416,6 +416,18 @@ public class AuthorizationPolicyTests : IDisposable
     }
 
     [HumansTheory]
+    [InlineData(FinanceRoles.FinanceAdmin, true)]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData(RoleNames.Board, true)]
+    [InlineData(TeamsRoles.TeamsAdmin, false)]
+    [InlineData(UsersRoles.UsersAdmin, false)]
+    public async Task FinanceRead_ChecksCorrectRoles(string role, bool expected)
+    {
+        var result = await AuthorizeAsync(FinancePolicies.Read, role);
+        result.Succeeded.Should().Be(expected);
+    }
+
+    [HumansTheory]
     [InlineData(EventsRoles.EventsAdmin, true)]
     [InlineData(RoleNames.Admin, true)]
     [InlineData(RoleNames.Board, false)]

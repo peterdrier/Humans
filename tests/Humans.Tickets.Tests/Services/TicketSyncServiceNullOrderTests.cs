@@ -57,7 +57,7 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
             Substitute.For<IEventParticipationManagement>(),
             Substitute.For<ITicketService>(),
             campaignService,
-            shiftManagementService, Substitute.For<IAuditLogService>());
+            shiftManagementService, Substitute.For<IAuditLogService>(), Substitute.For<ITicketCheckoutRepository>());
 
         // Seed the singleton TicketSyncState row (required by the service)
         TicketsDb.TicketSyncStates.Add(new TicketSyncState
