@@ -42,6 +42,7 @@ public sealed class Section :
     ISectionAdminTiles,
     ISectionChrome,
     ISectionDataMigrations,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionNav,
@@ -124,16 +125,12 @@ public sealed class Section :
         services.AddHostedService(sp => sp.GetRequiredService<TeamsMetricsService>());
     }
 
-    internal const string RemoveGovernanceBodyRolesKey = "teams.remove-governance-body-roles";
+    IEnumerable<Handover> ISectionHandovers.Handovers() => GovernanceBodyHandovers.All;
+
     internal const string MoveRolesKey = "teams.move-roles";
 
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
     [
-        new(RemoveGovernanceBodyRolesKey, "Teams",
-            "Delete the role slots left on the Asociados, Colaboradores and Board teams, so the teams themselves can be deleted",
-            "The three governance system teams' role slots, when their rows are deleted",
-            RemoveGovernanceBodyRolesStatusAsync,
-            (sp, actorUserId, ct) => sp.GetRequiredService<ITeamManagementService>().RemoveGovernanceBodyRolesAsync(actorUserId, ct)),
         new(MoveRolesKey, "Teams",
             "Move each active team's old roles and their holders to Roles, deleting each role's old rows once it lands",
             "The old team roles pages, their fallbacks and this migration at the checkpoint; then team_role_definitions and team_role_assignments",
@@ -145,19 +142,6 @@ public sealed class Section :
         new(["Team", "Role", "Person", "Waiting on"],
             [.. (await sp.GetRequiredService<ITeamManagementService>().GetRoleMoveRowsAsync(ct))
                 .Select(r => (IReadOnlyList<string>)[r.Team, r.Role, r.Person, r.Note])]);
-
-    private static async Task<DataMigrationStatus> RemoveGovernanceBodyRolesStatusAsync(IServiceProvider sp, CancellationToken ct)
-    {
-        var teams = sp.GetRequiredService<ITeamManagementService>();
-        var rows = new List<IReadOnlyList<string>>();
-        foreach (var teamId in TeamService.GovernanceBodyTeamIds)
-        {
-            foreach (var role in await teams.GetRoleDefinitionsAsync(teamId, ct))
-                rows.Add([role.TeamName, role.Name, role.Assignments.Count(a => a.AssignedUserId is not null).ToString(CultureInfo.InvariantCulture)]);
-        }
-
-        return new(["Team", "Role", "Filled slots"], rows);
-    }
 
     string IIssueQueueOwner.QueueKey => "Teams";
 
