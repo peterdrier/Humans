@@ -164,6 +164,7 @@ public class ServiceIssueInvoiceTests
                 OrderId = order.Id,
                 AmountEur = due,
                 Method = PaymentMethod.BankTransfer,
+                MethodName = PaymentMethod.BankTransfer,
                 Status = PaymentStatus.Paid,
             });
         }
@@ -272,6 +273,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = 15m,
             Method = PaymentMethod.DepositReturn,
+            MethodName = PaymentMethod.DepositReturn,
             Status = PaymentStatus.Paid,
             ProductId = _productId,
             ReceivedAt = Instant.FromUtc(2026, 8, 20, 0, 0),
@@ -282,6 +284,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = 5m,
             Method = PaymentMethod.DepositReturn,
+            MethodName = PaymentMethod.DepositReturn,
             Status = PaymentStatus.Paid,
             ProductId = _productId,
             ReceivedAt = Instant.FromUtc(2026, 8, 19, 0, 0),
@@ -292,6 +295,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = -20m,
             Method = PaymentMethod.Refund,
+            MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
             ExternalRef = "re_1",
         });
@@ -320,6 +324,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = 60m,
             Method = PaymentMethod.DepositReturn,
+            MethodName = PaymentMethod.DepositReturn,
             Status = PaymentStatus.Paid,
         });
         order.Payments.Add(new Payment
@@ -328,6 +333,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = -60m,
             Method = PaymentMethod.Refund,
+            MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
             ExternalRef = "re_1",
         });
@@ -349,6 +355,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = 101m,
             Method = PaymentMethod.BankTransfer,
+            MethodName = PaymentMethod.BankTransfer,
             Status = PaymentStatus.Paid,
         });
         order.Payments.Add(new Payment
@@ -357,6 +364,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = 20m,
             Method = PaymentMethod.WriteOff,
+            MethodName = PaymentMethod.WriteOff,
             Status = PaymentStatus.Paid,
             Notes = "Agreed with the camp",
         });
@@ -379,6 +387,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = 10m,
             Method = PaymentMethod.BankTransfer,
+            MethodName = PaymentMethod.BankTransfer,
             Status = PaymentStatus.Paid,
         });
         order.Payments.Add(new Payment
@@ -387,6 +396,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = -10m,
             Method = PaymentMethod.Refund,
+            MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
             ExternalRef = "re_1",
         });
@@ -408,6 +418,7 @@ public class ServiceIssueInvoiceTests
             OrderId = order.Id,
             AmountEur = -1m,
             Method = PaymentMethod.Refund,
+            MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Pending,
             ExternalRef = "re_1",
         });
