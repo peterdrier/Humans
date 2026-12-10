@@ -78,14 +78,8 @@ internal sealed class AgentPromptAssembler : IAgentPromptAssembler
         if (snapshot.UpcomingShifts.Count > 0)
         {
             sb.AppendLine("UpcomingShifts:");
-            var rendered = 0;
-            foreach (var entry in snapshot.UpcomingShifts.OrderBy(e => e.StartDate))
-            {
-                if (rendered >= MaxRenderedUpcomingShifts)
-                    break;
+            foreach (var entry in snapshot.UpcomingShifts.OrderBy(e => e.StartDate).Take(MaxRenderedUpcomingShifts))
                 sb.AppendLine(RenderShiftEntry(entry));
-                rendered++;
-            }
             if (snapshot.UpcomingShifts.Count > MaxRenderedUpcomingShifts)
             {
                 var overflow = snapshot.UpcomingShifts.Count - MaxRenderedUpcomingShifts;

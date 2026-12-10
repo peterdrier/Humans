@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
@@ -32,22 +33,7 @@ internal sealed class WorkgroupsEmails(
                 ? ""
                 : localizer["Workgroups_Email_ReasonLine", detail];
 
-            var templateName = request.Kind switch
-            {
-                WorkgroupNoticeKind.Applied => "workgroup_notice_applied",
-                WorkgroupNoticeKind.Referred => "workgroup_notice_referred",
-                WorkgroupNoticeKind.Registered => "workgroup_notice_registered",
-                WorkgroupNoticeKind.Refused => "workgroup_notice_refused",
-                WorkgroupNoticeKind.Withdrawn => "workgroup_notice_withdrawn",
-                WorkgroupNoticeKind.Ended => "workgroup_notice_ended",
-                WorkgroupNoticeKind.Reactivated => "workgroup_notice_reactivated",
-                WorkgroupNoticeKind.CoordinatorsChanged => "workgroup_notice_coordinators_changed",
-                WorkgroupNoticeKind.DormancyInquiry => "workgroup_notice_dormancy_inquiry",
-                WorkgroupNoticeKind.Delivered => "workgroup_notice_delivered",
-                WorkgroupNoticeKind.DispositionRecorded => "workgroup_notice_disposition_recorded",
-                _ => throw new InvalidOperationException(
-                    $"WorkgroupNotice does not support kind {request.Kind}")
-            };
+            var templateName = $"workgroup_notice_{JsonNamingPolicy.SnakeCaseLower.ConvertName(request.Kind.ToString())}";
             var resourcePrefix = $"Workgroups_Email_WorkgroupNotice_{request.Kind}";
             var subject = localizer[$"{resourcePrefix}_Subject", name];
             object[] bodyArguments = request.Kind switch

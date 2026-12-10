@@ -79,7 +79,10 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
             !string.Equals(group.Name, name, StringComparison.Ordinal))
             throw new InvalidOperationException("MailerLite returned an invalid group on CreateGroup.");
 
-        await AppendToGroupsCacheAsync(group, ct);
+        // Merge under the gate — nullifying would cascade into a full subscriber re-fetch.
+        using var cacheGate = await _gate.AcquireAsync(logger, ct);
+        if (_groups is not null)
+            _groups = _groups.Append(group).ToList();
         return group;
     }
 
@@ -164,14 +167,8 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
         }
 
         // A remote 404 is idempotent success, but the no-TTL snapshot may still hold the address.
-        await RemoveFromSubscribersCacheAsync(email, ct);
-    }
-
-    // Mirrors AppendToGroupsCacheAsync — merge under the gate so a concurrent
-    // EnsurePopulatedAsync can't clobber the removal.
-    private async Task RemoveFromSubscribersCacheAsync(string email, CancellationToken ct)
-    {
-        using var _ = await _gate.AcquireAsync(logger, ct);
+        // Merge under the gate so a concurrent EnsurePopulatedAsync can't clobber the removal.
+        using var cacheGate = await _gate.AcquireAsync(logger, ct);
         if (_subscribers is not null)
         {
             _subscribers = _subscribers
@@ -191,14 +188,6 @@ internal sealed class MailerLiteClient(IHttpClientFactory httpFactory, IClock cl
             throw new InvalidOperationException(
                 $"MailerLite group '{group.Name}' (id={groupId}) is not managed by Humans. " +
                 $"Writes are restricted to groups whose name starts with '{HumansGroupPrefix}'.");
-    }
-
-    // Merge under the gate — nullifying would cascade into a full subscriber re-fetch.
-    private async Task AppendToGroupsCacheAsync(MailerLiteGroup newGroup, CancellationToken ct)
-    {
-        using var _ = await _gate.AcquireAsync(logger, ct);
-        if (_groups is not null)
-            _groups = _groups.Append(newGroup).ToList();
     }
 
     private async Task EnsurePopulatedAsync(CancellationToken ct)

@@ -66,7 +66,6 @@ internal sealed class SystemRoleService(
     {
         var userIds = assignments
             .Select(a => a.UserId)
-            .Concat(assignments.Select(a => a.CreatedByUserId))
             .Distinct()
             .ToList();
         var users = userIds.Count == 0
@@ -76,18 +75,15 @@ internal sealed class SystemRoleService(
         return assignments.Select(assignment =>
         {
             users.TryGetValue(assignment.UserId, out var user);
-            users.TryGetValue(assignment.CreatedByUserId, out var creator);
             return new SystemRoleSummarySnapshot(
             assignment.Id,
             assignment.UserId,
             user?.Email,
-            user?.BurnerName ?? "Unknown",
             catalog.Canonical(assignment.RoleName),
             assignment.ValidFrom,
             assignment.ValidTo,
             assignment.Notes,
-            assignment.CreatedByUserId,
-            creator?.BurnerName);
+            assignment.CreatedByUserId);
         }).ToList();
     }
 

@@ -76,7 +76,7 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
         {
             ["Slug"] = group.Slug,
             ["Title"] = "Progress",
-            ["Body"] = "A real update",
+            ["Body"] = document ? string.Empty : "A real update",
             ["Kind"] = document ? "0" : nameof(WorkgroupLogKind.Update),
             ["OccurredOn"] = "2026-06-02"
         };
@@ -110,7 +110,15 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
             controller.ModelState.IsValid.Should().BeTrue();
             result.Should().BeOfType<RedirectToActionResult>();
             if (document)
+            {
                 ((DocumentFormViewModel)model).Kind.Should().Be(WorkgroupDocumentKind.Deliverable);
+                if (editing)
+                    await service.Received(1).UpdateDocumentAsync(draft.Id, actor,
+                        Arg.Is<WorkgroupDocumentSave>(save => save.Body == string.Empty));
+                else
+                    await service.Received(1).CreateDocumentAsync(group.Id, actor,
+                        Arg.Is<WorkgroupDocumentSave>(save => save.Body == string.Empty));
+            }
             else
             {
                 ((LogEntryFormViewModel)model).OccurredOn.Should().Be(new LocalDate(2026, 6, 2));
