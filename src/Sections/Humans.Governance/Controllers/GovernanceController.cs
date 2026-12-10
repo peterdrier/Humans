@@ -61,7 +61,7 @@ internal sealed class GovernanceController(
             IsApprovedColaborador = data.IsApprovedColaborador,
             CurrentTier = data.CurrentTier,
             IsBoardMember = data.BoardMemberIds.Contains(userId),
-            MemberSince = data.MemberSince?.ToDateTimeUtc(),
+            MemberSince = data.MemberSince,
             ColaboradorCount = data.ColaboradorCount,
             AsociadoCount = data.AsociadoCount,
             BoardMemberIds = OrderByOffice(data.BoardMemberIds, positions, boardInfos),

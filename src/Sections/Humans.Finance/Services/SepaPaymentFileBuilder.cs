@@ -108,7 +108,7 @@ internal static class SepaPaymentFileBuilder
                         new XElement(ns + "MsgId", request.MsgId),
                         new XElement(ns + "CreDtTm",
                             request.CreatedAt.InZone(request.CreationTimeZone)
-                                .ToDateTimeUnspecified().ToSepaDateTime()),
+                                .LocalDateTime.ToSepaDateTime()),
                         new XElement(ns + "NbOfTxs", count),
                         new XElement(ns + "CtrlSum", controlSum),
                         new XElement(ns + "InitgPty",

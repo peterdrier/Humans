@@ -118,10 +118,10 @@ internal sealed class AssemblyVoteDraftFormViewModel
     public IndicativeAudience IndicativeAudience { get; set; }
     [BindRequired]
     public BallotDisclosure BallotDisclosure { get; set; }
-    public DateTime? AssemblyDate { get; set; }
+    public LocalDate? AssemblyDate { get; set; }
 
     /// <summary>Posted as org-zone local time; converted to an <see cref="Instant"/> in <see cref="ToDraft"/>.</summary>
-    public DateTime ClosesAt { get; set; }
+    public LocalDateTime ClosesAt { get; set; }
 
     /// <summary>RankedChoice options only; ignored for a YesNo vote (fixed Yes/No/Abstain).</summary>
     public List<AssemblyVoteDraftOptionFormRow> Options { get; set; } = [];
@@ -186,8 +186,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
             majority,
             IndicativeAudience,
             BallotDisclosure,
-            AssemblyDate is { } assemblyDate ? LocalDate.FromDateTime(assemblyDate) : null,
-            LocalDateTime.FromDateTime(ClosesAt).InZoneLeniently(orgZone).ToInstant(),
+            AssemblyDate,
+            ClosesAt.InZoneLeniently(orgZone).ToInstant(),
             Options
                 .Where(row => !row.IsBlank)
                 .Select((row, order) => new AssemblyVoteDraftOption(
@@ -212,8 +212,8 @@ internal sealed class AssemblyVoteDraftFormViewModel
             RequiredMajority = draft.RequiredMajority,
             IndicativeAudience = draft.IndicativeAudience,
             BallotDisclosure = draft.BallotDisclosure,
-            AssemblyDate = draft.AssemblyDate?.ToDateTimeUnspecified(),
-            ClosesAt = draft.ClosesAt.InZone(orgZone).ToDateTimeUnspecified(),
+            AssemblyDate = draft.AssemblyDate,
+            ClosesAt = draft.ClosesAt.InZone(orgZone).LocalDateTime,
             Options = draft.Options
                 .OrderBy(o => o.Order)
                 .Select(o => new AssemblyVoteDraftOptionFormRow

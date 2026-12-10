@@ -220,10 +220,10 @@ internal sealed class TaskForm
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public Guid? EventId { get; set; }
-    public DateOnly? StartDate { get; set; }
+    public LocalDate? StartDate { get; set; }
     [BindRequired]
     public bool StartRelative { get; set; }
-    public DateOnly? DueDate { get; set; }
+    public LocalDate? DueDate { get; set; }
     [BindRequired]
     public bool DueRelative { get; set; }
     [BindRequired]
@@ -242,9 +242,9 @@ internal sealed class TaskForm
         Title = task.Title,
         Description = task.Description,
         EventId = task.EventId,
-        StartDate = ToDateOnly(task.Start?.Resolved),
+        StartDate = task.Start?.Resolved,
         StartRelative = task.Start?.IsRelative == true,
-        DueDate = ToDateOnly(task.Due?.Resolved),
+        DueDate = task.Due?.Resolved,
         DueRelative = task.Due?.IsRelative == true,
         Priority = task.Priority,
         SlotCount = task.SlotCount,
@@ -266,11 +266,8 @@ internal sealed class TaskForm
         ApprovalReason,
         IsHidden);
 
-    private static DateOnly? ToDateOnly(LocalDate? date) =>
-        date is { } d ? new DateOnly(d.Year, d.Month, d.Day) : null;
-
-    private static TaskDateInput? ToDateInput(DateOnly? date, bool relative) =>
-        date is { } d ? new TaskDateInput(relative, new LocalDate(d.Year, d.Month, d.Day)) : null;
+    private static TaskDateInput? ToDateInput(LocalDate? date, bool relative) =>
+        date is { } d ? new TaskDateInput(relative, d) : null;
 }
 
 /// <summary>The add or edit form, filled from <paramref name="Form"/> so a refused post keeps what was typed.</summary>

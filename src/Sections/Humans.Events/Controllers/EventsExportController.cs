@@ -85,7 +85,7 @@ internal sealed class EventsExportController(
             .OrderBy(g => g.Key)
             .Select(g => new PrintGuideDayGroup
             {
-                DayLabel = LocalDate.FromDateTime(g.Key).ToWeekdayDayMonth(),
+                DayLabel = g.Key.ToWeekdayDayMonth(),
                 Entries = g.OrderBy(e => e.StartAt).ToList()
             })
             .ToList();
@@ -120,7 +120,7 @@ internal sealed class EventsExportController(
         public string CategoryName { get; set; } = string.Empty;
         public string CampOrVenueName { get; set; } = string.Empty;
         public string? LocationNote { get; set; }
-        public DateTime StartAt { get; set; }
+        public LocalDateTime StartAt { get; set; }
         public int DurationMinutes { get; set; }
         public int? PriorityRank { get; set; }
     }

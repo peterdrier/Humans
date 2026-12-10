@@ -163,8 +163,8 @@ internal sealed class GovernanceApplicationsController(
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
             MembershipTier = application.MembershipTier,
-            SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
-            ResolvedAt = application.ResolvedAt?.ToDateTimeUtc(),
+            SubmittedAt = application.SubmittedAt,
+            ResolvedAt = application.ResolvedAt,
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanWithdraw = application.CanWithdraw,
@@ -220,7 +220,7 @@ internal sealed class GovernanceApplicationsController(
             UserEmail = a.UserEmail,
             Status = a.Status,
             StatusBadgeClass = EnumBadgeMap.For(a.Status),
-            SubmittedAt = a.SubmittedAt.ToDateTimeUtc(),
+            SubmittedAt = a.SubmittedAt,
             MotivationPreview = a.Motivation.Truncate(103, "..."),
             MembershipTier = a.MembershipTier
         }).ToList();
@@ -262,7 +262,7 @@ internal sealed class GovernanceApplicationsController(
             RoleUnderstanding = application.RoleUnderstanding,
             MembershipTier = application.MembershipTier,
             Language = application.Language,
-            SubmittedAt = application.SubmittedAt.ToDateTimeUtc(),
+            SubmittedAt = application.SubmittedAt,
             ReviewedByUserId = application.ReviewedByUserId,
             DecisionNote = application.DecisionNote,
             CanApproveReject = application.CanApproveReject,

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Humans.Base.Interfaces;
+using NodaTime;
 
 namespace Humans.Notifications.Contracts;
 
@@ -19,7 +20,7 @@ public sealed record NotificationInboxSnapshot(
 
 /// <summary><paramref name="IsUnread"/> is always true today; kept so a consumer need not infer it.</summary>
 public sealed record UnreadNotificationDto(
-    DateTime CreatedAt,
+    Instant CreatedAt,
     string Source,
     string Title,
     string? ActionUrl,

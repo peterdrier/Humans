@@ -3324,7 +3324,7 @@ internal sealed class Service(
         // The stamp is minute-resolution, and the name is what ties a file on the treasurer's disk to its row, so the
         // file id's first 8 hex characters keep two batches in one minute apart.
         var fileName = $"{FileSlug(sepa.Value.CreditorName!)}-"
-                     + $"{now.InZone(OrgZone).ToDateTimeUnspecified().ToFileTimestamp()}-"
+                     + $"{now.InZone(OrgZone).LocalDateTime.ToFileTimestamp()}-"
                      + $"{fileId.ToString("N")[..8]}.xml";
 
         await repo.AddSepaPayoutAsync(new SepaPayoutFile

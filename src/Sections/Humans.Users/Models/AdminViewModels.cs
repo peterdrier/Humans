@@ -1,5 +1,6 @@
 using Humans.Base.Models;
 using Humans.Users.Contracts;
+using NodaTime;
 
 namespace Humans.Users.Models;
 
@@ -22,13 +23,13 @@ internal sealed class AdminHumanDetailViewModel
     public Guid UserId { get; set; }
     public string Email { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; }
-    public DateTime? LastSignInAt { get; set; }
+    public Instant CreatedAt { get; set; }
+    public Instant? LastSignInAt { get; set; }
 
     public UserState State { get; set; }
 
     /// <summary>When a requested deletion will run; null when none is pending.</summary>
-    public DateTime? DeletionDate { get; set; }
+    public Instant? DeletionDate { get; set; }
 
     public string? AdminNotes { get; set; }
     public string? PreferredLanguage { get; set; }

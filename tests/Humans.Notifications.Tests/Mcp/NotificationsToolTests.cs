@@ -1,3 +1,4 @@
+using NodaTime;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Notifications.Contracts;
@@ -30,6 +31,6 @@ public sealed class NotificationsToolTests
         new(Substitute.For<McpServer>(), new JsonRpcRequest { Method = RequestMethods.ToolsCall }, new CallToolRequestParams { Name = "test" }) { User = _user };
 
     private static UnreadNotificationDto Row(string source, int day) =>
-        new(new DateTime(2026, 12, day, 0, 0, 0, DateTimeKind.Utc), source, $"{source} {day}", null,
+        new(Instant.FromUtc(2026, 12, day, 0, 0), source, $"{source} {day}", null,
             NotificationPriority.Normal, NotificationClass.Informational, true);
 }

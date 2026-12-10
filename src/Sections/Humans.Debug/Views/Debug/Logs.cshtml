@@ -52,7 +52,7 @@
     }
     else
     {
-        Func<Serilog.Events.LogEvent, IHtmlContent> timestampCell = @<text>@item.Timestamp.UtcDateTime.ToInvariantTimestamp()</text>;
+        Func<Serilog.Events.LogEvent, IHtmlContent> timestampCell = @<text>@NodaTime.Instant.FromDateTimeOffset(item.Timestamp).ToInvariantTimestamp()</text>;
         Func<Serilog.Events.LogEvent, IHtmlContent> userCell = @<text>
             @{ var evtUserId = CurrentUserEnricher.ExtractFromEvent(item); }
             @if (evtUserId.HasValue)

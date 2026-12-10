@@ -35,6 +35,7 @@ using Serilog;
 using Serilog.Events;
 using Humans.Web.Hosting;
 using Humans.Web.ModelBinders;
+using Humans.Base.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Humans.Users.Contracts;
@@ -357,7 +358,7 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
         // datetime-local inputs post without seconds; NodaTime's LocalDateTime TypeConverter requires them.
         options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider());
         options.ModelBinderProviders.Insert(0, new DotDecimalModelBinderProvider());
-        options.ModelMetadataDetailsProviders.Add(new LocalDateEditFormatProvider());
+        options.ModelMetadataDetailsProviders.Add(new NodaTimeEditFormatProvider());
 
         // Forms bind in the invariant culture; the request culture follows the member.
         for (var i = 0; i < options.ValueProviderFactories.Count; i++)

@@ -1,6 +1,6 @@
 using System.Globalization;
 using AwesomeAssertions;
-using Humans.Web.ModelBinders;
+using Humans.Base.ModelBinding;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.Primitives;
 using NodaTime;
 using Xunit;
 
-namespace Humans.Web.Tests.Infrastructure;
+namespace Humans.Base.Tests.ModelBinding;
 
 /// <summary>The full form-POST path is covered by the integration <c>SurveyAdminControllerTests</c>.</summary>
 public class LocalDateTimeModelBinderTests

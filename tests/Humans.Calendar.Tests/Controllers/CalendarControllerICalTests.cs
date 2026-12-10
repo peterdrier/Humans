@@ -343,8 +343,8 @@ public class CalendarControllerICalTests
         var valid = string.Equals(scenario, "valid", StringComparison.Ordinal);
         var form = new OccurrenceOverrideFormViewModel
         {
-            OverrideStartDateLocal = new DateTime(9999, 12, implicitEnd ? 31 : 30),
-            OverrideEndDateLocal = implicitEnd ? null : new DateTime(9999, 12, valid ? 30 : 31),
+            OverrideStartDateLocal = new LocalDate(9999, 12, implicitEnd ? 31 : 30),
+            OverrideEndDateLocal = implicitEnd ? null : new LocalDate(9999, 12, valid ? 30 : 31),
             RecurrenceTimezone = "UTC"
         };
         var controller = CreateController(calendar);
@@ -472,8 +472,8 @@ public class CalendarControllerICalTests
     public async Task Agenda_InvalidRange_RejectsBeforeReadingEvents(string failure)
     {
         var controller = CreateController();
-        DateTime? from = new DateTime(2026, 6, 1);
-        DateTime? to = new DateTime(2026, 6, 2);
+        LocalDate? from = new LocalDate(2026, 6, 1);
+        LocalDate? to = new LocalDate(2026, 6, 2);
         switch (failure)
         {
             case "binding":
@@ -481,13 +481,13 @@ public class CalendarControllerICalTests
                 from = null;
                 break;
             case "reversed":
-                to = from.Value.AddDays(-1);
+                to = from.Value.PlusDays(-1);
                 break;
             case "minimum":
-                from = DateTime.MinValue;
+                from = LocalDate.MinIsoValue;
                 break;
             case "maximum":
-                to = DateTime.MaxValue;
+                to = LocalDate.MaxIsoValue;
                 break;
         }
 
@@ -502,12 +502,12 @@ public class CalendarControllerICalTests
     [Xunit.InlineData(9999, 12, 29)]
     public async Task Agenda_ValidSameDayRange_IncludesTheWholeDay(int year, int month, int day)
     {
-        var date = new DateTime(year, month, day);
+        var date = new LocalDate(year, month, day);
         var result = await CreateController().Agenda(date, date, null);
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CalendarAgendaViewModel>().Subject;
         var zone = DateTimeZoneProviders.Tzdb[model.ViewerTimezoneLabel];
-        model.FromUtc.InZone(zone).Date.Should().Be(LocalDate.FromDateTime(date));
-        model.ToUtc.InZone(zone).Date.Should().Be(LocalDate.FromDateTime(date.AddDays(1)));
+        model.FromUtc.InZone(zone).Date.Should().Be(date);
+        model.ToUtc.InZone(zone).Date.Should().Be(date.PlusDays(1));
     }
 
     [HumansTheory]
@@ -645,7 +645,7 @@ public class CalendarControllerICalTests
 
         await CreateController().EditOccurrence(id, "2026-06-02T17:00:00Z", new OccurrenceOverrideFormViewModel
         {
-            OverrideStartLocal = new DateTime(2026, 6, 3, 19, 0, 0),
+            OverrideStartLocal = new LocalDateTime(2026, 6, 3, 19, 0),
             RecurrenceTimezone = "Asia/Tokyo",
         });
 
@@ -820,7 +820,7 @@ public class CalendarControllerICalTests
         form.TryBuildOverride(DateTimeZoneProviders.Tzdb[form.RecurrenceTimezone], out var saved).Should().BeTrue();
         saved.Should().Be(new OverrideOccurrenceDto(moved, moved.Plus(Duration.FromHours(2)),
             "Special meeting", "Bring notes", "New venue", "https://meet.test/room"));
-        form.OverrideStartLocal.Should().Be(new DateTime(2026, 6, 3, 20, 30, 0));
+        form.OverrideStartLocal.Should().Be(new LocalDateTime(2026, 6, 3, 20, 30));
     }
 
     [HumansFact]
@@ -839,7 +839,7 @@ public class CalendarControllerICalTests
         var form = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OccurrenceOverrideFormViewModel>().Subject;
         form.OverrideLocation = "New venue";
 
-        form.OverrideEndDateLocal.Should().Be(new DateTime(2026, 6, 6));
+        form.OverrideEndDateLocal.Should().Be(new LocalDate(2026, 6, 6));
         form.TryBuildOverride(DateTimeZone.Utc, out var saved).Should().BeTrue();
         saved.Should().Be(new OverrideOccurrenceDto(null, null, "Extended workshop", null, "New venue", null,
             moved, moved.PlusDays(3)));

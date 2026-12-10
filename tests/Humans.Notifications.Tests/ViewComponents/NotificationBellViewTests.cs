@@ -56,8 +56,8 @@ public class NotificationBellViewTests
                 Id = Guid.NewGuid(),
                 Title = "Resolved",
                 IsResolved = true,
-                CreatedAt = now.ToDateTimeUtc(),
-                ResolvedAt = now.ToDateTimeUtc(),
+                CreatedAt = now,
+                ResolvedAt = now,
                 ResolvedByUserId = resolverId,
             }, services =>
             {

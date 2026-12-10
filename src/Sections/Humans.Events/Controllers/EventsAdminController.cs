@@ -6,7 +6,6 @@ using Humans.Events.Filters;
 using Humans.Events.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NodaTime;
 
 using Humans.Users.Contracts;
 using Humans.Settings.Contracts;
@@ -41,9 +40,9 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
         var saved = await guide.SaveGuideSettingsAsync(
             model.Id == Guid.Empty ? null : model.Id,
             model.EventSettingsId,
-            LocalDateTime.FromDateTime(model.SubmissionOpenAt),
-            LocalDateTime.FromDateTime(model.SubmissionCloseAt),
-            LocalDateTime.FromDateTime(model.GuidePublishAt),
+            model.SubmissionOpenAt,
+            model.SubmissionCloseAt,
+            model.GuidePublishAt,
             model.MaxPrintSlots);
         if (!saved)
         {

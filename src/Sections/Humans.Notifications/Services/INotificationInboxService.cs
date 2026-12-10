@@ -1,6 +1,7 @@
 using Humans.Base.Interfaces;
 using Humans.Notifications.Contracts;
 using Humans.Notifications.Data;
+using NodaTime;
 
 namespace Humans.Notifications.Services;
 
@@ -67,10 +68,10 @@ internal sealed record NotificationRowDto
     public NotificationPriority Priority { get; init; }
     public string Source { get; init; } = string.Empty;
     public NotificationClass Class { get; init; }
-    public DateTime CreatedAt { get; init; }
+    public Instant CreatedAt { get; init; }
     public bool IsRead { get; init; }
     public bool IsResolved { get; init; }
-    public DateTime? ResolvedAt { get; init; }
+    public Instant? ResolvedAt { get; init; }
     public Guid? ResolvedByUserId { get; init; }
 }
 

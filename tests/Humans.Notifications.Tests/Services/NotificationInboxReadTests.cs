@@ -1,3 +1,4 @@
+using NodaTime;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Notifications.Contracts;
@@ -29,8 +30,8 @@ public sealed class NotificationInboxReadTests
     public async Task Read_Rows_ComeFromUnreadTab()
     {
         var userId = Guid.NewGuid();
-        var older = new DateTime(2026, 4, 9, 9, 0, 0, DateTimeKind.Utc);
-        var newer = new DateTime(2026, 4, 10, 9, 0, 0, DateTimeKind.Utc);
+        var older = Instant.FromUtc(2026, 4, 9, 9, 0);
+        var newer = Instant.FromUtc(2026, 4, 10, 9, 0);
         _inbox.GetInboxAsync(userId, null, "all", "unread", Arg.Any<CancellationToken>())
             .Returns(new NotificationInboxResult
             {

@@ -83,7 +83,7 @@ else
             var pendingRequestsTable = TableModel.For(Model.PendingRequests)
                 .Link(Localizer["Teams_MyTeams_Team"].Value, r => r.TeamName ?? string.Empty, r => Url.Action("Details", new { slug = r.TeamSlug ?? string.Empty }))
                 .Template(Localizer["Teams_MyTeams_Status"].Value, requestStatusCell)
-                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDateTimeUtc().ToDate(), c => c.Css("text-nowrap"))
+                .Column(Localizer["Teams_MyTeams_Requested"].Value, r => r.RequestedAt.ToDate(), c => c.Css("text-nowrap"))
                 .Template(Localizer["Teams_MyTeams_Actions"].Value, requestWithdrawCell, c => c.NoSort())
                 .Build();
         }

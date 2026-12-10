@@ -139,7 +139,7 @@ internal sealed class BudgetController(
     [HttpPost("LineItems/Create")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateLineItem(Guid budgetCategoryId, string description, [BindRequired] decimal amount,
-        Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
+        Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -152,12 +152,11 @@ internal sealed class BudgetController(
             return BadRequest(ModelState);
         }
 
-        var nodaDate = expectedDate.HasValue ? LocalDate.FromDateTime(expectedDate.Value) : (LocalDate?)null;
 
         try
         {
             var result = await budgetService.CreateLineItemAsync(
-                budgetCategoryId, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
+                budgetCategoryId, description, amount, responsibleTeamId, notes, expectedDate, vatRate, userId);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
@@ -178,7 +177,7 @@ internal sealed class BudgetController(
     [HttpPost("LineItems/{id:guid}/Update")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateLineItem(Guid id, string description, [BindRequired] decimal amount,
-        Guid? responsibleTeamId, string? notes, DateTime? expectedDate, [BindRequired] int vatRate)
+        Guid? responsibleTeamId, string? notes, LocalDate? expectedDate, [BindRequired] int vatRate)
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
@@ -194,12 +193,11 @@ internal sealed class BudgetController(
             return BadRequest(ModelState);
         }
 
-        var nodaDate = expectedDate.HasValue ? LocalDate.FromDateTime(expectedDate.Value) : (LocalDate?)null;
 
         try
         {
             var result = await budgetService.UpdateLineItemAsync(
-                id, description, amount, responsibleTeamId, notes, nodaDate, vatRate, userId);
+                id, description, amount, responsibleTeamId, notes, expectedDate, vatRate, userId);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
