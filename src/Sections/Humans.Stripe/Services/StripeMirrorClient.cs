@@ -50,6 +50,9 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
     /// <summary>Throws rather than returning a prefix. 500 pages is 50,000 rows, ten times Tickets 2026.</summary>
     private const int PageSafetyCap = 500;
 
+    /// <summary>Cron does not retry a failed run, so a 429 that outlasts this ladder leaves the mirror stale until tomorrow.</summary>
+    private const int RateLimitRetries = 3;
+
     private static readonly TimeSpan DefaultRetryAfter = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(60);
 
@@ -90,7 +93,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
             foreach (var t in ids) payoutOf[t.Id] = payout.Id;
         }
 
-        var balance = await RetryOnceOnRateLimitAsync(() => new BalanceService(client).GetAsync(Request(), ct), ct);
+        var balance = await RetryOnRateLimitAsync(() => new BalanceService(client).GetAsync(Request(), ct), ct);
 
         return new StripeAccountFetch(
             listed.Select(t => ToTransaction(account.Id, t, payoutOf.GetValueOrDefault(t.Id))).ToList(),
@@ -122,7 +125,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
         string? after = null;
         for (var n = 1; n <= PageSafetyCap; n++)
         {
-            var list = await RetryOnceOnRateLimitAsync(() => page(after), ct);
+            var list = await RetryOnRateLimitAsync(() => page(after), ct);
             if (list?.Data is null) throw new InvalidOperationException($"Stripe {what}: a page without data.");
             // The SDK bool defaults to false when absent; inspect the retained response before completing a sweep.
             using var body = JsonDocument.Parse(list.StripeResponse.Content);
@@ -146,20 +149,28 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
         throw new InvalidOperationException($"Stripe {what}: hit the {PageSafetyCap}-page safety cap.");
     }
 
-    /// <summary>The SDK does not retry a 429. These are all reads, so one paced retry is safe; a second 429 throws
-    /// and the job's own retry takes over.</summary>
-    private static async Task<T> RetryOnceOnRateLimitAsync<T>(Func<Task<T>> call, CancellationToken ct)
+    /// <summary>The SDK does not retry a 429. These are all reads, so up to <see cref="RateLimitRetries"/> paced
+    /// retries are safe; the next 429 throws and fails the account.</summary>
+    private static async Task<T> RetryOnRateLimitAsync<T>(Func<Task<T>> call, CancellationToken ct)
     {
-        try
+        for (var retry = 0; ; retry++)
         {
-            return await call();
+            try
+            {
+                return await call();
+            }
+            catch (StripeException ex) when (ex.HttpStatusCode == HttpStatusCode.TooManyRequests && retry < RateLimitRetries)
+            {
+                await Task.Delay(RateLimitWait(retry, ex.StripeResponse?.Headers?.RetryAfter?.Delta), ct);
+            }
         }
-        catch (StripeException ex) when (ex.HttpStatusCode == HttpStatusCode.TooManyRequests)
-        {
-            var wait = ex.StripeResponse?.Headers?.RetryAfter?.Delta ?? DefaultRetryAfter;
-            await Task.Delay(wait > MaxRetryAfter ? MaxRetryAfter : wait, ct);
-            return await call();
-        }
+    }
+
+    /// <summary>Stripe's <c>Retry-After</c>, else 2 s doubling per retry; 60 s at most.</summary>
+    internal static TimeSpan RateLimitWait(int retry, TimeSpan? retryAfter)
+    {
+        var wait = retryAfter ?? DefaultRetryAfter * (1 << retry);
+        return wait > MaxRetryAfter ? MaxRetryAfter : wait;
     }
 
     private static void RequireMirrorFields(
