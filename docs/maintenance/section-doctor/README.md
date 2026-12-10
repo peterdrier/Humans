@@ -245,6 +245,26 @@ not run `surface-score` or InspectCode locally.
 | Comments | `doctor-reader` (opus low) | main (light mode) | `threads/comments.md`, over `doctor.py comments <Section>` |
 | Inbox | fetch on main + `doctor-reader` (opus low) | fetch on main; dispatch only if issues found | `threads/inbox.md` |
 
+**Cache bypass, part of Behavior & bugs in every section with a `Caching*` decorator.** Nothing may
+go around the cache ([design-rules.md](../../architecture/design-rules.md) *Service ownership*);
+no analyzer checks this, because who injects the repository can't tell a harmless reader from a
+stale-cache bug ([`enforcer-must-see-the-bug`](../../../memory/architecture/enforcer-must-see-the-bug.md)),
+so this run does. Read by hand:
+
+1. Every class in the section, other than the inner service the decorator wraps, that injects the
+   section's repository or context: each write it makes to a cached table is a finding, unless the
+   same method then refreshes the entry through the section's own decorator. A class that only
+   reads is fine.
+2. `Section.cs`: every interface with a write member that the inner implements resolves to the
+   decorator, never straight to the inner.
+3. Every write the decorator serves replaces or evicts the entry it changed.
+4. Any second cache over the section's data beside the decorator (`IMemoryCache`, a static or
+   field dictionary, a short-TTL cache).
+
+A bypass is a real defect: route the write through the owning service when it already has the
+member, otherwise it is a Needs-Peter item. The assessment summary says `Cache bypass: clean` or
+names the finding numbers; a section with no decorator says `Cache bypass: no cache`.
+
 A dispatched prompt is short: line one `thread: <Name>`; the section; its inventory slice (members,
 routes and keys listed, never counted); a deadline; and the absolute `$WORKTREE` paths of
 `threads/CONTRACT.md`, its lens file, the target, and any input file main pre-fetched (detector
