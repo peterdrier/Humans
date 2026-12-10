@@ -17,11 +17,9 @@ a read.
   it optional (`CancellationToken ct = default`) rather than passing `CancellationToken.None`.
 - **Services, repositories and jobs keep their token parameters.** Their callers outside the web layer
   (jobs, hosted services) still pass one.
-- **Hangfire job tokens are live:** Hangfire 1.8.25 (`CoreBackgroundJobPerformer.SubstituteArguments`)
-  replaces every queued `CancellationToken`, literal `None` included, with the server's shutdown token.
-  Treat it as process-lifetime: keep it on reads, check it between units of work, and finish a started
-  remote mutation (and its local bookkeeping) with `CancellationToken.None`. Enqueue with
-  `CancellationToken.None` (expression trees can't use optional arguments).
+- **Cron job tokens are live:** Cron hands every run, scheduled or started through `ICronRunNow`, the
+  app's shutdown token. Treat it as process-lifetime: keep it on reads, check it between units of work,
+  and finish a started remote mutation (and its local bookkeeping) with `CancellationToken.None`.
 - **Irreversible multi-step writes detach inside the service too:** once step 1 has committed at the
   vendor, use a local `CancellationToken.None` for the rest (a void-then-reissue at a ticket vendor, say).
 - **A paid query is not a write.** A call that costs money but mutates nothing remote (translation) stays

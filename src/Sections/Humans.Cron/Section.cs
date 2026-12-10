@@ -18,8 +18,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Humans.Cron;
 
 /// <summary>
-/// Runs the recurring jobs sections contribute, on their cron schedules, and keeps 90 days of runs. Hangfire still runs
-/// every job not listed in <see cref="CronJobIds"/>. No GDPR contributor: a run holds a job id, times and an exception
+/// Runs the jobs sections contribute, on their cron schedules or when a section starts one, and keeps 90 days of runs.
+/// No GDPR contributor: a run holds a job id, times and an exception
 /// type, never anything about a member.
 /// </summary>
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfiguration, ISectionHealthChecks, ISectionJobs
@@ -55,7 +55,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             [CronRunResult.Skipped] = "bg-secondary",
             [CronRunResult.Interrupted] = "bg-warning text-dark",
             [CronJobState.Scheduled] = "bg-success",
-            [CronJobState.Hangfire] = "bg-secondary",
             [CronJobState.Off] = "bg-light text-dark",
             [CronJobState.Broken] = "bg-danger",
         });

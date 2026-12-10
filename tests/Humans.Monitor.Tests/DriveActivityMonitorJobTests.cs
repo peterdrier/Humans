@@ -10,7 +10,7 @@ using NSubstitute;
 namespace Humans.Monitor.Tests;
 
 /// <summary>
-/// The job is the only thing that turns a scan outcome into something Hangfire and Prometheus
+/// The job is the only thing that turns a scan outcome into something Cron and Prometheus
 /// can see, so what it records — and that it lets a total-outage throw through — is the
 /// invariant here.
 /// </summary>
@@ -61,7 +61,7 @@ public class DriveActivityMonitorJobTests
     public async Task ExecuteAsync_ScanThrows_Rethrows()
     {
         // The scan throws on a total connector outage. Swallowing it here would leave
-        // Hangfire recording a successful run while nothing was actually checked.
+        // Cron recording a successful run while nothing was actually checked.
         _monitorService.CheckForAnomalousActivityAsync(Arg.Any<CancellationToken>())
             .Returns<int>(_ => throw new InvalidOperationException("connector unavailable"));
 

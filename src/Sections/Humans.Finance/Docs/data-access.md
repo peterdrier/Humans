@@ -126,7 +126,7 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 
 `RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked
 transfer whose Sabadell line has appeared, and retries the reconcile for every booked-but-unreconciled
-one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Hangfire shim, registered in `Section.cs`, cron
+one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
 `17 */2 * * *`.
 
 ### PaymentDetailsService (Scoped)

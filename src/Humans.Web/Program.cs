@@ -4,9 +4,6 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
-using Hangfire;
-using Hangfire.Dashboard;
-using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -149,41 +146,6 @@ builder.Services.AddHumansAuthorizationPolicies();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<Microsoft.AspNetCore.Authentication.IClaimsTransformation, SystemRoleClaimsTransformation>();
 
-// Storage is this host's own DI singleton, so Hangfire's client, recurring-job manager, server and dashboard never
-// read the per-process JobStorage.Current that parallel test hosts overwrite. (The health-check package still does.)
-builder.Services.AddSingleton<JobStorage>(sp =>
-{
-    // DistributedLockTimeout is NOT an acquisition wait: it is the age after which a
-    // held lock counts as abandoned and another worker may take it. At 5 s any drain
-    // longer than that lost its lock mid-run and the next minute's run re-pushed the same
-    // outbox events to Holded in parallel. 30 min exceeds the longest job (every outbox
-    // drain is bounded by [DisableConcurrentExecution(300)]); a crashed worker's lock
-    // frees after that. Library default is 10 min.
-    var options = new PostgreSqlStorageOptions
-    {
-        DistributedLockTimeout = TimeSpan.FromMinutes(30),
-        // No database means no app: fail at once so LogStartupFailure names it, instead of the library's
-        // default backoff stalling startup and every storage call after it.
-        StartupConnectionMaxRetries = 0,
-    };
-    var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")!;
-    return new PostgreSqlStorage(new Hangfire.PostgreSql.Factories.NpgsqlConnectionFactory(connectionString, options), options);
-});
-
-builder.Services.AddHangfire((sp, config) => config
-    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-    .UseSimpleAssemblyNameTypeSerializer()
-    .UseRecommendedSerializerSettings()
-    .UseStorage(sp.GetRequiredService<JobStorage>()));
-
-// Off for hosts that must not run jobs, such as test hosts, where a cron tick would mutate the database mid-assertion.
-var hangfireServerEnabled = builder.Configuration.GetSettingValue(
-    configRegistry, "Hangfire:ServerEnabled", "Hangfire", defaultValue: true);
-if (hangfireServerEnabled)
-{
-    builder.Services.AddHangfireServer();
-}
-
 var serviceName = "Humans.Web";
 var serviceVersion = "1.0.0";
 
@@ -225,9 +187,6 @@ foreach (var contributor in SectionDiscoveryExtensions.DiscoverImplementations<I
 {
     contributor.AddHealthChecks(healthChecks, builder.Configuration);
 }
-
-healthChecks.AddHangfire(
-    options => options.MinimumAvailableServers = hangfireServerEnabled ? 1 : null, name: "hangfire");
 
 builder.Services.AddHumansInfrastructure(builder.Configuration, configRegistry);
 
@@ -713,7 +672,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
-    // Readiness check - confirms our own stack (DB, config, Hangfire) is available.
+    // Readiness check - confirms our own stack (DB, config) is available.
     // Third-party reachability (HealthCheckTags.External) is diagnostic-only on /health.
     Predicate = r => !r.Tags.Contains(HealthCheckTags.External)
 }).AllowAnonymous();
@@ -763,25 +722,9 @@ foreach (var contributor in SectionDiscoveryExtensions.DiscoverImplementations<I
 // paths such as /missing.js, which the default {*path:nonfile} pattern would leave to the challenge.
 app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();
 
-// DB migrations run via DatabaseMigrationHostedService during StartAsync, before Hangfire takes locks.
-
-// Covers the Hangfire block too: mapping the dashboard opens the job storage, so a preview env without its
-// database fails here first, with the FATAL line below naming it.
+// DB migrations run via DatabaseMigrationHostedService during StartAsync.
 try
 {
-    // Admin and Board in prod, read-only for Board.
-    app.MapHangfireDashboard("/hangfire", new DashboardOptions
-    {
-        Authorization = app.Environment.IsDevelopment()
-            ? []
-            : [new Humans.Web.HangfireAuthorizationFilter()],
-        IsReadOnlyFunc = app.Environment.IsDevelopment()
-            ? _ => false
-            : context => !Humans.Base.Authorization.RoleChecks.IsAdmin(context.GetHttpContext().User)
-    });
-
-    app.UseHumansRecurringJobs();
-
     await app.RunAsync();
 }
 catch (Exception ex)

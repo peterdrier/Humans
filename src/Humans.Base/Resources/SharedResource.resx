@@ -772,7 +772,6 @@
   <data name="About_DotNetDesc" xml:space="preserve"><value>ASP.NET Core MVC with Razor views, Identity, and the whole Microsoft stack. The frame that holds everything together.</value></data>
   <data name="About_FrontendHeading" xml:space="preserve"><value>Frontend / CDN Dependencies</value></data>
   <data name="About_GoogleDesc" xml:space="preserve"><value>Admin Directory, Drive, and Groups — provisioning Shared Drives, folders, and mailing lists so nobody has to do it by hand.</value></data>
-  <data name="About_HangfireDesc" xml:space="preserve"><value>Background jobs for sync, reconciliation, and anything that shouldn't block an HTTP request. PostgreSQL-backed, dashboard included.</value></data>
   <data name="About_IngredientsHeading" xml:space="preserve"><value>The Ingredients</value></data>
   <data name="About_IngredientsIntro" xml:space="preserve"><value>Every workshop needs its materials. Here is what Humans is built from:</value></data>
   <data name="About_Intro" xml:space="preserve"><value>Humans is the membership system that keeps Nobodies Collective running — human onboarding, team provisioning, governance tracking, and all the plumbing that lets a Spanish nonprofit operate with the organisational memory of something ten times its size. Built with care, maintained with stubbornness, and deployed with crossed fingers.</value></data>
@@ -782,11 +781,9 @@
   <data name="About_License_ISC" xml:space="preserve"><value>permissive, functionally equivalent to BSD-2-Clause; copyright notice required.</value></data>
   <data name="About_License_AGPL30" xml:space="preserve"><value>the same license as Humans itself; Humans' complete source is public, which satisfies it.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>attribution required; this page satisfies that obligation.</value></data>
-  <data name="About_License_LGPL30" xml:space="preserve"><value>the library must be replaceable by the end user. Consumed as unmodified NuGet packages (dynamically linked), satisfying LGPL obligations.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>requires copyright notice; this page satisfies that obligation.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissive, MIT-like; copyright notice required.</value></data>
   <data name="About_License_SILOFL" xml:space="preserve"><value>free to use and redistribute; fonts cannot be sold standalone.</value></data>
-  <data name="About_License_SourceAvailableAt" xml:space="preserve"><value>Source available at</value></data>
   <data name="About_LicenseBody" xml:space="preserve"><value>Humans is free software, released under the</value></data>
   <data name="About_LicenseComplianceHeading" xml:space="preserve"><value>License Compliance Summary</value></data>
   <data name="About_LicenseComplianceSummary" xml:space="preserve"><value>All production dependencies use permissive, weak-copyleft, or AGPL-compatible licenses. No violations found.</value></data>

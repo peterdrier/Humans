@@ -13,7 +13,7 @@ if [ -z "$PR_ID" ] && [ -n "$COOLIFY_FQDN" ]; then
 fi
 
 if [ -n "$PR_ID" ] && [ -n "$DB_PASSWORD" ]; then
-  # Every preview shares one Postgres server. Cap each pool (EF and Hangfire each get one) so
+  # Every preview shares one Postgres server. Cap each pool so
   # more previews fit; a busy preview queues for a connection instead of starving the rest.
   export ConnectionStrings__DefaultConnection="Host=humans-db;Database=humans_pr_${PR_ID};Username=humans;Password=${DB_PASSWORD};Maximum Pool Size=10"
 

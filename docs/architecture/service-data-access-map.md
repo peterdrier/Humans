@@ -104,7 +104,7 @@ cross-section analysis, the cache inventory, and the out-of-service access appen
 
 Repository: `IAdminDatabaseDiagnosticsRepository` (`src/Humans.Web/Repositories/Admin/`, opens
 `SystemDbContext`) — raw diagnostics over the database: migration-history status across every
-section's `__EFMigrationsHistory*` table, Hangfire lock clearing, and the `/Debug/Database` page
+section's `__EFMigrationsHistory*` table and the `/Debug/Database` page
 (server summary, per-table sizes and scan counts, indexes, connections, settings, extensions) read
 from PostgreSQL catalog and statistics views only — never a section's application tables. No owning
 section, no owned application tables. No cross-section service calls, no `IMemoryCache`.
@@ -472,7 +472,7 @@ the DI registration and the roll-call entry are Shell's, because
 `UseHumansRecurringJobs` names each job by concrete type. Mutation-heavy
 logic funnels into services even from jobs
 (e.g. `CleanupNotificationsJob` calls `INotificationRepository` via
-`NotificationService`; `LegalDocumentSyncService` runs via Hangfire and
+`NotificationService`; `LegalDocumentSyncService` runs via Cron and
 goes through its own repository). Specific jobs and their tables vary;
 treat each as an audit item per the caching-pattern carve-outs.
 

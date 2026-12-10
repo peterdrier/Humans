@@ -154,7 +154,7 @@ Toggle `IsHidden` on create or edit. Hidden teams do not appear in the directory
 
 ### System team sync
 
-Admins view per-service sync mode at `/Settings#google-sync` and trigger an immediate run via POST to `/Google/SyncSystemTeams`, with results landing on `/Google/SyncResults`. The hourly Hangfire job (`teams-system-sync`) keeps Volunteers (profiles carrying the required name fields and consents, not suspended or rejected), Coordinators (department-level management role assignments) and Barrio Leads (active camp leads) aligned, also reconciling `TeamMember.Role` against `IsManagement` role assignments and then reconciling Google Groups.
+Admins view per-service sync mode at `/Settings#google-sync` and trigger an immediate run via POST to `/Google/SyncSystemTeams`, with results landing on `/Google/SyncResults`. The hourly Cron job (`teams-system-sync`) keeps Volunteers (profiles carrying the required name fields and consents, not suspended or rejected), Coordinators (department-level management role assignments) and Barrio Leads (active camp leads) aligned, also reconciling `TeamMember.Role` against `IsManagement` role assignments and then reconciling Google Groups.
 
 ## Related sections
 

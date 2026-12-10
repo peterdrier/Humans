@@ -43,7 +43,7 @@ internal static class PublicSurfaceRule
         title: "Public type outside a section's public surface",
         messageFormat:
             "'{0}' is public in section '{1}'. A section is internal by default: its public "
-            + "surface is Contracts/, its Jobs/ (Hangfire jobs the Shell schedules by concrete "
+            + "surface is Contracts/, its Jobs/ (jobs Cron runs by concrete "
             + "type), its Section entry point, its <Section>Resource marker, EF migrations, and "
             + "types the framework needs public (view components, tag helpers). An I*Management "
             + "interface is internal everywhere, Contracts/ included. Make '{0}' internal, or move "
@@ -179,11 +179,10 @@ internal static class PublicSurfaceRule
     public static bool IsUnderContracts(INamedTypeSymbol type) => IsUnderFolder(type, ContractsSegment);
 
     /// <summary>
-    /// A Hangfire job declared under <c>Jobs/</c>: deliberate public surface — the Shell
-    /// names the concrete type when scheduling or enqueueing it — but its audience is the
-    /// Shell scheduler, not other sections, so it doesn't belong under Contracts/. Limited
-    /// to <c>IRecurringJob</c> implementors (Shell's recurring roll-call) and the
-    /// <c>*Job</c> naming convention (enqueue-style Hangfire jobs), so a stray non-job type
+    /// A job declared under <c>Jobs/</c>: deliberate public surface — Cron names the
+    /// concrete type when it runs it — but its audience is Cron, not other sections, so it
+    /// doesn't belong under Contracts/. Limited to <c>IRecurringJob</c> implementors and the
+    /// <c>*Job</c> naming convention (jobs with no schedule), so a stray non-job type
     /// dropped in Jobs/ still fires.
     /// </summary>
     private static bool IsAllowedJob(INamedTypeSymbol type, INamedTypeSymbol? recurringJobInterface)

@@ -312,6 +312,8 @@ public abstract class CheckoutServiceFixture
             Task.FromResult(Tickets.FirstOrDefault(t => string.Equals(t.Barcode, barcode, StringComparison.Ordinal)));
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForOrderAsync(Guid orderId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.OrderId == orderId).ToList());
+        public Task<IReadOnlyList<TicketCheckoutTicket>> GetJoinInvitationsDueAsync(Instant now, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.JoinInvitationDueAt <= now).ToList());
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForHolderAsync(Guid userId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutTicket>>(Tickets.Where(t => t.HolderUserId == userId).ToList());
         public Task<IReadOnlyList<TicketCheckoutTicket>> GetTicketsForSettingsAsync(Guid settingsId, CancellationToken ct = default) =>

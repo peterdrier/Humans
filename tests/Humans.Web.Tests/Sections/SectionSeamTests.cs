@@ -1,8 +1,6 @@
 using Humans.Camps.Contracts;
-using System.Linq.Expressions;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Hangfire;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Web.Extensions;
@@ -175,55 +173,6 @@ public class SectionSeamTests
         navs.Should().OnlyContain(
             n => !n.GetType().IsPublic || n is ISection,
             "contributions stay off the section's public surface unless they ride on the Section entry point");
-    }
-
-    private interface IReportingJob
-    {
-        Task<string> ExecuteAsync(CancellationToken cancellationToken);
-    }
-
-    private sealed class PlainJob : IRecurringJob
-    {
-        public Task ExecuteAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
-    }
-
-    [HumansFact]
-    public void JobCall_ConcreteJob_IsBuilt()
-    {
-        var execute = typeof(PlainJob).GetMethod(nameof(IRecurringJob.ExecuteAsync), [typeof(CancellationToken)])!;
-
-        Expression<Func<PlainJob, Task>> call = RecurringJobExtensions.BuildCall<PlainJob>(execute);
-
-        call.Body.Should().BeAssignableTo<MethodCallExpression>()
-            .Which.Method.Name.Should().Be(nameof(IRecurringJob.ExecuteAsync));
-    }
-
-    /// <summary>ExecuteAsync returns a report, so the built lambda must still type as <c>Func&lt;T, Task&gt;</c>.</summary>
-    [HumansFact]
-    public void JobCall_ReportInterface_IsBuilt()
-    {
-        var execute = typeof(IReportingJob).GetMethod(nameof(IReportingJob.ExecuteAsync), [typeof(CancellationToken)])!;
-
-        Expression<Func<IReportingJob, Task>> call = RecurringJobExtensions.BuildCall<IReportingJob>(execute);
-
-        call.ReturnType.Should().Be(typeof(Task));
-    }
-
-    private sealed class NotAJob;
-
-    /// <summary>
-    /// The roll-call is built outside the per-job try/catch, so a type with no ExecuteAsync must not throw there: it
-    /// would stop the app booting.
-    /// </summary>
-    [HumansFact]
-    public void JobDescriptor_Malformed_FailsAtSchedule()
-    {
-        var listing = () => RecurringJobExtensions.ToScheduledJob(
-            new RecurringJobDescriptor("bad-job", typeof(NotAJob), "* * * * *", ""));
-
-        listing.Should().NotThrow();
-        listing().Invoking(job => job.Schedule(Substitute.For<IRecurringJobManager>()))
-            .Should().Throw<InvalidOperationException>();
     }
 
     private sealed class MemberNav(params MemberNavItem[] items) : ISectionNav

@@ -177,6 +177,7 @@ public sealed class Section :
         services.AddScoped<ITicketReconService, TicketReconService>();
         services.AddSingleton<TicketCodeImages>();
         services.AddScoped<TicketDeliveryService>();
+        services.AddScoped<TicketJoinInvitationJob>();
         services.AddScoped<ITicketDelivery, TicketDeliveryHandOff>();
         services.AddScoped<TicketCheckoutReconcileJob>();
         services.AddScoped<TicketReconJob>();
@@ -303,6 +304,14 @@ public sealed class Section :
             "Refunds holders whose ticket sold in resale, once the buyer's payment has held. One audit entry per event.");
 
         // After users-account-deletions (00:00 UTC), so held deletions erase their orders before the event's data goes.
+        // Started by checkout, not on a clock: one mail run at a time, after the payment or resale step that needs it.
+        yield return new RecurringJobDescriptor(TicketDeliveryHandOff.JobId, typeof(TicketDeliveryService), "",
+            "Emails what a checkout step needs: the tickets and receipt once paid, a payment that ended, a resale sold or unsold, a renamed ticket.");
+
+        // Late morning in Spain, two to three days after the tickets were emailed.
+        yield return new RecurringJobDescriptor("tickets-join-invitations", typeof(TicketJoinInvitationJob), "0 10 * * *",
+            "Invites each ticket holder to volunteer, two days after their tickets were emailed, if the ticket is still valid.");
+
         yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "10 5 * * *",
             "Erases each event's personal data at its ticketing platform once the post-event hold has passed.");
     }

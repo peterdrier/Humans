@@ -20,7 +20,7 @@ Developer/diagnostics section: operator pages (Board reads, Admin acts) exposing
 
 ## Data Model
 
-This section owns no entities. Displayed telemetry comes from in-memory, process-local singletons (`IClientStatsTracker`, `IHttpStatusTracker`, query/cache statistics). Migration status and Hangfire lock cleanup route through diagnostics services rather than domain repositories.
+This section owns no entities. Displayed telemetry comes from in-memory, process-local singletons (`IClientStatsTracker`, `IHttpStatusTracker`, query/cache statistics). Migration status routes through diagnostics services rather than domain repositories.
 
 ## Routing
 
@@ -41,8 +41,6 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 | `/Debug/ClientStats` | GET | Board, Admin | Browser/device/status-code telemetry |
 | `/Debug/FormatGallery` | GET | Board, Admin | Date/time formatting reference |
 | `/Debug/Translations` | GET | Board, Admin | Translation coverage for every resource set: `SharedResource` first, then each section's `<Section>Resource` by name (from `ISectionCatalog`, so Debug references no section for it); grand key total and per-language coverage up top; the body shows one set (`?set=`, default Shared, with its orphan keys), narrowed by a search (`?q=`); `?set=All` searches every set and lists nothing without a search; optionally only rows with missing translations (`?missing=true`) |
-| `/Debug/Maintenance` | GET | Board, Admin | Maintenance operations |
-| `/Debug/Maintenance/ClearHangfireLocks` | POST | Admin | Clear stale Hangfire locks |
 | `/Debug/Users` | GET | Board, Admin | All-users debug grid (`UsersDebugController`): flat paginated/sortable table of every user incl. tombstones, every column from the cached `UserInfo` snapshot via `IUserService.GetAllRawUserInfosAsync`; page size clamped 10-200, offsets past the end give an empty page |
 | `/Debug/DataMigrations` | GET | Board, Admin | Every registered data migration, one tab per key: section, title, what it retires, pending count and every pending row |
 | `/Debug/DataMigrations/Apply` | POST | Admin | Run one migration (`key`) for the acting admin; `data-confirm`, antiforgery, audited `DataMigrationApplied`; redirects back to that migration's tab |
@@ -71,7 +69,7 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
-- Debug pages do not mutate domain state themselves. Explicit maintenance POSTs may mutate operational infrastructure state, such as clearing stale Hangfire locks; that clear is logged at Warning so it reaches production logs. The one domain write reachable from here is `/Debug/DataMigrations/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
+- Debug pages do not mutate domain state themselves. Explicit POSTs only reset in-memory statistics. The one domain write reachable from here is `/Debug/DataMigrations/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
 - Buffer reads (`/Debug/Logs`, `/Debug/HttpErrors`) clamp `count` to 1..1000.
 
 ## Negative Access Rules
@@ -83,7 +81,7 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 
 ## Triggers
 
-Telemetry collection is described below. Write triggers are `ClearHangfireLocks` and `/Debug/DataMigrations/Apply`, which runs one section's migration.
+Telemetry collection is described below. The write trigger is `/Debug/DataMigrations/Apply`, which runs one section's migration.
 
 ## Telemetry
 
@@ -112,7 +110,7 @@ The single screen and status endpoint for every section's legacy → new copy, a
 
 ## Cross-Section Dependencies
 
-Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatusTracker`, query/cache statistics), the configuration registry, `IAdminDatabaseDiagnosticsService` for migration status, `/Debug/Database` server/table/index info and Hangfire lock cleanup, and `ISectionCatalog` (`Humans.Base.Interfaces`, published by Shell at startup) to render `/Debug/Sections`. That page names no section: everything on it arrives through the catalog.
+Debug consumes in-memory telemetry trackers (`IClientStatsTracker`, `IHttpStatusTracker`, query/cache statistics), the configuration registry, `IAdminDatabaseDiagnosticsService` for migration status, `/Debug/Database` server/table/index info, and `ISectionCatalog` (`Humans.Base.Interfaces`, published by Shell at startup) to render `/Debug/Sections`. That page names no section: everything on it arrives through the catalog.
 
 `/Debug/DataMigrations` and `/api/data-migrations` compose every section's `ISectionDataMigrations` contribution and audit through `IAuditLogService`; they name no section.
 
