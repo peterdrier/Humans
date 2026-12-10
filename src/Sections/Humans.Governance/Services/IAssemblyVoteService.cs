@@ -6,8 +6,8 @@ namespace Humans.Governance.Services;
 
 /// <summary>
 /// <strong>The embargo is enforced here, not in the controllers.</strong> Only
-/// <see cref="GetResultsAsync"/>, <see cref="PeekAsync"/> and <see cref="GetBallotsForBoardAsync"/>
-/// return anything derived from ballot content; a fourth is a change to the association's voting
+/// <see cref="GetResultsAsync"/> and <see cref="PeekAsync"/>
+/// return anything derived from ballot content; a third is a change to the association's voting
 /// guarantees, not a refactor.
 /// </summary>
 /// <remarks>
@@ -43,15 +43,10 @@ internal interface IAssemblyVoteService : IApplicationService
         CancellationToken ct = default);
 
     /// <summary>
-    /// The results of a closed vote. Null while the vote is open — the embargo applies to Board
-    /// and Admin too.
+    /// The totals of a closed vote, the same for every viewer: no one's ballot, not even the
+    /// viewer's own. Null while the vote is open; the embargo applies to Board and Admin too.
     /// </summary>
-    /// <remarks>
-    /// <paramref name="viewerIsBoardOrAdmin"/> grants the individual-ballot list regardless of the
-    /// disclosure switch, and the view is audited.
-    /// </remarks>
-    Task<AssemblyVoteResultsView?> GetResultsAsync(
-        Guid voteId, Guid userId, bool viewerIsBoardOrAdmin, CancellationToken ct = default);
+    Task<AssemblyVoteResultsView?> GetResultsAsync(Guid voteId, CancellationToken ct = default);
 
     /// <summary>Every vote in every state, for the admin list.</summary>
     Task<IReadOnlyList<AssemblyVoteListItem>> GetAllForAdminAsync(CancellationToken ct = default);
@@ -128,13 +123,6 @@ internal interface IAssemblyVoteService : IApplicationService
     /// </summary>
     Task<(AssemblyVoteResult? Result, AssemblyElections? Elections, bool Recorded)> PeekAsync(
         Guid voteId, Guid adminUserId, CancellationToken ct = default);
-
-    /// <summary>
-    /// Every individual ballot on a closed vote, for Board and Admin. Audited on every
-    /// call. Returns null while the vote is open.
-    /// </summary>
-    Task<IReadOnlyList<AssemblyBallotDisclosureRow>?> GetBallotsForBoardAsync(
-        Guid voteId, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>
     /// The hourly sweep: closes votes whose deadline has passed and sends the T-24h

@@ -27,13 +27,24 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         var roster = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
         await _fx.AddBallotAsync(vote.Id, roster.Id, AssemblyBallotChoice.Yes);
 
-        var memberView = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: false);
-        var boardView = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: true);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
-        memberView.Should().BeNull();
-        boardView.Should().BeNull("Board and Admin get no exemption from the embargo either");
+        results.Should().BeNull("Board and Admin get no exemption from the embargo either");
+    }
+
+    [HumansFact]
+    public async Task GetResultsAsync_AfterClose_ShowsNoBallot()
+    {
+        var vote = await _fx.AddVoteAsync();
+        var voter = Guid.NewGuid();
+        var roster = await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
+        await _fx.AddBallotAsync(vote.Id, roster.Id, AssemblyBallotChoice.Yes);
+        await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
+
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
+
+        results!.Vote.OwnBallot.Should().BeNull("the vote is secret, and the page goes on a projector");
+        results.Vote.IsOnRoster.Should().BeFalse();
     }
 
     [HumansFact]
@@ -50,19 +61,6 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
             vote.Id, bob);
 
         bobsView!.OwnBallot.Should().BeNull("Bob has not voted; Alice's ballot must not leak into his view");
-    }
-
-    [HumansFact]
-    public async Task GetBallotsForBoardAsync_WhileOpen_ReturnsNull()
-    {
-        var vote = await _fx.AddVoteAsync();
-        var roster = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
-        await _fx.AddBallotAsync(vote.Id, roster.Id, AssemblyBallotChoice.Yes);
-
-        var result = await _fx.Service.GetBallotsForBoardAsync(
-            vote.Id, Guid.NewGuid());
-
-        result.Should().BeNull();
     }
 
     [HumansFact]
@@ -142,8 +140,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         await _fx.AddBallotAsync(vote.Id, indicative2.Id, AssemblyBallotChoice.No);
 
         await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results.Should().NotBeNull();
         results.Result.Official.Verdict.Should().Be(AssemblyVoteVerdict.Passed);
@@ -161,29 +158,9 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         await _fx.AddBallotAsync(vote.Id, official.Id, AssemblyBallotChoice.Yes);
 
         await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results!.Result.Indicative.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task GetBallotsForBoardAsync_AfterClose_ReturnsBallotsAndAudits()
-    {
-        var vote = await _fx.AddVoteAsync();
-        var roster = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
-        await _fx.AddBallotAsync(vote.Id, roster.Id, AssemblyBallotChoice.Yes);
-        await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
-        var actorId = Guid.NewGuid();
-
-        var rows = await _fx.Service.GetBallotsForBoardAsync(
-            vote.Id, actorId);
-
-        rows.Should().ContainSingle();
-        rows[0].Choice.Should().Be(AssemblyBallotChoice.Yes);
-        await _fx.Audit.Received(1).LogAsync(
-            GovernanceAuditActions.AssemblyBallotsViewed, Arg.Any<string>(), vote.Id, Arg.Any<string>(), actorId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -211,20 +188,6 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetBallotsForBoardAsync_OnACancelledVote_ReturnsNull()
-    {
-        var vote = await _fx.AddVoteAsync(AssemblyVoteStatus.Cancelled);
-        var roster = await _fx.AddRosterRowAsync(vote.Id, Guid.NewGuid(), isOfficial: true);
-        await _fx.AddBallotAsync(vote.Id, roster.Id, AssemblyBallotChoice.Yes);
-
-        var result = await _fx.Service.GetBallotsForBoardAsync(
-            vote.Id, Guid.NewGuid());
-
-        result.Should().BeNull(
-            "a cancelled vote's ballots are an abandoned record with no result — disclosure is for Closed only");
-    }
-
-    [HumansFact]
     public async Task GetAllForAdminAsync_ListsDrafts()
     {
         await _fx.AddVoteAsync(AssemblyVoteStatus.Draft);
@@ -247,8 +210,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         await _fx.AddBallotAsync(vote.Id, indicative.Id, AssemblyBallotChoice.No);
         await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results!.Result.Indicative.Should().NotBeNull("the results page still shows it separately");
         results.ActaText.Should().NotContain(
@@ -304,8 +266,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         await _fx.AddBallotAsync(vote.Id, r2.Id, AssemblyBallotChoice.Abstain);
 
         await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         // Read back out of ResultJson, so every nested record bound through its constructor
         // rather than being materialised with default fields.
@@ -324,8 +285,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         _fx.StubActiveUsers(adminId);
 
         await _fx.Service.StopAsync(vote.Id, adminId);
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results!.ActaText.Should().Contain(
             "Member " + adminId,
@@ -370,8 +330,7 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
         await _fx.AddBallotAsync(vote.Id, voter.Id, AssemblyBallotChoice.Ranked, ["motion-a", "motion-b"]);
         await _fx.Service.StopAsync(vote.Id, Guid.NewGuid());
 
-        var results = await _fx.Service.GetResultsAsync(
-            vote.Id, Guid.NewGuid(), viewerIsBoardOrAdmin: false);
+        var results = await _fx.Service.GetResultsAsync(vote.Id);
 
         results!.ActaText.Should().Contain(
             "Move the assembly to motion-a",
