@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using Humans.Events.Services.Dtos;
 using Humans.Base.Caching;
@@ -529,15 +528,10 @@ internal sealed class CachingEventService(
 
         var approved = await WithInnerAsync(inner => inner.GetApprovedEventsAsync(null, null, null, null, [], ct));
 
-        // Rebuild the whole set: a category or venue rename touches every row's flattened fields.
-        var fresh = new ConcurrentDictionary<Guid, ApprovedEventView>();
-        foreach (var ev in approved)
-            fresh[ev.Id] = ev;
-
-        // TrackedCache owns its dict and exposes only Clear / Set / Invalidate.
+        // A category or venue rename touches every row's flattened fields.
         _eventCache.Clear();
-        foreach (var (id, view) in fresh)
-            _eventCache.Set(id, view);
+        foreach (var ev in approved)
+            _eventCache.Set(ev.Id, ev);
     }
 
     // Include the write and its projection refresh in one failure boundary. Either can
