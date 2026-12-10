@@ -748,7 +748,7 @@ internal sealed class WorkgroupService(
             WorkgroupId = workgroup.Id,
             Title = save.Title.Trim(),
             Kind = save.Kind,
-            Body = save.Body ?? string.Empty,
+            Body = save.Body,
             Status = WorkgroupDocumentStatus.Draft,
             CreatedByUserId = actorUserId,
             UpdatedByUserId = actorUserId,
@@ -773,7 +773,7 @@ internal sealed class WorkgroupService(
 
         document.Title = save.Title.Trim();
         document.Kind = save.Kind;
-        document.Body = save.Body ?? string.Empty;
+        document.Body = save.Body;
         document.UpdatedByUserId = actorUserId;
         document.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateDocumentAsync(document, ct);

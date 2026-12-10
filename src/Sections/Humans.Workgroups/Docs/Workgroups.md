@@ -371,6 +371,8 @@ Settings and Register an existing group on first setup or after clearing the que
   category, and must end before the document is Delivered (`OpenCommentsAsync`). Each
   category has to fit the 100 characters a comment's own `Category` column holds, or the
   window would accept comments that could never be saved.
+- Document forms permit an empty body and normalize a blank submission to an empty string.
+  Publishing still requires a non-blank body (`PublishDocumentAsync`).
 - Delivered freezes a document's body (`UpdateDocumentAsync` refuses further edits); a
   disposition may only be recorded on a Delivered document. Deferred remains in the
   awaiting-disposition queue until a final reply is recorded.
