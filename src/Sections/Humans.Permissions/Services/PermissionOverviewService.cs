@@ -136,15 +136,12 @@ internal sealed class PermissionOverviewService(
         foreach (var holding in holdings)
         {
             if (!trees.TryGetValue(holding.Owner.Kind, out var tree)
-                || !tree.TryGetValue(holding.Owner.Id, out var node)
-                || !node.IsActive
-                || node.IsSystem)
+                || !tree.TryGetValue(holding.Owner.Id, out var node))
                 continue;
 
             var effectiveKeys = allPermissions
                 .Where(p => p.OwnerKinds.Contains(holding.Owner.Kind, StringComparer.Ordinal)
-                    && (!p.TopLevelOnly || node.ParentId is null)
-                    && (holding.IsCoordinator || holding.Keys.Contains(p.Key, StringComparer.Ordinal)))
+                    && PermissionService.HoldingGrants(holding, node, p))
                 .Select(p => p.Key)
                 .ToList();
             if (effectiveKeys.Count == 0)
