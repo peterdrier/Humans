@@ -159,22 +159,17 @@ internal sealed class CityPlanningService(
             userId,
             cancellationToken);
 
-    public Task UpdateLimitZoneAsync(
-        string geoJson, Guid userId, CancellationToken cancellationToken = default) =>
-        ChangeSettingsAsync(
-            (s, _) => s.LimitZoneGeoJson = geoJson,
-            CityPlanningAuditActions.CityPlanningLimitZoneUpdated,
-            "Uploaded the site boundary",
-            userId,
-            cancellationToken);
-
     public Task<GeoJsonUploadResult> UpdateLimitZoneFromUploadAsync(
         IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
-        UploadGeoJsonAsync(file, userId, UpdateLimitZoneAsync, cancellationToken);
+        UploadGeoJsonAsync(file, userId,
+            (s, geoJson) => s.LimitZoneGeoJson = geoJson,
+            CityPlanningAuditActions.CityPlanningLimitZoneUpdated,
+            "Uploaded the site boundary", cancellationToken);
 
-    private static async Task<GeoJsonUploadResult> UploadGeoJsonAsync(
+    private async Task<GeoJsonUploadResult> UploadGeoJsonAsync(
         IFormFile? file, Guid userId,
-        Func<string, Guid, CancellationToken, Task> updateAsync,
+        Action<CityPlanningSettings, string> mutate,
+        AuditActionDefinition action, string description,
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
@@ -191,7 +186,7 @@ internal sealed class CityPlanningService(
                 return new(false, "InvalidGeoJson");
         }
 
-        await updateAsync(geoJson, userId, cancellationToken);
+        await ChangeSettingsAsync((s, _) => mutate(s, geoJson), action, description, userId, cancellationToken);
         return new(true);
     }
 
@@ -203,18 +198,12 @@ internal sealed class CityPlanningService(
             userId,
             cancellationToken);
 
-    public Task UpdateOfficialZonesAsync(
-        string geoJson, Guid userId, CancellationToken cancellationToken = default) =>
-        ChangeSettingsAsync(
-            (s, _) => s.OfficialZonesGeoJson = geoJson,
-            CityPlanningAuditActions.CityPlanningOfficialZonesUpdated,
-            "Uploaded the official zones",
-            userId,
-            cancellationToken);
-
     public Task<GeoJsonUploadResult> UpdateOfficialZonesFromUploadAsync(
         IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
-        UploadGeoJsonAsync(file, userId, UpdateOfficialZonesAsync, cancellationToken);
+        UploadGeoJsonAsync(file, userId,
+            (s, geoJson) => s.OfficialZonesGeoJson = geoJson,
+            CityPlanningAuditActions.CityPlanningOfficialZonesUpdated,
+            "Uploaded the official zones", cancellationToken);
 
     public Task DeleteOfficialZonesAsync(Guid userId, CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
