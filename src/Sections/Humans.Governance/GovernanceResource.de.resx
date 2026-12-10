@@ -1085,7 +1085,7 @@
   <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>Dafür und dagegen</value></data>
   <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} dafür, {1} dagegen</value></data>
   <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Gewählt in „{0}“</value></data>
-  <data name="Governance_Results_MoreAgainst" xml:space="preserve"><value>Mehr dagegen als dafür</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>Nicht mehr dafür als dagegen</value></data>
   <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>{0} von {1} haben abgestimmt, {2} davon haben sich enthalten.</value></data>
   <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Die Balken unter einer gewählten Person: Stimmzettel, die sie über die andere Kandidatur setzten, und umgekehrt. Dafür: Stimmzettel, die die Kandidatur einordneten. Dagegen: Stimmzettel, die sie ausließen.</value></data>
   <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>Dafür: Stimmzettel, die die Kandidatur einordneten. Dagegen: Stimmzettel, die sie ausließen.</value></data>

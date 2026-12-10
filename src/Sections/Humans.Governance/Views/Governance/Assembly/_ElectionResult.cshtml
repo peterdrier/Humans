@@ -25,7 +25,7 @@
     }
     foreach (var key in count?.NoMajority ?? [])
     {
-        leftOut.TryAdd(key, Localizer["Governance_Results_MoreAgainst"].Value);
+        leftOut.TryAdd(key, Localizer["Governance_Results_NoMajority"].Value);
     }
     var gridKeys = count?.Candidates ?? support.Select(s => s.Key).ToList();
 
@@ -45,8 +45,8 @@
             @if (item.For + item.Against > 0)
             {
                 <div class="progress-stacked flex-grow-1 d-none d-md-flex" aria-hidden="true">
-                    <div class="progress" style="width: @Width(item.For, item.For + item.Against)%"><div class="progress-bar bg-success"></div></div>
-                    <div class="progress" style="width: @Width(item.Against, item.For + item.Against)%"><div class="progress-bar bg-danger"></div></div>
+                    <div class="progress" style="--share: @Width(item.For, item.For + item.Against)%"><div class="progress-bar bg-success"></div></div>
+                    <div class="progress" style="--share: @Width(item.Against, item.For + item.Against)%"><div class="progress-bar bg-danger"></div></div>
                 </div>
             }
             <span class="text-nowrap small">@Localizer["Governance_Results_ForAgainst", item.For, item.Against]</span>
@@ -107,8 +107,8 @@
                             @if (pair.Ahead + pair.Behind > 0)
                             {
                                 <div class="progress-stacked">
-                                    <div class="progress" style="width: @Width(pair.Ahead, pair.Ahead + pair.Behind)%"><div class="progress-bar bg-success"></div></div>
-                                    <div class="progress" style="width: @Width(pair.Behind, pair.Ahead + pair.Behind)%"><div class="progress-bar bg-secondary bg-opacity-50"></div></div>
+                                    <div class="progress" style="--share: @Width(pair.Ahead, pair.Ahead + pair.Behind)%"><div class="progress-bar bg-success"></div></div>
+                                    <div class="progress" style="--share: @Width(pair.Behind, pair.Ahead + pair.Behind)%"><div class="progress-bar bg-secondary bg-opacity-50"></div></div>
                                 </div>
                             }
                         </div>

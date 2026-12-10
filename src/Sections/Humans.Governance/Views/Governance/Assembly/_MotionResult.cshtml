@@ -60,12 +60,13 @@
             {
                 <div class="mw-540 mb-3" aria-hidden="true">
                     <div class="progress-stacked">
-                        <div class="progress" style="width: @Percent(tally.Yes)%"><div class="progress-bar bg-success"></div></div>
-                        <div class="progress" style="width: @Percent(tally.No)%"><div class="progress-bar bg-danger"></div></div>
+                        <div class="progress" style="--share: @Percent(tally.Yes)%"><div class="progress-bar bg-success"></div></div>
+                        <div class="progress" style="--share: @Percent(tally.No)%"><div class="progress-bar bg-danger"></div></div>
                     </div>
-                    <div class="position-relative small text-muted">
-                        <span class="invisible">@Localizer["Governance_Results_TwoThirdsMark"]</span>
-                        <span class="position-absolute top-0 translate-middle-x text-nowrap" style="left: @TwoThirdsAt%"><i class="fa-solid fa-caret-up me-1"></i>@Localizer["Governance_Results_TwoThirdsMark"]</span>
+                    @* The mark rides a see-through stacked bar: an empty segment two thirds wide pushes it into place. *@
+                    <div class="progress-stacked bg-transparent overflow-visible h-auto small text-muted">
+                        <div class="progress bg-transparent" style="--share: @TwoThirdsAt%"></div>
+                        <span class="translate-middle-x text-nowrap"><i class="fa-solid fa-caret-up me-1"></i>@Localizer["Governance_Results_TwoThirdsMark"]</span>
                     </div>
                 </div>
             }

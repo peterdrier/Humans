@@ -1085,7 +1085,7 @@
   <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>Pour et contre</value></data>
   <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} pour, {1} contre</value></data>
   <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Élu dans « {0} »</value></data>
-  <data name="Governance_Results_MoreAgainst" xml:space="preserve"><value>Plus de contre que de pour</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>Pas plus de pour que de contre</value></data>
   <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>{0} sur {1} ont voté, dont {2} abstentions.</value></data>
   <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Les barres sous une personne élue : bulletins qui l’ont classée au-dessus de l’autre candidature, et l’inverse. Pour : bulletins qui ont classé la candidature. Contre : bulletins qui l’ont laissée de côté.</value></data>
   <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>Pour : bulletins qui ont classé la candidature. Contre : bulletins qui l’ont laissée de côté.</value></data>

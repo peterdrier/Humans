@@ -519,7 +519,7 @@
   <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>For and against</value></data>
   <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} for, {1} against</value></data>
   <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Elected in “{0}”</value></data>
-  <data name="Governance_Results_MoreAgainst" xml:space="preserve"><value>More against than for</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>Not more for than against</value></data>
   <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>{0} of {1} voted, {2} of them abstained.</value></data>
   <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>The bars under an elected person: ballots that ranked them above the other candidate, and the other way round. For: ballots that ranked the candidate. Against: ballots that left them out.</value></data>
   <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>For: ballots that ranked the candidate. Against: ballots that left them out.</value></data>

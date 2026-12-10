@@ -1085,7 +1085,7 @@
   <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>A favor y en contra</value></data>
   <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} a favor, {1} en contra</value></data>
   <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Elegido en «{0}»</value></data>
-  <data name="Governance_Results_MoreAgainst" xml:space="preserve"><value>Más en contra que a favor</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>No más a favor que en contra</value></data>
   <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>Votaron {0} de {1}; {2} se abstuvieron.</value></data>
   <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Las barras bajo cada persona elegida: votos que la pusieron por delante de la otra candidatura, y al revés. A favor: votos que incluyeron a la candidatura. En contra: votos que la dejaron fuera.</value></data>
   <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>A favor: votos que incluyeron a la candidatura. En contra: votos que la dejaron fuera.</value></data>

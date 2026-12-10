@@ -1085,7 +1085,7 @@
   <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>A favor i en contra</value></data>
   <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} a favor, {1} en contra</value></data>
   <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Elegit a «{0}»</value></data>
-  <data name="Governance_Results_MoreAgainst" xml:space="preserve"><value>Més en contra que a favor</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>No més a favor que en contra</value></data>
   <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>Van votar {0} de {1}; {2} es van abstenir.</value></data>
   <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Les barres sota cada persona elegida: vots que la van posar per davant de l’altra candidatura, i al revés. A favor: vots que van incloure la candidatura. En contra: vots que la van deixar fora.</value></data>
   <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>A favor: vots que van incloure la candidatura. En contra: vots que la van deixar fora.</value></data>
