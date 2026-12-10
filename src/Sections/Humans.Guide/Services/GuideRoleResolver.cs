@@ -19,14 +19,9 @@ internal sealed class GuideRoleResolver(
             return GuideRoleContext.Anonymous;
         }
 
-        var systemRoles = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var role in privilegeMap.MappedRoles)
-        {
-            if (user.IsInRole(role))
-            {
-                systemRoles.Add(role);
-            }
-        }
+        var systemRoles = privilegeMap.MappedRoles
+            .Where(user.IsInRole)
+            .ToHashSet(StringComparer.Ordinal);
 
         var isCoordinator = false;
         var isCampLead = false;

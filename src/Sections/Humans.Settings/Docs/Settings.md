@@ -151,7 +151,7 @@ named by `SectionMigrationsHistory.TableFor`.
   strike-end window (inclusive days) overlaps any other non-Deleted event's,
   naming that event. Several events in one year are allowed. Seeded activation
   skips the check.
-- **The timezone is a known IANA id.** `SaveTimeZoneAsync` refuses anything else.
+- **The timezone is a known IANA id.** `SaveTimeZoneAsync` refuses anything else. Organization and event zone reads resolve it directly; an unknown stored id fails when used.
 - **Admin save refusals are results.** Invalid dates, early-entry offsets,
   overlaps and competing active cycles return refusal results before any write,
   audit or listener notification. Unexpected dependency failures propagate.

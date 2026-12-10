@@ -108,7 +108,7 @@ public sealed class AssemblyVotesCardViewComponentTests
     }
 
     private static AssemblyVoteListItem ListItem(Guid voteId) => new(voteId, "Standalone", AssemblyVoteStatus.Open,
-        AssemblyVoteKind.YesNo, Instant.FromUtc(2026, 12, 20, 0, 0), null, true, true, false,
+        AssemblyVoteKind.YesNo, Instant.FromUtc(2026, 12, 20, 0, 0), null, true, false,
         new AssemblyVoteParticipation(10, 0, 0, 0, 0, 0, null));
 
     private static IStringLocalizer<SharedResource> Localizer()

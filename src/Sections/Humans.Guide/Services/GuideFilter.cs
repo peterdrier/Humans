@@ -38,13 +38,7 @@ internal static class GuideFilter
         return IsBoardAdminVisible(paren, ctx);
     }
 
-    private static bool IsBoardAdminVisible(IReadOnlyList<string> paren, GuideRoleContext ctx)
-    {
-        if (ctx.SystemRoles.Contains(RoleNames.Board) || ctx.SystemRoles.Contains(RoleNames.Admin)) return true;
-        foreach (var role in paren)
-        {
-            if (ctx.SystemRoles.Contains(role)) return true;
-        }
-        return false;
-    }
+    private static bool IsBoardAdminVisible(IReadOnlyList<string> paren, GuideRoleContext ctx) =>
+        ctx.SystemRoles.Contains(RoleNames.Board) || ctx.SystemRoles.Contains(RoleNames.Admin)
+        || paren.Any(ctx.SystemRoles.Contains);
 }

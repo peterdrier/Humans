@@ -615,18 +615,6 @@ internal sealed partial class LegalDocumentSyncService(
                 .ToList());
     }
 
-    public async Task<IReadOnlyList<RequiredDocumentVersionSnapshot>> GetRequiredVersionsAsync(
-        CancellationToken cancellationToken = default)
-    {
-        var now = clock.GetCurrentInstant();
-        var requiredDocuments = await repository.GetActiveRequiredDocumentsAsync(cancellationToken);
-
-        return requiredDocuments
-            .Select(d => ToLatestRequiredVersionSnapshot(d, now))
-            .OfType<RequiredDocumentVersionSnapshot>()
-            .ToList();
-    }
-
     public async Task<LegalDocumentVersionSnapshot?> GetVersionByIdAsync(
         Guid versionId, CancellationToken cancellationToken = default)
     {
@@ -651,7 +639,6 @@ internal sealed partial class LegalDocumentSyncService(
         var version = CurrentVersionAt(document, now);
         return version is null ? null : new(
             version.Id,
-            document.Name,
             document.GracePeriodDays,
             version.EffectiveFrom);
     }

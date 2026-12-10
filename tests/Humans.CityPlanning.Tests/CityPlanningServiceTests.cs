@@ -304,6 +304,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         result.Success.Should().BeTrue();
         var settings = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         settings.OfficialZonesGeoJson.Should().Be("""{"type":"FeatureCollection","features":[]}""");
+        settings.UpdatedAt.Should().Be(Clock.GetCurrentInstant());
     }
 
     [HumansFact]
@@ -1020,19 +1021,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var polygons = await _sut.GetCampPolygonsAsync(EventIdOf(2026));
 
         polygons.Single().SoundZone.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task UpdateOfficialZonesAsync_StoresGeoJson()
-    {
-        await SeedMapSettingsAsync();
-        const string geoJson = """{"type":"FeatureCollection","features":[]}""";
-
-        await _sut.UpdateOfficialZonesAsync(geoJson, Guid.NewGuid());
-
-        var settings = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
-        settings.OfficialZonesGeoJson.Should().Be(geoJson);
-        settings.UpdatedAt.Should().Be(Clock.GetCurrentInstant());
     }
 
     [HumansFact]

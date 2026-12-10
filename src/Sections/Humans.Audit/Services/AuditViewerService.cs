@@ -45,12 +45,12 @@ internal sealed class AuditViewerService(
         if (entries.Count == 0)
             return [];
 
-        var names = await ResolveNamesAsync(CollectIds(entries), ct);
-
-        var result = new List<AuditEntry>(entries.Count);
-        foreach (var entry in entries)
-            result.Add(Resolve(entry, names));
-        return result;
+        var ids = entries
+            .SelectMany(e => new[] { e.ActorUserId, ResolvePersonId(e), ResolveTeamId(e) })
+            .OfType<Guid>()
+            .ToHashSet();
+        var names = await ResolveNamesAsync(ids, ct);
+        return entries.Select(entry => Resolve(entry, names)).ToList();
     }
 
     /// <summary>Each contributor answers for the ids it owns; the first answer for an id wins.</summary>
@@ -100,25 +100,6 @@ internal sealed class AuditViewerService(
 
     private static string? NameOf(Guid? id, IReadOnlyDictionary<Guid, EntityName> names) =>
         id.HasValue && names.TryGetValue(id.Value, out var entry) ? entry.DisplayName : null;
-
-    private static IReadOnlyCollection<Guid> CollectIds(IReadOnlyList<AuditLogEntrySnapshot> entries)
-    {
-        var ids = new HashSet<Guid>();
-        foreach (var e in entries)
-        {
-            if (e.ActorUserId.HasValue)
-                ids.Add(e.ActorUserId.Value);
-
-            var personId = ResolvePersonId(e);
-            if (personId.HasValue)
-                ids.Add(personId.Value);
-
-            var teamId = ResolveTeamId(e);
-            if (teamId.HasValue)
-                ids.Add(teamId.Value);
-        }
-        return ids;
-    }
 
     private static Guid? ResolvePersonId(AuditLogEntrySnapshot e)
     {

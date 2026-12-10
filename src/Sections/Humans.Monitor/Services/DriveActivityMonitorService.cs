@@ -208,21 +208,9 @@ internal sealed class DriveActivityMonitorService(
         var value = await settingsStore.GetValueAsync(
             SettingKeys.DriveActivityMonitorLastRunAt,
             cancellationToken);
-        if (string.IsNullOrEmpty(value))
-        {
-            return null;
-        }
-
-        var result = DateFormattingExtensions.Iso8601InstantPattern.Parse(value);
-        if (result.Success)
-        {
-            return result.Value;
-        }
-
-        logger.LogWarning(
-            "Could not parse stored Drive activity monitor timestamp '{Value}', falling back to default lookback",
-            value);
-        return null;
+        return string.IsNullOrEmpty(value)
+            ? null
+            : DateFormattingExtensions.Iso8601InstantPattern.Parse(value).Value;
     }
 
     private static bool IsInitiatedByServiceAccount(

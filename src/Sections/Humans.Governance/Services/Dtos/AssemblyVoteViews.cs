@@ -16,7 +16,6 @@ internal sealed record AssemblyVoteListItem(
     Instant ClosesAt,
     Instant? ClosedAt,
     bool IsOnRoster,
-    bool IsOfficial,
     bool HasBallot,
     AssemblyVoteParticipation Participation,
     Guid? GeneralAssemblyId = null,

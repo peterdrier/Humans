@@ -1065,8 +1065,6 @@ internal sealed class ShiftSignupService(
 
         var userSignups = await GetActiveUserSignupsAsync(userId);
 
-        IReadOnlyDictionary<Guid, string>? teamNames = null;
-
         foreach (var existing in userSignups)
         {
             if (existing.ShiftId == targetShift.Id) continue;
@@ -1082,16 +1080,10 @@ internal sealed class ShiftSignupService(
                 var tz = existingEs.TimeZone;
                 var dateStr = existingStart.InZone(tz).ToDateTimeUnspecified().ToMonthDayTime();
 
-                if (teamNames is null)
-                {
-                    var teamsById = await TeamService.GetTeamsAsync();
-                    teamNames = userSignups
-                        .Select(s => s.Shift.Rota.TeamId)
-                        .Distinct()
-                        .Where(teamsById.ContainsKey)
-                        .ToDictionary(id => id, id => teamsById[id].Name);
-                }
-                var teamName = teamNames.GetValueOrDefault(existing.Shift.Rota.TeamId, localizer["Shifts_Signup_UnknownTeam"]);
+                var teamsById = await TeamService.GetTeamsAsync();
+                var teamName = teamsById.TryGetValue(existing.Shift.Rota.TeamId, out var team)
+                    ? team.Name
+                    : localizer["Shifts_Signup_UnknownTeam"].Value;
 
                 return localizer["Shifts_Signup_TimeConflict", existing.Shift.Rota.Name, teamName, dateStr];
             }
@@ -1116,7 +1108,7 @@ internal sealed class ShiftSignupService(
         return null;
     }
 
-    private RangeSignupCandidateSelection PruneDuplicateRangeShifts(
+    private (List<Shift> Shifts, List<string> Warnings, SignupResult? Failure) PruneDuplicateRangeShifts(
         List<Shift> shiftsInRange,
         IReadOnlyCollection<ShiftSignup> existingSignups,
         IEventSettingsInfo eventSettings,
@@ -1129,10 +1121,10 @@ internal sealed class ShiftSignupService(
             .ToHashSet();
 
         if (activeShiftIds.Count == 0)
-            return new RangeSignupCandidateSelection(shiftsInRange, [], null);
+            return (shiftsInRange, [], null);
 
         if (!skipConflicts)
-            return new RangeSignupCandidateSelection(
+            return (
                 shiftsInRange,
                 [],
                 SignupResult.Fail(localizer["Shifts_Signup_RangeDuplicate"]));
@@ -1147,10 +1139,10 @@ internal sealed class ShiftSignupService(
             .Where(s => !activeShiftIds.Contains(s.Id))
             .ToList();
 
-        return new RangeSignupCandidateSelection(remainingShifts, warnings, null);
+        return (remainingShifts, warnings, null);
     }
 
-    private async Task<RangeSignupCandidateSelection> PruneConflictingRangeShiftsAsync(
+    private async Task<(List<Shift> Shifts, List<string> Warnings, SignupResult? Failure)> PruneConflictingRangeShiftsAsync(
         List<Shift> shiftsInRange,
         IReadOnlyCollection<ShiftSignup> existingSignups,
         IEventSettingsInfo eventSettings,
@@ -1159,11 +1151,11 @@ internal sealed class ShiftSignupService(
     {
         var conflictingDays = await GetConflictingRangeDaysAsync(shiftsInRange, existingSignups, eventSettings);
         if (conflictingDays.Count == 0)
-            return new RangeSignupCandidateSelection(shiftsInRange, existingWarnings.ToList(), null);
+            return (shiftsInRange, existingWarnings.ToList(), null);
 
         var dayList = FormatRangeDayList(eventSettings, conflictingDays);
         if (!skipConflicts)
-            return new RangeSignupCandidateSelection(
+            return (
                 shiftsInRange,
                 existingWarnings.ToList(),
                 SignupResult.Fail(localizer["Shifts_Signup_RangeConflictDays", dayList].Value));
@@ -1173,7 +1165,7 @@ internal sealed class ShiftSignupService(
             .Where(s => !conflictingDays.Contains(s.DayOffset))
             .ToList();
 
-        return new RangeSignupCandidateSelection(remainingShifts, warnings, null);
+        return (remainingShifts, warnings, null);
     }
 
     private async Task<List<int>> GetConflictingRangeDaysAsync(
@@ -1211,7 +1203,7 @@ internal sealed class ShiftSignupService(
         return shiftsInRange.Select(s => s.DayOffset).Where(conflictingDays.Contains).Distinct().ToList();
     }
 
-    private async Task<RangeCapacitySelection> SelectCapacityAvailableRangeShiftsAsync(List<Shift> shiftsInRange)
+    private async Task<(List<Shift> AvailableShifts, List<int> FullDayOffsets)> SelectCapacityAvailableRangeShiftsAsync(List<Shift> shiftsInRange)
     {
         var shiftIdsInRange = shiftsInRange.Select(s => s.Id).ToHashSet();
         var signupCounts = await repo.GetConfirmedSignupCountsByShiftAsync(shiftIdsInRange);
@@ -1224,7 +1216,7 @@ internal sealed class ShiftSignupService(
             .Where(s => signupCounts.GetValueOrDefault(s.Id) < s.MaxVolunteers)
             .ToList();
 
-        return new RangeCapacitySelection(availableShifts, fullDays);
+        return (availableShifts, fullDays);
     }
 
     private static string FormatRangeDayList(IEventSettingsInfo eventSettings, IEnumerable<int> dayOffsets)
@@ -1236,12 +1228,4 @@ internal sealed class ShiftSignupService(
             .OrderBy(s => s.DayOffset)
             .ToList();
 
-    private sealed record RangeSignupCandidateSelection(
-        List<Shift> Shifts,
-        List<string> Warnings,
-        SignupResult? Failure);
-
-    private sealed record RangeCapacitySelection(
-        List<Shift> AvailableShifts,
-        List<int> FullDayOffsets);
 }

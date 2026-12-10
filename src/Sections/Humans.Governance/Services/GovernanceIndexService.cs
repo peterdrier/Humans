@@ -91,14 +91,13 @@ internal sealed class GovernanceIndexService(
     private async Task<Instant?> GetMemberSinceAsync(
         Guid userId, IReadOnlyList<UserApplicationSnapshot> applications, CancellationToken ct)
     {
-        var starts = applications
-            .Where(a => a.Status == ApplicationStatus.Approved && a.ResolvedAt.HasValue)
-            .Select(a => a.ResolvedAt!.Value)
+        return applications
+            .Where(a => a.Status == ApplicationStatus.Approved)
+            .Select(a => a.ResolvedAt)
             .Concat((await roleAssignments.GetByUserIdAsync(userId, ct))
                 .Where(r => string.Equals(r.RoleName, RoleNames.Board, StringComparison.Ordinal))
-                .Select(r => r.ValidFrom))
-            .ToList();
-        return starts.Count == 0 ? null : starts.Min();
+                .Select(r => (Instant?)r.ValidFrom))
+            .Min();
     }
 
     private static GovernanceBodyAccess ToAccess(GovernanceBodyLinks links) => new(

@@ -134,7 +134,7 @@ public sealed class GovernanceBoardSeatsTests
     }
 
     private static SystemRoleSummarySnapshot Row(Guid userId, string role, Instant? validTo = null) =>
-        new(Guid.NewGuid(), userId, null, "Member", role, Now - Duration.FromDays(30), validTo, null, Guid.NewGuid(), null);
+        new(Guid.NewGuid(), userId, null, role, Now - Duration.FromDays(30), validTo, null, Guid.NewGuid());
 
     [HumansFact]
     public async Task End_ends_only_the_active_Board_seat()
