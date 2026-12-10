@@ -346,7 +346,8 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = amount,
-            Method = method, MethodName = method,
+            Method = method,
+            MethodName = method,
             Status = PaymentStatus.Paid,
             ExternalRef = "ref-1",
             ReceivedAt = Instant.FromUtc(2026, 8, 1, 9, 30),
@@ -468,7 +469,8 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = 10m,
-            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
         });
         var controller = BuildController(RoleNames.Admin);

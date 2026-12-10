@@ -2635,7 +2635,8 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_sepa"
         };
@@ -2662,7 +2663,8 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Paid,
             StripePaymentIntentId = "pi_sepa"
         };
@@ -2794,7 +2796,8 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_bounce"
         };
@@ -2821,7 +2824,8 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Failed,
             StripePaymentIntentId = "pi_bounce"
         };
@@ -2890,7 +2894,8 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_expired"
         };
@@ -2916,7 +2921,8 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = Guid.NewGuid(),
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe,
+            Method = PaymentMethod.Stripe,
+            MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Paid,
             StripePaymentIntentId = "pi_expired_paid"
         };
