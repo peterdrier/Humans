@@ -23,6 +23,15 @@ public interface IHoldedWrite : IApplicationService
     [ExternalWrite]
     Task<string> CreateContactAsync(HoldedContactInput input, CancellationToken ct = default);
 
+    /// <summary>Sets a contact's name and/or IBAN (null leaves it as is) and refreshes the contact mirror. v2's contact
+    /// PUT is a full replacement, so this reads the whole contact, changes only those fields and writes every other
+    /// field back verbatim, <c>supplier_record</c> included. Throws <see cref="HoldedPermanentException"/> without
+    /// writing when the contact is gone or unreadable or does not carry <paramref name="expectedSupplierAccountNum"/>,
+    /// and after writing when a re-read finds the account changed.</summary>
+    [ExternalWrite]
+    Task UpdateContactIdentityAsync(
+        string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default);
+
     /// <summary>Deletes a contact by id and refreshes the contact mirror.</summary>
     [ExternalWrite]
     Task DeleteContactAsync(string contactId, CancellationToken ct = default);

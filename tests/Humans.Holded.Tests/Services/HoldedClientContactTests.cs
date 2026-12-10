@@ -407,6 +407,85 @@ public class HoldedClientContactTests
         await act.Should().NotThrowAsync();
     }
 
+    // v2's contact PUT is a full replacement, so the update sends the whole contact as read.
+    private const string FullContact = """
+        {"id":"c1","name":"Ana Old","trade_name":"Dani","type":"creditor","code":"12345678A",
+         "email":"ana@example.org","iban":"DE89370400440532013000","tags":["member"],
+         "customFields":[{"field":"x","value":"y"}],"unknown_future_field":{"nested":[1,2]},
+         "supplier_record":{"num":40000004,"name":"Ana Old"},"client_record":[]}
+        """;
+
+    /// <summary>Answers the GET with <paramref name="contact"/> and records the PUT's body.</summary>
+    private static (HoldedClient Client, List<HttpMethod> Methods, Func<string?> PutBody) MakeUpdate(
+        string contact, HttpStatusCode getStatus = HttpStatusCode.OK)
+    {
+        var methods = new List<HttpMethod>();
+        string? putBody = null;
+        var client = Make(new StubHandler(req =>
+        {
+            methods.Add(req.Method);
+            if (req.Method == HttpMethod.Get) return Respond(getStatus, contact);
+            putBody = new StreamReader(req.Content!.ReadAsStream()).ReadToEnd();
+            return Respond(HttpStatusCode.OK, """{"status":1}""");
+        }));
+        return (client, methods, () => putBody);
+    }
+
+    [HumansFact]
+    public async Task UpdateContactIdentity_Put_KeepsEveryOtherFieldVerbatim()
+    {
+        var (client, _, putBody) = MakeUpdate(FullContact);
+
+        await client.UpdateContactIdentityAsync("c1", 40000004, "Ana García", "ES9121000418450200051332");
+
+        var expected = System.Text.Json.Nodes.JsonNode.Parse(FullContact)!.AsObject();
+        expected["name"] = "Ana García";
+        expected["iban"] = "ES9121000418450200051332";
+        System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(putBody()!), expected)
+            .Should().BeTrue(putBody());
+    }
+
+    [HumansFact]
+    public async Task UpdateContactIdentity_Put_KeepsSupplierRecord()
+    {
+        var (client, methods, putBody) = MakeUpdate(FullContact);
+
+        await client.UpdateContactIdentityAsync("c1", 40000004, null, "ES9121000418450200051332");
+
+        methods.Should().Equal(HttpMethod.Get, HttpMethod.Put);
+        var sent = System.Text.Json.Nodes.JsonNode.Parse(putBody()!)!;
+        sent["supplier_record"]!["num"]!.GetValue<int>().Should().Be(40000004);
+        sent["name"]!.GetValue<string>().Should().Be("Ana Old");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("""{"id":"c1","name":"Ana"}""")]
+    [Xunit.InlineData("""{"id":"c1","name":"Ana","supplier_record":[]}""")]
+    [Xunit.InlineData("""{"id":"c1","name":"Ana","supplier_record":{"num":40000060}}""")]
+    [Xunit.InlineData("""{"id":"c1","name":"Ana","supplier_record":{"num":40000004.5}}""")]
+    [Xunit.InlineData("not json")]
+    [Xunit.InlineData("[]")]
+    public async Task UpdateContactIdentity_UnexpectedContact_WritesNothing(string contact)
+    {
+        var (client, methods, _) = MakeUpdate(contact);
+
+        var act = () => client.UpdateContactIdentityAsync("c1", 40000004, "Ana García", null);
+
+        await act.Should().ThrowAsync<HoldedPermanentException>();
+        methods.Should().Equal(HttpMethod.Get);
+    }
+
+    [HumansFact]
+    public async Task UpdateContactIdentity_ContactGone_WritesNothing()
+    {
+        var (client, methods, _) = MakeUpdate("""{"error":"not found"}""", HttpStatusCode.NotFound);
+
+        var act = () => client.UpdateContactIdentityAsync("c1", 40000004, "Ana García", null);
+
+        await act.Should().ThrowAsync<HoldedApiException>();
+        methods.Should().Equal(HttpMethod.Get);
+    }
+
     private static HttpResponseMessage Respond(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 

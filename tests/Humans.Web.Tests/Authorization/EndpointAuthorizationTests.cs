@@ -95,6 +95,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "SendInvites", SurveysPolicies.Manage },
         { SectionType("Humans.Surveys.Controllers.SurveyAdminController"), "RankedAvailability", SurveysPolicies.Manage },
         { SectionType("Humans.Finance.Controllers.FinanceController"), null, FinancePolicies.Read },
+        { SectionType("Humans.Finance.Controllers.FinanceController"), "RunCreditorLinkCheck", FinancePolicies.Manage },
         { SectionType("Humans.Finance.Controllers.PaymentDetailsAdminController"), null, "AdminOnly" },
     };
 

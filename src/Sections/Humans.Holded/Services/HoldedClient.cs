@@ -287,6 +287,49 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
+    public async Task UpdateContactIdentityAsync(
+        string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default)
+    {
+        // v2's PUT replaces the whole contact, so the body is the contact as Holded holds it now, every field kept
+        // verbatim, with only name and IBAN changed.
+        JsonObject contact;
+        using (var get = new HttpRequestMessage(HttpMethod.Get, $"/api/v2/contacts/{contactId}"))
+        using (var resp = await _transport.SendWithRetryAsync(get, ct))
+        {
+            try
+            {
+                contact = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct)) as JsonObject
+                    ?? throw new HoldedPermanentException($"Holded contact {contactId} came back empty; nothing was written.");
+            }
+            catch (JsonException ex)
+            {
+                throw new HoldedPermanentException($"Holded contact {contactId} could not be read; nothing was written.", ex);
+            }
+        }
+
+        // The account is what a PUT gone wrong destroys, so it must be present and the one the caller expects.
+        int? held;
+        try
+        {
+            held = ReadInt(Prop(Prop(contact, "supplier_record"), "num"));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException)
+        {
+            throw new HoldedPermanentException($"Holded contact {contactId} has an unreadable supplier_record; nothing was written.", ex);
+        }
+        if (held != expectedSupplierAccountNum)
+            throw new HoldedPermanentException(
+                $"Holded contact {contactId} carries creditor account {held?.ToString(CultureInfo.InvariantCulture) ?? "(none)"}, "
+                + $"not {expectedSupplierAccountNum}; nothing was written.");
+
+        if (name is not null) contact["name"] = name;
+        if (iban is not null) contact["iban"] = iban;
+
+        using var put = new HttpRequestMessage(HttpMethod.Put, $"/api/v2/contacts/{contactId}");
+        put.Content = new StringContent(contact.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
+        using var _ = await _transport.SendWithRetryAsync(put, ct);
+    }
+
     public async Task DeleteContactAsync(string contactId, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Delete, $"/api/v2/contacts/{contactId}");

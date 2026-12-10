@@ -32,6 +32,22 @@ internal sealed class HoldedWrite(
         return id;
     }
 
+    public async Task UpdateContactIdentityAsync(
+        string contactId, int expectedSupplierAccountNum, string? name, string? iban, CancellationToken ct = default)
+    {
+        if (name is null && iban is null) return;
+        await client.UpdateContactIdentityAsync(contactId, expectedSupplierAccountNum, name, iban, ct);
+        await RefreshContactsAsync(ct);
+
+        // The merge keeps supplier_record, but if Holded reset it anyway the caller must hear now: the next purchase
+        // document would mint the member a second creditor account.
+        var after = (await client.GetContactAsync(contactId, ct)).SupplierAccountNum;
+        if (after != expectedSupplierAccountNum)
+            throw new HoldedPermanentException(
+                $"Holded contact {contactId} moved from creditor account {expectedSupplierAccountNum} to "
+                + $"{after?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "(none)"} after its update.");
+    }
+
     public async Task DeleteContactAsync(string contactId, CancellationToken ct = default)
     {
         await client.DeleteContactAsync(contactId, ct);
