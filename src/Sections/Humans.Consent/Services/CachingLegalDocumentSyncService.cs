@@ -52,18 +52,6 @@ internal sealed class CachingLegalDocumentSyncService(
             .ToList();
     }
 
-    public async Task<IReadOnlyList<RequiredDocumentVersionSnapshot>> GetRequiredVersionsAsync(
-        CancellationToken cancellationToken = default)
-    {
-        var docs = await GetActiveRequiredDocumentsAsync(cancellationToken);
-        var now = clock.GetCurrentInstant();
-
-        return docs.Values
-            .Select(d => ToLatestRequiredVersionSnapshot(d, now))
-            .OfType<RequiredDocumentVersionSnapshot>()
-            .ToList();
-    }
-
     public async Task<LegalDocumentVersionSnapshot?> GetVersionByIdAsync(
         Guid versionId, CancellationToken cancellationToken = default)
     {
@@ -123,7 +111,6 @@ internal sealed class CachingLegalDocumentSyncService(
         var version = document.CurrentVersionAt(now);
         return version is null ? null : new(
             version.Id,
-            document.Name,
             version.LegalDocumentGracePeriodDays,
             version.EffectiveFrom);
     }
