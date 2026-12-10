@@ -105,7 +105,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 - Blank Ticket, Store, webhook-registrar and mirror API keys use the existing unconfigured paths; direct mirror fetches refuse with `InvalidOperationException`. Malformed admin keys fail when an operation constructs the Stripe.net client, not during service resolution. A missing optional checkout-probe key adds a failure finding while preserving valid reporting probes. Webhook signing secrets retain their separate validation.
 
 - No Stripe.NET SDK type appears on `Contracts/`; consumers see only `StripePaymentDetails`,
-  `StoreCheckoutWebhookEvent`, `StoreCheckoutSessionData`, `StoreRefundData`, `StoreChargeData`, `StripeAccountBalance` and the account-read records
+  `StoreCheckoutWebhookEvent`, `StoreCheckoutSessionData`, `StoreRefundData`, `StoreChargeData`, `StripeAccountBalance`, `StripeAccountActivity`, `StripeMonthActivity`, `StripePayoutInfo` and the account-read records
   (`StripeAccountLedger`, `StripeLedgerLine`, `StripeLedgerPayment`, `StripeLedgerPayout`, `StripeAccountCheck`) — verified by
   `StripeConnectorArchitectureTests.IStripeService_PublicSurface_HasNoSdkTypes`,
   which walks nested generics and arrays.
@@ -219,7 +219,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
   (`HumansControllerBase`, and the GDPR export's user lookup). Neither reaches back to Stripe, so
   `Humans.Store`, `Humans.Tickets`, `Humans.Pretix`, `Humans.HiEvents`, `Humans.BoxOffice` and
   `Humans.Finance → Humans.Stripe` stay acyclic.
-- Inbound: **Finance** injects `IStripeMirrorService` for the Stripe rows of /Finance's Cash on hand. **Store** injects `IStripeService` for checkout creation, webhook parsing,
+- Inbound: **Finance** injects `IStripeMirrorService` for the Stripe rows of /Finance's Cash on hand and for `/Finance/StripeRecon`. **Store** injects `IStripeService` for checkout creation, webhook parsing,
   reconciliation and refund read-back with dashboard links (`Service`, `StoreStripeWebhookController`), and for the
   charge and refund reads that book an invoice (`InvoiceService`). **Tickets** injects it for
   fee enrichment on `TicketOrder` (`TicketSyncService`). **Pretix**, **HiEvents** and **BoxOffice** inject it for their
@@ -236,7 +236,7 @@ integration uses — see [`memory/code/stripe-restricted-keys.md`](../../../../m
 | Public interface | Methods | Notes |
 |---|---:|---|
 | `IStripeService` | 11 + 3 flags | The live connector. |
-| `IStripeMirrorService` | 1 | Mirror reads: each account's EUR balance as last swept. Never calls Stripe. |
+| `IStripeMirrorService` | 2 | Mirror reads: each account's EUR balance as last swept (`GetEurBalancesAsync`), and its EUR ledger by UTC creation month (the Accounts page's buckets: charges, fees, refunds, risk reserve, payouts, other; `Net` is their sum) with its EUR payouts and reserve held today (`GetAccountActivityAsync`). Never calls Stripe. |
 | `I<Section>Write` | — | The connector's one write is a call to Stripe, not to a table. |
 
 - Services never import `Microsoft.EntityFrameworkCore`; `Data/Repository.cs` (`IStripeMirrorRepository`) is the only reader and writer of the mirror tables, and only `StripeMirrorService` calls it.

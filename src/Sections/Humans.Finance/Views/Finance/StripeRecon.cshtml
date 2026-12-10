@@ -1,0 +1,130 @@
+@model Humans.Finance.Models.StripeReconVm
+@{
+    ViewData["Title"] = "Stripe Reconciliation";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var accounts = Model.Accounts.OrderBy(a => a.AccountNum).ToList();
+
+    Func<decimal, IHtmlContent> Money = amount => new HtmlString(System.Net.WebUtility.HtmlEncode(amount.ToEuro()));
+    Func<decimal, IHtmlContent> Diff = amount => new HtmlString(
+        $"<span class=\"{(amount == 0m ? "text-success" : "text-danger fw-bold")}\">{System.Net.WebUtility.HtmlEncode(amount.ToEuro())}</span>");
+
+    ITableModel MonthsTable(StripeReconAccountVm account) => TableModel.For(account.Months.OrderBy(m => m.Month).ToList())
+        .Column("Month", m => m.Month.ToString("yyyy-MM", invariant), o => o.Css("text-nowrap"))
+        .Template("Charges", m => Money(m.Stripe?.Charges ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Charges)
+        .Template("Fees", m => Money(-(m.Stripe?.Fees ?? 0m)), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Fees)
+        .Template("Refunds", m => Money(m.Stripe?.Refunds ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Refunds)
+        .Template("Reserves", m => Money(m.Stripe?.Reserves ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Reserves)
+        .Template("Payouts", m => Money(m.Stripe?.Payouts ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Payouts)
+        .Template("Other", m => Money(m.Stripe?.Other ?? 0m), o => o.End().Css("text-nowrap"), sortBy: m => m.Stripe?.Other)
+        .Template("Stripe net", m => Money(m.StripeNet), o => o.End().Css("text-nowrap fw-semibold"), sortBy: m => m.StripeNet)
+        .Template("Holded net", m => Money(m.HoldedNet), o => o.End().Css("text-nowrap fw-semibold"), sortBy: m => m.HoldedNet)
+        .Template("Difference", m => Diff(m.Difference), o => o.End().Css("text-nowrap"), sortBy: m => m.Difference)
+        .Template("Running", m => Diff(m.RunningDifference), o => o.End().Css("text-nowrap"), sortBy: m => m.RunningDifference)
+        .Empty("Neither side has a line this year.")
+        .Css("table-sm mb-0 align-middle")
+        .Build();
+
+    ITableModel PayoutsTable(StripeReconAccountVm account) => TableModel.For(account.Payouts.OrderByDescending(p => p.ArrivalDate).ToList())
+        .Column("Arrival", p => p.ArrivalDate.ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Link("Payout", p => p.PayoutId, p => Url.Action("Transactions", "Stripe", new { payout = p.PayoutId }), o => o.Css("small"))
+        .Template("Amount", p => Money(p.Amount), o => o.End().Css("text-nowrap"), sortBy: p => p.Amount)
+        .Column("Stripe status", p => p.Status)
+        .Template("441 credit", p => p.LedgerEntryNumber is { } entry
+            ? new HtmlString($"entry {entry.ToString(invariant)} · {p.LedgerDate!.Value.ToInvariantDate()}")
+            : new HtmlString("<span class=\"text-danger fw-semibold\">not in the ledger</span>"), sortBy: p => p.LedgerEntryNumber)
+        .Template("Bank line", p => BankCell(p), sortBy: p => p.BankState.ToString())
+        .Empty("No payout arrives this year.")
+        .Css("table-sm mb-0 align-middle")
+        .Build();
+}
+
+@functions {
+    private static IHtmlContent BankCell(StripeReconPayoutVm p) => p.BankState switch
+    {
+        StripePayoutBankState.Matched => new HtmlString(System.Net.WebUtility.HtmlEncode(
+            $"{p.BankDate!.Value.ToInvariantDate()} · {p.BankStatus}")),
+        StripePayoutBankState.BeforeFeed => new HtmlString("<span class=\"text-muted\">before the mirrored feed</span>"),
+        StripePayoutBankState.NoFeed => new HtmlString("<span class=\"text-muted\">no bank feed</span>"),
+        _ => new HtmlString("<span class=\"text-danger fw-semibold\">not on the treasury feed</span>"),
+    };
+}
+
+<page-header title="Stripe Reconciliation">
+    <a href="/Stripe" class="btn btn-outline-secondary">
+        <i class="fa-brands fa-stripe-s me-1"></i>Stripe mirror
+    </a>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="fa-solid fa-arrow-left me-1"></i>Back to Finance
+    </a>
+</page-header>
+
+<p class="text-muted">
+    Read only, from the Holded ledger and bank-feed mirrors and the Stripe mirror. Each 441 account beside the Stripe
+    account linked to it on the Settings page (Finance tab). Months: Stripe's EUR ledger by the UTC day each line was
+    created, Holded's lines by the Madrid day, both as they move the balance (Holded's debit less credit); a line near
+    midnight on a month's last day can land a month apart. <strong>Running</strong> carries the difference from the
+    first month either side holds, so the month it stops being zero is where the books went off. A payout should have a
+    441 credit of its amount and an incoming treasury line within @Humans.Finance.Services.StripeLedgerRecon.PayoutMatchDays
+    days of its arrival. Nothing here is matched or booked — fix it in Holded.
+</p>
+
+<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+    <span class="text-muted">Year:</span>
+    @foreach (var y in new[] { Model.Year - 1, Model.Year, Model.Year + 1 })
+    {
+        <a asp-action="StripeRecon" asp-route-year="@y"
+           class="btn btn-sm @(Model.Year == y ? "btn-secondary" : "btn-outline-secondary")">@y</a>
+    }
+    <span class="ms-auto text-muted small">
+        Ledger synced @(Model.LedgerSyncedAt?.ToInvariantTimestamp() ?? "never")
+        · Bank feed synced @(Model.FeedSyncedAt?.ToInvariantTimestamp() ?? "never")
+    </span>
+</div>
+
+@if (Model.FeedUnavailable is not null)
+{
+    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable Payouts are checked against the ledger only.</div>
+}
+
+@if (accounts.Count == 0)
+{
+    <empty-state>No 441 Stripe account in the Holded chart.</empty-state>
+}
+
+@foreach (var account in accounts)
+{
+    <div class="card mb-4" id="acct-@account.AccountNum.ToString(invariant)">
+        <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+            <a href="/Holded/Accounts/@account.AccountNum.ToString(invariant)" class="fw-semibold">@account.AccountNum.ToString(invariant) · @account.Name</a>
+            <span class="text-muted small">@(account.StripeAccountId ?? "not linked")</span>
+        </div>
+        <div class="card-body">
+            @if (account.Unknown is not null)
+            {
+                <div class="alert alert-warning mb-3">@account.Unknown</div>
+            }
+            <dl class="row mb-3">
+                <dt class="col-sm-4">In Holded</dt>
+                <dd class="col-sm-8">@account.HoldedBalance.ToEuro()</dd>
+                <dt class="col-sm-4">At Stripe (available + pending)</dt>
+                <dd class="col-sm-8">@(account.StripeBalance?.ToEuro() ?? "unknown")</dd>
+                <dt class="col-sm-4">Difference</dt>
+                <dd class="col-sm-8">@(account.Difference is { } d ? Diff(d) : new HtmlString("unknown"))</dd>
+                <dt class="col-sm-4">Risk reserve held (out of Stripe's balance)</dt>
+                <dd class="col-sm-8">@account.ReserveHeld.ToEuro()</dd>
+                <dt class="col-sm-4">Not explained by the reserve</dt>
+                <dd class="col-sm-8">@(account.Unexplained is { } u ? Diff(u) : new HtmlString("unknown"))</dd>
+                <dt class="col-sm-4">Running difference before @Model.Year</dt>
+                <dd class="col-sm-8">@Diff(account.OpeningDifference)</dd>
+            </dl>
+
+            <h3 class="h6">By month</h3>
+            <div class="mb-3"><partial name="_Table" model="MonthsTable(account)" /></div>
+
+            <h3 class="h6">Payouts</h3>
+            @{ var unmatched = account.Payouts.Count(p => p.LedgerEntryNumber is null || p.BankState == StripePayoutBankState.NotOnFeed); }
+            <p class="small text-muted mb-1">@account.Payouts.Count payout@(account.Payouts.Count == 1 ? "" : "s") arriving @Model.Year · <span class="@(unmatched > 0 ? "text-danger fw-semibold" : "")">@unmatched not found in the ledger or on the feed</span></p>
+            <partial name="_Table" model="PayoutsTable(account)" />
+        </div>
+    </div>
+}

@@ -100,6 +100,8 @@ public sealed class Section :
             AdminLink<FinanceController>("SEPA payouts", nameof(FinanceController.Sepa), "fa-solid fa-money-bill-transfer", FinancePolicies.Read),
             AdminLink<FinanceController>("Pleo reconcile", nameof(FinanceController.Pleo), "fa-solid fa-credit-card", FinancePolicies.Read),
             AdminLink<FinanceController>("Expense recon", nameof(FinanceController.ExpenseRecon), "fa-solid fa-scale-balanced", FinancePolicies.Read),
+            AdminLink<FinanceController>("Supplier recon", nameof(FinanceController.SupplierRecon), "fa-solid fa-file-invoice", FinancePolicies.Read),
+            AdminLink<FinanceController>("Stripe recon", nameof(FinanceController.StripeRecon), "fa-brands fa-stripe-s", FinancePolicies.Read),
             AdminLink<FinanceController>("Account map", nameof(FinanceController.HoldedAccounts), "fa-solid fa-diagram-project", FinancePolicies.Read),
             AdminLink<FinanceController>("Unmatched docs", nameof(FinanceController.HoldedUnmatched), "fa-solid fa-question", FinancePolicies.Read)
         ])

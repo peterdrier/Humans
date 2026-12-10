@@ -1,0 +1,180 @@
+@model Humans.Finance.Models.SupplierReconVm
+@{
+    ViewData["Title"] = "Supplier Reconciliation";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    var groups = Model.Duplicates.OrderByDescending(g => g.Amount).ToList();
+    var groupOf = groups.SelectMany((g, i) => g.Docs.Select(d => (d.Id, Index: i)))
+        .ToDictionary(x => x.Id, x => x.Index, StringComparer.Ordinal);
+    var groupDocs = groups.SelectMany(g => g.Docs.OrderBy(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal)).ToList();
+
+    Func<SupplierDocVm, IHtmlContent> docCell =
+        @<text><a href="@item.HoldedUrl" target="_blank" rel="noopener noreferrer">@item.DocNumber <i class="fa-solid fa-arrow-up-right-from-square small"></i></a>@if (item.IsProforma)
+        {
+            <span class="badge bg-warning text-dark ms-1">quote</span>
+        }</text>;
+    Func<SupplierDocVm, IHtmlContent> totalCell = @<text>@item.Total.ToEuro()</text>;
+    Func<SupplierDocVm, IHtmlContent> paymentCell = @<text><span class="badge @PaymentBadge(item.Payment).Css">@PaymentBadge(item.Payment).Label</span></text>;
+    Func<SupplierDocVm, IHtmlContent> groupHeading = @<text>
+        @{ var g = groups[groupOf[item.Id]]; }
+        @g.Amount.ToEuro() × @g.Docs.Count
+        @if (g.PaidVsPending) { <span class="badge bg-danger ms-1">paid vs pending</span> }
+        @if (g.HasProforma) { <span class="badge bg-warning text-dark ms-1">quote in group</span> }
+        @if (g.NamesDiffer) { <span class="badge bg-info text-dark ms-1">contact names differ</span> }
+    </text>;
+    var duplicatesTable = TableModel.For(groupDocs)
+        .Template("Document", docCell)
+        .Column("Date", d => d.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Column("Contact", d => d.ContactName)
+        .Column("Description", d => d.Description ?? "", o => o.Css("text-muted small"))
+        .Template("Total", totalCell, o => o.End().Css("text-nowrap"))
+        .Template("Payment", paymentCell)
+        .GroupBy(d => groupOf[d.Id].ToString(invariant), groupHeading)
+        .Empty("No two supplier documents share an amount and a supplier.")
+        .Css("align-middle")
+        .Build();
+
+    var proformaTable = TableModel.For(Model.Proformas.OrderByDescending(d => d.Date).ToList())
+        .Template("Document", docCell)
+        .Column("Date", d => d.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Column("Contact", d => d.ContactName)
+        .Column("Description", d => d.Description ?? "", o => o.Css("text-muted small"))
+        .Template("Total", totalCell, o => o.End().Css("text-nowrap"), sortBy: d => d.Total)
+        .Template("Payment", paymentCell, sortBy: d => d.Payment.ToString())
+        .Column("In a group above", d => groupOf.ContainsKey(d.Id) ? "yes" : "no")
+        .Empty("No supplier document reads as a quote or proforma.")
+        .Css("align-middle")
+        .Build();
+
+    var review = Model.ToReview.OrderBy(l => l.Kind).ThenByDescending(l => l.Date).ToList();
+    Func<SupplierBankLine, IHtmlContent> amountCell =
+        @<text><span class="@(item.Amount < 0m ? "text-danger" : "text-success")">@item.Amount.ToEuro()</span></text>;
+    Func<SupplierBankLine, IHtmlContent> candidatesCell = @<text>
+        @if (item.Kind == SupplierBankLineKind.Incoming)
+        {
+            <span class="text-muted">Money in — match it in Holded</span>
+        }
+        else if (item.Candidates.Count == 0)
+        {
+            <span class="text-danger fw-semibold">No matching open purchase doc — possible missing invoice</span>
+        }
+        else
+        {
+            @if (item.Candidates.Count > 1)
+            {
+                <div class="small text-warning fw-semibold">@item.Candidates.Count candidates — pick in Holded</div>
+            }
+            @foreach (var d in item.Candidates.OrderBy(d => d.Date))
+            {
+                <div class="small"><a href="@d.HoldedUrl" target="_blank" rel="noopener noreferrer">@d.DocNumber</a> · @d.ContactName · @d.Date.ToInvariantDate()</div>
+            }
+        }
+    </text>;
+    var reviewTable = TableModel.For(review)
+        .Column("Date", l => l.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Template("Amount", amountCell, o => o.End().Css("text-nowrap"), sortBy: l => l.Amount)
+        .Column("Bank text", l => l.Description ?? "", o => o.Css("small"))
+        .Column("Holded status", l => l.Status)
+        .Template("Open purchase docs for this amount", candidatesCell, sortBy: l => l.Candidates.Count)
+        .Empty("Every unreconciled line is a SEPA payout or a Pleo top-up.")
+        .Css("align-middle")
+        .Build();
+
+    var paired = Model.BankLines.Where(l => l.Kind is SupplierBankLineKind.SepaPayout or SupplierBankLineKind.PleoTopUp)
+        .OrderByDescending(l => l.Date).ToList();
+    var pairedTable = TableModel.For(paired)
+        .Column("Date", l => l.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Template("Amount", amountCell, o => o.End().Css("text-nowrap"), sortBy: l => l.Amount)
+        .Column("Bank text", l => l.Description ?? "", o => o.Css("small"))
+        .Link("Paired with", l => l.Kind == SupplierBankLineKind.SepaPayout ? "SEPA payout" : "Pleo top-up",
+            l => l.Kind == SupplierBankLineKind.SepaPayout ? Url.Action("Sepa") : Url.Action("Pleo"))
+        .Css("align-middle")
+        .Build();
+}
+
+@functions {
+    private static (string Css, string Label) PaymentBadge(SupplierDocPayment payment) => payment switch
+    {
+        SupplierDocPayment.Paid => ("bg-success", "paid"),
+        SupplierDocPayment.PartlyPaid => ("bg-warning text-dark", "partly paid"),
+        SupplierDocPayment.Unpaid => ("bg-secondary", "pending"),
+        SupplierDocPayment.Draft => ("bg-light text-dark", "draft"),
+        _ => ("bg-light text-dark", "unknown"),
+    };
+}
+
+<page-header title="Supplier Reconciliation">
+    <a asp-action="HoldedUnmatched" class="btn btn-outline-secondary">
+        <i class="fa-solid fa-question me-1"></i>Unmatched docs
+    </a>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="fa-solid fa-arrow-left me-1"></i>Back to Finance
+    </a>
+</page-header>
+
+<p class="text-muted">
+    Read only, from the Holded purchase-document, contact and bank-feed mirrors. Documents of contacts bound to a member,
+    expense-report pushes and Pleo purchases are left out: those are paid by SEPA or from the Pleo wallet. Nothing here
+    is matched, paid or deleted — fix it in Holded.
+</p>
+
+<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+    <span class="text-muted">Year:</span>
+    @foreach (var y in new[] { Model.Year - 1, Model.Year, Model.Year + 1 })
+    {
+        <a asp-action="SupplierRecon" asp-route-year="@y"
+           class="btn btn-sm @(Model.Year == y ? "btn-secondary" : "btn-outline-secondary")">@y</a>
+    }
+    <span class="ms-auto text-muted small">
+        Documents synced @(Model.DocsSyncedAt?.ToInvariantTimestamp() ?? "never")
+        · Bank feed synced @(Model.FeedSyncedAt?.ToInvariantTimestamp() ?? "never")
+    </span>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body d-flex flex-wrap gap-2">
+        <span class="badge @(groups.Count > 0 ? "bg-danger" : "bg-light text-dark")">@groups.Count possible duplicate group@(groups.Count == 1 ? "" : "s")</span>
+        <span class="badge @(groups.Any(g => g.PaidVsPending) ? "bg-danger" : "bg-light text-dark")">@groups.Count(g => g.PaidVsPending) paid vs pending</span>
+        <span class="badge @(Model.Proformas.Count > 0 ? "bg-warning text-dark" : "bg-light text-dark")">@Model.Proformas.Count quote@(Model.Proformas.Count == 1 ? "" : "s") booked as purchase</span>
+        <span class="badge @(Model.MissingInvoices > 0 ? "bg-danger" : "bg-light text-dark")">@Model.MissingInvoices payment@(Model.MissingInvoices == 1 ? "" : "s") with no open doc</span>
+        <span class="badge bg-light text-dark">@review.Count bank line@(review.Count == 1 ? "" : "s") to review · @paired.Count paired elsewhere</span>
+    </div>
+</div>
+
+<h2 class="h4">Possible duplicate documents</h2>
+<p class="text-muted">
+    Same total from one contact, or from names where one starts with the other once accents and the legal form are
+    dropped (<em>Cruz Roja</em> and <em>Cruz Roja Española</em>), dated within @Humans.Finance.Services.SupplierRecon.DuplicateWindowDays
+    days of each other — any distance when one is a quote. <strong>Paid vs pending</strong> means the payment may sit on
+    the wrong document. Some are legitimate instalments: the bank statement decides.
+</p>
+<div class="mb-4"><partial name="_Table" model="duplicatesTable" /></div>
+
+<h2 class="h4">Quotes booked as purchases</h2>
+<p class="text-muted">
+    Documents whose number, description or notes say proforma, presupuesto, quote, oferta, offer or estimate. Check
+    whether the real invoice also arrived.
+</p>
+<div class="mb-4"><partial name="_Table" model="proformaTable" /></div>
+
+<h2 class="h4">Unreconciled bank lines</h2>
+@if (Model.FeedUnavailable is not null)
+{
+    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable</div>
+}
+else
+{
+    <p class="text-muted">
+        Treasury lines dated @Model.Year that Holded does not read <code>reconciled</code>, mirrored from
+        @(Model.FeedFrom?.ToInvariantDate() ?? "—"). A payment lists the open supplier documents still owing exactly its
+        amount; none is ever chosen for you.
+    </p>
+    <div class="mb-4"><partial name="_Table" model="reviewTable" /></div>
+    @if (paired.Count > 0)
+    {
+        <details class="mb-4">
+            <summary class="h5">@paired.Count line@(paired.Count == 1 ? "" : "s") paired to a SEPA payout or Pleo top-up</summary>
+            <partial name="_Table" model="pairedTable" />
+        </details>
+    }
+}
