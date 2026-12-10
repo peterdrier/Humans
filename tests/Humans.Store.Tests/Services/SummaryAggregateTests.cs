@@ -109,7 +109,7 @@ public class SummaryAggregateTests
                     Id = Guid.NewGuid(),
                     OrderId = orderId,
                     AmountEur = 20m,
-                    MethodName = PaymentMethod.Manual,
+                    Method = PaymentMethod.Manual,
                     ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0)
                 }
             }
@@ -284,7 +284,7 @@ public class SummaryAggregateTests
                 : new List<Payment>
                 {
                     new() { Id = Guid.NewGuid(), OrderId = id, AmountEur = paid,
-                        MethodName = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0) }
+                        Method = PaymentMethod.Manual, ReceivedAt = Instant.FromUtc(2026, 5, 1, 0, 0) }
                 }
         };
 

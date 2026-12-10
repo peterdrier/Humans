@@ -237,8 +237,7 @@ public sealed class StripeMirrorClientTests
     [HumansTheory]
     [Xunit.InlineData(1)]
     [Xunit.InlineData(2)]
-    [Xunit.InlineData(3)]
-    public async Task Fetch_RateLimitedPage_RecoversWithinRetryLimit(int rateLimited)
+    public async Task Fetch_RateLimitedPage_RetriesOnce(int rateLimited)
     {
         using var limited = new HttpResponseMessage();
         limited.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
@@ -257,24 +256,8 @@ public sealed class StripeMirrorClientTests
 
         var fetch = () => new StripeMirrorClient(_http).FetchAsync(account);
 
-        (await fetch()).Payouts.Should().HaveCount(2);
-    }
-
-    [HumansFact]
-    public async Task Fetch_PersistentRateLimit_StopsAfterThreeRetries()
-    {
-        using var limited = new HttpResponseMessage();
-        limited.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.Zero);
-        _http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
-            new StripeResponse(HttpStatusCode.TooManyRequests, limited.Headers,
-                """{"error":{"type":"invalid_request_error","message":"Request rate limit exceeded."}}"""));
-        var account = new StripeMirrorAccount { Name = "Buses", Id = "acct_b", ApiKey = "sk_org_test" };
-
-        var fetch = () => new StripeMirrorClient(_http).FetchAsync(account);
-
-        await fetch.Should().ThrowAsync<StripeException>()
-            .Where(e => e.HttpStatusCode == HttpStatusCode.TooManyRequests);
-        await _http.Received(4).MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>());
+        if (rateLimited == 1) (await fetch()).Payouts.Should().HaveCount(2);
+        else await fetch.Should().ThrowAsync<StripeException>().Where(e => e.HttpStatusCode == HttpStatusCode.TooManyRequests);
     }
 
     [HumansTheory]

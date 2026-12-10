@@ -67,8 +67,8 @@ A camp's order against a season.
 | Year | int | The event's year, for the fiscal-year accounting reads. Always set on write; resolved from `CampSeason.Year` for legacy camp rows. |
 | EventSettingsId | Guid? | The Settings event the order belongs to: the camp season's event, or the active event at create for team orders. Null on legacy rows, read through the year fallback until `store.event-ids` stamps them. Indexed. |
 | Label | string(100)? | Shadow column, no CLR property; nothing reads or writes it (nobodies-collective/Humans#816) |
-| State | OrderState (int) | Open or InvoiceIssued; team orders stay Open. Legacy fallback when `StateName` is null; state writes still set both columns. |
-| StateName | OrderState? (string(50)) | Preferred state for pricing, invoice guards, line operations and all outward reads (including authorization DTOs). Every state write sets both; older rows with null use `State` until their next state change. |
+| State | OrderState (int) | Open or InvoiceIssued; team orders stay Open. Being retired for `StateName`; still the column every reader uses. |
+| StateName | OrderState? (string(50)) | String-stored twin of `State`. Every state write sets both; rows whose state last changed before it stay null. |
 | CounterpartyName / CounterpartyVatId / CounterpartyAddress / CounterpartyCountryCode / CounterpartyEmail | string? | Editable by Camp Lead while Open; Store admins (StoreAdmin, FinanceAdmin, Admin) always. Never populated on team orders. |
 | IssuedInvoiceId | Guid? | Set when invoice is issued (camp orders only) |
 | CheckoutAttemptId / CheckoutSessionId / CheckoutAmountEur | Guid? / string(255)? / numeric(12,2)? | The order's one open Stripe checkout attempt: set together, cleared together when the session completes or expires (see Invariants). |
@@ -109,8 +109,8 @@ A camp's order against a season.
 | Id | Guid | PK |
 | OrderId | Guid | FK to store_orders, cascade delete |
 | AmountEur | numeric(12,2) | Signed — negative = refund |
-| Method | PaymentMethod (int) | Stripe / BankTransfer / Manual / DepositReturn / Refund / WriteOff. Legacy integer, retained for dual writes and the explicit repair screen; active readers use `MethodName`. |
-| MethodName | PaymentMethod? (string(50)) | Canonical method for all active reads. Every insert writes both columns; `/Store/Admin/PaymentMethods` copies any legacy nulls before cutover. |
+| Method | PaymentMethod (int) | Stripe / BankTransfer / Manual / DepositReturn / Refund / WriteOff. Being retired for `MethodName`; still the column every reader uses. |
+| MethodName | PaymentMethod? (string(50)) | String-stored twin of `Method`. Every insert writes both; rows that predate it stay null until `/Store/Admin/PaymentMethods` copies them. |
 | Status | PaymentStatus (string) | Paid / Pending / Failed. Defaults to Paid (entity initializer; the column carries no default). Paid counts toward balance, plus Pending rows with a negative amount (refunds Stripe is still sending). |
 | StripePaymentIntentId | string(200)? | Unique when present (filtered unique index) |
 | ExternalRef | string(200)? | e.g. Holded treasury entry id |
@@ -163,7 +163,7 @@ Stored as int via `HasConversion<int>()`.
 | Refund | 4 | FinanceAdmin/Admin books money sent back by hand from the Stripe dashboard. Stored negative. |
 | WriteOff | 5 | FinanceAdmin writes off a camp's shortfall before invoicing, with a required reason. Stored positive (it settles the balance like a payment) and goes on the invoice as a document discount. |
 
-Active readers use the string-stored `MethodName`. Inserts still populate the legacy integer `Method`, and the explicit repair screen reads it to fill any missing text values. The integer column remains until a separately approved drop.
+Stored as int via `HasConversion<int>()` in `Method`, and as a string in `MethodName` — the int column is being retired: once every row has `MethodName`, readers switch to it and `Method` is dropped.
 
 ### PaymentStatus
 

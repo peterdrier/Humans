@@ -163,21 +163,6 @@ public class HoldedClientTests
         doc.Payments[1].BankId.Should().BeNull();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("2026-12-08T00:00:00+01:00", 7, 23)]
-    [Xunit.InlineData("2026-12-08T00:00:00Z", 8, 0)]
-    [Xunit.InlineData("2026-12-08T00:00:00", 7, 23)]
-    public async Task GetPurchaseDocument_ApprovalTimestamp_PreservesInstant(string approvedAt, int day, int hour)
-    {
-        var json = $$"""{"approved_at":"{{approvedAt}}","notes":"Published notes"}""";
-        var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
-
-        var document = await client.GetPurchaseDocumentAsync("6b1828a6bf915f4051002d0b");
-
-        document.ApprovedAt.Should().Be(Instant.FromUtc(2026, 12, day, hour, 0));
-        document.Notes.Should().Be("Published notes");
-    }
-
     [HumansFact]
     public async Task GetPurchaseDocumentAsync_NoPaymentsDetail_ReadsAsNoPayments()
     {

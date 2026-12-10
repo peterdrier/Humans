@@ -7,13 +7,11 @@ internal sealed class Payment
     public Guid Id { get; set; }
     public Guid OrderId { get; set; }
     public decimal AmountEur { get; set; }
-
-    /// <summary>Legacy integer value, read only by the explicit method-name repair.</summary>
     public PaymentMethod Method { get; set; }
 
     /// <summary>
-    /// Canonical payment method, stored as text. Nullable only for the explicit legacy repair; active reads require
-    /// this value. Inserts also populate the legacy integer column.
+    /// String-stored twin of <see cref="Method"/>. Every insert writes both; older rows stay null until a Store admin
+    /// fills them, and <see cref="Method"/> stays the one read until then.
     /// </summary>
     public PaymentMethod? MethodName { get; set; }
 

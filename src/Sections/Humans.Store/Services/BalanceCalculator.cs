@@ -42,7 +42,7 @@ internal static class BalanceCalculator
     /// </summary>
     public static Result Compute(Order order, IReadOnlyDictionary<Guid, ProductPrice> currentPrices)
     {
-        var reprice = order.GetState() == OrderState.Open;
+        var reprice = order.State == OrderState.Open;
         decimal subtotal = 0m;
         decimal vat = 0m;
         decimal deposits = 0m;

@@ -135,29 +135,6 @@ public sealed class RepositoryTests
         fetched.Payments.Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task GetLineAsync_IssuedOrder_ReturnsEffectiveState(bool hasStateName)
-    {
-        var order = new Order
-        {
-            Id = Guid.NewGuid(),
-            State = hasStateName ? OrderState.Open : OrderState.InvoiceIssued,
-            StateName = hasStateName ? OrderState.InvoiceIssued : null
-        };
-        var product = new Product { Id = Guid.NewGuid(), Name = "Ice" };
-        var line = new OrderLine { Id = Guid.NewGuid(), OrderId = order.Id, ProductId = product.Id };
-        await _repo.AddOrderAsync(order);
-        await _repo.AddProductAsync(product);
-        await _repo.AddLineAsync(line);
-
-        var result = await _repo.GetLineAsync(line.Id);
-
-        result.Should().NotBeNull();
-        result.OrderState.Should().Be(OrderState.InvoiceIssued);
-    }
-
     [HumansFact]
     public async Task SaveIssuedInvoiceAsync_LegacyOrder_WritesStateName()
     {

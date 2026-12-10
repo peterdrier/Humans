@@ -29,11 +29,9 @@ internal sealed class Order
 
     /// <summary>
     /// String-stored twin of <see cref="State"/>. Every state write sets both; older rows stay null until their next
-    /// state change. Readers prefer this value and fall back to <see cref="State"/> for those legacy rows.
+    /// state change, and <see cref="State"/> stays the one read until every row has it.
     /// </summary>
     public OrderState? StateName { get; set; }
-
-    public OrderState GetState() => StateName ?? State;
 
     public string? CounterpartyName { get; set; }
     public string? CounterpartyVatId { get; set; }

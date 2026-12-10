@@ -46,7 +46,6 @@ internal sealed record StripeAccountFetch(
 internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStripeMirrorClient
 {
     private const int PageLimit = 100;
-    private const int MaxRateLimitRetries = 3;
 
     /// <summary>Throws rather than returning a prefix. 500 pages is 50,000 rows, ten times Tickets 2026.</summary>
     private const int PageSafetyCap = 500;
@@ -91,7 +90,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
             foreach (var t in ids) payoutOf[t.Id] = payout.Id;
         }
 
-        var balance = await ReadWithRateLimitRetryAsync(() => new BalanceService(client).GetAsync(Request(), ct), ct);
+        var balance = await RetryOnceOnRateLimitAsync(() => new BalanceService(client).GetAsync(Request(), ct), ct);
 
         return new StripeAccountFetch(
             listed.Select(t => ToTransaction(account.Id, t, payoutOf.GetValueOrDefault(t.Id))).ToList(),
@@ -123,7 +122,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
         string? after = null;
         for (var n = 1; n <= PageSafetyCap; n++)
         {
-            var list = await ReadWithRateLimitRetryAsync(() => page(after), ct);
+            var list = await RetryOnceOnRateLimitAsync(() => page(after), ct);
             if (list?.Data is null) throw new InvalidOperationException($"Stripe {what}: a page without data.");
             // The SDK bool defaults to false when absent; inspect the retained response before completing a sweep.
             using var body = JsonDocument.Parse(list.StripeResponse.Content);
@@ -147,21 +146,19 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
         throw new InvalidOperationException($"Stripe {what}: hit the {PageSafetyCap}-page safety cap.");
     }
 
-    /// <summary>The SDK does not retry a 429, and Cron does not retry failed sweeps. Pace retries here for reads.</summary>
-    private static async Task<T> ReadWithRateLimitRetryAsync<T>(Func<Task<T>> call, CancellationToken ct)
+    /// <summary>The SDK does not retry a 429. These are all reads, so one paced retry is safe; a second 429 throws
+    /// and the job's own retry takes over.</summary>
+    private static async Task<T> RetryOnceOnRateLimitAsync<T>(Func<Task<T>> call, CancellationToken ct)
     {
-        for (var retries = 0; ; retries++)
+        try
         {
-            try
-            {
-                return await call();
-            }
-            catch (StripeException ex) when (ex.HttpStatusCode == HttpStatusCode.TooManyRequests
-                && retries < MaxRateLimitRetries)
-            {
-                var wait = ex.StripeResponse?.Headers?.RetryAfter?.Delta ?? DefaultRetryAfter;
-                await Task.Delay(wait > MaxRetryAfter ? MaxRetryAfter : wait, ct);
-            }
+            return await call();
+        }
+        catch (StripeException ex) when (ex.HttpStatusCode == HttpStatusCode.TooManyRequests)
+        {
+            var wait = ex.StripeResponse?.Headers?.RetryAfter?.Delta ?? DefaultRetryAfter;
+            await Task.Delay(wait > MaxRetryAfter ? MaxRetryAfter : wait, ct);
+            return await call();
         }
     }
 

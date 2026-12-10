@@ -128,7 +128,7 @@ Section.cs                         env-var binding, DI, admin nav, job, settings
 
 - **No `I<Section>Write`.** The live write is an HTTP call; the mirror tables are written only
   by the sweep.
-- **No retry, backoff or circuit breaker** on the live seam. The mirror alone makes bounded retries on 429s, as defined in [Stripe.md](Stripe.md#invariants).
+- **No retry, backoff or circuit breaker** on the live seam. The mirror alone retries one 429.
 - **No caching decorator.** The live seam exists to see Stripe's current state; the mirror is
   already a copy.
 - **No refunds, payouts or chargebacks.** Dashboard-manual by standing decision

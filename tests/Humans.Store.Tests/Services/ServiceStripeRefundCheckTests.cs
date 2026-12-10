@@ -56,7 +56,7 @@ public class ServiceStripeRefundCheckTests
     {
         Id = Guid.NewGuid(),
         AmountEur = amount,
-        MethodName = PaymentMethod.Stripe,
+        Method = PaymentMethod.Stripe,
         Status = PaymentStatus.Paid,
         StripePaymentIntentId = pi,
     };
@@ -72,7 +72,7 @@ public class ServiceStripeRefundCheckTests
         {
             Id = Guid.NewGuid(),
             AmountEur = -20m,
-            MethodName = PaymentMethod.Refund,
+            Method = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
             ExternalRef = "re_old",
         };
@@ -109,7 +109,7 @@ public class ServiceStripeRefundCheckTests
         {
             Id = Guid.NewGuid(),
             AmountEur = -50m,
-            MethodName = PaymentMethod.Refund,
+            Method = PaymentMethod.Refund,
             Status = status,
             ExternalRef = re,
         };

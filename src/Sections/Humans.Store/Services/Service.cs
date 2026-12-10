@@ -134,7 +134,7 @@ internal sealed class Service(
         var order = await repo.GetOrderByIdAsync(orderId, ct);
         if (order is null) return RefuseMutation("Store_OrderMissing", orderId, actorUserId);
 
-        if (order.GetState() != OrderState.Open)
+        if (order.State != OrderState.Open)
             return RefuseMutation("Store_OrderLinesFrozen", orderId, actorUserId);
 
         await ResolveLegacyOrderYearAsync(order, actorUserId, nameof(AddLineAsync), ct);
@@ -335,7 +335,7 @@ internal sealed class Service(
 
         // An issued order is held by a restrictive FK from store_invoices, and a paid one reads zero-balance; without
         // this the delete blows up in EF.
-        if (order.GetState() != OrderState.Open)
+        if (order.State != OrderState.Open)
             return RefuseAdminMutation(orderId, actorUserId,
                 $"Order {orderId} has been invoiced; an invoiced order cannot be deleted.");
 
@@ -419,7 +419,7 @@ internal sealed class Service(
             var lineTotals = totals.Lines.ToDictionary(t => t.LineId);
             var depositTotal = order.Lines.Where(l => l.ProductId == productId).Sum(l => lineTotals[l.Id].DepositEur);
             var returns = order.Payments
-                .Where(p => p.MethodName!.Value == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
+                .Where(p => p.Method == PaymentMethod.DepositReturn && p.Status == PaymentStatus.Paid)
                 .ToList();
             // Returns recorded before they named a product returned every deposit on their order.
             var alreadyReturned = returns.Any(p => p.ProductId is null)
@@ -433,7 +433,7 @@ internal sealed class Service(
         }
         if (method == PaymentMethod.WriteOff)
         {
-            if (order.GetState() != OrderState.Open)
+            if (order.State != OrderState.Open)
                 return RefuseAdminMutation(orderId, actorUserId,
                     "A write-off goes on the invoice as a discount, so it can only be recorded before invoicing.");
             if (totals.BalanceEur <= 0m)
@@ -480,7 +480,7 @@ internal sealed class Service(
         await repo.DeletePaymentAsync(paymentId, ct);
         await audit.LogAsync(
             StoreAuditActions.StorePaymentDeleted, StoreAuditSubjectTypes.Payment, payment.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.MethodName!.Value} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
+            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.Method} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
                 + string.Create(CultureInfo.InvariantCulture, $"received {payment.ReceivedAt}, ref {payment.ExternalRef ?? "none"}, PI {payment.StripePaymentIntentId ?? "none"}, ")
                 + $"recorded by {payment.RecordedByUserId?.ToString() ?? "none"}, notes {payment.Notes ?? "none"}",
             actorUserId, orderId, StoreAuditSubjectTypes.Order);
@@ -661,7 +661,7 @@ internal sealed class Service(
 
         var payments = o.Payments
             .Select(p => new OrderPaymentDto(
-                p.Id, p.AmountEur, p.MethodName!.Value, p.Status, p.StripePaymentIntentId, p.ExternalRef, p.ReceivedAt, p.Notes, p.ProductId))
+                p.Id, p.AmountEur, p.Method, p.Status, p.StripePaymentIntentId, p.ExternalRef, p.ReceivedAt, p.Notes, p.ProductId))
             .ToList();
 
         var counterpartyType = o.TeamId is not null
@@ -677,7 +677,7 @@ internal sealed class Service(
             counterpartyType,
             displayName,
             o.Year,
-            o.GetState(),
+            o.State,
             o.CounterpartyName, o.CounterpartyVatId, o.CounterpartyAddress, o.CounterpartyCountryCode, o.CounterpartyEmail,
             o.IssuedInvoiceId,
             lines,
@@ -781,7 +781,7 @@ internal sealed class Service(
             var totals = totalsByOrder[c.Order.Id];
             var billable = c.Type == OrderCounterpartyType.Camp;
             return new OrderSummaryDto(
-                c.Order.Id, c.Type, c.Name, c.Order.GetState(),
+                c.Order.Id, c.Type, c.Name, c.Order.State,
                 totals.TotalDueEur,
                 billable ? totals.PaymentsTotalEur : 0m,
                 billable ? totals.BalanceEur : 0m);
@@ -868,7 +868,7 @@ internal sealed class Service(
                     o.CounterpartyName,
                     o.CounterpartyVatId,
                     o.CounterpartyCountryCode,
-                    o.GetState(),
+                    o.State,
                     invoiceNumbers.GetValueOrDefault(o.Id),
                     l.Id,
                     l.ProductId,
@@ -908,7 +908,7 @@ internal sealed class Service(
                     label,
                     p.Id,
                     p.AmountEur,
-                    p.MethodName!.Value.ToString(),
+                    p.Method.ToString(),
                     p.StripePaymentIntentId,
                     p.ExternalRef,
                     p.ReceivedAt));
@@ -1138,7 +1138,7 @@ internal sealed class Service(
         if (order.TeamId is not null) return RefuseRefundCheck(orderId, "Team orders are non-billable.");
 
         var paymentIntents = order.Payments
-            .Where(p => p.MethodName!.Value == PaymentMethod.Stripe && p.Status == PaymentStatus.Paid && p.StripePaymentIntentId is not null)
+            .Where(p => p.Method == PaymentMethod.Stripe && p.Status == PaymentStatus.Paid && p.StripePaymentIntentId is not null)
             .Select(p => p.StripePaymentIntentId!)
             .ToList();
         if (paymentIntents.Count == 0)
@@ -1159,7 +1159,7 @@ internal sealed class Service(
         order = await repo.GetOrderWithLinesAsync(orderId, ct);
         if (order is null) return RefuseRefundCheck(orderId, "Order not found.");
         var booked = order.Payments
-            .Where(p => p.MethodName!.Value == PaymentMethod.Refund && p.ExternalRef is not null)
+            .Where(p => p.Method == PaymentMethod.Refund && p.ExternalRef is not null)
             .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 

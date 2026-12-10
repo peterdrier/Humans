@@ -512,17 +512,12 @@ internal sealed class HoldedClient : IHoldedClient
         }
     }
 
-    /// <summary>Holded supplies local timestamps or explicit offsets; only local values use the org zone.</summary>
-    private Instant? ParseApprovedAt(string? s)
-    {
-        if (string.IsNullOrEmpty(s))
-            return null;
-
-        var local = LocalDateTimePattern.GeneralIso.Parse(s);
-        return local.Success
-            ? local.Value.InZoneLeniently(Zone).ToInstant()
-            : OffsetDateTimePattern.ExtendedIso.Parse(s).Value.ToInstant();
-    }
+    /// <summary>Offset-less ISO (e.g. "2024-01-15T13:00:00"), read as org-zone local time like every other Holded
+    /// date-time.</summary>
+    private Instant? ParseApprovedAt(string? s) =>
+        string.IsNullOrEmpty(s)
+            ? null
+            : LocalDateTimePattern.GeneralIso.Parse(s).Value.InZoneLeniently(Zone).ToInstant();
 
     private HoldedPurchaseDocListItemDto ParsePurchaseDoc(JsonNode? n) => new()
     {

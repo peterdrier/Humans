@@ -100,10 +100,10 @@ public class AccountingReadTests
             },
             Payments =
             {
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 50m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_1", ReceivedAt = Instant.FromUtc(2026, 6, 3, 0, 0) },
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = -10m, MethodName = PaymentMethod.Manual, Status = PaymentStatus.Paid, ExternalRef = "refund-1", ReceivedAt = Instant.FromUtc(2026, 6, 4, 0, 0) },
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Pending, StripePaymentIntentId = "pi_2", ReceivedAt = Instant.FromUtc(2026, 6, 5, 0, 0) },
-                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Failed, StripePaymentIntentId = "pi_3", ReceivedAt = Instant.FromUtc(2026, 6, 6, 0, 0) },
+                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 50m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_1", ReceivedAt = Instant.FromUtc(2026, 6, 3, 0, 0) },
+                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = -10m, Method = PaymentMethod.Manual, Status = PaymentStatus.Paid, ExternalRef = "refund-1", ReceivedAt = Instant.FromUtc(2026, 6, 4, 0, 0) },
+                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Pending, StripePaymentIntentId = "pi_2", ReceivedAt = Instant.FromUtc(2026, 6, 5, 0, 0) },
+                new Payment { Id = Guid.NewGuid(), OrderId = CampOrderId, AmountEur = 30m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Failed, StripePaymentIntentId = "pi_3", ReceivedAt = Instant.FromUtc(2026, 6, 6, 0, 0) },
             },
         };
         _repo.GetOrdersForCampSeasonsAsync(
@@ -186,7 +186,7 @@ public class AccountingReadTests
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(CampOrderId)), Arg.Any<CancellationToken>())
             .Returns([new Invoice { Id = Guid.NewGuid(), OrderId = CampOrderId, HoldedDocId = "h1", HoldedDocNumber = "F-2026-0007" }]);
         var campOrder = (await _repo.GetOrdersForCampSeasonsAsync([SeasonId], CancellationToken.None))[0];
-        campOrder.StateName = OrderState.InvoiceIssued;
+        campOrder.State = OrderState.InvoiceIssued;
         campOrder.IssuedInvoiceId = Guid.NewGuid();
 
         var lines = await _reader.GetOrderLinesAsync(2026);
@@ -233,7 +233,7 @@ public class AccountingReadTests
             Year = 2026,
             State = OrderState.Open,
             Lines = { new OrderLine { Id = Guid.NewGuid(), OrderId = orphanId, ProductId = IceId, Qty = 1, UnitPriceSnapshot = 3m, VatRateSnapshot = 10m } },
-            Payments = { new Payment { Id = Guid.NewGuid(), OrderId = orphanId, AmountEur = 4.40m, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_orphan" } },
+            Payments = { new Payment { Id = Guid.NewGuid(), OrderId = orphanId, AmountEur = 4.40m, Method = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_orphan" } },
         };
         _repo.GetOrdersForYearAsync(2026, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([orphan]);
