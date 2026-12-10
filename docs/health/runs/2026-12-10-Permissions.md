@@ -3,7 +3,7 @@
 - Invocation: unattended (coordinator relay in Claude project thread: follow README as unattended run)
 - Anchor commit: `f84736759` (origin/main at branch point); branch `section-doctor/2026-12-10T061315Z`.
 - Budget: 2.5h.
-- PR: pending
+- PR: peterdrier/Humans#3024
 
 ## Assessment summary
 

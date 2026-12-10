@@ -107,4 +107,4 @@ Section.cs                     DI and the admin nav link
 
 | Run | Date | Headline | PR |
 |---|---|---|---|
-| 1 | 2026-12-10 | First doctor pass: the admin overview now applies the engine's own holding rule, the tests pin inactive targets, unknown owners and unlisted kinds, and the docs name every owner kind and source | pending |
+| 1 | 2026-12-10 | First doctor pass: the admin overview now applies the engine's own holding rule, the tests pin inactive targets, unknown owners and unlisted kinds, and the docs name every owner kind and source | peterdrier/Humans#3024 |
