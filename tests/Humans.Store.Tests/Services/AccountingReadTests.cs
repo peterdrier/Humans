@@ -186,7 +186,7 @@ public class AccountingReadTests
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(CampOrderId)), Arg.Any<CancellationToken>())
             .Returns([new Invoice { Id = Guid.NewGuid(), OrderId = CampOrderId, HoldedDocId = "h1", HoldedDocNumber = "F-2026-0007" }]);
         var campOrder = (await _repo.GetOrdersForCampSeasonsAsync([SeasonId], CancellationToken.None))[0];
-        campOrder.State = OrderState.InvoiceIssued;
+        campOrder.StateName = OrderState.InvoiceIssued;
         campOrder.IssuedInvoiceId = Guid.NewGuid();
 
         var lines = await _reader.GetOrderLinesAsync(2026);

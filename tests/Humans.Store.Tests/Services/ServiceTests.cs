@@ -361,7 +361,7 @@ public class ServiceTests
             Id = orderId,
             CampSeasonId = Guid.NewGuid(),
             Year = 2026,
-            State = OrderState.InvoiceIssued,
+            StateName = OrderState.InvoiceIssued,
             Lines = new List<OrderLine>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, ProductId = product.Id, Qty = 1,
@@ -647,7 +647,7 @@ public class ServiceTests
         var orderId = Guid.NewGuid();
         var productId = Guid.NewGuid();
         _repo.GetOrderByIdAsync(orderId, Arg.Any<CancellationToken>())
-            .Returns(new Order { Id = orderId, State = OrderState.InvoiceIssued });
+            .Returns(new Order { Id = orderId, StateName = OrderState.InvoiceIssued });
 
         var rejection = await _service.AddLineAsync(orderId, productId, 1, Guid.NewGuid());
         rejection.Succeeded.Should().BeFalse();

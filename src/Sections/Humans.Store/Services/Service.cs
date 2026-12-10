@@ -134,7 +134,7 @@ internal sealed class Service(
         var order = await repo.GetOrderByIdAsync(orderId, ct);
         if (order is null) return RefuseMutation("Store_OrderMissing", orderId, actorUserId);
 
-        if (order.State != OrderState.Open)
+        if (order.GetState() != OrderState.Open)
             return RefuseMutation("Store_OrderLinesFrozen", orderId, actorUserId);
 
         await ResolveLegacyOrderYearAsync(order, actorUserId, nameof(AddLineAsync), ct);
@@ -335,7 +335,7 @@ internal sealed class Service(
 
         // An issued order is held by a restrictive FK from store_invoices, and a paid one reads zero-balance; without
         // this the delete blows up in EF.
-        if (order.State != OrderState.Open)
+        if (order.GetState() != OrderState.Open)
             return RefuseAdminMutation(orderId, actorUserId,
                 $"Order {orderId} has been invoiced; an invoiced order cannot be deleted.");
 
@@ -433,7 +433,7 @@ internal sealed class Service(
         }
         if (method == PaymentMethod.WriteOff)
         {
-            if (order.State != OrderState.Open)
+            if (order.GetState() != OrderState.Open)
                 return RefuseAdminMutation(orderId, actorUserId,
                     "A write-off goes on the invoice as a discount, so it can only be recorded before invoicing.");
             if (totals.BalanceEur <= 0m)
@@ -677,7 +677,7 @@ internal sealed class Service(
             counterpartyType,
             displayName,
             o.Year,
-            o.State,
+            o.GetState(),
             o.CounterpartyName, o.CounterpartyVatId, o.CounterpartyAddress, o.CounterpartyCountryCode, o.CounterpartyEmail,
             o.IssuedInvoiceId,
             lines,
@@ -781,7 +781,7 @@ internal sealed class Service(
             var totals = totalsByOrder[c.Order.Id];
             var billable = c.Type == OrderCounterpartyType.Camp;
             return new OrderSummaryDto(
-                c.Order.Id, c.Type, c.Name, c.Order.State,
+                c.Order.Id, c.Type, c.Name, c.Order.GetState(),
                 totals.TotalDueEur,
                 billable ? totals.PaymentsTotalEur : 0m,
                 billable ? totals.BalanceEur : 0m);
@@ -868,7 +868,7 @@ internal sealed class Service(
                     o.CounterpartyName,
                     o.CounterpartyVatId,
                     o.CounterpartyCountryCode,
-                    o.State,
+                    o.GetState(),
                     invoiceNumbers.GetValueOrDefault(o.Id),
                     l.Id,
                     l.ProductId,

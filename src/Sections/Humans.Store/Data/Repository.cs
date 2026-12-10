@@ -167,7 +167,7 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Join(ctx.Products.AsNoTracking(),
                 lo => lo.Line.ProductId, p => p.Id,
                 (lo, p) => new LineContext(
-                    lo.Order.Id, lo.Order.State, p.OrderableUntil,
+                    lo.Order.Id, lo.Order.StateName ?? lo.Order.State, p.OrderableUntil,
                     p.Name, lo.Line.Qty, lo.Line.UnitPriceSnapshot))
             .FirstOrDefaultAsync(ct);
         return row;

@@ -39,7 +39,7 @@ internal sealed class InvoiceService(
     public async Task<StoreInvoicePlan?> GetInvoicePlanAsync(Guid orderId, CancellationToken ct = default)
     {
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
-        if (order is null || order.TeamId is not null || order.State != OrderState.Open || order.Lines.Count == 0)
+        if (order is null || order.TeamId is not null || order.GetState() != OrderState.Open || order.Lines.Count == 0)
             return null;
         var totals = BalanceCalculator.Compute(order, await orders.LoadCurrentPricesAsync(order, ct));
         var products = await repo.GetProductsByIdsAsync(order.Lines.Select(l => l.ProductId).Distinct().ToList(), ct);
@@ -97,7 +97,7 @@ internal sealed class InvoiceService(
             return Refuse(orderId, actorUserId, "Team orders are non-billable.");
 
         // Before any Holded call, so a double-submit can't create a second document.
-        if (order.IssuedInvoiceId is not null || order.State != OrderState.Open)
+        if (order.IssuedInvoiceId is not null || order.GetState() != OrderState.Open)
             return Refuse(order.Id, actorUserId, "This order has already been invoiced.");
 
         if (order.Lines.Count == 0)

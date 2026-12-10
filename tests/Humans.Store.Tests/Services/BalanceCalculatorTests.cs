@@ -228,7 +228,7 @@ public class BalanceCalculatorTests
     {
         var productId = Guid.NewGuid();
         var order = OpenOrderWithLine(productId, snapshotUnit: 50m, snapshotVat: 21m);
-        order.State = OrderState.InvoiceIssued;
+        order.StateName = OrderState.InvoiceIssued;
         var current = Prices((productId, 40m, 21m, null));
 
         var r = BalanceCalculator.Compute(order, current);
