@@ -267,7 +267,7 @@ internal sealed class CalendarService(
             from, to, teamId, viewerZone);
 
         var teamNames = await ResolveTeamNamesAsync(matched, ct);
-        var occurrences = CalendarOccurrenceExpander.Expand(matched, from, to, teamNames, logger, viewerZone).ToList();
+        var occurrences = CalendarOccurrenceExpander.Expand(matched, from, to, teamNames, viewerZone).ToList();
 
         // Community items carry no team, so a ?teamId filter has nothing of theirs to show.
         if (teamId is null)
@@ -424,7 +424,7 @@ internal sealed class CalendarService(
             var from = info.IsAllDay ? originalDate!.Value.AtMidnight().InUtc().ToInstant() : originalUtc!.Value;
             var to = from.Plus(info.IsAllDay ? Duration.FromDays(1) : Duration.FromTicks(1));
             return CalendarOccurrenceExpander.Expand([info with { Exceptions = [] }], from, to,
-                new Dictionary<Guid, string>(), logger, DateTimeZone.Utc)
+                new Dictionary<Guid, string>(), DateTimeZone.Utc)
                 .Any(x => info.IsAllDay
                     ? x.OriginalOccurrenceDate == originalDate
                     : x.OriginalOccurrenceStartUtc == originalUtc);
