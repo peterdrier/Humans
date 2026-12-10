@@ -454,6 +454,13 @@ public sealed class BudgetServiceTests
     {
         public List<LoggedBudgetChange> Entries { get; } = [];
 
+        public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId, string description) =>
+            throw new NotSupportedException("Budget still passes its actor.");
+
+        public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId, string description,
+            Guid? relatedEntityId, string? relatedEntityType) =>
+            throw new NotSupportedException("Budget still passes its actor.");
+
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId,
             string description, string jobName, Guid? relatedEntityId = null, string? relatedEntityType = null)
         {
