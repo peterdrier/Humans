@@ -11,7 +11,7 @@
     <!-- CSV — ALL CSV reading/writing goes through CsvHelper (memory/code/csv-use-csvhelper.md). Exact package name "CsvHelper" only; "CsvHelper.Excel.Core.Net" is known malware. -->
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <!-- 9.1.973 is the first stable release resolving AngleSharp 1.x — required to clear GHSA-pgww-w46g-26qg (nobodies-collective/Humans#929). -->
-    <PackageVersion Include="HtmlSanitizer" Version="11.0.74" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.75" />
     <PackageVersion Include="Ical.Net" Version="5.2.4" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
