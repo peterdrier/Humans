@@ -149,9 +149,6 @@ internal sealed class CachingTicketQueryService
     public Task<TicketSyncResult> SyncAsync(CancellationToken ct = default) =>
         MutateAsync<ITicketSyncService, TicketSyncResult>(inner => inner.SyncAsync(ct), ClearAll);
 
-    public Task<bool> IsInErrorStateAsync(CancellationToken ct = default) =>
-        WithInnerAsync<ITicketSyncService, bool>(inner => inner.IsInErrorStateAsync(ct));
-
     public Task ResetSyncStateForFullResyncAsync() =>
         WithInnerAsync<ITicketSyncService>(inner => inner.ResetSyncStateForFullResyncAsync());
 

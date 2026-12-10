@@ -54,6 +54,7 @@ A section contributes to the Shell by implementing a seam on its `Section` class
 | `ISectionAccessMatrix` | Help-widget access-matrix rows | `AccessMatrixViewComponent` (base) and the agent's preloaded corpus; entries carry an explicit `Order` |
 | `ISectionHelp` | Guide/Glossary help content (Markdown in the section's `Docs/help/`, embedded) | `AccessMatrixViewComponent`'s modal and the agent's preloaded glossary corpus; entries carry an explicit `Order` |
 | `ISectionDataMigrations` | Operator-run legacy → new data copies | Debug's `DataMigrationService` — `/Debug/DataMigrations` and the anonymous counts-only `/api/data-migrations` |
+| `ISectionHandovers` | The same copies written as SQL, so start-up can run them on other deployments once retired | Debug's `DataMigrationService` while on the page; `DatabaseMigrationHostedService` once retired |
 
 Section-owned seams that are not Shell composition but follow the same discovery (`ICampPart` on Camps' `.Contracts` leaf, `IIssueQueueOwner` in Base's `Issues/`, `ISearchContributor` in Base's `Interfaces/`, composed by Search's `SearchService`) are documented by their owning sections.
 

@@ -48,6 +48,8 @@ pages and data.
 
 - The last-run marker uses the shared `ToIso8601` formatter and
   `DateFormattingExtensions.Iso8601InstantPattern` parser for seconds-precision UTC values.
+  An invalid stored marker fails the scan: the scheduled job logs and rethrows the failure;
+  manual requests propagate it. Only a missing marker starts the initial lookback window.
 - The last-run marker advances only when every resource was queried and the connector is
   configured. Ordinary resource failures still audit anomalies from the incomplete run.
 - Job cancellation propagates from a resource read and is checked between resources and

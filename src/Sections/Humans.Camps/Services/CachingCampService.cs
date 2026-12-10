@@ -51,7 +51,8 @@ internal sealed class CachingCampService(
         await EnsureWarmedAsync(cancellationToken);
         // Cold year — fall back to inner service so admin/year-driven flows
         // that pass arbitrary years still get correct results.
-        if (!IsWarmYear(year))
+        var warmYears = _warmYears;
+        if (warmYears is null || !warmYears.Contains(year))
         {
             return await WithInnerAsync(inner => inner.GetCampsForYearAsync(year, cancellationToken));
         }
@@ -62,7 +63,7 @@ internal sealed class CachingCampService(
         {
             if (camp.Seasons.Any(s => s.Year == year))
             {
-                result.Add(FilterToYear(camp, year));
+                result.Add(camp with { Seasons = camp.Seasons.Where(s => s.Year == year).ToList() });
             }
         }
         return result;
@@ -76,12 +77,6 @@ internal sealed class CachingCampService(
         return targetEvent is null
             ? []
             : CampService.FilterToEvent(await GetCampsForYearAsync(targetEvent.Year, cancellationToken), eventSettingsId);
-    }
-
-    private bool IsWarmYear(int year)
-    {
-        var snapshot = _warmYears;
-        return snapshot is not null && snapshot.Contains(year);
     }
 
     public async Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default)
@@ -693,12 +688,6 @@ internal sealed class CachingCampService(
         if (season is not null)
             InvalidateCamp(season.CampId);
     }
-
-    private static CampInfo FilterToYear(CampInfo camp, int year) =>
-        camp with
-        {
-            Seasons = camp.Seasons.Where(s => s.Year == year).ToList()
-        };
 
     // Writes and their invalidation can fail after committing. Clear both cache shapes
     // before propagating the original failure; cleanup must survive request cancellation.

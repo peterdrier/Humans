@@ -656,30 +656,6 @@
   <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
     <value>Quan</value>
   </data>
-  <data name="Governance_Votes_YourBallotResultHeading" xml:space="preserve">
-    <value>El teu vot</value>
-  </data>
-  <data name="Governance_Votes_DisclosedBallotsHeading" xml:space="preserve">
-    <value>Vots individuals</value>
-  </data>
-  <data name="Governance_Votes_DisclosedMemberHeader" xml:space="preserve">
-    <value>Human</value>
-  </data>
-  <data name="Governance_Votes_DisclosedAudienceHeader" xml:space="preserve">
-    <value>Cens</value>
-  </data>
-  <data name="Governance_Votes_DisclosedChoiceHeader" xml:space="preserve">
-    <value>Vot</value>
-  </data>
-  <data name="Governance_Votes_DisclosedRevisionHeader" xml:space="preserve">
-    <value>Revisió</value>
-  </data>
-  <data name="Governance_Votes_AudienceOfficial" xml:space="preserve">
-    <value>Oficial</value>
-  </data>
-  <data name="Governance_Votes_AudienceIndicative" xml:space="preserve">
-    <value>Indicatiu</value>
-  </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Votació</value>
   </data>
@@ -898,6 +874,7 @@
   <data name="Governance_Assembly_PullRequest_Show" xml:space="preserve"><value>Llegeix aquí el canvi proposat</value></data>
   <data name="Governance_Assembly_PullRequest_Files" xml:space="preserve"><value>Fitxers modificats</value></data>
   <data name="Governance_Assembly_PullRequest_NoDiff" xml:space="preserve"><value>GitHub no mostra diferències per a aquest fitxer.</value></data>
+  <data name="Governance_Assembly_PullRequest_OtherLanguages" xml:space="preserve"><value>El mateix canvi en altres idiomes:</value></data>
   <data name="Governance_Assembly_Agenda" xml:space="preserve"><value>Ordre del dia</value></data>
   <data name="Governance_Assembly_NoItems" xml:space="preserve"><value>L'ordre del dia encara no té punts.</value></data>
   <data name="Governance_Assembly_Kind_YesNo_Simple" xml:space="preserve"><value>Votació sí/no, majoria simple</value></data>
@@ -1086,4 +1063,39 @@
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>El teu vot</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Participació</value></data>
   <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Altres votacions</value></data>
+  <data name="Governance_Results_In" xml:space="preserve"><value>Ja hi ha resultats</value></data>
+  <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>votació tancada</value></data>
+  <data name="Governance_Results_See" xml:space="preserve"><value>Veure els resultats</value></data>
+  <data name="Governance_Results_Past" xml:space="preserve"><value>Assemblees Generals anteriors</value></data>
+  <data name="Governance_Results_NotPassed" xml:space="preserve"><value>No aprovada</value></data>
+  <data name="Governance_Results_Tied" xml:space="preserve"><value>Empat</value></data>
+  <data name="Governance_Results_ElectedNames" xml:space="preserve"><value>Elegit: {0}</value></data>
+  <data name="Governance_Results_NobodyElected" xml:space="preserve"><value>Ningú elegit</value></data>
+  <data name="Governance_Results_Decided" xml:space="preserve"><value>Què es va decidir</value></data>
+  <data name="Governance_Results_OneSeat" xml:space="preserve"><value>1 lloc</value></data>
+  <data name="Governance_Results_Seats" xml:space="preserve"><value>{0} llocs</value></data>
+  <data name="Governance_Results_OfVoted" xml:space="preserve"><value>de {0} han votat</value></data>
+  <data name="Governance_Results_NoBallots" xml:space="preserve"><value>No es va emetre cap vot.</value></data>
+  <data name="Governance_Results_YesAgainstNo" xml:space="preserve"><value>{0} Sí contra {1} No.</value></data>
+  <data name="Governance_Results_TwoThirdsNeeded" xml:space="preserve"><value>Aquesta proposta necessitava {0} Sí: dos terços dels {1} vots Sí i No.</value></data>
+  <data name="Governance_Results_TwoThirdsMark" xml:space="preserve"><value>dos terços</value></data>
+  <data name="Governance_Results_ElectedSeats" xml:space="preserve"><value>Elegits per als {0} llocs</value></data>
+  <data name="Governance_Results_PairBar" xml:space="preserve"><value>{0} vots van posar {1} per davant, {2} van posar {3} per davant.</value></data>
+  <data name="Governance_Results_AllCandidates" xml:space="preserve"><value>Totes les candidatures</value></data>
+  <data name="Governance_Results_CandidateHeader" xml:space="preserve"><value>Candidatura</value></data>
+  <data name="Governance_Results_ForAgainstHeader" xml:space="preserve"><value>A favor i en contra</value></data>
+  <data name="Governance_Results_ForAgainst" xml:space="preserve"><value>{0} a favor, {1} en contra</value></data>
+  <data name="Governance_Results_ElectedEarlier" xml:space="preserve"><value>Elegit a «{0}»</value></data>
+  <data name="Governance_Results_NoMajority" xml:space="preserve"><value>No més a favor que en contra</value></data>
+  <data name="Governance_Results_ElectionTurnout" xml:space="preserve"><value>Van votar {0} de {1}; {2} es van abstenir.</value></data>
+  <data name="Governance_Results_ElectionHelp" xml:space="preserve"><value>Les barres sota cada persona elegida: vots que la van posar per davant de l’altra candidatura, i al revés. A favor: vots que van incloure la candidatura. En contra: vots que la van deixar fora.</value></data>
+  <data name="Governance_Results_SupportHelp" xml:space="preserve"><value>A favor: vots que van incloure la candidatura. En contra: vots que la van deixar fora.</value></data>
+  <data name="Governance_Results_Grid" xml:space="preserve"><value>Tots els resultats un contra un</value></data>
+  <data name="Governance_Results_GridHelp" xml:space="preserve"><value>Llegeix cada fila: el primer número és quants vots van posar aquella candidatura per davant de la de la columna.</value></data>
+  <data name="Governance_Results_Minutes" xml:space="preserve"><value>Per a l’acta</value></data>
+  <data name="Governance_Results_Csv" xml:space="preserve"><value>Baixar el recompte del punt {0} (CSV): {1}</value></data>
+  <data name="Governance_Results_NobodyPeeked" xml:space="preserve"><value>Ningú va mirar el recompte abans que tanqués la votació.</value></data>
+  <data name="Governance_Results_Peeked" xml:space="preserve"><value>Van mirar el recompte abans que tanqués la votació:</value></data>
+  <data name="Governance_Results_PeekedItem" xml:space="preserve"><value>punt {0}, {1}</value></data>
+  <data name="Governance_Results_Secret" xml:space="preserve"><value>El que va votar cada persona no es mostra enlloc.</value></data>
 </root>

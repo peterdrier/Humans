@@ -109,8 +109,8 @@ A camp's order against a season.
 | Id | Guid | PK |
 | OrderId | Guid | FK to store_orders, cascade delete |
 | AmountEur | numeric(12,2) | Signed — negative = refund |
-| Method | PaymentMethod (int) | Stripe / BankTransfer / Manual / DepositReturn / Refund / WriteOff. Being retired for `MethodName`; still the column every reader uses. |
-| MethodName | PaymentMethod? (string(50)) | String-stored twin of `Method`. Every insert writes both; rows that predate it stay null until `/Store/Admin/PaymentMethods` copies them. |
+| Method | PaymentMethod (int) | Stripe / BankTransfer / Manual / DepositReturn / Refund / WriteOff. Being retired for `MethodName`; still written on every insert, read only by the repair page. |
+| MethodName | PaymentMethod? (string(50)) | String-stored twin of `Method`, and the column every reader uses. Every insert writes both; rows that predate it stay null until `/Store/Admin/PaymentMethods` copies them. |
 | Status | PaymentStatus (string) | Paid / Pending / Failed. Defaults to Paid (entity initializer; the column carries no default). Paid counts toward balance, plus Pending rows with a negative amount (refunds Stripe is still sending). |
 | StripePaymentIntentId | string(200)? | Unique when present (filtered unique index) |
 | ExternalRef | string(200)? | e.g. Holded treasury entry id |
@@ -163,7 +163,7 @@ Stored as int via `HasConversion<int>()`.
 | Refund | 4 | FinanceAdmin/Admin books money sent back by hand from the Stripe dashboard. Stored negative. |
 | WriteOff | 5 | FinanceAdmin writes off a camp's shortfall before invoicing, with a required reason. Stored positive (it settles the balance like a payment) and goes on the invoice as a document discount. |
 
-Stored as int via `HasConversion<int>()` in `Method`, and as a string in `MethodName` — the int column is being retired: once every row has `MethodName`, readers switch to it and `Method` is dropped.
+Stored as int via `HasConversion<int>()` in `Method`, and as a string in `MethodName` — the int column is being retired: readers use `MethodName` (production had no row left without it, 2026-12-08), and `Method` is dropped next, under its own approval.
 
 ### PaymentStatus
 

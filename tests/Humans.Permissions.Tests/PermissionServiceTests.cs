@@ -24,19 +24,22 @@ public sealed class PermissionServiceTests
     private static readonly Permission BudgetEdit = new(
         "Budget.Edit", "Edit the budget", "Edit department budgets", [Team], TopLevelOnly: true, AdminRoles: ["FinanceAdmin"], typeof(PermissionServiceTests));
 
-    // Production (department) > Cantina, Power (projects). Art is another department.
+    // Production (department) > Cantina, Power (projects), Retired (closed project). Art is another department.
     private static readonly Guid Production = Guid.NewGuid();
     private static readonly Guid Cantina = Guid.NewGuid();
     private static readonly Guid Power = Guid.NewGuid();
+    private static readonly Guid Retired = Guid.NewGuid();
     private static readonly Guid Art = Guid.NewGuid();
     private static readonly Guid Closed = Guid.NewGuid();
     private static readonly Guid SystemTeam = Guid.NewGuid();
+    private static readonly Guid Unknown = Guid.NewGuid();
 
     private static readonly OwnerNode[] Tree =
     [
         new(Production, null, IsActive: true, IsSystem: false),
         new(Cantina, Production, IsActive: true, IsSystem: false),
         new(Power, Production, IsActive: true, IsSystem: false),
+        new(Retired, Production, IsActive: false, IsSystem: false),
         new(Art, null, IsActive: true, IsSystem: false),
         new(Closed, null, IsActive: false, IsSystem: false),
         new(SystemTeam, null, IsActive: true, IsSystem: true),
@@ -47,6 +50,7 @@ public sealed class PermissionServiceTests
         [Production] = new("Production", "production"),
         [Cantina] = new("Cantina", "cantina"),
         [Power] = new("Power", "power"),
+        [Retired] = new("Retired", "retired"),
         [Art] = new("Art", "art"),
         [Closed] = new("Closed", "closed"),
         [SystemTeam] = new("Volunteers", "volunteers"),
@@ -74,6 +78,10 @@ public sealed class PermissionServiceTests
         { "role:ShiftsAdmin", "Teams.Manage", "Art", false },
         { "role:TeamsAdmin", "Budget.Edit", "Production", false },
         { "role:Admin", "Budget.Edit", "Cantina", true },
+        { "role:Admin", "Shifts.Manage", "Closed", true },
+        { "role:Admin", "Shifts.Manage", "Unknown", false },
+        { "coordinator:Production", "Shifts.Manage", "Retired", false },
+        { "Budget.Edit:Cantina", "Budget.Edit", "Cantina", false },
     };
 
     [HumansTheory]
@@ -104,18 +112,28 @@ public sealed class PermissionServiceTests
 
         var act = () => service.HasAsync(_userId, "Nope.Manage", new Owner(Team, Cantina));
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>().WithParameterName("key");
     }
 
     [HumansFact]
-    public void Permissions_RefusesAKeyDeclaredTwice()
+    public async Task HasAsync_UnlistedOwnerKind_ReturnsFalse()
+    {
+        var service = Build("role:Admin");
+
+        var result = await service.HasAsync(_userId, "Shifts.Manage", new Owner("Workgroup", Cantina));
+
+        result.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task HasAsync_KeyDeclaredTwice_Throws()
     {
         var service = new PermissionService(
             [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>());
 
-        var act = () => service.Permissions;
+        var act = () => service.HasAsync(_userId, "Shifts.Manage", new Owner(Team, Cantina));
 
-        act.Should().Throw<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Shifts.Manage*declared by two sections*");
     }
 
     [HumansFact]
@@ -144,10 +162,8 @@ public sealed class PermissionServiceTests
             new(Guid.NewGuid(), new Owner(Team, SystemTeam), IsCoordinator: true, [], "Role: Coordinator"),
         };
 
-        var engine = new PermissionService(
-            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)], [new Teams()], [new Source(holdings)], roles);
         var service = new PermissionOverviewService(
-            engine,
+            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
             [new Teams()],
             [new Source(holdings)],
             roles,
@@ -227,9 +243,11 @@ public sealed class PermissionServiceTests
         "Production" => Production,
         "Cantina" => Cantina,
         "Power" => Power,
+        "Retired" => Retired,
         "Art" => Art,
         "Closed" => Closed,
         "SystemTeam" => SystemTeam,
+        "Unknown" => Unknown,
         _ => throw new ArgumentOutOfRangeException(nameof(name)),
     };
 

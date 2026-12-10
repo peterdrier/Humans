@@ -44,6 +44,10 @@
         {
             <partial name="~/Views/Governance/_AssemblyCard.cshtml" model="assembly" />
         }
+        @foreach (var results in Model.NewResults)
+        {
+            <partial name="~/Views/Governance/_AssemblyResultsCard.cshtml" model="results" />
+        }
 
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -95,6 +99,23 @@
 
         @* Sections contribute their governance-layer tiles here; Governance names none of them. *@
         <vc:chrome-slot name="@Humans.Base.Interfaces.ChromeSlots.GovernanceDashboard" />
+
+        @if (Model.PastAssemblies.Count > 0)
+        {
+            var pastTable = TableModel.For(Model.PastAssemblies)
+                .Link(Localizer["Governance_Assembly_Date"].Value,
+                    p => $"{p.StartsAt.ToDate(orgZone)} · {p.StartsAt.ToTime(orgZone)}",
+                    p => Url.Action("Assembly", "Governance", new { assemblyId = p.Id }),
+                    o => o.NoSort().Css("text-nowrap").Phone(PhonePriority.Primary))
+                .Link("", p => p.ResultsAt is null ? null : Localizer["Governance_Votes_ResultsHeading"].Value,
+                    p => p.ResultsAt is null ? null : Url.Action("Results", "Governance", new { assemblyId = p.Id }),
+                    o => o.NoSort().Css("text-end").Phone(PhonePriority.Action))
+                .Build();
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">@Localizer["Governance_Results_Past"]</div>
+                <partial name="_Table" model="pastTable" />
+            </div>
+        }
 
         @if (orderedLanguages.Count > 0)
         {

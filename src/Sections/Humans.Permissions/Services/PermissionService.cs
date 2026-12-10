@@ -19,9 +19,6 @@ internal sealed class PermissionService(
 {
     private readonly Lazy<Dictionary<string, Permission>> _byKey = new(() => BuildCatalog(sections));
 
-    public IReadOnlyList<Permission> Permissions =>
-        [.. _byKey.Value.Values.OrderBy(p => p.Key, StringComparer.Ordinal)];
-
     public async Task<bool> HasAsync(Guid userId, string key, Owner owner, CancellationToken ct = default)
     {
         var permission = Find(key);
@@ -100,21 +97,23 @@ internal sealed class PermissionService(
         {
             foreach (var holding in await source.GetHoldingsAsync(ct))
             {
-                if (holding.UserId != userId
-                    || !string.Equals(holding.Owner.Kind, kind, StringComparison.Ordinal)
-                    || !tree.TryGetValue(holding.Owner.Id, out var node)
-                    || !node.IsActive
-                    || node.IsSystem
-                    || (permission.TopLevelOnly && node.ParentId is not null))
-                    continue;
-
-                if (holding.IsCoordinator || holding.Keys.Contains(permission.Key, StringComparer.Ordinal))
+                if (holding.UserId == userId
+                    && string.Equals(holding.Owner.Kind, kind, StringComparison.Ordinal)
+                    && tree.TryGetValue(holding.Owner.Id, out var node)
+                    && HoldingGrants(holding, node, permission))
                     granting.Add(node.Id);
             }
         }
 
         return granting;
     }
+
+    /// <summary>The one rule for what a holding grants on its own owner; the admin overview applies it too.</summary>
+    internal static bool HoldingGrants(Holding holding, OwnerNode node, Permission permission) =>
+        node.IsActive
+        && !node.IsSystem
+        && (!permission.TopLevelOnly || node.ParentId is null)
+        && (holding.IsCoordinator || holding.Keys.Contains(permission.Key, StringComparer.Ordinal));
 
     internal static bool SelfOrAncestorIn(OwnerNode node, Dictionary<Guid, OwnerNode> tree, HashSet<Guid> granting)
     {

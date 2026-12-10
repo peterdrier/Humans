@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using Humans.Events.Services.Dtos;
 using Humans.Base.Caching;
@@ -45,8 +44,12 @@ internal sealed class CachingEventService(
 
     public ICacheStats EventCacheStats => _eventCache;
 
-    public Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default) =>
-        GetSettingsViewAsync(ct);
+    public async Task<EventGuideSettingsView?> GetGuideSettingsAsync(CancellationToken ct = default)
+    {
+        using var gate = await AcquireLoadedAsync(ct);
+        await RefreshSettingsAsync(ct, onlyIfStale: true);
+        return _settings;
+    }
 
     public Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
@@ -256,7 +259,7 @@ internal sealed class CachingEventService(
     {
         using var gate = await AcquireLoadedAsync(ct);
 
-        var excluded = excludedSlugs?.Count > 0
+        var excluded = excludedSlugs.Count > 0
             ? new HashSet<string>(excludedSlugs, StringComparer.Ordinal)
             : null;
 
@@ -470,13 +473,6 @@ internal sealed class CachingEventService(
         }
     }
 
-    private async Task<EventGuideSettingsView?> GetSettingsViewAsync(CancellationToken ct)
-    {
-        using var gate = await AcquireLoadedAsync(ct);
-        await RefreshSettingsAsync(ct, onlyIfStale: true);
-        return _settings;
-    }
-
     private async Task RefreshSettingsAsync(CancellationToken ct, bool onlyIfStale = false)
     {
         using var gate = await _settingsLock.AcquireAsync(logger, ct);
@@ -532,15 +528,10 @@ internal sealed class CachingEventService(
 
         var approved = await WithInnerAsync(inner => inner.GetApprovedEventsAsync(null, null, null, null, [], ct));
 
-        // Rebuild the whole set: a category or venue rename touches every row's flattened fields.
-        var fresh = new ConcurrentDictionary<Guid, ApprovedEventView>();
-        foreach (var ev in approved)
-            fresh[ev.Id] = ev;
-
-        // TrackedCache owns its dict and exposes only Clear / Set / Invalidate.
+        // A category or venue rename touches every row's flattened fields.
         _eventCache.Clear();
-        foreach (var (id, view) in fresh)
-            _eventCache.Set(id, view);
+        foreach (var ev in approved)
+            _eventCache.Set(ev.Id, ev);
     }
 
     // Include the write and its projection refresh in one failure boundary. Either can

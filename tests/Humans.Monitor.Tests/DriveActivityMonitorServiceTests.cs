@@ -614,27 +614,6 @@ public class DriveActivityMonitorServiceTests
             Arg.Any<CancellationToken>());
     }
 
-    [HumansFact]
-    public async Task CheckForAnomalousActivityAsync_UnparsableMarker_UsesLookbackDefault()
-    {
-        var resource = BuildResource("Bad-Marker-Drive");
-        SeedResources(resource);
-        _settingsStore.GetValueAsync(
-                SettingKeys.DriveActivityMonitorLastRunAt,
-                Arg.Any<CancellationToken>())
-            .Returns("not-an-instant");
-
-        SeedActivity(resource.GoogleId /* no events */);
-
-        await _service.CheckForAnomalousActivityAsync();
-
-        var expectedLookback = _clock.GetCurrentInstant().Minus(Duration.FromHours(24));
-        _client.Received(1).QueryActivityAsync(
-            resource.GoogleId,
-            MarkerValue(expectedLookback),
-            Arg.Any<CancellationToken>());
-    }
-
     private static string MarkerValue(Instant instant) =>
         NodaTime.Text.InstantPattern.General.Format(instant);
 

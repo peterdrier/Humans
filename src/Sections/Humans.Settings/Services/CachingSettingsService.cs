@@ -47,8 +47,7 @@ internal sealed class CachingSettingsService(
     public EventSettingsInfo? GetActiveEventSettings() =>
         CurrentSnapshot().Events.FirstOrDefault(e => e.Status == EventSettingsStatus.Active);
 
-    /// <summary>The id is validated on save, so the UTC fallback only covers a hand-edited row.</summary>
-    public DateTimeZone Zone => DateTimeZoneProviders.Tzdb.GetZoneOrNull(CurrentSnapshot().TimeZoneId) ?? DateTimeZone.Utc;
+    public DateTimeZone Zone => DateTimeZoneProviders.Tzdb[CurrentSnapshot().TimeZoneId];
 
     public async Task<EventSettingsInfo?> GetEventSettingsByIdAsync(
         Guid id, CancellationToken cancellationToken = default) =>

@@ -729,8 +729,20 @@ try
 }
 catch (Exception ex)
 {
-    LogStartupFailure(ex, builder.Configuration, app.Logger);
-    throw;
+    if (FindException<Humans.Base.Hosting.StartupHaltException>(ex) is not { } halt)
+    {
+        LogStartupFailure(ex, builder.Configuration, app.Logger);
+        throw;
+    }
+
+    // The database is part-way updated. Nothing of the app may run on it, so the app is torn down and a bare one
+    // serves the halt page until a fixed version is deployed.
+    app.Logger.LogCritical(halt, "Start-up halted: {Reason}", halt.Message);
+    await app.DisposeAsync();
+
+    var haltApp = WebApplication.CreateBuilder(args).Build();
+    Humans.Web.Hosting.StartupHaltPage.Map(haltApp);
+    await haltApp.RunAsync();
 }
 
 // One clear FATAL line for a startup crash, naming the database for Postgres connectivity failures.

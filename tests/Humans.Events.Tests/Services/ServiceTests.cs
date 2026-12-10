@@ -346,7 +346,7 @@ public sealed class EventServiceTests
 
     [HumansTheory]
     [InlineData("Europe/Madrid", 10)]
-    [InlineData("Unavailable/Zone", 12)]
+    [InlineData("UTC", 12)]
     public async Task SaveGuideSettingsAsync_CreatesSettingsUsingEventTimezone(string zoneId, int utcHour)
     {
         var eventSettingsId = Guid.NewGuid();

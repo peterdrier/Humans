@@ -125,10 +125,6 @@ internal sealed class StubGoogleSyncService(
         return Task.FromResult(0);
     }
 
-    public Task<int> GetFailedSyncEventCountAsync(CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(0);
-    }
 
     public Task<int> GetPendingSyncEventCountAsync(CancellationToken cancellationToken = default)
     {
