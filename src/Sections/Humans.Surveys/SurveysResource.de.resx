@@ -332,7 +332,7 @@
   <data name="Surveys_PreviewEmailQueued" xml:space="preserve"><value>Vorschau-E-Mail zur Umfrage für {0} wurde in die Warteschlange gestellt.</value></data>
   <data name="Surveys_PreviewNotFound" xml:space="preserve"><value>Umfrage nicht gefunden.</value></data>
   <data name="Surveys_PreviewFailed" xml:space="preserve"><value>Die E-Mail-Vorschau konnte nicht geladen werden. Bitte versuche es erneut.</value></data>
-  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Nur die Person, die die Umfrage erstellt hat, darf sie zur Genehmigung einreichen.</value></data>
+  <data name="Surveys_SubmitNotAuthor" xml:space="preserve"><value>Nur wer die Umfrage betreut, darf sie zur Genehmigung einreichen.</value></data>
   <data name="Surveys_SubmitNotDraft" xml:space="preserve"><value>Nur ein Umfrageentwurf kann zur Genehmigung eingereicht werden.</value></data>
   <data name="Surveys_SubmitFailed" xml:space="preserve"><value>Die Umfrage konnte nicht zur Genehmigung eingereicht werden. Bitte versuche es erneut.</value></data>
   <data name="Surveys_PreviewNoEmail" xml:space="preserve"><value>Für dein Konto ist keine Benachrichtigungs-E-Mail hinterlegt.</value></data>
@@ -385,7 +385,7 @@
   <data name="Surveys_Validation_ImageFileNameLength" xml:space="preserve"><value>Bilddateinamen dürfen höchstens {0} Zeichen lang sein.</value></data>
   <data name="Surveys_Validation_SlugLength" xml:space="preserve"><value>Der öffentliche Link-Slug darf höchstens {0} Zeichen lang sein.</value></data>
   <data name="Surveys_Validation_SlugReserved" xml:space="preserve"><value>Der öffentliche Link-Slug „{0}“ ist reserviert.</value></data>
-  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Nur die Autorin oder der Autor der Umfrage darf sie bearbeiten.</value></data>
+  <data name="Surveys_Validation_SaveNotAuthor" xml:space="preserve"><value>Nur wer die Umfrage betreut, darf sie bearbeiten.</value></data>
   <data name="Surveys_Validation_VoteReadOnly" xml:space="preserve"><value>Eine Abstimmung von Asociados kann nach ihrem Beginn nicht mehr bearbeitet werden.</value></data>
   <data name="Surveys_Validation_VoteModeFrozen" xml:space="preserve"><value>Der Abstimmungsmodus einer Abstimmung von Asociados kann nach Beginn der Umfrage nicht geändert werden.</value></data>
   <data name="Surveys_Validation_SaveFailed" xml:space="preserve"><value>Die Umfrage konnte nicht gespeichert werden. Bitte versuche es erneut.</value></data>
@@ -471,4 +471,17 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Option</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Noch nichts zu übersetzen. Schreibe zuerst die Umfrage.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Schreibe die Umfrage auf {0} und prüfe sie vor dem Übersetzen. Wenn du einen Text auf {0} änderst, werden seine Übersetzungen gelöscht, damit sie nie Wörter beschreiben, die nicht mehr da sind. Eine leere Sprache zeigt den Text auf {0}.</value></data>
+  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Umfragen der Arbeitsgruppe betreuen</value></data>
+  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Umfragen für diese Arbeitsgruppe erstellen, bearbeiten und einreichen.</value></data>
+  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Umfrageergebnisse der Arbeitsgruppe sehen</value></data>
+  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>Die Ergebnisse der Umfragen dieser Arbeitsgruppe nach dem Ende lesen und exportieren.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Nur ein Mitglied der Arbeitsgruppe darf eine Umfrage für sie erstellen.</value></data>
+  <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Nur ein Umfrage-Admin darf eine Umfrage aus ihrer Arbeitsgruppe herausnehmen.</value></data>
+  <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Erstellt für</value></data>
+  <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Keine Arbeitsgruppe</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>Die Umfrage gehört der Arbeitsgruppe: Ihre Mitglieder können sie bearbeiten und ihre Koordinator*innen sehen die Ergebnisse.</value></data>
+  <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Ergebnisse nach dem Ende öffentlich teilen</value></data>
+  <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Nach dem Ende der Umfrage kann jede Person die Summen sehen. Freitextantworten und Namen bleiben verborgen.</value></data>
+  <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Erstellt für</value></data>
+  <data name="Surveys_Admin_Results_SharedNote" xml:space="preserve"><value>Geteilte Ergebnisse: nur Summen. Freitextantworten und Namen sind verborgen.</value></data>
 </root>

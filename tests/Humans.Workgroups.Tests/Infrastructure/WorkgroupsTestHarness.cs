@@ -1,4 +1,3 @@
-using Humans.Surveys.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Email.Contracts;
@@ -29,7 +28,6 @@ namespace Humans.Workgroups.Tests.Infrastructure;
 public abstract class WorkgroupsTestHarness : IDisposable
 {
     private readonly Dictionary<Guid, UserInfo> _users = [];
-    private readonly Dictionary<Guid, SurveySummary> _surveys = [];
     private bool _disposed;
 
     protected WorkgroupsTestHarness(Instant? now = null)
@@ -57,10 +55,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
             });
         Users.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<IReadOnlyCollection<UserInfo>>(_users.Values.ToList()));
-
-        Surveys = Substitute.For<ISurveyAnalysisRead>();
-        Surveys.GetSummariesAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyList<SurveySummary>>(_surveys.Values.ToList()));
 
         Roles = Substitute.For<ISystemRoleService>();
         Roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -107,7 +101,6 @@ public abstract class WorkgroupsTestHarness : IDisposable
     private protected TestDbContextFactory<WorkgroupsDbContext> DbFactory { get; }
     private protected FakeClock Clock { get; }
     private protected IUserService Users { get; }
-    private protected ISurveyAnalysisRead Surveys { get; }
     private protected ISystemRoleService Roles { get; }
     private protected ITeamService Teams { get; }
     private protected ISettingsService Settings { get; }
@@ -129,19 +122,11 @@ public abstract class WorkgroupsTestHarness : IDisposable
 
     /// <summary>The undecorated service over the real repository and the substitutes above.</summary>
     private protected WorkgroupService NewService(IWorkgroupRepository? repository = null) => new(
-        repository ?? new WorkgroupRepository(DbFactory), Users, Surveys, Roles, Settings, GoogleSyncRead,
+        repository ?? new WorkgroupRepository(DbFactory), Users, Roles, Settings, GoogleSyncRead,
         GoogleSync, GoogleGroupSync, Finance, Holded, RoleNotifications, Notifications, Email, EmailFactory, AuditLog, Clock, Logger);
 
     /// <summary>A fresh context over the same store — what a test reads back through.</summary>
     private protected WorkgroupsDbContext OpenContext() => DbFactory.CreateDbContext();
-
-    /// <summary>Registers a survey the <see cref="ISurveyAnalysisRead"/> substitute knows, authored by <paramref name="authorUserId"/>.</summary>
-    private protected Guid SeedSurvey(Guid authorUserId, Guid? id = null, string title = "Test Survey")
-    {
-        var surveyId = id ?? Guid.NewGuid();
-        _surveys[surveyId] = new SurveySummary(surveyId, title, SurveyStatus.Closed, 0, 0, authorUserId);
-        return surveyId;
-    }
 
     /// <summary>Registers a human the <see cref="IUserService"/> substitute knows by burner name.</summary>
     protected Guid SeedUser(

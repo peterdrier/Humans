@@ -8,6 +8,7 @@ using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Data;
@@ -27,13 +28,23 @@ using Humans.Surveys.Controllers;
 namespace Humans.Surveys;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, ISectionJobs,
-    ISectionThingsToDo
+    ISectionThingsToDo, ISectionPermissions
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
         new(SurveysRoles.SurveysAdmin, "Surveys Admin",
             "Survey stewards. They approve or reject submitted surveys, edit any survey, open and close them, send the invitations, and read every survey's results.",
             "fa-solid fa-square-poll-vertical"),
+    ];
+
+    IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
+    [
+        new(SurveysPermissions.Run, "Surveys_Permission_Run_Title", "Surveys_Permission_Run_Blurb",
+            [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
+            typeof(SurveysResource)),
+        new(SurveysPermissions.Results, "Surveys_Permission_Results_Title", "Surveys_Permission_Results_Blurb",
+            [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
+            typeof(SurveysResource)),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -70,7 +81,9 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddScoped<SurveysEmails>();
         services.AddScoped<IEmailPreviewContributor, SurveysEmailPreviews>();
 
-        services.AddSingleton<IAuthorizationHandler, SurveyAuthorizationHandler>();
+        // Scoped: it asks the scoped permission service.
+        services.AddScoped<SurveyAccess>();
+        services.AddScoped<IAuthorizationHandler, SurveyAuthorizationHandler>();
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
