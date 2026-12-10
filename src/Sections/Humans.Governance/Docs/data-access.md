@@ -169,10 +169,9 @@ mail reaches the survivor of a merge and one human gets one email however
 many roster rows they hold.
 
 **The embargo is a data-access property, not a UI one.** Only
-`GetResultsAsync` (stored result, Closed only), `PeekAsync` (AdminOnly,
-audited, writes its peek row in the same unit of work) and
-`GetBallotsForBoardAsync` (Closed only, audited) return anything derived
-from ballot content. `IAssemblyVoteRepository.GetParticipationAsync`
+`GetResultsAsync` (stored result, Closed only) and `PeekAsync` (AdminOnly,
+audited, writes its peek row in the same unit of work) return anything derived
+from ballot content, and both return totals only. `IAssemblyVoteRepository.GetParticipationAsync`
 aggregates roster and ballot rows without reading `Choice` or `Ranking`,
 which is what makes the live stats safe to show to everyone.
 

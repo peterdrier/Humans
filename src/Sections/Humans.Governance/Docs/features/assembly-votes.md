@@ -41,8 +41,8 @@ As a human, I read official and indicative results separately and inspect the co
 
 ### US-V8: Trace what happened
 
-As a Board member, I inspect the audit trail for lifecycle changes and ballot events, and the authorized post-close ballot list, so the association can account for the decision.
+As a Board member, I inspect the audit trail for lifecycle changes and ballot events (who voted and when, never what), so the association can account for the decision. Who voted what is never on a screen: in an emergency it is looked up in the database.
 
 ## Related Features
 
-[General Assembly agenda](general-assembly.md) covers meeting preparation and whole-agenda actions. [Board Voting](board-voting.md) covers tier-application decisions. [Surveys ranked-choice voting](../../../Humans.Surveys/Docs/features/ranked-choice-voting.md) covers secret ballots.
+[General Assembly agenda](general-assembly.md) covers meeting preparation and whole-agenda actions. [Board Voting](board-voting.md) covers tier-application decisions. [Surveys ranked-choice voting](../../../Humans.Surveys/Docs/features/ranked-choice-voting.md) covers survey ballots.

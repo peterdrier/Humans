@@ -656,30 +656,6 @@
   <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
     <value>Quand</value>
   </data>
-  <data name="Governance_Votes_YourBallotResultHeading" xml:space="preserve">
-    <value>Votre vote</value>
-  </data>
-  <data name="Governance_Votes_DisclosedBallotsHeading" xml:space="preserve">
-    <value>Votes individuels</value>
-  </data>
-  <data name="Governance_Votes_DisclosedMemberHeader" xml:space="preserve">
-    <value>Human</value>
-  </data>
-  <data name="Governance_Votes_DisclosedAudienceHeader" xml:space="preserve">
-    <value>Liste</value>
-  </data>
-  <data name="Governance_Votes_DisclosedChoiceHeader" xml:space="preserve">
-    <value>Vote</value>
-  </data>
-  <data name="Governance_Votes_DisclosedRevisionHeader" xml:space="preserve">
-    <value>Révision</value>
-  </data>
-  <data name="Governance_Votes_AudienceOfficial" xml:space="preserve">
-    <value>Officiel</value>
-  </data>
-  <data name="Governance_Votes_AudienceIndicative" xml:space="preserve">
-    <value>Indicatif</value>
-  </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Vote</value>
   </data>

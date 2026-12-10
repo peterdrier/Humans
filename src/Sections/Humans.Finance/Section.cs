@@ -70,6 +70,7 @@ public sealed class Section :
         services.AddScoped<IFinanceAdminService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<SepaBankBookingJob>();
         services.AddScoped<ExpenseReconJob>();
+        services.AddScoped<CreditorLinkCheckJob>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<Service>());
 
@@ -140,6 +141,11 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             "expense-recon", typeof(ExpenseReconJob), "30 3 * * *",
             "Recomputes the check of expense reports against Holded (shown at `/Finance/ExpenseRecon`) and logs its totals.");
+
+        // After Holded's nightly sync, off the expense recon's minute.
+        yield return new RecurringJobDescriptor(
+            CreditorLinkCheckJob.JobId, typeof(CreditorLinkCheckJob), "45 3 * * *",
+            "Checks every creditor binding against its Holded contact: flags a contact that is gone or carries another account on `/Finance/Creditors` (never rebinds), and carries a changed legal name or IBAN to Holded.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

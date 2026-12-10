@@ -25,6 +25,12 @@ internal interface IFinanceAdminService : IApplicationService
     /// The next push re-resolves. False when nothing was bound.</summary>
     Task<bool> ClearCreditorContactAsync(Guid userId, Guid actorUserId, CancellationToken ct = default);
 
+    /// <summary>The nightly link check: refreshes the contact mirror, flags (never rebinds) each numbered binding whose
+    /// contact is gone or carries another number, and carries a healthy binding's legal name and IBAN to Holded when
+    /// they differ. Every drift and update is audited; an unchanged drift is audited once.</summary>
+    [ExternalWrite]
+    Task<CreditorLinkCheckResult> CheckCreditorLinksAsync(CancellationToken ct = default);
+
     /// <summary>Expense accounts created outside the budget map. Unordered.</summary>
     Task<IReadOnlyList<HoldedManagedAccountVm>> GetManagedAccountsAsync(CancellationToken ct = default);
 
