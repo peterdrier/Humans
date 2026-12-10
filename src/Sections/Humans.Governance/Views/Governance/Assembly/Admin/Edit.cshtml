@@ -86,7 +86,6 @@
         else if (item.Status == AssemblyVoteStatus.Closed)
         {
             <a asp-controller="GovernanceVotes" asp-action="Results" asp-route-voteId="@item.VoteId" class="btn btn-outline-secondary btn-sm">Results</a>
-            <a asp-controller="GovernanceVotesAdmin" asp-action="Ballots" asp-route-voteId="@item.VoteId" class="btn btn-outline-secondary btn-sm">Ballots</a>
         }
     </text>;
     @* Behind the row's expander: rarely used, and terminal. *@

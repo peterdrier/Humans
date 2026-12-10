@@ -241,14 +241,6 @@
   <data name="Governance_Votes_PeeksEmpty" xml:space="preserve"><value>Nobody looked at the tally before close.</value></data>
   <data name="Governance_Votes_PeekedByHeader" xml:space="preserve"><value>Viewed by</value></data>
   <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve"><value>When</value></data>
-  <data name="Governance_Votes_YourBallotResultHeading" xml:space="preserve"><value>Your ballot</value></data>
-  <data name="Governance_Votes_DisclosedBallotsHeading" xml:space="preserve"><value>Individual ballots</value></data>
-  <data name="Governance_Votes_DisclosedMemberHeader" xml:space="preserve"><value>Human</value></data>
-  <data name="Governance_Votes_DisclosedAudienceHeader" xml:space="preserve"><value>Audience</value></data>
-  <data name="Governance_Votes_DisclosedChoiceHeader" xml:space="preserve"><value>Choice</value></data>
-  <data name="Governance_Votes_DisclosedRevisionHeader" xml:space="preserve"><value>Revision</value></data>
-  <data name="Governance_Votes_AudienceOfficial" xml:space="preserve"><value>Official</value></data>
-  <data name="Governance_Votes_AudienceIndicative" xml:space="preserve"><value>Indicative</value></data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve"><value>Vote</value></data>
   <data name="Governance_Votes_MethodLabel" xml:space="preserve"><value>Method</value></data>
   <data name="Governance_Votes_BallotsCastLabel" xml:space="preserve"><value>Ballots cast</value></data>
