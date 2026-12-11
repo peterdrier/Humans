@@ -5,7 +5,6 @@ using Microsoft.Extensions.Localization;
 
 namespace Humans.Debug.Tests;
 
-/// <summary>Verifies shared resource binding for Debug galleries.</summary>
 public class DebugArchitectureTests
 {
     [HumansFact]

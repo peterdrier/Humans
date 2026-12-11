@@ -43,7 +43,6 @@ internal static class FormatGalleryModelBuilder
     private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-ES");
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
 
-    // When several overloads share a name, pick the friendliest input to render.
     private static readonly Type[] InputPreference =
     [
         typeof(DateTime), typeof(DateTimeOffset), typeof(LocalDateTime),
@@ -53,7 +52,7 @@ internal static class FormatGalleryModelBuilder
     public static FormatGalleryViewModel Build()
     {
         var zoned = SampleInstant.InZone(SampleZone);
-        var local = zoned.LocalDateTime; // 2026-08-25T16:23:07
+        var local = zoned.LocalDateTime;
 
         var samples = new Dictionary<Type, object>
         {
@@ -83,7 +82,7 @@ internal static class FormatGalleryModelBuilder
         var byName = typeof(DateFormattingExtensions)
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Where(m => m.ReturnType == typeof(string) && !m.IsSpecialName)
-            .Where(m => !IsNullableValueParam(m)) // drop the `DateTime?`/`Instant?` delegators
+            .Where(m => !IsNullableValueParam(m))
             .GroupBy(m => m.Name, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal);
 
