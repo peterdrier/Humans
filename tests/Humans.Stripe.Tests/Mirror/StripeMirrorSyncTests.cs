@@ -396,7 +396,7 @@ public sealed class StripeMirrorSyncTests
         tickets.Months.Single(m => m.Month == 8).Payouts.Should().Be(-5.00m);
         tickets.ReserveHeldEur.Should().Be(3.00m);
         tickets.Payouts.Should().ContainSingle()
-            .Which.Should().Be(new StripePayoutInfo("po_1", 5.00m, "paid", false, new LocalDate(2026, 8, 3)));
+            .Which.Should().Be(new StripePayoutInfo("po_1", 5.00m, "paid", new LocalDate(2026, 8, 3)));
         (await _service.GetAccountActivityAsync()).Should().NotContain(a => string.Equals(a.AccountId, "acct_s", StringComparison.Ordinal),
             "an account with no EUR row is absent");
     }

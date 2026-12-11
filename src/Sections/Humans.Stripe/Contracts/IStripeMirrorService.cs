@@ -43,4 +43,4 @@ public sealed record StripeMonthActivity(
 /// <summary>A payout as Stripe last reported it; <paramref name="AmountEur"/> is positive for money sent to the bank.
 /// <paramref name="Status"/> is Stripe's, verbatim (<c>paid</c>, <c>in_transit</c>, <c>failed</c>…).</summary>
 public sealed record StripePayoutInfo(
-    string Id, decimal AmountEur, string Status, bool Automatic, LocalDate ArrivalDate);
+    string Id, decimal AmountEur, string Status, LocalDate ArrivalDate);

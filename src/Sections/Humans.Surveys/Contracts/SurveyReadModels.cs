@@ -3,11 +3,8 @@ using NodaTime;
 
 namespace Humans.Surveys.Contracts;
 
-/// <summary>
-/// <c>CreatedByUserId</c> is <see cref="Guid.Empty"/> for an unattributed survey or one whose author was erased.
-/// </summary>
 public sealed record SurveySummary(
-    Guid Id, string Title, SurveyStatus Status, int InvitedCount, int ResponseCount, Guid CreatedByUserId);
+    Guid Id, string Title, SurveyStatus Status, int InvitedCount, int ResponseCount);
 
 /// <summary>
 /// <see cref="ResponseRate"/> is completed sent invitations ÷ <see cref="InvitedCount"/> (0 when no one was invited);

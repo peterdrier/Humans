@@ -23,7 +23,7 @@ public class StripeLedgerReconTests
         new(year, month, charges, fees, 0m, reserves, payouts, 0m);
 
     private static StripePayoutInfo Payout(string id, decimal amount, LocalDate arrival, string status = "paid") =>
-        new(id, amount, status, true, arrival);
+        new(id, amount, status, arrival);
 
     private static HoldedBankMovementDto Bank(string id, LocalDate date, decimal amount) =>
         new() { Id = id, Date = date, Amount = amount, Status = "pending" };

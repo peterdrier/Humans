@@ -39,6 +39,7 @@ public sealed record SurveyDefinitionQuestion(
 /// A choice question's comment box: shown when one of <see cref="OptionValues"/> is picked, or any option when the
 /// list is empty. The comment is stored as the choice answer's text.
 /// </summary>
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 public sealed record SurveyDefinitionComment(string Prompt, IReadOnlyList<string> OptionValues);
 
 /// <summary>An app-relative URL plus resolved captions.</summary>

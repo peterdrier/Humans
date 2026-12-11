@@ -1,3 +1,4 @@
+using JetBrains.Annotations;
 using NodaTime;
 
 namespace Humans.Base.Interfaces.Admin;
@@ -19,6 +20,7 @@ public sealed record DatabaseMigrationStatus(
 /// <summary>
 /// Migration state of one per-section DbContext, so QA/prod rollouts can confirm each baseline was recorded.
 /// </summary>
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 public sealed record SectionMigrationStatus(
     string Context,
     string? LastApplied,
