@@ -109,8 +109,7 @@ A camp's order against a season.
 | Id | Guid | PK |
 | OrderId | Guid | FK to store_orders, cascade delete |
 | AmountEur | numeric(12,2) | Signed — negative = refund |
-| Method | PaymentMethod (int) | Stripe / BankTransfer / Manual / DepositReturn / Refund / WriteOff. Being retired for `MethodName`; still written on every insert, read only by the repair page. |
-| MethodName | PaymentMethod? (string(50)) | String-stored twin of `Method`, and the column every reader uses. Every insert writes both; rows that predate it stay null until `/Store/Admin/PaymentMethods` copies them. |
+| MethodName | PaymentMethod? (string(50)) | Stripe / BankTransfer / Manual / DepositReturn / Refund / WriteOff. Set on every insert; nullable only because it was added beside the int `Method` column, dropped 2026-12-11. |
 | Status | PaymentStatus (string) | Paid / Pending / Failed. Defaults to Paid (entity initializer; the column carries no default). Paid counts toward balance, plus Pending rows with a negative amount (refunds Stripe is still sending). |
 | StripePaymentIntentId | string(200)? | Unique when present (filtered unique index) |
 | ExternalRef | string(200)? | e.g. Holded treasury entry id |
@@ -163,7 +162,7 @@ Stored as int via `HasConversion<int>()`.
 | Refund | 4 | FinanceAdmin/Admin books money sent back by hand from the Stripe dashboard. Stored negative. |
 | WriteOff | 5 | FinanceAdmin writes off a camp's shortfall before invoicing, with a required reason. Stored positive (it settles the balance like a payment) and goes on the invoice as a document discount. |
 
-Stored as int via `HasConversion<int>()` in `Method`, and as a string in `MethodName` — the int column is being retired: readers use `MethodName` (production had no row left without it, 2026-12-08), and `Method` is dropped next, under its own approval.
+Stored as a string in `MethodName`. The int `Method` column was dropped 2026-12-11 (peterdrier/Humans#1925).
 
 ### PaymentStatus
 
@@ -209,8 +208,6 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 - `/Store/Admin/Transfers/Book` — POST, `StorePolicies.Manage`: posts every ready entry (see *Team transfers* under Invariants).
 - `/Store/Admin/OrderYears` — review every legacy order whose stored year is zero, including rows whose camp season can no longer be resolved.
 - `/Store/Admin/OrderYears/Repair` — POST: after explicit confirmation, rescan and repair every resolvable row; each save emits `StoreOrderYearBackfilled` with the operator as actor.
-- `/Store/Admin/PaymentMethods` — review every payment whose string `MethodName` is still null (int → string method migration).
-- `/Store/Admin/PaymentMethods/Repair` — POST: after explicit confirmation, rescan and copy `Method` into `MethodName` on each listed row; each emits `StorePaymentMethodBackfilled` with the operator as actor.
 - `/Store/StripeWebhook` — anonymous endpoint for Stripe checkout-session events (`StoreStripeWebhookController`).
 - Stripe session reads require explicit EUR currency. Unsupported or missing currency returns 400 on the webhook and fails the complete reconciliation read before reporting or recording payments; foreign amounts never become euro credits.
 
@@ -326,7 +323,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 
 **Live:**
 - Line add entries name the quantity, product, unit price, VAT rate and any deposit; line remove entries name the quantity, product and the price it was added at, so the order history reads without a lookup.
-- Order create, legacy-year repair, payment-method repair, line add/remove, counterparty edit, Stripe payment record, admin deposit-return / refund record, and Admin payment delete (`StorePaymentDeleted`) emit audit log entries via `IAuditLogService` (`StoreOrderCreated`, `StoreOrderYearBackfilled`, `StorePaymentMethodBackfilled`, `StoreLineAdded`, `StoreLineRemoved`, `StoreCounterpartyEdited`, `StorePaymentRecorded`). Async-payment transitions emit `StorePaymentSettled` (Pending → Paid), `StorePaymentFailed` (Pending → Failed), and `StorePaymentExpired` (orphan Pending removed on session expiry), all with the `StripeWebhook` job actor. The Stripe refund check emits `StorePaymentSettled` / `StorePaymentFailed` for refund rows it moves, with the FinanceAdmin as actor.
+- Order create, legacy-year repair, line add/remove, counterparty edit, Stripe payment record, admin deposit-return / refund record, and Admin payment delete (`StorePaymentDeleted`) emit audit log entries via `IAuditLogService` (`StoreOrderCreated`, `StoreOrderYearBackfilled`, `StoreLineAdded`, `StoreLineRemoved`, `StoreCounterpartyEdited`, `StorePaymentRecorded`). Async-payment transitions emit `StorePaymentSettled` (Pending → Paid), `StorePaymentFailed` (Pending → Failed), and `StorePaymentExpired` (orphan Pending removed on session expiry), all with the `StripeWebhook` job actor. The Stripe refund check emits `StorePaymentSettled` / `StorePaymentFailed` for refund rows it moves, with the FinanceAdmin as actor.
 - Product create, update, and deactivate emit `StoreProductCreated`, `StoreProductUpdated`, `StoreProductDeactivated`. A product update that changes the unit price additionally emits a dedicated, queryable `StoreProductPriceChanged` entry (nobodies-collective/Humans#816); the order page's history surfaces these for an order's products since it was created and the catalog edit page shows per-product price history — both through `<vc:audit-log>`, never a Store-side audit read.
 - The Stripe webhook controller (`StoreStripeWebhookController`) verifies the request signature via `IStripeService.ParseStoreCheckoutEvent` and dispatches to `Service.HandleStripeCheckoutWebhookEventAsync`, which handles all four `checkout.session.*` events (completed + the async-payment state machine above). Idempotent on `StripePaymentIntentId`. Completed-checkout payment-recording failures are logged and propagated, so the controller cannot acknowledge them as success; duplicate deliveries remain idempotent on the payment intent.
 - Malformed or incomplete Stripe event payloads return HTTP 400 before dispatch, even when correctly signed. Missing event identity/type/data and checkout events carrying a non-session object cannot reach payment writes; unrelated well-formed event types retain their HTTP 200 ignore path.
@@ -340,7 +337,7 @@ Stored as **string** via `HasConversion<string>()`. The column carried a `Paid` 
 
 ## Cross-Section Dependencies
 
-- **Audit actions:** declared on `StoreAuditActions` (`src/Sections/Humans.Store/StoreAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `StoreOrderCreated`, `StoreOrderDeleted`, `StoreLineAdded`, `StoreLineRemoved`, `StoreCounterpartyEdited`, `StoreProductCreated`, `StoreProductUpdated`, `StoreProductPriceChanged`, `StoreProductDeactivated`, `StoreInvoiceIssued`, `StoreInvoiceBooked`, `StoreInvoiceSent`, `StorePaymentRecorded`, `StorePaymentSettled`, `StorePaymentFailed`, `StorePaymentExpired`, `StorePaymentDeleted`, `StorePaymentsReconciled`, `StoreTransferBooked`, `StoreOrderYearBackfilled`, `StorePaymentMethodBackfilled`, `StoreOrderHistoryExported`, `StoreSettingsUpdated`.
+- **Audit actions:** declared on `StoreAuditActions` (`src/Sections/Humans.Store/StoreAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `StoreOrderCreated`, `StoreOrderDeleted`, `StoreLineAdded`, `StoreLineRemoved`, `StoreCounterpartyEdited`, `StoreProductCreated`, `StoreProductUpdated`, `StoreProductPriceChanged`, `StoreProductDeactivated`, `StoreInvoiceIssued`, `StoreInvoiceBooked`, `StoreInvoiceSent`, `StorePaymentRecorded`, `StorePaymentSettled`, `StorePaymentFailed`, `StorePaymentExpired`, `StorePaymentDeleted`, `StorePaymentsReconciled`, `StoreTransferBooked`, `StoreOrderYearBackfilled`, `StorePaymentMethodBackfilled` (retired: nothing writes it since the repair page went, declared so stored rows resolve), `StoreOrderHistoryExported`, `StoreSettingsUpdated`.
 - **Camps:** `ICampService` for `CampSeason` lookups (camp name, lead resolution for resource-based auth).
 - **Teams:** `ITeamService` for department lookups (team name, department check via `ParentTeamId is null`). Existing methods only.
 - **Permissions:** `IPermissionService` for the `Store.TeamOrders` check (`HasAsync` in the handler, `GetOwnersAsync` for the index cards).
