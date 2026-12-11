@@ -53,10 +53,8 @@ internal sealed class DiditClient(HttpClient http, IOptions<DiditOptions> option
         var documents = root.TryGetProperty("id_verifications", out var list) && list.ValueKind == JsonValueKind.Array
             ? list.EnumerateArray().ToList()
             : [];
-        var birthDate = documents.Count > 0 && LocalDatePattern.Iso.Parse(Text(documents[0], "date_of_birth") ?? "") is
-            { Success: true } parsed
-            ? parsed.Value
-            : (NodaTime.LocalDate?)null;
+        var parsed = LocalDatePattern.Iso.Parse(documents.Count > 0 ? Text(documents[0], "date_of_birth") ?? "" : "");
+        var birthDate = parsed.Success ? parsed.Value : (NodaTime.LocalDate?)null;
         var nameMismatch = documents.Any(d =>
             d.TryGetProperty("warnings", out var warnings) && warnings.ValueKind == JsonValueKind.Array &&
             warnings.EnumerateArray().Any(w => string.Equals(Text(w, "risk"), NameMismatchRisk, StringComparison.Ordinal)));
