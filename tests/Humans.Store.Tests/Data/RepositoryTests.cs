@@ -45,20 +45,6 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
-    public async Task Payments_MissingMethodName_ListedUntilSet()
-    {
-        var legacyId = Guid.NewGuid();
-        await _repo.AddPaymentAsync(new Payment { Id = legacyId, OrderId = Guid.NewGuid(), AmountEur = 10m, Method = PaymentMethod.Stripe });
-        await _repo.AddPaymentAsync(new Payment { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), AmountEur = 5m, Method = PaymentMethod.Refund, MethodName = PaymentMethod.Refund });
-
-        (await _repo.GetPaymentsMissingMethodNameAsync()).Select(p => p.Id).Should().Equal(legacyId);
-
-        await _repo.SetPaymentMethodNameAsync(legacyId, PaymentMethod.Stripe);
-
-        (await _repo.GetPaymentsMissingMethodNameAsync()).Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task GetActiveProductsForYearAsync_Products_FilteredByYearActive()
     {
         await _repo.AddProductAsync(MakeProduct(year: 2026, isActive: true, name: "A"));
@@ -208,7 +194,6 @@ public sealed class RepositoryTests
             Id = paymentId,
             OrderId = orderId,
             AmountEur = 10m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_1",

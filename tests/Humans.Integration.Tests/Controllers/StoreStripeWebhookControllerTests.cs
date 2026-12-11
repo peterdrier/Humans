@@ -66,7 +66,7 @@ public class StoreStripeWebhookControllerTests(HumansTestDatabase database) : In
         payment.Should().NotBeNull();
         payment.OrderId.Should().Be(orderId);
         payment.AmountEur.Should().Be(42.50m);
-        payment.Method.Should().Be(PaymentMethod.Stripe);
+        payment.MethodName.Should().Be(PaymentMethod.Stripe);
     }
 
     [HumansFact(Timeout = 30000)]
