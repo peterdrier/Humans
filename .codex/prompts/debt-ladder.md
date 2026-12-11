@@ -376,8 +376,8 @@ grep -rn 'Obsolete\|SuppressMessage\|#pragma warning disable' src/Sections/<Sect
   merely pin behaviour or inventory missing tests; analyzer/inventory checks
   for judgment calls; admin-timed operational races and slow-but-working
   admin pages; destructive schema work (GH issue). Integration-test
-  flakiness is a GH issue. Hangfire compat shims/type remaps/migrations
-  (D13): jobs re-register at startup — delete the shim, never add one.
+  flakiness is a GH issue. Job compat shims/type remaps/migrations
+  (D13): Cron stores no job state — delete the shim, never add one.
 - **Invented validation and plumbing tests** ([`no-invented-validation`](../../memory/code/no-invented-validation.md),
   [`cancellation-token-propagation`](../../memory/architecture/cancellation-token-propagation.md)):
   guards for states nothing produces, tolerance for malformed admin settings,
