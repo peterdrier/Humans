@@ -1,9 +1,7 @@
-using Humans.Email.Contracts;
 using Humans.Email.Services;
 using Humans.Base.Configuration;
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
-using Humans.Base.Extensions;
 using Humans.Email.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -103,39 +101,9 @@ internal sealed class EmailController(
         return RedirectToAction(nameof(EmailOutbox));
     }
 
-    private static readonly Dictionary<string, (string Name, string Email)> Personas = new(StringComparer.Ordinal)
-    {
-        ["en"] = ("Sally Smith", "sally@example.com"),
-        ["es"] = ("María García", "maria@example.com"),
-        ["de"] = ("Frieda Fischer", "frieda@example.com"),
-        ["fr"] = ("François Dupont", "francois@example.com"),
-        ["it"] = ("Giulia Rossi", "giulia@example.com"),
-        ["ca"] = ("Jordi Puig", "jordi@example.com"),
-        ["nl"] = ("Sanne de Vries", "sanne@example.com"),
-    };
-
     [HttpGet("EmailPreview")]
-    public IActionResult EmailPreview(
-        [FromServices] IEmailBodyComposer bodyComposer,
-        [FromServices] IEnumerable<IEmailPreviewContributor> contributors)
+    public IActionResult EmailPreview([FromServices] IEmailPreviewManagement previews)
     {
-        var contributorList = contributors.ToList();
-        var previews = new Dictionary<string, List<EmailPreviewSample>>(StringComparer.Ordinal);
-
-        foreach (var culture in CultureCatalog.SupportedCultureCodes)
-        {
-            var (name, email) = Personas[culture];
-
-            previews[culture] = contributorList
-                .SelectMany(c => c.Samples(new EmailPreviewPersona(culture, name, email)))
-                .OrderBy(item => item.Id, StringComparer.Ordinal)
-                .Select(item => item with
-                {
-                    Message = item.Message with { HtmlBody = bodyComposer.Compose(item.Message.HtmlBody).HtmlBody }
-                })
-                .ToList();
-        }
-
-        return View(new EmailPreviewViewModel { Previews = previews, FromAddress = emailSettings.Value.FromAddress });
+        return View(new EmailPreviewViewModel { Previews = previews.RenderGallery(), FromAddress = emailSettings.Value.FromAddress });
     }
 }

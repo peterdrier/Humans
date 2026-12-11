@@ -289,7 +289,8 @@ The communication-preference routes moved from Users in decomposition commit 14 
   - `IEmailPreviewContributor` + `EmailPreviewPersona` + `EmailPreviewSample` — the fan-out a sending
     section implements to put its own templates in the `/Email/EmailPreview` gallery, so the gallery
     no longer names other sections' templates (peterdrier/Humans#1651). The gallery is built from the
-    registered contributors alone, ordered ordinally by sample id; Email contributes the two
+    registered contributors alone, ordered ordinally by sample id, by the section-internal
+    `IEmailPreviewManagement.RenderGallery` (the page never calls the fan-out itself); Email contributes the two
     facilitated-message samples through `FacilitatedMessagePreviews`, like any other section.
   - `IEmailPreviewService` + `RenderedEmailPreview` — read-only final-body rendering for
     authorized cross-section preview pages. It applies the same internal branded composer as the
