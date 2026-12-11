@@ -918,7 +918,7 @@ append_score_report() {
 # failing, the tree does not compile (reforge refuses a degraded build), or the
 # tree was not clean before and after: the number must belong to the commit.
 measure_score() {
-  local out="$1" baseline="$2" log_file="$3" seconds
+  local out="$1" baseline="$2" log_file="$3" seconds failed=0
   # --all: the start file doubles as the worker's rung-14 Finds, so no entry may be cut off.
   local -a args=(surface-score --solution Humans.slnx --format Json --all)
   rm -f "$out"
@@ -948,16 +948,20 @@ measure_score() {
         "$0" stop >&2 || true
         dotnet restore Humans.slnx -v quiet >&2 && exec "$0" "$@"' \
       "$REFORGE_BIN" "${args[@]}" >"$out" 2>>"$log_file"; then
-    rm -f "$out"
+    failed=1
     log "WARNING: reforge scoring failed or ran past $SCORE_TIMEOUT — surface score not measured"
-    return 1
   fi
+  # Checked on the failure path too: a run that litters and then dies must not
+  # leave the worker a dirty tree. The tree was clean going in, so everything
+  # here is scoring's own litter.
   if [[ -n "$(git status --porcelain)" ]]; then
-    # The tree was clean going in, so everything here is scoring's own litter.
-    rm -f "$out"
+    failed=1
     git reset --quiet --hard
     git clean -fd --quiet
     log "WARNING: scoring changed the working tree — measurement discarded, tree restored"
+  fi
+  if (( failed )); then
+    rm -f "$out"
     return 1
   fi
   return 0

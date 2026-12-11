@@ -454,7 +454,9 @@ if name == "reforge":
         sys.exit()
     assert args[:3] == ["surface-score", "--solution", "Humans.slnx"]
     end = "--baseline" in args
-    if scenario == "score-failure" or (end and scenario == "score-end-failure"):
+    if scenario == "score-litters-then-fails":
+        pathlib.Path("reforge-cache.tmp").write_text("left behind")
+    if scenario in ("score-failure", "score-litters-then-fails") or (end and scenario == "score-end-failure"):
         sys.exit(2)
     if scenario == "score-slow":
         time.sleep(30)
@@ -763,7 +765,8 @@ for line in sys.stdin:
 
     def test_no_start_score_means_no_target_and_still_publishes(self):
         for scenario in ("not-installed", "score-failure", "score-degraded", "score-garbage", "score-slow",
-                         "score-stop-hangs", "score-litters", "restore-failure", "bad-setting", "zero-timeout"):
+                         "score-stop-hangs", "score-litters", "score-litters-then-fails", "restore-failure",
+                         "bad-setting", "zero-timeout"):
             with self.subTest(scenario=scenario):
                 if scenario != "not-installed":
                     self.setUp()
