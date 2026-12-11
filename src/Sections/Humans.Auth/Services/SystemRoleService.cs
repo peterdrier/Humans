@@ -288,13 +288,9 @@ internal sealed class SystemRoleService(
     public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default)
     {
         var stored = await repository.GetActiveCountsByRoleAsync(clock.GetCurrentInstant(), ct);
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (name, count) in stored)
-        {
-            var current = catalog.Canonical(name);
-            counts[current] = counts.GetValueOrDefault(current) + count;
-        }
-        return counts;
+        return stored
+            .GroupBy(entry => catalog.Canonical(entry.Key), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.Ordinal);
     }
 
     /// <summary>Rows the <c>auth.role-renames</c> data migration still has to rewrite.</summary>
