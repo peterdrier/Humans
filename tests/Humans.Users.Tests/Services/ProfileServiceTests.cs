@@ -48,6 +48,8 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             .Returns(call => _fileStorage.DeleteAsync(call.ArgAt<string>(0), call.ArgAt<CancellationToken>(1)));
         _pictureStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => _fileStorage.TryReadAsync(call.ArgAt<string>(0), call.ArgAt<CancellationToken>(1)));
+        _pictureStorage.ListAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => _fileStorage.ListAsync(call.ArgAt<string>(0), call.ArgAt<CancellationToken>(1)));
         // Real repositories backed by an IDbContextFactory wrapping the in-memory store.
         _userRepository = new UserRepository(DbFactory, Clock);
         _storageUserService = new UserService(
@@ -335,7 +337,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         profile.ProfilePictureContentType.Should().Be("image/jpeg");
         // Bytes live on the file share at the versioned key stored on the profile.
         var key = profile.ProfilePictureStorageKey!;
-        key.Should().StartWith($"uploads/profile-pictures/{profile.Id}-").And.EndWith(".jpg");
+        key.Should().StartWith($"uploads/profile-pictures/{userId}-").And.EndWith(".jpg");
         _fileStorage.Files.Should().ContainKey(key);
         _fileStorage.Files[key].Should().BeEquivalentTo(ProfilePictureProcessor.ResizeProfilePicture(payload)!.Value.Data);
         _fileStorage.Files.Should().NotContainKey(PicKey(profile.Id, "image/png"));
@@ -562,6 +564,66 @@ public sealed class ProfileServiceTests : ServiceTestHarness
                 throw new InvalidOperationException("User name save failed");
             return ValueTask.FromResult(result);
         }
+    }
+
+    [HumansFact]
+    public async Task RekeyProfilePicturesAsync_LegacyKey_CopiesToUserIdKey()
+    {
+        var userId = Guid.NewGuid();
+        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        var refreshed = new List<Guid>();
+        var actorId = Guid.NewGuid();
+
+        var moved = await _storageUserService.RekeyProfilePicturesAsync(
+            actorId, id => { refreshed.Add(id); return Task.CompletedTask; }, CancellationToken.None);
+
+        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        profile.ProfilePictureStorageKey.Should().StartWith($"uploads/profile-pictures/{userId}-");
+        _fileStorage.Files.Keys.Should().ContainSingle().Which.Should().Be(profile.ProfilePictureStorageKey);
+        _fileStorage.Files[profile.ProfilePictureStorageKey!].Should().Equal(1, 2, 3);
+        (moved, refreshed).Should().BeEquivalentTo((1, new[] { userId }));
+        await AuditLog.Received(1).LogAsync(UsersAuditActions.ProfilePictureRekeyed, nameof(User), userId,
+            Arg.Any<string>(), actorId);
+    }
+
+    [HumansFact]
+    public async Task RekeyProfilePicturesAsync_MissingFile_MovesKeyOnly()
+    {
+        var userId = Guid.NewGuid();
+        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        _fileStorage.Files.Clear();
+
+        (await _storageUserService.GetProfileKeyedPicturesAsync(CancellationToken.None))
+            .Should().ContainSingle().Which.Stored.Should().BeFalse();
+        await _storageUserService.RekeyProfilePicturesAsync(Guid.NewGuid(), _ => Task.CompletedTask, CancellationToken.None);
+
+        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
+        profile.ProfilePictureStorageKey.Should().StartWith($"uploads/profile-pictures/{userId}-");
+        _fileStorage.Files.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task RekeyProfilePicturesAsync_SecondRun_FindsNothingPending()
+    {
+        await SeedUserWithProfileAsync(Guid.NewGuid(), withPicture: true);
+        await _storageUserService.RekeyProfilePicturesAsync(Guid.NewGuid(), _ => Task.CompletedTask, CancellationToken.None);
+
+        (await _storageUserService.GetProfileKeyedPicturesAsync(CancellationToken.None)).Should().BeEmpty();
+        (await _storageUserService.RekeyProfilePicturesAsync(Guid.NewGuid(), _ => Task.CompletedTask, CancellationToken.None))
+            .Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task GetProfileKeyedPicturesAsync_OtherUsersKey_NotPending()
+    {
+        var userId = Guid.NewGuid();
+        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        var profile = await Db.Profiles.FirstAsync(p => p.Id == profileId);
+        // A merge leaves the kept profile pointing at the archived user's file.
+        profile.ProfilePictureStorageKey = $"uploads/profile-pictures/{Guid.NewGuid()}-abc.png";
+        await Db.SaveChangesAsync();
+
+        (await _storageUserService.GetProfileKeyedPicturesAsync(CancellationToken.None)).Should().BeEmpty();
     }
 
     [HumansFact]
