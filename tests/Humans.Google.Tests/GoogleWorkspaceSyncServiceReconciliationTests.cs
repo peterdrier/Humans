@@ -218,7 +218,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
         await SaveAllAsync(ct);
         StubTeams();
 
-        await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder, GoogleSyncSource.ScheduledSync);
+        await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder);
 
         (await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId, ct)).IsActive.Should().BeFalse();
     }

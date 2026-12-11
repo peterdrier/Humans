@@ -283,7 +283,7 @@ public class GoogleAdminServiceTests
         result.TemporaryPassword.Should().NotBeNullOrEmpty();
         result.Message.Should().Contain($"{normalizedPrefix}@nobodies.team");
         await _workspaceUserService.Received(1).ProvisionAccountAsync(
-            $"{normalizedPrefix}@nobodies.team", "Test", "User", Arg.Any<string>(), null);
+            $"{normalizedPrefix}@nobodies.team", "Test", "User", Arg.Any<string>());
 
         await _auditLogService.Received(1).LogAsync(
             Arg.Any<AuditActionDefinition>(),

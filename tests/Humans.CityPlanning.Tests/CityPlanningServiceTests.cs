@@ -26,7 +26,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     private readonly ITeamService _teamService;
     private readonly IUserService _userService;
     private readonly IAuditLogService _auditLog;
-    private readonly ISettingsService _settingsService = ActiveEvent(2026);
+    private readonly ISettingsService _settingsService = ActiveEvent();
     private readonly CityPlanningService _sut;
     private readonly CityPlanningOptions _options = new() { CityPlanningTeamSlug = "city-planning" };
 

@@ -81,7 +81,7 @@ public sealed class SendReConsentReminderJobTests
         if (history == CooldownHistory.Recent)
         {
             email.ReceivedCalls().Should().BeEmpty();
-            await repo.DidNotReceiveWithAnyArgs().UpsertAsync(default, default, default);
+            await repo.DidNotReceiveWithAnyArgs().UpsertAsync(default, default);
         }
         else
         {

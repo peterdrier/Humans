@@ -667,7 +667,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         });
         await SaveAllAsync();
         ClearAllTrackers();
-        var app = await SeedSubmittedApplicationAsync(userId, MembershipTier.Colaborador);
+        var app = await SeedSubmittedApplicationAsync(userId);
         await SeedBoardVoteAsync(app.Id);
 
         await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));

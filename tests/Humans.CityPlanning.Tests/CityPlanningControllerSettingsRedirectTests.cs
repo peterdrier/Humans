@@ -41,7 +41,7 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
         var service = new CityPlanningService(
             new CityPlanningRepository(CityPlanningDbFactory), Clock,
             Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _campService, Substitute.For<ITeamService>(), _userService, Substitute.For<IAuditLogService>(), ActiveEvent(2026), Substitute.For<IContainerService>());
+            _campService, Substitute.For<ITeamService>(), _userService, Substitute.For<IAuditLogService>(), ActiveEvent(), Substitute.For<IContainerService>());
 
         _controller = new CityPlanningController(
             service, Substitute.For<IContainerService>(), Substitute.For<IStringLocalizer<ContainersResource>>(), _userService,

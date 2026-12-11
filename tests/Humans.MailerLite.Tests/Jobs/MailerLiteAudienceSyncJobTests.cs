@@ -41,6 +41,6 @@ public class MailerLiteAudienceSyncJobTests
             Assert.Contains($"{operationErrors} subscriber operations failed", error.Message, StringComparison.Ordinal);
         }
 
-        await sync.Received(1).SyncAllAsync(null);
+        await sync.Received(1).SyncAllAsync();
     }
 }

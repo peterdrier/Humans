@@ -72,7 +72,7 @@ public sealed class TaskBulkLoadTests
         result.Tasks.Should().BeEmpty();
         (await StoredAsync()).Should().BeEmpty();
         await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid), default, default);
+            default!, default!, default, default!, default(Guid));
     }
 
     [HumansFact]
@@ -118,7 +118,7 @@ public sealed class TaskBulkLoadTests
         result.Tasks.Should().HaveCount(2).And.OnlyContain(t => t.Id == null);
         (await StoredAsync()).Should().BeEmpty();
         await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid), default, default);
+            default!, default!, default, default!, default(Guid));
     }
 
     [HumansFact]
