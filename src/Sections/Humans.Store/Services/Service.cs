@@ -943,9 +943,9 @@ internal sealed class Service(
     /// The order page's admin history for every order of the year, one audit read per order and per product: the
     /// audit log is the history and Store keeps no copy.
     /// </summary>
-    public async Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(
-        int year, Guid actorUserId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<AccountingOrderHistoryDto>> GetOrderHistoryAsync(int year, CancellationToken ct = default)
     {
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
         var orderActions = StoreAuditActions.OrderHistoryForAdmins.Select(a => a.Name).ToList();
 

@@ -54,7 +54,7 @@ internal sealed class BackdoorController(
         if (GetCurrentUserId() is not { } actorId) return NotFound();
 
         var owner = ownerUserId ?? actorId;
-        var result = await keys.CreateAsync(owner, label ?? string.Empty, User);
+        var result = await keys.CreateAsync(owner, label ?? string.Empty);
         return RedirectAfter(result);
     }
 
@@ -64,7 +64,7 @@ internal sealed class BackdoorController(
     {
         if (GetCurrentUserId() is null) return NotFound();
 
-        var result = await keys.RotateAsync(id, User);
+        var result = await keys.RotateAsync(id);
         return RedirectAfter(result);
     }
 
@@ -74,7 +74,7 @@ internal sealed class BackdoorController(
     {
         if (GetCurrentUserId() is null) return NotFound();
 
-        if (await keys.RevokeAsync(id, User) is { } error)
+        if (await keys.RevokeAsync(id) is { } error)
             SetError(localizer[$"Backdoor_Error_{error}"]);
         else
             SetSuccess(localizer["Backdoor_Revoked"]);
@@ -89,7 +89,7 @@ internal sealed class BackdoorController(
     {
         if (GetCurrentUserId() is null) return NotFound();
 
-        if (await connections.RevokeAsync(id, User))
+        if (await connections.RevokeAsync(id))
             SetSuccess(localizer["Backdoor_Connections_Revoked"]);
         else
             SetError(localizer["Backdoor_Connections_Error_NotFound"]);
@@ -121,10 +121,10 @@ internal sealed class BackdoorController(
     private async Task<BackdoorKeysViewModel> BuildViewModelAsync(
         Guid viewerId, string? newPlaintextKey)
     {
-        var rows = await keys.ListAsync(User);
+        var rows = await keys.ListAsync();
         var seesEveryKey = await SeesEveryKeyAsync();
         var isAdmin = await IsAdminAsync();
-        var connectionRows = await connections.ListAsync(User);
+        var connectionRows = await connections.ListAsync();
 
         return new BackdoorKeysViewModel
         {
