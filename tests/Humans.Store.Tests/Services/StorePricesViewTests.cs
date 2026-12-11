@@ -6,7 +6,6 @@ using Humans.Store.Models;
 using Humans.Store.Contracts;
 using Humans.Store.Domain;
 using Humans.Store.Services.Dtos;
-using Humans.Store.Services;
 using Humans.Audit.Contracts;
 using Humans.Audit.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
@@ -29,30 +28,6 @@ namespace Humans.Store.Tests.Services;
 
 public class StorePricesViewTests
 {
-    [HumansTheory]
-    [Xunit.InlineData("en")]
-    [Xunit.InlineData("es")]
-    [Xunit.InlineData("de")]
-    [Xunit.InlineData("it")]
-    [Xunit.InlineData("fr")]
-    [Xunit.InlineData("ca")]
-    [Xunit.InlineData("nl")]
-    public async Task PaymentMethodRepair_Amounts_KeepInvariantSortValues(string cultureCode)
-    {
-        using var culture = new CultureScope(cultureCode);
-        IReadOnlyList<PaymentMethodRepairRow> rows =
-        [
-            new(Guid.NewGuid(), PaymentMethod.BankTransfer, 1234.56m, Instant.FromUtc(2026, 7, 1, 0, 0)),
-            new(Guid.NewGuid(), PaymentMethod.BankTransfer, 500m, Instant.FromUtc(2026, 7, 2, 0, 0)),
-        ];
-
-        var html = await RenderAsync("PaymentMethods", rows, viewPath: "/Views/StoreAdmin/PaymentMethods.cshtml");
-
-        html.Should().Contain("data-sort-value=\"1234.56\"")
-            .And.Contain("data-sort-value=\"500\"")
-            .And.Contain(HtmlEncoder.Default.Encode(1234.56m.ToEuro()));
-    }
-
     [HumansFact]
     public async Task VatBreakdowns_UseUiDecimalSeparator()
     {

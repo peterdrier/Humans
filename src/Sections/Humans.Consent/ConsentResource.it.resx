@@ -383,4 +383,6 @@
   <data name="Consent_Dashboard_AgreementPlural" xml:space="preserve">
     <value>accordi da rivedere</value>
   </data>
+  <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Statuto</value></data>
+  <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Condizioni della chat IA</value></data>
 </root>

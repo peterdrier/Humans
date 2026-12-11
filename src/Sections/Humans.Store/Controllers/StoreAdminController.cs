@@ -107,28 +107,6 @@ internal sealed class StoreAdminController(
         return RedirectToAction(nameof(OrderYears));
     }
 
-    [HttpGet("PaymentMethods")]
-    public async Task<IActionResult> PaymentMethods()
-    {
-        var rows = await storeService.GetPaymentMethodRepairRowsAsync();
-        return View(rows);
-    }
-
-    [HttpPost("PaymentMethods/Repair")]
-    [Authorize(Policy = StorePolicies.Manage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RepairPaymentMethods()
-    {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var repaired = await storeService.RepairPaymentMethodNamesAsync(userId);
-        if (repaired == 0)
-            SetInfo("No payments need their method copied.");
-        else
-            SetSuccess($"Copied the method on {repaired} payment(s).");
-        return RedirectToAction(nameof(PaymentMethods));
-    }
-
     [HttpPost("Payments/RecordMissing")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]

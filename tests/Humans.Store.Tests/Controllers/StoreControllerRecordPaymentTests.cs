@@ -209,7 +209,7 @@ public sealed class StoreControllerRecordPaymentTests
         else
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p => p.AmountEur == 12.34m && p.Method == PaymentMethod.WriteOff), CancellationToken.None);
+            await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p => p.AmountEur == 12.34m && p.MethodName == PaymentMethod.WriteOff), CancellationToken.None);
         }
     }
 
@@ -276,7 +276,7 @@ public sealed class StoreControllerRecordPaymentTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
-            Arg.Is<Payment>(p => p.Method == PaymentMethod.Refund && p.AmountEur == -10m),
+            Arg.Is<Payment>(p => p.MethodName == PaymentMethod.Refund && p.AmountEur == -10m),
             Arg.Any<CancellationToken>());
     }
 
@@ -303,7 +303,7 @@ public sealed class StoreControllerRecordPaymentTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         var payment = _order.Payments.Should().ContainSingle().Which;
-        payment.Method.Should().Be(PaymentMethod.BankTransfer);
+        payment.MethodName.Should().Be(PaymentMethod.BankTransfer);
         payment.AmountEur.Should().Be(7216.71m);
         payment.Status.Should().Be(PaymentStatus.Paid);
         payment.ExternalRef.Should().Be("6a3b8e7cbd5b6f5ec40cbb87");
@@ -335,7 +335,7 @@ public sealed class StoreControllerRecordPaymentTests
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(
-            Arg.Is<Payment>(p => p.Method == PaymentMethod.DepositReturn && p.AmountEur == 30m),
+            Arg.Is<Payment>(p => p.MethodName == PaymentMethod.DepositReturn && p.AmountEur == 30m),
             Arg.Any<CancellationToken>());
     }
 
@@ -346,7 +346,6 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = amount,
-            Method = method,
             MethodName = method,
             Status = PaymentStatus.Paid,
             ExternalRef = "ref-1",
@@ -469,7 +468,6 @@ public sealed class StoreControllerRecordPaymentTests
             Id = Guid.NewGuid(),
             OrderId = _order.Id,
             AmountEur = 10m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
         });
