@@ -181,6 +181,7 @@ graph LR
     Finance --> Settings
     Finance --> Stripe
     Finance -.-> Tickets
+    Gate --> Auth
     Gate --> EarlyEntry
     Gate --> Settings
     Gate -.-> Tickets

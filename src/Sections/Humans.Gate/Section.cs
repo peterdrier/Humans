@@ -32,6 +32,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionSettings
 
         services.AddSingleton<GatePinThrottle>();
 
+        services.AddScoped<GateCaller>();
         services.AddScoped<GateService>();
         services.AddScoped<IGateService>(sp => sp.GetRequiredService<GateService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<GateService>());
