@@ -32,7 +32,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 3);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome: 1);
 
         result.HumansCreated.Should().Be(1);
         result.DecisionsThrottled.Should().Be(2);
@@ -63,7 +63,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 4);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome: 1);
 
         result.HumansCreated.Should().Be(1);
         result.PrefsFlippedToOptOut.Should().Be(1);
@@ -107,7 +107,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 8);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: 1);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome: 1);
 
         result.HumansCreated.Should().Be(1);
         // Only the second CreateNewHuman is throttled — all three skip buckets pass through.
@@ -130,7 +130,7 @@ public class MailerLiteImportServiceThrottleTests
             }.ToList().AsReadOnly(),
             TotalPulled: 2);
 
-        var result = await harness.Service.ApplyAsync(plan, Guid.NewGuid(), maxPerOutcome: null);
+        var result = await harness.Service.ApplyAsync(plan, maxPerOutcome: null);
 
         result.HumansCreated.Should().Be(2);
         result.DecisionsThrottled.Should().Be(0);
@@ -173,7 +173,7 @@ internal sealed class ThrottleHarness
             _provisioning, _prefs, Substitute.For<ICommunicationPreferenceWrite>(), _audit,
             InMemoryMailerLiteRepository.New(),
             new FakeClock(Instant.FromUtc(2026, 5, 12, 12, 0)),
-            NullLogger<MailerLiteImportService>.Instance);
+            TestCaller.Admin(), NullLogger<MailerLiteImportService>.Instance);
     }
 
     public static MailerLiteSubscriber Active(string email) =>

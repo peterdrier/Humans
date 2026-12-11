@@ -67,6 +67,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         services.AddScoped<MailerLiteGdprContributor>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<MailerLiteGdprContributor>());
 
+        services.AddScoped<MailerLiteCaller>();
         services.AddScoped<IMailerLiteImportService, MailerLiteImportService>();
 
         // Audiences are Scoped because their dependencies are.

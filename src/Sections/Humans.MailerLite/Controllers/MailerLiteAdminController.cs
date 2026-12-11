@@ -162,11 +162,9 @@ internal sealed class MailerLiteAdminController(
         var audience = _audiences.FirstOrDefault(a => string.Equals(a.Key, key, StringComparison.Ordinal));
         if (audience is null) return NotFound();
 
-        var actorId = GetCurrentUserId();
-
         try
         {
-            var result = await audienceSync.SyncAsync(audience, actorId);
+            var result = await audienceSync.SyncAsync(audience);
             TempData["Banner"] = $"{audience.DisplayName}: {result.FormatSummary()}";
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
@@ -186,11 +184,9 @@ internal sealed class MailerLiteAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SyncAll()
     {
-        var actorId = GetCurrentUserId();
-
         try
         {
-            var results = await audienceSync.SyncAllAsync(actorId);
+            var results = await audienceSync.SyncAllAsync();
 
             var failed = _audiences.Count - results.Count;
 
@@ -248,8 +244,6 @@ internal sealed class MailerLiteAdminController(
             return BadRequest(ModelState);
         }
 
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
         var fresh = await import.BuildPlanAsync();
 
         if (TempData["PlanCountsSnapshot"] is string snapshotJson)
@@ -264,7 +258,7 @@ internal sealed class MailerLiteAdminController(
 
         // The plan build may be abandoned; the apply writes to MailerLite and must not be torn in half by the
         // admin navigating away.
-        var result = await import.ApplyAsync(fresh, userId, maxPerOutcome);
+        var result = await import.ApplyAsync(fresh, maxPerOutcome);
         TempData["Banner"] = result.FormatSummary();
         return RedirectToAction(nameof(Index));
     }

@@ -217,6 +217,7 @@ graph LR
     Issues -.-> Notifications
     LLMs --> Settings
     LowIncome --> Grants
+    MailerLite --> Auth
     MailerLite --> Email
     MailerLite --> Shifts
     MailerLite -.-> Tickets
