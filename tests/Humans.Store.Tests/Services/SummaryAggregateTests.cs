@@ -19,6 +19,8 @@ namespace Humans.Store.Tests.Services;
 
 public class SummaryAggregateTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly ICampService _camps = Substitute.For<ICampService>();
@@ -37,9 +39,9 @@ public class SummaryAggregateTests
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), _clock, _shifts, _stripe,
-            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
-            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe,
+            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<Service>.Instance);
     }
 
     [HumansFact]

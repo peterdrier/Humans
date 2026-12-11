@@ -45,6 +45,7 @@ public sealed class Section :
         services.AddSectionDbContext<StoreDbContext>(sentinelTable: "store_orders");
 
         services.AddSingleton<IStoreRepository, Repository>();
+        services.AddScoped<StoreCaller>();
         services.AddScoped<Service>();
         services.AddScoped<CatalogService>();
         services.AddScoped<StoreEvents>();

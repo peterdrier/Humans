@@ -1,3 +1,5 @@
+using Humans.Auth.Contracts;
+using Humans.Store.Services;
 using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Finance.Contracts;
@@ -32,7 +34,9 @@ public class OrderAuthorizationHandlerTests
     private static readonly LocalDate FutureDeadline = new(2026, 12, 31);
 
     private readonly ICampService _campService = Substitute.For<ICampService>();
-    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private FakeCurrentUserContext Caller { get; } = new();
     private readonly ISettingsService _shifts = Substitute.For<ISettingsService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 14, 12, 0));
@@ -45,7 +49,7 @@ public class OrderAuthorizationHandlerTests
         _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new OrderAuthorizationHandler(_campService, _permissions, _users, _shifts, _clock);
+        _handler = new OrderAuthorizationHandler(new StoreCaller(Caller, _users, _roles, _campService, _permissions, _shifts, _clock));
     }
 
     [HumansTheory]
@@ -67,8 +71,8 @@ public class OrderAuthorizationHandlerTests
         var ownerId = accountExists && survivorOwns ? survivorId : cookieId;
         if (teamOrder)
         {
-            _permissions.HoldsAsync(ownerId, StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, order.TeamId!.Value),
-                Arg.Any<CancellationToken>()).Returns(true);
+            _permissions.HasAsync(StorePermissions.TeamOrders, new Owner(TeamOwner.Kind, order.TeamId!.Value),
+                Arg.Any<CancellationToken>()).Returns(survivorOwns);
         }
         else
         {
@@ -397,11 +401,17 @@ public class OrderAuthorizationHandlerTests
         Assert.Equal(expectAllowed, context.HasSucceeded);
     }
 
-    private static ClaimsPrincipal Principal(string? role, Guid? userId = null)
+    private ClaimsPrincipal Principal(string? role, Guid? userId = null)
     {
+        var id = userId ?? Guid.NewGuid();
+        Caller.AsUser(id);
+        _roles.IsUserAdminAsync(id, Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        if (role is not null)
+            _roles.HasActiveRoleAsync(id, role, Arg.Any<CancellationToken>()).Returns(true);
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, (userId ?? Guid.NewGuid()).ToString())
+            new(ClaimTypes.NameIdentifier, id.ToString())
         };
         if (role is not null)
             claims.Add(new Claim(ClaimTypes.Role, role));

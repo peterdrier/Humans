@@ -261,6 +261,7 @@ graph LR
     Shifts -.-> Onboarding
     Shifts -.-> Tickets
     Store --> Audit
+    Store --> Auth
     Store --> Budget
     Store --> Holded
     Store --> Permissions

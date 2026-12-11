@@ -18,6 +18,8 @@ namespace Humans.Store.Tests.Services;
 /// collection, every gateway line is reconciled, a missing line books nothing, and a rerun is a no-op.</summary>
 public class InvoiceBookingTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private const string Gateway = "gw-1";
     private const string DocId = "doc-1";
     private const int CampAccount = 43_000_001;
@@ -90,10 +92,10 @@ public class InvoiceBookingTests
         var clock = new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0));
         var orderSettings = Substitute.For<Humans.Settings.Contracts.ISettingsService>();
         var orders = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<Humans.Camps.Contracts.ICampService>(), Substitute.For<Humans.Teams.Contracts.ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), orderSettings, _stripe,
-            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), _holded, new StoreEvents(orderSettings, clock), NullLogger<CatalogService>.Instance),
-            new StoreEvents(orderSettings, clock), NullLogger<Service>.Instance);
-        _booking = new InvoiceService(_repo, _audit, clock, _holded, _write, _stripe, _finance, orders, NullLogger<InvoiceService>.Instance);
+            _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<Humans.Camps.Contracts.ICampService>(), Substitute.For<Humans.Teams.Contracts.ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), orderSettings, _stripe,
+            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 10, 0)), _holded, new StoreEvents(orderSettings, clock), TestStoreCaller.Create(Caller), NullLogger<CatalogService>.Instance),
+            new StoreEvents(orderSettings, clock), TestStoreCaller.Create(Caller), NullLogger<Service>.Instance);
+        _booking = new InvoiceService(_repo, _audit, clock, _holded, _write, _stripe, _finance, orders, TestStoreCaller.Create(Caller), NullLogger<InvoiceService>.Instance);
     }
 
     private void Charge(string pi, decimal amount, Instant created, bool fedToHolded = true)
@@ -121,7 +123,7 @@ public class InvoiceBookingTests
             });
     }
 
-    private Task<InvoiceBookingState> BookAsync() => _booking.BookAsync(_order.Id, Guid.NewGuid());
+    private Task<InvoiceBookingState> BookAsync() => _booking.As(Caller, Guid.NewGuid()).BookAsync(_order.Id);
 
     [HumansFact]
     public async Task Book_ChargeOverTotal_BooksExcessAsCollection()

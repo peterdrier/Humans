@@ -19,6 +19,8 @@ namespace Humans.Store.Tests.Services;
 
 public class ServiceStripeReconciliationTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly ICampService _campService = Substitute.For<ICampService>();
@@ -40,9 +42,9 @@ public class ServiceStripeReconciliationTests
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
         _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), _clock, _shifts, _stripe,
-            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), NullLogger<CatalogService>.Instance),
-            new StoreEvents(_shifts, _clock), NullLogger<Service>.Instance);
+            _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe,
+            new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<CatalogService>.Instance),
+            new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<Service>.Instance);
     }
 
     private static Order CampOrder(Guid id) => new()
@@ -228,7 +230,7 @@ public class ServiceStripeReconciliationTests
         _repo.GetOrderByIdAsync(missingOrder, Arg.Any<CancellationToken>()).Returns(CampOrder(missingOrder));
         _repo.GetOrderByIdAsync(teamOrder, Arg.Any<CancellationToken>()).Returns(TeamOrder(teamOrder));
 
-        var result = await _service.RecordMissingStripePaymentsAsync(actor);
+        var result = await _service.As(Caller, actor).RecordMissingStripePaymentsAsync();
 
         result.RecordedCount.Should().Be(1);
         result.TotalEur.Should().Be(1800m);
@@ -258,7 +260,7 @@ public class ServiceStripeReconciliationTests
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>());
         _repo.GetOrderByIdAsync(ghostOrder, Arg.Any<CancellationToken>()).Returns((Order?)null); // deleted/unknown
 
-        var result = await _service.RecordMissingStripePaymentsAsync(Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordMissingStripePaymentsAsync();
 
         result.RecordedCount.Should().Be(0);
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());

@@ -1,3 +1,4 @@
+using Humans.Auth.Contracts;
 using Humans.Finance.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -43,6 +44,8 @@ namespace Humans.Store.Tests.Controllers;
 /// </summary>
 public sealed class StoreControllerRecordPaymentTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly IStripeService _stripe = Substitute.For<IStripeService>();
@@ -76,12 +79,18 @@ public sealed class StoreControllerRecordPaymentTests
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
         var stripe = _stripe;
         var holded = Substitute.For<IHoldedService>();
-        _catalog = new CatalogService(_repo, _audit, clock, holded, new StoreEvents(settings, clock), NullLogger<CatalogService>.Instance);
+        Caller.AsUser(_userId);
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.IsUserAdminAsync(_userId, Arg.Any<CancellationToken>())
+            .Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        roles.HasActiveRoleAsync(_userId, role, Arg.Any<CancellationToken>()).Returns(true);
+        var storeCaller = TestStoreCaller.Create(Caller, roles, camps, settings: settings, clock: clock);
+        _catalog = new CatalogService(_repo, _audit, clock, holded, new StoreEvents(settings, clock), storeCaller, NullLogger<CatalogService>.Instance);
         var service = _service = new Service(
-            _repo, _audit, Substitute.For<IAuditViewerService>(), camps, teams, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), clock, settings, stripe, _catalog,
-            new StoreEvents(settings, clock), NullLogger<Service>.Instance);
+            _repo, _audit, Substitute.For<IAuditViewerService>(), camps, teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), clock, settings, stripe, _catalog,
+            new StoreEvents(settings, clock), storeCaller, NullLogger<Service>.Instance);
         var invoices = new InvoiceService(_repo, _audit, clock, holded, Substitute.For<IHoldedWrite>(), stripe,
-            Substitute.For<IFinanceService>(), service, NullLogger<InvoiceService>.Instance);
+            Substitute.For<IFinanceService>(), service, storeCaller, NullLogger<InvoiceService>.Instance);
 
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
@@ -89,7 +98,7 @@ public sealed class StoreControllerRecordPaymentTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAuthorizationCore();
-        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(camps, Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), users, settings, clock));
+        services.AddSingleton<IAuthorizationHandler>(new OrderAuthorizationHandler(storeCaller));
         var auth = services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
 
         var localizer = Substitute.For<IStringLocalizer<StoreResource>>();
