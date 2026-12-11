@@ -38,13 +38,14 @@ public sealed class TeamMessageButtonsViewComponentTests
     private readonly ICommunicationPreferenceService _commPrefs = Substitute.For<ICommunicationPreferenceService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly Guid _viewerId = Guid.NewGuid();
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly Guid _targetId = Guid.NewGuid();
 
     public TeamMessageButtonsViewComponentTests()
     {
         _options = new TeamMessageOptionsProvider(_teams, _resources, _users, _commPrefs,
             Substitute.For<IEmailService>(), Substitute.For<IEmailMessageFactory>(), Substitute.For<IAuditLogService>(),
-            NullLogger<TeamMessageOptionsProvider>.Instance);
+            _caller, NullLogger<TeamMessageOptionsProvider>.Instance);
         _users.GetUserInfoAsync(_targetId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _targetId }, [], [], profile: null));
         _users.GetUserInfoAsync(_viewerId, Arg.Any<CancellationToken>())
@@ -157,6 +158,7 @@ public sealed class TeamMessageButtonsViewComponentTests
 
     private TeamMessageButtonsViewComponent Build(Guid? viewer)
     {
+        if (viewer is { } v) _caller.AsUser(v); else _caller.AsNobody();
         var claims = viewer is { } id ? new[] { new Claim(ClaimTypes.NameIdentifier, id.ToString()) } : [];
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth")) };
         return new TeamMessageButtonsViewComponent(_options)

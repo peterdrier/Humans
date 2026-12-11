@@ -141,14 +141,14 @@ internal interface ITeamManagementService : ITeamManagement
         Guid? confirmedInactiveGroupResourceId = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Deactivates; nothing is deleted.</summary>
-    Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default);
+    /// <summary>Admin only. Deactivates; nothing is deleted.</summary>
+    Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a retired team's membership history: membership rows, role slots, join requests and early-entry grants.
-    /// The team row stays. Refuses an active team.
+    /// The team row stays. Admin only; refuses an active team.
     /// </summary>
-    Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default);
+    Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, CancellationToken cancellationToken = default);
 
     /// <summary>Every person in an old role still to move to Roles, one row per vacant role; blocked rows say why.</summary>
     Task<IReadOnlyList<RoleMoveRow>> GetRoleMoveRowsAsync(CancellationToken cancellationToken = default);
@@ -159,29 +159,24 @@ internal interface ITeamManagementService : ITeamManagement
     /// <summary>Approval-required teams get a pending request, open teams an immediate membership.</summary>
     Task<TeamJoinResult> JoinTeamAsync(
         Guid teamId,
-        Guid userId,
         string? message,
         CancellationToken cancellationToken = default);
 
     Task<TeamMembershipMutationResult> LeaveTeamAsync(
         Guid teamId,
-        Guid userId,
         CancellationToken cancellationToken = default);
 
     Task<TeamMembershipMutationResult> WithdrawJoinRequestAsync(
         Guid requestId,
-        Guid userId,
         CancellationToken cancellationToken = default);
 
     Task<TeamJoinReviewResult> ApproveJoinRequestAsync(
         Guid requestId,
-        Guid approverUserId,
         string? notes,
         CancellationToken cancellationToken = default);
 
     Task<TeamJoinReviewResult> RejectJoinRequestAsync(
         Guid requestId,
-        Guid approverUserId,
         string? reason,
         CancellationToken cancellationToken = default);
 
@@ -204,7 +199,6 @@ internal interface ITeamManagementService : ITeamManagement
     Task<TeamMemberRemovalResult> RemoveMemberAsync(
         Guid teamId,
         Guid userId,
-        Guid actorUserId,
         CancellationToken cancellationToken = default);
 
     /// <summary>All teams with admin counts. Hierarchy and display ordering belong to the caller.</summary>
@@ -214,7 +208,6 @@ internal interface ITeamManagementService : ITeamManagement
     Task<TeamJoinReviewResult> AddMemberToTeamAsync(
         Guid teamId,
         Guid targetUserId,
-        Guid actorUserId,
         CancellationToken cancellationToken = default);
 
     Task<TeamPageUpdateResult> UpdateTeamPageContentAsync(
@@ -223,32 +216,31 @@ internal interface ITeamManagementService : ITeamManagement
         IReadOnlyList<TeamPageCallToActionInput> callsToAction,
         bool isPublicPage,
         bool showCoordinatorsOnPublicPage,
-        Guid updatedByUserId,
         CancellationToken cancellationToken = default);
 
     Task<TeamRoleDefinitionMutationResult> CreateRoleDefinitionAsync(
         Guid teamId, string name, string? description, int slotCount,
-        List<SlotPriority> priorities, int sortOrder, RolePeriod period, Guid actorUserId,
+        List<SlotPriority> priorities, int sortOrder, RolePeriod period,
         bool isPublic = true,
         int? estimatedHours = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>A null management value leaves that field unchanged; the controller authorizes supplied changes.</summary>
+    /// <summary>A null management value leaves that field unchanged; changing it takes Teams Admin or Admin.</summary>
     Task<TeamRoleDefinitionMutationResult> UpdateRoleDefinitionAsync(
         Guid roleDefinitionId, string name, string? description, int slotCount,
-        List<SlotPriority> priorities, int sortOrder, bool? isManagement, RolePeriod period, Guid actorUserId,
+        List<SlotPriority> priorities, int sortOrder, bool? isManagement, RolePeriod period,
         bool isPublic = true,
         int? estimatedHours = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Also deletes its assignments.</summary>
     Task<TeamRoleDefinitionMutationResult> DeleteRoleDefinitionAsync(
-        Guid roleDefinitionId, Guid actorUserId,
+        Guid roleDefinitionId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Can't be enabled while members are assigned to the role.</summary>
+    /// <summary>Teams Admin or Admin. Can't be enabled while members are assigned to the role.</summary>
     Task<TeamRoleDefinitionMutationResult> ToggleRoleIsManagementAsync(
-        Guid roleDefinitionId, Guid actorUserId,
+        Guid roleDefinitionId,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<TeamRoleDefinitionSnapshot>> GetRoleDefinitionsAsync(
@@ -256,12 +248,12 @@ internal interface ITeamManagementService : ITeamManagement
 
     /// <summary>Next free slot; then reconciles the target's Coordinators system-team membership.</summary>
     Task<TeamRoleAssignmentMutationResult> AssignToRoleAsync(
-        Guid roleDefinitionId, Guid targetUserId, Guid actorUserId,
+        Guid roleDefinitionId, Guid targetUserId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Then reconciles the target's Coordinators system-team membership.</summary>
     Task<TeamRoleAssignmentMutationResult> UnassignFromRoleAsync(
-        Guid roleDefinitionId, Guid teamMemberId, Guid actorUserId,
+        Guid roleDefinitionId, Guid teamMemberId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -288,13 +280,13 @@ internal interface ITeamManagementService : ITeamManagement
     Task<IReadOnlyList<TeamEarlyEntryGrantInfo>> GetEarlyEntryGrantsForTeamAsync(Guid teamId, CancellationToken ct = default);
 
     /// <summary>Returns a refusal unless the team has <see cref="Team.EarlyEntryEnabled"/> and the person and selected event are available.</summary>
-    Task<TeamEarlyEntryMutationResult> AddEarlyEntryGrantAsync(Guid teamId, Guid userId, LocalDate entryDate, string projectName, Guid actorUserId, Guid eventSettingsId, CancellationToken ct = default);
+    Task<TeamEarlyEntryMutationResult> AddEarlyEntryGrantAsync(Guid teamId, Guid userId, LocalDate entryDate, string projectName, Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>Requires early entry enabled. A grant on another team counts as not found.</summary>
-    Task<TeamEarlyEntryMutationResult> EditEarlyEntryGrantAsync(Guid teamId, Guid grantId, LocalDate entryDate, string projectName, Guid actorUserId, Guid eventSettingsId, CancellationToken ct = default);
+    Task<TeamEarlyEntryMutationResult> EditEarlyEntryGrantAsync(Guid teamId, Guid grantId, LocalDate entryDate, string projectName, Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>Requires early entry enabled for an existing grant. Absent grants, including another team's, are a successful no-op.</summary>
-    Task<TeamEarlyEntryMutationResult> RemoveEarlyEntryGrantAsync(Guid teamId, Guid grantId, Guid actorUserId, CancellationToken ct = default);
+    Task<TeamEarlyEntryMutationResult> RemoveEarlyEntryGrantAsync(Guid teamId, Guid grantId, CancellationToken ct = default);
 }
 
 /// <summary>One person in one old role still to move, or <c>(vacant)</c>; <paramref name="Note"/> says why it waits.</summary>

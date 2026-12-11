@@ -332,11 +332,7 @@ internal sealed class GoogleController(
             return RedirectToAction("AdminDetail", "UsersAdmin", new { id });
         }
 
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var result = await emailProvisioningService.ProvisionNobodiesEmailAsync(
-            id, emailPrefix, currentUserId);
+        var result = await emailProvisioningService.ProvisionNobodiesEmailAsync(id, emailPrefix);
 
         if (!result.Success)
         {

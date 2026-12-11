@@ -188,7 +188,7 @@ public class TeamControllerPageContentTests
         teams.UpdateTeamWithGoogleGroupAsync(teamId, "", null, false, false)
             .ReturnsForAnyArgs(unexpected ? Task.FromException<TeamUpdateResult>(failure)
                 : Task.FromResult(new TeamUpdateResult(Conflict: conflict, ErrorMessage: conflict == Humans.Teams.Data.TeamUpdateConflict.None ? reason : null)));
-        teams.DeleteTeamAsync(teamId, Guid.Empty).ReturnsForAnyArgs(unexpected
+        teams.DeleteTeamAsync(teamId).ReturnsForAnyArgs(unexpected
             ? Task.FromException<TeamDeactivationResult>(failure)
             : Task.FromResult(new TeamDeactivationResult(reason)));
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
@@ -395,7 +395,7 @@ public class TeamControllerPageContentTests
             Guid.NewGuid(), 1, nameof(SlotPriority.Important), nameof(RolePeriod.Event), false, null, IsPublic: true);
         var visibleSlot = hiddenSlot with { TeamName = visible.Name, TeamSlug = visible.Slug };
         pages.GetRosterAsync(null, null, null, Arg.Any<CancellationToken>()).Returns(new[] { hiddenSlot, visibleSlot });
-        pages.GetMyTeamMembershipsAsync(userId, Arg.Any<CancellationToken>()).Returns(Array.Empty<MyTeamMembershipSummary>());
+        pages.GetMyTeamMembershipsAsync(Arg.Any<CancellationToken>()).Returns(Array.Empty<MyTeamMembershipSummary>());
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
         if (role is not null) claims.Add(new Claim(ClaimTypes.Role, role));
         var controller = new TeamController(
@@ -446,13 +446,13 @@ public class TeamControllerPageContentTests
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
             return Task.FromResult<IReadOnlyDictionary<Guid, TeamInfo>>(new Dictionary<Guid, TeamInfo>());
         });
-        teams.JoinTeamAsync(team.Id, userId, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+        teams.JoinTeamAsync(team.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new TeamJoinResult(ErrorKey: "Teams_Team_AlreadyPendingRequest"));
-        teams.LeaveTeamAsync(team.Id, userId, Arg.Any<CancellationToken>())
+        teams.LeaveTeamAsync(team.Id, Arg.Any<CancellationToken>())
             .Returns(new TeamMembershipMutationResult(false, "Teams_NotMember"));
-        teams.WithdrawJoinRequestAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>())
+        teams.WithdrawJoinRequestAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new TeamMembershipMutationResult(false, "Teams_RequestNotFound"));
-        teams.DeleteTeamAsync(team.Id, userId, Arg.Any<CancellationToken>())
+        teams.DeleteTeamAsync(team.Id, Arg.Any<CancellationToken>())
             .Returns(new TeamDeactivationResult("Cannot deactivate"));
         var http = new DefaultHttpContext
         {
@@ -513,15 +513,15 @@ public class TeamControllerPageContentTests
                 "Leave" => "Teams_NotMember",
                 _ => "Teams_RequestNotFound"
             };
-            teams.JoinTeamAsync(team.Id, userId, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            teams.JoinTeamAsync(team.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>())
                 .Returns(unknown
                     ? Task.FromException<TeamJoinResult>(new InvalidOperationException(key))
                     : Task.FromResult(new TeamJoinResult(ErrorKey: key)));
-            teams.LeaveTeamAsync(team.Id, userId, Arg.Any<CancellationToken>())
+            teams.LeaveTeamAsync(team.Id, Arg.Any<CancellationToken>())
                 .Returns(unknown
                     ? Task.FromException<TeamMembershipMutationResult>(new InvalidOperationException(key))
                     : Task.FromResult(new TeamMembershipMutationResult(false, key)));
-            teams.WithdrawJoinRequestAsync(Arg.Any<Guid>(), userId, Arg.Any<CancellationToken>())
+            teams.WithdrawJoinRequestAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
                 .Returns(unknown
                     ? Task.FromException<TeamMembershipMutationResult>(new InvalidOperationException(key))
                     : Task.FromResult(new TeamMembershipMutationResult(false, key)));
@@ -718,16 +718,16 @@ public class TeamControllerPageContentTests
         expected.ResourceNotFound.Should().BeFalse();
         controller.ModelState[nameof(model.Message)]!.Errors.Should().ContainSingle()
             .Which.ErrorMessage.Should().Be(expected.Value);
-        await teams.DidNotReceive().JoinTeamAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await teams.DidNotReceive().JoinTeamAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
-        teams.JoinTeamAsync(team.Id, userId, Arg.Any<string?>(), Arg.Any<CancellationToken>())
+        teams.JoinTeamAsync(team.Id, Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new TeamJoinResult(TeamJoinOutcome.Joined));
         controller.ModelState.Clear();
         model.Message = new string('x', 2000);
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, "", model);
         controller.ModelState.IsValid.Should().BeTrue();
         (await controller.Join(team.Slug, model)).Should().BeOfType<RedirectToActionResult>();
-        await teams.Received(1).JoinTeamAsync(team.Id, userId, model.Message, Arg.Any<CancellationToken>());
+        await teams.Received(1).JoinTeamAsync(team.Id, model.Message, Arg.Any<CancellationToken>());
 
         controller.ModelState.AddModelError(nameof(model.Message), "invalid");
         team = team with { IsSystemTeam = true, SystemTeamType = SystemTeamType.Volunteers };
@@ -738,14 +738,14 @@ public class TeamControllerPageContentTests
         (await controller.Join(team.Slug, model)).Should().BeOfType<NotFoundResult>();
         model.TeamId = Guid.NewGuid();
         (await controller.Join(team.Slug, model)).Should().BeOfType<BadRequestResult>();
-        await teams.Received(1).JoinTeamAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await teams.Received(1).JoinTeamAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
 
         team = team with { IsHidden = false, IsActive = false };
         model.TeamId = team.Id;
         controller.ModelState.Clear();
         (await controller.Join(team.Slug)).Should().BeOfType<NotFoundResult>();
         (await controller.Join(team.Slug, model)).Should().BeOfType<NotFoundResult>();
-        await teams.Received(1).JoinTeamAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await teams.Received(1).JoinTeamAsync(Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -768,7 +768,7 @@ public class TeamControllerPageContentTests
             team, [coordinator, zeta, alpha], children, [], [], false, false, false, false, false, false, false,
             null, 0, [], []);
         var pages = Substitute.For<ITeamPageService>();
-        pages.GetTeamPageDetailAsync("test", null, Arg.Any<CancellationToken>()).Returns(page);
+        pages.GetTeamPageDetailAsync("test", Arg.Any<CancellationToken>()).Returns(page);
         var controller = new TeamController(
             Substitute.For<ITeamManagementService>(), pages, Substitute.For<IUserService>(),
             Substitute.For<ITeamResourceService>(), Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(),
@@ -804,7 +804,7 @@ public class TeamControllerPageContentTests
             team, [], [], [], [], false, false, false, false, false, false, false,
             null, 0, [], []);
         var pages = Substitute.For<ITeamPageService>();
-        pages.GetTeamPageDetailAsync("test", null, Arg.Any<CancellationToken>()).Returns(page);
+        pages.GetTeamPageDetailAsync("test", Arg.Any<CancellationToken>()).Returns(page);
         var controller = new TeamController(
             Substitute.For<ITeamManagementService>(), pages, Substitute.For<IUserService>(),
             Substitute.For<ITeamResourceService>(), Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(),

@@ -1,4 +1,3 @@
-using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using System.Globalization;
@@ -97,6 +96,7 @@ public sealed class Section :
         services.AddSingleton<ITeamService>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamWrite>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamSeeding>(sp => sp.GetRequiredService<CachingTeamService>());
+        services.AddSingleton<ITeamDemoWrites>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IUserMerge>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingTeamService>());
@@ -228,7 +228,6 @@ public sealed class Section :
 
     private static async Task<IReadOnlyList<SearchHit>> SearchTeamsAsync(
         IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(
-                sp.GetRequiredService<ICurrentUserContext>().UserId, query, ct))
+        [.. (await sp.GetRequiredService<ITeamPageService>().SearchAsync(query, ct))
             .Select(t => new SearchHit(t.TeamId, t.Name, t.Score))];
 }

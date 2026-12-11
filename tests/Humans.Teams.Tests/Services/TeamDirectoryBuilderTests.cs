@@ -1,3 +1,4 @@
+using Humans.Teams.Tests.Infrastructure;
 using Humans.Base.Constants;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
@@ -16,6 +17,7 @@ namespace Humans.Teams.Tests.Services;
 /// </summary>
 public sealed class TeamDirectoryBuilderTests
 {
+    private readonly FakeCurrentUserContext _caller = new();
     private static readonly Instant Now = Instant.FromUtc(2026, 9, 5, 12, 0);
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
 
@@ -52,8 +54,9 @@ public sealed class TeamDirectoryBuilderTests
         var teams = Substitute.For<ITeamManagementService>();
         teams.GetTeamsAsync(CancellationToken.None).Returns(graph);
         var pages = new TeamPageService(teams, Substitute.For<ITeamResourceService>(), _roles,
-            Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(), Infrastructure.TestRoles.With());
-        return await pages.GetTeamDirectoryAsync(userId, CancellationToken.None);
+            TestTeamPermissions.Create(_roles, () => teams, _caller), TestViewers.WithProfiles(), _caller,
+            Infrastructure.TestRoles.With());
+        return await pages.As(_caller, userId).GetTeamDirectoryAsync(CancellationToken.None);
     }
 
     [HumansTheory]
