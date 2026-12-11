@@ -82,7 +82,7 @@ internal sealed class EventsModerationController(
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
         }
 
-        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id, moderatorId))
+        if (!await guide.ModeratorWithdrawAsync(guideEvent.Id))
         {
             SetError("This event cannot be withdrawn in its current state.");
             return RedirectToAction(nameof(Index), new { tab = EventStatus.Approved });
@@ -205,7 +205,7 @@ internal sealed class EventsModerationController(
             return View("AdminEventForm", model);
         }
 
-        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), moderatorId, model.Note);
+        await guide.AdminUpdateAsync(eventId, BuildEdit(model, isCampEvent, tz), model.Note);
 
         logger.LogInformation(
             "Moderator {UserId} edited event '{Title}' ({EventId}) in place; {Status} status preserved",
@@ -299,7 +299,7 @@ Guid? eventSettingsId = null)
             : Url.Action("Edit", "Events", new { eventId }, Request.Scheme);
 
         // ApplyModerationAsync owns the reason-required and pending-only rules.
-        var outcome = await guide.ApplyModerationAsync(eventId, moderatorId, actionType, reason, editUrl);
+        var outcome = await guide.ApplyModerationAsync(eventId, actionType, reason, editUrl);
         if (outcome is ModerationOutcome.ReasonRequired)
         {
             SetError(actionType == EventModerationActionType.Rejected

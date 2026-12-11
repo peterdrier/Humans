@@ -78,6 +78,7 @@ public sealed class Section :
         services.AddSingleton<IEventRepository, EventRepository>();
 
         services.AddScoped<EventsEmails>();
+        services.AddScoped<EventsCaller>();
         services.AddScoped<IEmailPreviewContributor, EventsEmailPreviews>();
 
         services.AddKeyedScoped<IEventManagement, EventService>(CachingEventService.InnerServiceKey);

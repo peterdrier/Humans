@@ -159,6 +159,7 @@ graph LR
     Development -.-> Users
     Email --> Settings
     Email -.-> Users
+    Events --> Auth
     Events --> Calendar
     Events --> Camps
     Events --> Email
