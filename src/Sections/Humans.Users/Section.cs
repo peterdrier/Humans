@@ -269,7 +269,7 @@ public sealed class Section :
             "The leftover-request listing and dismiss code in AccountMergeService",
             LeftoverMergeRequestsStatusAsync, ApplyLeftoverMergeRequestsAsync),
         new(ProfilePicturesByUserIdKey, SectionName,
-            "Copy each profile picture to a file named by its user id, so the profile id can go; the old file is deleted once the profile points at the copy",
+            "Copy each profile picture to a file named by its user id, so the profile id can go; the old file is deleted once the profile points at the copy. Moves nothing while any file is missing",
             "The profile-id fallback in ProfilePictureKeys.Resolve, ahead of dropping Profile.Id",
             ProfilePicturesStatusAsync, ApplyProfilePicturesAsync),
     ];
@@ -279,7 +279,7 @@ public sealed class Section :
             [.. (await sp.GetRequiredService<UserService>().GetProfileKeyedPicturesAsync(ct))
                 .Select(p => (IReadOnlyList<string>)
                 [
-                    p.UserId.ToString(), p.Key, p.Stored ? "present" : "missing: only the key moves",
+                    p.UserId.ToString(), p.Key, p.Stored ? "present" : "MISSING: nothing moves until this file is restored",
                 ])]);
 
     private static Task<int> ApplyProfilePicturesAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)

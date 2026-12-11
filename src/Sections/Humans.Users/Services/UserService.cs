@@ -938,29 +938,37 @@ internal sealed class UserService(
     }
 
     /// <summary>
-    /// Copies each profile-keyed picture to a fresh user-id key and points the profile at it. A missing
-    /// file moves its key too, so nothing still needs the profile id. The old files go once every move
-    /// has committed and nothing references them. <paramref name="refreshCache"/> runs for each moved
-    /// user once its profile row commits. Returns the pictures moved.
+    /// Copies each profile-keyed picture to a fresh user-id key and points the profile at it. Moves
+    /// nothing while any of their files is missing: a missing file means the storage needs looking at
+    /// first. The old files go once every move has committed and nothing references them.
+    /// <paramref name="refreshCache"/> runs for each moved user once its profile row commits. Returns
+    /// the pictures moved.
     /// </summary>
     internal async Task<int> RekeyProfilePicturesAsync(
         Guid actorUserId, Func<Guid, Task> refreshCache, CancellationToken ct)
     {
+        var pending = await GetProfileKeyedPicturesAsync(ct);
+        if (pending.Count(p => !p.Stored) is var missing and > 0)
+        {
+            logger.LogWarning("Profile pictures not moved: {Missing} picture file(s) missing", missing);
+            return 0;
+        }
+
         var movedFrom = new List<string>();
         try
         {
-            foreach (var (scanned, oldKey) in ProfileKeyed(await repo.GetAllProfilesAsync(ct)).ToList())
+            foreach (var (userId, oldKey, _) in pending)
             {
-                var profile = await repo.GetByUserIdAsync(scanned.UserId, ct);
+                var profile = await repo.GetByUserIdAsync(userId, ct);
                 if (profile?.ProfilePictureContentType is not { } contentType
                     || !string.Equals(oldKey, ProfilePictureKeys.Resolve(
                         profile.Id, contentType, profile.ProfilePictureStorageKey), StringComparison.Ordinal))
                     continue; // Changed since the scan; the status shows what is still pending.
 
+                var bytes = await fileStorage.TryReadAsync(oldKey, ct)
+                    ?? throw new InvalidOperationException($"Profile picture file {oldKey} disappeared during the move");
                 var newKey = ProfilePictureKeys.NewVersioned(profile.UserId, contentType);
-                var bytes = await fileStorage.TryReadAsync(oldKey, ct);
-                if (bytes is not null)
-                    await fileStorage.SaveAsync(newKey, bytes, ct);
+                await fileStorage.SaveAsync(newKey, bytes, ct);
                 profile.ProfilePictureStorageKey = newKey;
                 // Whichever key the row committed survives: the cleanup below and the one at the end
                 // each delete only a key no profile references.
@@ -976,10 +984,7 @@ internal sealed class UserService(
                 }
 
                 await audit.LogAsync(UsersAuditActions.ProfilePictureRekeyed, AuditSubjectTypes.User, profile.UserId,
-                    bytes is null
-                        ? $"Profile picture key moved from {oldKey} to {newKey}; the file was already missing"
-                        : $"Profile picture moved from {oldKey} to {newKey}",
-                    actorUserId);
+                    $"Profile picture moved from {oldKey} to {newKey}", actorUserId);
             }
         }
         finally

@@ -606,19 +606,21 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task RekeyProfilePicturesAsync_MissingFile_MovesKeyOnly()
+    public async Task RekeyProfilePicturesAsync_AnyFileMissing_MovesNothing()
     {
-        var userId = Guid.NewGuid();
-        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
-        _fileStorage.Files.Clear();
+        var intactId = await SeedUserWithProfileAsync(Guid.NewGuid(), withPicture: true);
+        var missingId = await SeedUserWithProfileAsync(Guid.NewGuid(), withPicture: true);
+        await _fileStorage.DeleteAsync(PicKey(missingId, "image/png"));
 
         (await _storageUserService.GetProfileKeyedPicturesAsync(CancellationToken.None))
-            .Should().ContainSingle().Which.Stored.Should().BeFalse();
-        await _storageUserService.RekeyProfilePicturesAsync(Guid.NewGuid(), _ => Task.CompletedTask, CancellationToken.None);
+            .Should().ContainSingle(p => !p.Stored);
+        var moved = await _storageUserService.RekeyProfilePicturesAsync(
+            Guid.NewGuid(), _ => Task.CompletedTask, CancellationToken.None);
 
-        var profile = await Db.Profiles.AsNoTracking().FirstAsync(p => p.Id == profileId);
-        profile.ProfilePictureStorageKey.Should().StartWith($"uploads/profile-pictures/{userId}-");
-        _fileStorage.Files.Should().BeEmpty();
+        moved.Should().Be(0);
+        (await Db.Profiles.AsNoTracking().Where(p => p.Id == intactId || p.Id == missingId).ToListAsync())
+            .Should().OnlyContain(p => p.ProfilePictureStorageKey == null);
+        _fileStorage.Files.Keys.Should().ContainSingle().Which.Should().Be(PicKey(intactId, "image/png"));
     }
 
     [HumansFact]
