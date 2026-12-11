@@ -15,7 +15,7 @@ Ground rules (template + [`batch-worker`](../../agents/batch-worker.md) Unattend
 
 - **No one is at the gate.** Every stop degrades to *skip the item, append to Needs-Peter,
   keep going* — never to shipping the change.
-- **`gh` is unavailable.** GitHub MCP tools for all issue/PR API work; plain git for the tree.
+- **GitHub MCP tools for all issue/PR API work;** plain git for the tree.
 - **Branches are `claude/sprint-<date>-batch-<n>`** — the `claude/` prefix is always accepted
   on push; other names are rejected on branch protection, others' commits, or others' open PRs.
 - **Never merge anything.** The run ends at PRs open, boxes ticked, report posted.
