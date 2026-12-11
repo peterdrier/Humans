@@ -127,4 +127,4 @@ None.
 | Run | Date | Headline | PR |
 |---|---|---|---|
 | 1 | 2026-09-06 | First doctor pass — the code is close to target; the docs are not: the invariant doc knows only one of the section's controllers, the contracts README credits a nav tree the section replaced, and comments across the section name projects (`Humans.Infrastructure`, `Humans.UI`) that no longer exist | peterdrier/Humans#1598 |
-| 2 | 2026-12-11 | The code was near target and the docs were not: the users grid showed one field twice under a false subtitle, the access matrix kept the jobs page that moved to Cron, and the invariant, authorization and contracts docs described an older section; Board-or-Admin and Admin-only gates now pinned for every page and POST | peterdrier/Humans#3038 |
+| 2 | 2026-12-11 | The code was near target and the docs were not: the users grid showed one field twice under a false subtitle, the access matrix kept the jobs page that moved to Cron, and the invariant, authorization and contracts docs described an older section | peterdrier/Humans#3038 |

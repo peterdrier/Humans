@@ -1,5 +1,9 @@
 # Section debt ledger for Humans.Debug. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 2
-inbox: []
+next_id: 3
+inbox:
+  - added: 2026-12-11
+    id: DEBUG-2
+    what: "No request-level test pins that a Board member is refused on Debug's Admin-only POSTs (DbStats and CacheStats reset, DataMigrations Apply, WidgetGallery TableDemo Approve); DebugPageRenderTests in Humans.Integration.Tests covers only the non-Board GET deny. A reflection test over [Authorize] does not count (no-tests-for-absences). Found by the Debug section-doctor run, withdrawn from its PR after review."
+    review: light
