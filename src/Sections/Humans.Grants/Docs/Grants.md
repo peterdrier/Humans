@@ -2,6 +2,7 @@
   src/Sections/Humans.Grants/**
   tests/Humans.Grants.Tests/**
   src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs
+  src/Sections/Humans.YoungAdult/Services/YoungAdultService.cs
 -->
 <!-- freshness:flag-on-change
   Who may issue and revoke, the one-live-grant-per-person rule, expiry, the source write contract, and the notice paths.
@@ -75,7 +76,7 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 | Grants Admin, Admin | All manager capabilities on every program. Additionally creates and edits programs and names their managers |
 | Board | Reads every program and its grants; changes nothing |
 | UsersAdmin, Board, Admin | See a person's grants on the admin human-detail card (a program name links to its admin page only when the viewer may open it) |
-| A source section (LowIncome) | Issues and revokes under the open program whose source key it passes, through `IGrantWrite` |
+| A source section (LowIncome, YoungAdult) | Issues and revokes under the open program whose source key it passes, through `IGrantWrite` |
 | A delivering section (Tickets) | Reads a person's active grants and the program list through `IGrantService` (`GetActiveGrantsAsync`, `GetProgramSummariesAsync`) to price a ticket; never writes |
 
 ## Invariants
@@ -85,7 +86,7 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 - A person holds at most one live grant per program (filtered unique index); issuing to a holder is skipped (manual) or returns the existing id (source write). Issuance resolves merged recipient ids before deduplication and saves new grants under the survivor id. A live grant under any of the person's archived ids also counts as held, and source revocation finds it through any alias.
 - Both issuance paths refuse missing or tombstoned recipients before persistence, audit or notices. A manual batch containing any unavailable recipient is refused in full; source issuance returns `GrantWriteRefusal.RecipientUnavailable`. Merge survivors remain eligible. Reads, export and revocation still find records stored under archived ids.
 - A managers' program is filled only by hand; a source program only through `IGrantWrite` with the matching source key. A closed program takes no new grants either way.
-- At most one program per source key is open at a time (refused on create and edit), so `IGrantWrite` callers pass only their key and Grants resolves the program. After the typed refusals below, Grants checks the caller like a manager write: a program manager, Grants Admin or Admin, never a system caller. Source issue/revoke return `GrantIssueResult` / `GrantRevokeResult`: no open program and overlong source references/reasons are typed refusals before mutation, audit or notices. Issuing to a holder returns the existing grant id; revoking with no live grant succeeds with `Revoked = false`. Dependency failures propagate.
+- At most one program per source key is open at a time (refused on create and edit), so `IGrantWrite` callers pass only their key and Grants resolves the program. `IGrantWrite` is an internal contract: the source section decides who qualifies and checks its own caller, then passes the actor; Grants trusts it and audits the actor. Source issue/revoke return `GrantIssueResult` / `GrantRevokeResult`: no open program and overlong source references/reasons are typed refusals before mutation, audit or notices. Issuing to a holder returns the existing grant id; revoking with no live grant succeeds with `Revoked = false`. Dependency failures propagate.
 - A program's issuer and status must be defined enum values; anything else is refused on create and edit.
 - Expiry is computed at read time from `ExpiresOn ?? program.GrantsExpireOn` against today in Europe/Madrid; no job flips state. The admin program view model orders grants by computed state, then newest issuance; service projections impose no grant display order.
 - Program, issue, revoke and resend writes read the signed-in member themselves (`GrantsCaller`): program changes need Admin or Grants Admin, grant changes a manager of that program too; Board and system callers are refused.
@@ -125,6 +126,7 @@ The own-profile My grants card includes active grants and grants whose revocatio
 - **Email**: `IEmailService.SendAsync`; contributes `IEmailPreviewContributor` samples.
 - **Settings**: `ISettingsService.GetAllEventSettingsAsync` (the events a program can be for, and naming them), `GetActiveEventSettings` (the new-program default).
 - **LowIncome** (caller): issues and revokes through `IGrantWrite` with source key `low-income`.
+- **YoungAdult** (caller): finds its open program and event in `GetProgramSummariesAsync`, reads holdings with `GetActiveGrantsAsync`, and issues through `IGrantWrite` with source key `young-adult`, the Didit session id as `sourceRef`.
 - **Gdpr**: implements `IUserDataContributor` (slices `Grants`, `GrantDecisions`).
 - **Tickets** (reader): `IGrantService` to price a ticket from a person's active grants and to pick programs in its price rules; never writes.
 - Email does not know Grants exists.
@@ -143,8 +145,8 @@ Admin manager and batch-recipient lists share `Humans.initHumanSelectionList` in
 
 | Public interface | Methods | Notes |
 |---|---:|---|
-| `IGrantService` | 2 | `GetActiveGrantsAsync(userId)` / `GetProgramSummariesAsync()` for delivering sections (Tickets prices a ticket) |
-| `IGrantWrite` | 2 | `IssueAsync(sourceKey, userId, sourceRef?)` / `RevokeAsync(sourceKey, userId, reason?)` for source sections (LowIncome today); the signed-in caller must manage the program or be a Grants Admin or Admin, and is the audited actor; a cross-section write is unavoidable because the source decides who qualifies |
+| `IGrantService` | 2 | `GetActiveGrantsAsync(userId)` / `GetProgramSummariesAsync()` for delivering sections (Tickets prices a ticket) and source sections (YoungAdult finds its open program; each summary carries the event id, source key and open flag) |
+| `IGrantWrite` | 2 | `IssueAsync(sourceKey, userId, sourceRef?, actor)` / `RevokeAsync(sourceKey, userId, reason?, actor)` for source sections (LowIncome, YoungAdult); an internal contract: the source checks its own caller and passes the actor, which Grants audits; a cross-section write is unavoidable because the source decides who qualifies |
 
 - `GrantService` lives in `Services/` and never imports `Microsoft.EntityFrameworkCore`; `GrantRepository` (Singleton over `IDbContextFactory<GrantsDbContext>`) is the only path to the tables.
 - No caching decorator: a handful of programs, read on a few admin pages and one profile card.

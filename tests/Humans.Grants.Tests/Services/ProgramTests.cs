@@ -244,6 +244,18 @@ public sealed class ProgramTests : GrantsTestHarness
     }
 
     [HumansFact]
+    public async Task Summaries_SourceProgram_CarriesItsFacts()
+    {
+        var open = await SeedProgramAsync(GrantIssuer.Source, "young-adult");
+        var closed = await SeedProgramAsync(GrantIssuer.Source, "young-adult", status: GrantProgramStatus.Closed, name: "Old");
+
+        var summaries = await NewService().GetProgramSummariesAsync();
+
+        summaries.Should().ContainEquivalentOf(new { ProgramId = open.Id, SourceKey = "young-adult", EventSettingsId = (Guid?)Event2027.Id, IsOpen = true });
+        summaries.Should().ContainEquivalentOf(new { ProgramId = closed.Id, IsOpen = false });
+    }
+
+    [HumansFact]
     public async Task Create_TakesTheYearFromTheChosenEvent()
     {
         ActAs(SeedUser());

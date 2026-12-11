@@ -1,6 +1,7 @@
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Grants.Contracts;
+using Humans.LowIncome.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,13 +9,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Humans.LowIncome.Controllers;
 
 /// <summary>
-/// Grants does the work (row, audit, the person's notice) under the open program whose source key is
-/// <see cref="Section.SourceKey"/>.
+/// <see cref="LowIncomeService"/> checks the Admin; Grants does the work (row, audit, the person's notice) under the open
+/// program whose source key is <see cref="Section.SourceKey"/>.
 /// </summary>
 [Authorize(Policy = PolicyNames.AdminOnly)]
 [Route("LowIncome/Admin")]
 internal sealed class LowIncomeAdminController(
-    IGrantWrite grants,
+    LowIncomeService lowIncome,
     IUserService users,
     ILogger<LowIncomeAdminController> logger) : HumansControllerBase(users)
 {
@@ -31,7 +32,7 @@ internal sealed class LowIncomeAdminController(
     public Task<IActionResult> Grant(Guid? userId) =>
         ActAsync(nameof(Grant), userId, async person =>
         {
-            var result = await grants.IssueAsync(Section.SourceKey, person, sourceRef: null);
+            var result = await lowIncome.GiveAsync(person);
             return result.Succeeded ? (true, "Low Income grant given") : (false, RefusalMessage(result.Refusal));
         });
 
@@ -41,7 +42,7 @@ internal sealed class LowIncomeAdminController(
     public Task<IActionResult> Remove(Guid? userId, string? reason) =>
         ActAsync(nameof(Remove), userId, async person =>
         {
-            var result = await grants.RevokeAsync(Section.SourceKey, person, reason);
+            var result = await lowIncome.RemoveAsync(person, reason);
             if (!result.Succeeded) return (false, RefusalMessage(result.Refusal));
             return result.Revoked ? (true, "Low Income grant removed") : (false, "That person holds no Low Income grant.");
         });
@@ -68,8 +69,7 @@ internal sealed class LowIncomeAdminController(
             SetSuccess(message);
         else
         {
-            logger.LogWarning("Low Income {Action} refused for person {UserId}: {Reason}",
-                action, person, message);
+            logger.LogWarning("Low Income {Action} refused for person {UserId}: {Reason}", action, person, message);
             SetError(message);
         }
         return RedirectToAction(nameof(Index));

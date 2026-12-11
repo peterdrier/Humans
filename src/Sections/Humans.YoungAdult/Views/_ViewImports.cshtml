@@ -1,0 +1,11 @@
+@* A section RCL does NOT inherit the host's Views/_ViewImports.cshtml. Omitting a line
+   here ships broken markup with a green build and no runtime error. *@
+@using Humans.YoungAdult
+@using Humans.YoungAdult.Controllers
+@using Humans.YoungAdult.Services
+@using Humans.Base
+@using Humans.Base.ViewComponents
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<YoungAdultResource> Localizer
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper *, Humans.Base

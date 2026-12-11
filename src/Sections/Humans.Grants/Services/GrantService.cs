@@ -202,7 +202,8 @@ internal sealed class GrantService(
     public async Task<IReadOnlyList<GrantProgramSummary>> GetProgramSummariesAsync(CancellationToken ct = default) =>
         (await GetProgramsAsync(ct))
             .OrderByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.Ordinal)
-            .Select(p => new GrantProgramSummary(p.Id, p.Name, p.EventName))
+            .Select(p => new GrantProgramSummary(
+                p.Id, p.Name, p.EventName, p.EventSettingsId, p.SourceKey, p.Status == GrantProgramStatus.Open))
             .ToList();
 
     private const int NameMax = 200;
@@ -446,14 +447,13 @@ internal sealed class GrantService(
     }
 
     public async Task<GrantIssueResult> IssueAsync(
-        string sourceKey, Guid userId, string? sourceRef, CancellationToken ct = default)
+        string sourceKey, Guid userId, string? sourceRef, Guid actorUserId, CancellationToken ct = default)
     {
         sourceRef = Trimmed(sourceRef);
         if (sourceRef?.Length > SourceRefMax)
             return new(Guid.Empty, GrantWriteRefusal.SourceReferenceTooLong);
         var program = await SourceProgramAsync(sourceKey, ct);
         if (program is null) return new(Guid.Empty, GrantWriteRefusal.NoOpenProgram);
-        var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
 
         var personIds = await ResolveAvailablePersonIdsAsync(userId, ct);
         if (personIds is null) return new(Guid.Empty, GrantWriteRefusal.RecipientUnavailable);
@@ -482,13 +482,12 @@ internal sealed class GrantService(
     }
 
     public async Task<GrantRevokeResult> RevokeAsync(
-        string sourceKey, Guid userId, string? reason, CancellationToken ct = default)
+        string sourceKey, Guid userId, string? reason, Guid actorUserId, CancellationToken ct = default)
     {
         if ((reason?.Length ?? 0) > ReasonMax)
             return new(false, GrantWriteRefusal.ReasonTooLong);
         var program = await SourceProgramAsync(sourceKey, ct);
         if (program is null) return new(false, GrantWriteRefusal.NoOpenProgram);
-        var actorUserId = await caller.RequireManagerAsync(ManagerIds(program), ct);
         var personIds = await AllIdsAsync(userId, ct);
         var live = program.Grants.FirstOrDefault(g => personIds.Contains(g.UserId) && g.RevokedAt is null);
         if (live is null) return new(false);

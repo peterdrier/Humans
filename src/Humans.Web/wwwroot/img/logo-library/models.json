@@ -24,5 +24,6 @@
   { "family": "Gemini", "model": "Hydrogen", "version": "4", "released": "2026-11-12" },
   { "family": "GPT", "model": "Sol", "version": "6.2", "released": "2026-11-17" },
   { "family": "GPT", "model": "Astra", "version": "6.2", "released": "2026-11-17" },
-  { "family": "Gemini", "model": "Neon", "version": "4", "released": "2026-11-18" }
+  { "family": "Gemini", "model": "Neon", "version": "4", "released": "2026-11-18" },
+  { "family": "GPT", "model": "Astra", "version": "6.3", "released": "2026-12-11" }
 ]
