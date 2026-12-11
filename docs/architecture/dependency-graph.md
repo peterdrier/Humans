@@ -129,6 +129,7 @@ graph LR
     Camps -.-> Tickets
     Cantina --> Settings
     Cantina --> Shifts
+    CityPlanning --> Auth
     CityPlanning --> Containers
     CityPlanning --> Settings
     CityPlanning -.-> Camps
@@ -139,6 +140,7 @@ graph LR
     Consent -.-> Onboarding
     Consent -.-> Teams
     Consent -.-> Users
+    Containers --> Auth
     Containers --> Settings
     Containers -.-> Camps
     Containers -.-> CityPlanning

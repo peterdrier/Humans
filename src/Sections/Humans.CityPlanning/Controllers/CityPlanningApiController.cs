@@ -78,19 +78,11 @@ internal sealed class CityPlanningApiController(
         Guid campSeasonId,
         [FromBody] SaveCampPolygonRequest request)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-        if (!await IsMapAdminAsync() &&
-            !await cityPlanningService.CanUserEditAsync(userId, campSeasonId))
-        {
-            return Forbid();
-        }
-
         var saved = await cityPlanningService.SaveCampPolygonAsync(
-            campSeasonId, request.GeoJson, request.AreaSqm, userId,
-            note: request.Note);
+            campSeasonId, request.GeoJson, request.AreaSqm, note: request.Note);
         if (saved.Refusal is { } refusal)
         {
-            logger.LogWarning("Rejected camp polygon for {CampSeasonId} by {UserId}: {Reason}", campSeasonId, userId, refusal);
+            logger.LogWarning("Rejected camp polygon for {CampSeasonId}: {Reason}", campSeasonId, refusal);
             return BadRequest();
         }
 
@@ -104,18 +96,11 @@ internal sealed class CityPlanningApiController(
         Guid campSeasonId,
         Guid historyId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-        if (!await IsMapAdminAsync())
-        {
-            return Forbid();
-        }
-
-        var restored = await cityPlanningService.RestoreCampPolygonVersionAsync(
-            campSeasonId, historyId, userId);
+        var restored = await cityPlanningService.RestoreCampPolygonVersionAsync(campSeasonId, historyId);
         if (restored is null) return NotFound();
         if (restored.Refusal is { } refusal)
         {
-            logger.LogWarning("Rejected camp polygon restore for {CampSeasonId}, history {HistoryId} by {UserId}: {Reason}", campSeasonId, historyId, userId, refusal);
+            logger.LogWarning("Rejected camp polygon restore for {CampSeasonId}, history {HistoryId}: {Reason}", campSeasonId, historyId, refusal);
             return BadRequest();
         }
 
@@ -197,25 +182,16 @@ internal sealed class CityPlanningApiController(
     [HttpGet("containers/{eventId:guid}/export.geojson")]
     public async Task<IActionResult> ExportContainersGeoJson(Guid eventId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
         if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
-        var geoJson = await cityPlanningService.ExportContainersAsGeoJsonAsync(
-            eventId, userId, await IsMapAdminAsync());
+        var geoJson = await containerService.ExportPlacementsAsGeoJsonAsync(eventId);
         if (geoJson is null) return Forbid();
 
         return File(System.Text.Encoding.UTF8.GetBytes(geoJson), "application/geo+json",
             $"containers-{settings.EventName}.geojson");
     }
 
-    private async Task<IActionResult?> RequireContainerPlacementAsync(Guid id, Guid eventId)
-    {
-        var container = await containerService.GetByIdAsync(id);
-        if (container is null || !await EventExistsAsync(eventId)) return NotFound();
-
-        var auth = await authorizationService.AuthorizeAsync(
-            User, ContainerAuthorizationTarget.For(container, eventId), ContainerOperationRequirement.Place);
-        return auth.Succeeded ? null : Forbid();
-    }
+    private async Task<bool> PlacementTargetExistsAsync(Guid id, Guid eventId) =>
+        await containerService.GetByIdAsync(id) is not null && await EventExistsAsync(eventId);
 
     [HttpPut("containers/{id:guid}/placement/{eventId:guid}")]
     [ValidateAntiForgeryToken]
@@ -224,12 +200,9 @@ internal sealed class CityPlanningApiController(
         Guid eventId,
         [FromBody] SaveContainerPlacementRequest request)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (!await PlacementTargetExistsAsync(id, eventId)) return NotFound();
 
-        var error = await RequireContainerPlacementAsync(id, eventId);
-        if (error is not null) return error;
-
-        var result = await containerService.SavePlacementAsync(id, eventId, request.GeoJson, userId);
+        var result = await containerService.SavePlacementAsync(id, eventId, request.GeoJson);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container placement refused for {ContainerId}, event {EventId}: {ErrorKey}", id, eventId, key);
@@ -247,10 +220,7 @@ internal sealed class CityPlanningApiController(
         Guid eventId,
         [FromForm] UpdateContainerPlacementNotesRequest request)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
-
-        var error = await RequireContainerPlacementAsync(id, eventId);
-        if (error is not null) return error;
+        if (!await PlacementTargetExistsAsync(id, eventId)) return NotFound();
 
         ContainerImageUpload? imageUpload = null;
         if (request.PlacementImage is { Length: > 0 } f)
@@ -259,8 +229,7 @@ internal sealed class CityPlanningApiController(
         }
 
         var result = await containerService.UpdatePlacementNotesAsync(
-            id, eventId, request.PlacementNotes, imageUpload, request.RemovePlacementImage,
-            userId);
+            id, eventId, request.PlacementNotes, imageUpload, request.RemovePlacementImage);
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container placement notes refused for {ContainerId}, event {EventId}: {ErrorKey}", id, eventId, key);
@@ -281,12 +250,9 @@ internal sealed class CityPlanningApiController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ClearContainerPlacement(Guid id, Guid eventId)
     {
-        if (GetCurrentUserId() is not { } userId) return Unauthorized();
+        if (!await PlacementTargetExistsAsync(id, eventId)) return NotFound();
 
-        var error = await RequireContainerPlacementAsync(id, eventId);
-        if (error is not null) return error;
-
-        await containerService.ClearPlacementAsync(id, eventId, userId);
+        await containerService.ClearPlacementAsync(id, eventId);
         return NoContent();
     }
 }
