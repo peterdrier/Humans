@@ -1,0 +1,253 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 244 244" role="img" aria-label="Vitruvian Man">
+
+  <!-- Faint gold construction -->
+  <g stroke="#c9a96e" fill="none" stroke-width="0.3" opacity="0.2">
+    <line x1="120" y1="0" x2="120" y2="240"/>
+    <line x1="0" y1="120" x2="240" y2="120"/>
+    <line x1="23" y1="143" x2="217" y2="143"/>
+    <circle cx="120" cy="120" r="97"/>
+  </g>
+
+  <!-- Frame -->
+  <g stroke="#c9a96e" fill="none" stroke-width="1.4">
+    <circle cx="120" cy="120" r="120"/>
+    <rect x="23" y="46" width="194" height="194"/>
+  </g>
+
+  <!-- ============= GOLD SOLID BASE ============= -->
+
+  <!-- Raised arms (behind) -->
+  <g fill="#c9a96e">
+    <path d="M 98,74
+             C 88,67 70,55 50,45
+             C 42,41 32,37 25,36
+             L 20,36 L 17,40 L 17,44 L 23,47
+             C 34,51 48,57 62,65
+             C 76,72 90,80 96,82 Z"/>
+    <path d="M 142,74
+             C 152,67 170,55 190,45
+             C 198,41 208,37 215,36
+             L 220,36 L 223,40 L 223,44 L 217,47
+             C 206,51 192,57 178,65
+             C 164,72 150,80 144,82 Z"/>
+    <!-- raised hand bulges -->
+    <path d="M 20,34 C 15,33 11,36 12,41 L 17,44 Z"/>
+    <path d="M 220,34 C 225,33 229,36 228,41 L 223,44 Z"/>
+  </g>
+
+  <!-- Spread legs (wider for body) -->
+  <g fill="#c9a96e">
+    <path d="M 120,142
+             C 115,160 104,187 92,214
+             C 87,224 82,231 77,235
+             L 72,235 L 70,232
+             C 74,222 80,208 86,192
+             C 95,170 106,152 112,142 Z"/>
+    <path d="M 120,142
+             C 125,160 136,187 148,214
+             C 153,224 158,231 163,235
+             L 168,235 L 170,232
+             C 166,222 160,208 154,192
+             C 145,170 134,152 128,142 Z"/>
+    <path d="M 70,232 L 66,238 L 84,238 L 84,235 L 74,234 Z"/>
+    <path d="M 170,232 L 174,238 L 156,238 L 156,235 L 166,234 Z"/>
+  </g>
+
+  <!-- Horizontal arms -->
+  <g fill="#c9a96e">
+    <path d="M 98,70
+             C 82,69 60,69 36,69.5
+             L 21,69.5 L 18,71 L 18,85 L 21,86.5
+             L 36,86.5 C 60,86.5 82,86.5 98,86 Z"/>
+    <path d="M 142,70
+             C 158,69 180,69 204,69.5
+             L 219,69.5 L 222,71 L 222,85 L 219,86.5
+             L 204,86.5 C 180,86.5 158,86.5 142,86 Z"/>
+    <!-- horizontal hands -->
+    <path d="M 20,67 C 14,67 11,72 11,78 C 11,84 14,89 20,89 Z"/>
+    <path d="M 220,67 C 226,67 229,72 229,78 C 229,84 226,89 220,89 Z"/>
+  </g>
+
+  <!-- Legs together -->
+  <g fill="#c9a96e">
+    <path d="M 102,143
+             C 101,160 101,180 103,200
+             C 104,218 107,230 109,237
+             L 120,237 L 120,200
+             C 120,180 120,160 118,143 Z"/>
+    <path d="M 138,143
+             C 139,160 139,180 137,200
+             C 136,218 133,230 131,237
+             L 120,237 L 120,200
+             C 120,180 120,160 122,143 Z"/>
+    <path d="M 102,236 L 98,240 L 120,240 L 120,236 Z"/>
+    <path d="M 138,236 L 142,240 L 120,240 L 120,236 Z"/>
+  </g>
+
+  <!-- Torso, neck, head -->
+  <g fill="#c9a96e">
+    <path d="M 95,73
+             C 101,71 110,70 120,70
+             C 130,70 139,71 145,73
+             C 148,82 148,91 146,100
+             C 144,106 141,109 138,111
+             C 142,117 143,126 140,134
+             C 136,140 131,143 127,143
+             L 113,143
+             C 109,143 104,140 100,134
+             C 97,126 98,117 102,111
+             C 99,109 96,106 94,100
+             C 92,91 92,82 95,73 Z"/>
+    <!-- neck -->
+    <path d="M 114,64 L 126,64 L 127,73 L 113,73 Z"/>
+    <!-- head mass (includes hair) -->
+    <ellipse cx="120" cy="52" rx="10.5" ry="14"/>
+  </g>
+
+  <!-- ============= TIER 1 INK (~1.6): main contours ============= -->
+  <g stroke="#3d2b1f" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- head mass -->
+    <ellipse cx="120" cy="52" rx="10.5" ry="14"/>
+    <!-- face-hair divide: forehead line -->
+    <path d="M 112,51 Q 120,52 128,51" stroke-width="1.0"/>
+    <!-- jaw -->
+    <path d="M 112,60 Q 120,66 128,60"/>
+    <!-- neck -->
+    <path d="M 113,64 L 113,73 M 127,64 L 127,73"/>
+    <!-- shoulders -->
+    <path d="M 95,77 Q 108,82 120,82 Q 132,82 145,77"/>
+    <!-- torso contour -->
+    <path d="M 95,73 C 91,86 92,98 96,108 C 99,114 101,116 103,117
+             C 99,124 99,133 103,138 C 106,142 111,143 115,143"/>
+    <path d="M 145,73 C 149,86 148,98 144,108 C 141,114 139,116 137,117
+             C 141,124 141,133 137,138 C 134,142 129,143 125,143"/>
+    <!-- sternum -->
+    <path d="M 120,82 L 120,114" stroke-width="0.9"/>
+
+    <!-- raised arm upper contour (floats above horizontal shoulder) -->
+    <path d="M 98,72 C 86,65 68,55 46,44 L 14,34"/>
+    <!-- raised arm lower (joins torso shoulder, pose sep) -->
+    <path d="M 96,82 C 88,76 72,66 52,56 L 18,44"/>
+    <path d="M 142,72 C 154,65 172,55 194,44 L 226,34"/>
+    <path d="M 144,82 C 152,76 168,66 188,56 L 222,44"/>
+
+    <!-- horizontal arm upper -->
+    <path d="M 98,67 L 20,67"/>
+    <!-- horizontal arm lower -->
+    <path d="M 98,89 L 20,89"/>
+    <path d="M 142,67 L 220,67"/>
+    <path d="M 142,89 L 220,89"/>
+    <!-- wrist cuff -->
+    <path d="M 23,69 L 23,87 M 217,69 L 217,87" stroke-width="0.8"/>
+
+    <!-- together legs outer -->
+    <path d="M 102,142 C 101,170 103,200 109,237"/>
+    <path d="M 138,142 C 139,170 137,200 131,237"/>
+    <!-- center groove -->
+    <path d="M 120,146 L 120,236" stroke-width="0.9"/>
+    <!-- spread legs outer -->
+    <path d="M 112,142 C 102,170 86,205 70,235"/>
+    <path d="M 128,142 C 138,170 154,205 170,235"/>
+    <!-- spread legs inner -->
+    <path d="M 118,142 C 110,170 92,205 76,233"/>
+    <path d="M 122,142 C 130,170 148,205 164,233"/>
+  </g>
+
+  <!-- ============= TIER 2 INK (~1.1): muscle + hair ============= -->
+  <g stroke="#3d2b1f" fill="none" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <!-- pec curves, soft -->
+    <path d="M 100,90 Q 112,97 118,99"/>
+    <path d="M 140,90 Q 128,97 122,99"/>
+    <!-- nipples -->
+    <circle cx="108" cy="94" r="0.9" fill="#3d2b1f"/>
+    <circle cx="132" cy="94" r="0.9" fill="#3d2b1f"/>
+    <!-- ab line: single central line + subtle divisions -->
+    <path d="M 120,100 L 120,138"/>
+    <!-- waist bands (subtle, suggesting 4-pack not 6) -->
+    <path d="M 115,112 Q 120,114 125,112" opacity="0.55"/>
+    <path d="M 114,124 Q 120,126 126,124" opacity="0.55"/>
+    <!-- side obliques -->
+    <path d="M 100,110 Q 105,118 108,124"/>
+    <path d="M 140,110 Q 135,118 132,124"/>
+    <!-- iliac crease, subtle (no deep V to avoid pouch look) -->
+    <path d="M 108,132 Q 115,137 120,140" opacity="0.6"/>
+    <path d="M 132,132 Q 125,137 120,140" opacity="0.6"/>
+    <!-- navel -->
+    <circle cx="120" cy="120" r="1.4" fill="#3d2b1f"/>
+
+    <!-- bicep curves horizontal -->
+    <path d="M 55,70 Q 45,74 36,76 M 185,70 Q 195,74 204,76" opacity="0.7"/>
+    <!-- bicep curves raised -->
+    <path d="M 78,60 L 54,48 M 162,60 L 186,48" opacity="0.7"/>
+
+    <!-- HAIR: flowing wavy strands integrated into the head mass -->
+    <path d="M 111,46 C 112,43 114,41 116,42"/>
+    <path d="M 113,48 C 114,45 117,43 118,45"/>
+    <path d="M 118,48 C 118,45 120,42 121,44"/>
+    <path d="M 122,46 C 122,43 124,41 126,43"/>
+    <path d="M 124,48 C 126,45 128,43 129,46"/>
+    <path d="M 114,50 C 115,48 116,47 117,49"/>
+    <path d="M 121,49 C 122,47 123,46 124,49"/>
+    <path d="M 127,50 C 127,48 128,47 128,49"/>
+  </g>
+
+  <!-- ============= TIER 3 INK (~0.75): fingers, toes, face, hatch ============= -->
+  <g stroke="#3d2b1f" fill="none" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round">
+    <!-- face -->
+    <!-- eye shadows -->
+    <circle cx="116.5" cy="55.5" r="0.6" fill="#3d2b1f"/>
+    <circle cx="123.5" cy="55.5" r="0.6" fill="#3d2b1f"/>
+    <!-- brow brackets -->
+    <path d="M 113,54.5 Q 116,53.5 118,54.5"/>
+    <path d="M 122,54.5 Q 124,53.5 127,54.5"/>
+    <!-- nose -->
+    <path d="M 120,56 L 120,61"/>
+    <path d="M 118,61.5 Q 120,62.5 122,61.5"/>
+    <!-- lip hint, straight -->
+    <path d="M 117,63.5 L 123,63.5"/>
+    <!-- beard hint -->
+    <path d="M 116,64.5 Q 118,66 120,65.5 Q 122,66 124,64.5"/>
+    <!-- ears -->
+    <path d="M 110,56 L 110,59 M 130,56 L 130,59"/>
+
+    <!-- horizontal arm fingers (small bumps off palm) -->
+    <g>
+      <path d="M 11,72 L 7,72 M 10,74 L 7,74 M 10,76 L 7,76 M 10,78 L 7,78 M 10,80 L 7,80 M 10,82 L 7,82 M 11,84 L 7,84"/>
+      <path d="M 229,72 L 233,72 M 230,74 L 233,74 M 230,76 L 233,76 M 230,78 L 233,78 M 230,80 L 233,80 M 230,82 L 233,82 M 229,84 L 233,84"/>
+    </g>
+
+    <!-- raised arm fingers (sticks past palm in direction of arm) -->
+    <g>
+      <path d="M 12,38 L 7,36 M 14,36 L 11,32 M 16,35 L 15,30 M 18,35 L 19,30 M 20,35 L 23,31"/>
+      <path d="M 228,38 L 233,36 M 226,36 L 229,32 M 224,35 L 225,30 M 222,35 L 221,30 M 220,35 L 217,31"/>
+    </g>
+
+    <!-- toes together -->
+    <path d="M 100,238.5 L 115,238.5"/>
+    <path d="M 125,238.5 L 140,238.5"/>
+    <path d="M 101,239.5 L 104,239.5 M 105,239.5 L 108,239.5 M 109,239.5 L 112,239.5 M 113,239.5 L 115,239.5"/>
+    <path d="M 125,239.5 L 128,239.5 M 129,239.5 L 132,239.5 M 133,239.5 L 136,239.5 M 137,239.5 L 139,239.5"/>
+
+    <!-- toes spread -->
+    <path d="M 66,237 L 80,237"/>
+    <path d="M 174,237 L 160,237"/>
+    <path d="M 67,238 L 70,238 M 71,238 L 74,238 M 75,238 L 77,238 M 78,238 L 80,238"/>
+    <path d="M 173,238 L 170,238 M 169,238 L 166,238 M 165,238 L 163,238 M 162,238 L 160,238"/>
+
+    <!-- rib hatches, subtle -->
+    <path d="M 103,100 L 108,106 M 103,108 L 108,114" opacity="0.55"/>
+    <path d="M 137,100 L 132,106 M 137,108 L 132,114" opacity="0.55"/>
+
+    <!-- knee hint, together -->
+    <path d="M 108,195 Q 114,196 118,195" opacity="0.6"/>
+    <path d="M 132,195 Q 126,196 122,195" opacity="0.6"/>
+    <!-- knee hint, spread -->
+    <path d="M 98,188 Q 94,190 92,188" opacity="0.6"/>
+    <path d="M 142,188 Q 146,190 148,188" opacity="0.6"/>
+
+    <!-- thigh crease, together -->
+    <path d="M 113,160 L 113,185" opacity="0.4"/>
+    <path d="M 127,160 L 127,185" opacity="0.4"/>
+  </g>
+
+</svg>
