@@ -267,7 +267,7 @@ public class BackdoorApiKeyServiceTests
         var result = await As(_owner).CreateAsync(_owner, "my agent");
 
         result.Error.Should().Be(BackdoorKeyError.NotEligible);
-        await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _repository.DidNotReceiveWithAnyArgs().AddAsync(default!);
     }
 
     [HumansFact]

@@ -242,7 +242,7 @@ internal sealed class TasksController(
         var result = await change();
         if (result.Succeeded) SetSuccess(localizer[successKey(task), task.Title].Value);
         else SetError(result.Refusal!);
-        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction(nameof(Details), new { id });
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Details), new { id });
     }
 
     private Task<TasksAccess?> AccessAsync() => tasks.GetAccessAsync();

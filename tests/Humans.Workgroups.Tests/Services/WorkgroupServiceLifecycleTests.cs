@@ -79,8 +79,8 @@ public sealed class WorkgroupServiceLifecycleTests : WorkgroupsTestHarness
     {
         var unavailable = SeedUser("Unavailable");
         var live = SeedUser("Live recipient");
-        var snapshot = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
-        var liveInfo = Xunit.Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(live));
+        var snapshot = Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(unavailable));
+        var liveInfo = Assert.IsType<UserInfo>(await Users.GetUserInfoAsync(live));
         var people = new Dictionary<Guid, UserInfo> { [unavailable] = snapshot with { State = state }, [live] = liveInfo };
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IEnumerable<Guid>>().Where(people.ContainsKey).ToDictionary(id => id, id => people[id]));

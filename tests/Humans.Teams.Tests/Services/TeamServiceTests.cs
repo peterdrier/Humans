@@ -118,7 +118,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     private readonly IGoogleSyncWrite _googleSyncService = Substitute.For<IGoogleSyncWrite>();
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
-    private readonly IRoleService _roles = Infrastructure.TestRoles.With();
+    private readonly IRoleService _roles = TestRoles.With();
 
     private Guid SeedAdminId()
     {

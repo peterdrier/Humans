@@ -620,9 +620,9 @@ public class TicketTailorServiceTests
             handler.EnqueueResponse(HttpStatusCode.OK, new { data = Array.Empty<object>(), links = new { next = "more" } });
         else
         {
-            var pageIds = shape switch
+            string?[] pageIds = shape switch
             {
-                "repeat" => new string?[] { "page-a", "page-a" },
+                "repeat" => ["page-a", "page-a"],
                 "cycle" => ["page-a", "page-b", "page-a"],
                 _ => [null],
             };

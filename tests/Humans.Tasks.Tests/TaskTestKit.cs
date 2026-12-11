@@ -87,7 +87,7 @@ internal sealed class TaskTestKit
     /// <summary>Gives the person an email address and language, which <see cref="TaskTestKit"/> does not by default.</summary>
     public void GiveEmail(Guid userId, string address, string language = "en", string name = "Sam") =>
         Users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            Humans.Testing.UserFixtures.MakeUserInfo(userId, displayName: name) with { IdentityEmailColumn = address, PreferredLanguage = language });
+            UserFixtures.MakeUserInfo(userId, displayName: name) with { IdentityEmailColumn = address, PreferredLanguage = language });
 
     public TaskTestKit()
     {

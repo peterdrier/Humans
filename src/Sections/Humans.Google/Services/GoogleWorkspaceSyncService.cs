@@ -669,10 +669,13 @@ internal sealed class GoogleWorkspaceSyncService(
 
         var expectedSettings = GroupSettingsPolicy.BuildExpectedSettingsDictionary(options.Value.Groups);
 
-        using var semaphore = new SemaphoreSlim(5);
-        var tasks = allGroups
-            .Select(async group =>
+        var groupInfos = new DomainGroupInfo[allGroups.Count];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, allGroups.Count),
+            new ParallelOptions { MaxDegreeOfParallelism = 5, CancellationToken = cancellationToken },
+            async (index, ct) =>
             {
+                var group = allGroups[index];
                 var email = group.Email;
                 var prefix = email.Split('@')[0];
                 teamsByPrefix.TryGetValue(prefix, out var linkedTeam);
@@ -681,10 +684,9 @@ internal sealed class GoogleWorkspaceSyncService(
                 var drifts = new List<GroupSettingDrift>();
                 var actualSettings = new Dictionary<string, string>(StringComparer.Ordinal);
 
-                await semaphore.WaitAsync(cancellationToken);
                 try
                 {
-                    var getResult = await groupProvisioning.GetGroupSettingsAsync(email, cancellationToken);
+                    var getResult = await groupProvisioning.GetGroupSettingsAsync(email, ct);
                     if (getResult.Settings is null)
                     {
                         var code = getResult.Error?.StatusCode ?? 0;
@@ -701,17 +703,13 @@ internal sealed class GoogleWorkspaceSyncService(
                         }
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogError(ex, "Error fetching settings for group '{GroupEmail}'", email);
                     errorMessage = $"Error: {ex.Message}";
                 }
-                finally
-                {
-                    semaphore.Release();
-                }
 
-                return new DomainGroupInfo
+                groupInfos[index] = new DomainGroupInfo
                 {
                     GroupEmail = email,
                     DisplayName = group.DisplayName ?? email,
@@ -725,11 +723,9 @@ internal sealed class GoogleWorkspaceSyncService(
                 };
             });
 
-        var groupInfos = (await Task.WhenAll(tasks)).ToList();
-
         return new AllGroupsResult
         {
-            Groups = groupInfos,
+            Groups = groupInfos.ToList(),
             ExpectedSettings = expectedSettings
         };
     }

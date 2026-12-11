@@ -398,7 +398,7 @@ public class TeamAdminControllerMembersTests
                 Substitute.For<IEmailProvisioningService>(), authorization, NullLogger<TeamAdminController>.Instance,
                 localizer, Substitute.For<ITicketService>(), Substitute.For<ISettingsService>())
             : new TeamController(teams, Substitute.For<ITeamPageService>(), users, Substitute.For<ITeamResourceService>(),
-                localizer, services.GetRequiredService<IStringLocalizer<Humans.Base.SharedResource>>(), authorization, NullLogger<TeamController>.Instance);
+                localizer, services.GetRequiredService<IStringLocalizer<Base.SharedResource>>(), authorization, NullLogger<TeamController>.Instance);
         controller.ControllerContext = new ControllerContext { HttpContext = http };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();

@@ -27,8 +27,8 @@ public sealed class TasksThingsToDoTests
             _kit.SignIn(signedIn, managedTeams);
         using var services = new ServiceCollection()
             .AddSingleton(_permissions)
-            .AddSingleton<Humans.Tasks.Services.ITaskService>(_kit.Service)
-            .AddSingleton<IStringLocalizer<TasksResource>>(new TaskTestKit.ResourceLocalizer())
+            .AddSingleton<Services.ITaskService>(_kit.Service)
+            .AddSingleton<IStringLocalizer<TasksResource>>(new ResourceLocalizer())
             .AddSingleton<ICurrentUserContext>(userId is { } id
                 ? new FakeCurrentUserContext().AsUser(id)
                 : new FakeCurrentUserContext().AsNobody())
@@ -119,7 +119,7 @@ public sealed class TasksThingsToDoTests
     public async Task Requests_OnDoneTask_StillCounted()
     {
         var done = await RequestAsync(Production, "Old");
-        await _kit.SetStatusAsync(done, Humans.Tasks.Domain.TaskItemStatus.Done);
+        await _kit.SetStatusAsync(done, Domain.TaskItemStatus.Done);
 
         (await EntriesAsync(_manager, Production)).Should().ContainSingle();
     }

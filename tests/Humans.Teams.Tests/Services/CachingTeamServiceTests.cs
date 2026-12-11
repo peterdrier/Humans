@@ -75,7 +75,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             TestTeamPermissions.Create(_systemRoleService, () => _service, _caller),
             TestViewers.WithProfiles(),
             _caller,
-            Infrastructure.TestRoles.With());
+            TestRoles.With());
     }
 
     [HumansFact]

@@ -473,7 +473,7 @@ CurrentUserEnricher.StaticAccessor = app.Services.GetRequiredService<IHttpContex
         {
             try
             {
-                var satAssembly = assembly.GetSatelliteAssembly(new System.Globalization.CultureInfo(culture));
+                var satAssembly = assembly.GetSatelliteAssembly(new CultureInfo(culture));
                 var satResources = satAssembly.GetManifestResourceNames();
                 app.Logger.LogInformation("Satellite assembly [{Culture}] resources: {Resources}",
                     culture, string.Join(", ", satResources));
@@ -746,7 +746,7 @@ catch (Exception ex)
     await app.DisposeAsync();
 
     var haltApp = WebApplication.CreateBuilder(args).Build();
-    Humans.Web.Hosting.StartupHaltPage.Map(haltApp);
+    StartupHaltPage.Map(haltApp);
     await haltApp.RunAsync();
 }
 

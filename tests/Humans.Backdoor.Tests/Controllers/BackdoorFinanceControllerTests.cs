@@ -530,7 +530,6 @@ public class BackdoorFinanceControllerTests
         var orphan = Guid.NewGuid();
         var newerOrphan = Guid.NewGuid();
         _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<CreditorAccountRow>)
             [
                 new CreditorAccountRow(40000060, "Ana Torres", -50m, 50m,
                     [
@@ -541,7 +540,6 @@ public class BackdoorFinanceControllerTests
                     ],
                     "ES79****789"),
             ],
-            (IReadOnlyList<CreditorContactBinding>)
             [
                 new CreditorContactBinding(newerOrphan, "c-newer", null, CreditorContactSource.Auto)
                     { CreatedAt = Instant.FromUtc(2026, 2, 1, 0, 0) },
@@ -641,7 +639,6 @@ public class BackdoorFinanceControllerTests
         // route, so there is nothing to assert against here.
         var maskedIban = IbanFormatter.Mask("ES7921000813610123456789");
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<SepaPayoutTransferRow>)
             [
                 new SepaPayoutTransferRow(
                     Guid.NewGuid(), Guid.NewGuid(), "batch.xml", Instant.FromUtc(2026, 6, 1, 9, 0),
@@ -806,12 +803,10 @@ public class BackdoorFinanceControllerTests
         _expenses.TryReadAttachmentAsync(report, attachmentId, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAttachmentDownload([1, 2, 3], "application/pdf", CompactIban + ".pdf"));
         _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<CreditorAccountRow>)
             [
                 new CreditorAccountRow(40000060, Tainted, -50m, 50m,
                     [new CreditorContactBinding(userId, Tainted, 40000060, CreditorContactSource.Auto)], Tainted),
             ],
-            (IReadOnlyList<CreditorContactBinding>)
             [
                 new CreditorContactBinding(userId, Tainted, null, CreditorContactSource.Auto),
             ],
@@ -837,7 +832,6 @@ public class BackdoorFinanceControllerTests
                 Instant.FromUtc(2026, 6, 1, 0, 0)),
         ]);
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>()).Returns((
-            (IReadOnlyList<SepaPayoutTransferRow>)
             [
                 new SepaPayoutTransferRow(
                     Guid.NewGuid(), Guid.NewGuid(), Tainted, Instant.FromUtc(2026, 6, 1, 9, 0),

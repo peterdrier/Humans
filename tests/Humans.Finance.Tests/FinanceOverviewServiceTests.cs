@@ -430,7 +430,7 @@ public class FinanceOverviewServiceTests
         vm.FeedUnavailable.Should().Contain("Sepa:TreasuryAccountId");
         vm.BankLines.Should().BeEmpty();
         vm.Duplicates.Should().ContainSingle().Which.Docs.Select(d => d.Id).Should().BeEquivalentTo(["a", "b"]);
-        await _holded.DidNotReceiveWithAnyArgs().SyncBankMovementsAsync(default!, default, default, default, default);
+        await _holded.DidNotReceiveWithAnyArgs().SyncBankMovementsAsync(default!, default, default);
     }
 
     [HumansFact]
