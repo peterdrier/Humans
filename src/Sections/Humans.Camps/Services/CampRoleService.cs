@@ -535,9 +535,8 @@ internal sealed class CampRoleService(
         var rows = seasons
             .Select(s =>
             {
-                var assignees = assignmentsBySeason.TryGetValue(s.CampSeasonId, out var list)
-                    ? list.Select(a => new CampRoleDrillDownAssignee(a.CampMember.UserId, a.AssignedAt)).ToList()
-                    : new List<CampRoleDrillDownAssignee>();
+                var assignees = assignmentsBySeason.GetValueOrDefault(s.CampSeasonId, [])
+                    .Select(a => new CampRoleDrillDownAssignee(a.CampMember.UserId, a.AssignedAt)).ToList();
 
                 return new CampRoleDrillDownCampRow(
                     s.CampName, s.CampSlug, assignees);
@@ -603,9 +602,7 @@ internal sealed class CampRoleService(
                 {
                     continue;
                 }
-                var directIds = assignmentsBySlugAndYear.TryGetValue((def.Slug, year), out var ids)
-                    ? ids
-                    : [];
+                var directIds = assignmentsBySlugAndYear.GetValueOrDefault((def.Slug, year), []);
 
                 // For non-Lead roles: any camp that has a lead but no direct
                 // assignee for this role contributes its lead(s) as a stand-in.

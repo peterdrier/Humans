@@ -12,14 +12,11 @@ internal static class SettingsTabComposition
         IAuthorizationService authorization,
         ClaimsPrincipal user)
     {
-        var seenKeys = new HashSet<string>(StringComparer.Ordinal);
         var tabs = new List<SettingsTab>();
 
-        foreach (var tab in contributors.SelectMany(c => c.Tabs()).OrderBy(t => t.Weight))
+        foreach (var tab in contributors.SelectMany(c => c.Tabs())
+                     .OrderBy(t => t.Weight).DistinctBy(t => t.Key, StringComparer.Ordinal))
         {
-            if (!seenKeys.Add(tab.Key))
-                continue;
-
             if (tab.Policy is not null)
             {
                 var auth = await authorization.AuthorizeAsync(user, null, tab.Policy);

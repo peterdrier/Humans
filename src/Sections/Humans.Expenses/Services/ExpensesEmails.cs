@@ -19,19 +19,14 @@ internal sealed class ExpensesEmails(
     public EmailMessage ReportApproved(
         Guid userId, string userEmail, string userName, Guid reportId, decimal payable, string ibanMasked,
         string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+    {
+        using var scope = new CultureScope(culture, logger);
+        return new EmailMessage(
             userEmail, userName, userId,
             localizer["Expenses_Email_Approved_Subject"].Value,
             localizer["Expenses_Email_Approved_Body",
                 WebUtility.HtmlEncode(userName), payable.ToEuro(), WebUtility.HtmlEncode(ibanMasked),
                 $"{_settings.BaseUrl.TrimEnd('/')}/Expenses/{reportId}"],
-            "expense_approved", MessageCategory.System));
-
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
-    {
-        using (new CultureScope(culture, logger))
-        {
-            return build();
-        }
+            "expense_approved", MessageCategory.System);
     }
 }

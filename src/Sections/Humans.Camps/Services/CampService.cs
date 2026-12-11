@@ -914,25 +914,12 @@ internal sealed class CampService : ICampManagement, ICampLeadDirectory, IUserMe
                     m.RequestedAt,
                     m.HasEarlyEntry)
                 {
-                    Roles = roles?.MemberRoles.TryGetValue(m.Id, out var memberRoles) == true
-                        ? memberRoles
-                        : []
+                    Roles = roles?.MemberRoles.GetValueOrDefault(m.Id, []) ?? []
                 })
                 .ToList(),
-            LeadUserIds = GetSpecialRoleUserIds(season.Id, CampSpecialRole.Lead, roles?.SpecialRoleUserIds),
-            WorkshopLeadUserIds = GetSpecialRoleUserIds(season.Id, CampSpecialRole.Workshop, roles?.SpecialRoleUserIds)
+            LeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Lead), []) ?? [],
+            WorkshopLeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Workshop), []) ?? []
         };
-    }
-
-    private static IReadOnlyList<Guid> GetSpecialRoleUserIds(
-        Guid campSeasonId,
-        CampSpecialRole role,
-        IReadOnlyDictionary<(Guid CampSeasonId, CampSpecialRole Role), IReadOnlyList<Guid>>? specialRoleUserIds)
-    {
-        return specialRoleUserIds is not null
-               && specialRoleUserIds.TryGetValue((campSeasonId, role), out var userIds)
-            ? userIds
-            : [];
     }
 
     internal static CampEditData CreateCampEditData(Camp camp, CampSeason season, Guid? eventSettingsId, LocalDate today)

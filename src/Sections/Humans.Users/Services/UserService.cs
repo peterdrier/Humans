@@ -1021,8 +1021,7 @@ internal sealed class UserService(
             .GroupBy(c => c.UserId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<ContactField>)g.ToList());
 
-        var result = new List<UserInfo>(users.Count);
-        foreach (var user in users)
+        return users.Select(user =>
         {
             var emails = emailsByUser.TryGetValue(user.Id, out var es) ? es : [];
             var logins = loginsByUser.TryGetValue(user.Id, out var ls) ? ls : [];
@@ -1037,13 +1036,10 @@ internal sealed class UserService(
                 volunteerHistory = profile.VolunteerHistory.ToList();
             }
 
-            var info = UserInfoFactory.Create(
+            return UserInfoFactory.Create(
                 user, emails, logins,
                 profile, contactFields, languages, volunteerHistory);
-            result.Add(info);
-        }
-
-        return result;
+        }).ToList();
     }
 
     public async ValueTask<IReadOnlyDictionary<Guid, UserInfo>> GetUserInfosAsync(

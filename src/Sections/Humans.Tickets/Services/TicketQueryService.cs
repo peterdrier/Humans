@@ -322,20 +322,13 @@ internal sealed class TicketQueryService(
         var emailsById = await userEmailService.GetNotificationEmailsByUserIdsAsync(candidateIds, ct);
         var candidateIdSet = candidateIds.ToHashSet();
         var teamsByIdLookup = await teamService.GetTeamsAsync(ct);
-        var teamsByUser = new Dictionary<Guid, IReadOnlyList<string>>();
-        foreach (var team in teamsByIdLookup.Values
-            .Where(t => t.IsActive && t.SystemTeamType == SystemTeamType.None && !t.IsHidden))
-        {
-            foreach (var member in team.Members.Where(m => candidateIdSet.Contains(m.UserId)))
-            {
-                if (!teamsByUser.TryGetValue(member.UserId, out var names))
-                {
-                    names = new List<string>();
-                    teamsByUser[member.UserId] = names;
-                }
-                ((List<string>)names).Add(team.Name);
-            }
-        }
+        var teamsByUser = teamsByIdLookup.Values
+            .Where(t => t.IsActive && t.SystemTeamType == SystemTeamType.None && !t.IsHidden)
+            .SelectMany(team => team.Members
+                .Where(m => candidateIdSet.Contains(m.UserId))
+                .Select(m => (m.UserId, team.Name)))
+            .GroupBy(m => m.UserId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(m => m.Name).ToList());
 
         var usersById = allUsers.ToDictionary(u => u.Id);
         var tiers = await governanceService.GetMembershipTiersAsync(ct);

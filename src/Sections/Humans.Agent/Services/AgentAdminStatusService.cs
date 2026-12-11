@@ -160,24 +160,19 @@ internal sealed class AgentAdminStatusService(
         var today = utcNow.Date;
         var hour = utcNow.Hour;
 
-        var counts = new Dictionary<Guid, int>();
-        foreach (var r in rows)
-        {
-            if (r.CreatedAt < since) break;
-            counts[r.UserId] = counts.TryGetValue(r.UserId, out var c) ? c + 1 : 1;
-        }
-
-        return counts
-            .OrderByDescending(kv => kv.Value)
+        return rows
+            .TakeWhile(r => r.CreatedAt >= since)
+            .GroupBy(r => r.UserId)
+            .OrderByDescending(group => group.Count())
             .Take(10)
-            .Select(kv =>
+            .Select(group =>
             {
-                var snapshot = rateLimit.Get(kv.Key, today, hour);
+                var snapshot = rateLimit.Get(group.Key, today, hour);
                 var dailyRemaining = Math.Max(0, agentSettings.DailyMessageCap - snapshot.MessagesToday);
                 var hourlyRemaining = Math.Max(0, agentSettings.HourlyMessageCap - snapshot.MessagesThisHour);
                 return new AgentTopUser(
-                    UserId: kv.Key,
-                    MessageCount: kv.Value,
+                    UserId: group.Key,
+                    MessageCount: group.Count(),
                     MessagesTodayRemaining: dailyRemaining,
                     MessagesThisHourRemaining: hourlyRemaining);
             })

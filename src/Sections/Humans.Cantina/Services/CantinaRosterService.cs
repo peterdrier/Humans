@@ -323,10 +323,7 @@ internal sealed class CantinaRosterService : ICantinaRosterService
         {
             var userIds = await GetOnSiteUserIdsAsync(burn.Id, offset, onSiteByOffset, ct).ConfigureAwait(false);
             foreach (var id in userIds)
-            {
-                if (!firstOffsetByUser.TryGetValue(id, out var existing) || offset < existing)
-                    firstOffsetByUser[id] = offset;
-            }
+                firstOffsetByUser.TryAdd(id, offset);
         }
 
         return firstOffsetByUser;

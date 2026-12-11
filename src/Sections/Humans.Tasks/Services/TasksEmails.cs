@@ -21,23 +21,25 @@ internal sealed class TasksEmails(
 
     public EmailMessage RequestApproved(TaskAnswerEmail request)
     {
-        return Localized(request.Culture, () => new EmailMessage(
+        using var cultureScope = new CultureScope(request.Culture, logger);
+        return new EmailMessage(
             request.RecipientEmail, request.RecipientName, request.RecipientUserId,
             localizer["Tasks_Email_RequestApproved_Subject", request.TaskTitle].Value,
             localizer["Tasks_Email_RequestApproved_Body",
                 Greeting(request.RecipientName), WebUtility.HtmlEncode(request.TaskTitle), WebUtility.HtmlEncode(request.TeamName), TaskUrl(request)].Value,
-            "task_request_approved", MessageCategory.VolunteerUpdates));
+            "task_request_approved", MessageCategory.VolunteerUpdates, Culture: CultureInfo.CurrentUICulture.Name);
     }
 
     public EmailMessage RequestDeclined(TaskAnswerEmail request)
     {
-        return Localized(request.Culture, () => new EmailMessage(
+        using var cultureScope = new CultureScope(request.Culture, logger);
+        return new EmailMessage(
             request.RecipientEmail, request.RecipientName, request.RecipientUserId,
             localizer["Tasks_Email_RequestDeclined_Subject", request.TaskTitle].Value,
             localizer["Tasks_Email_RequestDeclined_Body",
                 Greeting(request.RecipientName), WebUtility.HtmlEncode(request.TaskTitle), WebUtility.HtmlEncode(request.TeamName),
                 ReasonLine(request.Reason), TaskUrl(request)].Value,
-            "task_request_declined", MessageCategory.VolunteerUpdates));
+            "task_request_declined", MessageCategory.VolunteerUpdates, Culture: CultureInfo.CurrentUICulture.Name);
     }
 
     private string Greeting(string recipientName) => localizer["Tasks_Email_Greeting", WebUtility.HtmlEncode(recipientName)].Value;
@@ -48,13 +50,6 @@ internal sealed class TasksEmails(
 
     private string TaskUrl(TaskAnswerEmail request) => $"{_settings.BaseUrl}/Tasks/{request.TaskId}";
 
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
-    {
-        using (new CultureScope(culture, logger))
-        {
-            return build() with { Culture = CultureInfo.CurrentUICulture.Name };
-        }
-    }
 }
 
 /// <summary>
