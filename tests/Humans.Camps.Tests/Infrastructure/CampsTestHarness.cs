@@ -36,7 +36,6 @@ public abstract class CampsTestHarness : IDisposable
 
     private protected IAuditLogService AuditLog { get; } = Substitute.For<IAuditLogService>();
     private protected INotificationEmitter Notifier { get; } = Substitute.For<INotificationEmitter>();
-    private protected IAdminAuthorizationService AdminAuthorization { get; } = Substitute.For<IAdminAuthorizationService>();
     private protected FakeCurrentUserContext Caller { get; } = new();
     private protected ISystemRoleService SystemRoles { get; } = Substitute.For<ISystemRoleService>();
     private protected ICampService CampReads { get; } = Substitute.For<ICampService>();

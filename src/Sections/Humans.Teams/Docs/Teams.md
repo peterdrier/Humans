@@ -211,7 +211,7 @@ One event-scoped early-entry grant: a human may enter on a date for a named proj
 - **Audit:** `IAuditLogService` for every audited action in `TeamsAuditActions`, and `<vc:audit-log>` on the Members page.
 - **Notifications.Contracts:** `INotificationEmitter` for the sources in `TeamsNotificationSources`; `TeamsNotificationMeters` (`INotificationMeterContributor`) pushes Admin's team-join-requests meter, read live from the in-RAM team snapshot.
 - **Users.Contracts:** `IUserService` for member display data, account resolution and the sync's person reads.
-- **Auth:** `ISystemRoleService` for role holders, `IAdminAuthorizationService` for actor checks.
+- **Auth:** `ISystemRoleService` for role holders and the caller's own role checks.
 - **Google:** `IGoogleSyncOutboxService` and `IGoogleSyncWrite` for membership grants, `ITeamResourceService` for a team's linked resources, `IGoogleGroupSync` for the sync's reconciliation pass; Teams implements its `IGoogleGroupMembershipSource` and `IGoogleDriveAccessSource`.
 - **Shifts (through a slot):** Teams declares `ITeamShiftsParts` in `Teams.Contracts`; Shifts fills its `Box` (the team page's shifts card, shown to signed-in members with a profile on non-system teams) and `AdminRowCell` (the admin team list's pending-signups cell). Teams calls no Shifts code.
 - **Roles (roles card):** the team page invokes Roles' `RolesCard.Component` with `RolesCardArgs(TeamOwner.Of(id))` on non-system teams, shown to signed-in members beside the old card until the old roles retire. Teams reads `IRoleService` for the move, the sync, the sub-team lead title, `/Teams/Summary` slot counts and the moved-team refusals, and seeds demo coordinators through `IRoleSeeding`.

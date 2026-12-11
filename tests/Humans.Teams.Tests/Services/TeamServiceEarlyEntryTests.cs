@@ -50,8 +50,7 @@ public sealed class TeamServiceEarlyEntryTests
             _repo,
             _audit,
             Substitute.For<INotificationEmitter>(),
-            Substitute.For<IAdminAuthorizationService>(),
-            TestTeamPermissions.Create(_roles, () => _service!, _caller), _roles, _caller,
+                        TestTeamPermissions.Create(_roles, () => _service!, _caller), _roles, _caller,
             new ServiceLocatorBuilder()
                 .With<IGoogleSyncOutboxService>()
                 .With<ITeamResourceService>()

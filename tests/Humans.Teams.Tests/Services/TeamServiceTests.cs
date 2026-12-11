@@ -71,7 +71,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var notices = new TeamService(Substitute.For<ITeamRepository>(), Substitute.For<IAuditLogService>(), Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
         switch (notice)
         {
             case CanonicalNotice.JoinRequest: await notices.SendTeamJoinRequestSubmittedNotificationAsync(team, source, CancellationToken.None); break;
@@ -102,7 +102,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var provider = new ServiceLocatorBuilder().With(users).With<ITeamResourceService>(_teamResourceService)
             .With(_emailService).With(TestTeamsEmails.Create()).Build();
         var service = new TeamService(Substitute.For<ITeamRepository>(), AuditLog, Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), new FakeCurrentUserContext(), provider, Clock, NullLogger<TeamService>.Instance);
         var team = new Team { Id = Guid.NewGuid(), Name = "Team", Slug = "team" };
 
         await service.SendAddedToTeamEmailAsync(id, team, CancellationToken.None);
@@ -179,7 +179,6 @@ public sealed class TeamServiceTests : TeamsTestHarness
             new TeamRepository(TeamsDbFactory),
             AuditLog,
             Notifier,
-            AdminAuthorization,
             permissions,
             systemRoleService,
             _caller,
@@ -710,7 +709,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var service = new TeamService(
             repo, Substitute.For<IAuditLogService>(), Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller,
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller,
             new ServiceLocatorBuilder().Build(), Clock, NullLogger<TeamService>.Instance);
 
         var result = await service.As(_caller, Guid.NewGuid()).UpdateTeamPageContentAsync(
@@ -986,7 +985,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         team.IsPublicPage = false;
         await SaveAllAsync();
 
-        await _service.UpdateTeamAsync(
+        await _service.As(_caller, SeedAdminId()).UpdateTeamAsync(
             team.Id,
             "Alpha Renamed",
             "new description",
@@ -1097,14 +1096,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
-        AdminAuthorization.RequireCurrentUserIsAdminAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new UnauthorizedAccessException("A full Admin role is required.")));
 
-        var act = () => _service.UpdateTeamAsync(
+        var act = () => _service.As(_caller, Guid.NewGuid()).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: true);
 
-        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        await act.Should().ThrowAsync<AccessDeniedException>();
         ClearAllTrackers();
         var stored = await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id);
         stored.IsSensitive.Should().BeFalse();
@@ -1116,7 +1113,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
 
-        await _service.UpdateTeamAsync(
+        await _service.As(_caller, SeedAdminId()).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: true);
 
@@ -1131,14 +1128,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
         // The dev fixture seeders on ITeamSeeding pass the flag's current value; a no-op is not a write.
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
-        AdminAuthorization.RequireCurrentUserIsAdminAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new UnauthorizedAccessException("A full Admin role is required.")));
 
-        await _service.UpdateTeamAsync(
+        var act = () => _service.As(_caller, Guid.NewGuid()).UpdateTeamAsync(
             team.Id, "Alpha", null, requiresApproval: false, isActive: true,
             isSensitive: false);
 
-        await AdminAuthorization.DidNotReceive().RequireCurrentUserIsAdminAsync(Arg.Any<CancellationToken>());
+        await act.Should().NotThrowAsync();
     }
 
     [HumansTheory]
@@ -1360,7 +1355,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         var provider = new ServiceLocatorBuilder().Build();
         TeamService NewService() => new(repository, AuditLog, Notifier,
-            AdminAuthorization, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller, provider, Clock,
+            Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _caller, provider, Clock,
             NullLogger<TeamService>.Instance);
         var userId = Guid.NewGuid();
         var first = NewService().As(_caller, userId).JoinTeamAsync(team.Id, "Pick me", CancellationToken.None);
@@ -1433,7 +1428,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Closed Team", requiresApproval: requiresApproval);
         SeedTeamMember(team.Id, user.Id);
         await SaveAllAsync();
-        await _service.As(_caller, Guid.NewGuid()).DeleteTeamAsync(team.Id);
+        await _service.As(_caller, SeedAdminId()).DeleteTeamAsync(team.Id);
 
         var result = await _service.As(_caller, user.Id).JoinTeamAsync(team.Id, "Returning");
         result.ErrorKey.Should().Be("Teams_NotFound");
@@ -3510,7 +3505,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
         var id = string.Equals(reason, "missing", StringComparison.Ordinal) ? Guid.NewGuid() : team.Id;
 
-        var result = await _service.As(_caller, Guid.NewGuid()).DeleteTeamAsync(id);
+        var result = await _service.As(_caller, SeedAdminId()).DeleteTeamAsync(id);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain(reason switch
@@ -3539,7 +3534,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, ghost.Id, leftAt: Clock.GetCurrentInstant() - Duration.FromDays(30));
         await SaveAllAsync();
 
-        var actor = Guid.NewGuid();
+        var actor = SeedAdminId();
         (await _service.As(_caller, actor).DeleteTeamAsync(team.Id)).Succeeded.Should().BeTrue();
 
         // Service uses its own DbContext; detach trackers so assertions re-read
@@ -3595,7 +3590,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var team = SeedTeam("Empty Team");
         await SaveAllAsync();
 
-        await _service.As(_caller, Guid.NewGuid()).DeleteTeamAsync(team.Id);
+        await _service.As(_caller, SeedAdminId()).DeleteTeamAsync(team.Id);
 
         ClearAllTrackers();
 
@@ -3696,7 +3691,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             RequestedAt = Clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
-        var actor = Guid.NewGuid();
+        var actor = SeedAdminId();
         await _service.As(_caller, actor).DeleteTeamAsync(team.Id);
 
         (await _service.As(_caller, actor).EraseMembersAsync(team.Id)).Succeeded.Should().BeTrue();
@@ -3719,7 +3714,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         SeedTeamMember(team.Id, SeedUser().Id);
         await SaveAllAsync();
 
-        (await _service.As(_caller, Guid.NewGuid()).EraseMembersAsync(team.Id)).Succeeded.Should().BeFalse();
+        (await _service.As(_caller, SeedAdminId()).EraseMembersAsync(team.Id)).Succeeded.Should().BeFalse();
 
         await using var stored = await TeamsDbFactory.CreateDbContextAsync();
         (await stored.TeamMembers.CountAsync(m => m.TeamId == team.Id)).Should().Be(1);

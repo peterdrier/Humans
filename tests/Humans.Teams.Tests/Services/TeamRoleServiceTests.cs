@@ -78,7 +78,6 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
             new TeamRepository(TeamsDbFactory),
             AuditLog,
             Notifier,
-            AdminAuthorization,
             TestTeamPermissions.Create(systemRoleService, () => _service!, _caller), systemRoleService, _caller,
             serviceProvider,
             Clock,

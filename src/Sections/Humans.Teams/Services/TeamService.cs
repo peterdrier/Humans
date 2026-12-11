@@ -32,7 +32,6 @@ internal sealed class TeamService(
     ITeamRepository repo,
     IAuditLogService auditLogService,
     INotificationEmitter notificationService,
-    IAdminAuthorizationService adminAuthorization,
     IPermissionService permissions,
     ISystemRoleService systemRoles,
     ICurrentUserContext caller,
@@ -1099,7 +1098,7 @@ internal sealed class TeamService(
         {
             // Only a global Admin writes IsSensitive, enforced here so every caller is held to it. Gated on the change,
             // not the argument: a caller passing the current value (the seeders do) isn't writing.
-            await adminAuthorization.RequireCurrentUserIsAdminAsync(cancellationToken);
+            await RequireAdminAsync(cancellationToken);
             team.IsSensitive = isSensitive.Value;
         }
         if (isPromotedToDirectory.HasValue)
@@ -1126,8 +1125,7 @@ internal sealed class TeamService(
 
     public async Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = caller.RequireUserId();
-        await adminAuthorization.RequireCurrentUserIsAdminAsync(cancellationToken);
+        var actorUserId = await RequireAdminAsync(cancellationToken);
         return await RetireTeamAsync(teamId, actorUserId, cancellationToken);
     }
 
@@ -1170,8 +1168,7 @@ internal sealed class TeamService(
 
     public async Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = caller.RequireUserId();
-        await adminAuthorization.RequireCurrentUserIsAdminAsync(cancellationToken);
+        var actorUserId = await RequireAdminAsync(cancellationToken);
         var team = await repo.GetByIdAsync(teamId, cancellationToken);
         if (team is null)
             return new(Refusal: $"Team {teamId} not found");
@@ -2400,6 +2397,15 @@ internal sealed class TeamService(
     {
         var userId = caller.RequireUserId();
         await permissions.RequireAsync(key, TeamOwner.Of(teamId), cancellationToken);
+        return userId;
+    }
+
+    /// <summary>The signed-in person, once they are a full Admin.</summary>
+    private async Task<Guid> RequireAdminAsync(CancellationToken cancellationToken)
+    {
+        var userId = caller.RequireUserId();
+        if (!await systemRoles.IsUserAdminAsync(userId, cancellationToken))
+            throw new AccessDeniedException("Only an Admin does this.");
         return userId;
     }
 

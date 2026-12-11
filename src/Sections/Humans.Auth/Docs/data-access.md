@@ -69,23 +69,6 @@ and their strings come from different DataProtection purposes, so they cannot
 collide. Survey and unsubscribe tokens have their own providers and never
 reach this limiter.
 
-### AdminAuthorizationService (Scoped)
-
-Repository: `ISystemRoleRepository`.
-
-| Table | R/W |
-|-------|-----|
-| RoleAssignments | R |
-
-Read-only, and narrower than it sounds: the one method
-(`RequireCurrentUserIsAdminAsync`) hardcodes `RoleNames.Admin` and throws
-`UnauthorizedAccessException` for everyone else. It is a full-Admin guard in
-front of destructive cross-section actions — it answers no Board or
-Coordinator question. The caller comes from Base's `ICurrentUserContext`.
-Cycle-safe (does not pull `IAuthorizationService`). No
-cache (reads route through the inner repo; hot reads can migrate to the cached
-row set incrementally).
-
 ### AuthMetricsService (Singleton, hosted)
 
 No repository. Polled gauge service: reads

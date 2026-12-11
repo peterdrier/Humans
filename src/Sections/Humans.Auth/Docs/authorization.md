@@ -17,10 +17,6 @@
 |---|---|---|---|
 | `SystemRoleAuthorizationHandler` | `SystemRoleOperationRequirement` (`Manage`) | `string` (roleName) | `Authorization/SystemRoleAuthorizationHandler.cs` — also backs the named `PolicyNames.SystemRoleManage` policy registered in `AuthorizationPolicyExtensions`; call sites can reach it either via the named policy or by passing the requirement directly |
 
-## The service-layer exception
+## Services check their own caller
 
-`design-rules.md`, *Authorization* makes services auth-free: controllers call `IAuthorizationService.AuthorizeAsync`, services do not check. `IAdminAuthorizationService.RequireCurrentUserIsAdminAsync` (`Auth.Contracts`, impl `Services/AdminAuthorizationService.cs`) is the documented sole exception — the full-Admin guard in front of destructive delete/reset paths. It throws rather than returning a result, and is cycle-safe: it reads system roles through the section's own repository and never pulls `IAuthorizationService`.
-
-**Why authorization never moved into services.** Two attempts did (system role in PR #210, commit `225ac14`; Google sync in `1626098`, reverted in `bbbe508`). `TeamService → SystemRoleService → IAuthorizationService → TeamAuthorizationHandler → ITeamService` is a DI cycle that crashed startup validation, and the hot-fix (lazy `IServiceProvider` resolution in the handler) only hid it from the validator. The unwind moved `AuthorizeAsync` back to controllers, deleted `SystemPrincipal` and the service-locator hack, and kept `SystemRoleAuthorizationHandler` + `SystemRoleOperationRequirement` because controllers invoke them. Budget mutations (#420) were closed as won't-do once the pattern was retired.
-
-Current callers (all on destructive/reset paths): `Humans.Shifts`' `ShiftManagementService` and `ShiftSignupService`, `Humans.Users`' `UserService`, `Humans.Teams`' `TeamService`. Adding a caller is a deliberate widening of the exception, not a convenience.
+Services read the signed-in person from `ICurrentUserContext` and ask `ISystemRoleService` (`IsUserAdminAsync` and friends) whether they may act, throwing `AccessDeniedException` otherwise (`design-rules.md`, *Authorization*). There is no separate Admin guard service: the old `IAdminAuthorizationService` was retired once every caller could ask the role cache itself.

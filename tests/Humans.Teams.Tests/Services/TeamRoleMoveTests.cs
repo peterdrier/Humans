@@ -55,7 +55,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
             .With(userService)
             .Build();
         _service = new TeamService(
-            new TeamRepository(TeamsDbFactory), AuditLog, Notifier, AdminAuthorization,
+            new TeamRepository(TeamsDbFactory), AuditLog, Notifier,
             TestTeamPermissions.Create(systemRoleService, () => _service!, _caller), systemRoleService, _caller, serviceProvider, Clock,
             NullLogger<TeamService>.Instance);
         _roleWrite.ImportAsync(default!, default!, default, default).ReturnsForAnyArgs((string?)null);

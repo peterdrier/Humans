@@ -58,7 +58,6 @@ public class CachingShiftServiceTests
         services.AddSingleton(Substitute.For<IClock>());
         services.AddSingleton(Substitute.For<ISettingsService>());
         services.AddSingleton(Substitute.For<IAuditLogService>());
-        services.AddSingleton(Substitute.For<IAdminAuthorizationService>());
         services.AddSingleton(Substitute.For<IPermissionLookup>());
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
