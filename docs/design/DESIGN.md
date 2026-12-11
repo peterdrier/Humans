@@ -70,3 +70,5 @@ Short labels, sentence case, no jargon a first-time buyer would not know. Say a 
 ## Check your work by looking
 
 Reading the markup does not tell you how a page looks. Before calling a view done, open it at 1440px and 390px (the `look-check` skill; admin-shell pages at 1440px only), compare it with the rubric in `tools/look-audit/rubric.md`, and fix what you see. Aim for 4; below 3, try again while there is time. Scores advise, they never block a merge. Serious accessibility findings (axe) on what you changed do get fixed.
+
+The yes/no checklist a review cites by number is [`screen-rules.md`](screen-rules.md).
