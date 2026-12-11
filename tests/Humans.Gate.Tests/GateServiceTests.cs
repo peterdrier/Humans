@@ -101,7 +101,7 @@ public class GateServiceTests
         _gateDb.SaveChanges();
     }
 
-    private TicketOrderInfo StubTicket(
+    private void StubTicket(
         TicketAttendeeStatus status = TicketAttendeeStatus.Valid,
         Guid? matchedUserId = null,
         string barcode = Barcode,
@@ -131,7 +131,6 @@ public class GateServiceTests
 
         _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo> { order });
-        return order;
     }
 
     private Task<GateDecisionResult> RecordAsync(bool idConfirmed, bool child = false, bool overrideEarly = false, string? pin = null) =>
