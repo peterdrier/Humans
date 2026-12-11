@@ -49,7 +49,7 @@ internal sealed class BackdoorController(
     /// <summary>No owner means the caller's own key; naming someone else is Admin-only.</summary>
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Guid? ownerUserId, string label)
+    public async Task<IActionResult> Create(Guid? ownerUserId, string? label)
     {
         if (GetCurrentUserId() is not { } actorId) return NotFound();
 
