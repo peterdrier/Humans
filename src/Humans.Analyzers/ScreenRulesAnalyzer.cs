@@ -48,9 +48,9 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
         "HUM0063", "R45", "Alert without a role",
         "an alert with no role: add role=\"alert\" to an error, role=\"status\" to anything else");
 
-    public static readonly DiagnosticDescriptor DoubleConfirm = ScreenRule.Create(
-        "HUM0065", "R49", "Asks twice before one action",
-        "data-confirm here and on its <form> asks twice: keep one");
+    public static readonly DiagnosticDescriptor NestedConfirm = ScreenRule.Create(
+        "HUM0065", "R49", "A confirm question that is never asked",
+        "data-confirm inside a <form> that has its own is never asked: only the form asks. Keep one.");
 
     public static readonly DiagnosticDescriptor PoliteFiller = ScreenRule.Create(
         "HUM0066", "R69", "Filler word in screen text",
@@ -96,7 +96,7 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     [
         OneOffStyle, RawBadge, HandWrittenTable, PageTitle, HandRolledBreadcrumb, AsteriskMark, AlertWithoutRole,
-        DoubleConfirm, PoliteFiller, NoTextAlternative, InlineEventHandler,
+        NestedConfirm, PoliteFiller, NoTextAlternative, InlineEventHandler,
     ];
 
     public override void Initialize(AnalysisContext context)
@@ -242,7 +242,7 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
         foreach (var tag in view.Tags)
         {
             if (!tag.IsEnd && tag.Start >= content.Start && tag.Start < content.End && tag.Attribute("data-confirm") is { } confirm)
-                report.At(DoubleConfirm, confirm.NameStart, confirm.Name.Length);
+                report.At(NestedConfirm, confirm.NameStart, confirm.Name.Length);
         }
     }
 

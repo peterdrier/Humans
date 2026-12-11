@@ -206,7 +206,7 @@ public class ScreenRulesAnalyzerTests
     [HumansFact]
     public async Task Analyze_NestedConfirm_FiresOnControl()
     {
-        var diagnostics = await RunAsync(ScreenRulesAnalyzer.DoubleConfirm, """
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.NestedConfirm, """
             <form method="post" data-confirm="Delete this?">
                 <button type="submit" data-confirm="Really?">Delete</button>
             </form>
