@@ -237,7 +237,7 @@ public class ServiceStripeReconciliationTests
                 p.OrderId == missingOrder &&
                 p.StripePaymentIntentId == "pi_missing" &&
                 p.AmountEur == 1800m &&
-                p.Method == PaymentMethod.Stripe),
+                p.MethodName == PaymentMethod.Stripe),
             Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().AddPaymentAsync(
             Arg.Is<Payment>(p => p.StripePaymentIntentId == "pi_team" || p.StripePaymentIntentId == "pi_unpaid" || p.StripePaymentIntentId == "pi_recorded"),

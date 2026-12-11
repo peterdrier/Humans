@@ -991,4 +991,22 @@
   <data name="Validation_Format_Date" xml:space="preserve"><value>Use year-month-day, like 2026-06-05.</value></data>
   <data name="Validation_Format_DateTime" xml:space="preserve"><value>Use year-month-day and 24-hour time, like 2026-06-05T14:30.</value></data>
   <data name="Validation_Format_Time" xml:space="preserve"><value>Use 24-hour time, like 14:30.</value></data>
+  <data name="About_Staff_Blurb_Board" xml:space="preserve"><value>Elected stewards of the collective. They guide strategy, approve tier applications, and make the big decisions so the rest of us can focus on making things happen.</value></data>
+  <data name="About_Staff_Blurb_Admin" xml:space="preserve"><value>The ones who keep the lights on. Full system access, all the keys, all the responsibility. When something breaks at 3am, these are the humans who fix it.</value></data>
+  <data name="About_Staff_Blurb_CampsAdmin" xml:space="preserve"><value>Masters of the camp universe. They review registrations, manage settings, and keep the camp ecosystem running smoothly season after season.</value></data>
+  <data name="About_Staff_Blurb_CantinaAdmin" xml:space="preserve"><value>Meal planners. They read the weekly roster, the dietary breakdown and the allergy rollups so the kitchen cooks for the people who are actually on site.</value></data>
+  <data name="About_Staff_Blurb_ConsentAdmin" xml:space="preserve"><value>Guardians of trust and safety. They review every new human's consent journey, ensuring our community standards are understood and upheld from day one.</value></data>
+  <data name="About_Staff_Blurb_EarlyEntryAdmin" xml:space="preserve"><value>Gatekeepers before the gate. They grant, edit and revoke early-entry passes across every team that opens early, so build crews arrive when the plan says.</value></data>
+  <data name="About_Staff_Blurb_EventsAdmin" xml:space="preserve"><value>Tastemakers of the program. They review event guide submissions, request edits, and shepherd the schedule from rough draft to ready-for-prime-time.</value></data>
+  <data name="About_Staff_Blurb_FinanceAdmin" xml:space="preserve"><value>Stewards of the purse. They manage budgets, track expenditures, and ensure every euro is accounted for with the transparency a nonprofit deserves.</value></data>
+  <data name="About_Staff_Blurb_GrantsAdmin" xml:space="preserve"><value>Grant program owners. They create grant programs, name each program's managers, and issue, revoke and resend grants on any program.</value></data>
+  <data name="About_Staff_Blurb_RideshareAdmin" xml:space="preserve"><value>Road captains. They set the event's destination and travel windows, watch the season statistics, and keep the day roster of trips and riders.</value></data>
+  <data name="About_Staff_Blurb_RolesAdmin" xml:space="preserve"><value>Sets up each team's coordinator role and who holds it, and can manage any team's roles. Holds no permissions itself.</value></data>
+  <data name="About_Staff_Blurb_ShiftsAdmin" xml:space="preserve"><value>The welcoming committee and the rota keepers. They shepherd new humans through onboarding, run shift management system-wide, and make sure no one gets lost along the way.</value></data>
+  <data name="About_Staff_Blurb_StoreAdmin" xml:space="preserve"><value>Quartermasters of the collective shop. They curate the catalog, mind the orders, reconcile the payments, and keep the treasury in sync.</value></data>
+  <data name="About_Staff_Blurb_SurveysAdmin" xml:space="preserve"><value>Survey stewards. They approve or reject submitted surveys, edit any survey, open and close them, send the invitations, and read every survey's results.</value></data>
+  <data name="About_Staff_Blurb_TasksAdmin" xml:space="preserve"><value>Manages the tasks of every team, and reads the tasks admin page. Teams manage their own tasks without it.</value></data>
+  <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architects of collaboration. They organize the working groups, provision resources, and make sure every team has what it needs to thrive.</value></data>
+  <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>They conjure tickets from vendor APIs, match purchases to humans, and make sure the numbers add up before the gates open.</value></data>
+  <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Keepers of the human directory. They manage profiles, handle role assignments, and provision workspace accounts. If you exist in this system, they probably helped.</value></data>
 </root>
