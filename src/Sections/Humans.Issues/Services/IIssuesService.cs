@@ -17,8 +17,8 @@ internal interface IIssuesService : IIssueTriage
     /// </summary>
     Task<int> GetActionableCountAsync(CancellationToken ct = default);
 
+    /// <summary>Filed by the signed-in caller, their active roles noted in the context.</summary>
     Task<IssueSubmissionResult> SubmitIssueAsync(
-        Guid reporterUserId,
         IssueCategory category,
         string title,
         string description,
@@ -28,9 +28,9 @@ internal interface IIssuesService : IIssueTriage
         string? additionalContext,
         IFormFile? screenshot,
         LocalDate? dueDate = null,
-        IReadOnlyList<string>? reporterRoles = null,
         CancellationToken ct = default);
 
+    /// <summary>Empty unless the caller is an Admin.</summary>
     Task<IReadOnlyList<DistinctReporterRow>> GetDistinctReportersAsync(CancellationToken ct = default);
 }
 

@@ -147,9 +147,7 @@ internal sealed class IssuesController(
 
         try
         {
-            var roles = ClaimsRoles();
             var submission = await issues.SubmitIssueAsync(
-                reporterUserId: userId,
                 category: model.Category,
                 title: model.Title,
                 description: model.Description,
@@ -158,8 +156,7 @@ internal sealed class IssuesController(
                 userAgent: model.UserAgent,
                 additionalContext: model.AdditionalContext,
                 screenshot: model.Screenshot,
-                dueDate: model.DueDate,
-                reporterRoles: roles);
+                dueDate: model.DueDate);
 
             if (submission.ErrorKey is { } errorKey)
             {

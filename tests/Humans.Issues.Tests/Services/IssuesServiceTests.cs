@@ -357,8 +357,8 @@ public sealed class IssuesServiceTests
         ActAs(bystander);
         (await _service.GetActionableCountAsync()).Should().Be(0);
 
-        var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: "Tickets",
             pageUrl: "/Tickets", userAgent: null, additionalContext: null,
             screenshot: null)).Issue!;
@@ -406,8 +406,8 @@ public sealed class IssuesServiceTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>());
 
-        await _service.SubmitIssueAsync(
-            reporterId, IssueCategory.Bug, "Title", "Desc",
+        await _service.As(_caller, reporterId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: section,
             pageUrl: "/Tickets", userAgent: null, additionalContext: null,
             screenshot: null);
@@ -453,7 +453,7 @@ public sealed class IssuesServiceTests
                 ContentType = "image/png"
             };
 
-            var act = () => service.SubmitIssueAsync(Guid.NewGuid(), IssueCategory.Bug, "Title", "Detail",
+            var act = () => service.As(_caller, Guid.NewGuid()).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
                 null, null, null, null, screenshot);
 
             (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -496,7 +496,7 @@ public sealed class IssuesServiceTests
             _clock, _inMemoryFileStorage, _sectionCatalog, Domain.TestIssueQueues.Shipped(), NewCaller(), _logger);
         var screenshot = PngUpload([1, 2, 3]);
 
-        var act = () => service.SubmitIssueAsync(Guid.NewGuid(), IssueCategory.Bug, "Title", "Detail",
+        var act = () => service.As(_caller, Guid.NewGuid()).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
             null, null, null, null, screenshot);
 
         (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -514,8 +514,8 @@ public sealed class IssuesServiceTests
         screenshot.Length.Returns(20L * 1024 * 1024);
         screenshot.ContentType.Returns("image/png");
 
-        var result = await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "T", "D",
+        var result = await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "T", "D",
             section: null, pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: screenshot);
 
@@ -569,8 +569,8 @@ public sealed class IssuesServiceTests
         screenshot.Length.Returns(1024L);
         screenshot.ContentType.Returns("application/pdf");
 
-        var result = await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "T", "D",
+        var result = await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "T", "D",
             section: null, pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: screenshot);
 
@@ -583,17 +583,16 @@ public sealed class IssuesServiceTests
     [HumansFact]
     public async Task SubmitIssueAsync_ReporterRoles_AppendToContext()
     {
-        var userId = Guid.NewGuid();
+        ActAs(new IssueViewer(Guid.NewGuid(), [TeamsRoles.TeamsAdmin, RoleNames.Admin]));
 
         var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+            IssueCategory.Bug, "Title", "Desc",
             section: null,
             pageUrl: null,
             userAgent: null,
             additionalContext: "browser details",
             screenshot: null,
-            dueDate: null,
-            reporterRoles: [TeamsRoles.TeamsAdmin, RoleNames.Admin])).Issue!;
+            dueDate: null)).Issue!;
 
         issue.AdditionalContext.Should().Be("browser details | roles: Admin, TeamsAdmin");
     }
@@ -605,8 +604,8 @@ public sealed class IssuesServiceTests
     public async Task SubmitIssueAsync_LongContext_KeepsSurrogatePairs(int prefixLength, string boundary, int expectedLength)
     {
         var prefix = new string('x', prefixLength);
-        var issue = (await _service.SubmitIssueAsync(
-            Guid.NewGuid(), IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, Guid.NewGuid()).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: null, pageUrl: null, userAgent: null,
             additionalContext: prefix + boundary + "extra", screenshot: null)).Issue!;
 
@@ -683,7 +682,7 @@ public sealed class IssuesServiceTests
         _roleService.GetActiveUserIdsInRoleAsync(RoleNames.Admin, Arg.Any<CancellationToken>())
             .Returns([handler.Id]);
 
-        await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Detail",
+        await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
             null, null, null, null, null);
 
         var notice = _notificationService.ReceivedCalls().Single().GetArguments();
@@ -712,7 +711,7 @@ public sealed class IssuesServiceTests
         Guid issueId;
         if (operation is "Submit")
         {
-            var submitted = await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Details",
+            var submitted = await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Details",
                 "Scanner", null, null, null, null);
             issueId = submitted.Issue!.Id;
         }
@@ -799,7 +798,7 @@ public sealed class IssuesServiceTests
         Guid issueId;
         if (source == IssuesNotificationSources.IssueSubmitted)
         {
-            issueId = (await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Detail",
+            issueId = (await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Detail",
                 null, null, null, null, null)).Issue!.Id;
         }
         else
@@ -847,7 +846,7 @@ public sealed class IssuesServiceTests
         Guid issueId;
         if (source == IssuesNotificationSources.IssueSubmitted)
         {
-            issueId = (await _service.SubmitIssueAsync(reporterId, IssueCategory.Bug, title, detail,
+            issueId = (await _service.As(_caller, reporterId).SubmitIssueAsync(IssueCategory.Bug, title, detail,
                 null, null, null, null, null)).Issue!.Id;
         }
         else
@@ -1078,7 +1077,7 @@ public sealed class IssuesServiceTests
     [InlineData(999)]
     public async Task SubmitIssueAsync_UndefinedCategory_WritesNothing(int category)
     {
-        var act = () => _service.SubmitIssueAsync(Guid.NewGuid(), (IssueCategory)category,
+        var act = () => _service.As(_caller, Guid.NewGuid()).SubmitIssueAsync((IssueCategory)category,
             "Title", "Description", null, null, null, null, null);
 
         await act.Should().ThrowAsync<ArgumentOutOfRangeException>().WithMessage("Unknown issue category.*");
@@ -1380,7 +1379,7 @@ public sealed class IssuesServiceTests
         switch (operation)
         {
             case "Submit":
-                var submitted = await service.SubmitIssueAsync(reporterId, IssueCategory.Bug, "New issue", "Details",
+                var submitted = await service.As(_caller, reporterId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
                     "Tickets", null, null, null, null, ct: request.Token);
                 submitted.Issue.Should().NotBeNull();
                 break;
@@ -1665,8 +1664,8 @@ public sealed class IssuesServiceTests
         SeedUser(userId, "U").Email = "u@u.com";
         await _db.SaveChangesAsync();
 
-        var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: "NotARoutedQueue",
             pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: null)).Issue!;
@@ -1682,8 +1681,8 @@ public sealed class IssuesServiceTests
         SeedUser(userId, "U").Email = "u@u.com";
         await _db.SaveChangesAsync();
 
-        var issue = (await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: "  tIcKeTs  ",
             pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: null)).Issue!;
@@ -1698,8 +1697,8 @@ public sealed class IssuesServiceTests
         SeedUser(userId, "U").Email = "u@u.com";
         await _db.SaveChangesAsync();
 
-        var act = async () => await _service.SubmitIssueAsync(
-            userId, IssueCategory.Bug, "Title", "Desc",
+        var act = async () => await _service.As(_caller, userId).SubmitIssueAsync(
+            IssueCategory.Bug, "Title", "Desc",
             section: new string('x', 65),
             pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: null);
@@ -2288,8 +2287,8 @@ public sealed class IssuesServiceTests
         upload.FileName.Returns((includePath ? "C:\\fakepath\\" : string.Empty) + fileName);
         upload.ContentType.Returns(contentType);
 
-        var issue = (await _service.SubmitIssueAsync(
-            reporter.Id, IssueCategory.Bug, "T", "D",
+        var issue = (await _service.As(_caller, reporter.Id).SubmitIssueAsync(
+            IssueCategory.Bug, "T", "D",
             section: null, pageUrl: null, userAgent: null, additionalContext: null,
             screenshot: upload)).Issue!;
 
@@ -2751,7 +2750,7 @@ public sealed class IssuesServiceTests
         switch (operation)
         {
             case "Submit":
-                (await _service.SubmitIssueAsync(archivedId, IssueCategory.Bug, "New issue", "Details",
+                (await _service.As(_caller, archivedId).SubmitIssueAsync(IssueCategory.Bug, "New issue", "Details",
                     null, null, null, null, null)).Issue.Should().NotBeNull();
                 break;
             case "Comment":
@@ -2782,7 +2781,7 @@ public sealed class IssuesServiceTests
         _roleService.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([archived.Id, survivor.Id]));
 
-        var result = await _service.SubmitIssueAsync(reporter.Id, IssueCategory.Bug, "Title", "Details",
+        var result = await _service.As(_caller, reporter.Id).SubmitIssueAsync(IssueCategory.Bug, "Title", "Details",
             null, null, null, null, null);
 
         var notice = _notificationService.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
@@ -2803,5 +2802,122 @@ public sealed class IssuesServiceTests
                 .Where(x => x.Info is not null)
                 .ToDictionary(x => x.Key, x => x.Info!));
     }
-}
 
+    public enum Who { Anonymous, Stranger, System }
+
+    /// <summary>One call on a Tickets issue; true when the caller was refused, by a throw or an empty answer.</summary>
+    internal delegate Task<bool> Refusal(IssuesApplicationService s, Guid issueId);
+
+    private static async Task<bool> DeniedAsync(Func<Task> call)
+    {
+        try { await call(); return false; }
+        catch (AccessDeniedException) { return true; }
+    }
+
+    private static readonly Dictionary<string, Refusal> Reads = new(StringComparer.Ordinal)
+    {
+        ["GetIssueById"] = async (s, id) => await s.GetIssueByIdAsync(id) is null,
+        ["GetScreenshot"] = async (s, id) => await s.GetScreenshotAsync(id) is null,
+        ["GetThread"] = async (s, id) =>
+        {
+            try { await s.GetThreadAsync(id); return false; }
+            catch (InvalidOperationException) { return true; }
+        },
+        ["GetIssueList"] = async (s, id) =>
+            (await s.GetIssueListAsync(new IssueListFilter(null, null, null, null, null, null, 50))).All(i => i.Id != id),
+        ["GetActionableCount"] = async (s, _) => await s.GetActionableCountAsync() == 0,
+        ["GetDistinctReporters"] = async (s, _) => (await s.GetDistinctReportersAsync()).Count == 0,
+    };
+
+    /// <summary>Out of reach is "not found" on the machine surface, never a 403, so an id confirms nothing.</summary>
+    private static readonly Dictionary<string, Refusal> Writes = new(StringComparer.Ordinal)
+    {
+        ["PostComment"] = async (s, id) =>
+        {
+            IssueCommentResult? result = null;
+            return await DeniedAsync(async () => result = await s.PostCommentAsync(id, "Hello")) || result!.NotFound;
+        },
+        ["UpdateStatus"] = (s, id) => RefusedAsync(() => s.UpdateStatusAsync(id, IssueStatus.Resolved)),
+        ["UpdateAssignee"] = (s, id) => RefusedAsync(() => s.UpdateAssigneeAsync(id, Guid.NewGuid())),
+        ["UpdateSection"] = (s, id) => RefusedAsync(() => s.UpdateSectionAsync(id, "Camps")),
+        ["SetGitHubIssueNumber"] = (s, id) => RefusedAsync(() => s.SetGitHubIssueNumberAsync(id, 42)),
+    };
+
+    private static async Task<bool> RefusedAsync(Func<Task<IssueMutationResult>> mutate)
+    {
+        IssueMutationResult? result = null;
+        return await DeniedAsync(async () => result = await mutate()) || result!.NotFound;
+    }
+
+    public static TheoryData<Who, string> ReadCases =>
+        [.. Enum.GetValues<Who>().SelectMany(who => Reads.Keys.Select(read => (who, read)))];
+
+    public static TheoryData<Who, string> WriteCases =>
+        [.. Enum.GetValues<Who>().SelectMany(who => Writes.Keys.Select(write => (who, write)))];
+
+    [HumansTheory]
+    [MemberData(nameof(ReadCases))]
+    public async Task Read_OutOfReach_IsRefused(Who who, string read)
+    {
+        var reporterId = Guid.NewGuid();
+        SeedUser(reporterId, "Reporter").Email = "r@r.com";
+        await _db.SaveChangesAsync();
+        var issueId = await SeedIssueWithScreenshotAsync(reporterId, "Tickets", "image/png", [1]);
+        Become(who);
+
+        (await Reads[read](_service, issueId)).Should().BeTrue();
+    }
+
+    [HumansTheory]
+    [MemberData(nameof(WriteCases))]
+    public async Task Write_OutOfReach_IsRefused(Who who, string write)
+    {
+        var (_, issueId) = await SeedIssueAsync(IssueStatus.Open, section: "Tickets");
+        Become(who);
+
+        (await Writes[write](_service, issueId)).Should().BeTrue();
+        var stored = await _issuesDb.Issues.AsNoTracking().SingleAsync(i => i.Id == issueId);
+        stored.Status.Should().Be(IssueStatus.Open);
+        stored.Section.Should().Be("Tickets");
+        stored.AssigneeUserId.Should().BeNull();
+        stored.GitHubIssueNumber.Should().BeNull();
+        (await _issuesDb.IssueComments.AsNoTracking().CountAsync(c => c.IssueId == issueId)).Should().Be(0);
+    }
+
+    [HumansTheory]
+    [InlineData(Who.Anonymous)]
+    [InlineData(Who.System)]
+    public async Task Filing_NoSignedInMember_IsDenied(Who who)
+    {
+        var reporterId = SeedUser().Id;
+        await _db.SaveChangesAsync();
+        Become(who);
+
+        await FluentActions.Awaiting(() => _service.SubmitIssueAsync(IssueCategory.Bug, "T", "D", null, null, null, null, null))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _service.CreateIssueAsync(reporterId, IssueCategory.Bug, "T", "D", null))
+            .Should().ThrowAsync<AccessDeniedException>();
+        (await _issuesDb.Issues.AsNoTracking().CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SubmitIssueAsync_SignedIn_FilesAsTheCaller()
+    {
+        var me = Guid.NewGuid();
+        ActAs(new IssueViewer(me, []));
+
+        var issue = (await _service.SubmitIssueAsync(IssueCategory.Bug, "T", "D", null, null, null, null, null)).Issue!;
+
+        issue.ReporterUserId.Should().Be(me);
+    }
+
+    private void Become(Who who)
+    {
+        switch (who)
+        {
+            case Who.Anonymous: _caller.AsNobody(); break;
+            case Who.Stranger: ActAs(Stranger()); break;
+            default: _caller.AsSystem("TestJob"); break;
+        }
+    }
+}
