@@ -1725,7 +1725,6 @@ public class SurveyServiceTests
         return new UserInfo(
             Id: id,
             BurnerName: "Voter",
-            IsGdprAnonymized: false,
             PreferredLanguage: "en",
             CreatedAt: Instant.MinValue,
             LastSignInAt: null,
@@ -1797,7 +1796,6 @@ public class SurveyServiceTests
     [InlineData("missing")]
     [InlineData("deleted")]
     [InlineData("merged")]
-    [InlineData("legacy")]
     [InlineData("alias")]
     public async Task SendInvitesAsync_UnavailableAudience_SkipsInvitation(string account)
     {
@@ -1813,7 +1811,6 @@ public class SurveyServiceTests
         {
             "deleted" => user with { State = UserState.Deleted },
             "merged" => user with { State = UserState.Merged },
-            "legacy" => user with { IdentityEmailColumn = "archived@deleted.local" },
             _ => user
         };
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
@@ -1857,10 +1854,9 @@ public class SurveyServiceTests
     }
 
     [HumansTheory]
-    [InlineData(UserState.Deleted, false)]
-    [InlineData(UserState.Merged, false)]
-    [InlineData(UserState.Active, true)]
-    public async Task SendDueRemindersAsync_TombstoneRecipient_LeavesReminderUnsent(UserState state, bool legacy)
+    [InlineData(UserState.Deleted)]
+    [InlineData(UserState.Merged)]
+    public async Task SendDueRemindersAsync_TombstoneRecipient_LeavesReminderUnsent(UserState state)
     {
         var userId = Guid.NewGuid();
         var survey = SurveyWith(SurveyStatus.Open, SurveyAudienceType.Team, Guid.NewGuid());
@@ -1876,7 +1872,7 @@ public class SurveyServiceTests
         var user = UserInfoWithName(userId, "Human") with
         {
             State = state,
-            IdentityEmailColumn = legacy ? "archived@deleted.local" : "human@example.org"
+            IdentityEmailColumn = "human@example.org"
         };
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
             .Returns(new Dictionary<Guid, UserInfo> { [userId] = user });
@@ -2910,7 +2906,7 @@ public class SurveyServiceTests
     }
 
     private static UserInfo UserInfoWithName(Guid id, string burnerName, string culture = "en") => new(
-        id, burnerName, false, culture, Instant.MinValue, null, null, null, null,
+        id, burnerName, culture, Instant.MinValue, null, null, null, null,
         null, null, null, null, null,
         [], [], null);
 

@@ -60,12 +60,10 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     }
 
     [HumansTheory]
-    [InlineData(null, null)]
-    [InlineData(UserState.Deleted, null)]
-    [InlineData(UserState.Merged, null)]
-    [InlineData(UserState.Bare, "erased@gdpr.local")]
-    [InlineData(UserState.Bare, "erased@deleted.local")]
-    public async Task AssignRole_UnavailableTarget_Refuses(UserState? state, string? identityEmail)
+    [InlineData(null)]
+    [InlineData(UserState.Deleted)]
+    [InlineData(UserState.Merged)]
+    public async Task AssignRole_UnavailableTarget_Refuses(UserState? state)
     {
         var userId = Guid.NewGuid();
         if (state is not null)
@@ -73,7 +71,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             await SeedUserAsync(userId, "Target");
             var target = (await _userService.GetRawUserInfoAsync(userId))!
                 with
-            { State = state.Value, IdentityEmailColumn = identityEmail };
+            { State = state.Value };
             _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(target);
         }
 

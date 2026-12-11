@@ -104,6 +104,7 @@ public class UserInfoTests
         var userId = Guid.NewGuid();
         var user = MinimalUser(userId);
         user.MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0);
+        user.State = UserState.Merged;
 
         var info = UserInfoFactory.Create(
             user, [], [], NamedProfile(userId), [], [], []);
@@ -116,10 +117,7 @@ public class UserInfoTests
     {
         var userId = Guid.NewGuid();
         var user = MinimalUser(userId);
-        user.DisplayName = UserInfo.GdprAnonymizedBurnerName;
-        // The minted tombstone email ApplyExpiredDeletionAnonymizationAsync writes — the
-        // real post-erasure shape, not the user-editable DisplayName sentinel alone.
-        user.Email = $"deleted-{userId:N}@deleted.local";
+        user.State = UserState.Deleted;
 
         var info = UserInfoFactory.Create(
             user, [], [], NamedProfile(userId), [], [], []);
@@ -127,94 +125,40 @@ public class UserInfoTests
         info.IsActive.Should().BeFalse();
     }
 
-    [HumansFact]
-    public void IsActive_LegacyLocalEmailTombstone_IsFalse()
+    [HumansTheory]
+    [InlineData(UserState.Bare)]
+    [InlineData(UserState.Active)]
+    [InlineData(UserState.DeletePending)]
+    [InlineData(UserState.Suspended)]
+    [InlineData(UserState.AdminSuspended)]
+    [InlineData(UserState.Rejected)]
+    [InlineData(UserState.Deleted)]
+    [InlineData(UserState.Merged)]
+    public void IsTombstone_TombstoneLookingColumns_FollowsStoredState(UserState state)
     {
+        // Names, sentinel addresses and merge columns a row may carry never stand in for the state.
         var userId = Guid.NewGuid();
         var user = MinimalUser(userId);
-        user.Email = "someone@merged.local";
-
-        var info = UserInfoFactory.Create(
-            user, [], [], NamedProfile(userId), [], [], []);
-
-        info.IsActive.Should().BeFalse();
-    }
-
-    // IsGdprAnonymized keys on the minted deleted-<id>@deleted.local email, never on user-editable names.
-
-    [HumansFact]
-    public void IsGdprAnonymized_MemberNamedDeletedUser_IsFalse()
-    {
-        // A burner name a member typed themselves must never read as erased.
-        var userId = Guid.NewGuid();
-        var user = MinimalUser(userId);
-        user.BurnerName = "Deleted User";
-        user.DisplayName = "Deleted User";
-        user.FirstName = "Alice";
-        user.LastName = "Smith";
-        user.Email = "alice@example.com";
-
-        var info = UserInfoFactory.Create(
-            user, [], [], NamedProfile(userId), [], [], []);
-
-        info.IsGdprAnonymized.Should().BeFalse();
-        info.IsTombstone.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public void IsGdprAnonymized_ErasedUser_IsTrue()
-    {
-        // The minted tombstone email ApplyExpiredDeletionAnonymizationAsync writes.
-        var userId = Guid.NewGuid();
-        var user = MinimalUser(userId);
+        user.State = state;
+        user.BurnerName = UserInfo.GdprAnonymizedBurnerName;
         user.Email = $"deleted-{userId:N}@deleted.local";
+        user.MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0);
 
-        var info = UserInfoFactory.Create(
-            user, [], [], profile: null, [], [], []);
+        var info = UserInfoFactory.Create(user, [], [], NamedProfile(userId), [], [], []);
 
-        info.IsGdprAnonymized.Should().BeTrue();
-        info.IsTombstone.Should().BeTrue();
-        info.BurnerName.Should().Be(UserInfo.GdprAnonymizedBurnerName);
+        info.IsTombstone.Should().Be(state is UserState.Deleted or UserState.Merged);
     }
 
     [HumansFact]
-    public void IsGdprAnonymized_NameOnlyTombstone_IsFalse()
+    public void Create_ErasedWithBlankBurnerName_ShowsDeletedUser()
     {
-        // Names alone never identify erased accounts.
-        var userId = Guid.NewGuid();
-        var user = MinimalUser(userId);
-        user.DisplayName = UserInfo.GdprAnonymizedBurnerName;
-        user.FirstName = "Deleted";
-        user.LastName = "User";
+        var user = MinimalUser();
         user.BurnerName = string.Empty;
-        user.Email = "legacy-erased@example.com"; // ordinary email — pre-scrub shape
+        user.State = UserState.Deleted;
 
-        var info = UserInfoFactory.Create(
-            user, [], [], profile: null, [], [], []);
+        var info = UserInfoFactory.Create(user, [], [], profile: null, [], [], []);
 
-        info.IsGdprAnonymized.Should().BeFalse();
-        info.IsTombstone.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public void IsGdprAnonymized_TypedTombstoneShape_IsFalse()
-    {
-        // DisplayName, FirstName and LastName are all copied
-        // from what a member types, so the legacy arm must not fire on names alone. Their
-        // burner name is populated; a genuinely erased row's is blank.
-        var userId = Guid.NewGuid();
-        var user = MinimalUser(userId);
-        user.BurnerName = "Deleted User";
-        user.DisplayName = "Deleted User";
-        user.FirstName = "Deleted";
-        user.LastName = "User";
-        user.Email = "real.member@example.com";
-
-        var info = UserInfoFactory.Create(
-            user, [], [], NamedProfile(userId), [], [], []);
-
-        info.IsGdprAnonymized.Should().BeFalse();
-        info.IsTombstone.Should().BeFalse();
+        info.BurnerName.Should().Be(UserInfo.GdprAnonymizedBurnerName);
     }
 
     [HumansFact]
@@ -224,20 +168,6 @@ public class UserInfoTests
         user.State = UserState.Merged;
 
         var info = UserInfoFactory.Create(user, [], [], profile: null, [], [], []);
-
-        info.IsTombstone.Should().BeTrue();
-    }
-
-    [HumansFact]
-    public void IsTombstone_SentinelBehindVerifiedRow_IsTrue()
-    {
-        // Email resolves to the verified row, so only the raw column shows the merge sentinel.
-        var userId = Guid.NewGuid();
-        var user = MinimalUser(userId);
-        user.Email = $"{userId:N}@merged.local";
-        var row = new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "real@x.com", IsVerified = true, IsPrimary = true };
-
-        var info = UserInfoFactory.Create(user, [row], [], profile: null, [], [], []);
 
         info.IsTombstone.Should().BeTrue();
     }

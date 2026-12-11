@@ -167,7 +167,7 @@ internal sealed class AccountDeletionService(
 
         // The same fan-out as the expiry path, so a purge erases no less. The Account contributor
         // owns the identity collapse; a second pass here would capture the tombstone instead of
-        // the real name and break IsGdprAnonymized.
+        // the real name.
         await EraseEverySectionAsync(userId, ct);
 
         // Must not name the human: the audit log survives erasure.
