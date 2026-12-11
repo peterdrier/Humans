@@ -53,13 +53,13 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Account map',
-          'Unmatched docs',
+          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Supplier recon',
+          'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
       { label: 'Gate', items: ['Terminal', 'Arrivals'] },
       { label: 'Google', items: ['Resource sync'] },
-      { label: 'Governance', items: ['Voting', 'Applications', 'Assembly Votes', 'General Assemblies'] },
+      { label: 'Governance', items: ['Voting', 'Applications', 'General Assemblies'] },
       { label: 'Hi.Events', items: ['Hi.Events'] },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
       { label: 'Issues', items: ['Issues'] },
@@ -134,8 +134,8 @@ const sidebarMatrix: SidebarExpectation[] = [
       {
         label: 'Finance',
         items: [
-          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Account map',
-          'Unmatched docs',
+          'Overview', 'Cash flow', 'Creditors', 'SEPA payouts', 'Pleo reconcile', 'Expense recon', 'Supplier recon',
+          'Stripe recon', 'Account map', 'Unmatched docs',
         ],
       },
       { label: 'Holded', items: ['Summary', 'Accounts', 'Purchases', 'API calls'] },
