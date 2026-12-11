@@ -2,7 +2,7 @@ using Humans.Email.Contracts;
 using NodaTime;
 using NSubstitute;
 
-namespace Humans.MailerLite.Tests.Infrastructure;
+namespace Humans.MailingList.Tests.Infrastructure;
 
 /// <summary>
 /// An <see cref="ICommunicationPreferenceService"/> stub whose Marketing bulk read returns the

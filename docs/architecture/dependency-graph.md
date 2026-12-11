@@ -212,9 +212,10 @@ graph LR
     LLMs --> Settings
     LowIncome --> Grants
     MailerLite --> Email
-    MailerLite --> Shifts
-    MailerLite -.-> Tickets
+    MailerLite --> MailingList
     MailerLite -.-> Users
+    MailingList --> Email
+    MailingList --> Shifts
     MailingList -.-> Tickets
     Monitor --> Google
     Monitor --> Settings

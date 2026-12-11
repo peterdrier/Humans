@@ -41,7 +41,7 @@ no UI. Nothing outside the section asks MailerLite anything.
 
 The layout those shapes imply:
 
-- **No cross-section surface.** The section is a leaf: it consumes Users, Tickets, Shifts,
+- **No cross-section surface.** The section is a leaf: it consumes Users, MailingList,
   Audit and the GDPR fan-out, and nothing calls into it. Its only public types are the ones
   the host discovers by convention (the `Section` entry point and its siblings).
 - **One port to the remote** — `IMailerLiteService` / `MailerLiteClient`: paged reads held in a
@@ -73,8 +73,8 @@ ones the target leans on are enforced.
   The sync refuses a mis-prefixed audience before any write, because its per-write catches
   would otherwise turn the client's refusal into an error count —
   `MailerLiteAudienceSyncService.cs:74`.
-- Every list drops people who explicitly said no to marketing —
-  `MailerLiteAudienceBase.cs:28`.
+- Every list drops people who explicitly said no to marketing — MailingList's
+  `AudienceBase.cs`, upstream of this section.
 - A subscriber MailerLite reports as unsubscribed, bounced or spam-flagged is never added to a
   list — `MailerLiteAudienceSyncService.cs:113`, reading `MailerLiteSubscriber.cs:29`.
 - The import reads only the `Website` list and refuses to run without it —

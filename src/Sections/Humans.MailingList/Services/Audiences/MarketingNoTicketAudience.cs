@@ -2,17 +2,16 @@ using Humans.Email.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 
-namespace Humans.MailerLite.Services.Audiences;
+namespace Humans.MailingList.Services.Audiences;
 
 /// <summary>Explicit opt-ins only (no Marketing row is excluded), minus current ticket holders.</summary>
 internal sealed class MarketingNoTicketAudience(
     IUserService users,
     ITicketService tickets,
-    ICommunicationPreferenceService prefs) : MailerLiteAudienceBase(users, prefs)
+    ICommunicationPreferenceService prefs) : AudienceBase(users, prefs)
 {
     public override string Key => "marketing-no-ticket";
     public override string DisplayName => "Marketing opt-ins without a ticket";
-    public override string MailerLiteGroupName => "Humans - Marketing no Ticket";
 
     protected override async Task<IReadOnlySet<Guid>> ComputeRawMemberUserIdsAsync(CancellationToken ct)
     {

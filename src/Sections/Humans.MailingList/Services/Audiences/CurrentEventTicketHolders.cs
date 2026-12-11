@@ -1,6 +1,6 @@
 using Humans.Tickets.Contracts;
 
-namespace Humans.MailerLite.Services.Audiences;
+namespace Humans.MailingList.Services.Audiences;
 
 /// <summary>The one definition of "holds a ticket to the active vendor event", so audiences can't disagree on it.</summary>
 internal static class CurrentEventTicketHolders

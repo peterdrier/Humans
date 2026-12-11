@@ -1,14 +1,13 @@
 using Humans.Email.Contracts;
 using Humans.Users.Contracts;
 
-namespace Humans.MailerLite.Services.Audiences;
+namespace Humans.MailingList.Services.Audiences;
 
 /// <summary>
-/// Removes anyone who explicitly opted out of Marketing (MailerLite rejects them) or is waiting out their deletion
-/// grace period (they asked to leave). No preference, or opted in, is kept.
+/// One mailing-list audience. Removes anyone who explicitly opted out of Marketing or is waiting out their deletion
+/// grace period (they asked to leave), whatever the provider. No preference, or opted in, is kept.
 /// </summary>
-internal abstract class MailerLiteAudienceBase(IUserService users, ICommunicationPreferenceService prefs)
-    : IMailerLiteAudience
+internal abstract class AudienceBase(IUserService users, ICommunicationPreferenceService prefs)
 {
     protected IUserService Users { get; } = users;
 
@@ -18,9 +17,9 @@ internal abstract class MailerLiteAudienceBase(IUserService users, ICommunicatio
     protected Task<IReadOnlyDictionary<Guid, CommunicationPreferenceSnapshot>> MarketingPreferencesAsync(CancellationToken ct) =>
         Preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, ct);
 
+    /// <summary>Stable URL-safe key (e.g. "ticket-no-shifts"). Providers key their sync state by it, so never rename one.</summary>
     public abstract string Key { get; }
     public abstract string DisplayName { get; }
-    public abstract string MailerLiteGroupName { get; }
 
     public async Task<IReadOnlySet<Guid>> ComputeMemberUserIdsAsync(CancellationToken ct)
     {

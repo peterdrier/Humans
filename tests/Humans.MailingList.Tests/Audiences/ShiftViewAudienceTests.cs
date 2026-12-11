@@ -1,11 +1,11 @@
 using AwesomeAssertions;
 using Humans.Shifts.Contracts;
-using Humans.MailerLite.Tests.Infrastructure;
-using Humans.MailerLite.Services.Audiences;
+using Humans.MailingList.Tests.Infrastructure;
+using Humans.MailingList.Services.Audiences;
 using NSubstitute;
 using Humans.Users.Contracts;
 
-namespace Humans.MailerLite.Tests.Audiences;
+namespace Humans.MailingList.Tests.Audiences;
 
 public class ShiftViewAudienceTests
 {
@@ -82,15 +82,12 @@ public class ShiftViewAudienceTests
 
         var setup = NewAudience(empty, ShiftPeriod.Build);
         setup.Key.Should().Be("has-shift-setup");
-        setup.MailerLiteGroupName.Should().Be("Humans - Has Shift - Setup");
 
         var @event = NewAudience(empty, ShiftPeriod.Event);
         @event.Key.Should().Be("has-shift-event");
-        @event.MailerLiteGroupName.Should().Be("Humans - Has Shift - Event");
 
         var strike = NewAudience(empty, ShiftPeriod.Strike);
         strike.Key.Should().Be("has-shift-strike");
-        strike.MailerLiteGroupName.Should().Be("Humans - Has Shift - Strike");
     }
 
     private static HasShiftAudience NewAudience(

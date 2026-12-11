@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Humans.MailerLite.Services.Audiences;
-using Humans.MailerLite.Tests.Infrastructure;
+using Humans.MailingList.Services.Audiences;
+using Humans.MailingList.Tests.Infrastructure;
 using Humans.Shifts.Contracts;
 using Humans.Tickets.Contracts;
 using NodaTime;
@@ -8,7 +8,7 @@ using NSubstitute;
 using Humans.Users.Contracts;
 using Xunit;
 
-namespace Humans.MailerLite.Tests.Audiences;
+namespace Humans.MailingList.Tests.Audiences;
 
 public class TicketNoShiftsAudienceTests
 {
@@ -43,11 +43,10 @@ public class TicketNoShiftsAudienceTests
     }
 
     [HumansFact]
-    public void Metadata_UsesHumansPrefix()
+    public void Key_IsStable()
     {
         var audience = NewAudience([], []);
         audience.Key.Should().Be("ticket-no-shifts");
-        audience.MailerLiteGroupName.Should().Be("Humans - Ticket no Shifts");
     }
 
     // A ticket holder whose only signups were Refused/Bailed/Cancelled/NoShow has not

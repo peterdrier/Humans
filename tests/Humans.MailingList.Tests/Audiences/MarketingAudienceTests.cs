@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Humans.MailerLite.Tests.Infrastructure;
-using Humans.MailerLite.Services.Audiences;
+using Humans.MailingList.Tests.Infrastructure;
+using Humans.MailingList.Services.Audiences;
 using NSubstitute;
 using Humans.Users.Contracts;
 
-namespace Humans.MailerLite.Tests.Audiences;
+namespace Humans.MailingList.Tests.Audiences;
 
 public class MarketingAudienceTests
 {
@@ -35,11 +35,10 @@ public class MarketingAudienceTests
     }
 
     [HumansFact]
-    public void Metadata_UsesHumansPrefix()
+    public void Key_IsStable()
     {
         var audience = NewAudience([]);
         audience.Key.Should().Be("marketing");
-        audience.MailerLiteGroupName.Should().Be("Humans - Marketing");
     }
 
     private static MarketingAudience NewAudience(

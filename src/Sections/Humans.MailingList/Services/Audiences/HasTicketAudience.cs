@@ -2,16 +2,15 @@ using Humans.Email.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 
-namespace Humans.MailerLite.Services.Audiences;
+namespace Humans.MailingList.Services.Audiences;
 
 internal sealed class HasTicketAudience(
     ITicketService tickets,
     IUserService users,
-    ICommunicationPreferenceService prefs) : MailerLiteAudienceBase(users, prefs)
+    ICommunicationPreferenceService prefs) : AudienceBase(users, prefs)
 {
     public override string Key => "has-ticket";
     public override string DisplayName => "Ticket holders";
-    public override string MailerLiteGroupName => "Humans - Has Ticket";
 
     protected override async Task<IReadOnlySet<Guid>> ComputeRawMemberUserIdsAsync(CancellationToken ct)
     {

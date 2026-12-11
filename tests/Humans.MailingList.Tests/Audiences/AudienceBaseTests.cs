@@ -1,14 +1,14 @@
 using Humans.Email.Contracts;
 using AwesomeAssertions;
-using Humans.MailerLite.Services.Audiences;
-using Humans.MailerLite.Tests.Infrastructure;
+using Humans.MailingList.Services.Audiences;
+using Humans.MailingList.Tests.Infrastructure;
 using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
 
-namespace Humans.MailerLite.Tests.Audiences;
+namespace Humans.MailingList.Tests.Audiences;
 
-public class MailerLiteAudienceBaseTests
+public class AudienceBaseTests
 {
     [HumansFact]
     public async Task ComputeMemberUserIdsAsync_MarketingOptOut_IsExcluded()
@@ -85,11 +85,10 @@ public class MailerLiteAudienceBaseTests
     }
 
     private sealed class FakeAudience(HashSet<Guid> raw, ICommunicationPreferenceService prefs, IUserService? users = null)
-        : MailerLiteAudienceBase(users ?? NoPendingDeletions(), prefs)
+        : AudienceBase(users ?? NoPendingDeletions(), prefs)
     {
         public override string Key => "fake";
         public override string DisplayName => "Fake";
-        public override string MailerLiteGroupName => "Humans - Fake";
 
         protected override Task<IReadOnlySet<Guid>> ComputeRawMemberUserIdsAsync(CancellationToken ct)
             => Task.FromResult<IReadOnlySet<Guid>>(raw);

@@ -3,7 +3,7 @@ using Humans.Shifts.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 
-namespace Humans.MailerLite.Services.Audiences;
+namespace Humans.MailingList.Services.Audiences;
 
 /// <summary>
 /// Pending and Confirmed signups count as a shift; Refused, Bailed, Cancelled and NoShow don't
@@ -13,11 +13,10 @@ internal sealed class TicketNoShiftsAudience(
     ITicketService tickets,
     IShiftView shiftView,
     IUserService users,
-    ICommunicationPreferenceService prefs) : MailerLiteAudienceBase(users, prefs)
+    ICommunicationPreferenceService prefs) : AudienceBase(users, prefs)
 {
     public override string Key => "ticket-no-shifts";
     public override string DisplayName => "Ticket holders without a shift";
-    public override string MailerLiteGroupName => "Humans - Ticket no Shifts";
 
     protected override async Task<IReadOnlySet<Guid>> ComputeRawMemberUserIdsAsync(CancellationToken ct)
     {
