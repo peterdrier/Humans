@@ -362,7 +362,7 @@
             };
 
             <div class="card mb-3 @(!hasOpenSlots ? "opacity-75" : "")">
-                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@urgRotaId" aria-expanded="false" aria-controls="@urgRotaId" style="cursor: pointer;">
+                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@urgRotaId" aria-expanded="false" aria-controls="@urgRotaId">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron"></i>
@@ -470,7 +470,7 @@
             var deptRotaCount = dept.Rotas.Count;
 
             <div class="card mb-3">
-                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@deptId" aria-expanded="@(deptExpanded ? "true" : "false")" aria-controls="@deptId" style="cursor: pointer;">
+                <div class="card-header py-2" role="button" data-bs-toggle="collapse" data-bs-target="#@deptId" aria-expanded="@(deptExpanded ? "true" : "false")" aria-controls="@deptId">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron @(deptExpanded ? "rotated" : "")"></i>
@@ -527,7 +527,7 @@
                                 };
 
                                 <div class="card mb-2 @(!hasOpenSlots ? "opacity-75" : "")">
-                                    <div class="card-header py-2 bg-transparent" role="button" data-bs-toggle="collapse" data-bs-target="#@rotaId" aria-expanded="false" aria-controls="@rotaId" style="cursor: pointer;">
+                                    <div class="card-header py-2 bg-transparent" role="button" data-bs-toggle="collapse" data-bs-target="#@rotaId" aria-expanded="false" aria-controls="@rotaId">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <div class="d-flex align-items-center gap-2">
                                                 <i class="fa-solid fa-chevron-right fa-xs disclosure-chevron"></i>
