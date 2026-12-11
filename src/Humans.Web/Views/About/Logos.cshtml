@@ -99,7 +99,7 @@
             document.querySelectorAll('.logo-filter input').forEach(function (box) { shown[box.value] = box.checked; });
             var picked = {};
             document.querySelectorAll('.logo-models').forEach(function (group) {
-                group.hidden = !shown[group.dataset.family];
+                group.classList.toggle('d-none', !shown[group.dataset.family]);
                 picked[group.dataset.family] = group.querySelector('input:checked').value;
             });
             document.querySelectorAll('.logo-row').forEach(function (row) {
