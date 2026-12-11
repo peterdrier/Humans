@@ -4,128 +4,123 @@ Derived fresh each section-doctor run, before any scan. History rows at the bott
 
 ## 1. What the section does
 
-The developer's window onto the running process. An admin opens it to answer "what is the
-app doing right now, and is it healthy?" — what has been logged since the last restart, which
-requests failed and for whom, what browsers and screens visitors bring, how the database and
-the caches are being hit, how long named operations take, which configuration values are set,
-and which sections the app was composed from. Nearly all of it is read from memory and
-vanishes on the next deploy; the section says so on every page.
+The operator's window onto the running process. Board and Admin open it to answer "what is the
+app doing right now, and is it healthy?": what has been logged since the last restart, which
+requests failed and for whom, what browsers and screens visitors bring, how the database and the
+caches are being hit, how long named operations take, which configuration values are set, what
+the database server looks like, and which sections the app was composed from. Nearly all of it
+is read from memory and vanishes on the next deploy. Admin can zero the query and cache tallies.
+An agent signed in through the MCP server can read the same warning and error buffer, grouped.
 
-Operational levers sit beside the read-outs: reset a counter, and clear Hangfire's stale
-locks after a job dies mid-run. One anonymous machine endpoint reports migration status to
-deployment tooling.
+It is also where a legacy-to-new data copy is run: every section's registered data migration
+shows its pending rows here, an admin applies it, and an anonymous endpoint lets another
+deployment's tooling see when each copy is done.
 
-A second, unrelated job shares the roof: the design reference — every colour token, control
-and typographic style, and a catalogue of every reusable widget rendered against sample data,
-so a designer or developer can see what already exists before building another one. The admin
-dashboard also borrows one card from here: the Venn / UpSet picture of how the member base
-overlaps across profile, ticket, shift and marketing opt-in.
+A second, unrelated job shares the roof: the design reference. Every colour token, control and
+typographic style; a catalogue of every reusable widget rendered against sample data; the date
+formatters side by side in two cultures; and every resource set's translation coverage. The
+admin dashboard also borrows one card from here: how the member base overlaps across profile,
+ticket, shift and marketing opt-in. A row-by-row view of the user cache rounds it out.
 
 ## 2. The shapes
 
 | Question shape | Asked by | Answered by |
 |---|---|---|
-| "Show me the recent buffer of X" (log events, error responses) | admin, reading | `DebugController.Logs` / `HttpErrors` — count-clamped, newest first, lifetime per-level/per-code counts as toggles |
-| "Show me the tally since restart of X" (queries, cache hits, client mix, status codes, timings) | admin, reading | `DbStats` / `CacheStats` / `ClientStats` / `Timings` — snapshot → rows with rounding and percent share |
-| "Reset that tally" | admin, acting | `ResetDbStats` / `ResetCacheStats` — POST, anti-forgery, redirect back |
-| "What is configured, without showing me secrets?" | admin, reading | `Configuration` — every registered key, sensitive values masked to a 4-char prefix |
-| "What was the app composed from?" | admin, reading | `Sections` — the DI-published catalog, rendered as-is |
-| "What migrations has this instance applied?" | deployment tooling, anonymous | `DbVersion` — JSON, names and counts only |
-| "Unstick Hangfire" | admin, acting | `ClearHangfireLocks` — the one write to infrastructure state; logged at Warning |
-| "What does the design system contain?" | designer/developer | `ColorPalette` (static, anonymous), `WidgetGallery` (Board or Admin; live keys for the search-row cards), `FormatGallery` and `Translations` (reflection over Base's formatter and resource sets) |
-| "What does the user cache hold, row by row?" | admin, reading | `UsersDebugController.Index` — the `UserInfo` snapshot as a sortable table (`/Debug/Users`) |
-| "How does the member base overlap?" | the admin dashboard, via a chrome slot | `UserSetMembershipCardViewComponent` + `UserSetMembershipCalculator` — bitmask partition of the user cache over profile, ticket, shift and marketing |
+| "Show me the recent buffer of X" (log events, error responses) | operator, reading | `DebugController.Logs` / `DebugController.HttpErrors`, count-clamped, newest first, lifetime counts on top; the MCP `logs` tool (`LogsTool.List`) groups the same log buffer by template |
+| "Show me the tally since restart of X" (queries, cache hits, client mix, status codes, timings) | operator, reading | `DebugController.DbStats` / `CacheStats` / `ClientStats` / `Timings`: snapshot projected into rows |
+| "Reset that tally" | admin, acting | `DebugController.ResetDbStats` / `ResetCacheStats` |
+| "What is configured, without showing me secrets?" | operator, reading | `DebugController.Configuration` |
+| "What does the database server look like?" | operator, reading; deployment tooling, anonymous | `DebugController.Database`; `DebugController.DbVersion` (JSON, migration names and counts) |
+| "What was the app composed from?" | operator, reading | `DebugController.Sections`, the DI-published catalog rendered as-is |
+| "Which legacy copies are still pending, and run one" | operator reading, admin acting; other deployments, anonymous | `DataMigrationsController.Index` / `Apply` over `DataMigrationService`; `/api/data-migrations` (`Section.WriteStatusAsync`) |
+| "What does the design system contain?" | designer, developer | `ColorPaletteController.Index` (anonymous), `WidgetGalleryController.Index`, `DebugController.FormatGallery`, `DebugController.Translations` |
+| "What does the user cache hold, row by row?" | operator, reading | `UsersDebugController.Index` |
+| "How does the member base overlap?" | the admin dashboard, through a chrome slot | `UserSetMembershipCardViewComponent` over `UserSetMembershipCalculator` |
 
-Vocabulary: none crosses the boundary. Every model here is `internal` and read only by
-this section's views.
+Vocabulary: none crosses the boundary. Every type here is `internal` except `Section`.
 
 ## 3. Structure
 
-The shapes imply a section with no data layer at all:
-
-- **One controller per audience.** `DebugController` (diagnostics + the
-  reflection galleries), `WidgetGalleryController` (the widget catalogue, which needs live
-  keys and sample DTOs from other sections' contracts) and `ColorPaletteController`
-  (a static page). All `internal`, routed by Shell's feature provider.
-- **View models per page**, internal records/classes, built in the controller from the
-  Base singletons' snapshots. No service layer: there is no rule to enforce, only projection.
-- **One static calculator** (`UserSetMembershipCalculator`) and its view component, because
-  the dashboard card's mask math is the one piece of logic worth a unit test.
-- **Contribution seams at the root**: `ISectionAdminNav` (the Debug
-  sidebar group) and `ISectionChrome` (the dashboard card). `Section.Register` is empty and
-  the class exists only so Shell discovers the assembly.
-- **Docs** — the invariant doc, the authorization table, and one feature spec per
-  telemetry screen that has non-obvious capture rules (client stats, HTTP errors).
-- **No resx, no Contracts project, no tests of the views** beyond the render
-  walk in `Humans.Integration.Tests`.
+- **Controllers by audience**, all `internal sealed`, routed by Shell's feature provider:
+  `DebugController` (diagnostics and the two reflection galleries), `DataMigrationsController`,
+  `UsersDebugController`, `WidgetGalleryController` and `ColorPaletteController`.
+- **View models per page**, built in the controller from Base singletons' snapshots. No service
+  layer for the read-outs: there is no rule to enforce, only projection.
+- **One service, `DataMigrationService`**, because applying a migration is a sequence (find by
+  key, run the owner's delegate, audit) that a test must pin. Scoped, since each delegate
+  resolves the request's own services.
+- **One MCP tool, `LogsTool`**, the grouped read of the log buffer.
+- **One static calculator** (`UserSetMembershipCalculator`) and its view component: the
+  dashboard card's mask maths is the one piece of read-side logic worth a unit test.
+- **Contribution seams on `Section`**: admin nav, the dashboard chrome card, the
+  `/api/data-migrations` endpoint, the access-matrix rows, the audit action set.
+- **Docs**: the invariant doc, the authorization table, and one feature spec per telemetry
+  screen with non-obvious capture rules (client stats, HTTP errors).
 
 ## 4. Invariants
 
-- **Board and Admin may read operator pages; only Admin may submit mutations.**
-  Deliberate anonymous surfaces are `/Debug/DbVersion` (migration names and counts),
-  `/api/data-migrations` (keys, counts and completion flags) and `/ColorPalette`
-  (static design tokens).
-- **Sensitive configuration values never render in full**: at most the first four
-  characters, and values of four characters or fewer are fully masked. The prefix is
-  deliberate — enough to tell which value is set, on a page only admins reach.
-- **The section owns no tables and writes no domain state.** Its only writes are counter
-  resets and the Hangfire lock clear, all POST + anti-forgery, and the lock clear is logged
-  at Warning so it reaches production logs.
-- **Every buffer read is count-clamped** to 1..1000 (`Logs`, `HttpErrors`).
-- **Everything shown is process-local** and every page that shows a tally says it resets
-  on restart/redeploy.
-- **The only localizer the section binds is `SharedResource`**, read as data by
-  `/Debug/Translations`; every string on these pages is English developer copy
-  (`DebugArchitectureTests` pins the localizer rule).
-- **The widget gallery never fabricates a key** for the search-row cards: it resolves a real
-  team / camp / rota / event id from cache-served reads, and says "none in this environment"
-  when there is none — a blank card would be indistinguishable from an unbound tag helper.
+- **Board and Admin read; only Admin acts.** Every controller but the colour palette carries a
+  class-level Board-or-Admin policy (`DebugController.cs#DebugController`,
+  `DataMigrationsController.cs#DataMigrationsController`,
+  `UsersDebugController.cs#UsersDebugController`,
+  `WidgetGalleryController.cs#WidgetGalleryController`, `LogsTool.cs#LogsTool`) and every POST
+  adds Admin-only (`DebugController.ResetDbStats`, `DebugController.ResetCacheStats`,
+  `DataMigrationsController.Apply`, `WidgetGalleryController.ApproveTableDemoRow`).
+- **Anonymous surfaces return no row data**: `DebugController.DbVersion` returns migration names
+  and counts, `Section.WriteStatusAsync` returns keys, pending counts and done flags, and
+  `ColorPaletteController.Index` renders static markup.
+- **Sensitive configuration values never render in full**: at most the first four characters,
+  and values of four characters or fewer are fully masked (`DebugController.Configuration`).
+- **Buffer reads are clamped**: `count` to 1..1000 on `DebugController.Logs` and
+  `DebugController.HttpErrors`; the MCP tool's `limit` to 1..50 with message text cut at 300
+  characters (`LogsTool.List`).
+- **Applying a data migration runs only the owner's delegate and audits it**; an unknown key
+  writes and audits nothing (`DataMigrationService.ApplyAsync`). A retired handover is gone from
+  the screen and the endpoint (`DataMigrationService.All`).
+- **The only domain write reachable from here is a data migration's Apply.** Every other POST
+  changes in-memory state only (`DebugController.ResetDbStats`, `DebugController.ResetCacheStats`,
+  `WidgetGalleryController.ApproveTableDemoRow`).
+- **The only localizer the section binds is the shared set**, read as data by the translations
+  page; every string here is English operator copy
+  (`DebugArchitectureTests.Localizers_BindOnlySharedResource`).
+- **The all-users grid clamps page size to 10..200**, and a page past the end is empty, never a
+  wrap (`UsersDebugController.Index`).
+- **The dashboard card renders nothing when there are no users**
+  (`UserSetMembershipCardViewComponent.InvokeAsync`).
 
 ## 5. Seams
 
-- **`IBurnSettingsService` is already the read contract.** The widget gallery and the
-  dashboard card ask it one question ("what is the active event?"), and the interface
-  publishes reads only — mutations of `event_settings` stay inside Shifts on
-  `IShiftManagement`. There is no read-split left to make here.
-- **`/api/client-metrics`, `ClientStatsMiddleware`, the trackers and `UserAgentClassifier`
-  live in Shell / Base**, not here. The feature specs in this section describe them because
-  the screens are the only consumer; if a Telemetry section ever forms, the specs move with
-  the code.
+None.
 
 ## 6. Deliberately not done
 
-- **No service layer, no `IApplicationService`.** Every action is a projection of a
-  singleton's snapshot into a view model; a service would be a pass-through.
+- **No service layer for the read-outs, no `IApplicationService`.** Each action projects a
+  singleton's snapshot; a service would be a pass-through.
 - **No caching decorator.** The sources are already in-memory singletons.
 - **No persistence for any tally.** Since-deploy is the accepted window for a debug aid
   (client-stats.md, http-errors.md).
-- **No resx.** Admin-only pages are exempt, and `/Debug/Translations` reads the shared set
-  as data, not as its own UI strings.
-- **No `Humans.Debug.Contracts` project.** Nothing outside the section names a Debug type;
-  the nav and the dashboard card are contributed by name through Base seams.
-- **No `/Debug/Admin/*` split.** The section is admin-only end to end, so the
-  `/<Section>/Admin/*` convention has nothing to disambiguate.
-- **No `Humans.Web` reference and no Serilog sink of its own.** `/Debug/Logs` reads Base's
-  `InMemoryLogSink`; Shell configures it.
+- **No resx.** Operator pages are exempt from localization, and the translations page reads
+  every set as data.
+- **No `Humans.Debug.Contracts` project.** Nothing outside the section names a Debug type; what
+  Debug contributes goes through Base seams.
+- **No `/Debug/Admin/*` split.** The section has no member pages, so the `/<Section>/Admin/*`
+  convention has nothing to disambiguate.
+- **No section named for the widget gallery.** Each section's own gallery cards arrive through
+  the `ChromeSlots.WidgetGallery` slot, so the page holds no per-section state.
 
 ## Load-bearing weirdness
 
 - **`ColorPaletteController` is `[AllowAnonymous]`** on purpose: a static design reference,
-  reachable without a session (member layout), linked from the admin sidebar's Debug group
-  (admin shell for admin-role users).
-- **The widget gallery references the section assemblies whose public components it renders**
-  (Camps, Users, Tickets, Shifts, Calendar, Audit, Teams, Events) plus contracts leaves. That
-  fan-in is the page's job — it renders other sections' public view components as `<vc:>` tag
-  helpers — and every one of those references is opened in `_ViewImports` so a binding walk
-  sees the tags as bound.
-- **`Section.Register` is empty and must stay so.** Anything Debug would register is
-  something another owner should register; no test pins the absence
-  ([`no-tests-for-absences`](../../../../memory/architecture/no-tests-for-absences.md)).
+  reachable without a session, linked from the admin sidebar's Debug group.
+- **`DbVersion` and `/api/data-migrations` are anonymous** because deployment tooling and other
+  deployments poll them; they publish counts, never rows.
+- **`DataMigrationService` is scoped, not singleton**: each migration's delegates resolve the
+  owning section's services from the request scope, so the copy stays inside its owner.
+- **The table demo's approvals are a static dictionary** shared by every viewer and reset on
+  restart; it exists only to demo the act-in-place row action.
 - **The status-code tally and the error buffer disagree slightly by design**: Kestrel-rejected
   requests never reach the middleware, so `/Debug/HttpErrors` can run below the
-  `/Debug/ClientStats` meter count. Both pages say so.
-- **Aborted requests record as 499 except authenticated `/Profile/Picture` aborts** — routine
-  avatar-load cancellation, not an error.
+  `/Debug/ClientStats` meter count.
 
 ## History
 
