@@ -507,6 +507,23 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             .Should().ContainSingle();
     }
 
+    [HumansTheory]
+    [InlineData(RotaPeriod.Build)]
+    [InlineData(RotaPeriod.Event)]
+    public async Task Generate_Preview_LeavesScheduleUnchanged(RotaPeriod period)
+    {
+        var (_, rota, _) = SeedRotaScenario(period);
+        await SaveAllAsync();
+
+        var preview = period == RotaPeriod.Event
+            ? await _service.GenerateEventShiftsAsync(new(rota.Id, rota.TeamId, 0, 1, [new(new LocalTime(8, 0), 4)], 1, 3, Preview: true))
+            : await _service.CreateBuildStrikeShiftsAsync(new(rota.Id, rota.TeamId, [new(-3, 1, 3), new(-2, 1, 3)], Preview: true));
+
+        preview.Succeeded.Should().BeTrue();
+        preview.Message.Should().Contain("Would create 2");
+        ShiftsDb.Shifts.Should().BeEmpty();
+    }
+
     [HumansFact]
     public async Task CreateBuildStrikeShifts_OtherTeamsRota_Fails()
     {

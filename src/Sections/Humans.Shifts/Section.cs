@@ -20,6 +20,7 @@ using Humans.Shifts.Authorization;
 using Humans.Shifts.Contracts;
 using Humans.Shifts.Data;
 using Humans.Shifts.Helpers;
+using Humans.Shifts.Mcp;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
 using Humans.Shifts.Services.Demo;
@@ -139,6 +140,8 @@ public sealed class Section :
         services.AddScoped<IEmailPreviewContributor, ShiftsEmailPreviews>();
 
         services.AddScoped<IAuthorizationHandler, IsAnyTeamManagerOrCoordinatorHandler>();
+        services.AddScoped<IAuthorizationHandler, ShiftsManagerHandler>();
+        services.AddMcpServer().WithTools<ShiftsTool>().WithTools<ShiftManagerTool>();
 
         // Base cannot name these enums, so the section registers them. An unregistered value falls back to
         // "bg-secondary" silently; ShiftsBadgeRowsTests pins every row.
@@ -274,6 +277,9 @@ public sealed class Section :
         // DepartmentRead below additionally admits any team coordinator.
         options.AddPolicy(ShiftsPolicies.Read, policy =>
             policy.RequireRole(RoleNames.Admin, RoleNames.Board, ShiftsRoles.ShiftsAdmin));
+
+        options.AddPolicy(ShiftsManagerPolicy.Name, policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new ShiftsManagerRequirement()));
 
         options.AddPolicy(ShiftsPolicies.Manage, policy =>
             policy.RequireRole(RoleNames.Admin, ShiftsRoles.ShiftsAdmin));

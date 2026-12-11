@@ -31,6 +31,13 @@ Standing responsibilities on an owner (a team today, camps next): Cantina coordi
 - "Who to talk to" lists the holders of the nearest coordinator role, walking up from the owner.
 - Refusals and messages are localized (`RolesResource`, 7 cultures). Owner sections return their refusals already localized.
 
+## MCP
+
+- `roles` reads the same visible roles as the board, most needed first. Filter by owner key/id (kind defaults to `Team`) or open slots. An id returns the description and holders. `managed=true` lists manageable active owners, including those without roles. New roles start hidden. Hour estimates follow the manager-only edit form. Holder details include only burner name, id and slot.
+- `role_manage` is discovered only by someone who can manage an owner. `add` and `edit` can change name, description, slots, priorities, annual hours, period and public/draft visibility. Every call checks the target owner's manage rights and uses the existing create/update service with the caller as audit actor.
+- Omitted edit fields stay unchanged, including custom slug, sort order, permission keys and coordinator status. Empty text clears a description or hours. New slots default to priority None. Coordinator-role edits remain Admin/RolesAdmin-only. Grants, appointments, assignments and deletion have no MCP action.
+- [Planning tools specification](features/mcp-planning.md).
+
 ## Data Model
 
 | Table | Columns |
@@ -107,4 +114,4 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 | `RolesPolicies` | `Read`: the policy name for `/Roles/Admin` |
 
 - `CachingRoleService` holds every role; every write clears it. It is the permission source and carries GDPR and merge, and never injects the permission service.
-- Tests: `tests/Humans.Roles.Tests/RoleServiceTests.cs`, `RolesControllerTests.cs`, `RolesBadgeRowsTests.cs`.
+- Tests: `tests/Humans.Roles.Tests/RoleServiceTests.cs`, `RolesControllerTests.cs`, `RolesBadgeRowsTests.cs`, `RolesMcpToolTests.cs`.
