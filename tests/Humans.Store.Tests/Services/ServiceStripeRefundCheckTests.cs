@@ -58,7 +58,6 @@ public class ServiceStripeRefundCheckTests
     {
         Id = Guid.NewGuid(),
         AmountEur = amount,
-        Method = PaymentMethod.Stripe,
         MethodName = PaymentMethod.Stripe,
         Status = PaymentStatus.Paid,
         StripePaymentIntentId = pi,
@@ -75,7 +74,6 @@ public class ServiceStripeRefundCheckTests
         {
             Id = Guid.NewGuid(),
             AmountEur = -20m,
-            Method = PaymentMethod.Refund,
             MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
             ExternalRef = "re_old",
@@ -94,7 +92,7 @@ public class ServiceStripeRefundCheckTests
         result.Should().Be(new StripeRefundCheckResult(2, 130.50m, 1, 0, 0, 0));
         await _repo.Received(2).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
         await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p =>
-            p.OrderId == order.Id && p.AmountEur == -120.50m && p.Method == PaymentMethod.Refund
+            p.OrderId == order.Id && p.AmountEur == -120.50m
             && p.MethodName == PaymentMethod.Refund && p.Status == PaymentStatus.Paid && p.ExternalRef == "re_new"
             && p.StripePaymentIntentId == null && p.ReceivedAt == RefundedAt && p.RecordedByUserId == actor),
             Arg.Any<CancellationToken>());
@@ -113,7 +111,6 @@ public class ServiceStripeRefundCheckTests
         {
             Id = Guid.NewGuid(),
             AmountEur = -50m,
-            Method = PaymentMethod.Refund,
             MethodName = PaymentMethod.Refund,
             Status = status,
             ExternalRef = re,

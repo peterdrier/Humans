@@ -88,7 +88,7 @@ Requires Admin or Board role.
 6. `/Legal/Admin/Documents` → document list
 7. `/Audit` → entries load; filter by action type works
 8. `/Admin/Configuration` → config status shown, no secrets exposed
-9. `/hangfire` → dashboard loads with scheduled jobs
+9. `/Cron` → job list loads with schedules and run history
 
 ---
 

@@ -284,31 +284,6 @@ internal sealed class Service(
         return repaired;
     }
 
-    public async Task<IReadOnlyList<PaymentMethodRepairRow>> GetPaymentMethodRepairRowsAsync(CancellationToken ct = default)
-    {
-        var payments = await repo.GetPaymentsMissingMethodNameAsync(ct);
-        return payments
-            .Select(p => new PaymentMethodRepairRow(p.OrderId, p.Method, p.AmountEur, p.ReceivedAt))
-            .ToList();
-    }
-
-    /// <summary>Copies each legacy payment's int <see cref="Payment.Method"/> into <see cref="Payment.MethodName"/>, one audit entry per row.</summary>
-    public async Task<int> RepairPaymentMethodNamesAsync(CancellationToken ct = default)
-    {
-        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
-        var payments = await repo.GetPaymentsMissingMethodNameAsync(ct);
-        foreach (var payment in payments)
-        {
-            await repo.SetPaymentMethodNameAsync(payment.Id, payment.Method, ct);
-            await audit.LogAsync(
-                StoreAuditActions.StorePaymentMethodBackfilled, StoreAuditSubjectTypes.Payment, payment.Id,
-                $"Copied payment method {payment.Method} into the string column",
-                actorUserId, payment.OrderId, StoreAuditSubjectTypes.Order);
-        }
-
-        return payments.Count;
-    }
-
     internal async Task<bool> ResolveLegacyOrderYearAsync(
         Order order,
         Guid actorUserId,
@@ -465,7 +440,6 @@ internal sealed class Service(
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = signed,
-            Method = method,
             MethodName = method,
             Status = PaymentStatus.Paid,
             ExternalRef = externalRef,
@@ -508,9 +482,9 @@ internal sealed class Service(
         return AdminMutationResult.Success;
     }
 
-    // Rows from before the string column are filled by /Store/Admin/PaymentMethods; one still empty is a missed repair.
+    // Every row has a method name: production had none missing when the int Method column was dropped.
     private static PaymentMethod MethodOf(Payment p) => p.MethodName
-        ?? throw new InvalidOperationException($"Payment {p.Id} has no MethodName; run the repair on /Store/Admin/PaymentMethods.");
+        ?? throw new InvalidOperationException($"Payment {p.Id} has no MethodName.");
 
     private static string MethodDescription(PaymentMethod method) => method switch
     {
@@ -1213,7 +1187,6 @@ internal sealed class Service(
                 Id = Guid.NewGuid(),
                 OrderId = orderId,
                 AmountEur = -refund.AmountEur,
-                Method = PaymentMethod.Refund,
                 MethodName = PaymentMethod.Refund,
                 Status = status,
                 ExternalRef = refund.RefundId,
@@ -1336,7 +1309,6 @@ internal sealed class Service(
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = amountEur,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = status,
             StripePaymentIntentId = paymentIntentId,

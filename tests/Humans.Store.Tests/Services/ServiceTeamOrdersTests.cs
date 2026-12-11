@@ -430,7 +430,7 @@ public class ServiceTeamOrdersTests
             Payments = new List<Payment>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" }
+                        MethodName = PaymentMethod.Stripe, Status = PaymentStatus.Paid, StripePaymentIntentId = "pi_paid" }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
@@ -463,7 +463,7 @@ public class ServiceTeamOrdersTests
             Payments = new List<Payment>
             {
                 new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                        Method = PaymentMethod.Stripe, MethodName = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" }
+                        MethodName = PaymentMethod.Stripe, Status = status, StripePaymentIntentId = "pi_x" }
             }
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);

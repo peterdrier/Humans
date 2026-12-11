@@ -328,7 +328,7 @@ public class ServiceTests
             Id = orderId,
             CampSeasonId = Guid.NewGuid(),
             Payments = [new Payment { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 10m,
-                Method = PaymentMethod.Stripe, MethodName = PaymentMethod.BankTransfer }],
+                MethodName = PaymentMethod.BankTransfer }],
         };
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
@@ -2248,7 +2248,6 @@ public class ServiceTests
             Arg.Is<Payment>(p =>
                 p.OrderId == orderId &&
                 p.AmountEur == stored &&
-                p.Method == method &&
                 p.MethodName == method &&
                 p.Status == PaymentStatus.Paid &&
                 p.ExternalRef == "re_123" &&
@@ -2383,26 +2382,8 @@ public class ServiceTests
         await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 50m, "  ", null, null, productId: DepositProductId);
 
         await _repo.Received(1).AddPaymentAsync(
-            Arg.Is<Payment>(p => p.Method == PaymentMethod.DepositReturn && p.ExternalRef == null),
+            Arg.Is<Payment>(p => p.MethodName == PaymentMethod.DepositReturn && p.ExternalRef == null),
             Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task RepairPaymentMethodNamesAsync_Rows_CopiedWithAudit()
-    {
-        var actor = Guid.NewGuid();
-        var stripe = new Payment { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), Method = PaymentMethod.Stripe };
-        var refund = new Payment { Id = Guid.NewGuid(), OrderId = Guid.NewGuid(), Method = PaymentMethod.Refund };
-        _repo.GetPaymentsMissingMethodNameAsync(Arg.Any<CancellationToken>()).Returns([stripe, refund]);
-
-        var repaired = await _service.As(Caller, actor).RepairPaymentMethodNamesAsync();
-
-        repaired.Should().Be(2);
-        await _repo.Received(1).SetPaymentMethodNameAsync(stripe.Id, PaymentMethod.Stripe, Arg.Any<CancellationToken>());
-        await _repo.Received(1).SetPaymentMethodNameAsync(refund.Id, PaymentMethod.Refund, Arg.Any<CancellationToken>());
-        await _audit.Received(2).LogAsync(
-            StoreAuditActions.StorePaymentMethodBackfilled, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            actor, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -2457,7 +2438,7 @@ public class ServiceTests
         // €100 deposited, €30 already returned → at most €70 can still come back.
         var orderId = Guid.NewGuid();
         var order = MakeDepositOrder(orderId, depositTotal: 100m);
-        order.Payments.Add(new Payment { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 30m, Method = PaymentMethod.DepositReturn, MethodName = PaymentMethod.DepositReturn, Status = PaymentStatus.Paid, ProductId = DepositProductId });
+        order.Payments.Add(new Payment { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = 30m, MethodName = PaymentMethod.DepositReturn, Status = PaymentStatus.Paid, ProductId = DepositProductId });
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 70.01m, null, null, null, productId: DepositProductId);
@@ -2548,7 +2529,6 @@ public class ServiceTests
                 p.StripePaymentIntentId == "pi_checkout" &&
                 p.AmountEur == 42.50m &&
                 p.Status == PaymentStatus.Paid &&
-                p.Method == PaymentMethod.Stripe &&
                 p.MethodName == PaymentMethod.Stripe &&
                 p.RecordedByUserId == null),
             Arg.Any<CancellationToken>());
@@ -2637,7 +2617,6 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_sepa"
@@ -2665,7 +2644,6 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Paid,
             StripePaymentIntentId = "pi_sepa"
@@ -2798,7 +2776,6 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_bounce"
@@ -2826,7 +2803,6 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Failed,
             StripePaymentIntentId = "pi_bounce"
@@ -2896,7 +2872,6 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = orderId,
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Pending,
             StripePaymentIntentId = "pi_expired"
@@ -2923,7 +2898,6 @@ public class ServiceTests
             Id = Guid.NewGuid(),
             OrderId = Guid.NewGuid(),
             AmountEur = 50m,
-            Method = PaymentMethod.Stripe,
             MethodName = PaymentMethod.Stripe,
             Status = PaymentStatus.Paid,
             StripePaymentIntentId = "pi_expired_paid"

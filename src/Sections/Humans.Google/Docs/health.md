@@ -41,7 +41,7 @@ pages render for a resource or a person.
 | "Translate this text" | Surveys, Governance | `IGoogleTranslationService.TranslateAsync` |
 | "What did sync do to this resource / person / overall?" | `/Google/Resource/{id}`, `/Google/Human/{id}`, `/Google/ActivityLog` | `IGoogleSyncLogViewer` / `IGoogleSyncLogService` |
 | Everything an admin does by hand: modes, outbox, accounts, groups, renames, flags, checks | the section's own `/Google/*` screens and its `/Settings` tab | `GoogleController` → internal services |
-| Nightly: reconcile, inheritance, paths, settings; every 10 min: drain the queue | Hangfire | `GoogleResourceReconciliationJob`, `ProcessGoogleSyncOutboxJob` |
+| Nightly: reconcile, inheritance, paths, settings; every 10 min: drain the queue | Cron | `GoogleResourceReconciliationJob`, `ProcessGoogleSyncOutboxJob` |
 
 Vocabulary: `TeamGoogleResource` / `GoogleResourceType` / `DrivePermissionLevel` (a linked thing
 and how much access members get), `GoogleSyncOutboxEvent` + `GoogleSyncOutboxEventTypes`
@@ -68,7 +68,7 @@ The shapes imply:
   (`GoogleGroupSyncService` over `IGoogleGroupMembershipSource`) and Drive
   (`GoogleDriveAccessSyncService` over `IGoogleDriveAccessSource`). Both union their
   sources, hydrate and filter users the same way (`GoogleSyncMemberHydration`), apply the
-  per-service mode, write the sync log, and have a Hangfire-scheduled single-resource path.
+  per-service mode, write the sync log, and have a Cron-run single-resource path.
 - **One sync facade** (`GoogleWorkspaceSyncService`) for what is neither reconciler:
   immediate grants from the outbox, team group provisioning, group-settings drift, folder
   paths and inheritance, subfolder creation, and the outbox admin reads.
@@ -80,7 +80,7 @@ The shapes imply:
 - **Repositories** over the section's tables (resources, outbox, sync log, service
   settings), each internal, each the only writer of its table.
 - **One controller** for every admin screen, authorized per action, plus the view
-  components the rest of the app embeds, the Hangfire jobs, health check, metrics and nav
+  components the rest of the app embeds, the Cron jobs, health check, metrics and nav
   contributions.
 - **`Section.cs` + `Section.cs` + `Section.cs` + `Section.cs`
   + `Section.cs` + `Section.cs`** and the resource class at the root, nothing
@@ -121,8 +121,8 @@ The shapes imply:
   stubs by configuration alone, in every environment (`Section.cs:82`); the missing
   credentials surface through the health check, never as a refusal to start. The
   reconciliation job (`GoogleResourceReconciliationJob.cs:39`) and the scoped sync
-  schedulers (`HangfireGoogleDriveAccessSyncScheduler.cs:14`,
-  `HangfireGoogleGroupSyncScheduler.cs:14`) skip rather than reconcile against stubs.
+  schedulers (`CronGoogleDriveAccessSyncScheduler.cs`,
+  `CronGoogleGroupSyncScheduler.cs`) skip rather than reconcile against stubs.
 - **A reconcile never stops mid-list**: one resource's failure is recorded against that
   resource and the walk continues (`GoogleDriveAccessSyncService.cs:220`), and one phase's
   failure in the nightly job does not stop the next phase
@@ -177,11 +177,9 @@ The shapes imply:
   this section to enqueue, link and create, and this section depends on them (as membership
   and Drive-access sources) to learn expected access. The source interfaces live here so the
   section never references Teams, Camps or Workgroups for that.
-- **Hangfire jobs carry their current signature only.** Every Hangfire argument is
-  explicit, including `CancellationToken.None` and the original sync trigger. Legacy
-  signature overloads are forbidden by standing policy D13
-  (`memory/process/debt-sweep-standing-policy.md`); jobs re-register at startup and a job
-  queued across a signature change is dropped.
+- **Jobs carry their current signature only.** Legacy signature overloads are forbidden by
+  standing policy D13 (`memory/process/debt-sweep-standing-policy.md`); Cron stores nothing,
+  so a run waiting across a restart is dropped.
 - **Sync verdicts stay in-section** — marking the person's Google identity valid/rejected
   writes Google's own `google_workspace_identities` (Users decomposition
   commit 15); the former cross-section write into Users is gone.

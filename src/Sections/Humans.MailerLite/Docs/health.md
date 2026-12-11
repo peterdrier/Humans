@@ -31,7 +31,7 @@ When a person is erased under GDPR, their MailerLite subscriber goes with them.
 | 2 | What would pulling the website list into Humans do? | `Import` (GET) |
 | 3 | Do it. | `Import/Commit` (POST) |
 | 4 | Who belongs on list X, who is on it, what changes? | `Audiences/{key}/Debug` (GET) |
-| 5 | Push list X / push them all. | `Audiences/{key}/Sync` (POST), `SyncAll` (POST), the opt-in Hangfire job |
+| 5 | Push list X / push them all. | `Audiences/{key}/Sync` (POST), `SyncAll` (POST), the opt-in Cron job |
 | 6 | Forget this person at the processor. | `MailerLiteGdprContributor.EraseForUserAsync` |
 
 Shapes 1–5 are one admin screen apiece or a button on one; shape 6 is a fan-out target with
