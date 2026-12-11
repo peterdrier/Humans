@@ -95,33 +95,33 @@ internal sealed class GovernanceDemoStory(IAssemblyVoteService votes, IOrgTimeZo
     private static IEnumerable<AgendaItemSpec> Items(IReadOnlyDictionary<string, Guid> people) =>
     [
         new("secretary", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
-            Text("Election of the Secretary", "Elección de la Secretaría"),
-            Text("The Asociados elect the Secretary of the Board. Rank the candidates you support.",
+            Localized("Election of the Secretary", "Elección de la Secretaría"),
+            Localized("The Asociados elect the Secretary of the Board. Rank the candidates you support.",
                 "Los Asociados eligen la Secretaría de la Junta. Ordena las candidaturas que apoyas."),
             Candidates(people, "ana", "ben", "carla"), Seats: 1),
         new("vocales", AssemblyVoteKind.RankedChoice, RequiredMajority.Simple,
-            Text("Election of two Vocales", "Elección de dos Vocales"),
-            Text("The Asociados elect two Vocales. Whoever is elected Secretary cannot also take a Vocal seat.",
+            Localized("Election of two Vocales", "Elección de dos Vocales"),
+            Localized("The Asociados elect two Vocales. Whoever is elected Secretary cannot also take a Vocal seat.",
                 "Los Asociados eligen dos Vocales. Quien salga elegido Secretaría no puede ocupar también una vocalía."),
             Candidates(people, "ben", "carla", "dani", "eli"), Seats: 2),
         new("budget", AssemblyVoteKind.YesNo, RequiredMajority.Simple,
-            Text("Approval of the budget", "Aprobación del presupuesto"),
-            Text("The Board proposes the budget for the coming year. See the linked spreadsheet.",
+            Localized("Approval of the budget", "Aprobación del presupuesto"),
+            Localized("The Board proposes the budget for the coming year. See the linked spreadsheet.",
                 "La Junta propone el presupuesto del próximo año. Consulta la hoja enlazada.")),
         new("statutes", AssemblyVoteKind.YesNo, RequiredMajority.TwoThirds,
-            Text("Amendment of the statutes", "Modificación de los estatutos"),
-            Text("Amend article 12 so that assemblies may be held online. The full wording is in the linked pull request.",
+            Localized("Amendment of the statutes", "Modificación de los estatutos"),
+            Localized("Amend article 12 so that assemblies may be held online. The full wording is in the linked pull request.",
                 "Modificar el artículo 12 para que las asambleas puedan celebrarse en línea. El texto completo está en la propuesta enlazada.")),
     ];
 
-    private static Dictionary<string, string> Text(string en, string es) =>
+    private static Dictionary<string, string> Localized(string en, string es) =>
         new(StringComparer.OrdinalIgnoreCase) { ["en"] = en, ["es"] = es };
 
     /// <summary>Same key in two items = same person: the chain leaves an earlier winner out.</summary>
     private static IReadOnlyList<AssemblyVoteDraftOption> Candidates(
         IReadOnlyDictionary<string, Guid> people, params string[] keys) =>
         [.. keys.Select((key, i) => new AssemblyVoteDraftOption(
-            key, i, Text(Names[key], Names[key]), people.TryGetValue(key, out var id) ? id : null,
+            key, i, Localized(Names[key], Names[key]), people.TryGetValue(key, out var id) ? id : null,
             string.Equals(key, "carla", StringComparison.Ordinal) ? "https://example.org/candidates/carla" : null))];
 
     private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)

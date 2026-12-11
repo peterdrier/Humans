@@ -209,7 +209,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var text = Text(await CallAsync(client, "describe_tool", ("tool", "echo")));
+        var text = ResultText(await CallAsync(client, "describe_tool", ("tool", "echo")));
 
         text.Should().StartWith("**echo** (write): Any member.").And.Contain("| text | string | yes | What to echo. |");
     }
@@ -233,7 +233,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var result = await ReadAsync(client, "whoami");
 
         result.IsError.Should().NotBe(true);
-        Text(result).Should().Be(_tasksManager.ToString());
+        ResultText(result).Should().Be(_tasksManager.ToString());
     }
 
     [HumansFact]
@@ -243,7 +243,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var result = await ReadAsync(client, "caller");
 
-        Text(result).Should().Be(_tasksManager.ToString());
+        ResultText(result).Should().Be(_tasksManager.ToString());
     }
 
     [HumansFact]
@@ -255,7 +255,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var result = await ReadAsync(client, "caller");
 
-        Text(result).Should().Be(BrowserSession.UserId.ToString());
+        ResultText(result).Should().Be(BrowserSession.UserId.ToString());
     }
 
     [HumansFact]
@@ -318,7 +318,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var result = await CallAsync(client, "write", ("tool", "echo"), ("args", Args("a|b")));
 
-        Text(result).Should().Be("| text | length |\n| --- | --- |\n| a\\|b | 3 |");
+        ResultText(result).Should().Be("| text | length |\n| --- | --- |\n| a\\|b | 3 |");
     }
 
     [HumansFact]
@@ -494,11 +494,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
     // initialize fallback then sends a stale MCP-Protocol-Version header.
     private static McpClientOptions ProbeWithoutTimeout => new() { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
 
-    private static string Text(ModelContextProtocol.Protocol.CallToolResult result) =>
+    private static string ResultText(ModelContextProtocol.Protocol.CallToolResult result) =>
         result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
 
     private static Dictionary<string, string> Lines(ModelContextProtocol.Protocol.CallToolResult result) =>
-        Text(result).Split('\n').Select(l => l.Split(": ", 2)).Where(p => p.Length == 2)
+        ResultText(result).Split('\n').Select(l => l.Split(": ", 2)).Where(p => p.Length == 2)
             .ToDictionary(p => p[0], p => p[1], StringComparer.Ordinal);
 
     private static Dictionary<string, object?> Args(string text) => new(StringComparer.Ordinal) { ["text"] = text };
@@ -511,7 +511,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         CallAsync(client, "read", ("tool", tool));
 
     private static async Task<string> FindAsync(McpClient client, string? query = null) =>
-        Text(await CallAsync(client, "find_tools", ("query", query)));
+        ResultText(await CallAsync(client, "find_tools", ("query", query)));
 
     private static async Task<McpProtocolException> RefusalAsync(Func<Task> call) =>
         (await call.Should().ThrowAsync<McpProtocolException>()).Which;
