@@ -314,7 +314,7 @@ public sealed class IssuesControllerTests
         var actor = Guid.NewGuid();
         var issueId = Guid.NewGuid();
         var issues = Substitute.For<IIssuesService>();
-        issues.SubmitIssueAsync(default, default, default!, default!, default, default, default, default, default)
+        issues.SubmitIssueAsync(default, default!, default!, default, default, default, default, default)
             .ReturnsForAnyArgs(new IssueSubmissionResult(new Issue { Id = issueId }));
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(
@@ -368,8 +368,8 @@ public sealed class IssuesControllerTests
         {
             if (ajax) result.Should().BeOfType<JsonResult>();
             else result.Should().BeOfType<RedirectToActionResult>();
-            await issues.Received(1).SubmitIssueAsync(actor, Enum.Parse<IssueCategory>(category), "Title", "Description",
-                null, null, null, null, null, null, Arg.Any<IReadOnlyList<string>?>(), CancellationToken.None);
+            await issues.Received(1).SubmitIssueAsync(Enum.Parse<IssueCategory>(category), "Title", "Description",
+                null, null, null, null, null, null, CancellationToken.None);
         }
         if (category is null) issues.ReceivedCalls().Should().BeEmpty();
     }
