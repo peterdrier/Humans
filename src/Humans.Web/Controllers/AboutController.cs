@@ -217,7 +217,7 @@ public class AboutController(
                     roleSections.Add(new StaffRoleSectionViewModel
                     {
                         DisplayTitle = roleDef.Title,
-                        Blurb = roleDef.Blurb,
+                        RoleName = roleDef.Name,
                         Icon = roleDef.Icon,
                         Holders = holders
                     });

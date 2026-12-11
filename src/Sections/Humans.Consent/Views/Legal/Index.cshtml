@@ -12,7 +12,7 @@
         <li class="nav-item">
             <a class="nav-link @(doc.Slug == Model.CurrentSlug ? "active" : "")"
                asp-action="Index" asp-route-slug="@doc.Slug">
-                @doc.DisplayName
+                @Localizer["Consent_LegalDocument_" + doc.RepoFolder]
             </a>
         </li>
     }

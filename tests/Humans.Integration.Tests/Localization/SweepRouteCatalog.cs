@@ -57,6 +57,9 @@ internal static class SweepRouteCatalog
                 continue;
             }
 
+            if (SweepAllowList.IsEnglishOnly(url))
+                continue;
+
             var candidate = new RouteCandidate(url, Classify(action.EndpointMetadata), action.ControllerName, action.ActionName);
             crawlable.TryAdd(url, candidate); // first action wins when several map to the same URL
         }

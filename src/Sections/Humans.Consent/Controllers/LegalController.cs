@@ -33,11 +33,14 @@ internal sealed class LegalController(
         var orderedContent = content.OrderByDisplayLanguage(canonicalFirst: true).ToList();
         var defaultLang = content.GetDefaultDocumentLanguage();
 
+        // RepoFolder doubles as the resource key suffix.
+        var documentName = localizer["Consent_LegalDocument_" + currentDoc.RepoFolder].Value;
+
         var viewModel = new LegalPageViewModel
         {
             AllDocuments = documents,
             CurrentSlug = currentDoc.Slug,
-            CurrentDocumentName = currentDoc.DisplayName,
+            CurrentDocumentName = documentName,
             DocumentContent = new TabbedMarkdownDocumentsViewModel
             {
                 Documents = orderedContent,
@@ -50,7 +53,7 @@ internal sealed class LegalController(
             }
         };
 
-        ViewData["Title"] = currentDoc.DisplayName;
+        ViewData["Title"] = documentName;
         return View(viewModel);
     }
 }
