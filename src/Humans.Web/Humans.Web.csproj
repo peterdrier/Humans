@@ -76,7 +76,7 @@
     <ProjectReference Include="..\Sections\Humans.TicketTailor\Humans.TicketTailor.csproj" />
     <ProjectReference Include="..\Sections\Humans.BoxOffice\Humans.BoxOffice.csproj" />
     <ProjectReference Include="..\Sections\Humans.Tour\Humans.Tour.csproj" />
-    <ProjectReference Include="..\Sections\Humans.Under26\Humans.Under26.csproj" />
+    <ProjectReference Include="..\Sections\Humans.YoungAdult\Humans.YoungAdult.csproj" />
     <ProjectReference Include="..\Sections\Humans.Users\Humans.Users.csproj" />
   </ItemGroup>
 

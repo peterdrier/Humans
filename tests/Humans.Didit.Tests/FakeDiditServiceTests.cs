@@ -11,7 +11,7 @@ public sealed class FakeDiditServiceTests
     private static readonly Guid Member = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     private static DiditSessionRequest Request() =>
-        new(Member, "Ana", "García", new Uri("https://humans.test/Under26/Result"), "en");
+        new(Member, "Ana", "García", new Uri("https://humans.test/YoungAdult/Result"), "en");
 
     [HumansFact]
     public async Task GetDecision_BeforeFinish_Pending()
@@ -33,7 +33,7 @@ public sealed class FakeDiditServiceTests
         var back = fake.Complete(session.SessionId, DiditStatus.Approved, new LocalDate(2003, 5, 17), nameMismatch: false);
 
         back.Should().Be(new Uri(
-            $"https://humans.test/Under26/Result?verificationSessionId={session.SessionId}&status=Approved"));
+            $"https://humans.test/YoungAdult/Result?verificationSessionId={session.SessionId}&status=Approved"));
         (await fake.GetDecisionAsync(session.SessionId))!.BirthDate.Should().Be(new LocalDate(2003, 5, 17));
     }
 

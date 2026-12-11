@@ -8,7 +8,7 @@
 
 # Didit — Section Invariants
 
-Vendor connector to [Didit](https://didit.me), a hosted ID check (document and selfie). It starts a session for a person and reads the session's decision server to server. It owns no tables and stores nothing it reads. Consumer: [Under26](../../Humans.Under26/Docs/Under26.md).
+Vendor connector to [Didit](https://didit.me), a hosted ID check (document and selfie). It starts a session for a person and reads the session's decision server to server. It owns no tables and stores nothing it reads. Consumer: [YoungAdult](../../Humans.YoungAdult/Docs/YoungAdult.md).
 
 ## Concepts
 
@@ -53,7 +53,7 @@ Didit v3 (`https://verification.didit.me/v3/`), header `x-api-key`:
 
 ## Cross-Section Dependencies
 
-- None outbound beyond Base. **Under26** calls `IDiditService`.
+- None outbound beyond Base. **YoungAdult** calls `IDiditService`.
 
 ## Architecture
 

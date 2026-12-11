@@ -67,7 +67,7 @@
     <Project Path="src/Sections/Humans.Teams/Humans.Teams.csproj" />
     <Project Path="src/Sections/Humans.Teams.Contracts/Humans.Teams.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Tour/Humans.Tour.csproj" />
-    <Project Path="src/Sections/Humans.Under26/Humans.Under26.csproj" />
+    <Project Path="src/Sections/Humans.YoungAdult/Humans.YoungAdult.csproj" />
     <Project Path="src/Sections/Humans.Users/Humans.Users.csproj" />
     <Project Path="src/Sections/Humans.Users.Contracts/Humans.Users.Contracts.csproj" />
     <Project Path="src/Sections/Humans.Preapprovals/Humans.Preapprovals.csproj" />
@@ -133,7 +133,7 @@
     <Project Path="tests/Humans.TicketTailor.Tests/Humans.TicketTailor.Tests.csproj" />
     <Project Path="tests/Humans.Tickets.Tests/Humans.Tickets.Tests.csproj" />
     <Project Path="tests/Humans.Tour.Tests/Humans.Tour.Tests.csproj" />
-    <Project Path="tests/Humans.Under26.Tests/Humans.Under26.Tests.csproj" />
+    <Project Path="tests/Humans.YoungAdult.Tests/Humans.YoungAdult.Tests.csproj" />
     <Project Path="tests/Humans.Settings.Tests/Humans.Settings.Tests.csproj" />
     <Project Path="tests/Humans.Users.Tests/Humans.Users.Tests.csproj" />
     <Project Path="tests/Humans.Preapprovals.Tests/Humans.Preapprovals.Tests.csproj" />

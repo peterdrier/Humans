@@ -86,7 +86,7 @@ public sealed class DiditClientTests
             $$"""{"session_id":"{{SessionId}}","url":"https://verify.didit.me/session/abc","status":"Not Started"}""");
 
         var session = await NewClient(handler).StartAsync(new DiditSessionRequest(
-            Member, "Ana", "García", new Uri("https://humans.test/Under26/Result"), "es"));
+            Member, "Ana", "García", new Uri("https://humans.test/YoungAdult/Result"), "es"));
 
         session.Should().Be(new DiditSession(SessionId, new Uri("https://verify.didit.me/session/abc")));
         var (request, body) = handler.Requests.Should().ContainSingle().Subject;

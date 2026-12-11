@@ -2,7 +2,7 @@
   src/Sections/Humans.Grants/**
   tests/Humans.Grants.Tests/**
   src/Sections/Humans.LowIncome/Controllers/LowIncomeAdminController.cs
-  src/Sections/Humans.Under26/Services/Under26Service.cs
+  src/Sections/Humans.YoungAdult/Services/YoungAdultService.cs
 -->
 <!-- freshness:flag-on-change
   Who may issue and revoke, the one-live-grant-per-person rule, expiry, the source write contract, and the notice paths.
@@ -76,7 +76,7 @@ Admin pages live at `/Grants/Admin` (`GrantsAdminController`), in the Admin side
 | Grants Admin, Admin | All manager capabilities on every program. Additionally creates and edits programs and names their managers |
 | Board | Reads every program and its grants; changes nothing |
 | UsersAdmin, Board, Admin | See a person's grants on the admin human-detail card (a program name links to its admin page only when the viewer may open it) |
-| A source section (LowIncome, Under26) | Issues and revokes under the open program whose source key it passes, through `IGrantWrite` |
+| A source section (LowIncome, YoungAdult) | Issues and revokes under the open program whose source key it passes, through `IGrantWrite` |
 | A delivering section (Tickets) | Reads a person's active grants and the program list through `IGrantService` (`GetActiveGrantsAsync`, `GetProgramSummariesAsync`) to price a ticket; never writes |
 
 ## Invariants
@@ -125,7 +125,7 @@ The own-profile My grants card includes active grants and grants whose revocatio
 - **Email**: `IEmailService.SendAsync`; contributes `IEmailPreviewContributor` samples.
 - **Settings**: `ISettingsService.GetAllEventSettingsAsync` (the events a program can be for, and naming them), `GetActiveEventSettings` (the new-program default).
 - **LowIncome** (caller): issues and revokes through `IGrantWrite` with source key `low-income`.
-- **Under26** (caller): finds its open program and event in `GetProgramSummariesAsync`, reads holdings with `GetActiveGrantsAsync`, and issues through `IGrantWrite` with source key `under-26`, the Didit session id as `sourceRef`.
+- **YoungAdult** (caller): finds its open program and event in `GetProgramSummariesAsync`, reads holdings with `GetActiveGrantsAsync`, and issues through `IGrantWrite` with source key `young-adult`, the Didit session id as `sourceRef`.
 - **Gdpr**: implements `IUserDataContributor` (slices `Grants`, `GrantDecisions`).
 - **Tickets** (reader): `IGrantService` to price a ticket from a person's active grants and to pick programs in its price rules; never writes.
 - Email does not know Grants exists.
@@ -144,7 +144,7 @@ Admin manager and batch-recipient lists share `Humans.initHumanSelectionList` in
 
 | Public interface | Methods | Notes |
 |---|---:|---|
-| `IGrantService` | 2 | `GetActiveGrantsAsync(userId)` / `GetProgramSummariesAsync()` for delivering sections (Tickets prices a ticket) and source sections (Under26 finds its open program; each summary carries the event id, source key and open flag) |
+| `IGrantService` | 2 | `GetActiveGrantsAsync(userId)` / `GetProgramSummariesAsync()` for delivering sections (Tickets prices a ticket) and source sections (YoungAdult finds its open program; each summary carries the event id, source key and open flag) |
 | `IGrantWrite` | 2 | `IssueAsync(sourceKey, userId, sourceRef?, actor)` / `RevokeAsync(sourceKey, userId, reason?, actor)` for source sections (LowIncome today); a cross-section write is unavoidable because the source decides who qualifies |
 
 - `GrantService` lives in `Services/` and never imports `Microsoft.EntityFrameworkCore`; `GrantRepository` (Singleton over `IDbContextFactory<GrantsDbContext>`) is the only path to the tables.

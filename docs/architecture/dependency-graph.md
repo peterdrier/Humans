@@ -71,9 +71,9 @@ graph LR
     TicketTailor
     Tickets
     Tour
-    Under26
     Users
     Workgroups
+    YoungAdult
     Agent --> Audit
     Agent --> Auth
     Agent --> Consent
@@ -311,10 +311,6 @@ graph LR
     Tickets -.-> Notifications
     Tickets -.-> Teams
     Tickets -.-> Users
-    Under26 --> Didit
-    Under26 --> Grants
-    Under26 --> Settings
-    Under26 -.-> Tickets
     Users --> Audit
     Users --> Auth
     Users --> Cantina
@@ -338,6 +334,10 @@ graph LR
     Workgroups --> Surveys
     Workgroups -.-> Finance
     Workgroups -.-> Notifications
+    YoungAdult --> Didit
+    YoungAdult --> Grants
+    YoungAdult --> Settings
+    YoungAdult -.-> Tickets
 ```
 
 <!-- END GENERATED -->
