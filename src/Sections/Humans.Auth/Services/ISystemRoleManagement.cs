@@ -14,11 +14,11 @@ internal interface ISystemRoleManagement : ISystemRoleService, ISystemRoleWrite
 
     /// <summary>
     /// Makes <paramref name="permissionKeys"/> exactly the keys the role carries, auditing each key added or removed.
-    /// False, changing nothing, for an unknown role or one that cannot carry keys
-    /// (<c>SystemRoleRules.CarriesPermissionKeys</c>). The caller checks the actor is Admin.
+    /// Only an Admin or a system caller may: anyone else gets <c>AccessDeniedException</c>. False, changing nothing,
+    /// for an unknown role or one that cannot carry keys (<c>SystemRoleRules.CarriesPermissionKeys</c>).
     /// </summary>
     Task<bool> SetRolePermissionsAsync(
-        string roleName, IReadOnlyCollection<string> permissionKeys, Guid actorUserId, CancellationToken ct = default);
+        string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default);
 }
 
 internal sealed record SystemRoleDetailSnapshot(

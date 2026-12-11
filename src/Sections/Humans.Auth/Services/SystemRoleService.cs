@@ -4,6 +4,7 @@ using Humans.Auth.Authorization;
 using Humans.Auth.Data;
 using Humans.Auth.Contracts;
 using NodaTime;
+using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Constants;
 using Humans.Auth.Domain;
@@ -24,7 +25,8 @@ internal sealed class SystemRoleService(
     CachingSystemRoleService rowCache,
     RoleCatalog catalog,
     IClock clock,
-    ILogger<SystemRoleService> logger) : ISystemRoleManagement, IUserDataContributor, IUserMerge
+    ILogger<SystemRoleService> logger,
+    ICurrentUserContext caller) : ISystemRoleManagement, IUserDataContributor, IUserMerge
 {
     internal const string SystemRoles = "SystemRoles";
 
@@ -303,8 +305,9 @@ internal sealed class SystemRoleService(
             .ToList();
 
     public async Task<bool> SetRolePermissionsAsync(
-        string roleName, IReadOnlyCollection<string> permissionKeys, Guid actorUserId, CancellationToken ct = default)
+        string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default)
     {
+        var actorUserId = await RequireAdminAsync(ct);
         if (!catalog.Contains(roleName) || !SystemRoleRules.CarriesPermissionKeys(roleName))
             return false;
 
@@ -323,21 +326,34 @@ internal sealed class SystemRoleService(
         await repository.UpdateRolePermissionsAsync(added, [.. removed.Select(p => p.Id)], ct);
 
         foreach (var key in added.Select(p => p.PermissionKey))
-        {
-            await auditLogService.LogAsync(
-                AuthAuditActions.RolePermissionAdded, RolePermissionSubject, Guid.Empty,
-                $"'{key}' added to system role '{roleName}'", actorUserId);
-        }
+            await LogRolePermissionAsync(AuthAuditActions.RolePermissionAdded, $"'{key}' added to system role '{roleName}'", actorUserId);
 
         foreach (var key in removed.Select(p => p.PermissionKey))
-        {
-            await auditLogService.LogAsync(
-                AuthAuditActions.RolePermissionRemoved, RolePermissionSubject, Guid.Empty,
-                $"'{key}' removed from system role '{roleName}'", actorUserId);
-        }
+            await LogRolePermissionAsync(AuthAuditActions.RolePermissionRemoved, $"'{key}' removed from system role '{roleName}'", actorUserId);
 
         return true;
     }
+
+    /// <summary>
+    /// Never itself a permission: whoever could tick role keys could grant themselves anything. A person must be Admin
+    /// (checked on the survivor of a merged-away cookie); a system caller may, and is null here.
+    /// </summary>
+    private async Task<Guid?> RequireAdminAsync(CancellationToken ct)
+    {
+        if (caller.SystemName is not null)
+            return null;
+
+        var userId = caller.RequireUserId();
+        userId = (await userService.GetUserInfoAsync(userId, ct))?.Id ?? userId;
+        if (!await IsUserAdminAsync(userId, ct))
+            throw new AccessDeniedException("Only an Admin edits the permission keys a system role carries.");
+        return userId;
+    }
+
+    private Task LogRolePermissionAsync(AuditActionDefinition action, string description, Guid? actorUserId) =>
+        actorUserId is { } userId
+            ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, userId)
+            : auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, caller.SystemName!);
 
     /// <summary>Rows the <c>auth.role-renames</c> data migration still has to rewrite.</summary>
     internal async Task<IReadOnlyList<(Guid UserId, string StoredName, string CurrentName, Instant? ValidTo)>>

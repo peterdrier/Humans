@@ -139,11 +139,11 @@ internal sealed class CachingSystemRoleService
         (await _rolePermissions.GetAsync(RolePermissionsKey, ct))!;
 
     public async Task<bool> SetRolePermissionsAsync(
-        string roleName, IReadOnlyCollection<string> permissionKeys, Guid actorUserId, CancellationToken ct = default)
+        string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default)
     {
         try
         {
-            return await WithInnerAsync(inner => inner.SetRolePermissionsAsync(roleName, permissionKeys, actorUserId, ct));
+            return await WithInnerAsync(inner => inner.SetRolePermissionsAsync(roleName, permissionKeys, ct));
         }
         finally
         {

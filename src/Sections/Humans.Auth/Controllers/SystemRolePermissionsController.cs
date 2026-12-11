@@ -13,8 +13,8 @@ using Microsoft.Extensions.Localization;
 namespace Humans.Auth.Controllers;
 
 /// <summary>
-/// Which permission keys each system role carries. Admin only, by role and never by a permission: whoever could edit
-/// role keys could grant themselves anything. Admin-only page: English per memory/code/localization-admin-exempt.md.
+/// Which permission keys each system role carries. Admin only, by role and never by a permission: the route gate here,
+/// the rule in the write service. Admin-only page: English per memory/code/localization-admin-exempt.md.
 /// </summary>
 [Authorize(Policy = PolicyNames.AdminOnly)]
 [Route("Auth/Admin/Roles/Permissions")]
@@ -61,10 +61,7 @@ internal sealed class SystemRolePermissionsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(string role, List<string> keys)
     {
-        if (GetCurrentUserId() is not { } actorId)
-            return Unauthorized();
-
-        if (!await systemRoles.SetRolePermissionsAsync(role, keys, actorId))
+        if (!await systemRoles.SetRolePermissionsAsync(role, keys))
             return NotFound();
 
         SetSuccess($"Saved the permissions {catalog.Title(role)} carries.");

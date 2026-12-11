@@ -31,7 +31,7 @@ internal sealed class AuthDemoStory(
             await world.EnsureAsync(
                 $"{KeyPrefix}{Role}:{permission.Key}",
                 async (id, token) => (await systemRoles.GetRolePermissionsAsync(token)).Any(p => p.Id == id),
-                (planned, token) => TickAsync(planned, permission.Key, world, token),
+                (planned, token) => TickAsync(planned, permission.Key, token),
                 ct);
         }
     }
@@ -47,7 +47,7 @@ internal sealed class AuthDemoStory(
                     .Where(p => string.Equals(p.RoleName, row.RoleName, StringComparison.Ordinal) && p.Id != id)
                     .Select(p => p.PermissionKey)
                     .ToList();
-                await systemRoles.SetRolePermissionsAsync(row.RoleName, kept, world.ActorUserId, ct);
+                await systemRoles.SetRolePermissionsAsync(row.RoleName, kept, ct);
             }
 
             await world.MarkRetiredAsync(key, ct);
@@ -55,7 +55,7 @@ internal sealed class AuthDemoStory(
     }
 
     // Returns the planned id, which names no row, when it ticks nothing: the next run tries again and retiring skips it.
-    private async Task<Guid> TickAsync(Guid planned, string permissionKey, IDemoWorld world, CancellationToken ct)
+    private async Task<Guid> TickAsync(Guid planned, string permissionKey, CancellationToken ct)
     {
         var carried = (await systemRoles.GetRolePermissionsAsync(ct))
             .Where(p => string.Equals(p.RoleName, Role, StringComparison.Ordinal))
@@ -64,7 +64,7 @@ internal sealed class AuthDemoStory(
         if (carried.Contains(permissionKey, StringComparer.Ordinal))
             return planned;
 
-        await systemRoles.SetRolePermissionsAsync(Role, [.. carried, permissionKey], world.ActorUserId, ct);
+        await systemRoles.SetRolePermissionsAsync(Role, [.. carried, permissionKey], ct);
         return (await systemRoles.GetRolePermissionsAsync(ct)).Single(p =>
             string.Equals(p.RoleName, Role, StringComparison.Ordinal)
             && string.Equals(p.PermissionKey, permissionKey, StringComparison.Ordinal)).Id;
