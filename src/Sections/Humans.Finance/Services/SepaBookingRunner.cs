@@ -21,6 +21,18 @@ internal sealed class SepaBookingRunner(
         get { lock (_lock) return _run; }
     }
 
+    public bool TryBookTransfer(Guid transferId, string bankMovementId, int toleranceDays, Guid actorUserId) =>
+        TryStart("Booking one transfer",
+            s => s.BookSepaTransferAsync(transferId, bankMovementId, actorUserId, toleranceDays));
+
+    public bool TryBookFile(Guid fileId, string bankMovementId, int toleranceDays, Guid actorUserId) =>
+        TryStart("Booking a file against its one Sabadell line",
+            s => s.BookSepaFileAsync(fileId, bankMovementId, actorUserId, toleranceDays));
+
+    public bool TryBookFileMatches(Guid fileId, int toleranceDays, Guid actorUserId) =>
+        TryStart("Booking a file's matched transfers",
+            s => s.BookSepaFileMatchesAsync(fileId, actorUserId, toleranceDays));
+
     public bool TryStart(string what, Func<IFinanceAdminService, Task<SepaBookingResult>> booking)
     {
         lock (_lock)

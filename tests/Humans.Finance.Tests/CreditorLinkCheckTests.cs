@@ -54,7 +54,7 @@ public sealed class CreditorLinkCheckTests
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>(
             "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        _paymentDetails, NullLogger<Service>.Instance);
+        _paymentDetails, TestFinanceCaller.Create(new()), NullLogger<Service>.Instance);
 
     private readonly List<HoldedCreditorContact> _bindings = [];
 

@@ -21,6 +21,7 @@ namespace Humans.Finance.Tests;
 
 public class FinanceOverviewServiceTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
     [HumansFact]
     public void TaxFiling_BeforeDeadline_ShowsLastQuarter()
     {
@@ -104,7 +105,7 @@ public class FinanceOverviewServiceTests
             Substitute.For<IFinanceAdminService>(), Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(),
             Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
             _stripe, Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
-            _repo, _audit, SystemClock.Instance);
+            _repo, _audit, TestFinanceCaller.Create(Caller), SystemClock.Instance);
     }
 
     [HumansFact]
@@ -121,15 +122,15 @@ public class FinanceOverviewServiceTests
         var service = LinkService();
         var actor = Guid.NewGuid();
 
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }, actor))
+        (await service.As(Caller, actor).SaveStripeLinksAsync(new Dictionary<int, string?> { [44100004] = "acct_store" }))
             .Should().NotBeNull();
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }, actor))
+        (await service.As(Caller, actor).SaveStripeLinksAsync(new Dictionary<int, string?> { [44100001] = "acct_typo" }))
             .Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
             Arg.Any<IReadOnlyDictionary<int, string>>(), Arg.Any<CancellationToken>());
 
-        (await service.SaveStripeLinksAsync(new Dictionary<int, string?>
-        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" }, actor)).Should().BeNull();
+        (await service.As(Caller, actor).SaveStripeLinksAsync(new Dictionary<int, string?>
+        { [44100001] = "acct_store", [44100002] = "", [44100003] = "acct_old" })).Should().BeNull();
 
         await _repo.Received(1).ReplaceStripeLedgerLinksAsync(
             Arg.Is<IReadOnlyDictionary<int, string>>(d =>
@@ -153,7 +154,7 @@ public class FinanceOverviewServiceTests
         var links = new Dictionary<int, string?> { [0] = account, [44100001] = "acct_store" };
         if (includeOtherInvalid) links[44100004] = "acct_store";
 
-        var refusal = await service.SaveStripeLinksAsync(links, Guid.NewGuid());
+        var refusal = await service.As(Caller, Guid.NewGuid()).SaveStripeLinksAsync(links);
 
         refusal.Should().NotBeNull();
         await _repo.DidNotReceive().ReplaceStripeLedgerLinksAsync(
@@ -204,7 +205,7 @@ public class FinanceOverviewServiceTests
         ]);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new FinanceSettings());
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, Substitute.For<IPleoService>(), _holded,
-            Substitute.For<IHoldedWrite>(), _repo, _audit, new PleoBookingState(), SystemClock.Instance,
+            Substitute.For<IHoldedWrite>(), _repo, _audit, new PleoBookingState(), TestFinanceCaller.Create(Caller), SystemClock.Instance,
             NullLogger<PleoBooking>.Instance);
         var component = new FinanceSettingsTabViewComponent(overview, pleo)
         {
@@ -405,7 +406,7 @@ public class FinanceOverviewServiceTests
     private FinanceOverviewService ReconService(SepaOptions sepa, IFinanceAdminService admin, IPleoService pleo) =>
         new(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(), admin,
             Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(), Substitute.For<IBudgetService>(), null!,
-            pleo, _stripe, Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit,
+            pleo, _stripe, Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit, TestFinanceCaller.Create(Caller),
             new FakeClock(Instant.FromUtc(2026, 12, 10, 12, 0)));
 
     private static HoldedPurchaseDocInfo SupplierDoc(string id, string? contactId, decimal total, decimal? pending) =>

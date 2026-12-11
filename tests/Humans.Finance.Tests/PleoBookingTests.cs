@@ -22,7 +22,7 @@ internal static class TestPleo
     public static PleoBooking Booking() => new(
         FixedOrgTimeZone.Madrid,
         Substitute.For<IPleoService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
-        Substitute.For<IFinanceRepository>(), Substitute.For<IAuditLogService>(), new PleoBookingState(),
+        Substitute.For<IFinanceRepository>(), Substitute.For<IAuditLogService>(), new PleoBookingState(), TestFinanceCaller.Create(new()),
         SystemClock.Instance, NullLogger<PleoBooking>.Instance);
 
     public static PleoBookingRunner Runner() =>
@@ -101,7 +101,7 @@ public class PleoBookingTests
             .ReturnsForAnyArgs(new PleoReceiptFile([1, 2, 3], "application/pdf"));
     }
 
-    private PleoBooking Booking() => new(FixedOrgTimeZone.Madrid, _pleo, _holded, _write, _repo, Substitute.For<IAuditLogService>(), _state,
+    private PleoBooking Booking() => new(FixedOrgTimeZone.Madrid, _pleo, _holded, _write, _repo, Substitute.For<IAuditLogService>(), _state, TestFinanceCaller.Create(new()),
         new FakeClock(Instant.FromUtc(2026, 11, 5, 12, 0)), NullLogger<PleoBooking>.Instance);
 
     private void GivenEntries(params PleoEntryInfo[] entries) =>
