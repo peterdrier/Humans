@@ -1,11 +1,12 @@
 using Humans.Tickets.Contracts;
+using Humans.Users.Contracts;
 using NodaTime;
 
-namespace Humans.Users.Services;
+namespace Humans.MailingList.Services;
 
-internal sealed class UsersAudienceService(
-    IUserManagement userService,
-    ITicketService ticketQueryService) : IUsersAudienceService
+internal sealed class AudienceSegmentationService(
+    IUserService userService,
+    ITicketService ticketQueryService) : IAudienceSegmentationService
 {
     public async Task<AudienceSegmentation> GetAudienceSegmentationAsync(int? year, CancellationToken ct = default)
     {

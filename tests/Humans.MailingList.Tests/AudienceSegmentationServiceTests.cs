@@ -1,23 +1,23 @@
 using AwesomeAssertions;
+using Humans.MailingList.Services;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
-using Humans.Users.Services;
 using NodaTime;
 using NSubstitute;
 
-namespace Humans.Users.Tests.Services;
+namespace Humans.MailingList.Tests;
 
-public class UsersAudienceServiceTests
+public class AudienceSegmentationServiceTests
 {
     [HumansFact]
     public async Task AudienceYears_IncludeMatchedAttendeesWithoutMatchedBuyers()
     {
         var attendeeId = Guid.NewGuid();
         var buyerId = Guid.NewGuid();
-        var users = Substitute.For<IUserManagement>();
+        var users = Substitute.For<IUserService>();
         users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new List<UserInfo>
         {
-            UserInfoStubHelpers.FromEntities(new User { Id = attendeeId }, new Profile { UserId = attendeeId }),
+            UserInfoFixtures.FromUser(new User { Id = attendeeId }, profile: EmptyProfile()),
             UserInfoFixtures.FromUser(new User { Id = buyerId }),
             UserInfoFixtures.FromUser(new User { Id = Guid.NewGuid() }),
         });
@@ -32,7 +32,7 @@ public class UsersAudienceServiceTests
             new(Guid.NewGuid(), null, 100m,
                 TicketPaymentStatus.Paid, "event", Instant.FromUtc(2024, 1, 1, 0, 0), null, false, []),
         });
-        var service = new UsersAudienceService(users, tickets);
+        var service = new AudienceSegmentationService(users, tickets);
 
         var allTime = await service.GetAudienceSegmentationAsync(null);
         allTime.AvailableYears.Should().BeEquivalentTo(new[] { 2025, 2026 });
@@ -47,4 +47,12 @@ public class UsersAudienceServiceTests
         selected.WithBoth.Should().Be(1);
         selected.WithNeither.Should().Be(2);
     }
+
+    private static ProfileInfo EmptyProfile() => new(
+        Id: Guid.NewGuid(), City: null, CountryCode: null, Latitude: null, Longitude: null, PlaceId: null,
+        Bio: null, Pronouns: null, BirthdayDay: null, BirthdayMonth: null, EmergencyContactName: null,
+        EmergencyContactPhone: null, EmergencyContactRelationship: null, HasCustomPicture: false,
+        ProfilePictureContentType: null, ProfilePictureFileKey: null, CreatedAt: default, UpdatedAt: default,
+        AdminNotes: null, ContributionInterests: null, BoardNotes: null, NoPriorBurnExperience: false,
+        ContactFields: [], Languages: [], VolunteerHistory: []);
 }

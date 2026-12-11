@@ -1,9 +1,9 @@
 using Humans.Base.Interfaces;
 
-namespace Humans.Users.Services;
+namespace Humans.MailingList.Services;
 
 /// <summary>Account/profile/ticket coverage, optionally scoped to one ticket-purchase year.</summary>
-internal interface IUsersAudienceService : IApplicationService
+internal interface IAudienceSegmentationService : IApplicationService
 {
     Task<AudienceSegmentation> GetAudienceSegmentationAsync(int? year, CancellationToken ct = default);
 }

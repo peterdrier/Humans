@@ -32,7 +32,7 @@ and the guest data pages (people with no session or no profile) are Email's and 
 | **Account life** | create (OAuth callback, magic link, import), suspend / unsuspend / reject / restore, request and cancel deletion, anonymize on expiry, purge (non-prod), merge two accounts | `IExternalLoginService`, `IAccountProvisioningService`, `IHumanLifecycleService`, `IAccountDeletionService`, `IAccountMergeService` + `IDuplicateAccountService`, `INonCompliantMemberSuspension` |
 | **Cache signal** | "this person changed" from a write the service did not see | section-internal: `IUserInfoSliceRefresher` + `UserInfoSaveChangesInterceptor` |
 | **Repair** | email-invariant violations; the one remaining data migration (legacy Identity emails) | `IEmailProblemsService` behind `/Profile/Admin/EmailProblems`; `ISectionDataMigrations` on `Section.cs` |
-| **Admin views** | list / detail / audience; suspend, unsuspend, reject, purge; account merges | `UsersAdminController`, `UsersAdminAccountMergesController` |
+| **Admin views** | list / detail; suspend, unsuspend, reject, purge; account merges | `UsersAdminController`, `UsersAdminAccountMergesController` |
 | **Directory views** | whose birthday is this month; where everyone is | `UsersController` (`/Users/Birthdays`, `/Users/Map`) |
 
 Recurring jobs: nightly deletion expiry, nightly non-compliance suspension.
