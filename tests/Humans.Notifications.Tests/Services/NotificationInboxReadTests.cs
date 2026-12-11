@@ -101,7 +101,7 @@ public sealed class NotificationInboxReadTests
         var snapshot = await _sut.GetUnreadInboxAsync(new ClaimsPrincipal(new ClaimsIdentity()));
 
         snapshot.Notifications.Should().BeEmpty();
-        await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default!, default!);
+        await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default, default);
     }
 
     private static ClaimsPrincipal Principal(Guid userId) =>

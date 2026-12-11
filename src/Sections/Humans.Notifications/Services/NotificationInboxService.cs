@@ -15,7 +15,7 @@ internal sealed class NotificationInboxService(
     internal const string Notifications = "Notifications";
 
     public async Task<NotificationInboxResult> GetInboxAsync(
-        Guid userId, string? search, string filter, string tab,
+        Guid userId, string? search, string? filter, string? tab,
         CancellationToken ct = default)
     {
         var (parsedFilter, effectiveTab) = ParseQuery(filter, tab);
@@ -165,7 +165,7 @@ internal sealed class NotificationInboxService(
         repo.EraseForUserAsync(userId, ct);
 
     private static (NotificationInboxFilter Filter, NotificationInboxTab Tab)
-        ParseQuery(string filter, string tab)
+        ParseQuery(string? filter, string? tab)
     {
         var parsedFilter = filter?.ToLowerInvariant() switch
         {

@@ -34,7 +34,7 @@ internal sealed class ScannerController(
     public IActionResult Tickets() => View();
 
     [HttpGet("Tickets/Card")]
-    public async Task<IActionResult> Card(string barcode)
+    public async Task<IActionResult> Card(string? barcode)
     {
         var code = barcode?.Trim() ?? string.Empty;
         if (code.Length == 0)

@@ -255,7 +255,7 @@ internal sealed class TaskForm
 
     public TaskInput ToInput() => new(
         TeamId,
-        Title ?? string.Empty,
+        Title,
         Description,
         EventId,
         ToDateInput(StartDate, StartRelative),

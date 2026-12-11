@@ -100,7 +100,7 @@ internal sealed class GateController(
             return Redirect("/Settings#gate");
         }
 
-        var parsed = InstantPattern.ExtendedIso.Parse(model.GeneralEntryOpensAtUtc ?? string.Empty);
+        var parsed = InstantPattern.ExtendedIso.Parse(model.GeneralEntryOpensAtUtc);
         if (!parsed.Success)
         {
             SetError("Invalid date/time — use an ISO instant, e.g. 2026-07-06T10:00:00Z.");
