@@ -133,16 +133,13 @@ public class SystemTeamSyncJobBarrioLeadsTests
         System.Globalization.CultureInfo.CurrentUICulture.Name.Should().Be("fr");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task SyncBarrioLeadsTeam_Tombstone_SkipsWelcome(bool legacy)
+    [HumansFact]
+    public async Task SyncBarrioLeadsTeam_Tombstone_SkipsWelcome()
     {
         var erasedId = Guid.NewGuid();
         var liveId = Guid.NewGuid();
-        var erased = UserInfo.Create(new User { Id = erasedId, Email = legacy ? "erased@deleted.local" : "erased@example.org" },
+        var erased = UserInfo.Create(new User { Id = erasedId, Email = "erased@example.org", State = UserState.Deleted },
             [new UserEmail { UserId = erasedId, Email = "erased@example.org", IsVerified = true, IsPrimary = true }], [], null);
-        if (!legacy) erased = erased with { State = UserState.Deleted };
         var live = UserInfo.Create(new User { Id = liveId, BurnerName = "Live", PreferredLanguage = "es" },
             [new UserEmail { UserId = liveId, Email = "live@example.org", IsVerified = true, IsPrimary = true }], [], null);
         var team = new TeamInfo(Guid.NewGuid(), "Barrio Leads", null, "barrio-leads",

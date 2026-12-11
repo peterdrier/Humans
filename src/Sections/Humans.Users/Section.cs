@@ -49,6 +49,7 @@ public sealed class Section :
     ISectionChrome,
     ISectionConfiguration,
     ISectionDataMigrations,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
@@ -257,6 +258,8 @@ public sealed class Section :
     internal const string LeftoverMergeRequestsKey = "users.leftover-merge-requests";
 
     internal const string ProfilePicturesByUserIdKey = "users.profile-pictures-by-user-id";
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
 
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
     [

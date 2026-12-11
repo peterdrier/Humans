@@ -285,7 +285,6 @@ public sealed class TeamServiceEarlyEntryTests
     [Xunit.InlineData("missing")]
     [Xunit.InlineData("deleted")]
     [Xunit.InlineData("merged")]
-    [Xunit.InlineData("erased")]
     public async Task AddEarlyEntryGrantAsync_UnavailablePerson_DoesNotWriteOrAudit(string unavailable)
     {
         var teamId = Guid.NewGuid();
@@ -296,7 +295,6 @@ public sealed class TeamServiceEarlyEntryTests
         {
             "deleted" => UserInfo.Create(new User { Id = userId, State = UserState.Deleted }, [], [], null),
             "merged" => UserInfo.Create(new User { Id = userId, State = UserState.Merged }, [], [], null),
-            "erased" => UserInfo.Create(new User { Id = userId }, [], [], null) with { IsGdprAnonymized = true },
             _ => null
         };
         _users.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);

@@ -425,7 +425,7 @@ public sealed class StripeMirrorSyncTests
     {
         var userId = Guid.NewGuid();
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new UserInfo(
-            userId, "Ana", false, "en", Instant.MinValue, null, null, null, null, null, null, null, null, null,
+            userId, "Ana", "en", Instant.MinValue, null, null, null, null, null, null, null, null, null,
             [Email("Ana@Example.org", verified: true), Email("other@example.org", verified: false)], [], null));
         Returns(Tickets,
             Txn("mine", "acct_t", 100, email: "ana@example.org"),

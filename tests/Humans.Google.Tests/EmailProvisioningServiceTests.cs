@@ -567,9 +567,8 @@ public class EmailProvisioningServiceTests
             {
                 Id = userId,
                 DisplayName = UserInfo.GdprAnonymizedBurnerName,
-                // The erasure path's minted tombstone address is what marks a row erased; the
-                // name sentinel alone is a name a member could type.
                 Email = $"deleted-{userId:N}@deleted.local",
+                State = UserState.Deleted,
                 PreferredLanguage = "en",
                 CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
                 FirstName = "Merged",

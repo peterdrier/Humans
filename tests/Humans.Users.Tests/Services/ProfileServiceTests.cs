@@ -168,7 +168,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     [HumansTheory]
     [Xunit.InlineData("missing")]
     [Xunit.InlineData("deleted")]
-    [Xunit.InlineData("local")]
     public async Task SaveProfile_UnavailableAccount_RefusesCompleteEdit(string kind)
     {
         _contactFields.SaveContactFieldsAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<ContactFieldEditDto>>(), removedLegacyContactFieldIds: null)
@@ -177,10 +176,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         if (!string.Equals(kind, "missing", StringComparison.Ordinal))
         {
             await SeedUserAsync(userId);
-            var person = (await _userService.GetUserInfoAsync(userId))!;
-            person = string.Equals(kind, "deleted", StringComparison.Ordinal)
-                ? person with { State = UserState.Deleted }
-                : person with { IdentityEmailColumn = "erased@gdpr.local" };
+            var person = (await _userService.GetUserInfoAsync(userId))! with { State = UserState.Deleted };
             _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);
         }
 

@@ -450,18 +450,33 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     }
 
     [HumansFact]
-    public async Task SetRejectedAsync_StateSurvivesALaterUnsuspend()
+    public async Task SetSuspensionAsync_UnsuspendRejected_RefusesTransition()
     {
-        // Rejection is not a profile column, so the classifier must carry it forward
-        // from users.State on every later transition.
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId);
         await _service.SetRejectedAsync(userId);
 
-        await _service.SetSuspensionAsync(userId, suspended: false);
+        var result = await _service.SetSuspensionAsync(userId, suspended: false);
 
+        result.ErrorKey.Should().Be(UserService.TransitionRefused);
         var user = await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId);
         user.State.Should().Be(UserState.Rejected);
+    }
+
+    [HumansFact]
+    public async Task SetRejectedAsync_MergedUser_RefusesTransition()
+    {
+        var userId = Guid.NewGuid();
+        await SeedUserWithProfileAsync(userId);
+        var merged = await Db.Users.FirstAsync(u => u.Id == userId);
+        merged.State = UserState.Merged;
+        await Db.SaveChangesAsync();
+        Db.ChangeTracker.Clear();
+
+        var result = await _service.SetRejectedAsync(userId);
+
+        result.ErrorKey.Should().Be(UserService.TransitionRefused);
+        (await Db.Users.AsNoTracking().FirstAsync(u => u.Id == userId)).State.Should().Be(UserState.Merged);
     }
 
     [HumansFact]
@@ -673,6 +688,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var userId = Guid.NewGuid();
         var user = SeedUser(userId);
         user.MergedAt = Clock.GetCurrentInstant();
+        user.State = UserState.Merged;
         await Db.SaveChangesAsync();
 
         await _service.EnsureStubProfileAsync(userId, actorUserId: Guid.NewGuid());
@@ -690,6 +706,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         // The minted tombstone email ApplyExpiredDeletionAnonymizationAsync writes — the
         // real post-erasure shape, not the user-editable DisplayName sentinel alone.
         user.Email = $"deleted-{userId:N}@deleted.local";
+        user.State = UserState.Deleted;
         await Db.SaveChangesAsync();
 
         await _service.EnsureStubProfileAsync(userId, actorUserId: Guid.NewGuid());
@@ -723,15 +740,12 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     [InlineData("merged", true, false)]
     [InlineData("deleted", true, true)]
     [InlineData("merged", true, true)]
-    [InlineData("legacy-deleted", false, false)]
-    [InlineData("legacy-merged", true, false)]
     public async Task EmailInsertion_Tombstone_DoesNotRecreatePersonalData(string kind, bool verified, bool reconcile)
     {
         var userId = Guid.NewGuid();
         var user = SeedUser(userId);
         user.State = kind switch { "deleted" => UserState.Deleted, "merged" => UserState.Merged, _ => UserState.Bare };
-        if (kind.Contains("deleted", StringComparison.Ordinal)) user.Email = $"deleted-{userId:N}@deleted.local";
-        if (string.Equals(kind, "legacy-merged", StringComparison.Ordinal)) user.Email = $"merged-{userId:N}@merged.local";
+        if (string.Equals(kind, "deleted", StringComparison.Ordinal)) user.Email = $"deleted-{userId:N}@deleted.local";
         if (string.Equals(kind, "merged", StringComparison.Ordinal))
         {
             user.MergedAt = Clock.GetCurrentInstant();

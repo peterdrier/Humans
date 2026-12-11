@@ -139,6 +139,7 @@ public sealed class ConsentReviewQueueServiceTests
             PreferredLanguage = "en",
             MergedAt = now,
             MergedToUserId = Guid.NewGuid(),
+            State = UserState.Merged,
         };
 
         StubReviewQueueDependencies([ToUserInfo(mergedUser, profile, burnerName: "Burner", firstName: "Merged", lastName: "Away")]);

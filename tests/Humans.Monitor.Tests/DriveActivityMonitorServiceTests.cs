@@ -640,7 +640,6 @@ public class DriveActivityMonitorServiceTests
         new(
             Guid.NewGuid(),
             BurnerName: email,
-            IsGdprAnonymized: false,
             PreferredLanguage: "en",
             CreatedAt: _clock.GetCurrentInstant(),
             LastSignInAt: null,
@@ -660,7 +659,6 @@ public class DriveActivityMonitorServiceTests
         new(
             Guid.NewGuid(),
             BurnerName: "Deleted User",
-            IsGdprAnonymized: true,
             PreferredLanguage: "en",
             CreatedAt: _clock.GetCurrentInstant(),
             LastSignInAt: null,
@@ -674,7 +672,8 @@ public class DriveActivityMonitorServiceTests
             IdentityEmailColumn: null,
             UserEmails: [],
             ExternalLogins: externalLogins,
-            Profile: null);
+            Profile: null)
+        { State = UserState.Deleted };
 
     private static DriveActivityEvent BuildPermissionChangeEvent(
         string actorPersonName, string addedRole, string targetUser) =>

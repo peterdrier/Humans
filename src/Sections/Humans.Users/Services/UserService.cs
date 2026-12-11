@@ -21,6 +21,9 @@ internal sealed class UserService(
     ILogger<UserService> logger,
     IAuditLogService audit) : IUserManagement, IUserDataContributor
 {
+    /// <summary>The account's state has no edge to the one asked for.</summary>
+    internal const string TransitionRefused = "TransitionRefused";
+
     /// <summary>
     /// Only <c>CachingUserService</c> sees the whole graph, so here raw and redirecting reads are
     /// the same; the redirect is tested through the decorator.
@@ -121,8 +124,9 @@ internal sealed class UserService(
             return new OnboardingResult(false, "NotFound");
 
         // users.State alone: the reason goes to the audit log and the notification, not the row.
-        await repo.SetSuspensionAsync(userId, suspended, adminSuspension, ct);
-        return new OnboardingResult(true);
+        return await repo.SetSuspensionAsync(userId, suspended, adminSuspension, ct)
+            ? new OnboardingResult(true)
+            : new OnboardingResult(false, TransitionRefused);
     }
 
     public async Task<OnboardingResult> SetRejectedAsync(Guid userId, CancellationToken ct = default)
@@ -131,8 +135,9 @@ internal sealed class UserService(
             return new OnboardingResult(false, "NotFound");
 
         // users.State alone: the reason, time and reviewer are Consent's review.
-        await repo.SetRejectedAsync(userId, ct);
-        return new OnboardingResult(true);
+        return await repo.SetRejectedAsync(userId, ct)
+            ? new OnboardingResult(true)
+            : new OnboardingResult(false, TransitionRefused);
     }
 
     internal async Task<UserProfileAnonymizeResult> AnonymizeProfileForDeletionAsync(
@@ -154,9 +159,9 @@ internal sealed class UserService(
     {
         var user = await repo.GetByIdAsync(userId, ct)
             ?? throw new InvalidOperationException("User not found.");
-        if (UserStateEvaluator.IsTombstone(user))
+        if (UserStateTransitions.IsTombstone(user))
             throw new InvalidOperationException(
-                $"Cannot reconcile email addresses for a {(UserStateEvaluator.IsMergeTombstone(user) ? "merged" : "deleted")} account.");
+                $"Cannot reconcile email addresses for a {(user.State == UserState.Merged ? "merged" : "deleted")} account.");
 
         await repo.ApplyUserEmailReconcilePlanAsync(
             rowToDelete: command.RowToDelete,
@@ -526,7 +531,7 @@ internal sealed class UserService(
             return Refuse("Users_Profile_EmailVerifiedOnAnotherAccount");
 
         var user = await repo.GetByIdAsync(userId, ct);
-        if (user is null || UserStateEvaluator.IsTombstone(user))
+        if (user is null || UserStateTransitions.IsTombstone(user))
             return Refuse("Users_EmailUpdate_AccountUnavailable");
 
         var now = clock.GetCurrentInstant();

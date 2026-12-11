@@ -155,7 +155,7 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
             .FirstAsync(u => u.Id == user.Id);
 
         // The GDPR sentinel exactly — a second collapse would have captured this
-        // tombstone as "Purged (Deleted User)" and broken IsGdprAnonymized.
+        // tombstone as "Purged (Deleted User)".
         purged.DisplayName.Should().Be(UserInfo.GdprAnonymizedBurnerName);
         purged.UserName.Should().Be($"deleted-{user.Id:N}@deleted.local");
         purged.LockoutEnd.Should().Be(DateTimeOffset.MaxValue);
