@@ -336,14 +336,6 @@ caller, pinned by HUM0005; `FindByAddressAsync` for the verified-email
 owner), and `IClock`. No direct DB access, no
 `IMemoryCache`. Implements `IExternalLoginService`.
 
-### UsersAudienceService (Scoped)
-
-No repository. Pure read orchestration over `IUserService`
-(`GetAllUserInfosAsync`) and Tickets' `ITicketService`
-(`GetTicketOrdersAsync`) to segment accounts by profile-completion /
-ticket-purchase status for the admin audience dashboard. No direct DB
-access, no cache.
-
 ---
 
 ### UserSignInService (Scoped)

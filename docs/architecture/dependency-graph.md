@@ -49,6 +49,7 @@ graph LR
     LLMs
     LowIncome
     MailerLite
+    MailingList
     Monitor
     Notifications
     Onboarding
@@ -222,9 +223,11 @@ graph LR
     LowIncome --> Grants
     MailerLite --> Auth
     MailerLite --> Email
-    MailerLite --> Shifts
-    MailerLite -.-> Tickets
+    MailerLite --> MailingList
     MailerLite -.-> Users
+    MailingList --> Email
+    MailingList --> Shifts
+    MailingList -.-> Tickets
     Monitor --> Google
     Monitor --> Settings
     Notifications --> Auth

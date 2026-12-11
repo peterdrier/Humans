@@ -47,9 +47,9 @@
 @* Scoped npm paths use &#64; (HTML entity) — NonceTagHelper claims every <script>,
    and the Razor tag-helper attribute parser mangles @@ inside src= attributes.
    See memory/code/razor-script-src-at-escape.md. *@
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/&#64;upsetjs/venn.js@1.4.2/build/venn.min.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/&#64;upsetjs/bundle@1.11.0/dist/upsetjs.umd.production.min.js" crossorigin="anonymous"></script>
+<script src="~/lib/d3/7.9.0/d3.min.js"></script>
+<script src="~/lib/venn.js/1.4.2/venn.min.js"></script>
+<script src="~/lib/upsetjs/1.11.0/upsetjs.umd.production.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         // ---- Venn: 3 sets (Profile / Ticket / Shift), marginalized over Marketing ----

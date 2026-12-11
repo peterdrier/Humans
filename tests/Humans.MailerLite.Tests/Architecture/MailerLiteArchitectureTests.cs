@@ -1,57 +1,50 @@
-using System.Reflection;
 using AwesomeAssertions;
+using Humans.Email.Contracts;
 using Humans.MailerLite.Domain;
 using Humans.MailerLite.Services;
+using Humans.MailingList.Contracts;
+using Humans.Shifts.Contracts;
+using Humans.Tickets.Contracts;
+using Humans.Users.Contracts;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 
 namespace Humans.MailerLite.Tests.Architecture;
 
 public class MailerLiteArchitectureTests
 {
-    private static Assembly SectionAssembly => typeof(MailerLiteImportService).Assembly;
-
     [HumansFact]
-    public void AllAudiences_UseHumansPrefix()
+    public void Groups_AllNames_UseHumansPrefix()
     {
-        var impls = AudienceInstances();
-
-        impls.Should().NotBeEmpty("at least one IMailerLiteAudience implementation is expected.");
-
-        foreach (var instance in impls)
-        {
-            instance.MailerLiteGroupName.Should().StartWith("Humans - ",
-                $"every IMailerLiteAudience must target a Humans-prefixed group; {instance.GetType().Name} does not.");
-        }
+        MailerLiteGroupAudience.Groups.Should().AllSatisfy(g => g.GroupName.Should().StartWith("Humans - "));
     }
 
     [HumansFact]
-    public void Audiences_GroupNames_AreUnique()
+    public void Groups_Mapping_HasNoCollisions()
     {
-        var impls = AudienceInstances();
+        var groups = MailerLiteGroupAudience.Groups;
 
-        impls.Select(a => a.Key).Distinct(StringComparer.Ordinal).Count().Should().Be(impls.Count,
-            "audience keys collide");
-        impls.Select(a => a.MailerLiteGroupName).Distinct(StringComparer.Ordinal).Count().Should().Be(impls.Count,
-            "audience group names collide");
-        impls.Select(a => a.Key).Should().NotContain(MailerLiteSyncKeys.Reconciliation,
+        groups.Select(g => g.AudienceKey).Should().OnlyHaveUniqueItems("audience keys collide");
+        groups.Select(g => g.GroupName).Should().OnlyHaveUniqueItems("audience group names collide");
+        groups.Select(g => g.AudienceKey).Should().NotContain(MailerLiteSyncKeys.Reconciliation,
             "the import's sync-state row owns that key");
     }
 
-    private static IReadOnlyList<IMailerLiteAudience> AudienceInstances()
+    // An audience MailingList adds but MailerLite doesn't map would silently never be pushed.
+    [HumansFact]
+    public void Groups_Keys_MatchEveryMailingListAudience()
     {
-        var audienceType = typeof(IMailerLiteAudience);
-        return SectionAssembly
-            .GetTypes()
-            .Where(t => audienceType.IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false })
-            .Select(t => (IMailerLiteAudience)Activator.CreateInstance(t, NonPublicConstructorBypass(t))!)
-            .ToList();
-    }
+        var services = new ServiceCollection();
+        new MailingList.Section().Register(services, new ConfigurationBuilder().Build());
+        services.AddSingleton(Substitute.For<IUserService>());
+        services.AddSingleton(Substitute.For<ITicketService>());
+        services.AddSingleton(Substitute.For<IShiftView>());
+        services.AddSingleton(Substitute.For<ICommunicationPreferenceService>());
+        using var scope = services.BuildServiceProvider().CreateScope();
 
-    // Reflection helper — passes null/default args to allow constructing audiences
-    // that take service dependencies. The arch test only inspects metadata properties.
-    private static object?[] NonPublicConstructorBypass(Type t)
-    {
-        var ctor = t.GetConstructors().OrderByDescending(c => c.GetParameters().Length).First();
-        return ctor.GetParameters().Select(p =>
-            p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null).ToArray();
+        var audienceKeys = scope.ServiceProvider.GetRequiredService<IMailingListService>().GetAudiences().Select(a => a.Key);
+
+        MailerLiteGroupAudience.Groups.Select(g => g.AudienceKey).Should().BeEquivalentTo(audienceKeys);
     }
 }

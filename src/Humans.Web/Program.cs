@@ -567,13 +567,16 @@ app.UseMiddleware<PrivateUploadMiddleware>();
 // Profile pictures, issue screenshots and expense attachments are served through their authorized
 // controller routes. Their upload folders are structurally unreachable here: GatedUploadsFileProvider
 // canonicalizes the subpath, so alternate spellings like /uploads//issues/ cannot bypass the gate.
+// Vendored libraries live in version folders and never change under a URL, so /lib skips revalidation.
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new GatedUploadsFileProvider(app.Environment.WebRootFileProvider),
     OnPrepareResponse = ctx =>
     {
         if (!ctx.Context.Response.Headers.ContainsKey("Cache-Control"))
-            ctx.Context.Response.Headers.CacheControl = "no-cache";
+            ctx.Context.Response.Headers.CacheControl = ctx.Context.Request.Path.StartsWithSegments("/lib", StringComparison.Ordinal)
+                ? "public, max-age=31536000, immutable"
+                : "no-cache";
     },
 });
 

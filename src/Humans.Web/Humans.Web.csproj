@@ -53,6 +53,7 @@
     <ProjectReference Include="..\Sections\Humans.LLMs\Humans.LLMs.csproj" />
     <ProjectReference Include="..\Sections\Humans.LowIncome\Humans.LowIncome.csproj" />
     <ProjectReference Include="..\Sections\Humans.MailerLite\Humans.MailerLite.csproj" />
+    <ProjectReference Include="..\Sections\Humans.MailingList\Humans.MailingList.csproj" />
     <ProjectReference Include="..\Sections\Humans.Notifications\Humans.Notifications.csproj" />
     <ProjectReference Include="..\Sections\Humans.Rideshare\Humans.Rideshare.csproj" />
     <ProjectReference Include="..\Sections\Humans.Preapprovals\Humans.Preapprovals.csproj" />

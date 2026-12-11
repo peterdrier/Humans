@@ -14,8 +14,8 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.20.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="https://unpkg.com/@@mapbox/mapbox-gl-draw@1.5.1/dist/mapbox-gl-draw.css" />
+    <link rel="stylesheet" href="~/lib/maplibre-gl/5.20.1/maplibre-gl.css" />
+    <link rel="stylesheet" href="~/lib/mapbox-gl-draw/1.5.1/mapbox-gl-draw.css" />
     <style>
         .remote-cursor {
             position: relative; background: rgba(255,165,0,0.85); color: white;
@@ -140,9 +140,9 @@
 @Html.AntiForgeryToken()
 
 @section Scripts {
-    <script src="https://unpkg.com/maplibre-gl@5.20.1/dist/maplibre-gl.js"></script>
-    <script src="https://unpkg.com/&#64;mapbox/mapbox-gl-draw@1.5.1/dist/mapbox-gl-draw.js"></script>
-    <script src="https://unpkg.com/&#64;turf/turf@7.1.0/turf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/&#64;microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="~/lib/maplibre-gl/5.20.1/maplibre-gl.js"></script>
+    <script src="~/lib/mapbox-gl-draw/1.5.1/mapbox-gl-draw.js"></script>
+    <script src="~/lib/turf/7.1.0/turf.min.js"></script>
+    <script src="~/lib/signalr/8.0.7/signalr.min.js"></script>
     <script type="module" src="~/_content/Humans.CityPlanning/js/city-planning/barrio-map/main.js" asp-append-version="true"></script>
 }

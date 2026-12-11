@@ -60,18 +60,3 @@ internal sealed class AccountMergeRowViewModel
 /// <summary>One merge from the audit log. <c>By</c> is null when the account holder merged their own two accounts.</summary>
 internal sealed record RecentMergeRow(
     NodaTime.Instant When, Guid KeptUserId, Guid MergedAwayUserId, Guid? By, bool Failed, string Details);
-
-/// <summary>Total accounts, with tickets, with profiles, both, or neither.</summary>
-internal sealed class AudienceSegmentationViewModel
-{
-    public int TotalAccounts { get; set; }
-    public int WithTicket { get; set; }
-    public int WithProfile { get; set; }
-    public int WithBoth { get; set; }
-    public int WithNeither { get; set; }
-
-    public List<int> AvailableYears { get; set; } = [];
-
-    /// <summary>Null for all time.</summary>
-    public int? SelectedYear { get; set; }
-}
