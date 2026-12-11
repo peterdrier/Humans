@@ -27,7 +27,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 
 ## Routing
 
-Five controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galleries), `UsersDebugController` (`/Debug/Users`), `DataMigrationsController` (`/Debug/DataMigrations`), `WidgetGalleryController` (`/Debug/WidgetGallery`) and `ColorPaletteController` (`/ColorPalette`). Pages sit at `/Debug/<Page>` directly, not `/Debug/Admin/*`: the section has no user-facing pages, so there is no public-vs-admin split to disambiguate. The `/<Section>/Admin/*` shape in [`../../../../memory/architecture/no-admin-url-section.md`](../../../../memory/architecture/no-admin-url-section.md) exists to separate admin actions from public ones inside a mixed section.
+Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galleries), `UsersDebugController` (`/Debug/Users`), `DataMigrationsController` (`/Debug/DataMigrations`), `WidgetGalleryController` (`/Debug/WidgetGallery`) and `ColorPaletteController` (`/ColorPalette`). Pages sit at `/Debug/<Page>` directly, not `/Debug/Admin/*`: the section has no user-facing pages, so there is no public-vs-admin split to disambiguate. The `/<Section>/Admin/*` shape in [`../../../../memory/architecture/no-admin-url-section.md`](../../../../memory/architecture/no-admin-url-section.md) exists to separate admin actions from public ones inside a mixed section.
 
 | Route | Method | Auth | Purpose |
 |-------|--------|------|---------|
