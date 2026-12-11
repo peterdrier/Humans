@@ -18,7 +18,7 @@ Example: `tools/look-audit/local.sh pr-3070 volunteer home=/ teams=/Teams admin 
 Output in `out/<outName>/`:
 - `<name>-desktop.png` (1440 wide) and `<name>-mobile.png` (390 wide), the whole page, plus `-fold.png`, the first screen. Admin-shell pages get desktop only.
 - A page taller than a screen and a half also gets `-partNN.png`, screen-high pieces (at most 12), and `-small.png`, the whole page shrunk.
-- `report.json`: the base URL, the seed's report, and per page and width the status, landed URL, title, images, facts and serious axe findings.
+- `report.json`: the base URL, the throwaway database's name when `local.sh` made the run, the seed's report, and per page and width the status, landed URL, title, images, facts and serious axe findings.
 - `index.md`: each page, its images and its facts. Reviewers and the PR comment start here.
 
 Facts name a rule in `docs/design/screen-rules.md`, the element (a short selector, its text) and the part it sits in. They are measurements, not verdicts:
@@ -37,7 +37,7 @@ Facts name a rule in `docs/design/screen-rules.md`, the element (a short selecto
 
 Not counted as facts, after checking them on real pages: the skip link (hidden until focused), the Development banner's marquee, the brand logo and dropdown toggles in the nav, a rich editor's own hidden input, and wide content that scrolls in its own wrapper.
 
-`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): per page and width the first two parts and the small whole page, or the whole page if it is short, at most 50 images, and the facts folded. It refuses a run whose `report.json` is not against localhost or did not seed in that run (R91: this repo is public; QA, previews and production show real people).
+`publish.sh` posts one comment on the PR (marker `<!-- screen-shots -->`, a re-run replaces it) with `gh pr comment --attach` (gh 2.99 or later): per page and width the first two parts and the small whole page, or the whole page if it is short, at most 50 images, and the facts folded. It refuses any run `local.sh` did not make: `report.json` must show localhost, the throwaway database `local.sh` started and the seed in that same run. Seeding an existing database adds demo rows and removes nothing, so `shoot.mjs --seed` alone never qualifies (R91: this repo is public; QA, previews and production show real people).
 
 `shoot.mjs` alone works against an app someone else started: `LOOK_AUDIT_BASE_URL=http://localhost:<port> node shoot.mjs [--seed] <outName> <persona> <name=/path>...` (`--seed` only on localhost). Against a preview it shows real people: look, never publish.
 

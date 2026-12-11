@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Posts the screenshots of a local.sh run as one comment on a PR; a re-run replaces the earlier comment.
 # Usage: tools/look-audit/publish.sh <pr-number> <outName>
-# Refuses unless the run was against localhost with the demo seed in that same run (R91: this repo is public,
-# and QA, previews and production show real people). Needs gh 2.99 or later (`gh pr comment --attach`).
+# Refuses unless local.sh made the run: localhost, its own throwaway database, the demo seed in that same run
+# (R91: this repo is public, and QA, previews and production show real people). A guard against accidents, not
+# against someone who sets the marker by hand. Needs gh 2.99 or later (`gh pr comment --attach`).
 set -euo pipefail
 
 pr=${1:?Usage: publish.sh <pr-number> <outName>}
@@ -21,6 +22,8 @@ const r = JSON.parse(fs.readFileSync('report.json', 'utf8'));
 const host = (() => { try { return new URL(r.baseUrl).hostname; } catch { return ''; } })();
 if (!['localhost', '127.0.0.1', '[::1]'].includes(host)) { console.error(`Refused: the run was against ${r.baseUrl}, not localhost (R91).`); process.exit(1); }
 if (r.seed?.ran !== true) { console.error('Refused: the demo seed did not run in this run (R91). Capture with local.sh.'); process.exit(1); }
+// Seeding adds demo rows; it removes nothing. Only local.sh's own empty database holds demo data alone.
+if (!r.throwawayDb) { console.error('Refused: the run was not on a throwaway database started by local.sh (R91). Capture with local.sh.'); process.exit(1); }
 
 const MAX = 50; // gh attaches at most 50 files per comment.
 const picked = [];

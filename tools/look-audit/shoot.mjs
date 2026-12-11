@@ -26,7 +26,8 @@ for (const arg of rest) {
   else bad = true;
 }
 const names = jobs.flatMap(j => j.pages.map(p => p.name));
-if (bad || !outName || jobs.length === 0 || jobs.some(j => j.pages.length === 0) || new Set(names).size !== names.length) {
+// The output folder is emptied first, so its name is one plain folder name: never a path, never "..".
+if (bad || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(outName ?? '') || jobs.length === 0 || jobs.some(j => j.pages.length === 0) || new Set(names).size !== names.length) {
   console.error('Usage: node shoot.mjs [--seed] <outName> <persona|anon> <name=/path>... [<persona> <name=/path>...]  (names unique)');
   process.exit(1);
 }
@@ -40,7 +41,8 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch();
-const report = { baseUrl: BASE, startedAt: new Date().toISOString(), seed: { ran: false }, pages: [] };
+// local.sh names the Postgres container it started for this run; publish.sh needs it (R91).
+const report = { baseUrl: BASE, throwawayDb: process.env.LOOK_AUDIT_THROWAWAY_DB || null, startedAt: new Date().toISOString(), seed: { ran: false }, pages: [] };
 if (seed) report.seed = await runSeeds();
 
 const WIDTHS = [[1440, 900, 'desktop'], [390, 844, 'mobile']];
@@ -123,7 +125,7 @@ async function runDemo(page) {
     await page.reload({ waitUntil: 'load' });
   }
   const lines = await page.locator('.card-body li').allTextContents();
-  if (!lines.length || lines.some(l => l.startsWith('Failed'))) throw new Error(`Demo seed failed: ${lines.join(' | ')}`);
+  if (!lines.length || lines.some(l => /^(Failed|Refused)/.test(l))) throw new Error(`Demo seed failed: ${lines.join(' | ')}`);
   return lines;
 }
 
