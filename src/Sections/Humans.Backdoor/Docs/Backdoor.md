@@ -168,11 +168,11 @@ Authentication is the `X-Api-Key` header on every `/api/backdoor/*` request, che
 - JSON triage writes reject undefined issue categories and issue statuses with HTTP 400 using shared localized validation; defined names and numeric values remain accepted.
 - Issue status JSON bodies require an explicit `Status` property. Missing status fails JSON binding with HTTP 400 before triage; explicit numeric zero remains valid. Issue-creation JSON likewise requires an explicit `Category`; omission cannot create a Bug by default. It also requires an explicit `ReporterUserId`: empty and unknown IDs return HTTP 400 before issue creation.
 - Every `/api/backdoor/issues/*` route is fetched as the key's owner — id and roles — so a Board-only key lists the Board-only queue, and an issue whose id it happens to hold but whose queue would not list it is a 404 to read, to comment on and to patch. Issues enforces that itself, on the same `IssueSectionRouting.CanHandle` the browser reads, so a key reaches exactly as far as its owner does in the browser.
-- The expense list scopes the key owner's own reports by their id (a merge moves reports to the
-  survivor). List rows carry the payee name and masked IBAN for
-  every row the owner may view, and load no payment timeline for non-finance viewers.
+- The expense list is Expenses' `GetVisibleReviewQueueAsync` for the key owner (a merge moves
+  reports to the survivor). List rows carry the payee name and masked IBAN for every row; the
+  push state and Holded ids only for a finance admin.
 - Expense-report list and detail JSON both include `createdAt` as ISO text, including drafts with no `submittedAt`.
-- `/api/backdoor/finance/expense-reports` lists exactly the key owner's `/Expenses/Review` queue (unscoped `GetReviewQueueAsync(ct)` candidates filtered by the owner’s report View authorization and the existing active-year category scope before metadata is projected, narrowed by `year`/`status`). A report or attachment the owner's `View` check refuses is a 403, not a 404 — unlike Issues, a machine caller here is told a resource exists but is denied, since the finance-wide routes already disclose that much. Request cancellation remains on data reads; in-memory report filtering adds no per-report cancellation checkpoint.
+- `/api/backdoor/finance/expense-reports` lists exactly the key owner's `/Expenses/Review` queue, as Expenses scopes it, narrowed by `year`/`status`. A report or attachment outside the owner's view is a 403 (Expenses throws `AccessDeniedException`), not a 404 — unlike Issues, a machine caller here is told a resource exists but is denied, since the finance-wide routes already disclose that much.
 - Every `PATCH /api/backdoor/issues/{id}/*` answers the same way whichever field moved: `{success:true}`, 404 for a missing item, 422 carrying the service's reason for a rejected change.
 - Issues mutations map owner-section results to 404 for missing/inaccessible issues, 422 for rule refusals, and 500 for dependency failures. Comment posting uses an explicit missing result. Exceptions and their diagnostic text never select 404/422 or enter the response body.
 
