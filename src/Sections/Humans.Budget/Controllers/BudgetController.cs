@@ -156,7 +156,7 @@ internal sealed class BudgetController(
         try
         {
             var result = await budgetService.CreateLineItemAsync(
-                budgetCategoryId, description, amount, responsibleTeamId, notes, expectedDate, vatRate, userId);
+                budgetCategoryId, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
@@ -197,7 +197,7 @@ internal sealed class BudgetController(
         try
         {
             var result = await budgetService.UpdateLineItemAsync(
-                id, description, amount, responsibleTeamId, notes, expectedDate, vatRate, userId);
+                id, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget line item input for actor {ActorId}", userId);
@@ -229,7 +229,7 @@ internal sealed class BudgetController(
 
         try
         {
-            var result = await budgetService.DeleteLineItemAsync(id, userId);
+            var result = await budgetService.DeleteLineItemAsync(id);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Budget line item deletion refused for {LineItemId}, actor {ActorId}", id, userId);

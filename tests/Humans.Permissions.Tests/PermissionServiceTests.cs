@@ -5,6 +5,7 @@ using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.Permissions.Contracts;
 using Humans.Permissions.Services;
+using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
@@ -57,6 +58,35 @@ public sealed class PermissionServiceTests
     };
 
     private readonly Guid _userId = Guid.NewGuid();
+    private readonly IUserService _users = Substitute.For<IUserService>();
+
+    public PermissionServiceTests()
+    {
+        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+    }
+
+    [HumansFact]
+    public async Task HasAsync_MergedAwayCookie_UsesSurvivor()
+    {
+        var cookieId = Guid.NewGuid();
+        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>())
+            .Returns(UserFixtures.MakeUserInfo(_userId));
+        var caller = Substitute.For<ICurrentUserContext>();
+        caller.UserId.Returns(cookieId);
+        var service = Build("coordinator:Production", caller);
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task HasAsync_MissingAccount_HoldsNothing()
+    {
+        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
+        var service = Build("role:Admin");
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeFalse();
+    }
 
     public static TheoryData<string, string, string, bool> Cases => new()
     {
@@ -173,7 +203,7 @@ public sealed class PermissionServiceTests
         var service = new PermissionService(
             new PermissionHolders([new Declares(ShiftsManage)], [new Teams()], [source]),
             Substitute.For<ISystemRoleService>(),
-            SignedIn());
+            SignedIn(), _users);
         (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeFalse();
 
         source.Holdings = [new Holding(_userId, new Owner(Team, Production), IsCoordinator: true, [], "Role: Coordinator")];
@@ -188,7 +218,7 @@ public sealed class PermissionServiceTests
         var service = new PermissionService(
             new PermissionHolders([new Declares(ShiftsManage), new Declares(ShiftsManage)], [], []),
             Substitute.For<ISystemRoleService>(),
-            SignedIn());
+            SignedIn(), _users);
 
         var act = () => service.HasAsync("Shifts.Manage", new Owner(Team, Cantina));
 
@@ -284,7 +314,8 @@ public sealed class PermissionServiceTests
         return new PermissionService(
             new PermissionHolders([new Declares(ShiftsManage, TeamsManage, BudgetEdit)], [new Teams()], [new Source(holdings)]),
             roles,
-            caller ?? SignedIn());
+            caller ?? SignedIn(),
+            _users);
     }
 
     private ICurrentUserContext SignedIn()

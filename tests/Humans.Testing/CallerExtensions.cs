@@ -12,4 +12,11 @@ public static class CallerExtensions
             caller.AsNobody();
         return service;
     }
+
+    /// <summary>Runs the call as a system job.</summary>
+    public static T AsSystem<T>(this T service, FakeCurrentUserContext caller, string name = "TestJob")
+    {
+        caller.AsSystem(name);
+        return service;
+    }
 }
