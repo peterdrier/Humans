@@ -49,8 +49,22 @@ public class LogsToolTests
         new LogsTool(_sink).List().Groups.Single().Message.Should().Be(new string('x', 300) + "…");
     }
 
-    private void Emit(LogEventLevel level, string template, int second) =>
-        _sink.Emit(new LogEvent(DateTimeOffset.UtcNow.AddSeconds(second), level, null,
+    [HumansFact]
+    public void List_At_ReturnsThatEventWhole()
+    {
+        Emit(LogEventLevel.Warning, "Sync failed for {Team}", 0);
+        Emit(LogEventLevel.Error, new string('x', 400), 5, new InvalidOperationException(new string('y', 400)));
+        var tool = new LogsTool(_sink);
+        var row = tool.List().Groups.Single(g => string.Equals(g.Level, "Error", StringComparison.Ordinal));
+
+        var whole = tool.List(at: row.Last).Groups.Should().ContainSingle().Subject;
+
+        whole.Message.Should().Be(new string('x', 400));
+        whole.Error.Should().Contain(new string('y', 400));
+    }
+
+    private void Emit(LogEventLevel level, string template, int second, Exception? error = null) =>
+        _sink.Emit(new LogEvent(DateTimeOffset.UtcNow.AddSeconds(second), level, error,
             new MessageTemplateParser().Parse(template),
             [new LogEventProperty("Team", new ScalarValue(second))]));
 }

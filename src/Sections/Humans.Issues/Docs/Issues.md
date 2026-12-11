@@ -98,11 +98,12 @@ There is no per-comment reporter/handler flag — reporter-vs-handler is derived
 
 ## Routing
 
-Two controllers and two MCP tools serve this section:
+Two controllers and three MCP tools serve this section:
 
 - `IssuesController` (`/Issues`, `/Issues/New`, `/Issues/{id}`, `/Issues/{id}/Screenshot`, `/Issues/{id}/Comments`, `/Issues/{id}/Status`, `/Issues/{id}/Assignee`, `/Issues/{id}/Section`, `/Issues/{id}/GitHubIssue`) — cookie-authenticated humans.
 - `BackdoorIssuesController` (`/api/backdoor/issues/*`, including `GET /api/backdoor/issues/{id}/screenshot`, the target of the payload's `ScreenshotUrl`) — API-key authenticated; the key resolves to its owner, who becomes the request principal. Used by Claude Code agents and external integrations.
-- MCP tools `issues` and `issue` (`Mcp/IssuesTool.cs`, any signed-in member, read-only) call `IIssueTriage` with the caller's own id and roles, so they reach exactly what the caller's Issues pages reach. `issues` lists unfinished issues unless a status or `includeClosed` is given, 20 by default. Burner names only, no emails.
+- MCP tools `issues`, `issue` and `issue_update` (`Mcp/IssuesTool.cs`, any signed-in member) call `IIssueTriage` with the caller's own id and roles, so they reach exactly what the caller's Issues pages reach. `issues` lists unfinished issues unless a status or `includeClosed` is given, 20 by default. Burner names only, no emails.
+- `issue_update` is the one write: a comment (5000 characters at most), then section, assignee, GitHub link and status, in that order, each only when given. It stops at the first refusal, so what came before it stays applied. The caller is the actor on every audit entry.
 
 Member submission required-field and length errors use shared translations in all supported cultures, for both the form and widget validation response. Existing input limits are unchanged.
 
@@ -162,6 +163,7 @@ Known area labels in the member submission form, issue list and detail view use 
 - Status, assignee, section and GitHub-link actions share one controller triage gate: resolve the viewer, read the visible issue, authorize Handle, then validate the form before mutation.
 - A regular human **cannot** change an issue's status, assignee, section, or GitHub link — even on issues they reported. (They may comment, and that comment may auto-reopen a terminal issue, but the status field itself is handler-only.)
 - An API client **cannot** call `/Issues/*` (the cookie-authenticated controller) — and a cookie-authenticated user **cannot** call `/api/backdoor/issues/*` without an API key.
+- An MCP caller **cannot** change the status, assignee, section or GitHub link of an issue outside their queue with `issue_update`, their own reports included: it answers "You may not change this issue", and an issue they cannot see at all answers "Not found" before anything is written.
 - A key holder **cannot** reach an issue by id that their own queue would not have listed: `GET {id}`, its comments, `POST {id}/comments` and every `PATCH` all answer 404, the same as the browser shows them nothing.
 
 ## Triggers

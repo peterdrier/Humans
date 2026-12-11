@@ -5,6 +5,7 @@ using Humans.Users.Contracts;
 using Humans.Issues.Contracts;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using NodaTime.Text;
@@ -14,12 +15,14 @@ namespace Humans.Issues.Mcp;
 /// <summary>
 /// Issues as the caller's own Issues pages show them. Reach is the service's: it refuses anything outside the
 /// caller's queue and their own reports, so these tools hold no check of their own. Burner names only, no emails.
+/// Writes go the same way: the service lets a reporter comment and only a handler change anything else.
 /// </summary>
 [McpServerToolType]
 [Authorize]
 internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
 {
     private const int MaxItems = 200;
+    private const int MaxComment = 5000;
 
     [McpServerTool(Name = "issues", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Issues you may see: your own reports, plus your queue if you handle issues. Unfinished only unless a status or includeClosed is given; most recently updated first.")]
@@ -71,6 +74,52 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
                 IssueAuditEvent h => new ThreadEntry(h.At.ToIso8601(), h.ActorDisplayName, false, h.Description),
                 _ => throw new InvalidOperationException($"Unknown issue thread event {e.GetType().Name}."),
             })]);
+    }
+
+    [McpServerTool(Name = "issue_update", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Comment on an issue you can see, or change one in your queue. Given fields apply in the order listed and stop at the first refusal.")]
+    public async Task<IssueView?> UpdateAsync(
+        RequestContext<CallToolRequestParams> context,
+        [Description("The issue id.")] Guid id,
+        [Description("Shown to the reporter.")] string? comment = null,
+        [Description("Empty clears.")] string? section = null,
+        [Description("User id. Empty clears.")] string? assignee = null,
+        [Description("GitHub issue number. 0 clears.")] int? gitHub = null,
+        IssueStatus? status = null,
+        CancellationToken ct = default)
+    {
+        var viewer = Viewer(context);
+        if (string.IsNullOrWhiteSpace(comment)) comment = null;
+        if (comment is null && section is null && assignee is null && gitHub is null && status is null)
+            throw new McpException("Nothing to change.");
+        if (comment?.Length > MaxComment)
+            throw new McpException($"comment: {MaxComment} characters at most.");
+        Guid? assigneeId = null;
+        if (assignee is { Length: > 0 })
+            assigneeId = Guid.TryParse(assignee, out var parsed) ? parsed : throw new McpException("assignee: not a user id.");
+
+        if (await issues.GetIssueByIdAsync(id, viewer, ct) is null) return null;
+
+        if (comment is not null
+            && (await issues.PostCommentAsync(id, viewer, viewer.UserId, comment, ct: ct)).Comment is null)
+            throw new McpException("comment: not posted.");
+        if (section is not null)
+            Applied("section", await issues.UpdateSectionAsync(id, viewer, section, viewer.UserId, ct));
+        if (assignee is not null)
+            Applied("assignee", await issues.UpdateAssigneeAsync(id, viewer, assigneeId, viewer.UserId, ct));
+        if (gitHub is { } number)
+            Applied("gitHub", await issues.SetGitHubIssueNumberAsync(id, viewer, number == 0 ? null : number, viewer.UserId, ct));
+        if (status is { } set)
+            Applied("status", await issues.UpdateStatusAsync(id, viewer, set, viewer.UserId, ct));
+
+        return await GetAsync(context, id, ct);
+    }
+
+    /// <summary>The caller already saw the issue, so the service's "missing" here means it is not theirs to change.</summary>
+    private static void Applied(string field, IssueMutationResult result)
+    {
+        if (result.NotFound) throw new McpException("You may not change this issue.");
+        if (!result.Succeeded) throw new McpException($"{field}: {result.ErrorMessage}");
     }
 
     private static IssueViewer Viewer(RequestContext<CallToolRequestParams> context)
