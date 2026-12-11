@@ -4,6 +4,9 @@
   src/Humans.Web/Middleware/ClientStatsMiddleware.cs
   src/Humans.Web/Services/ClientStatsTracker.cs
   src/Humans.Web/Program.cs
+  src/Humans.Base/Interfaces/ISectionDataMigrations.cs
+  src/Humans.Base/Interfaces/ISectionHandovers.cs
+  src/Humans.Base/Hosting/DatabaseMigrationHostedService.cs
 -->
 
 # Debug - Section Invariants
@@ -12,7 +15,7 @@ Developer/diagnostics section: operator pages (Board reads, Admin acts) exposing
 
 ## Concepts
 
-- The **Debug** section is the developer/diagnostics area: operator pages (readable by Board and Admin, actionable by Admin) surfacing operational insight (client demographics, request health, logs, cache/db stats, timings, configuration status, the section catalog, and maintenance operations) that belongs to no domain section.
+- The **Debug** section is the developer/diagnostics area: operator pages (readable by Board and Admin, actionable by Admin) surfacing operational insight (client demographics, request health, logs, cache/db stats, timings, configuration status, the section catalog) that belongs to no domain section.
 - It is the home for "any tool a developer wants." New developer/diagnostic pages live at `/Debug/*`, not under the `/Admin/*` shell route.
 - It also hosts the **design reference**: `/ColorPalette` (tokens, controls, typography), `/Debug/WidgetGallery` (every reusable widget rendered against sample data), `/Debug/FormatGallery` and `/Debug/Translations`.
 - The section owns no domain data. Most figures it shows come from process-local, in-memory trackers that reset on every restart/redeploy.
@@ -24,7 +27,7 @@ This section owns no entities. Displayed telemetry comes from in-memory, process
 
 ## Routing
 
-One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the reflection galleries), `WidgetGalleryController` (`/Debug/WidgetGallery`) and `ColorPaletteController` (`/ColorPalette`). Pages sit at `/Debug/<Page>` directly, not `/Debug/Admin/*`: the section has no user-facing pages, so there is no public-vs-admin split to disambiguate. The `/<Section>/Admin/*` shape in [`../../../../memory/architecture/no-admin-url-section.md`](../../../../memory/architecture/no-admin-url-section.md) exists to separate admin actions from public ones inside a mixed section.
+Five controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galleries), `UsersDebugController` (`/Debug/Users`), `DataMigrationsController` (`/Debug/DataMigrations`), `WidgetGalleryController` (`/Debug/WidgetGallery`) and `ColorPaletteController` (`/ColorPalette`). Pages sit at `/Debug/<Page>` directly, not `/Debug/Admin/*`: the section has no user-facing pages, so there is no public-vs-admin split to disambiguate. The `/<Section>/Admin/*` shape in [`../../../../memory/architecture/no-admin-url-section.md`](../../../../memory/architecture/no-admin-url-section.md) exists to separate admin actions from public ones inside a mixed section.
 
 | Route | Method | Auth | Purpose |
 |-------|--------|------|---------|
@@ -48,6 +51,7 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 | `/Debug/Timings` | GET | Board, Admin | Operation timing table: per-operation call count, last/avg/min/max ms, total ms, last-called timestamp; ordered by total cost descending |
 | `/Debug/Sections` | GET | Board, Admin | The DI-published section catalog: every discovered section with its tables, contracts, resx set, seams, dependencies, and which of guide page / agent doc key / issue queue it has |
 | `/Debug/WidgetGallery` | GET | Board, Admin | Catalog of every reusable widget rendered against sample data and live keys |
+| `/Debug/WidgetGallery/TableDemo/Approve` | POST | Admin | Toggles approval of a sample row in the gallery's table demo; held in memory, reset on restart |
 | `/ColorPalette` | GET | Anonymous | Static design reference: colour tokens, controls, typography; a Normal / High contrast switch previews the page in high contrast without saving |
 
 ## Actors & Roles
@@ -63,25 +67,23 @@ One controller per audience: `DebugController` (`/Debug/*`, diagnostics and the 
 
 - Operation timing rows measure instrumented `TimeOperation` scopes and snapshot in-process aggregates since startup.
 
-- Shared table currency and number cells use the selected UI culture; numeric sort values stay invariant.
-
-- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller in the section) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. `DataMigrationsTests` exercises the status response, migration execution and audit behavior.
+- Every page requires `PolicyNames.BoardOrAdmin` (class-level `[Authorize]` on every controller except `ColorPaletteController`, which is anonymous) and every POST carries its own `PolicyNames.AdminOnly`, so Board sees everything and changes nothing; the forms hide behind `authorize-policy="AdminOnly"`. The deliberate anonymous surfaces: `/Debug/DbVersion`, which returns only migration names and counts, `/api/data-migrations`, which returns only data-migration keys, counts and done flags, and `/ColorPalette`, which renders static markup. `DataMigrationsTests` exercises the status response, migration execution and audit behavior.
 - Sensitive configuration values never render in full on `/Debug/Configuration`: at most the first four characters, and values of four characters or fewer are fully masked. Pinned by `DebugControllerTests`.
 - Debug owns no domain data; its in-memory telemetry is process-local and resets on restart/redeploy.
 - New developer/diagnostics pages are added here (`/Debug/*`), never under `/Admin/*`.
-- Debug pages do not mutate domain state themselves. Explicit POSTs only reset in-memory statistics. The one domain write reachable from here is `/Debug/DataMigrations/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
+- Debug pages do not mutate domain state themselves. The other POSTs reset in-memory statistics or toggle an in-memory table-demo approval. The one domain write reachable from here is `/Debug/DataMigrations/Apply`, and it runs the *owning* section's delegate — Debug never touches another section's data itself.
 - Buffer reads (`/Debug/Logs`, `/Debug/HttpErrors`) clamp `count` to 1..1000.
 
 ## Negative Access Rules
 
-- A user who is neither Board nor Admin cannot reach gated Debug pages: `302 -> /Account/AccessDenied`, pinned by `DebugPageRenderTests` (`Humans.Integration.Tests`, a PR check).
-- Debug pages cannot change domain state except through a data migration's own Apply, which is Admin-only (Board reads the screen), antiforgery-protected, and audited. Operational writes must stay explicitly named maintenance actions.
+- A user who is neither Board nor Admin cannot reach gated Debug pages: `302 -> /Account/AccessDenied`, pinned by `DebugPageRenderTests` (`Humans.Integration.Tests`, run after each merge to main and nightly, not on a PR).
+- Data-migration Apply is Admin-only (Board reads the screen), antiforgery-protected, and audited.
 - `/api/data-migrations` never returns row data — no user id, email or legacy value. Pinned by `DataMigrationsTests`.
 - No type in the section may bind `IStringLocalizer<T>` for any `T` but `SharedResource`. Debug carries no resource set of its own - every string is English developer copy - and the one localizer it binds is the shared set read as *data* by `/Debug/Translations`. That page reads every section's set the same way, through the untyped `IStringLocalizerFactory` and the catalog's `SectionInfo.ResourceType`, never by referencing the section. Enforced by `DebugArchitectureTests`.
 
 ## Triggers
 
-Telemetry collection is described below. The write trigger is `/Debug/DataMigrations/Apply`, which runs one section's migration.
+Telemetry collection is described below. The one write trigger is `/Debug/DataMigrations/Apply`; a retired handover also runs at start-up through `DatabaseMigrationHostedService` (see [Data migrations](#data-migrations)).
 
 ## Telemetry
 
@@ -99,15 +101,15 @@ Aborted requests record as 499, except authenticated `/Profile/Picture` aborts c
 
 The single screen and status endpoint for every section's legacy → new copy, as `memory/process/no-data-backfills.md` requires (review every row → confirm → audit), so no section ever ships its own Temp backfill screen.
 
-- **Seam:** a section implements `ISectionDataMigrations` (`Humans.Base.Interfaces`) at its project root (`ISectionDataMigrations`) and returns `DataMigration` records: a stable section-first `Key` (`finance.iban-to-payment-details`), `Section`, `Title`, `Retires` (what the retirement PR deletes), a `Status` delegate returning `DataMigrationStatus` (column headings plus **every** pending row — no sampling, no paging) and an `Apply` delegate taking the actor and returning rows written. The delegates resolve the owning section's own services from the request scope, so the copy stays inside the owner; Debug only calls the interface. Discovered like every other contribution seam.
+- **Seam:** a section implements `ISectionDataMigrations` (`Humans.Base.Interfaces`) and returns `DataMigration` records: a stable section-first `Key` (`<section>.<what-it-moves>`), `Section`, `Title`, `Retires` (what the retirement PR deletes), a `Status` delegate returning `DataMigrationStatus` (column headings plus **every** pending row — no sampling, no paging) and an `Apply` delegate taking the actor and returning rows written. The delegates resolve the owning section's own services from the request scope, so the copy stays inside the owner; Debug only calls the interface. Discovered like every other contribution seam.
 - **Handovers:** a copy plain SQL can express is registered instead as a `Handover` (`ISectionHandovers`, `Humans.Base.Interfaces`): a pending query (its columns are the screen's columns), the statements (one transaction, each returning `action`, `subject_type`, `subject_id`, `description` per changed row), the audit `Actions` they return, the migrations it runs `After`, the drop it runs `Before`, and an optional `Reload` for the section's cache. While `Retired` is false it shows on this screen like any migration; Apply runs the statements and writes one audit entry per changed row with the admin as actor, then `DataMigrationApplied`. Once `Retired` it leaves the screen and start-up runs it on any deployment that has not, before its `Before` drop (`DatabaseMigrationHostedService`); a failure stops start-up on a fixed page, with the reason in the server log. Rules and reasons: [database-changes.md](../../../../docs/architecture/database-changes.md).
-- **Host:** `DataMigrationService` (scoped, the one registration in `Section.Register`) collects the migrations, reads their status, and applies one by key — then writes `DebugAuditActions.DataMigrationApplied` (entity type `DataMigration`, description naming key, section and rows written, the acting admin as actor). An unknown key writes and audits nothing (404 on the screen).
+- **Host:** `DataMigrationService` (scoped, registered in `Section.Register`) collects the migrations, reads their status, and applies one by key — then writes `DebugAuditActions.DataMigrationApplied` (entity type `DataMigration`, description naming key, section and rows written, the acting admin as actor). An unknown key writes and audits nothing (404 on the screen).
 - **Ordering:** the screen controller and status endpoint each order reports by ordinal section, then key. Status collection does not impose presentation ordering.
 - Migration Apply resolves the signed-in account before invoking an owner delegate and records the surviving account as actor after a merge. Missing accounts receive 401.
 - **Screen:** `/Debug/DataMigrations` (`DataMigrationsController`, `BoardOrAdmin` to read, `AdminOnly` to apply, linked from the Debug admin group) shows each migration with its pending rows and an **Apply (N)** button (`data-confirm`, `[ValidateAntiForgeryToken]`). Every migration is idempotent: a second apply finds nothing pending, and a done migration shows a Done badge instead of the button.
-- **Endpoint:** `GET /api/data-migrations` (`SectionEndpoints : ISectionEndpoints`, `AllowAnonymous`) returns `{ "version": "...", "migrations": [ { "key": "...", "pending": 0, "done": true } ] }` — the `version` is `/api/version`'s. A development session polls production's endpoint to learn when a migration is done; that reading is the approval for its retirement and drop PRs (`memory/architecture/destructive-drops-need-approval.md`).
+- **Endpoint:** `GET /api/data-migrations` (`Section`'s `ISectionEndpoints`, `AllowAnonymous`) returns `{ "version": "...", "migrations": [ { "key": "...", "pending": 0, "done": true } ] }` — the `version` is `/api/version`'s. A development session polls production's endpoint to learn when a migration is done; that reading is the approval for its retirement and drop PRs (`memory/architecture/destructive-drops-need-approval.md`).
 - **Why the counts are safe to publish:** they are membership-shaped aggregates (how many profiles still hold a legacy value) with no row data — no id, name, address or value — and say nothing about any one member. Row data stays behind `BoardOrAdmin` on the screen.
-- **Lifecycle:** a move PR adds the copy (a handover when plain SQL can express it, else a code migration); QA and production operators apply it from the screen; once production reports `done`, a retirement PR deletes the fallback and obsolete fields and marks a handover `Retired` (its registration stays, for other deployments); then a drop PR removes the legacy columns, and the handover names that migration as its `Before`. A code migration is not retired, and nothing it reads is dropped, until start-up can run code migrations and a checkpoint has passed ([database-changes.md](../../../../docs/architecture/database-changes.md)). Finance’s `finance.iban-to-payment-details` copy and fallback were retired after production reported `pending: 0`, `done: true` on 2026-11-03, before this rule; see `Finance.md`. Live registrations come from each section’s `ISectionDataMigrations` and `ISectionHandovers` contributions.
+- **Lifecycle:** a move PR adds the copy (a handover when plain SQL can express it, else a code migration); QA and production operators apply it from the screen; once production reports `done`, a retirement PR deletes the fallback and obsolete fields and marks a handover `Retired` (its registration stays, for other deployments); then a drop PR removes the legacy columns, and the handover names that migration as its `Before`. A code migration is not retired, and nothing it reads is dropped, until start-up can run code migrations and a checkpoint has passed ([database-changes.md](../../../../docs/architecture/database-changes.md)). Live registrations come from each section’s `ISectionDataMigrations` and `ISectionHandovers` contributions.
 
 ## Cross-Section Dependencies
 
@@ -123,11 +125,11 @@ The dashboard card reads other sections through their contracts: `IUserService`,
 
 ## Architecture
 
-**Owning services:** `DataMigrationService` (scoped; hosts the data migrations, owns no data). The diagnostics controllers project singleton snapshots into view models. One static calculator (`UserSetMembershipCalculator`) backs the dashboard card.
+**Owning services:** `DataMigrationService` (scoped; hosts the data migrations, owns no data). The diagnostics controllers project singleton snapshots into view models. One static calculator (`UserSetMembershipCalculator`) backs the dashboard card. `LogsTool` (`Mcp/`) is the MCP `logs` tool over the same `InMemoryLogSink` as `/Debug/Logs`.
 **Owned tables:** None.
 
 - All controllers are `internal sealed` in `Humans.Debug.Controllers`, routed by Shell's `SectionControllerFeatureProvider`. `DebugController` consumes telemetry trackers, configuration metadata, query/cache counters, and admin database diagnostics, all of them Base singletons registered by their owners.
-- `Section.Register` adds only `DataMigrationService`; `ISection` is also what puts the assembly in the discovered-sections log. `Contracts/` holds only a README - nothing outside the section names a Debug type (the data-migration seam lives in Base).
+- `Section.Register` adds `DataMigrationService`, the `DebugAuditActions` audit-action contributor and the MCP `LogsTool`; `ISection` is also what puts the assembly in the discovered-sections log. `Contracts/` holds only a README - nothing outside the section names a Debug type (the data-migration seam lives in Base).
 - `Section`'s `ISectionEndpoints` maps `/api/data-migrations` beside the Shell's `/api/version`.
 - `Section`'s seams contribute: `ISectionAdminNav` supplies the Debug sidebar group (diagnostics plus the design references), merged into the Shell nav by `AdminNavComposition`; `ISectionChrome` contributes the `UserSetMembershipCard` view component to the admin dashboard's chrome slot.
 - `/Debug/WidgetGallery` itself is a chrome-slot *consumer*: Base-hosted widgets render through `<vc:chrome-slot>`, `<vc:admin-section-name>`, `<vc:section-nav>`, `<vc:things-to-do>` and `<vc:user-parts>`, and every section's own gallery samples render through one `<vc:chrome-slot name="@ChromeSlots.WidgetGallery">` call, fed by their `ISectionChrome` contributions (`UsersGalleryViewComponent`, `ShiftsGalleryViewComponent`, `TeamsGalleryViewComponent`, and so on) — the page holds no per-section state, names no section, and Debug references no section for it. Cards arrive grouped by contributing section; the page imposes no order of its own.
