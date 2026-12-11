@@ -664,6 +664,7 @@ app.Use(async (context, next) =>
 app.UseRequestLocalization();
 
 // Probed and scraped by infrastructure that holds no cookie.
+app.UseMiddleware<HealthCheckCallerMiddleware>();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     ResponseWriter = WriteDetailedHealthResponseAsync

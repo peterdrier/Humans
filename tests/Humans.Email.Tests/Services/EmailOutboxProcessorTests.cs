@@ -49,7 +49,7 @@ public class EmailOutboxProcessorTests : IDisposable
         // substitutes the contract.
         _settingsStore = Substitute.For<ISettingsService>();
         _outboxService = new EmailOutboxService(_repo, _settingsStore, _settings, _clock, Substitute.For<IAuditLogService>(),
-            Substitute.For<IUserService>());
+            Substitute.For<IUserService>(), new FakeCurrentUserContext());
 
         _job = NewProcessor(_settings);
     }
@@ -578,7 +578,7 @@ public class EmailOutboxProcessorTests : IDisposable
             AutoAdvance = Duration.FromSeconds(40)
         };
         var outboxService = new EmailOutboxService(_repo, _settingsStore, _settings, clock, Substitute.For<IAuditLogService>(),
-            Substitute.For<IUserService>());
+            Substitute.For<IUserService>(), new FakeCurrentUserContext());
         var processor = WithoutThrottle(new EmailOutboxProcessor(
             _repo, outboxService, _transport, _meters, clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));

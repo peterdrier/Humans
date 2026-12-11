@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base;
@@ -122,9 +123,10 @@ public sealed class AssemblyVotesCardViewComponentTests
         using var services = new ServiceCollection()
             .AddSingleton(_votes)
             .AddSingleton(Localizer())
+            .AddSingleton<ICurrentUserContext>(new FakeCurrentUserContext().AsUser(_userId))
             .BuildServiceProvider();
 
-        var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(services, User);
+        var entries = await ((ISectionThingsToDo)new Section()).EntriesAsync(services);
 
         entries.Should().ContainSingle().Which.Key.Should().Be($"assembly-vote-{standalone.Id}");
     }

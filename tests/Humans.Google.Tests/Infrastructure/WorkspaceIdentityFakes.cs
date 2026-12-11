@@ -33,7 +33,8 @@ internal static class WorkspaceIdentityFakes
         IAuditLogService? audit = null,
         IClock? clock = null) =>
         new(repo, users, audit ?? Substitute.For<IAuditLogService>(),
-            clock ?? new FakeClock(Instant.FromUtc(2026, 10, 21, 12, 0)));
+            clock ?? new FakeClock(Instant.FromUtc(2026, 10, 21, 12, 0)),
+            TestGoogleCaller.Create(new FakeCurrentUserContext()));
 }
 
 /// <summary>Dictionary-backed <see cref="IWorkspaceIdentityRepository"/>.</summary>

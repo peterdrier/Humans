@@ -1,4 +1,5 @@
 using Humans.Base.Attributes;
+using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
@@ -16,6 +17,7 @@ internal sealed class AuditLogService(
     IAuditLogRepository repo,
     IUserService userService,
     AuditActionRegistry registry,
+    ICurrentUserContext caller,
     IClock clock,
     ILogger<AuditLogService> logger)
     : IAuditLogService, IAuditLogReader, IUserDataContributor, IRetentionPeriodContributor,
@@ -23,6 +25,21 @@ internal sealed class AuditLogService(
 {
     internal const string Audit = "Audit";
     internal const string AuditTemporary = "AuditTemporary";
+
+    /// <inheritdoc />
+    public Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId, string description) =>
+        LogAsync(action, subjectType, subjectId, description, targetId: null, targetType: null);
+
+    /// <inheritdoc />
+    public Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId, string description,
+        Guid? targetId, string? targetType)
+    {
+        if (caller.UserId is { } userId)
+            return LogAsync(action, subjectType, subjectId, description, userId, targetId, targetType);
+        if (caller.SystemName is { } systemName)
+            return LogAsync(action, subjectType, subjectId, description, systemName, targetId, targetType);
+        throw new InvalidOperationException($"{action.Name} was audited with no caller: neither a signed-in person nor a system scope.");
+    }
 
     /// <inheritdoc />
     public async Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,

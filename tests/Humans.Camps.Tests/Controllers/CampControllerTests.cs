@@ -237,8 +237,8 @@ public class CampControllerTests
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(userId));
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), camp, Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
-        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>(), userId).Returns(CampUpdateResult.Success());
-        _camps.CreateCampAsync(default, default!, default!, default!, null, null, false, 0, default!, null, Guid.Empty)
+        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>()).Returns(CampUpdateResult.Success());
+        _camps.CreateCampAsync(default!, default!, default!, null, null, false, 0, default!, null, Guid.Empty)
             .ReturnsForAnyArgs(new CampWriteResult<Camp>(new Camp { Id = camp.Id, Slug = camp.Slug }));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var controller = BuildController(userId);
@@ -294,10 +294,10 @@ public class CampControllerTests
             result.Should().BeOfType<RedirectToActionResult>();
             controller.ModelState.IsValid.Should().BeTrue();
             var arguments = writes.Should().ContainSingle().Which.GetArguments();
-            (edit ? ((CampUpdateInput)arguments[0]!).TimesAtNowhere : (int)arguments[7]!).Should().Be(timesAtNowhere);
-            (edit ? ((CampUpdateInput)arguments[0]!).IsSwissCamp : (bool)arguments[6]!).Should().BeFalse();
+            (edit ? ((CampUpdateInput)arguments[0]!).TimesAtNowhere : (int)arguments[6]!).Should().Be(timesAtNowhere);
+            (edit ? ((CampUpdateInput)arguments[0]!).IsSwissCamp : (bool)arguments[5]!).Should().BeFalse();
             if (edit) ((CampUpdateInput)arguments[0]!).HideHistoricalNames.Should().BeFalse();
-            var data = edit ? ((CampUpdateInput)arguments[0]!).SeasonData : (CampSeasonData)arguments[8]!;
+            var data = edit ? ((CampUpdateInput)arguments[0]!).SeasonData : (CampSeasonData)arguments[7]!;
             data.AcceptingMembers.Should().Be(YesNoMaybe.Yes);
             data.KidsWelcome.Should().Be(YesNoMaybe.Yes);
             data.KidsVisiting.Should().Be(default(KidsVisitingPolicy));
@@ -318,12 +318,12 @@ public class CampControllerTests
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
         _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.RequestCampMembershipAsync(camp.Id, actorId, Arg.Any<CancellationToken>()).Returns(new CampMemberRequestResult("Requested", CampMemberRequestNoticeLevel.Success));
+        _camps.RequestCampMembershipAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(new CampMemberRequestResult("Requested", CampMemberRequestNoticeLevel.Success));
         var controller = BuildController(actorId);
 
         Assert.IsType<RedirectToActionResult>(await controller.RequestMembership(camp.Slug));
 
-        await _camps.Received(1).RequestCampMembershipAsync(camp.Id, actorId, CancellationToken.None);
+        await _camps.Received(1).RequestCampMembershipAsync(camp.Id, CancellationToken.None);
     }
 
     [HumansFact]
@@ -336,12 +336,12 @@ public class CampControllerTests
         _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var memberId = Guid.NewGuid();
-        _camps.WithdrawCampMembershipRequestAsync(memberId, actorId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
+        _camps.WithdrawCampMembershipRequestAsync(memberId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
         var controller = BuildController(actorId);
 
         Assert.IsType<RedirectToActionResult>(await controller.WithdrawMembershipRequest(camp.Slug, memberId));
 
-        await _camps.Received(1).WithdrawCampMembershipRequestAsync(memberId, actorId, CancellationToken.None);
+        await _camps.Received(1).WithdrawCampMembershipRequestAsync(memberId, CancellationToken.None);
     }
 
     [HumansFact]
@@ -354,12 +354,12 @@ public class CampControllerTests
         _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var memberId = Guid.NewGuid();
-        _camps.LeaveCampAsync(memberId, actorId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
+        _camps.LeaveCampAsync(memberId, Arg.Any<CancellationToken>()).Returns(CampMembershipMutationResult.Success());
         var controller = BuildController(actorId);
 
         Assert.IsType<RedirectToActionResult>(await controller.LeaveMembership(camp.Slug, memberId));
 
-        await _camps.Received(1).LeaveCampAsync(memberId, actorId, CancellationToken.None);
+        await _camps.Received(1).LeaveCampAsync(memberId, CancellationToken.None);
     }
 
     [HumansFact]
@@ -508,7 +508,7 @@ public class CampControllerTests
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(userId)));
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Settings2026());
         var reservedKey = "Camps_Flash_ReservedName";
-        _camps.CreateCampAsync(default, default!, default!, default!, null, null, false, 0,
+        _camps.CreateCampAsync(default!, default!, default!, null, null, false, 0,
                 default!, null, Guid.Empty)
             .ReturnsForAnyArgs(new CampWriteResult<Camp>(null, reservedKey));
         var controller = BuildController(userId, localizer);
@@ -528,7 +528,7 @@ public class CampControllerTests
             "Camps_Flash_SeasonNotOpen", "Camps_Flash_SeasonAlreadyExists", "Camps_Flash_NoPreviousSeason"
         })
         {
-            _camps.OptInToSeasonAsync(camp.Id, Event2027.EventSettingsId, actorUserId: Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            _camps.OptInToSeasonAsync(camp.Id, Event2027.EventSettingsId, Arg.Any<CancellationToken>())
                 .Returns(new CampWriteResult<CampSeason>(null, key));
             (await controller.OptIn(camp.Slug, Event2027.EventSettingsId)).Should().BeOfType<RedirectToActionResult>();
             expected = localizer[key, Event2027.EventName];
@@ -582,7 +582,7 @@ public class CampControllerTests
             "Camps_Validation_ImageFilenameLength", "Camps_Validation_ImageExtension"
         })
         {
-            _camps.UploadImageAsync(camp.Id, Arg.Any<Stream>(), "camp.jpg", "image/jpeg", 1, actorUserId: Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            _camps.UploadImageAsync(camp.Id, Arg.Any<Stream>(), "camp.jpg", "image/jpeg", 1, Arg.Any<CancellationToken>())
                 .Returns(CampUpdateResult.Failure(key));
 
             await controller.UploadImage(camp.Slug, file);
@@ -608,7 +608,7 @@ public class CampControllerTests
 
         foreach (var key in new[] { "Camps_Flash_RoleMemberNotFound", "Camps_Flash_LeaveRequiresActive" })
         {
-            _camps.LeaveCampAsync(memberId, userId, Arg.Any<CancellationToken>())
+            _camps.LeaveCampAsync(memberId, Arg.Any<CancellationToken>())
                 .Returns(CampMembershipMutationResult.Failure(key));
             await controller.LeaveMembership(camp.Slug, memberId);
             var expected = localizer[key];
@@ -617,7 +617,7 @@ public class CampControllerTests
         }
         foreach (var key in new[] { "Camps_Flash_RoleMemberNotFound", "Camps_Flash_WithdrawRequiresPending" })
         {
-            _camps.WithdrawCampMembershipRequestAsync(memberId, userId, Arg.Any<CancellationToken>())
+            _camps.WithdrawCampMembershipRequestAsync(memberId, Arg.Any<CancellationToken>())
                 .Returns(CampMembershipMutationResult.Failure(key));
             await controller.WithdrawMembershipRequest(camp.Slug, memberId);
             var expected = localizer[key];
@@ -663,22 +663,22 @@ public class CampControllerTests
             switch (action)
             {
                 case "Approve":
-                    _camps.ApproveCampMemberAsync(camp.Id, targetId, actorId).Returns(CampMembershipMutationResult.Failure(key));
+                    _camps.ApproveCampMemberAsync(camp.Id, targetId).Returns(CampMembershipMutationResult.Failure(key));
                     result = controller.ApproveMembership(camp.Slug, targetId); break;
                 case "Reject":
-                    _camps.RejectCampMemberAsync(camp.Id, targetId, actorId).Returns(CampMembershipMutationResult.Failure(key));
+                    _camps.RejectCampMemberAsync(camp.Id, targetId).Returns(CampMembershipMutationResult.Failure(key));
                     result = controller.RejectMembership(camp.Slug, targetId); break;
                 case "Remove":
-                    _camps.RemoveCampMemberAsync(camp.Id, targetId, actorId).Returns(CampMembershipMutationResult.Failure(key));
+                    _camps.RemoveCampMemberAsync(camp.Id, targetId).Returns(CampMembershipMutationResult.Failure(key));
                     result = controller.RemoveMembership(camp.Slug, targetId); break;
                 case "AddHistoricalName":
-                    _camps.AddHistoricalNameAsync(camp.Id, "Previous Name", actorId).Returns(CampUpdateResult.Failure(key));
+                    _camps.AddHistoricalNameAsync(camp.Id, "Previous Name").Returns(CampUpdateResult.Failure(key));
                     result = controller.AddHistoricalName(camp.Slug, "Previous Name"); break;
                 case "RemoveHistoricalName":
-                    _camps.RemoveHistoricalNameAsync(camp.Id, targetId, actorId).Returns(CampUpdateResult.Failure(key));
+                    _camps.RemoveHistoricalNameAsync(camp.Id, targetId).Returns(CampUpdateResult.Failure(key));
                     result = controller.RemoveHistoricalName(camp.Slug, targetId); break;
                 case "DeleteImage":
-                    _camps.DeleteImageAsync(camp.Id, targetId, actorUserId: Arg.Any<Guid>()).Returns(CampUpdateResult.Failure(key));
+                    _camps.DeleteImageAsync(camp.Id, targetId).Returns(CampUpdateResult.Failure(key));
                     result = controller.DeleteImage(camp.Slug, targetId); break;
                 default: throw new InvalidOperationException("Unknown test action");
             }
@@ -718,10 +718,10 @@ public class CampControllerTests
         var failure = new InvalidOperationException("Storage unavailable");
         switch (action)
         {
-            case "Approve": if (unexpected) _camps.ApproveCampMemberAsync(camp.Id, memberId, actorId).ThrowsAsync(failure); else _camps.ApproveCampMemberAsync(camp.Id, memberId, actorId).Returns(CampMembershipMutationResult.Failure(reason)); break;
-            case "Reject": if (unexpected) _camps.RejectCampMemberAsync(camp.Id, memberId, actorId).ThrowsAsync(failure); else _camps.RejectCampMemberAsync(camp.Id, memberId, actorId).Returns(CampMembershipMutationResult.Failure(reason)); break;
-            case "Remove": if (unexpected) _camps.RemoveCampMemberAsync(camp.Id, memberId, actorId).ThrowsAsync(failure); else _camps.RemoveCampMemberAsync(camp.Id, memberId, actorId).Returns(CampMembershipMutationResult.Failure(reason)); break;
-            case "Withdraw": if (unexpected) _camps.WithdrawCampMembershipRequestAsync(memberId, actorId).ThrowsAsync(failure); else _camps.WithdrawCampMembershipRequestAsync(memberId, actorId).Returns(CampMembershipMutationResult.Failure(reason)); break;
+            case "Approve": if (unexpected) _camps.ApproveCampMemberAsync(camp.Id, memberId).ThrowsAsync(failure); else _camps.ApproveCampMemberAsync(camp.Id, memberId).Returns(CampMembershipMutationResult.Failure(reason)); break;
+            case "Reject": if (unexpected) _camps.RejectCampMemberAsync(camp.Id, memberId).ThrowsAsync(failure); else _camps.RejectCampMemberAsync(camp.Id, memberId).Returns(CampMembershipMutationResult.Failure(reason)); break;
+            case "Remove": if (unexpected) _camps.RemoveCampMemberAsync(camp.Id, memberId).ThrowsAsync(failure); else _camps.RemoveCampMemberAsync(camp.Id, memberId).Returns(CampMembershipMutationResult.Failure(reason)); break;
+            case "Withdraw": if (unexpected) _camps.WithdrawCampMembershipRequestAsync(memberId).ThrowsAsync(failure); else _camps.WithdrawCampMembershipRequestAsync(memberId).Returns(CampMembershipMutationResult.Failure(reason)); break;
         }
         var logger = Substitute.For<ILogger<CampController>>();
         var controller = BuildController(actorId, logger: logger);
@@ -882,7 +882,7 @@ public class CampControllerTests
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(MakeUserInfo(userId)));
-        _camps.RequestCampMembershipAsync(camp.Id, userId, Arg.Any<CancellationToken>())
+        _camps.RequestCampMembershipAsync(camp.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberRequestResult(messageKey, Enum.Parse<CampMemberRequestNoticeLevel>(noticeLevel)));
         const string translated = "Solicitud de incorporación traducida";
         _campsLocalizer[messageKey].Returns(new LocalizedString(messageKey, translated));
@@ -910,7 +910,7 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(canManage ? AuthorizationResult.Success() : AuthorizationResult.Failed());
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.SetEarlyEntryAsync(camp.Id, Arg.Any<Guid>(), Arg.Any<bool>(), actorId)
+        _camps.SetEarlyEntryAsync(camp.Id, Arg.Any<Guid>(), Arg.Any<bool>())
             .Returns(SetEarlyEntryOutcome.Success);
         var controller = BuildController(actorId);
         if (malformed)
@@ -922,7 +922,7 @@ public class CampControllerTests
             result.Should().BeOfType<BadRequestObjectResult>();
         else
             result.Should().BeOfType<ForbidResult>();
-        await _camps.DidNotReceiveWithAnyArgs().SetEarlyEntryAsync(default, default, default, default);
+        await _camps.DidNotReceiveWithAnyArgs().SetEarlyEntryAsync(default, default, default);
     }
 
     [HumansTheory]
@@ -938,12 +938,12 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.SetEarlyEntryAsync(camp.Id, memberId, granted, actorId).Returns(SetEarlyEntryOutcome.Success);
+        _camps.SetEarlyEntryAsync(camp.Id, memberId, granted).Returns(SetEarlyEntryOutcome.Success);
 
         var result = await BuildController(actorId).SetMemberEarlyEntry(camp.Slug, memberId, granted);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        await _camps.Received(1).SetEarlyEntryAsync(camp.Id, memberId, granted, actorId);
+        await _camps.Received(1).SetEarlyEntryAsync(camp.Id, memberId, granted);
     }
 
     [HumansTheory]
@@ -972,8 +972,8 @@ public class CampControllerTests
             result.Should().BeOfType<BadRequestObjectResult>();
         else
             result.Should().BeOfType<ForbidResult>();
-        await _camps.DidNotReceiveWithAnyArgs().AddCampMemberToActiveSeasonAsync(default, default, default);
-        await _camps.DidNotReceiveWithAnyArgs().AddMemberWithRoleAsync(default, default, default, default);
+        await _camps.DidNotReceiveWithAnyArgs().AddCampMemberToActiveSeasonAsync(default, default);
+        await _camps.DidNotReceiveWithAnyArgs().AddMemberWithRoleAsync(default, default, default);
     }
 
     [HumansTheory]
@@ -1001,9 +1001,9 @@ public class CampControllerTests
 
         result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["eventSettingsId"].Should().Be(eventSettingsId);
         if (assignRole)
-            await _camps.Received(1).AddMemberWithRoleAsync(camp.Id, roleId, userId, actorId, eventSettingsId: eventSettingsId);
+            await _camps.Received(1).AddMemberWithRoleAsync(camp.Id, roleId, userId, eventSettingsId: eventSettingsId);
         else
-            await _camps.Received(1).AddCampMemberToActiveSeasonAsync(camp.Id, userId, actorId, eventSettingsId: eventSettingsId);
+            await _camps.Received(1).AddCampMemberToActiveSeasonAsync(camp.Id, userId, eventSettingsId: eventSettingsId);
     }
 
     [HumansTheory]
@@ -1033,10 +1033,10 @@ public class CampControllerTests
         var result = await BuildController(actorId).AssignRole(camp.Slug, roleId, member.Id);
 
         if (foreignMember)
-            await _roles.DidNotReceiveWithAnyArgs().AssignAsync(default, default, default, default);
+            await _roles.DidNotReceiveWithAnyArgs().AssignAsync(default, default, default);
         else
         {
-            await _roles.Received(1).AssignAsync(target.Id, roleId, member.Id, actorId);
+            await _roles.Received(1).AssignAsync(target.Id, roleId, member.Id);
             result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["eventSettingsId"].Should().Be(Event2027.EventSettingsId);
         }
     }
@@ -1076,7 +1076,7 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), camp,
             Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>(), actorId)
+        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>())
             .Returns(CampUpdateResult.Failure("Camps_Flash_UpdateFailed"));
         _camps.GetCampEditDataAsync(camp.Id, season.EventSettingsId)
             .Returns(MakeEditData(camp, season) with { Images = [new CampImageSummary(imageId, "/owned.jpg", 0)] });
@@ -1144,22 +1144,22 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>(), actorId).Returns(CampUpdateResult.Success());
-        _camps.WithdrawSeasonAsync(camp.Id, selected.Id, actorId).Returns(CampUpdateResult.Success());
-        _camps.MarkSeasonFullAsync(camp.Id, selected.Id, actorId).Returns(CampUpdateResult.Success());
+        _camps.UpdateCampAsync(Arg.Any<CampUpdateInput>()).Returns(CampUpdateResult.Success());
+        _camps.WithdrawSeasonAsync(camp.Id, selected.Id).Returns(CampUpdateResult.Success());
+        _camps.MarkSeasonFullAsync(camp.Id, selected.Id).Returns(CampUpdateResult.Success());
         var membershipResult = succeeded ? CampMembershipMutationResult.Success()
             : CampMembershipMutationResult.Failure("Camps_Flash_CampNotFound");
-        _camps.WithdrawCampMembershipRequestAsync(member.Id, actorId).Returns(membershipResult);
-        _camps.LeaveCampAsync(member.Id, actorId).Returns(membershipResult);
-        _camps.ApproveCampMemberAsync(camp.Id, member.Id, actorId).Returns(membershipResult);
-        _camps.RejectCampMemberAsync(camp.Id, member.Id, actorId).Returns(membershipResult);
-        _camps.RemoveCampMemberAsync(camp.Id, member.Id, actorId).Returns(membershipResult);
-        _camps.SetEarlyEntryAsync(camp.Id, member.Id, true, actorId)
+        _camps.WithdrawCampMembershipRequestAsync(member.Id).Returns(membershipResult);
+        _camps.LeaveCampAsync(member.Id).Returns(membershipResult);
+        _camps.ApproveCampMemberAsync(camp.Id, member.Id).Returns(membershipResult);
+        _camps.RejectCampMemberAsync(camp.Id, member.Id).Returns(membershipResult);
+        _camps.RemoveCampMemberAsync(camp.Id, member.Id).Returns(membershipResult);
+        _camps.SetEarlyEntryAsync(camp.Id, member.Id, true)
             .Returns(succeeded ? SetEarlyEntryOutcome.Success : SetEarlyEntryOutcome.SlotCapExceeded);
         var assignmentId = Guid.NewGuid();
         _roles.GetAssignmentByIdAsync(assignmentId)
             .Returns(new CampRoleAssignmentInfo(selected.Id));
-        _roles.UnassignAsync(assignmentId, actorId).Returns(succeeded);
+        _roles.UnassignAsync(assignmentId).Returns(succeeded);
         var controller = BuildController(actorId);
 
         var result = action switch
@@ -1549,7 +1549,7 @@ public class CampControllerTests
             Events = [older, newer, Event2029 with { GateOpeningDate = new LocalDate(2029, 7, 1) }]
         });
         _users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actor));
-        _camps.CreateCampAsync(default, default!, default!, default!, null, null, false, 0, default!, null, Guid.Empty)
+        _camps.CreateCampAsync(default!, default!, default!, null, null, false, 0, default!, null, Guid.Empty)
             .ReturnsForAnyArgs(new CampWriteResult<Camp>(null, "Camps_Flash_SeasonNotOpen"));
         _campsLocalizer["Camps_Flash_SeasonNotOpen", Arg.Any<object[]>()]
             .Returns(new LocalizedString("Camps_Flash_SeasonNotOpen", "Registration closed"));
@@ -1559,7 +1559,7 @@ public class CampControllerTests
         await controller.Register(new CampRegisterViewModel { Name = "Camp" });
 
         var creation = _camps.ReceivedCalls().Should().ContainSingle(c => c.GetMethodInfo().Name == nameof(ICampManagement.CreateCampAsync)).Which;
-        creation.GetArguments()[10].Should().Be(newer.EventSettingsId);
+        creation.GetArguments()[9].Should().Be(newer.EventSettingsId);
     }
 
     private void StubCampReadModel(IReadOnlyList<CampInfo> camps)

@@ -35,7 +35,7 @@ public sealed class SettingsAdminControllerTests
 
     public SettingsAdminControllerTests()
     {
-        _settings.SaveEventSettingsAsync(Arg.Any<EventSettingsInfo>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _settings.SaveEventSettingsAsync(Arg.Any<EventSettingsInfo>(), Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(true));
     }
 
@@ -153,7 +153,7 @@ public sealed class SettingsAdminControllerTests
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be($"/Settings?event={id}#event");
         await _settings.Received(1).SaveEventSettingsAsync(
             Arg.Is<EventSettingsInfo>(s => s.Id == id && s.Status == EventSettingsStatus.Inactive),
-            Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -165,7 +165,7 @@ public sealed class SettingsAdminControllerTests
 
         result.Should().BeOfType<RedirectResult>();
         await _settings.Received(1).SaveEventSettingsAsync(
-            Arg.Is<EventSettingsInfo>(s => s.Id != Guid.Empty), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            Arg.Is<EventSettingsInfo>(s => s.Id != Guid.Empty), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -173,7 +173,7 @@ public sealed class SettingsAdminControllerTests
     {
         const string conflict =
             "Only one event settings row can be Active at a time — deactivate the current one first.";
-        _settings.SaveEventSettingsAsync(Arg.Any<EventSettingsInfo>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _settings.SaveEventSettingsAsync(Arg.Any<EventSettingsInfo>(), Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(false, conflict));
         var sut = BuildSut();
         var id = Guid.NewGuid();
@@ -190,7 +190,7 @@ public sealed class SettingsAdminControllerTests
     public async Task Index_Post_DependencyFailurePropagatesWithoutAnOperatorConflictFlash()
     {
         var failure = new InvalidOperationException("Storage operation failed");
-        _settings.SaveEventSettingsAsync(Arg.Any<EventSettingsInfo>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _settings.SaveEventSettingsAsync(Arg.Any<EventSettingsInfo>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<EventSettingsSaveResult>(failure));
         var sut = BuildSut();
 
@@ -275,7 +275,7 @@ public sealed class SettingsAdminControllerTests
     public async Task Activate_Post_RedirectsToTheEventItMadeActive()
     {
         var id = Guid.NewGuid();
-        _settings.ActivateEventSettingsAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _settings.ActivateEventSettingsAsync(id, Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(true));
 
         var result = await BuildSut().Activate(id);
@@ -287,7 +287,7 @@ public sealed class SettingsAdminControllerTests
     public async Task Activate_Refused_FlashesReason()
     {
         var id = Guid.NewGuid();
-        _settings.ActivateEventSettingsAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _settings.ActivateEventSettingsAsync(id, Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(false, "That event no longer exists."));
         var sut = BuildSut();
 
@@ -300,7 +300,7 @@ public sealed class SettingsAdminControllerTests
     [HumansFact]
     public async Task TimeZonePost_Saved_RedirectsToTab()
     {
-        _settings.SaveTimeZoneAsync("Atlantic/Canary", Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _settings.SaveTimeZoneAsync("Atlantic/Canary", Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(true));
         var sut = BuildSut();
 
@@ -313,7 +313,7 @@ public sealed class SettingsAdminControllerTests
     [HumansFact]
     public async Task TimeZonePost_Refused_FlashesReason()
     {
-        _settings.SaveTimeZoneAsync("Mars/Olympus", Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _settings.SaveTimeZoneAsync("Mars/Olympus", Arg.Any<CancellationToken>())
             .Returns(new EventSettingsSaveResult(false, "Invalid IANA timezone ID."));
         var sut = BuildSut();
 

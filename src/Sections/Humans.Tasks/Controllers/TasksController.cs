@@ -1,5 +1,4 @@
 using Humans.Base.Controllers;
-using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tasks.Authorization;
 using Humans.Tasks.Domain;
@@ -17,11 +16,9 @@ namespace Humans.Tasks.Controllers;
 [Route("Tasks")]
 internal sealed class TasksController(
     ITaskService tasks,
-    IPermissionService permissions,
     ITeamService teams,
     ISettingsService settings,
     IUserService userService,
-    IAuthorizationService authorization,
     IStringLocalizer<TasksResource> localizer,
     ILogger<TasksController> logger) : HumansControllerBase(userService)
 {
@@ -31,7 +28,7 @@ internal sealed class TasksController(
         if (await AccessAsync() is not { } access) return Unauthorized();
 
         var all = await tasks.GetTasksAsync();
-        var listed = tasks.Listed(all, filter.ToScope()).Where(access.CanSee).ToList();
+        var listed = tasks.Listed(all, filter.ToScope()).ToList();
         var teamChoices = TeamsOf(listed);
         var statuses = TaskRowFilter.StatusChoices(withFinished: true);
         filter.DropUnoffered(teamChoices, statuses);
@@ -48,7 +45,7 @@ internal sealed class TasksController(
 
         var all = await tasks.GetTasksAsync();
         var open = tasks.Listed(all)
-            .Where(t => access.CanSee(t) && !t.IsFinished && t.OpenSlots > 0)
+            .Where(t => !t.IsFinished && t.OpenSlots > 0)
             .ToList();
         var teamChoices = TeamsOf(open);
         var statuses = TaskRowFilter.StatusChoices(withFinished: false);
@@ -69,7 +66,7 @@ internal sealed class TasksController(
         if (await AccessAsync() is not { } access) return Unauthorized();
 
         var all = await tasks.GetTasksAsync();
-        var listed = tasks.Listed(all, filter.ToScope()).Where(access.CanSee).ToList();
+        var listed = tasks.Listed(all, filter.ToScope()).ToList();
         var teamChoices = TeamsOf(listed);
         if (filter.Team is { } teamId && teamChoices.All(t => t.Id != teamId)
             && await teams.GetTeamAsync(teamId) is { Slug.Length: > 0 } team
@@ -104,7 +101,7 @@ internal sealed class TasksController(
     public async Task<IActionResult> Details(Guid id)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
+        if (await tasks.GetTaskAsync(id) is not { } task) return NotFound();
 
         return View(await TaskPageAsync(task, access, TaskForm.From(task), editOpen: false));
     }
@@ -115,9 +112,9 @@ internal sealed class TasksController(
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
         if (await FindTeamAsync(slug) is not { } team) return NotFound();
-        if (!access.Manages(team.Id) || form.TeamId != team.Id) return Forbid();
+        if (form.TeamId != team.Id) return Forbid();
 
-        var result = ModelState.IsValid ? await tasks.CreateAsync(form.ToInput(), access.UserId) : Unreadable();
+        var result = ModelState.IsValid ? await tasks.CreateAsync(form.ToInput()) : Unreadable();
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -133,10 +130,9 @@ internal sealed class TasksController(
     public async Task<IActionResult> Edit(Guid id, TaskForm form)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!access.Manages(task) || (form.TeamId != task.Owner.Id && !access.CanMove(task, form.TeamId))) return Forbid();
+        if (await tasks.GetTaskAsync(id) is not { } task) return NotFound();
 
-        var result = ModelState.IsValid ? await tasks.UpdateAsync(id, form.ToInput(), access.UserId) : Unreadable();
+        var result = ModelState.IsValid ? await tasks.UpdateAsync(id, form.ToInput()) : Unreadable();
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -152,10 +148,9 @@ internal sealed class TasksController(
     public async Task<IActionResult> SetStatus(Guid id, StatusForm form)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!access.CanSetStatus(task, form.Status)) return Forbid();
+        if (await tasks.GetTaskAsync(id) is not { } task) return NotFound();
 
-        var result = ModelState.IsValid ? await tasks.SetStatusAsync(id, form.Status, form.BlockedNote, access.UserId) : Unreadable();
+        var result = ModelState.IsValid ? await tasks.SetStatusAsync(id, form.Status, form.BlockedNote) : Unreadable();
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -169,68 +164,58 @@ internal sealed class TasksController(
     [HttpPost("{id:guid}/Assign")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Assign(Guid id, Guid userId) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.AssignAsync(id, userId, access.UserId), _ => "Tasks_Assigned");
+        await ChangeAsync(id, () => tasks.AssignAsync(id, userId), _ => "Tasks_Assigned");
 
     [HttpPost("{id:guid}/Unassign")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Unassign(Guid id, Guid userId) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.UnassignAsync(id, userId, access.UserId), _ => "Tasks_Unassigned");
+        await ChangeAsync(id, () => tasks.UnassignAsync(id, userId), _ => "Tasks_Unassigned");
 
     [HttpPost("{id:guid}/Waits/Add")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task), async access =>
-            await tasks.GetTaskAsync(dependsOn) is { } other && access.CanSee(other)
-                ? await tasks.AddDependencyAsync(id, dependsOn, access.UserId)
-                : new TaskResult(Refusal: localizer["Tasks_Refusal_NoTask"].Value), _ => "Tasks_DependencyAdded");
+        await ChangeAsync(id, () => tasks.AddDependencyAsync(id, dependsOn), _ => "Tasks_DependencyAdded");
 
     [HttpPost("{id:guid}/Waits/Remove")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.RemoveDependencyAsync(id, dependsOn, access.UserId), _ => "Tasks_DependencyRemoved");
+        await ChangeAsync(id, () => tasks.RemoveDependencyAsync(id, dependsOn), _ => "Tasks_DependencyRemoved");
 
-    // Claim, release and withdraw only ever act on the signed-in person, so seeing the task is the whole check; the
-    // service refuses a full, finished or already-held task in words, which a stale page needs more than a 403.
+    // The service refuses a full, finished or already-held task in words, which a stale page needs more than a 403.
     [HttpPost("{id:guid}/Claim")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Claim(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, (_, _) => true, access => tasks.ClaimAsync(id, access.UserId),
+        await ChangeAsync(id, () => tasks.ClaimAsync(id),
             task => task.NeedsApproval ? "Tasks_Requested" : "Tasks_Claimed", returnUrl);
 
     [HttpPost("{id:guid}/Release")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Release(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, (_, _) => true, access => tasks.ReleaseAsync(id, access.UserId), _ => "Tasks_Released", returnUrl);
+        await ChangeAsync(id, () => tasks.ReleaseAsync(id), _ => "Tasks_Released", returnUrl);
 
     [HttpPost("{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, (_, _) => true, access => tasks.WithdrawRequestAsync(id, access.UserId), _ => "Tasks_Withdrawn", returnUrl);
+        await ChangeAsync(id, () => tasks.WithdrawRequestAsync(id), _ => "Tasks_Withdrawn", returnUrl);
 
     [HttpPost("{id:guid}/Approve")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(Guid id, Guid userId, string? returnUrl) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.ApproveRequestAsync(id, userId, access.UserId), _ => "Tasks_Approved", returnUrl);
+        await ChangeAsync(id, () => tasks.ApproveRequestAsync(id, userId), _ => "Tasks_Approved", returnUrl);
 
     [HttpPost("{id:guid}/Decline")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decline(Guid id, Guid userId, string? reason, string? returnUrl) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.DeclineRequestAsync(id, userId, reason, access.UserId), _ => "Tasks_Declined", returnUrl);
+        await ChangeAsync(id, () => tasks.DeclineRequestAsync(id, userId, reason), _ => "Tasks_Declined", returnUrl);
 
     [HttpPost("{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!access.Manages(task)) return Forbid();
+        if (await tasks.GetTaskAsync(id) is not { } task) return NotFound();
 
-        var result = await tasks.DeleteAsync(id, access.UserId);
+        var result = await tasks.DeleteAsync(id);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -241,25 +226,26 @@ internal sealed class TasksController(
         return RedirectToAction(nameof(Team), new { slug = task.TeamSlug.Length > 0 ? task.TeamSlug : task.Owner.Id.ToString() });
     }
 
-    /// <summary>The message may take the task's title as <c>{0}</c>. A write posted from a list goes back to that list when <paramref name="returnUrl"/> is local.</summary>
+    /// <summary>
+    /// A task the person cannot see is not found; the service checks the rest. The message may take the task's title as
+    /// <c>{0}</c>. A write posted from a list goes back to that list when <paramref name="returnUrl"/> is local.
+    /// </summary>
     private async Task<IActionResult> ChangeAsync(
         Guid id,
-         Func<TaskInfo, TasksAccess, bool> allowed,
-        Func<TasksAccess, Task<TaskResult>> change,
+        Func<Task<TaskResult>> change,
         Func<TaskInfo, string> successKey,
         string? returnUrl = null)
     {
-        if (await AccessAsync() is not { } access) return Unauthorized();
-        if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!allowed(task, access)) return Forbid();
+        if (await AccessAsync() is null) return Unauthorized();
+        if (await tasks.GetTaskAsync(id) is not { } task) return NotFound();
 
-        var result = await change(access);
+        var result = await change();
         if (result.Succeeded) SetSuccess(localizer[successKey(task), task.Title].Value);
         else SetError(result.Refusal!);
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Details), new { id });
     }
 
-    private Task<TasksAccess?> AccessAsync() => TasksAccess.ForAsync(User, permissions, authorization);
+    private Task<TasksAccess?> AccessAsync() => tasks.GetAccessAsync();
 
     /// <summary>A field that did not bind (a malformed date or event id) would otherwise reach the service as "none".</summary>
     private TaskResult Unreadable()
@@ -287,7 +273,7 @@ internal sealed class TasksController(
         var statuses = TaskRowFilter.StatusChoices(withFinished: true);
         filter.DropUnoffered(teams: null, statuses);
         var listed = TaskRowOrder.Order(tasks.Listed(all, filter.ToScope())
-                .Where(t => t.Owner.Id == team.Id && access.CanSee(t) && filter.MatchesWithinTeam(t)))
+                .Where(t => t.Owner.Id == team.Id && filter.MatchesWithinTeam(t)))
             .ToList();
         var canAdd = access.CanAddTo(team);
         return new TeamPageViewModel(
@@ -300,7 +286,7 @@ internal sealed class TasksController(
         TaskInfo task, TasksAccess access, TaskForm editForm, bool editOpen, StatusForm? statusForm = null)
     {
         var all = await tasks.GetTasksAsync();
-        var visibleById = all.Where(access.CanSee).ToDictionary(t => t.Id);
+        var visibleById = all.ToDictionary(t => t.Id);
         var canManage = access.Manages(task);
         var waitingOn = task.WaitingOn
             .Select(l => visibleById.ContainsKey(l.Id) ? new DependencyRow(l.Id, l.Title, l.Status) : new DependencyRow(l.Id, null, null))

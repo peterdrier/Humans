@@ -37,16 +37,16 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// <summary>The declared permissions a role on this owner may carry.</summary>
     Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default);
 
-    Task<RoleResult> CreateAsync(Owner owner, RoleInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default);
 
-    Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default);
 
-    Task<RoleResult> DeleteAsync(Guid roleId, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default);
 
     /// <summary>Puts the person in the lowest open slot, after the owner's section has made them a member.</summary>
-    Task<RoleResult> AssignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 
-    Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>

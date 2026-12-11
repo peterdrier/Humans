@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Tickets.Services.Stores;
 using Humans.Governance.Contracts;
@@ -33,6 +34,8 @@ namespace Humans.Tickets.Tests.Services;
 
 public sealed class TicketQueryServiceTests : TicketsTestHarness
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly TicketRepository _repo;
     private readonly ITicketTransferRepository _transferRepo = Substitute.For<ITicketTransferRepository>();
     private readonly IBudgetService _budgetService = Substitute.For<IBudgetService>();
@@ -66,7 +69,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             _auditLog,
             SystemClock.Instance,
             _participations,
-            _checkout);
+            _checkout, TestTicketsCaller.Create(Caller));
 
         // Defaults for the Volunteers team lookup — tests that care override them.
         _teamService.GetTeamAsync(SystemTeamIds.Volunteers, Arg.Any<CancellationToken>())
@@ -101,7 +104,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             .Returns(Task.FromException<VendorEventSummaryDto>(new TaskCanceledException("Vendor timeout")));
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(),
-            _shiftManagementService, _auditLog, Clock, _participations, _checkout);
+            _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
         var services = new ServiceCollection();
         services.AddKeyedScoped<ITicketManagement>(CachingTicketQueryService.InnerServiceKey, (_, _) => service);
         await using var provider = services.BuildServiceProvider();
@@ -143,7 +146,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             _shiftManagementService.GetActiveEventSettings().Returns((EventSettingsInfo?)null);
         }
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, repository, _transferRepo, _budgetService, _campaignService,
-            _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock, _participations, _checkout);
+            _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService, _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
 
         var result = await service.GetUserTicketHoldingsAsync(userId);
 
@@ -170,7 +173,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
                 new LocalDate(year, 7, 1), -10, 5, 9, new Dictionary<int, int>(), null, null));
         var service = new TicketQueryService(FixedOrgTimeZone.Madrid, _repo, _transferRepo, _budgetService, _campaignService,
             _userService, _userEmailService, _teamService, Substitute.For<IGovernanceService>(), _shiftManagementService,
-            _auditLog, Clock, _participations, _checkout);
+            _auditLog, Clock, _participations, _checkout, TestTicketsCaller.Create(Caller));
 
         var holdings = await service.GetUserTicketHoldingsAsync(userId);
 
@@ -192,6 +195,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var actor = Guid.NewGuid();
         _userService.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actor }, [], [], null));
+        if (hasActor) Caller.AsUser(actor); else Caller.AsNobody();
         var dashboard = new TicketDashboardPageBuilder(Substitute.For<ITicketVendorService>(),
             Options.Create(new TicketVendorSettings()), _service, NullLogger<TicketDashboardPageBuilder>.Instance);
         var controller = new TicketController(_service, Substitute.For<ITicketSyncService>(),
@@ -215,7 +219,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
 
         if (!hasActor)
         {
-            (await read()).Should().BeOfType<ForbidResult>();
+            await read.Should().ThrowAsync<AccessDeniedException>();
             _auditLog.ReceivedCalls().Should().BeEmpty();
         }
         else
@@ -1172,7 +1176,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         TicketsDb.TicketOrders.Add(order);
         await SaveAllAsync();
 
-        var rows = await _service.GetAttendeeExportDataAsync(actor);
+        var rows = await _service.As(Caller, actor).GetAttendeeExportDataAsync();
 
         rows.Select(r => r.AttendeeName).Should().BeEquivalentTo("Alice", "Zara");
         rows.Should().OnlyContain(r => string.Equals(r.VendorOrderId, "ord_export", StringComparison.Ordinal));
@@ -1190,7 +1194,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
             Instant.FromUtc(2026, 3, 1, 10, 0), 200m, 10m, 18.18m, 2, 0m));
         await SaveAllAsync();
 
-        var rows = await _service.GetOrderExportDataAsync(actor);
+        var rows = await _service.As(Caller, actor).GetOrderExportDataAsync();
 
         rows.Should().HaveCount(2);
         rows.Single(r => string.Equals(r.Date, "2026-03-01", StringComparison.Ordinal)).AttendeeCount.Should().Be(2);
@@ -1221,7 +1225,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         TicketsDb.TicketOrders.Add(order);
         await SaveAllAsync();
 
-        var row = (await _service.GetOrderExportDataAsync(Guid.NewGuid())).Single();
+        var row = (await _service.As(Caller, Guid.NewGuid()).GetOrderExportDataAsync()).Single();
 
         row.VendorOrderId.Should().Be("ord_vip");
         row.DonationAmount.Should().Be(100m);
@@ -1245,7 +1249,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         await SaveAllAsync();
         var actor = Guid.NewGuid();
 
-        var rows = await _service.GetDonationExportDataAsync(actor);
+        var rows = await _service.As(Caller, actor).GetDonationExportDataAsync();
 
         rows.OrderBy(r => r.PurchasedAt).Select(r => (r.VendorOrderId, r.Type, r.Amount)).Should().Equal(
             ("ord_gift", DonationExportRow.SeparateDonation, 50m),
@@ -1290,7 +1294,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         _checkout.ListTicketingSettingsAsync(Arg.Any<CancellationToken>()).Returns([ticketing]);
         _checkout.GetOrdersForSettingsAsync(ticketing.Id, Arg.Any<CancellationToken>()).Returns([paid, unpaid]);
 
-        var rows = await _service.GetDonationExportDataAsync(Guid.NewGuid());
+        var rows = await _service.As(Caller, Guid.NewGuid()).GetDonationExportDataAsync();
 
         rows.Select(r => (r.Date, r.VendorOrderId, r.Type, r.Amount)).Should().Equal(
             ("2027-01-02", paid.Reference, "Donation: General", 175m),

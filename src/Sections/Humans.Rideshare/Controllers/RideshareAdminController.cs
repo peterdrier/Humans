@@ -33,8 +33,6 @@ internal sealed class RideshareAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(RideshareSettingsViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var eventSettingsId = model.EventSettingsId;
         var save = ModelState.IsValid ? model.ToSave() : null;
         if (save is null)
@@ -44,7 +42,7 @@ internal sealed class RideshareAdminController(
             return View(model);
         }
 
-        var result = await rideshare.SaveSettingsAsync(eventSettingsId, save, userId);
+        var result = await rideshare.SaveSettingsAsync(eventSettingsId, save);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Rideshare settings save for event {EventSettingsId} rejected: rule {Rule}", eventSettingsId, refusal.Key);

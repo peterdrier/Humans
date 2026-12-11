@@ -3,7 +3,6 @@ using Humans.Base.Extensions;
 using Humans.Notifications.Contracts;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
-using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace Humans.Notifications.Mcp;
@@ -18,13 +17,11 @@ internal sealed class NotificationsTool(INotificationInboxRead inbox)
     [McpServerTool(Name = "notifications", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Your unread notifications: a count per source, the newest items, and your to-do counters (left out when a source is given). Marks nothing read.")]
     public async Task<NotificationsResult> ListAsync(
-        RequestContext<CallToolRequestParams> context,
         [Description("Only this source.")] string? source = null,
         [Description("Newest items to include, 0 to 100. Default 20.")] int limit = 20,
         CancellationToken ct = default)
     {
-        var user = context.User ?? throw new InvalidOperationException("The MCP endpoint let an anonymous call through.");
-        var snapshot = await inbox.GetUnreadInboxAsync(user, ct);
+        var snapshot = await inbox.GetUnreadInboxAsync(ct);
         var rows = snapshot.Notifications
             .Where(n => source is null || string.Equals(n.Source, source, StringComparison.OrdinalIgnoreCase))
             .ToList();

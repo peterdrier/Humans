@@ -8,7 +8,7 @@ contributions.
 
 ### PermissionService (Scoped)
 
-No repository. Implements `IPermissionService`. Builds the permission catalog once per scope from
+No repository. Implements `IPermissionService` and `IPermissionLookup`. Builds the permission catalog once per scope from
 every `ISectionPermissions` registration, reads each owner tree through the matching `IOwnerKind`,
 reads active holdings from each `IPermissionSource`, and checks admin roles through Auth's
 `ISystemRoleService` (`GetActiveForUserAsync`). No direct DB access, no `IMemoryCache`.

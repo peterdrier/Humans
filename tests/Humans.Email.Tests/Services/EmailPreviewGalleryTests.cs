@@ -1,18 +1,10 @@
 using AwesomeAssertions;
-using Humans.Base.Configuration;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
-using Humans.Email.Controllers;
-using Humans.Email.Models;
 using Humans.Email.Services;
-using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 
-namespace Humans.Email.Tests.Controllers;
+namespace Humans.Email.Tests.Services;
 
 /// <summary>The gallery is built entirely from the registered <see cref="IEmailPreviewContributor"/>s.</summary>
 public sealed class EmailPreviewGalleryTests
@@ -29,38 +21,13 @@ public sealed class EmailPreviewGalleryTests
         }
     }
 
-    private static EmailPreviewViewModel Render(params IEmailPreviewContributor[] contributors)
+    private static Dictionary<string, List<EmailPreviewSample>> Render(params IEmailPreviewContributor[] contributors)
     {
         var composer = Substitute.For<IEmailBodyComposer>();
         composer.Compose(Arg.Any<string>(), Arg.Any<string?>())
             .Returns(call => ($"[wrapped]{call.ArgAt<string>(0)}", "plain"));
 
-        var controller = new EmailController(
-            Substitute.For<IUserService>(),
-            Substitute.For<IEmailOutboxManagement>(),
-            NullLogger<EmailController>.Instance,
-            Options.Create(new EmailSettings()));
-
-        var result = controller.EmailPreview(composer, contributors);
-
-        return (EmailPreviewViewModel)((ViewResult)result).Model!;
-    }
-
-    [HumansFact]
-    public async Task OutboxMutations_WithoutActor_RefuseBeforeWriting()
-    {
-        var outbox = Substitute.For<IEmailOutboxManagement>();
-        var controller = new EmailController(Substitute.For<IUserService>(), outbox,
-            NullLogger<EmailController>.Instance,
-            Options.Create(new EmailSettings()))
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-        };
-        (await controller.RetryEmailOutboxMessage(Guid.NewGuid())).Should().BeOfType<UnauthorizedResult>();
-        (await controller.DiscardEmailOutboxMessage(Guid.NewGuid())).Should().BeOfType<UnauthorizedResult>();
-        (await controller.PauseEmailSending()).Should().BeOfType<UnauthorizedResult>();
-        (await controller.ResumeEmailSending()).Should().BeOfType<UnauthorizedResult>();
-        outbox.ReceivedCalls().Should().BeEmpty();
+        return new EmailPreviewService(composer, contributors).RenderGallery();
     }
 
     [HumansFact]
@@ -71,9 +38,9 @@ public sealed class EmailPreviewGalleryTests
         var model = Render(contributor);
 
         contributor.Asked.Select(p => p.Culture).Should().BeEquivalentTo(CultureCatalog.SupportedCultureCodes);
-        model.Previews.Keys.Should().BeEquivalentTo(CultureCatalog.SupportedCultureCodes);
+        model.Keys.Should().BeEquivalentTo(CultureCatalog.SupportedCultureCodes);
         contributor.Asked.Should().AllSatisfy(p => p.Email.Should().NotBeNullOrWhiteSpace());
-        foreach (var (culture, items) in model.Previews)
+        foreach (var (culture, items) in model)
         {
             var sample = items.Should().ContainSingle(i => i.Id == "assembly-vote-opened").Subject;
             sample.Name.Should().Be("Sample assembly-vote-opened");
@@ -87,6 +54,6 @@ public sealed class EmailPreviewGalleryTests
     {
         var model = Render(new StubContributor("zeta-notice"), new StubContributor("alpha-notice"));
 
-        model.Previews["en"].Select(i => i.Id).Should().Equal("alpha-notice", "zeta-notice");
+        model["en"].Select(i => i.Id).Should().Equal("alpha-notice", "zeta-notice");
     }
 }

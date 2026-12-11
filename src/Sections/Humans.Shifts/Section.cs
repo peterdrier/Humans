@@ -1,7 +1,5 @@
 using Humans.Google.Contracts;
-using Humans.Base.Extensions;
 using System.Globalization;
-using System.Security.Claims;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -80,6 +78,7 @@ public sealed class Section :
         services.AddScoped<IShiftManagementRepository>(sp => sp.GetRequiredService<ShiftRepository>());
         // Inner services are keyed-only: every write goes through CachingShiftService, which refreshes the rotas it touched.
         const string inner = CachingShiftService.InnerServiceKey;
+        services.AddScoped<ShiftsCaller>();
         services.AddKeyedScoped<ShiftManagementService>(inner);
         services.AddKeyedScoped<IShiftManagement>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
         services.AddKeyedScoped<IShiftRotaRows>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
@@ -296,9 +295,9 @@ public sealed class Section :
     ];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId
             || !await HasSignupsAsync(services, userId, ct)
             || !await NeedsShiftInfoAsync(services, userId, ct))
         {

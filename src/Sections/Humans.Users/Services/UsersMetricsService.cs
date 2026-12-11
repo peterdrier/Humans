@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,8 +16,9 @@ internal sealed class UsersMetricsService : PolledGaugeService
 
     private volatile GaugeSnapshot _snapshot = GaugeSnapshot.Empty;
 
-    public UsersMetricsService(IServiceScopeFactory scopeFactory, ILogger<UsersMetricsService> logger)
-        : base(scopeFactory, logger)
+    public UsersMetricsService(
+        IServiceScopeFactory scopeFactory, ISystemCallerScope systemCaller, ILogger<UsersMetricsService> logger)
+        : base(scopeFactory, systemCaller, logger)
     {
         HumansMeter.CreateObservableGauge(
             "humans.humans_total",

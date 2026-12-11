@@ -53,7 +53,7 @@ public sealed class ProfileCardViewComponentTests
         roles.IsUserBoardMemberAsync(survivorId, Arg.Any<CancellationToken>()).Returns(survivorIsBoard);
         roles.IsUserBoardMemberAsync(cookieId, Arg.Any<CancellationToken>()).Returns(!survivorIsBoard);
         var contacts = Substitute.For<IContactFieldService>();
-        contacts.GetViewerAccessLevelAsync(targetId, survivorId, Arg.Any<CancellationToken>())
+        contacts.GetViewerAccessLevelAsync(targetId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.CoordinatorsAndBoard);
         var emails = Substitute.For<IUserEmailService>();
         var teams = Substitute.For<ITeamService>();
@@ -91,7 +91,7 @@ public sealed class ProfileCardViewComponentTests
             .Should().BeOfType<ProfileCardViewModel>().Which;
         model.CanViewLegalName.Should().Be(survivorIsBoard);
         model.FirstName.Should().Be(survivorIsBoard ? "Private name" : null);
-        await contacts.Received(1).GetVisibleContactFieldsAsync(targetId, survivorId, Arg.Any<CancellationToken>());
+        await contacts.Received(1).GetVisibleContactFieldsAsync(targetId, Arg.Any<CancellationToken>());
         await emails.Received(1).GetVisibleEmailsAsync(targetId,
             ContactFieldVisibility.CoordinatorsAndBoard, Arg.Any<CancellationToken>());
         await roles.DidNotReceive().IsUserBoardMemberAsync(cookieId, Arg.Any<CancellationToken>());

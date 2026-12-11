@@ -157,6 +157,9 @@ The write actions (`Decision`, `Undo`) require the dedicated
 the Scanner read gate. `GateAdmit` admits the shared gate-terminal account and leaves out Board,
 which reads the gate but admits no one. Decision and Undo overrides are authorized by the shared
 PIN (`Gate:SupervisorPin`) under `GatePinThrottle`; see Invariants.
+`GateService` checks the same again through `GateCaller`: decisions and the kiosk undo need the
+gate-terminal account, Tickets Admin or Admin, and the report undo needs Tickets Admin or Admin. The
+service records the caller as scanner and undoer; no actor is passed in.
 
 ## Invariants
 

@@ -30,7 +30,7 @@ public class TeamMessageOptionsProviderTests
         _provider = new TeamMessageOptionsProvider(_teamService, _teamResourceService,
             Substitute.For<IUserService>(), Substitute.For<ICommunicationPreferenceService>(),
             Substitute.For<IEmailService>(), Substitute.For<IEmailMessageFactory>(), Substitute.For<IAuditLogService>(),
-            NullLogger<TeamMessageOptionsProvider>.Instance);
+            new FakeCurrentUserContext(), NullLogger<TeamMessageOptionsProvider>.Instance);
     }
 
     // The profile page's TeamMessageButtonsViewComponent injects the provider, so a missing

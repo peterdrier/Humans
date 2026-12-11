@@ -56,10 +56,10 @@ internal sealed class GrantsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ProgramFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
+        if (GetCurrentUserId() is null) return Challenge();
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await grants.CreateProgramAsync(model.ToSave(), userId);
+        var result = await grants.CreateProgramAsync(model.ToSave());
         if (result.Refusal is { } refusal)
         {
             ModelState.AddModelError(string.Empty, refusal);
@@ -98,13 +98,13 @@ internal sealed class GrantsAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid programId, ProgramFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
+        if (GetCurrentUserId() is null) return Challenge();
         var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Administer);
         if (forbidden is not null) return forbidden;
         model.Id = programId;
         if (!ModelState.IsValid) return View("Form", await FillAsync(model));
 
-        var result = await grants.UpdateProgramAsync(programId, model.ToSave(), userId);
+        var result = await grants.UpdateProgramAsync(programId, model.ToSave());
         if (result.Refusal is { } refusal)
         {
             ModelState.AddModelError(string.Empty, refusal);
@@ -118,9 +118,9 @@ internal sealed class GrantsAdminController(
     [Authorize(Policy = GrantProgramsPolicy.Name)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Issue(Guid programId, Guid[] userIds, LocalDate? expiresOn) =>
-        ManageAsync(programId, async actor =>
+        ManageAsync(programId, async () =>
         {
-            var result = await grants.IssueToAsync(programId, userIds, expiresOn, actor);
+            var result = await grants.IssueToAsync(programId, userIds, expiresOn);
             return (result, $"{result.Value?.Count ?? 0} granted");
         });
 
@@ -128,15 +128,15 @@ internal sealed class GrantsAdminController(
     [Authorize(Policy = GrantProgramsPolicy.Name)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Revoke(Guid programId, Guid grantId, string? reason) =>
-        ManageAsync(programId, async actor =>
-            (await grants.RevokeGrantAsync(programId, grantId, reason, actor), "Grant revoked"));
+        ManageAsync(programId, async () =>
+            (await grants.RevokeGrantAsync(programId, grantId, reason), "Grant revoked"));
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Resend")]
     [Authorize(Policy = GrantProgramsPolicy.Name)]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> Resend(Guid programId, Guid grantId) =>
-        ManageAsync(programId, async actor =>
-            (await grants.ResendNoticeAsync(programId, grantId, actor), "Notice sent again"));
+        ManageAsync(programId, async () =>
+            (await grants.ResendNoticeAsync(programId, grantId), "Notice sent again"));
 
     /// <summary>Loads the program and checks the operation against it; 404 and 403 as results.</summary>
     private async Task<(ProgramInfo? Program, IActionResult? Error)> AuthorizedAsync(
@@ -150,7 +150,7 @@ internal sealed class GrantsAdminController(
 
     /// <summary>A grant of another program is 404, so a manager of A never acts on B's grants.</summary>
     private async Task<IActionResult> ManageAsync(
-        Guid programId, Func<Guid, Task<(GrantMutationResult Result, string Success)>> act)
+        Guid programId, Func<Task<(GrantMutationResult Result, string Success)>> act)
     {
         if (GetCurrentUserId() is not { } userId) return Challenge();
         var (_, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);
@@ -161,7 +161,7 @@ internal sealed class GrantsAdminController(
             return BadRequest(ModelState);
         }
 
-        var (result, success) = await act(userId);
+        var (result, success) = await act();
         if (result.NotFound) return NotFound();
         if (result.Refusal is { } refusal)
             SetError(refusal);

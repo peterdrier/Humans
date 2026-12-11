@@ -49,14 +49,8 @@ internal sealed class TicketsContactsAdminController(
             return RedirectToAction(nameof(Index));
         }
 
-        if (GetCurrentUserId() is not { } actorId)
-        {
-            SetError("Could not resolve current user.");
-            return RedirectToAction(nameof(Index));
-        }
-
         var fresh = await import.BuildPlanAsync();
-        var result = await import.ApplyAsync(fresh, new HashSet<Guid>(selected), actorId);
+        var result = await import.ApplyAsync(fresh, new HashSet<Guid>(selected));
         SetInfo($"Attendee contact import: {result.FormatSummary()}");
         return RedirectToAction(nameof(Index));
     }

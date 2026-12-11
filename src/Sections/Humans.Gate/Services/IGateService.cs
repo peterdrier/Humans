@@ -10,10 +10,10 @@ internal interface IGateService : IApplicationService
     Task<GateScanResult> EvaluateAsync(string barcode, CancellationToken ct = default);
 
     /// <summary>
-    /// Re-evaluates server-side, so client flags never override a STOP. The controller must take
-    /// <paramref name="scannedByUserId"/> from the authenticated principal, never the request body.
+    /// Re-evaluates server-side, so client flags never override a STOP. Recorded as the caller's scan: the gate
+    /// terminal, Tickets Admin or Admin; anyone else is refused.
     /// </summary>
-    Task<GateDecisionResult> RecordDecisionAsync(GateDecisionInput input, Guid scannedByUserId, CancellationToken ct = default);
+    Task<GateDecisionResult> RecordDecisionAsync(GateDecisionInput input, CancellationToken ct = default);
 
     /// <summary>
     /// The current event's tickets, Ticket Tailor and Humans-issued, whose ticket name contains <paramref name="query"/>
@@ -22,11 +22,11 @@ internal interface IGateService : IApplicationService
     /// </summary>
     Task<IReadOnlyList<GateNameMatch>> FindTicketsByNameAsync(string? query, CancellationToken ct = default);
 
-    /// <summary>The kiosk's undo of the barcode's admit, authorized by the shared supervisor PIN like an override.</summary>
-    Task<GateUndoResult> UndoAdmitAtGateAsync(string barcode, string? supervisorPin, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>The kiosk's undo of the barcode's admit, by a caller who may admit, with the shared supervisor PIN like an override.</summary>
+    Task<GateUndoResult> UndoAdmitAtGateAsync(string barcode, string? supervisorPin, CancellationToken ct = default);
 
-    /// <summary>The report's undo of one admit, with the admin's stated reason. Authorized at the controller.</summary>
-    Task<GateUndoResult> UndoAdmitAsync(Guid scanId, string? reason, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>The report's undo of one admit, with the stated reason. Tickets Admin or Admin only.</summary>
+    Task<GateUndoResult> UndoAdmitAsync(Guid scanId, string? reason, CancellationToken ct = default);
 
     /// <summary>Arrivals at the active event, per event-local day; null with no active event. Rows are unordered.</summary>
     Task<GateArrivalsReport?> GetArrivalsReportAsync(CancellationToken ct = default);
