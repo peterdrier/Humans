@@ -83,7 +83,7 @@ From `src/Sections/Humans.<Section>` and its `.Contracts` project:
    holding the whole section; dependencies pulled from `IServiceProvider`; a controller doing a
    service's work; another section's rule living in the wrong section; dead actions or methods;
    public surface with one outside caller; legacy columns left unmarked; drift from the invariants
-   doc. No style nits. A public interface whose only caller is the section's own Hangfire job is a
+   doc. No style nits. A public interface whose only caller is the section's own Cron job is a
    HUM0034 consequence, not the section's fault.
 
 7. **Verified against code**: four to six bullets of the counts the page rests on.
