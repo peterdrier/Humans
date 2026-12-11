@@ -95,7 +95,6 @@ graph LR
     Backdoor --> Expenses
     Backdoor --> Holded
     Backdoor --> Issues
-    Backdoor --> Permissions
     Backdoor --> Store
     Backdoor --> Surveys
     Backdoor --> Tasks
@@ -106,7 +105,6 @@ graph LR
     BoxOffice -.-> Tickets
     Budget --> Audit
     Budget --> Auth
-    Budget --> Permissions
     Budget --> Settings
     Budget -.-> Camps
     Budget -.-> Finance
@@ -173,7 +171,6 @@ graph LR
     Expenses --> Budget
     Expenses --> Email
     Expenses --> Holded
-    Expenses --> Permissions
     Expenses --> Preapprovals
     Expenses -.-> Finance
     Expenses -.-> Teams
@@ -192,7 +189,6 @@ graph LR
     Gdpr -.-> Users
     Google --> Auth
     Google --> Email
-    Google --> Permissions
     Google --> Settings
     Google -.-> Notifications
     Google -.-> Teams
@@ -256,7 +252,6 @@ graph LR
     Rideshare --> Settings
     Rideshare -.-> Notifications
     Roles --> Auth
-    Roles --> Permissions
     Scanner --> Calendar
     Scanner --> Consent
     Scanner --> EarlyEntry
@@ -269,7 +264,6 @@ graph LR
     Shifts --> EarlyEntry
     Shifts --> Email
     Shifts --> Google
-    Shifts --> Permissions
     Shifts --> Roles
     Shifts --> Settings
     Shifts --> Teams
@@ -281,7 +275,6 @@ graph LR
     Store --> Auth
     Store --> Budget
     Store --> Holded
-    Store --> Permissions
     Store --> Settings
     Store --> Stripe
     Store -.-> Camps
@@ -293,12 +286,10 @@ graph LR
     Surveys --> Google
     Surveys --> Governance
     Surveys --> LLMs
-    Surveys --> Permissions
     Surveys --> Shifts
     Surveys -.-> Teams
     Surveys -.-> Tickets
     Tasks --> Email
-    Tasks --> Permissions
     Tasks --> Settings
     Tasks -.-> Teams
     Teams --> Audit
@@ -307,7 +298,6 @@ graph LR
     Teams --> EarlyEntry
     Teams --> Email
     Teams --> Google
-    Teams --> Permissions
     Teams --> Roles
     Teams --> Settings
     Teams -.-> Camps
@@ -348,7 +338,6 @@ graph LR
     Workgroups --> Email
     Workgroups --> Google
     Workgroups --> Holded
-    Workgroups --> Permissions
     Workgroups --> Settings
     Workgroups --> Surveys
     Workgroups -.-> Finance

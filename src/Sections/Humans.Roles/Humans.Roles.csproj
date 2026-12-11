@@ -22,8 +22,6 @@
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <!-- Auth: the system roles a person holds (Admin, RolesAdmin manage every owner's roles). -->
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
-    <!-- Permissions: owner kinds, the permission catalog, and Roles is a permission source. -->
-    <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

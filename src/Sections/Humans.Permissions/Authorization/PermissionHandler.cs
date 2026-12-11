@@ -8,15 +8,16 @@ namespace Humans.Permissions.Authorization;
 
 /// <summary>
 /// Checks the surviving account: a cookie can still carry a merged-away id, and holdings and system roles live on the
-/// survivor. A missing account grants nothing.
+/// survivor. A missing account grants nothing. With an <see cref="Owner"/> resource the check is on that owner;
+/// without one (a plain policy) the permission must be system-wide.
 /// </summary>
 internal sealed class PermissionHandler(
     IPermissionLookup permissions,
     IUserService users)
-    : AuthorizationHandler<PermissionRequirement, Owner>
+    : AuthorizationHandler<PermissionRequirement>
 {
     protected override async Task HandleRequirementAsync(
-        AuthorizationHandlerContext context, PermissionRequirement requirement, Owner resource)
+        AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
         if (context.User.GetUserId() is not { } cookieId)
             return;
@@ -24,7 +25,10 @@ internal sealed class PermissionHandler(
         if (await users.GetUserInfoAsync(cookieId) is not { } user)
             return;
 
-        if (await permissions.HoldsAsync(user.Id, requirement.Key, resource))
+        var held = context.Resource is Owner owner
+            ? await permissions.HoldsAsync(user.Id, requirement.Key, owner)
+            : await permissions.HoldsAsync(user.Id, requirement.Key);
+        if (held)
             context.Succeed(requirement);
     }
 }

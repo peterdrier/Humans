@@ -25,6 +25,9 @@ public sealed class PermissionServiceTests
     private static readonly Permission BudgetEdit = new(
         "Budget.Edit", "Edit the budget", "Edit department budgets", [Team], TopLevelOnly: true, AdminRoles: ["FinanceAdmin"], typeof(PermissionServiceTests));
 
+    private static readonly Permission Roster = new(
+        "EarlyEntry.Roster", "See the roster", "Everyone arriving early", [], TopLevelOnly: false, AdminRoles: [RoleNames.Board], typeof(PermissionServiceTests));
+
     // Production (department) > Cantina, Power (projects), Retired (closed project). Art is another department.
     private static readonly Guid Production = Guid.NewGuid();
     private static readonly Guid Cantina = Guid.NewGuid();
@@ -112,6 +115,24 @@ public sealed class PermissionServiceTests
         { "role:Admin", "Shifts.Manage", "Unknown", false },
         { "coordinator:Production", "Shifts.Manage", "Retired", false },
         { "Budget.Edit:Cantina", "Budget.Edit", "Cantina", false },
+        { "everywhere:Shifts.Manage", "Shifts.Manage", "Art", true },
+        { "everywhere:Shifts.Manage", "Shifts.Manage", "Closed", true },
+        { "everywhere:Shifts.Manage", "Teams.Manage", "Art", false },
+        { "everywhere:Budget.Edit", "Budget.Edit", "Cantina", true },
+        { "everywhere:Shifts.Manage", "Shifts.Manage", "Unknown", false },
+        { "role:Board", "EarlyEntry.Roster", "Cantina", false },
+    };
+
+    public static TheoryData<string, bool> SystemWideCases => new()
+    {
+        // holding, expected
+        { "everywhere:EarlyEntry.Roster", true },
+        { "role:Board", true },
+        { "role:Admin", true },
+        { "role:ShiftsAdmin", false },
+        { "everywhere:Shifts.Manage", false },
+        { "EarlyEntry.Roster:Cantina", false },
+        { "none", false },
     };
 
     [HumansTheory]
@@ -123,6 +144,37 @@ public sealed class PermissionServiceTests
         var result = await service.HasAsync(key, new Owner(Team, Id(target)));
 
         result.Should().Be(expected);
+    }
+
+    [HumansTheory]
+    [MemberData(nameof(SystemWideCases))]
+    public async Task HasAsync_SystemWide_HeldOnlyEverywhere(string holding, bool expected)
+    {
+        var service = Build(holding);
+
+        var result = await service.HasAsync("EarlyEntry.Roster");
+
+        result.Should().Be(expected);
+    }
+
+    [HumansFact]
+    public async Task HasAsync_NoOwnerOnOwnedPermission_Throws()
+    {
+        var service = Build("role:Admin");
+
+        var act = () => service.HasAsync("Shifts.Manage");
+
+        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*Shifts.Manage*applies to owners*");
+    }
+
+    [HumansFact]
+    public async Task GetOwnersAsync_SystemWideHolding_ReturnsEveryOwner()
+    {
+        var service = Build("everywhere:Shifts.Manage");
+
+        var owners = await service.GetOwnersAsync("Shifts.Manage");
+
+        owners.Select(o => o.Id).Should().BeEquivalentTo(Tree.Select(n => n.Id));
     }
 
     [HumansFact]
@@ -294,6 +346,34 @@ public sealed class PermissionServiceTests
         overview.Owners.Select(o => o.Id).Should().BeEquivalentTo([Production, Cantina, Power, Art]);
     }
 
+    [HumansFact]
+    public async Task GetOverviewAsync_ShowsSystemWideHoldings()
+    {
+        var roster = Guid.NewGuid();
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
+        var holdings = new Holding[]
+        {
+            new(roster, Owner: null, IsCoordinator: false, ["EarlyEntry.Roster", "Nope.Undeclared"], "System role: ShiftsAdmin"),
+            new(Guid.NewGuid(), Owner: null, IsCoordinator: true, [], "System role: TeamsAdmin"),
+        };
+        var service = new PermissionOverviewService(
+            [new Declares(ShiftsManage, Roster)], [new Teams()], [new Source(holdings)], roles, [new StaticNames()],
+            PassThroughLocalizerFactory());
+
+        var overview = await service.GetOverviewAsync();
+
+        var grant = overview.Grants.Should().ContainSingle().Subject;
+        grant.UserId.Should().Be(roster);
+        grant.IsGlobal.Should().BeTrue();
+        grant.PermissionKeys.Should().Equal("EarlyEntry.Roster");
+        grant.Source.Should().Be("System role: ShiftsAdmin");
+        var entry = overview.Catalog.Single(c => string.Equals(c.Key, "EarlyEntry.Roster", StringComparison.Ordinal));
+        entry.OwnerKinds.Should().BeEmpty();
+        entry.GlobalHolderCount.Should().Be(1);
+        entry.ScopedHolderCount.Should().Be(0);
+    }
+
     private PermissionService Build(string holding, ICurrentUserContext? caller = null)
     {
         var roles = Substitute.For<ISystemRoleService>();
@@ -308,11 +388,13 @@ public sealed class PermissionServiceTests
 
         if (string.Equals(parts[0], "coordinator", StringComparison.Ordinal))
             holdings.Add(new Holding(_userId, new Owner(Team, Id(parts[1])), IsCoordinator: true, [], "Role: Coordinator"));
+        else if (string.Equals(parts[0], "everywhere", StringComparison.Ordinal))
+            holdings.Add(new Holding(_userId, Owner: null, IsCoordinator: false, [parts[1]], "System role: ShiftsAdmin"));
         else if (parts[0].Contains('.', StringComparison.Ordinal))
             holdings.Add(new Holding(_userId, new Owner(Team, Id(parts[1])), IsCoordinator: false, [parts[0]], "Role: Custom"));
 
         return new PermissionService(
-            new PermissionHolders([new Declares(ShiftsManage, TeamsManage, BudgetEdit)], [new Teams()], [new Source(holdings)]),
+            new PermissionHolders([new Declares(ShiftsManage, TeamsManage, BudgetEdit, Roster)], [new Teams()], [new Source(holdings)]),
             roles,
             caller ?? SignedIn(),
             _users);

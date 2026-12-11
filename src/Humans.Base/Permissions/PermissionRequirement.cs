@@ -4,7 +4,10 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Permissions.Contracts;
 
-/// <summary>The resource is the <see cref="Owner"/> the action is on.</summary>
+/// <summary>
+/// The resource is the <see cref="Owner"/> the action is on. A system-wide permission has none, so its requirement
+/// also works as a plain policy (<c>[Authorize(Policy = ...)]</c>).
+/// </summary>
 public sealed class PermissionRequirement(Permission permission) : IAuthorizationRequirement, IDescribedRequirement
 {
     public string Key { get; } = permission.Key;

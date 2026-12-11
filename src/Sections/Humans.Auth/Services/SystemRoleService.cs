@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using Humans.Auth.Authorization;
 using Humans.Auth.Data;
 using Humans.Auth.Contracts;
 using NodaTime;
@@ -26,6 +27,9 @@ internal sealed class SystemRoleService(
     ILogger<SystemRoleService> logger) : ISystemRoleManagement, IUserDataContributor, IUserMerge
 {
     internal const string SystemRoles = "SystemRoles";
+
+    // Audit subject of a role's permission keys; a role has no id, so the subject id is Guid.Empty.
+    private const string RolePermissionSubject = "SystemRole";
 
     // auth_role_assignments.Notes is varchar(2000).
     internal const int MaxNotesLength = 2000;
@@ -291,6 +295,48 @@ internal sealed class SystemRoleService(
         return stored
             .GroupBy(entry => catalog.Canonical(entry.Key), StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.Ordinal);
+    }
+
+    public async Task<IReadOnlyList<SystemRolePermissionRow>> GetRolePermissionsAsync(CancellationToken ct = default) =>
+        (await repository.GetRolePermissionsAsync(ct))
+            .Select(p => new SystemRolePermissionRow(p.Id, catalog.Canonical(p.RoleName), p.PermissionKey))
+            .ToList();
+
+    public async Task<bool> SetRolePermissionsAsync(
+        string roleName, IReadOnlyCollection<string> permissionKeys, Guid actorUserId, CancellationToken ct = default)
+    {
+        if (!catalog.Contains(roleName) || !SystemRoleRules.CarriesPermissionKeys(roleName))
+            return false;
+
+        var held = (await GetRolePermissionsAsync(ct))
+            .Where(p => string.Equals(p.RoleName, roleName, StringComparison.Ordinal))
+            .ToList();
+        var wanted = permissionKeys.ToHashSet(StringComparer.Ordinal);
+        var added = wanted
+            .Where(key => !held.Any(p => string.Equals(p.PermissionKey, key, StringComparison.Ordinal)))
+            .Select(key => new SystemRolePermission { Id = Guid.NewGuid(), RoleName = roleName, PermissionKey = key })
+            .ToList();
+        var removed = held.Where(p => !wanted.Contains(p.PermissionKey)).ToList();
+        if (added.Count == 0 && removed.Count == 0)
+            return true;
+
+        await repository.UpdateRolePermissionsAsync(added, [.. removed.Select(p => p.Id)], ct);
+
+        foreach (var key in added.Select(p => p.PermissionKey))
+        {
+            await auditLogService.LogAsync(
+                AuthAuditActions.RolePermissionAdded, RolePermissionSubject, Guid.Empty,
+                $"'{key}' added to system role '{roleName}'", actorUserId);
+        }
+
+        foreach (var key in removed.Select(p => p.PermissionKey))
+        {
+            await auditLogService.LogAsync(
+                AuthAuditActions.RolePermissionRemoved, RolePermissionSubject, Guid.Empty,
+                $"'{key}' removed from system role '{roleName}'", actorUserId);
+        }
+
+        return true;
     }
 
     /// <summary>Rows the <c>auth.role-renames</c> data migration still has to rewrite.</summary>

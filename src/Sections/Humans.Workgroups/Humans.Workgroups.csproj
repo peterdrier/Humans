@@ -38,7 +38,6 @@
     <!-- SurveysPermissions lives in the Surveys project's Contracts folder (no .Contracts leaf):
          work group members hold Surveys.Run on their group. -->
     <ProjectReference Include="..\Humans.Surveys\Humans.Surveys.csproj" />
-    <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

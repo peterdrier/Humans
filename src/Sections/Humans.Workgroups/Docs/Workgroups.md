@@ -11,7 +11,7 @@
   src/Sections/Humans.Google/Contracts/IGoogleGroupSync.cs
   src/Sections/Humans.Calendar/Contracts/ICalendarFeedContributor.cs
   src/Sections/Humans.Surveys/Contracts/SurveysPermissions.cs
-  src/Sections/Humans.Permissions/Contracts/IPermissionSource.cs
+  src/Humans.Base/Permissions/IPermissionSource.cs
   src/Sections/Humans.Settings/Contracts/ISettingsService.cs
 -->
 <!-- freshness:flag-on-change

@@ -16,7 +16,7 @@
     </text>;
 
     Func<PermissionCatalogEntry, IHtmlContent> scopeRulesCell = @<text>
-        @string.Join(", ", item.OwnerKinds)
+        @(item.OwnerKinds.Count == 0 ? "System-wide" : string.Join(", ", item.OwnerKinds))
         @if (item.TopLevelOnly)
         {
             <div class="small text-muted">Top-level only</div>
@@ -26,7 +26,7 @@
     var catalogTable = TableModel.For(Model.Catalog)
         .Template("Permission", permissionCell)
         .Template("Applies to", scopeRulesCell)
-        .Column("System roles", p => string.Join(", ", p.AdminRoles))
+        .Column("Admin roles", p => string.Join(", ", p.AdminRoles))
         .Column("Global holders", p => p.GlobalHolderCount, c => c.End())
         .Column("Scoped holders", p => p.ScopedHolderCount, c => c.End())
         .Empty("No permissions declared.")
@@ -91,7 +91,7 @@
 
 <div class="stats mb-4">
     <partial name="_StatTile" model='new StatTileViewModel("Permissions", Model.Catalog.Count.ToString())' />
-    <partial name="_StatTile" model='new StatTileViewModel("Global admin holders", Model.GlobalHolderCount.ToString())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Global holders", Model.GlobalHolderCount.ToString())' />
     <partial name="_StatTile" model='new StatTileViewModel("Scoped holdings", Model.ScopedGrantCount.ToString())' />
     <partial name="_StatTile" model='new StatTileViewModel("Owners with holdings", Model.OwnersWithHoldingsCount.ToString())' />
 </div>

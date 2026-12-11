@@ -18,6 +18,7 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
 using Humans.Camps.Contracts;
+using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 
 
@@ -646,6 +647,59 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             AuthAuditActions.RoleRevoked, nameof(User), retiredUser,
             Arg.Is<string>(d => d.Contains("ShiftsNoInfo", StringComparison.Ordinal)),
             actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task SetRolePermissions_Admin_GrantsHoldersTheKey()
+    {
+        var adminId = Guid.NewGuid();
+        var holderId = Guid.NewGuid();
+        var yesterday = Clock.GetCurrentInstant() - Duration.FromDays(1);
+        await AddAssignmentAsync(adminId, RoleNames.Admin, yesterday, null);
+        await AddAssignmentAsync(holderId, TeamsRoles.TeamsAdmin, yesterday, null);
+
+        var result = await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.Roster"], adminId);
+
+        result.Should().BeTrue();
+        AuthDb.SystemRolePermissions.AsNoTracking().Select(p => p.PermissionKey).Should().Equal("EarlyEntry.Roster");
+        await AuditLog.Received(1).LogAsync(
+            AuthAuditActions.RolePermissionAdded, "SystemRole", Guid.Empty,
+            "'EarlyEntry.Roster' added to system role 'TeamsAdmin'", adminId);
+        var holding = (await _rowCache.GetHoldingsAsync()).Should().ContainSingle().Subject;
+        holding.UserId.Should().Be(holderId);
+        holding.Owner.Should().BeNull();
+        holding.Keys.Should().Equal("EarlyEntry.Roster");
+    }
+
+    [HumansFact]
+    public async Task SetRolePermissions_Unticked_HoldsNothing()
+    {
+        var adminId = Guid.NewGuid();
+        var yesterday = Clock.GetCurrentInstant() - Duration.FromDays(1);
+        await AddAssignmentAsync(adminId, RoleNames.Admin, yesterday, null);
+        await AddAssignmentAsync(Guid.NewGuid(), TeamsRoles.TeamsAdmin, yesterday, null);
+        await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.Roster"], adminId);
+
+        await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, [], adminId);
+
+        AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
+        await AuditLog.Received(1).LogAsync(
+            AuthAuditActions.RolePermissionRemoved, "SystemRole", Guid.Empty,
+            "'EarlyEntry.Roster' removed from system role 'TeamsAdmin'", adminId);
+        (await _rowCache.GetHoldingsAsync()).Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Admin)]
+    [InlineData(RoleNames.Board)]
+    [InlineData("NoSuchRole")]
+    public async Task SetRolePermissions_RoleCarryingNoKeys_Refused(string roleName)
+    {
+        var result = await _rowCache.SetRolePermissionsAsync(roleName, ["EarlyEntry.Roster"], Guid.NewGuid());
+
+        result.Should().BeFalse();
+        AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     private Task SeedUserAsync(Guid userId, string displayName)

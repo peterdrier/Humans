@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Sections\Humans.EarlyEntry\Humans.EarlyEntry.csproj" />
+    <!-- The roster policy is checked end to end: Permissions' engine, with Auth's system roles stubbed. -->
+    <ProjectReference Include="..\..\src\Sections\Humans.Permissions\Humans.Permissions.csproj" />
+    <ProjectReference Include="..\..\src\Sections\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\src\Humans.Base\Humans.Base.csproj" />
   </ItemGroup>
 
