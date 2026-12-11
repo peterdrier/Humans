@@ -24,6 +24,8 @@ namespace Humans.Google.Tests;
 /// </summary>
 public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHarness
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly StubGoogleDrivePermissionsClient _drivePermissions =
         new(NullLogger<StubGoogleDrivePermissionsClient>.Instance);
 
@@ -68,10 +70,8 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             repository,
             googleClient: Substitute.For<ITeamResourceGoogleClient>(),
             drivePermissions: _drivePermissions,
-            systemRoleService: Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
-            permissions: Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(),
             auditLogService: AuditLog,
-            resourceOptions: new TeamResourceManagementOptions(),
+            caller: TestGoogleCaller.Create(Caller),
             clock: Clock,
             logger: NullLogger<TeamResourceService>.Instance);
 
@@ -104,6 +104,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Substitute.For<IGoogleDriveAccessSyncScheduler>(),
             options,
             Clock,
+            TestGoogleCaller.Create(Caller),
             NullLogger<GoogleWorkspaceSyncService>.Instance);
     }
 

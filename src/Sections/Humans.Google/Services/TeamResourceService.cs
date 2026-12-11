@@ -1,12 +1,8 @@
 using System.Globalization;
 using Humans.Google.Contracts;
-using Humans.Auth.Contracts;
 using JetBrains.Annotations;
 using System.Text.RegularExpressions;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
-using Humans.Permissions.Contracts;
-using Humans.Teams.Contracts;
 using NodaTime;
 using Humans.Google.Services.Workspace;
 
@@ -16,10 +12,8 @@ internal sealed partial class TeamResourceService(
     IGoogleResourceRepository repository,
     ITeamResourceGoogleClient googleClient,
     IGoogleDrivePermissionsClient drivePermissions,
-    ISystemRoleService systemRoleService,
-    IPermissionLookup permissions,
     IAuditLogService auditLogService,
-    TeamResourceManagementOptions resourceOptions,
+    GoogleCaller caller,
     IClock clock,
     ILogger<TeamResourceService> logger) : ITeamResourceManagement
 {
@@ -35,9 +29,9 @@ internal sealed partial class TeamResourceService(
         Guid teamId,
         string url,
         DrivePermissionLevel permissionLevel = DrivePermissionLevel.Contributor,
-        Guid? actorUserId = null,
         CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireTeamResourcesManagerAsync(teamId, ct);
         var folderId = ParseDriveFolderId(url);
         var googleId = folderId ?? ParseDriveFileId(url);
         if (googleId is null)
@@ -86,8 +80,9 @@ internal sealed partial class TeamResourceService(
         return new LinkResourceResult(true, Resource: resource);
     }
 
-    public async Task<LinkResourceResult> LinkGroupAsync(Guid teamId, string groupEmail, Guid? actorUserId = null, CancellationToken ct = default)
+    public async Task<LinkResourceResult> LinkGroupAsync(Guid teamId, string groupEmail, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireTeamResourcesManagerAsync(teamId, ct);
         var normalizedGroupEmail = NormalizeGroupEmail(groupEmail);
         if (normalizedGroupEmail is null)
         {
@@ -213,7 +208,7 @@ internal sealed partial class TeamResourceService(
         return fresh;
     }
 
-    public async Task UnlinkResourceAsync(Guid resourceId, Guid? actorUserId = null, CancellationToken ct = default)
+    public async Task UnlinkResourceAsync(Guid resourceId, CancellationToken ct = default)
     {
         var existing = await repository.GetByIdAsync(resourceId, ct);
         if (existing is null)
@@ -221,6 +216,8 @@ internal sealed partial class TeamResourceService(
             logger.LogWarning("UnlinkResourceAsync: resource {ResourceId} not found", resourceId);
             return;
         }
+
+        var actorUserId = await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
 
         await repository.UnlinkAsync(resourceId, ct);
         if (existing.IsActive)
@@ -257,7 +254,7 @@ internal sealed partial class TeamResourceService(
             deactivated.Count, resourceType?.ToString() ?? "all", teamId);
     }
 
-    public async Task UpdatePermissionLevelAsync(Guid resourceId, DrivePermissionLevel level, Guid? actorUserId = null, CancellationToken ct = default)
+    public async Task UpdatePermissionLevelAsync(Guid resourceId, DrivePermissionLevel level, CancellationToken ct = default)
     {
         var existing = await repository.GetByIdAsync(resourceId, ct);
         if (existing is null)
@@ -265,6 +262,8 @@ internal sealed partial class TeamResourceService(
             logger.LogWarning("UpdatePermissionLevelAsync: resource {ResourceId} not found", resourceId);
             return;
         }
+
+        var actorUserId = await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
 
         var updated = await repository.UpdatePermissionLevelAsync(resourceId, level, ct);
         if (updated)
@@ -282,18 +281,18 @@ internal sealed partial class TeamResourceService(
     public async Task<TeamResourceMutationResult> SetRestrictInheritedAccessWithResultAsync(
         Guid resourceId,
         bool restrict,
-        Guid? actorUserId = null,
         CancellationToken ct = default)
     {
+        var existing = await repository.GetByIdAsync(resourceId, ct);
+        if (existing is null)
+        {
+            logger.LogWarning("SetRestrictInheritedAccessWithResultAsync: resource {ResourceId} not found", resourceId);
+            return TeamResourceMutationResult.Success();
+        }
+
+        var actorUserId = await caller.RequireTeamResourcesManagerAsync(existing.TeamId, ct);
         try
         {
-            var existing = await repository.GetByIdAsync(resourceId, ct);
-            if (existing is null)
-            {
-                logger.LogWarning("SetRestrictInheritedAccessWithResultAsync: resource {ResourceId} not found", resourceId);
-                return TeamResourceMutationResult.Success();
-            }
-
             if (existing.ResourceType != GoogleResourceType.DriveFolder)
             {
                 logger.LogWarning("Cannot set RestrictInheritedAccess on non-folder resource {ResourceId} (type: {Type})",
@@ -330,27 +329,10 @@ internal sealed partial class TeamResourceService(
     }
 
     private Task AuditResourceChangeAsync(
-        AuditActionDefinition action, TeamGoogleResource resource, string description, Guid? actorUserId) =>
-        actorUserId is { } actor
-            ? auditLogService.LogAsync(action, TeamGoogleResource.AuditSubjectType, resource.Id, description,
-                actor, resource.TeamId, TeamAuditSubjectType)
-            : auditLogService.LogAsync(action, TeamGoogleResource.AuditSubjectType, resource.Id, description,
-                nameof(TeamResourceService), resource.TeamId, TeamAuditSubjectType);
+        AuditActionDefinition action, TeamGoogleResource resource, string description, Guid actorUserId) =>
+        auditLogService.LogAsync(action, TeamGoogleResource.AuditSubjectType, resource.Id, description,
+            actorUserId, resource.TeamId, TeamAuditSubjectType);
 
-    public async Task<bool> CanManageTeamResourcesAsync(Guid teamId, Guid userId, CancellationToken ct = default)
-    {
-        if (await systemRoleService.IsUserTeamsAdminAsync(userId, ct))
-        {
-            return true;
-        }
-
-        if (resourceOptions.AllowCoordinatorsToManageResources)
-        {
-            return await permissions.HoldsAsync(userId, GooglePermissions.ManageResources, new Owner(TeamOwner.Kind, teamId), ct);
-        }
-
-        return false;
-    }
 
     public Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default)
         => googleClient.GetServiceAccountEmailAsync(ct);

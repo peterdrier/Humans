@@ -130,6 +130,7 @@ public sealed class Section :
             return opts;
         });
 
+        services.AddScoped<GoogleCaller>();
         services.AddScoped<ITeamResourceManagement, TeamResourceService>();
         services.AddScoped<ITeamResourceService>(sp => sp.GetRequiredService<ITeamResourceManagement>());
         services.AddScoped<IAuthorizationHandler, TeamResourceAuthorizationHandler>();

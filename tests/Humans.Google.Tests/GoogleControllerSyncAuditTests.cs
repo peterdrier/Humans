@@ -114,7 +114,7 @@ public sealed class GoogleControllerSyncAuditTests
         {
             result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#google-sync");
             await settings.Received(1).UpdateModeAsync(SyncServiceType.GoogleDrive, SyncMode.None,
-                actorId, Arg.Any<CancellationToken>());
+                Arg.Any<CancellationToken>());
         }
     }
 

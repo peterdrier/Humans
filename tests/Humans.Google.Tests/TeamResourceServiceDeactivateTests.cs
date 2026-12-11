@@ -19,9 +19,12 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     private readonly TeamResourceService _service;
     private readonly ITeamResourceGoogleClient _googleClient = Substitute.For<ITeamResourceGoogleClient>();
 
+    private FakeCurrentUserContext Caller { get; } = new();
+
     public TeamResourceServiceDeactivateTests()
         : base(Instant.FromUtc(2026, 4, 15, 12, 0))
     {
+        Caller.AsUser(Guid.NewGuid());
         _drivePermissions = Substitute.For<IGoogleDrivePermissionsClient>();
 
         IGoogleResourceRepository repository = new GoogleResourceRepository(GoogleDbFactory);
@@ -30,10 +33,8 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             repository,
             googleClient: _googleClient,
             drivePermissions: _drivePermissions,
-            systemRoleService: Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
-            permissions: Substitute.For<Humans.Permissions.Contracts.IPermissionLookup>(),
             auditLogService: AuditLog,
-            resourceOptions: new TeamResourceManagementOptions(),
+            caller: TestGoogleCaller.Create(Caller),
             clock: Clock,
             logger: NullLogger<TeamResourceService>.Instance);
     }
@@ -49,9 +50,9 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         var actorId = Guid.NewGuid();
         if (unlink)
-            await _service.UnlinkResourceAsync(resourceId, actorUserId: actorId);
+            await _service.As(Caller, actorId).UnlinkResourceAsync(resourceId);
         else
-            await _service.UpdatePermissionLevelAsync(resourceId, DrivePermissionLevel.Viewer, actorUserId: actorId);
+            await _service.As(Caller, actorId).UpdatePermissionLevelAsync(resourceId, DrivePermissionLevel.Viewer);
 
         await AuditLog.Received(1).LogAsync(
             unlink ? GoogleAuditActions.GoogleResourceUnlinked : GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
@@ -77,8 +78,8 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             .Returns(new GroupLookupResult(new ResolvedGroup(googleId, "crew@nobodies.team", "Crew", "https://groups.google.com/crew"), null));
 
         var result = type == GoogleResourceType.Group
-            ? await _service.LinkGroupAsync(teamId, "crew@nobodies.team", actorUserId: actorId)
-            : await _service.LinkDriveResourceAsync(teamId, url, actorUserId: actorId);
+            ? await _service.As(Caller, actorId).LinkGroupAsync(teamId, "crew@nobodies.team")
+            : await _service.As(Caller, actorId).LinkDriveResourceAsync(teamId, url);
 
         Assert.True(result.Success);
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync();
@@ -102,8 +103,8 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             .Returns(new GroupLookupResult(
                 new ResolvedGroup("12345", "crew@nobodies.team", "Crew", "https://groups.google.com/crew"), null));
 
-        var result = await _service.LinkGroupAsync(
-            teamId, "crew-alias@nobodies.team", actorId);
+        var result = await _service.As(Caller, actorId).LinkGroupAsync(
+            teamId, "crew-alias@nobodies.team");
 
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("This Google Group is already linked to this team.");
@@ -143,7 +144,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         _drivePermissions.SetInheritedPermissionsDisabledAsync(Arg.Any<string>(), true, Arg.Any<CancellationToken>())
             .Returns(new GoogleClientError(403, "Denied"));
 
-        var result = await _service.SetRestrictInheritedAccessWithResultAsync(resourceId, true, actorUserId: actorId);
+        var result = await _service.As(Caller, actorId).SetRestrictInheritedAccessWithResultAsync(resourceId, true);
 
         Assert.False(result.Succeeded);
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync();
@@ -157,11 +158,11 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     {
         var actorId = Guid.NewGuid();
         var missingId = Guid.NewGuid();
-        await _service.UnlinkResourceAsync(missingId, actorUserId: actorId);
-        await _service.UpdatePermissionLevelAsync(missingId, DrivePermissionLevel.Viewer, actorUserId: actorId);
-        await _service.SetRestrictInheritedAccessWithResultAsync(missingId, true, actorUserId: actorId);
-        var drive = await _service.LinkDriveResourceAsync(Guid.NewGuid(), "invalid", actorUserId: actorId);
-        var group = await _service.LinkGroupAsync(Guid.NewGuid(), string.Empty, actorUserId: actorId);
+        await _service.As(Caller, actorId).UnlinkResourceAsync(missingId);
+        await _service.As(Caller, actorId).UpdatePermissionLevelAsync(missingId, DrivePermissionLevel.Viewer);
+        await _service.As(Caller, actorId).SetRestrictInheritedAccessWithResultAsync(missingId, true);
+        var drive = await _service.As(Caller, actorId).LinkDriveResourceAsync(Guid.NewGuid(), "invalid");
+        var group = await _service.As(Caller, actorId).LinkGroupAsync(Guid.NewGuid(), string.Empty);
         Assert.False(drive.Success);
         Assert.False(group.Success);
         await AuditLog.DidNotReceive().LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
@@ -248,7 +249,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         var stored = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId);
         stored.RestrictInheritedAccess.Should().BeTrue();
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
-            Arg.Any<string>(), nameof(TeamResourceService), teamId, TeamAuditSubjectType);
+            Arg.Any<string>(), Caller.UserId!.Value, teamId, TeamAuditSubjectType);
     }
 
     [HumansFact]

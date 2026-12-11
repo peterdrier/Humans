@@ -148,10 +148,8 @@ internal sealed class GoogleSyncLogService(
             // closes a constructor cycle back onto this class.
             var googleAdminService = serviceProvider.GetRequiredService<IGoogleAdminService>();
 
-            // actorUserId = the human being erased: the deletion job acts on their request.
-            // omitEmailFromAudit: the audit log survives erasure, so it must not name them.
-            var result = await googleAdminService.SuspendAccountAsync(
-                workspaceEmail, userId, omitEmailFromAudit: true, ct);
+            // Audited to the human being erased: the deletion job acts on their request.
+            var result = await googleAdminService.SuspendForErasureAsync(workspaceEmail, userId, ct);
             if (!result.Success)
             {
                 logger.LogError(

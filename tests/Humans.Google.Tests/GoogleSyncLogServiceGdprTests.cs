@@ -123,7 +123,7 @@ public sealed class GoogleSyncLogServiceGdprTests
         var admin = Substitute.For<IGoogleAdminService>();
         _serviceProvider.GetService(typeof(IGoogleAdminService)).Returns(admin);
         var suspended = new List<string>();
-        admin.SuspendAccountAsync(Arg.Any<string>(), userId, true, Arg.Any<CancellationToken>())
+        admin.SuspendForErasureAsync(Arg.Any<string>(), userId, Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 var address = call.Arg<string>();

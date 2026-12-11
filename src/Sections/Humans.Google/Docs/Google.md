@@ -133,6 +133,7 @@ Google integration management is consolidated in `GoogleController` (`[Route("Go
 
 - Workspace identity's final fallback directly selects the minimum verified address using ordinal comparison ignoring case; designated, domain and primary-address preferences still precede it.
 
+- Google's edge-facing writes read the signed-in caller through the internal `GoogleCaller` and throw `AccessDeniedException` when the caller lacks the right: Admin for Workspace accounts, sync settings and outbox retries; the person or a Users Admin for their Workspace identity; the team-resource rule below for team resources. Email provisioning calls the `[InternalContract]` `IWorkspaceIdentityManagement.SetAsync(userId, email, actorUserId)`, and GDPR erasure calls `IGoogleAdminService.SuspendForErasureAsync`, which audits to the erased person without naming the address.
 - Team-resource authorization resolves non-privileged viewers before checking their department's resource-management permission. Merged cookies use the surviving account; missing accounts are denied. The TeamsAdmin/Admin bypass and department-only scope remain unchanged; Board is not in the bypass (it reads the page through `TeamsPolicies.Read`).
 
 - Cloud Translation returns exactly one non-null translated text per input, in input order. Missing data, missing/null segments or missing/null `translatedText` fail the complete translation call before callers can store incomplete text. Explicit empty strings remain valid.

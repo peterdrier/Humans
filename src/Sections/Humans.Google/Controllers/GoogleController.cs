@@ -66,13 +66,12 @@ internal sealed class GoogleController(
         [FromServices] ISyncSettingsService syncSettingsService,
         SyncServiceType serviceType, SyncMode mode)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        await syncSettingsService.UpdateModeAsync(serviceType, mode, currentUserId);
+        await syncSettingsService.UpdateModeAsync(serviceType, mode);
 
         logger.LogInformation("Admin {AdminId} changed {ServiceType} sync mode to {Mode}",
-            currentUserId, serviceType, mode);
+            GetCurrentUserId(), serviceType, mode);
 
         SetSuccess($"Sync mode for {SyncServiceNameFormatter.Format(serviceType)} updated to {mode}.");
         return Redirect("/Settings#google-sync");
@@ -387,11 +386,8 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProvisionAccount(ProvisionWorkspaceAccountModel model)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var result = await googleAdminService.ProvisionStandaloneAccountAsync(
-            model.EmailPrefix, model.FirstName, model.LastName,
-            currentUserId);
+            model.EmailPrefix, model.FirstName, model.LastName);
 
         if (result.Success)
             SetSuccess(result.Message!);
@@ -411,10 +407,8 @@ internal sealed class GoogleController(
             return BadRequest();
         }
 
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var result = await googleAdminService.SuspendAccountAsync(
-            email, currentUserId);
+            email);
 
         if (result.Success)
             SetSuccess(result.Message!);
@@ -434,10 +428,8 @@ internal sealed class GoogleController(
             return BadRequest();
         }
 
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var result = await googleAdminService.ReactivateAccountAsync(
-            email, currentUserId);
+            email);
 
         if (result.Success)
             SetSuccess(result.Message!);
@@ -452,10 +444,8 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(string email)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var result = await googleAdminService.ResetPasswordAsync(
-            email, currentUserId);
+            email);
 
         if (result.Success)
         {
@@ -480,10 +470,8 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPasswordAndGenerate2Fa(string email)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var result = await googleAdminService.IssueRecoveryCredentialsAsync(
-            email, currentUserId);
+            email);
 
         if (result.Success && !string.IsNullOrEmpty(result.TempPassword))
         {
@@ -525,10 +513,8 @@ internal sealed class GoogleController(
             return RedirectToAction(nameof(Accounts));
         }
 
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
         var result = await googleAdminService.LinkAccountAsync(
-            email, userId, currentUserId);
+            email, userId);
 
         if (result.Success)
         {
@@ -582,9 +568,7 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequeueOutboxEvent(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
-        var requeue = await googleSyncService.RequeueOutboxEventAsync(id, currentUserId);
+        var requeue = await googleSyncService.RequeueOutboxEventAsync(id);
         if (requeue != OutboxRequeue.Requeued)
         {
             SetError(requeue == OutboxRequeue.NotFound
@@ -602,9 +586,7 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequeueAllFailedOutboxEvents()
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
-        var count = await googleSyncService.RequeueAllFailedOutboxEventsAsync(currentUserId);
+        var count = await googleSyncService.RequeueAllFailedOutboxEventsAsync();
 
         SetSuccess(count == 0
             ? "No permanently-failed events to requeue."
@@ -617,9 +599,7 @@ internal sealed class GoogleController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RerunGoogleSync(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return Unauthorized();
-
-        var count = await googleSyncService.EnqueueUserSyncAsync(id, currentUserId);
+        var count = await googleSyncService.EnqueueUserSyncAsync(id);
 
         SetSuccess(count == 0
             ? "User is not a member of any teams — no sync events enqueued."

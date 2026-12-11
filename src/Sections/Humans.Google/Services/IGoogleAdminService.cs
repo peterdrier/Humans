@@ -13,27 +13,27 @@ internal interface IGoogleAdminService : IApplicationService
     [ExternalWrite]
     Task<WorkspaceAccountActionResult> ProvisionStandaloneAccountAsync(
         string emailPrefix, string firstName, string lastName,
-        Guid actorUserId,
         CancellationToken ct = default);
 
+    [ExternalWrite]
+    Task<WorkspaceAccountActionResult> SuspendAccountAsync(string email, CancellationToken ct = default);
+
     /// <summary>
-    /// <paramref name="omitEmailFromAudit"/> is for GDPR erasure: the audit log survives it, so that path audits by
-    /// actor id alone.
+    /// GDPR erasure, on the erased person's own request. The audit log survives erasure, so the entry names no email.
     /// </summary>
     [ExternalWrite]
-    Task<WorkspaceAccountActionResult> SuspendAccountAsync(
-        string email, Guid actorUserId,
-        bool omitEmailFromAudit = false,
-        CancellationToken ct = default);
+    [InternalContract]
+    Task<WorkspaceAccountActionResult> SuspendForErasureAsync(
+        string email, Guid erasedUserId, CancellationToken ct = default);
 
     [ExternalWrite]
     Task<WorkspaceAccountActionResult> ReactivateAccountAsync(
-        string email, Guid actorUserId,
+        string email,
         CancellationToken ct = default);
 
     [ExternalWrite]
     Task<WorkspaceAccountActionResult> ResetPasswordAsync(
-        string email, Guid actorUserId,
+        string email,
         CancellationToken ct = default);
 
     /// <summary>
@@ -42,12 +42,11 @@ internal interface IGoogleAdminService : IApplicationService
     /// </summary>
     [ExternalWrite]
     Task<WorkspaceRecoveryCredentialsResult> IssueRecoveryCredentialsAsync(
-        string email, Guid actorUserId,
+        string email,
         CancellationToken ct = default);
 
     Task<WorkspaceAccountActionResult> LinkAccountAsync(
         string email, Guid userId,
-        Guid actorUserId,
         CancellationToken ct = default);
 
     [ExternalWrite]

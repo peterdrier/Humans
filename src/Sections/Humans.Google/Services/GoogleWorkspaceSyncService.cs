@@ -31,6 +31,7 @@ internal sealed class GoogleWorkspaceSyncService(
     IGoogleDriveAccessSyncScheduler driveAccessSyncScheduler,
     IOptions<GoogleWorkspaceOptions> options,
     IClock clock,
+    GoogleCaller caller,
     ILogger<GoogleWorkspaceSyncService> logger) : IGoogleSyncManagement
 {
     private readonly GoogleWorkspaceOptions _options = options.Value;
@@ -754,23 +755,26 @@ internal sealed class GoogleWorkspaceSyncService(
             .ToList();
     }
 
-    public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         var requeue = await googleSyncOutboxRepository.RequeueAsync(id, cancellationToken);
         if (requeue == OutboxRequeue.Requeued)
             await AuditOutboxRequeueAsync(auditLogService, id, actorUserId);
         return requeue;
     }
 
-    public async Task<int> RequeueAllFailedOutboxEventsAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> RequeueAllFailedOutboxEventsAsync(CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         var count = await googleSyncOutboxRepository.RequeueAllFailedAsync(cancellationToken);
         await AuditRequeueAllAsync(auditLogService, count, actorUserId);
         return count;
     }
 
-    public async Task<int> EnqueueUserSyncAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> EnqueueUserSyncAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         var count = await EnqueueUserSyncEventsAsync(userId, cancellationToken);
         await AuditUserSyncRerunAsync(auditLogService, userId, count, actorUserId);
         return count;
