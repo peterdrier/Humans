@@ -1,6 +1,11 @@
 using System.Reflection;
 using AwesomeAssertions;
 using Humans.Base;
+using Humans.Base.Authorization;
+using Humans.Debug.Controllers;
+using Humans.Debug.Mcp;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 
 namespace Humans.Debug.Tests;
@@ -26,5 +31,34 @@ public class DebugArchitectureTests
             .ToList();
 
         boundLocalizers.Should().Equal([typeof(SharedResource)]);
+    }
+
+    [HumansFact]
+    public void Controllers_ExceptColorPalette_RequireBoardOrAdmin()
+    {
+        var gated = typeof(Section).Assembly.GetTypes()
+            .Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract && t != typeof(ColorPaletteController))
+            .Append(typeof(LogsTool))
+            .ToList();
+
+        gated.Should().NotBeEmpty();
+        gated.Should().AllSatisfy(t =>
+            (t.GetCustomAttribute<AuthorizeAttribute>(inherit: false)?.Policy)
+                .Should().Be(PolicyNames.BoardOrAdmin, t.Name));
+    }
+
+    [HumansFact]
+    public void Posts_RequireAdminOnly()
+    {
+        var posts = typeof(Section).Assembly.GetTypes()
+            .Where(t => typeof(ControllerBase).IsAssignableFrom(t))
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(m => m.GetCustomAttribute<HttpPostAttribute>() is not null)
+            .ToList();
+
+        posts.Should().NotBeEmpty();
+        posts.Should().AllSatisfy(m =>
+            (m.GetCustomAttribute<AuthorizeAttribute>(inherit: false)?.Policy)
+                .Should().Be(PolicyNames.AdminOnly, $"{m.DeclaringType!.Name}.{m.Name}"));
     }
 }
