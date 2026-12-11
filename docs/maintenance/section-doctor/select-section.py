@@ -10,9 +10,8 @@ its last run); exit 3 = ALL BLOCKED. No build and no reforge: the ranking needs
 only git and a line count.
 
 <open-prs.json> is the open-PR list as JSON: [{number, headRefName, title}, ...].
-Locally that is one `gh pr list --repo peterdrier/Humans --state open --limit 200
---json number,headRefName,title` call; a cloud session without gh writes the same
-shape from its GitHub MCP tools. Each PR's changed files come from git, never the
+That is one `gh pr list --repo peterdrier/Humans --state open --limit 200
+--json number,headRefName,title` call. Each PR's changed files come from git, never the
 API: `refs/pull/<n>/head` is fetched and diffed against origin/main (the API's file
 list carries patch bodies and silently caps at 100 files). A fetch that fails stops
 the selector: it cannot see in-flight work, so it must not pick.
