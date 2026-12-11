@@ -2,7 +2,7 @@
   src/Sections/Humans.Tasks/**
 -->
 <!-- freshness:flag-on-change
-  Who sees hidden tasks, who manages (Tasks.Manage on the team, inherited down; TasksAdmin/Admin everywhere; Board read-only), who may set status, and that services are auth-free behind TasksAccess.
+  Who sees hidden tasks, who manages (Tasks.Manage on the team, inherited down; TasksAdmin/Admin everywhere; Board read-only), who may set status, and that the service checks every write against the caller.
 -->
 
 # Tasks — Section Invariants
@@ -79,17 +79,17 @@ Three tools, one per audience; each takes an `action` and answers only for what 
 - All or nothing. The whole payload is planned first and every problem is returned (`BulkLoadProblem`: position, key, field, message), in plain English whatever the request culture. The dependency check walks with an explicit stack, so a long chain cannot overflow the call stack. Only when there are none are the tasks and links saved, in one repository transaction (`ITaskRepository.AddManyAsync`). A dry run stops before saving and answers without ids.
 - Loading the same payload twice creates the tasks twice: there is no identity beyond the key, and the key means nothing outside one payload.
 - Audited like normal creates: a `TaskCreated` row per task (its text ends "by bulk load") and a `TaskDependencyAdded` row per link. A refused payload is logged at Warning once and writes no audit rows.
-- Auth-free, like the rest of the service. The only caller is Backdoor's `BackdoorTasksController`, which turns each team reference (slug, custom slug, else id) into a team id through `ITeamService` and checks `Tasks.Manage` on it (`IPermissionService`) before calling, so rights are checked on exactly the team the task lands on. A team reference that matches nothing gets the same 403 as a team the caller does not manage, so a key never learns whether a team exists; Tasks still refuses a team id that is unknown, retired or a system team.
+- Acts as the caller and checks `Tasks.Manage` on every team in the payload itself (`AccessDeniedException` otherwise). The only caller is Backdoor's `BackdoorTasksController`, which turns each team reference (slug, custom slug, else id) into a team id through `ITeamService` and checks `Tasks.Manage` on it first too, so it can answer with the teams it refuses. A team reference that matches nothing gets the same 403 as a team the caller does not manage, so a key never learns whether a team exists; Tasks still refuses a team id that is unknown, retired or a system team.
 
 ## Claiming and requests
 
-`ITaskService` (all internal, auth-free; controllers ask `TasksAccess` first):
+`ITaskService` (all internal). Every write acts as the current caller (`ICurrentUserContext`) and needs a signed-in person; the service checks `Tasks.Manage` itself and throws `AccessDeniedException` (403) when the caller lacks it. Reads are not filtered: pages and tools hide what the viewer may not see through `TasksAccess`. The demo story writes through `ITaskSeeding` (`[InternalContract]`), which takes the actor and checks nothing:
 
-- `ClaimAsync(taskId, actor)`: the actor takes a free slot. On a task that does not need approval they are **confirmed** at once; on one that does, a **request** is made. A request takes no slot, and many people may request the same last slot. Refused on a done or cancelled task, when the actor is already on it or already requested it, and when every slot is taken (confirmed people only; a needs-approval task that is full refuses requests too). Two claims at the same moment may both land (no locking), which shows as 5 of 4.
-- `ReleaseAsync`: the actor gives back their own **confirmed** place. A request is not released; it is withdrawn.
-- `WithdrawRequestAsync`: the actor takes back their own request. Never touches a confirmed place.
-- `ApproveRequestAsync(taskId, userId, actor)`: confirms the request. A task that has since filled up is **overfilled**, not refused. Emails the person.
-- `DeclineRequestAsync(taskId, userId, reason?, actor)`: deletes the request; the person may ask again. The optional reason (200 characters at most, trimmed, blank counts as none) is carried only into the email and the audit entry; no column holds it. Emails the person.
+- `ClaimAsync(taskId)`: the caller takes a free slot. On a task that does not need approval they are **confirmed** at once; on one that does, a **request** is made. A request takes no slot, and many people may request the same last slot. Refused on a done or cancelled task, when the caller is already on it or already requested it, and when every slot is taken (confirmed people only; a needs-approval task that is full refuses requests too). Two claims at the same moment may both land (no locking), which shows as 5 of 4.
+- `ReleaseAsync`: the caller gives back their own **confirmed** place. A request is not released; it is withdrawn.
+- `WithdrawRequestAsync`: the caller takes back their own request. Never touches a confirmed place.
+- `ApproveRequestAsync(taskId, userId)`: needs `Tasks.Manage`; confirms the request. A task that has since filled up is **overfilled**, not refused. Emails the person.
+- `DeclineRequestAsync(taskId, userId, reason?)`: needs `Tasks.Manage`; deletes the request; the person may ask again. The optional reason (200 characters at most, trimmed, blank counts as none) is carried only into the email and the audit entry; no column holds it. Emails the person.
 - Approve and decline need a request row (state Requested) and never remove or change a confirmed place. A manager who assigns someone who already asked is told they are already on the task; approving is the way.
 - Claiming, assigning or approving never makes anyone a team member: Tasks calls no write on Teams.
 - Needs-approval takes effect only here, at claim time. Turning it off later does not confirm existing requests.
@@ -146,7 +146,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 - Hidden tasks, and every task of a hidden team, show only to managers of the team, people confirmed on them or asking to join them, TasksAdmin, Board and Admin. A hidden task a viewer cannot see is "a hidden task" in waiting-on lists, without its status.
 - A done or cancelled task is never shown as waiting.
 - A hidden team's tasks page (`/Tasks/Team/{slug}`) is found only by TasksAdmin, Board, Admin, the team's managers and people confirmed on one of its tasks; 404 for everyone else.
-- Services are auth-free: controllers build `TasksAccess` (`Authorization/TasksAccess.cs`) from `IPermissionService` and the `TasksPolicies.Read` policy, and check it before every write and filter every read. Tests: `tests/Humans.Tasks.Tests/TasksAccessTests.cs`.
+- The service checks every write against the caller: `Tasks.Manage` on the task's team (both teams to move one), or, for status, a confirmed place and any status but cancelled; claim, release and withdraw need only a signed-in person. Anonymous and system callers write nothing. Pages and tools build `TasksAccess` (`Authorization/TasksAccess.cs`) from `IPermissionService` and the `TasksPolicies.Read` policy to filter reads and pick buttons; a task the viewer cannot see is not found before the service is called. Tests: `TaskCallerTests.cs`, `TasksAccessTests.cs`.
 - Every create (bulk or form), update, status change, delete, assign, unassign, claim, release, request, withdrawn request, approval, decline and dependency change is audited (`TasksAuditActions`, subject type `TaskItem`; claim, release, request, withdraw, approve and decline carry the person as the audit target; a decline's reason is in the description). Every refusal is logged at Warning.
 - Add/edit forms require explicit priority, slot count, date modes, approval and visibility flags; status changes require an explicit status. Missing required values and malformed fields refuse the write, log a Warning and show the form again with what was typed. Explicit false flags and the None priority remain valid. A refused status change preserves the existing status and blocked note.
 - GDPR: export lists the person's tasks with state (Confirmed or Requested) and date; erasure removes their places and requests; a decline reason is stored nowhere but the email and the audit entry; a merge moves them to the survivor, keeping one row, confirmed winning. Task text is not tied to a person and stays.
@@ -184,7 +184,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 - **Email**: `IEmailService.SendAsync` and `EmailMessage`/`MessageCategory` from `Humans.Email.Contracts`; `IEmailPreviewContributor` for the gallery.
 - **Home**: `ISectionThingsToDo`, the waiting-requests entries.
 - **Teams** (through a slot): Tasks implements `ITeamTasksPart` (declared in `Teams.Contracts`) with a view component, the tasks card on the team page. Teams calls no Tasks code.
-- **Permissions**: declares `Tasks.Manage` (`ISectionPermissions`, owner kind `Team`); `IPermissionService.GetOwnersAsync` in `TasksAccess`.
+- **Permissions**: declares `Tasks.Manage` (`ISectionPermissions`, owner kind `Team`); `IPermissionService.GetOwnersAsync` in `TasksAccess`, `RequireAsync` in `TaskService`.
 - **Teams.Contracts**: `ITeamService` for team names, slugs, hidden and active flags; `TeamOwner`, `SlotPriority`.
 - **Backdoor** (consumer): calls `ITaskWrite.BulkLoadAsync` from its bulk-load controller.
 - **Settings**: `ISettingsService` for event names, gate opening dates and the active event.

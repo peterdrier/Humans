@@ -12,8 +12,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace Humans.Tasks.Authorization;
 
 /// <summary>
-/// Who may see and do what on tasks, built once per request by a controller from the facts it asked for. Services are
-/// auth-free, so every write and every filtered read goes through this first. Never cached: it holds one request's
+/// Who may see and do what on tasks, built once per request by a controller from the facts it asked for. Filters what a
+/// page or tool shows, and which buttons; the service checks every write again. Never cached: it holds one request's
 /// answers.
 /// </summary>
 /// <param name="UserId">The signed-in person.</param>
@@ -44,9 +44,6 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
 
     public bool Manages(TaskInfo task) =>
         string.Equals(task.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal) && Manages(task.Owner.Id);
-
-    /// <summary>Moving a task needs <c>Tasks.Manage</c> on both teams.</summary>
-    public bool CanMove(TaskInfo task, Guid toTeamId) => Manages(task) && Manages(toTeamId);
 
     public bool IsConfirmedOn(TaskInfo task) =>
         task.Assignments.Any(a => a.IsConfirmed && a.UserId == UserId);

@@ -7,8 +7,9 @@ using NodaTime;
 namespace Humans.Tasks.Services;
 
 /// <summary>
-/// Tasks' whole surface, inside the section. Auth-free: controllers ask <c>IPermissionService</c> (through
-/// <see cref="Authorization.TasksAccess"/>) before calling a write, and filter reads with it.
+/// Tasks' whole surface, inside the section. Every write acts as the current caller and checks what that caller may do:
+/// a write needs a signed-in person, and a refused one throws <see cref="AccessDeniedException"/>. Reads are not
+/// filtered: callers hide what the viewer may not see, through <see cref="Authorization.TasksAccess"/>.
 /// </summary>
 internal interface ITaskService : IApplicationService
 {
@@ -27,53 +28,56 @@ internal interface ITaskService : IApplicationService
     Task<TasksAdminSummary> GetAdminSummaryAsync(CancellationToken ct = default);
 
     /// <summary>A new task starts as to do. Needs <c>Tasks.Manage</c> on <see cref="TaskInput.TeamId"/>.</summary>
-    Task<TaskResult> CreateAsync(TaskInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<TaskResult> CreateAsync(TaskInput input, CancellationToken ct = default);
 
     /// <summary>Needs <c>Tasks.Manage</c> on the task's team, and on <see cref="TaskInput.TeamId"/> when that moves it.</summary>
-    Task<TaskResult> UpdateAsync(Guid taskId, TaskInput input, Guid actorUserId, CancellationToken ct = default);
+    Task<TaskResult> UpdateAsync(Guid taskId, TaskInput input, CancellationToken ct = default);
 
     /// <summary>
     /// Blocked needs a note, and leaving Blocked clears it. Needs <c>Tasks.Manage</c>, or a confirmed place on the task
     /// for any status but cancelled.
     /// </summary>
-    Task<TaskResult> SetStatusAsync(Guid taskId, TaskItemStatus status, string? blockedNote, Guid actorUserId, CancellationToken ct = default);
+    Task<TaskResult> SetStatusAsync(Guid taskId, TaskItemStatus status, string? blockedNote, CancellationToken ct = default);
 
-    Task<TaskResult> DeleteAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>Needs <c>Tasks.Manage</c> on the task's team.</summary>
+    Task<TaskResult> DeleteAsync(Guid taskId, CancellationToken ct = default);
 
-    /// <summary>Confirms a known person not yet on the task. May exceed the slots.</summary>
-    Task<TaskResult> AssignAsync(Guid taskId, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>Confirms a known person not yet on the task. May exceed the slots. Needs <c>Tasks.Manage</c> on the task's team.</summary>
+    Task<TaskResult> AssignAsync(Guid taskId, Guid userId, CancellationToken ct = default);
 
-    Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>Needs <c>Tasks.Manage</c> on the task's team.</summary>
+    Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, CancellationToken ct = default);
 
     /// <summary>
-    /// The actor takes a free slot. Confirms at once, or makes a request (no slot taken) when the task needs approval.
-    /// Refused on a full, done or cancelled task and when the actor is already on it. Needs only a signed-in human who
-    /// can see the task. Never adds team membership.
+    /// The caller takes a free slot. Confirms at once, or makes a request (no slot taken) when the task needs approval.
+    /// Refused on a full, done or cancelled task and when the caller is already on it. Needs only a signed-in person;
+    /// callers check that they can see the task. Never adds team membership.
     /// </summary>
-    Task<TaskResult> ClaimAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default);
+    Task<TaskResult> ClaimAsync(Guid taskId, CancellationToken ct = default);
 
-    /// <summary>The actor gives back their own confirmed place. Needs only that place.</summary>
-    Task<TaskResult> ReleaseAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>The caller gives back their own confirmed place. Needs only that place.</summary>
+    Task<TaskResult> ReleaseAsync(Guid taskId, CancellationToken ct = default);
 
-    /// <summary>The actor takes back their own request. Needs only that request.</summary>
-    Task<TaskResult> WithdrawRequestAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>The caller takes back their own request. Needs only that request.</summary>
+    Task<TaskResult> WithdrawRequestAsync(Guid taskId, CancellationToken ct = default);
 
     /// <summary>
     /// Confirms <paramref name="userId"/>'s request, overfilling a task that has since filled up, and emails them.
     /// Needs <c>Tasks.Manage</c> on the task's team.
     /// </summary>
-    Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, CancellationToken ct = default);
 
     /// <summary>
     /// Removes <paramref name="userId"/>'s request and emails them; they may ask again. The optional reason (200
     /// characters at most) goes only to the email and the audit entry. Needs <c>Tasks.Manage</c> on the task's team.
     /// </summary>
-    Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, Guid actorUserId, CancellationToken ct = default);
+    Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, CancellationToken ct = default);
 
     /// <summary>"<paramref name="taskId"/> waits on <paramref name="dependsOnTaskId"/>". Needs <c>Tasks.Manage</c> on the waiting task's team.</summary>
-    Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, Guid actorUserId, CancellationToken ct = default);
+    Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default);
 
-    Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, Guid actorUserId, CancellationToken ct = default);
+    /// <summary>Needs <c>Tasks.Manage</c> on the waiting task's team.</summary>
+    Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default);
 }
 
 /// <summary>Which tasks a list shows. The default is the active event's tasks plus tasks with no event, without done and cancelled ones.</summary>

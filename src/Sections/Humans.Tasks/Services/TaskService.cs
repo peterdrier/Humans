@@ -5,6 +5,7 @@ using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tasks.Contracts;
 using Humans.Tasks.Data;
@@ -17,8 +18,9 @@ using NodaTime;
 namespace Humans.Tasks.Services;
 
 /// <summary>
-/// Task rules. Every write is audited here. Holds no permission checks: controllers ask first, through
-/// <see cref="Authorization.TasksAccess"/>. Team names come from <see cref="ITeamService"/> and event names and gate
+/// Task rules. Every write is audited here. The <see cref="ITaskService"/> writes act as the current caller and check
+/// <see cref="TasksPermissions.Manage"/> themselves; the <see cref="ITaskSeeding"/> writes take the actor and check
+/// nothing. Team names come from <see cref="ITeamService"/> and event names and gate
 /// opening dates from <see cref="ISettingsService"/>.
 /// </summary>
 internal sealed class TaskService(
@@ -27,11 +29,13 @@ internal sealed class TaskService(
     ISettingsService settings,
     IUserService users,
     IAuditLogService audit,
+    ICurrentUserContext caller,
+    IPermissionService permissions,
     IEmailService email,
     TasksEmails emails,
     IClock clock,
     IStringLocalizer<TasksResource> localizer,
-    ILogger<TaskService> logger) : ITaskService, ITaskWrite, IUserDataContributor, IUserMerge
+    ILogger<TaskService> logger) : ITaskService, ITaskSeeding, ITaskWrite, IUserDataContributor, IUserMerge
 {
     internal const string ExportSection = "Tasks";
     internal const string AuditSubjectType = "TaskItem";
@@ -85,6 +89,94 @@ internal sealed class TaskService(
         var blocked = listed.Where(t => t.Status == TaskItemStatus.Blocked).ToList();
         return new TasksAdminSummary(rows, blocked);
     }
+
+    // The caller's writes: who acts comes from the caller, and what they may do is checked here before the rules run.
+
+    public async Task<TaskResult> CreateAsync(TaskInput input, CancellationToken ct = default)
+    {
+        var actor = caller.RequireUserId();
+        await RequireManageAsync(input.TeamId, ct);
+        return await CreateAsync(input, actor, ct);
+    }
+
+    public async Task<TaskResult> UpdateAsync(Guid taskId, TaskInput input, CancellationToken ct = default)
+    {
+        var actor = caller.RequireUserId();
+        if (await FindAsync(taskId, ct) is not { } task)
+            return Refuse("Tasks_Refusal_NoTask", actor, taskId);
+        await RequireManageAsync(task.OwnerId, ct);
+        if (input.TeamId != task.OwnerId)
+            await RequireManageAsync(input.TeamId, ct);
+        return await UpdateAsync(taskId, input, actor, ct);
+    }
+
+    public async Task<TaskResult> SetStatusAsync(Guid taskId, TaskItemStatus status, string? blockedNote, CancellationToken ct = default)
+    {
+        var actor = caller.RequireUserId();
+        if (await FindAsync(taskId, ct) is not { } task)
+            return Refuse("Tasks_Refusal_NoTask", actor, taskId);
+        var confirmedOn = task.Assignments.Any(a => a.UserId == actor && a.State == TaskAssignmentState.Confirmed);
+        if (!(confirmedOn && status != TaskItemStatus.Cancelled))
+            await RequireManageAsync(task.OwnerId, ct);
+        return await SetStatusAsync(taskId, status, blockedNote, actor, ct);
+    }
+
+    public async Task<TaskResult> DeleteAsync(Guid taskId, CancellationToken ct = default) =>
+        await ManagedAsync(taskId, actor => DeleteAsync(taskId, actor, ct), ct);
+
+    public async Task<TaskResult> AssignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        await ManagedAsync(taskId, actor => AssignAsync(taskId, userId, actor, ct), ct);
+
+    public async Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        await ManagedAsync(taskId, actor => UnassignAsync(taskId, userId, actor, ct), ct);
+
+    public async Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
+        await ManagedAsync(taskId, actor => AddDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
+
+    public async Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
+        await ManagedAsync(taskId, actor => RemoveDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
+
+    public async Task<TaskResult> ApproveRequestAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
+        await ManagedAsync(taskId, actor => ApproveRequestAsync(taskId, userId, actor, ct), ct);
+
+    public async Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, CancellationToken ct = default) =>
+        await ManagedAsync(taskId, actor => DeclineRequestAsync(taskId, userId, reason, actor, ct), ct);
+
+    public Task<TaskResult> ClaimAsync(Guid taskId, CancellationToken ct = default) =>
+        ClaimAsync(taskId, caller.RequireUserId(), ct);
+
+    public Task<TaskResult> ReleaseAsync(Guid taskId, CancellationToken ct = default) =>
+        ReleaseAsync(taskId, caller.RequireUserId(), ct);
+
+    public Task<TaskResult> WithdrawRequestAsync(Guid taskId, CancellationToken ct = default) =>
+        WithdrawRequestAsync(taskId, caller.RequireUserId(), ct);
+
+    public async Task<BulkLoadResult> BulkLoadAsync(BulkLoadRequest request, CancellationToken ct = default)
+    {
+        var actor = caller.RequireUserId();
+        // An empty team id is a team the caller could not name; the rules refuse it as no such team.
+        foreach (var teamId in request.Tasks.Select(t => t.TeamId).Where(id => id != Guid.Empty).Distinct())
+            await RequireManageAsync(teamId, ct);
+        return await BulkLoadAsync(request, actor, ct);
+    }
+
+    /// <summary>A write that needs <see cref="TasksPermissions.Manage"/> on the task's team.</summary>
+    private async Task<TaskResult> ManagedAsync(Guid taskId, Func<Guid, Task<TaskResult>> write, CancellationToken ct)
+    {
+        var actor = caller.RequireUserId();
+        if (await FindAsync(taskId, ct) is not { } task)
+            return Refuse("Tasks_Refusal_NoTask", actor, taskId);
+        await RequireManageAsync(task.OwnerId, ct);
+        return await write(actor);
+    }
+
+    private Task RequireManageAsync(Guid teamId, CancellationToken ct) =>
+        permissions.RequireAsync(TasksPermissions.Manage, TeamOwner.Of(teamId), ct);
+
+    private async Task<TaskItem?> FindAsync(Guid taskId, CancellationToken ct) =>
+        (await repository.GetAllAsync(ct)).FirstOrDefault(t => t.Id == taskId);
+
+    // The actor's writes: the rules, with no permission check.
 
     public async Task<TaskResult> CreateAsync(TaskInput input, Guid actorUserId, CancellationToken ct = default)
     {
@@ -516,7 +608,7 @@ internal sealed class TaskService(
         return new(Refusal: localizer[key].Value);
     }
 
-    // Claiming and requests. A claim never checks permissions (controllers do) and never adds team membership.
+    // Claiming and requests, as the actor. A claim never adds team membership.
     public async Task<TaskResult> ClaimAsync(Guid taskId, Guid actorUserId, CancellationToken ct = default)
     {
         var snapshot = await LoadAsync(ct);
@@ -672,7 +764,7 @@ internal sealed class TaskService(
     private static string English(string resourceKey) =>
         EnglishText.GetString(resourceKey, CultureInfo.InvariantCulture) ?? resourceKey;
 
-    public async Task<BulkLoadResult> BulkLoadAsync(BulkLoadRequest request, Guid actorUserId, CancellationToken ct = default)
+    private async Task<BulkLoadResult> BulkLoadAsync(BulkLoadRequest request, Guid actorUserId, CancellationToken ct)
     {
         var snapshot = await LoadAsync(ct);
         var problems = new List<BulkLoadProblem>();

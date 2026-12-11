@@ -15,8 +15,8 @@ using NodaTime.Serialization.SystemTextJson;
 namespace Humans.Backdoor.Controllers;
 
 /// <summary>
-/// Loads a whole set of tasks at once. Tasks holds every rule; this checks only that the key's owner holds
-/// <c>Tasks.Manage</c> on each team the payload names, before Tasks sees it.
+/// Loads a whole set of tasks at once. Tasks holds every rule and checks <c>Tasks.Manage</c> itself; this checks it
+/// first too, to answer with the teams it refuses.
 /// </summary>
 [ApiController]
 [Route("api/backdoor/tasks")]
@@ -53,7 +53,7 @@ internal sealed class BackdoorTasksController(
                 new { error = "No such team, or no Tasks.Manage on it.", teams = denied });
         }
 
-        var result = await tasks.BulkLoadAsync(model.ToRequest(teamIds), actorUserId);
+        var result = await tasks.BulkLoadAsync(model.ToRequest(teamIds));
         if (!result.Succeeded)
             return UnprocessableEntity(new { problems = result.Problems });
 

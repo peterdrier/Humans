@@ -1,29 +1,3 @@
 # Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
 # edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
 # fix the code, then delete its line. Never add a line.
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.AddDependencyAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.ApproveRequestAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.AssignAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.ClaimAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.CreateAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.DeclineRequestAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.DeleteAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.ReleaseAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.RemoveDependencyAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.SetStatusAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.UnassignAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.UpdateAsync
-HUM0049 Humans.Tasks.Controllers.TasksController: ITaskService.WithdrawRequestAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.AddDependencyAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.ApproveRequestAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.AssignAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.CreateAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.DeclineRequestAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.DeleteAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.RemoveDependencyAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.UnassignAsync
-HUM0049 Humans.Tasks.Mcp.TaskManagerTool: ITaskService.UpdateAsync
-HUM0049 Humans.Tasks.Mcp.TaskMemberTool: ITaskService.ClaimAsync
-HUM0049 Humans.Tasks.Mcp.TaskMemberTool: ITaskService.ReleaseAsync
-HUM0049 Humans.Tasks.Mcp.TaskMemberTool: ITaskService.SetStatusAsync
-HUM0049 Humans.Tasks.Mcp.TaskMemberTool: ITaskService.WithdrawRequestAsync

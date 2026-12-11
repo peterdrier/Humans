@@ -42,7 +42,7 @@ public sealed class BackdoorTasksControllerTests
             .Returns(true);
         _permissions.HasAsync(TasksPermissions.Manage, new Owner(TeamOwner.Kind, Art), Arg.Any<CancellationToken>())
             .Returns(false);
-        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<CancellationToken>())
             .Returns(call => new BulkLoadResult(
                 [], [.. call.Arg<BulkLoadRequest>().Tasks.Select(t => new BulkLoadedTask(t.Key, Guid.NewGuid()))], call.Arg<BulkLoadRequest>().DryRun));
 
@@ -79,7 +79,7 @@ public sealed class BackdoorTasksControllerTests
         result.Should().BeOfType<OkObjectResult>();
         await _tasks.Received(1).BulkLoadAsync(
             Arg.Is<BulkLoadRequest>(r => r.Tasks.Count == 2 && !r.DryRun && r.Tasks.All(t => t.TeamId == Production)),
-            KeyOwnerId, Arg.Any<CancellationToken>());
+            Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -88,7 +88,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(Payload(false, "production", "art", "production"));
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]
@@ -97,7 +97,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(Payload(true, "art"));
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]
@@ -120,13 +120,13 @@ public sealed class BackdoorTasksControllerTests
         unmanagedBody.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         JsonSerializer.Serialize(unknownBody.Value).Replace("nowhere", "art", StringComparison.Ordinal)
             .Should().Be(JsonSerializer.Serialize(unmanagedBody.Value));
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]
     public async Task Bulk_AnswersProblemsAs422()
     {
-        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<CancellationToken>())
             .Returns(new BulkLoadResult([new BulkLoadProblem(0, "k0", "title", "Give the task a title.")], [], DryRun: false));
 
         var result = await _sut.Bulk(Payload(false, "production"));
@@ -143,7 +143,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(model);
 
         result.Should().BeOfType<BadRequestObjectResult>();
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]

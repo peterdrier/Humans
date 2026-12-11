@@ -71,35 +71,30 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
             case TaskManageAction.Assign:
                 Need((nameof(id), id is not null), (nameof(person), Given(person)));
                 return await kit.ChangeAsync(
-                    context, id!.Value, (task, access) => access.Manages(task),
-                    async a => await tasks.AssignAsync(id.Value, await kit.PersonAsync(person!, ct), a.UserId, ct), ct);
+                    context, id!.Value, async _ => await tasks.AssignAsync(id.Value, await kit.PersonAsync(person!, ct), ct), ct);
             case TaskManageAction.Unassign:
                 Need((nameof(id), id is not null), (nameof(person), Given(person)));
                 return await kit.ChangeAsync(
-                    context, id!.Value, (task, access) => access.Manages(task),
-                    async a => await tasks.UnassignAsync(id.Value, await kit.PersonAsync(person!, ct), a.UserId, ct), ct);
+                    context, id!.Value, async _ => await tasks.UnassignAsync(id.Value, await kit.PersonAsync(person!, ct), ct), ct);
             case TaskManageAction.WaitAdd:
                 Need((nameof(id), id is not null), (nameof(waitOn), waitOn is not null));
                 return await kit.ChangeAsync(
-                    context, id!.Value, (task, access) => access.Manages(task),
+                    context, id!.Value,
                     async a => await tasks.GetTaskAsync(waitOn!.Value, ct) is { } other && a.CanSee(other)
-                        ? await tasks.AddDependencyAsync(id.Value, waitOn.Value, a.UserId, ct)
+                        ? await tasks.AddDependencyAsync(id.Value, waitOn.Value, ct)
                         : new TaskResult(Refusal: "No such task."), ct);
             case TaskManageAction.WaitRemove:
                 Need((nameof(id), id is not null), (nameof(waitOn), waitOn is not null));
                 return await kit.ChangeAsync(
-                    context, id!.Value, (task, access) => access.Manages(task),
-                    a => tasks.RemoveDependencyAsync(id.Value, waitOn!.Value, a.UserId, ct), ct);
+                    context, id!.Value, _ => tasks.RemoveDependencyAsync(id.Value, waitOn!.Value, ct), ct);
             case TaskManageAction.Approve:
                 Need((nameof(id), id is not null), (nameof(person), Given(person)));
                 return await kit.ChangeAsync(
-                    context, id!.Value, (task, access) => access.Manages(task),
-                    async a => await tasks.ApproveRequestAsync(id.Value, await kit.PersonAsync(person!, ct), a.UserId, ct), ct);
+                    context, id!.Value, async _ => await tasks.ApproveRequestAsync(id.Value, await kit.PersonAsync(person!, ct), ct), ct);
             case TaskManageAction.Decline:
                 Need((nameof(id), id is not null), (nameof(person), Given(person)));
                 return await kit.ChangeAsync(
-                    context, id!.Value, (task, access) => access.Manages(task),
-                    async a => await tasks.DeclineRequestAsync(id.Value, await kit.PersonAsync(person!, ct), reason, a.UserId, ct), ct);
+                    context, id!.Value, async _ => await tasks.DeclineRequestAsync(id.Value, await kit.PersonAsync(person!, ct), reason, ct), ct);
             default:
                 throw TasksMcpKit.Fail("Unknown action.");
         }
@@ -112,14 +107,13 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
     {
         var access = await kit.AccessAsync(context, ct);
         var found = await kit.FindTeamAsync(team, ct) ?? throw TasksMcpKit.Fail("No such team.");
-        if (!access.Manages(found.Id)) throw TasksMcpKit.Refused();
 
         var input = new TaskInput(
             found.Id, title, description,
             await kit.EventAsync(string.IsNullOrWhiteSpace(@event) ? TasksMcpKit.ActiveEvent : @event, null, ct),
             TasksMcpKit.Date(start ?? ""), TasksMcpKit.Date(due ?? ""),
             priority ?? SlotPriority.Important, slots ?? 1, needsApproval ?? false, reason, hidden ?? false);
-        return await kit.AnswerAsync(await tasks.CreateAsync(input, access.UserId, ct), access, ct);
+        return await kit.AnswerAsync(await tasks.CreateAsync(input, ct), access, ct);
     }
 
     private async Task<TaskView> EditAsync(
@@ -129,13 +123,11 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
     {
         var access = await kit.AccessAsync(context, ct);
         var task = await kit.SeeAsync(id, access, ct);
-        if (!access.Manages(task)) throw TasksMcpKit.Refused();
 
         var input = TaskForm.From(task).ToInput();
         if (team is not null)
         {
             var found = await kit.FindTeamAsync(team, ct) ?? throw TasksMcpKit.Fail("No such team.");
-            if (found.Id != task.Owner.Id && !access.CanMove(task, found.Id)) throw TasksMcpKit.Refused();
             input = input with { TeamId = found.Id };
         }
 
@@ -152,16 +144,15 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
             ApprovalReason = Kept(reason, input.ApprovalReason),
             IsHidden = hidden ?? input.IsHidden,
         };
-        return await kit.AnswerAsync(await tasks.UpdateAsync(id, input, access.UserId, ct), access, ct);
+        return await kit.AnswerAsync(await tasks.UpdateAsync(id, input, ct), access, ct);
     }
 
     private async Task<TaskRemoved> DeleteAsync(RequestContext<CallToolRequestParams> context, Guid id, CancellationToken ct)
     {
         var access = await kit.AccessAsync(context, ct);
         var task = await kit.SeeAsync(id, access, ct);
-        if (!access.Manages(task)) throw TasksMcpKit.Refused();
 
-        var result = await tasks.DeleteAsync(id, access.UserId, ct);
+        var result = await tasks.DeleteAsync(id, ct);
         return result.Succeeded ? new TaskRemoved(id, task.Title) : throw TasksMcpKit.Fail(result.Refusal!);
     }
 

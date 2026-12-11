@@ -14,9 +14,9 @@ using NodaTime.Text;
 namespace Humans.Tasks.Mcp;
 
 /// <summary>
-/// What the Tasks tools share. Each call asks <see cref="TasksAccess"/> and runs the same checks, in the same order,
-/// as <c>TasksController</c> before it calls the service. A task the caller cannot see is "no such task"; one they
-/// can see but may not change is refused; the service's own refusal is passed on as the tool error.
+/// What the Tasks tools share. Each call asks <see cref="TasksAccess"/> whether the caller can see the task, as
+/// <c>TasksController</c> does: a task they cannot see is "no such task". The service checks what they may change and
+/// refuses with an access-denied error; its other refusals are passed on as the tool error.
 /// </summary>
 internal sealed class TasksMcpKit(
     ITaskService tasks,
@@ -43,8 +43,6 @@ internal sealed class TasksMcpKit(
         await tasks.GetTaskAsync(id, ct) is { } task && access.CanSee(task) ? task : throw Fail("No such task.");
 
     public static McpException Fail(string text) => new(text);
-
-    public static McpException Refused() => new("You may not do that.");
 
     /// <summary>The slug, the custom slug or the team id.</summary>
     public async Task<TeamInfo?> FindTeamAsync(string slugOrId, CancellationToken ct) =>
@@ -119,14 +117,12 @@ internal sealed class TasksMcpKit(
         };
     }
 
-    /// <summary>See the task, check <paramref name="allowed"/>, run the write as the caller and answer with the task after it.</summary>
+    /// <summary>See the task, run the write as the caller and answer with the task after it.</summary>
     public async Task<TaskView> ChangeAsync(
-        RequestContext<CallToolRequestParams> context, Guid id, Func<TaskInfo, TasksAccess, bool> allowed,
-        Func<TasksAccess, Task<TaskResult>> change, CancellationToken ct)
+        RequestContext<CallToolRequestParams> context, Guid id, Func<TasksAccess, Task<TaskResult>> change, CancellationToken ct)
     {
         var access = await AccessAsync(context, ct);
-        var task = await SeeAsync(id, access, ct);
-        if (!allowed(task, access)) throw Refused();
+        await SeeAsync(id, access, ct);
         return await AnswerAsync(await change(access), access, ct);
     }
 

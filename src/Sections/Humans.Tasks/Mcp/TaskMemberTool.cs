@@ -33,12 +33,10 @@ internal sealed class TaskMemberTool(TasksMcpKit kit, ITaskService tasks)
         CancellationToken ct = default) =>
         action switch
         {
-            TaskMineAction.Claim => kit.ChangeAsync(context, id, (_, _) => true, a => tasks.ClaimAsync(id, a.UserId, ct), ct),
-            TaskMineAction.Release => kit.ChangeAsync(context, id, (_, _) => true, a => tasks.ReleaseAsync(id, a.UserId, ct), ct),
-            TaskMineAction.Withdraw => kit.ChangeAsync(context, id, (_, _) => true, a => tasks.WithdrawRequestAsync(id, a.UserId, ct), ct),
-            TaskMineAction.Status when status is { } set => kit.ChangeAsync(
-                context, id, (task, access) => access.CanSetStatus(task, set),
-                a => tasks.SetStatusAsync(id, set, note, a.UserId, ct), ct),
+            TaskMineAction.Claim => kit.ChangeAsync(context, id, _ => tasks.ClaimAsync(id, ct), ct),
+            TaskMineAction.Release => kit.ChangeAsync(context, id, _ => tasks.ReleaseAsync(id, ct), ct),
+            TaskMineAction.Withdraw => kit.ChangeAsync(context, id, _ => tasks.WithdrawRequestAsync(id, ct), ct),
+            TaskMineAction.Status when status is { } set => kit.ChangeAsync(context, id, _ => tasks.SetStatusAsync(id, set, note, ct), ct),
             TaskMineAction.Status => throw TasksMcpKit.Fail("Missing: status."),
             _ => throw TasksMcpKit.Fail("Unknown action."),
         };

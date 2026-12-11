@@ -115,9 +115,9 @@ internal sealed class TasksController(
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
         if (await FindTeamAsync(slug) is not { } team) return NotFound();
-        if (!access.Manages(team.Id) || form.TeamId != team.Id) return Forbid();
+        if (form.TeamId != team.Id) return Forbid();
 
-        var result = ModelState.IsValid ? await tasks.CreateAsync(form.ToInput(), access.UserId) : Unreadable();
+        var result = ModelState.IsValid ? await tasks.CreateAsync(form.ToInput()) : Unreadable();
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -134,9 +134,8 @@ internal sealed class TasksController(
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
         if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!access.Manages(task) || (form.TeamId != task.Owner.Id && !access.CanMove(task, form.TeamId))) return Forbid();
 
-        var result = ModelState.IsValid ? await tasks.UpdateAsync(id, form.ToInput(), access.UserId) : Unreadable();
+        var result = ModelState.IsValid ? await tasks.UpdateAsync(id, form.ToInput()) : Unreadable();
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -153,9 +152,8 @@ internal sealed class TasksController(
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
         if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!access.CanSetStatus(task, form.Status)) return Forbid();
 
-        var result = ModelState.IsValid ? await tasks.SetStatusAsync(id, form.Status, form.BlockedNote, access.UserId) : Unreadable();
+        var result = ModelState.IsValid ? await tasks.SetStatusAsync(id, form.Status, form.BlockedNote) : Unreadable();
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -169,58 +167,53 @@ internal sealed class TasksController(
     [HttpPost("{id:guid}/Assign")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Assign(Guid id, Guid userId) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.AssignAsync(id, userId, access.UserId), _ => "Tasks_Assigned");
+        await ChangeAsync(id, _ => tasks.AssignAsync(id, userId), _ => "Tasks_Assigned");
 
     [HttpPost("{id:guid}/Unassign")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Unassign(Guid id, Guid userId) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.UnassignAsync(id, userId, access.UserId), _ => "Tasks_Unassigned");
+        await ChangeAsync(id, _ => tasks.UnassignAsync(id, userId), _ => "Tasks_Unassigned");
 
     [HttpPost("{id:guid}/Waits/Add")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task), async access =>
+        await ChangeAsync(id, async access =>
             await tasks.GetTaskAsync(dependsOn) is { } other && access.CanSee(other)
-                ? await tasks.AddDependencyAsync(id, dependsOn, access.UserId)
+                ? await tasks.AddDependencyAsync(id, dependsOn)
                 : new TaskResult(Refusal: localizer["Tasks_Refusal_NoTask"].Value), _ => "Tasks_DependencyAdded");
 
     [HttpPost("{id:guid}/Waits/Remove")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveDependency(Guid id, Guid dependsOn) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.RemoveDependencyAsync(id, dependsOn, access.UserId), _ => "Tasks_DependencyRemoved");
+        await ChangeAsync(id, _ => tasks.RemoveDependencyAsync(id, dependsOn), _ => "Tasks_DependencyRemoved");
 
-    // Claim, release and withdraw only ever act on the signed-in person, so seeing the task is the whole check; the
+    // Claim, release and withdraw only ever act on the signed-in person, so seeing the task is the whole check here; the
     // service refuses a full, finished or already-held task in words, which a stale page needs more than a 403.
     [HttpPost("{id:guid}/Claim")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Claim(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, (_, _) => true, access => tasks.ClaimAsync(id, access.UserId),
+        await ChangeAsync(id, _ => tasks.ClaimAsync(id),
             task => task.NeedsApproval ? "Tasks_Requested" : "Tasks_Claimed", returnUrl);
 
     [HttpPost("{id:guid}/Release")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Release(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, (_, _) => true, access => tasks.ReleaseAsync(id, access.UserId), _ => "Tasks_Released", returnUrl);
+        await ChangeAsync(id, _ => tasks.ReleaseAsync(id), _ => "Tasks_Released", returnUrl);
 
     [HttpPost("{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id, string? returnUrl) =>
-        await ChangeAsync(id, (_, _) => true, access => tasks.WithdrawRequestAsync(id, access.UserId), _ => "Tasks_Withdrawn", returnUrl);
+        await ChangeAsync(id, _ => tasks.WithdrawRequestAsync(id), _ => "Tasks_Withdrawn", returnUrl);
 
     [HttpPost("{id:guid}/Approve")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(Guid id, Guid userId, string? returnUrl) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.ApproveRequestAsync(id, userId, access.UserId), _ => "Tasks_Approved", returnUrl);
+        await ChangeAsync(id, _ => tasks.ApproveRequestAsync(id, userId), _ => "Tasks_Approved", returnUrl);
 
     [HttpPost("{id:guid}/Decline")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decline(Guid id, Guid userId, string? reason, string? returnUrl) =>
-        await ChangeAsync(id, (task, access) => access.Manages(task),
-            access => tasks.DeclineRequestAsync(id, userId, reason, access.UserId), _ => "Tasks_Declined", returnUrl);
+        await ChangeAsync(id, _ => tasks.DeclineRequestAsync(id, userId, reason), _ => "Tasks_Declined", returnUrl);
 
     [HttpPost("{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
@@ -228,9 +221,8 @@ internal sealed class TasksController(
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
         if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!access.Manages(task)) return Forbid();
 
-        var result = await tasks.DeleteAsync(id, access.UserId);
+        var result = await tasks.DeleteAsync(id);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -241,17 +233,18 @@ internal sealed class TasksController(
         return RedirectToAction(nameof(Team), new { slug = task.TeamSlug.Length > 0 ? task.TeamSlug : task.Owner.Id.ToString() });
     }
 
-    /// <summary>The message may take the task's title as <c>{0}</c>. A write posted from a list goes back to that list when <paramref name="returnUrl"/> is local.</summary>
+    /// <summary>
+    /// A task the person cannot see is not found; the service checks the rest. The message may take the task's title as
+    /// <c>{0}</c>. A write posted from a list goes back to that list when <paramref name="returnUrl"/> is local.
+    /// </summary>
     private async Task<IActionResult> ChangeAsync(
         Guid id,
-         Func<TaskInfo, TasksAccess, bool> allowed,
         Func<TasksAccess, Task<TaskResult>> change,
         Func<TaskInfo, string> successKey,
         string? returnUrl = null)
     {
         if (await AccessAsync() is not { } access) return Unauthorized();
         if (await tasks.GetTaskAsync(id) is not { } task || !access.CanSee(task)) return NotFound();
-        if (!allowed(task, access)) return Forbid();
 
         var result = await change(access);
         if (result.Succeeded) SetSuccess(localizer[successKey(task), task.Title].Value);

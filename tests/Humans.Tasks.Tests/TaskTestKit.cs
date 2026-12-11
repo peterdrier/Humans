@@ -1,5 +1,8 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
+using Humans.Tasks.Contracts;
 using Humans.Base.Configuration;
 using Humans.Base.Enums;
 using Humans.Email.Contracts;
@@ -41,6 +44,15 @@ internal sealed class TaskTestKit
     public FakeTaskRepository Repository { get; } = new();
 
     public IAuditLogService Audit { get; } = Substitute.For<IAuditLogService>();
+
+    /// <summary>Nobody, until a test signs someone in.</summary>
+    public FakeCurrentUserContext Caller { get; } = new();
+
+    /// <summary>
+    /// Answers <c>GetOwnersAsync</c> as a test sets it; <c>HasAsync</c> and <c>RequireAsync</c> on
+    /// <see cref="TasksPermissions.Manage"/> follow that answer, as the real service's do for the caller.
+    /// </summary>
+    public IPermissionService Permissions { get; } = Substitute.For<IPermissionService>();
 
     public ITeamService Teams { get; } = Substitute.For<ITeamService>();
 
@@ -99,12 +111,24 @@ internal sealed class TaskTestKit
         Users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
 
+        Permissions.HasAsync(TasksPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(call => ManagesAsync(call.Arg<Owner>()));
+        Permissions.RequireAsync(TasksPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                if (!await ManagesAsync(call.Arg<Owner>()))
+                    throw new AccessDeniedException();
+            });
+
         Service = new TaskService(
-            Repository, Teams, Settings, Users, Audit, Email, Emails,
+            Repository, Teams, Settings, Users, Audit, Caller, Permissions, Email, Emails,
             new FakeClock(Instant.FromUtc(2027, 1, 5, 12, 0)),
             new KeyLocalizer(),
             NullLogger<TaskService>.Instance);
     }
+
+    private async Task<bool> ManagesAsync(Owner owner) =>
+        Caller.UserId is not null && (await Permissions.GetOwnersAsync(TasksPermissions.Manage)).Contains(owner);
 
     public static TaskInput Input(
         Guid? team = null,

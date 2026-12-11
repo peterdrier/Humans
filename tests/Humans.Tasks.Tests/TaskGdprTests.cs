@@ -169,7 +169,7 @@ public sealed class TaskGdprTests
         var repository = Substitute.For<ITaskRepository>();
         repository.ReassignUserAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(2);
         var service = new Humans.Tasks.Services.TaskService(
-            repository, kit.Teams, kit.Settings, kit.Users, kit.Audit, kit.Email, kit.Emails, new NodaTime.Testing.FakeClock(Instant.FromUtc(2027, 1, 1, 0, 0)),
+            repository, kit.Teams, kit.Settings, kit.Users, kit.Audit, kit.Caller, kit.Permissions, kit.Email, kit.Emails, new NodaTime.Testing.FakeClock(Instant.FromUtc(2027, 1, 1, 0, 0)),
             Substitute.For<Microsoft.Extensions.Localization.IStringLocalizer<TasksResource>>(), NullLogger<Humans.Tasks.Services.TaskService>.Instance);
         var to = Guid.NewGuid();
 

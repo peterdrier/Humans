@@ -15,6 +15,5 @@ HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.Updat
 HUM0049 Humans.Backdoor.Controllers.BackdoorNotificationsController: INotificationInboxRead.GetUnreadInboxAsync
 HUM0049 Humans.Backdoor.Controllers.BackdoorStoreController: IStoreAccountingRead.GetOrderHistoryAsync
 HUM0049 Humans.Backdoor.Controllers.BackdoorSurveysController: ISurveyAnalysisRead.GetResponseExportAsync
-HUM0049 Humans.Backdoor.Controllers.BackdoorTasksController: ITaskWrite.BulkLoadAsync
 HUM0051 Humans.Backdoor.Services.BackdoorApiKeyService
 HUM0051 Humans.Backdoor.Services.BackdoorConnectionService
