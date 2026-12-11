@@ -255,8 +255,8 @@ up this table as checks get built.
 - R85. Icons are Font Awesome 6 (`fa-solid`); `bi bi-*` renders as nothing. `lint`
 - R86. No inline event handlers (`onclick=` and the like): the content security policy blocks them and the control
   does nothing. `lint`
-- R87. A boolean attribute is written `disabled="@(cond ? "disabled" : null)"`, never `disabled="@flag"`, which is
-  always on. `lint`
+- R87. A boolean attribute (`disabled`, `checked`, `selected`, `readonly`, `required`) gets a `bool` or `null`,
+  never a string: `disabled="@flag"` is right, but `"False"` and `""` still switch it on. `lint`
 
 ## Process
 
