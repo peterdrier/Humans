@@ -50,6 +50,7 @@ The holder is a user, not a team member. Unassigning deletes the row; the audit 
 
 ## Invariants
 
+- Create, edit, delete, assign and unassign read the signed-in member themselves and refuse system and anonymous callers; only `IRoleWrite` remove and import take an actor, for Teams' cascades.
 - Add/edit forms require explicit slot count, sort order, period, public visibility and coordinator flags. Binding errors (including malformed optional hours or priorities) never reach create/update: after resolving the actor and route owner (plus the role for edits), owner managers receive HTTP 400 with a Warning and non-managers receive 403. Valid writes retain service-owned coordinator authorization. Zero sort order, false flags, blank optional hours, an empty permission selection and default None priorities for new slots retain their form semantics.
 
 - A role has one owner, of a kind a section registers.
