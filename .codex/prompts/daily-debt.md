@@ -214,8 +214,8 @@ D6–D9): tests that merely pin behaviour or inventory missing tests;
 analyzer/inventory proposals for judgment calls; admin-timed operational
 races and slow-but-working admin pages; destructive schema work (column
 drops, FK removals — a GH issue). Integration-test flakiness is a GH issue.
-Just do it (D13): Hangfire jobs re-register at startup — never write a
-Hangfire compat shim, type remap or migration; delete any such shim on sight.
+Just do it (D13): Cron stores no job state and jobs register at startup —
+never write a job compat shim, type remap or migration; delete any on sight.
 
 Tests support a production-code fix; they are never the objective of this
 sweep. Do not select missing coverage, controller-policy pins, test scaffolding,

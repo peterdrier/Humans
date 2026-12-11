@@ -21,7 +21,7 @@ PRs keep landing with the sentence *"the agent reported N pre-existing failures 
 1. **CI does not run integration tests.** `.github/workflows/build.yml` filters them out (`--filter "FullyQualifiedName!~Humans.Integration.Tests"` — qualified to the full assembly name after a bare `"Integration"` substring once silently skipped `Humans.GoogleIntegration.Tests`, and also matched test *method* names from unrelated assemblies — e.g. `Humans.Monitor.Tests.IGoogleDriveActivityClient_LivesOnGoogleIntegrationsLeaf`). Integration failures only surface when someone runs locally, then get attributed to "pre-existing" and merged around.
 2. **EF In-Memory** is used in 64 test files repo-wide (15 of them in `Humans.Application.Tests`; the rest sit in the per-section test projects), counting both direct `UseInMemoryDatabase` calls and use of the shared `TestDbContextFactory`. It doesn't enforce FKs, NOT NULL, unique constraints, doesn't translate Npgsql LINQ, doesn't fire triggers — so unit tests pass while real-Postgres behavior diverges.
 3. **Per-class Testcontainers Postgres.** ~18 integration test classes × `IClassFixture<HumansWebApplicationFactory>` × no parallelization control = up to 18 concurrent Postgres containers booting, each running all 96 migrations. Resource contention causes intermittent failures.
-4. **Hangfire static state leakage.** `JobStorage.Current` is per-AppDomain. The codebase has four `if (!IsEnvironment("Testing"))` guards, all in `Program.cs`. Every new Hangfire-touching feature is one missed guard from breaking tests — this is the "Hangfire-init" failure cluster pattern.
+4. **Hangfire static state leakage** (gone: Hangfire was deleted in peterdrier/Humans#3007). `JobStorage.Current` was per-AppDomain. The codebase has four `if (!IsEnvironment("Testing"))` guards, all in `Program.cs`. Every new Hangfire-touching feature is one missed guard from breaking tests — this is the "Hangfire-init" failure cluster pattern.
 5. **Failures are tolerated.** A test that starts failing can sit on `main` indefinitely because "pre-existing, not my PR" is accepted.
 6. Noise: `longRunningTestSeconds: 1` in `xunit.runner.json` floods integration runs with diagnostics, training the team to ignore xUnit output.
 
@@ -116,7 +116,10 @@ What pays for it is that test classes no longer observe each other, which is the
 
 **Definition of done:** no test can see another test's writes ✅; the app's caches stay coherent with its database ✅; no production surface added ✅; the P2 runtime is not regressed ✅.
 
-### P3 — Containerize Hangfire away from static state
+### P3 — Containerize Hangfire away from static state (done by deletion)
+
+Hangfire was deleted in peterdrier/Humans#3007; Cron keeps no static job storage. Kept for the record:
+
 **Value: high · Effort: medium · Risk: low. Can run in parallel with P2.**
 
 `JobStorage.Current` and `RecurringJob.AddOrUpdate` are per-AppDomain statics. Wrap them behind interfaces (`IRecurringJobScheduler`, and the existing `IBackgroundJobClient`). Production binds to Hangfire; Testing binds to a no-op or an in-memory recorder substitute. Delete every `if (!IsEnvironment("Testing"))` guard in `Program.cs` and infrastructure.
@@ -165,7 +168,7 @@ Subsumed by P2a. The substitutes were single-instance because the factory was; t
 1. **P0** — fix the 53 integration failures. Bucket by cluster, one PR per cluster.
 2. **P5** in parallel — write down that failures get fixed, so new ones don't reaccumulate.
 3. **P1** — retired; the suite stays out of CI by policy.
-4. **P3** — Hangfire abstraction. Done before P2 so the shared-container fixture doesn't need to know about Hangfire.
+4. **P3** — Hangfire abstraction. Done by deleting Hangfire (peterdrier/Humans#3007).
 5. **P2** — `IAssemblyFixture` migration.
 6. **P4** — section-by-section in-memory-DB removal, in batches.
 7. **P6, P7** — cleanup, opportunistic.
@@ -179,7 +182,7 @@ Parent: nobodies-collective/Humans#761. Phase issues:
 | P0 — Fix 53 integration failures | nobodies-collective/Humans#762 |
 | P1 — Integration in CI (retired) | nobodies-collective/Humans#763 |
 | P2 — Shared container fixture | nobodies-collective/Humans#764 (shipped; isolation follow-up nobodies-collective/Humans#983) |
-| P3 — Hangfire abstraction | nobodies-collective/Humans#765 |
+| P3 — Hangfire abstraction (done: Hangfire deleted, peterdrier/Humans#3007) | nobodies-collective/Humans#765 |
 | P4 — EF In-Memory migration | nobodies-collective/Humans#766 |
 | P5 — Failures get fixed | nobodies-collective/Humans#767 |
 | P6 — Diagnostic noise | nobodies-collective/Humans#768 |
