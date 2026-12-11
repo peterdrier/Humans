@@ -1,3 +1,4 @@
+using JetBrains.Annotations;
 using Microsoft.Extensions.Caching.Memory;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -705,6 +706,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         public static IReadOnlyList<EchoRow> Echo([Description("What to echo.")] string text) => [new(text, text.Length)];
     }
 
+    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
     private sealed record EchoRow(string Text, int Length);
 
     [McpServerToolType]

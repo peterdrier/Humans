@@ -28,8 +28,6 @@ public sealed class TestEventCalendar
 
     public Dictionary<int, int> EarlyEntryCapacity { get; set; } = new();
 
-    public Dictionary<int, int>? BarriosEarlyEntryAllocation { get; set; }
-
     public Instant? EarlyEntryClose { get; set; }
 
     /// <summary>Which calendar <see cref="ISettingsService.GetActiveEventSettings"/> serves.</summary>
@@ -45,7 +43,6 @@ public sealed class TestEventCalendar
         EventEndOffset: EventEndOffset,
         StrikeEndOffset: StrikeEndOffset,
         EarlyEntryCapacity: new Dictionary<int, int>(EarlyEntryCapacity),
-        BarriosEarlyEntryAllocation: BarriosEarlyEntryAllocation is null
-            ? null : new Dictionary<int, int>(BarriosEarlyEntryAllocation),
+        BarriosEarlyEntryAllocation: null,
         EarlyEntryClose: EarlyEntryClose);
 }

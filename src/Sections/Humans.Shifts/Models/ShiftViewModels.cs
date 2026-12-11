@@ -506,6 +506,7 @@ internal sealed class ShiftDashboardViewModel
 
 internal sealed record BuildDayCountdown(int DaysToBuild, LocalDate FirstBuildDay, int Weeks, int RemainderDays);
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class VolunteerSearchResult
 {
     public Guid UserId { get; set; }

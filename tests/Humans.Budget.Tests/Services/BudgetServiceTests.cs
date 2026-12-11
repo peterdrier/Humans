@@ -446,7 +446,7 @@ public sealed class BudgetServiceTests
     }
 
     private sealed record LoggedBudgetChange(
-        string EntityType, Guid EntityId, string Description, Guid? ActorUserId, Guid? BudgetYearId);
+        Guid EntityId, string Description, Guid? ActorUserId, Guid? BudgetYearId);
 
     /// <summary>Keeps every Budget audit call, so tests read what the service audited after each save.</summary>
     private sealed class RecordingAuditLogService : IAuditLogService
@@ -456,14 +456,14 @@ public sealed class BudgetServiceTests
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId,
             string description, string jobName, Guid? relatedEntityId = null, string? relatedEntityType = null)
         {
-            Entries.Add(new(entityType, entityId, $"{jobName}: {description}", null, relatedEntityId));
+            Entries.Add(new(entityId, $"{jobName}: {description}", null, relatedEntityId));
             return Task.CompletedTask;
         }
 
         public Task LogAsync(AuditActionDefinition action, string entityType, Guid entityId,
             string description, Guid actorUserId, Guid? relatedEntityId = null, string? relatedEntityType = null)
         {
-            Entries.Add(new(entityType, entityId, description, actorUserId, relatedEntityId));
+            Entries.Add(new(entityId, description, actorUserId, relatedEntityId));
             return Task.CompletedTask;
         }
     }
