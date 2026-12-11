@@ -11,6 +11,9 @@ namespace Humans.Tasks.Services;
 [InternalContract]
 internal interface ITaskSeeding : IApplicationService
 {
+    /// <summary>Any task, hidden or not, whoever the caller is.</summary>
+    Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default);
+
     Task<TaskResult> CreateAsync(TaskInput input, Guid actorUserId, CancellationToken ct = default);
 
     Task<TaskResult> SetStatusAsync(Guid taskId, TaskItemStatus status, string? blockedNote, Guid actorUserId, CancellationToken ct = default);

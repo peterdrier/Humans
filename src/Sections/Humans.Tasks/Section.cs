@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Humans.Audit.Contracts;
-using Humans.Base.Constants;
 using Humans.Base.Demo;
 using Humans.Base.Extensions;
 using Humans.Base.Hosting;
@@ -57,7 +56,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
         options.AddPolicy(TasksPolicies.Read, policy =>
-            policy.RequireRole(TasksSystemRoles.TasksAdmin, RoleNames.Board, RoleNames.Admin));
+            policy.RequireRole(TasksAccess.SeesAllRoles));
         options.AddPolicy(TasksManagerPolicy.Name, policy =>
             policy.RequireAuthenticatedUser().AddRequirements(new TasksManagerRequirement()));
     }

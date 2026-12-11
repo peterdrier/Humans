@@ -24,6 +24,8 @@ public sealed class TasksThingsToDoTests
     {
         _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns(managedTeams.Select(t => new Owner(TeamOwner.Kind, t)).ToList());
+        if (userId is { } signedIn)
+            _kit.SignIn(signedIn, managedTeams);
         using var services = new ServiceCollection()
             .AddSingleton(_permissions)
             .AddSingleton<Humans.Tasks.Services.ITaskService>(_kit.Service)

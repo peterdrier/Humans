@@ -1,19 +1,15 @@
-using System.Security.Claims;
-using Humans.Base.Authorization;
-using Humans.Base.Extensions;
-using Humans.Permissions.Contracts;
+using Humans.Base.Constants;
 using Humans.Tasks.Contracts;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
 using Humans.Teams.Contracts;
-using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Tasks.Authorization;
 
 /// <summary>
-/// Who may see and do what on tasks, built once per request by a controller from the facts it asked for. Filters what a
-/// page or tool shows, and which buttons; the service checks every write again. Never cached: it holds one request's
+/// Who may see and do what on tasks, built by the service for the caller (<see cref="ITaskService.GetAccessAsync"/>).
+/// The service filters reads with it; pages and tools use it for their buttons. Never cached: it holds one request's
 /// answers.
 /// </summary>
 /// <param name="UserId">The signed-in person.</param>
@@ -22,20 +18,8 @@ namespace Humans.Tasks.Authorization;
 /// <param name="IsActive">The account is active. Every Tasks page waits for it; the team page, which carries the tasks card, does not.</param>
 internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid> ManagedTeamIds, bool IsActive)
 {
-    /// <summary>Null when the principal carries no user id.</summary>
-    public static async Task<TasksAccess?> ForAsync(
-        ClaimsPrincipal user, IPermissionService permissions, IAuthorizationService authorization, CancellationToken ct = default)
-    {
-        if (user.GetUserId() is not { } userId)
-            return null;
-
-        var managed = await permissions.GetOwnersAsync(TasksPermissions.Manage, ct);
-        return new TasksAccess(
-            userId,
-            (await authorization.AuthorizeAsync(user, TasksPolicies.Read)).Succeeded,
-            managed.Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal)).Select(o => o.Id).ToHashSet(),
-            RoleChecks.IsActiveMember(user));
-    }
+    /// <summary>The system roles that see every task: <see cref="TasksPolicies.Read"/> requires the same.</summary>
+    public static readonly string[] SeesAllRoles = [TasksSystemRoles.TasksAdmin, RoleNames.Board, RoleNames.Admin];
 
     public bool Manages(Guid teamId) => ManagedTeamIds.Contains(teamId);
 

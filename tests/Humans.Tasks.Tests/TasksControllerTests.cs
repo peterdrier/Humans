@@ -3,16 +3,12 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Base.Interfaces;
-using Humans.Permissions.Contracts;
-using Humans.Tasks.Contracts;
 using Humans.Tasks.Controllers;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -33,26 +29,15 @@ public sealed class TasksControllerTests
     private readonly TaskTestKit _kit = new();
     private readonly Guid _me = Guid.NewGuid();
 
-    /// <summary>The section's own registered policies, evaluated for real.</summary>
-    private static readonly IAuthorizationService Authorization = new ServiceCollection()
-        .AddLogging()
-        .AddAuthorizationCore(o => ((ISectionPolicies)new Section()).AddPolicies(o))
-        .BuildServiceProvider()
-        .GetRequiredService<IAuthorizationService>();
-
     /// <summary>A signed-in human who manages the given teams and holds the given roles.</summary>
     private TasksController As(Guid[] manages, params string[] roles)
     {
-        _kit.Caller.AsUser(_me);
-        _kit.Permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
+        _kit.SignIn(_me, manages, roles);
 
-        var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _me.ToString()), new Claim(RoleChecks.UserStateClaimType, nameof(UserState.Active)),
-                .. roles.Select(r => new Claim(ClaimTypes.Role, r))], "test");
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, _me.ToString())], "test");
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
         return new TasksController(
-            _kit.Service, _kit.Permissions, _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), Authorization, new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
+            _kit.Service, _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
@@ -563,7 +548,7 @@ public sealed class TasksControllerTests
         return task;
     }
 
-    private async Task<TaskInfo> ReloadAsync(Guid id) => (await _kit.Service.GetTaskAsync(id))!;
+    private async Task<TaskInfo> ReloadAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
 
     [HumansFact]
     public async Task Details_OffersTheRightButtonToTheRightPerson()
@@ -1025,8 +1010,7 @@ public sealed class TasksControllerTests
     {
         var http = new DefaultHttpContext();
         var signedOut = new TasksController(
-            _kit.Service, Substitute.For<IPermissionService>(), _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), Authorization,
-            new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
+            _kit.Service, _kit.Teams, _kit.Settings, Substitute.For<IUserService>(), new TaskTestKit.KeyLocalizer(), NullLogger<TasksController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
         };

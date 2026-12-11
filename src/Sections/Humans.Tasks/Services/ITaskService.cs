@@ -8,20 +8,25 @@ namespace Humans.Tasks.Services;
 
 /// <summary>
 /// Tasks' whole surface, inside the section. Every write acts as the current caller and checks what that caller may do:
-/// a write needs a signed-in person, and a refused one throws <see cref="AccessDeniedException"/>. Reads are not
-/// filtered: callers hide what the viewer may not see, through <see cref="Authorization.TasksAccess"/>.
+/// a write needs a signed-in person, and a refused one throws <see cref="AccessDeniedException"/>. Reads return only
+/// what the caller may see (<see cref="Authorization.TasksAccess.CanSee"/>): a system caller sees every task, nobody
+/// signed in sees only those not hidden.
 /// </summary>
 internal interface ITaskService : IApplicationService
 {
-    /// <summary>Every task. Callers filter what the viewer may see, and sort.</summary>
+    /// <summary>Every task the caller may see. Callers sort.</summary>
     Task<IReadOnlyList<TaskInfo>> GetTasksAsync(CancellationToken ct = default);
+
+    /// <summary>What the signed-in caller may see and do, for the buttons a page shows. Null when nobody is signed in.</summary>
+    Task<Authorization.TasksAccess?> GetAccessAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Of <paramref name="all"/> (from <see cref="GetTasksAsync"/>, so a page reads the tasks once), the ones a list
-    /// shows; a null scope is the default <see cref="TaskListScope"/>. Callers filter what the viewer may see, and sort.
+    /// shows; a null scope is the default <see cref="TaskListScope"/>. Callers sort.
     /// </summary>
     IReadOnlyList<TaskInfo> Listed(IEnumerable<TaskInfo> all, TaskListScope? scope = null);
 
+    /// <summary>Null when there is no such task or the caller may not see it.</summary>
     Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default);
 
     /// <summary>One row per team with listed tasks, and every listed blocked task. For the read-only admin page.</summary>
@@ -50,8 +55,8 @@ internal interface ITaskService : IApplicationService
 
     /// <summary>
     /// The caller takes a free slot. Confirms at once, or makes a request (no slot taken) when the task needs approval.
-    /// Refused on a full, done or cancelled task and when the caller is already on it. Needs only a signed-in person;
-    /// callers check that they can see the task. Never adds team membership.
+    /// Refused on a full, done or cancelled task, one the caller cannot see, and when the caller is already on it. Needs only
+    /// a signed-in person. Never adds team membership.
     /// </summary>
     Task<TaskResult> ClaimAsync(Guid taskId, CancellationToken ct = default);
 

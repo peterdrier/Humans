@@ -1,3 +1,5 @@
+using Humans.Auth.Contracts;
+using Humans.Tasks.Authorization;
 using System.Globalization;
 using System.Resources;
 using Humans.Audit.Contracts;
@@ -31,6 +33,7 @@ internal sealed class TaskService(
     IAuditLogService audit,
     ICurrentUserContext caller,
     IPermissionService permissions,
+    ISystemRoleService systemRoles,
     IEmailService email,
     TasksEmails emails,
     IClock clock,
@@ -53,6 +56,35 @@ internal sealed class TaskService(
 
     public async Task<IReadOnlyList<TaskInfo>> GetTasksAsync(CancellationToken ct = default)
     {
+        var visible = await VisibleAsync(ct);
+        return (await AllAsync(ct)).Where(visible).ToList();
+    }
+
+    public async Task<TasksAccess?> GetAccessAsync(CancellationToken ct = default)
+    {
+        if (caller.UserId is not { } me)
+            return null;
+
+        var roles = await systemRoles.GetActiveForUserAsync(me, ct);
+        var managed = await permissions.GetOwnersAsync(TasksPermissions.Manage, ct);
+        return new TasksAccess(
+            me,
+            roles.Any(r => TasksAccess.SeesAllRoles.Contains(r.RoleName, StringComparer.Ordinal)),
+            managed.Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal)).Select(o => o.Id).ToHashSet(),
+            (await users.GetRawUserInfoAsync(me, ct))?.State == UserState.Active);
+    }
+
+    /// <summary>A system caller sees every task; nobody signed in sees only those not hidden.</summary>
+    private async Task<Func<TaskInfo, bool>> VisibleAsync(CancellationToken ct)
+    {
+        if (caller.SystemName is not null)
+            return _ => true;
+
+        return await GetAccessAsync(ct) is { } access ? access.CanSee : task => !task.IsEffectivelyHidden;
+    }
+
+    private async Task<IReadOnlyList<TaskInfo>> AllAsync(CancellationToken ct)
+    {
         var snapshot = await LoadAsync(ct);
         return snapshot.Tasks.Values.Select(t => ToInfo(t, snapshot)).ToList();
     }
@@ -68,7 +100,12 @@ internal sealed class TaskService(
             .ToList();
     }
 
-    public async Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default)
+    public async Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default) =>
+        await FindInfoAsync(taskId, ct) is { } task && (await VisibleAsync(ct))(task) ? task : null;
+
+    Task<TaskInfo?> ITaskSeeding.GetTaskAsync(Guid taskId, CancellationToken ct) => FindInfoAsync(taskId, ct);
+
+    private async Task<TaskInfo?> FindInfoAsync(Guid taskId, CancellationToken ct)
     {
         var snapshot = await LoadAsync(ct);
         return snapshot.Tasks.TryGetValue(taskId, out var task) ? ToInfo(task, snapshot) : null;
@@ -130,8 +167,11 @@ internal sealed class TaskService(
     public async Task<TaskResult> UnassignAsync(Guid taskId, Guid userId, CancellationToken ct = default) =>
         await ManagedAsync(taskId, actor => UnassignAsync(taskId, userId, actor, ct), ct);
 
+    /// <summary>A task the caller cannot see is not there to wait on.</summary>
     public async Task<TaskResult> AddDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
-        await ManagedAsync(taskId, actor => AddDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
+        await ManagedAsync(taskId, async actor => await GetTaskAsync(dependsOnTaskId, ct) is null
+            ? Refuse("Tasks_Refusal_NoTask", actor, taskId)
+            : await AddDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
 
     public async Task<TaskResult> RemoveDependencyAsync(Guid taskId, Guid dependsOnTaskId, CancellationToken ct = default) =>
         await ManagedAsync(taskId, actor => RemoveDependencyAsync(taskId, dependsOnTaskId, actor, ct), ct);
@@ -142,8 +182,14 @@ internal sealed class TaskService(
     public async Task<TaskResult> DeclineRequestAsync(Guid taskId, Guid userId, string? reason, CancellationToken ct = default) =>
         await ManagedAsync(taskId, actor => DeclineRequestAsync(taskId, userId, reason, actor, ct), ct);
 
-    public Task<TaskResult> ClaimAsync(Guid taskId, CancellationToken ct = default) =>
-        ClaimAsync(taskId, caller.RequireUserId(), ct);
+    /// <summary>A task the caller cannot see cannot be claimed.</summary>
+    public async Task<TaskResult> ClaimAsync(Guid taskId, CancellationToken ct = default)
+    {
+        var actor = caller.RequireUserId();
+        return await GetTaskAsync(taskId, ct) is null
+            ? Refuse("Tasks_Refusal_NoTask", actor, taskId)
+            : await ClaimAsync(taskId, actor, ct);
+    }
 
     public Task<TaskResult> ReleaseAsync(Guid taskId, CancellationToken ct = default) =>
         ReleaseAsync(taskId, caller.RequireUserId(), ct);

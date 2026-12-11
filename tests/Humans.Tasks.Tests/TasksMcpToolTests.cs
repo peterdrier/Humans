@@ -56,14 +56,12 @@ public sealed class TasksMcpToolTests
 
     private RequestContext<CallToolRequestParams> As(Guid[] manages, string[]? roles = null)
     {
-        _kit.Caller.AsUser(_me);
-        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
+        _kit.SignIn(_me, manages, roles ?? []);
         return Context(Principal(_me, roles ?? []));
     }
 
     private TasksMcpKit NewKit() => new(
-        _kit.Service, _permissions, BuildAuthorization(_permissions), _kit.Teams, _kit.Settings, _kit.Users);
+        _kit.Service, _kit.Teams, _kit.Settings, _kit.Users);
 
     private TasksTool Reads() => new(NewKit(), _kit.Service);
 
@@ -92,7 +90,7 @@ public sealed class TasksMcpToolTests
         return task;
     }
 
-    private async Task<TaskInfo> StoredAsync(Guid id) => (await _kit.Service.GetTaskAsync(id))!;
+    private async Task<TaskInfo> StoredAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
 
     // ---- who sees which tool
 
@@ -575,7 +573,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.WaitAdd, task.Id, waitOn: secret.Id);
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("No such task.");
+        (await act.Should().ThrowAsync<McpException>()).WithMessage("Tasks_Refusal_NoTask");
     }
 
     [HumansFact]

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Tasks.Contracts;
 using Humans.Tasks.Domain;
@@ -16,7 +17,7 @@ namespace Humans.Tasks.Tests;
 /// </summary>
 public sealed class TaskCallerTests
 {
-    public enum Who { Anonymous, Member, ManagerOfArt, Admin, System }
+    public enum Who { Anonymous, Member, ManagerOfArt, Admin, TasksAdmin, System }
 
     private readonly TaskTestKit _kit = new();
     private readonly Guid _me = Guid.NewGuid();
@@ -124,6 +125,43 @@ public sealed class TaskCallerTests
         await cancel.Should().ThrowAsync<AccessDeniedException>();
     }
 
+    [HumansTheory]
+    [InlineData(Who.Anonymous, false)]
+    [InlineData(Who.Member, false)]
+    [InlineData(Who.ManagerOfArt, false)]
+    [InlineData(Who.Admin, true)]
+    [InlineData(Who.TasksAdmin, true)]
+    [InlineData(Who.System, true)]
+    public async Task Reads_HiddenTask_ShownOnlyToThoseWhoMaySee(Who who, bool sees)
+    {
+        var hidden = await _kit.CreateAsync(Input(Production, hidden: true));
+        var open = await _kit.CreateAsync(Input(Production));
+        As(who);
+
+        (await _kit.Service.GetTasksAsync()).Select(t => t.Id).Should().Contain(open.Id);
+        (await _kit.Service.GetTasksAsync()).Any(t => t.Id == hidden.Id).Should().Be(sees);
+        (await _kit.Service.GetTaskAsync(hidden.Id) is not null).Should().Be(sees);
+    }
+
+    [HumansFact]
+    public async Task Reads_HiddenTask_ShownToSomeoneOnIt()
+    {
+        var hidden = await _kit.CreateAsync(Input(Production, hidden: true));
+        (await _kit.Service.AssignAsync(hidden.Id, _me, _kit.Actor)).Succeeded.Should().BeTrue();
+        As(Who.Member);
+
+        (await _kit.Service.GetTaskAsync(hidden.Id)).Should().NotBeNull();
+    }
+
+    [HumansFact]
+    public async Task Claim_HiddenTaskNotSeen_Refused()
+    {
+        var hidden = await _kit.CreateAsync(Input(Production, hidden: true));
+        As(Who.Member);
+
+        (await _kit.Service.ClaimAsync(hidden.Id)).Refusal.Should().Be("Tasks_Refusal_NoTask");
+    }
+
     private async Task<(TaskInfo Task, TaskInfo Other)> SetUpAsync()
     {
         var task = await _kit.CreateAsync(Input(Production, slots: 3));
@@ -144,6 +182,9 @@ public sealed class TaskCallerTests
         };
         _kit.Permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
             .Returns([.. manages.Select(TeamOwner.Of)]);
+        if (who == Who.TasksAdmin)
+            _kit.SystemRoles.GetActiveForUserAsync(_me, Arg.Any<CancellationToken>())
+                .Returns([new SystemRoleSnapshot(TasksSystemRoles.TasksAdmin, null)]);
         _ = who switch
         {
             Who.Anonymous => _kit.Caller.AsNobody(),

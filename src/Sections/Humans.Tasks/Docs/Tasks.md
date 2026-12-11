@@ -42,7 +42,7 @@ Every list (`/Tasks`, a team's page, the board, the team-page card) shows one ro
 
 ## Timeline
 
-`GET /Tasks/Timeline` reads the tasks once and applies the lists' own rules: the listed set (`ITaskService.Listed`), `TasksAccess.CanSee`, and the `TaskListFilter` (event, team, priority, status, finished). The team filter is kept for any team the viewer can see (`CanSeeTeam`), even one with nothing listed, so a team's link lands on its own empty timeline. `Models/TaskTimeline.cs` lays the result out; it is pure and holds no access checks.
+`GET /Tasks/Timeline` reads the tasks the viewer may see once and applies the lists' own rules: the listed set (`ITaskService.Listed`) and the `TaskListFilter` (event, team, priority, status, finished). The team filter is kept for any team the viewer can see (`CanSeeTeam`), even one with nothing listed, so a team's link lands on its own empty timeline. `Models/TaskTimeline.cs` lays the result out; it is pure and holds no access checks.
 
 - **Bars.** Each task with a resolved start or due date is a bar from start to due (relative dates already resolved from the event, as on the other pages). A task with one date is a **marker** on that day. Bars are grouped by team, ordered by start, then due, then title; positions are integers in hundredths of a percent of the axis, so the markup carries no decimals. A month row labels the axis.
 - **Undated.** A task with no resolved start and no due date (`TaskInfo.IsUndated`) is left off and counted: "N tasks have no dates" links to `/Tasks` with the same filters plus `Undated=true`, the "no dates" filter on `TaskRowFilter` (a checkbox on every list except the timeline, which ignores it).
@@ -53,7 +53,7 @@ Every list (`/Tasks`, a team's page, the board, the team-page card) shows one ro
 
 ## MCP tools
 
-Agents reach Tasks through the Humans MCP server (`Mcp/`, internal, no new public surface). Each person's tool list holds only the tools they may use. A tool does exactly what the page does: the same `TasksAccess` checks in the same order as `TasksController`, then the same `ITaskService` write as the signed-in caller, so the audit row names the caller. A task the caller cannot see is "No such task."; one they see but may not change is "You may not do that."; the service's own refusal is passed on as the tool error. Results are typed records (burner names, ids, ISO dates, enum names), never emails.
+Agents reach Tasks through the Humans MCP server (`Mcp/`, internal, no new public surface). Each person's tool list holds only the tools they may use. A tool does exactly what the page does: the same `ITaskService` reads and writes as the signed-in caller, so it sees what the page sees and the audit row names the caller. A task the caller cannot see is "No such task."; one they see but may not change is "You may not do that."; the service's own refusal is passed on as the tool error. Results are typed records (burner names, ids, ISO dates, enum names), never emails.
 
 Three tools, one per audience; each takes an `action` and answers only for what that action needs (`Missing: ...` names what it lacks).
 
@@ -83,7 +83,7 @@ Three tools, one per audience; each takes an `action` and answers only for what 
 
 ## Claiming and requests
 
-`ITaskService` (all internal). Every write acts as the current caller (`ICurrentUserContext`) and needs a signed-in person; the service checks `Tasks.Manage` itself and throws `AccessDeniedException` (403) when the caller lacks it. Reads are not filtered: pages and tools hide what the viewer may not see through `TasksAccess`. The demo story writes through `ITaskSeeding` (`[InternalContract]`), which takes the actor and checks nothing:
+`ITaskService` (all internal). Every write acts as the current caller (`ICurrentUserContext`) and needs a signed-in person; the service checks `Tasks.Manage` itself and throws `AccessDeniedException` (403) when the caller lacks it. Reads return only what the caller may see (`TasksAccess.CanSee`, built by `GetAccessAsync` from the caller's id, Auth's role cache for TasksAdmin/Board/Admin, `Tasks.Manage` owners and the stored account state): a system caller sees every task, nobody signed in only those not hidden. Claim and adding a wait refuse a task the caller cannot see as "no such task". Pages and tools use `TasksAccess` only for their buttons. The demo story writes through `ITaskSeeding` (`[InternalContract]`), which takes the actor and checks nothing:
 
 - `ClaimAsync(taskId)`: the caller takes a free slot. On a task that does not need approval they are **confirmed** at once; on one that does, a **request** is made. A request takes no slot, and many people may request the same last slot. Refused on a done or cancelled task, when the caller is already on it or already requested it, and when every slot is taken (confirmed people only; a needs-approval task that is full refuses requests too). Two claims at the same moment may both land (no locking), which shows as 5 of 4.
 - `ReleaseAsync`: the caller gives back their own **confirmed** place. A request is not released; it is withdrawn.
@@ -146,7 +146,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 - Hidden tasks, and every task of a hidden team, show only to managers of the team, people confirmed on them or asking to join them, TasksAdmin, Board and Admin. A hidden task a viewer cannot see is "a hidden task" in waiting-on lists, without its status.
 - A done or cancelled task is never shown as waiting.
 - A hidden team's tasks page (`/Tasks/Team/{slug}`) is found only by TasksAdmin, Board, Admin, the team's managers and people confirmed on one of its tasks; 404 for everyone else.
-- The service checks every write against the caller: `Tasks.Manage` on the task's team (both teams to move one), or, for status, a confirmed place and any status but cancelled; claim, release and withdraw need only a signed-in person. Anonymous and system callers write nothing. Pages and tools build `TasksAccess` (`Authorization/TasksAccess.cs`) from `IPermissionService` and the `TasksPolicies.Read` policy to filter reads and pick buttons; a task the viewer cannot see is not found before the service is called. Tests: `TaskCallerTests.cs`, `TasksAccessTests.cs`.
+- The service checks every write against the caller: `Tasks.Manage` on the task's team (both teams to move one), or, for status, a confirmed place and any status but cancelled; claim, release and withdraw need only a signed-in person. Anonymous and system callers write nothing. The service also filters reads for the caller through `TasksAccess` (`Authorization/TasksAccess.cs`), which it builds from `IPermissionService`, Auth's role cache (`TasksAccess.SeesAllRoles`, the same list `TasksPolicies.Read` requires) and the stored account state; pages and tools ask it for `TasksAccess` only to pick buttons, and a task the viewer cannot see is not found. Tests: `TaskCallerTests.cs`, `TasksAccessTests.cs`.
 - Every create (bulk or form), update, status change, delete, assign, unassign, claim, release, request, withdrawn request, approval, decline and dependency change is audited (`TasksAuditActions`, subject type `TaskItem`; claim, release, request, withdraw, approve and decline carry the person as the audit target; a decline's reason is in the description). Every refusal is logged at Warning.
 - Add/edit forms require explicit priority, slot count, date modes, approval and visibility flags; status changes require an explicit status. Missing required values and malformed fields refuse the write, log a Warning and show the form again with what was typed. Explicit false flags and the None priority remain valid. A refused status change preserves the existing status and blocked note.
 - GDPR: export lists the person's tasks with state (Confirmed or Requested) and date; erasure removes their places and requests; a decline reason is stored nowhere but the email and the audit entry; a merge moves them to the survivor, keeping one row, confirmed winning. Task text is not tied to a person and stays.
@@ -161,7 +161,7 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 - A manager **cannot** touch tasks of a parent or sibling team, and **cannot** move a task to a team they do not manage.
 - A person confirmed on a task **cannot** cancel it, edit it, or change who is on it.
 - A person only requested on a task **cannot** set its status; they still see it when hidden, so they can withdraw.
-- A member **cannot** claim a task they cannot see, a done or cancelled task, a full one, or one they are already on or have asked to join (`TasksAccess.CanClaim` for the button, the service for the state rules).
+- A member **cannot** claim a task they cannot see, a done or cancelled task, a full one, or one they are already on or have asked to join (`TasksAccess.CanClaim` for the button, the service for visibility and the state rules).
 - A member **cannot** approve or decline requests, release someone else's place, or withdraw someone else's request: approve and decline need `Tasks.Manage` on the task's team; release and withdraw act only on the caller's own row.
 - A manager **cannot** approve or decline a request that does not exist, and approving or declining never touches a confirmed place.
 - The waiting-requests entries on Home appear only for holders of `Tasks.Manage` on the team; nobody else, and not a person for their own request.
@@ -184,7 +184,8 @@ The waiting requests (state Requested, `TaskInfo.WaitingRequests`), oldest first
 - **Email**: `IEmailService.SendAsync` and `EmailMessage`/`MessageCategory` from `Humans.Email.Contracts`; `IEmailPreviewContributor` for the gallery.
 - **Home**: `ISectionThingsToDo`, the waiting-requests entries.
 - **Teams** (through a slot): Tasks implements `ITeamTasksPart` (declared in `Teams.Contracts`) with a view component, the tasks card on the team page. Teams calls no Tasks code.
-- **Permissions**: declares `Tasks.Manage` (`ISectionPermissions`, owner kind `Team`); `IPermissionService.GetOwnersAsync` in `TasksAccess`, `RequireAsync` in `TaskService`.
+- **Permissions**: declares `Tasks.Manage` (`ISectionPermissions`, owner kind `Team`); `GetOwnersAsync` and `RequireAsync` in `TaskService`.
+- **Auth**: `ISystemRoleService.GetActiveForUserAsync` in `TaskService`, for who sees hidden tasks.
 - **Teams.Contracts**: `ITeamService` for team names, slugs, hidden and active flags; `TeamOwner`, `SlotPriority`.
 - **Backdoor** (consumer): calls `ITaskWrite.BulkLoadAsync` from its bulk-load controller.
 - **Settings**: `ISettingsService` for event names, gate opening dates and the active event.

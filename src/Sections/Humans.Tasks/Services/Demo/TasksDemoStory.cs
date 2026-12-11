@@ -13,7 +13,7 @@ namespace Humans.Tasks.Services.Demo;
 /// Tasks with an event attach to the active event and never change its settings; with none, only the event-less
 /// task is made and the report says so.
 /// </summary>
-internal sealed class TasksDemoStory(ITaskService tasks, ITaskSeeding seeding, ISettingsService settings, IClock clock) : IDemoStory
+internal sealed class TasksDemoStory(ITaskSeeding seeding, ISettingsService settings, IClock clock) : IDemoStory
 {
     private const string TaskKeyPrefix = "tasks:task:";
 
@@ -48,7 +48,7 @@ internal sealed class TasksDemoStory(ITaskService tasks, ITaskSeeding seeding, I
             var key = $"{TaskKeyPrefix}{spec.Slug}";
             made[spec.Slug] = await world.EnsureAsync(
                 key,
-                async (id, token) => await tasks.GetTaskAsync(id, token) is not null,
+                async (id, token) => await seeding.GetTaskAsync(id, token) is not null,
                 async (_, token) => await CreateAsync(spec, teamId, activeEvent, world.ActorUserId, token),
                 ct);
         }
@@ -65,7 +65,7 @@ internal sealed class TasksDemoStory(ITaskService tasks, ITaskSeeding seeding, I
     {
         foreach (var (key, taskId) in await world.MadeAsync(TaskKeyPrefix, ct))
         {
-            if (await tasks.GetTaskAsync(taskId, ct) is not null)
+            if (await seeding.GetTaskAsync(taskId, ct) is not null)
                 await seeding.DeleteAsync(taskId, world.ActorUserId, ct);
             await world.MarkRetiredAsync(key, ct);
         }
@@ -87,7 +87,7 @@ internal sealed class TasksDemoStory(ITaskService tasks, ITaskSeeding seeding, I
         TaskSpec spec, Guid taskId, IReadOnlyDictionary<string, Guid> made, IReadOnlyList<Guid> people,
         Guid actorUserId, CancellationToken ct)
     {
-        var task = await tasks.GetTaskAsync(taskId, ct);
+        var task = await seeding.GetTaskAsync(taskId, ct);
         if (task is null)
             return;
 
