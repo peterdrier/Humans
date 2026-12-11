@@ -20,4 +20,16 @@ public sealed class CspNonceMiddlewareTests
         csp.Count.Should().Be(1);
         csp.ToString().Should().Contain($"'nonce-{context.Items["CspNonce"]}'");
     }
+
+    [HumansFact]
+    public async Task Csp_LibrarySources_AreSameOrigin()
+    {
+        var context = new DefaultHttpContext();
+        var middleware = new CspNonceMiddleware(_ => Task.CompletedTask);
+
+        await middleware.InvokeAsync(context);
+
+        var directives = context.Response.Headers.ContentSecurityPolicy.ToString().Split("; ");
+        directives.Should().Contain("style-src 'self' 'unsafe-inline'").And.Contain("font-src 'self'");
+    }
 }

@@ -101,8 +101,7 @@ seams, so no Shell view names Tour by string.
   as internals.
 - **The nav item's weight of 1000** sorts it last among contributed links, just before the
   Shell's own Legal link.
-- **Google Fonts are loaded from the CDN**, as the Shell, Admin and Gate layouts do; the
-  Shell's Content-Security-Policy allows the Google Fonts hosts.
+- **Fonts come from `/lib/google-fonts/tour.css`**, vendored in the Shell's `wwwroot`.
 - **Hero slides two and three lazy-load** via `data-bg`; only the first carries an inline
   background so the page paints without the script.
 
