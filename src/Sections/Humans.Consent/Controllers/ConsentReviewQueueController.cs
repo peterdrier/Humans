@@ -76,11 +76,7 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Clear(Guid userId, string? notes)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var result = await reviewQueue.ClearAsync(
-            userId, currentUserId, notes);
+        var result = await reviewQueue.ClearAsync(userId, notes);
 
         if (!result.Success)
         {
@@ -102,10 +98,7 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> BulkClear([FromForm] List<Guid> selectedUserIds)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var cleared = await reviewQueue.BulkClearAsync(selectedUserIds, currentUserId);
+        var cleared = await reviewQueue.BulkClearAsync(selectedUserIds);
         SetBulkClearResultMessage(cleared, selectedUserIds.Count);
 
         return RedirectToAction(nameof(Index));
@@ -132,11 +125,7 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Flag(Guid userId, string? notes)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var result = await reviewQueue.FlagAsync(
-            userId, currentUserId, notes);
+        var result = await reviewQueue.FlagAsync(userId, notes);
 
         if (!result.Success)
         {

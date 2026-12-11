@@ -65,7 +65,7 @@ public class ConsentReviewQueueControllerTests
     [HumansFact]
     public async Task Clear_TellsTheCoordinatorWhenTheHumanWasAlreadyRejected()
     {
-        _queue.ClearAsync(_subjectId, _reviewerId, null, Arg.Any<CancellationToken>())
+        _queue.ClearAsync(_subjectId, null, Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(false, "AlreadyRejected"));
 
         var ctrl = BuildSut();
@@ -79,7 +79,7 @@ public class ConsentReviewQueueControllerTests
     [HumansFact]
     public async Task Flag_WithNotes_RecordsReviewer()
     {
-        _queue.FlagAsync(_subjectId, _reviewerId, "needs a chat", Arg.Any<CancellationToken>())
+        _queue.FlagAsync(_subjectId, "needs a chat", Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
         var ctrl = BuildSut();
@@ -88,7 +88,7 @@ public class ConsentReviewQueueControllerTests
         result.Should().BeOfType<RedirectToActionResult>();
         ctrl.TempData["SuccessMessage"].Should().Be("Consent_Queue_Flagged");
         await _queue.Received(1).FlagAsync(
-            _subjectId, _reviewerId, "needs a chat", Arg.Any<CancellationToken>());
+            _subjectId, "needs a chat", Arg.Any<CancellationToken>());
     }
 
     /// <summary>
@@ -104,7 +104,7 @@ public class ConsentReviewQueueControllerTests
         int selected, int approved, string slot, string expectedKey)
     {
         var ids = Enumerable.Range(0, selected).Select(_ => Guid.NewGuid()).ToList();
-        _queue.BulkClearAsync(Arg.Any<IReadOnlyCollection<Guid>>(), _reviewerId, Arg.Any<CancellationToken>())
+        _queue.BulkClearAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(approved);
 
         var ctrl = BuildSut();
@@ -132,8 +132,8 @@ public class ConsentReviewQueueControllerTests
     public async Task OversizedReviewText_ShowsSpecificRefusal(string action)
     {
         var refusal = new OnboardingResult(false, "ReviewTextTooLong");
-        _queue.ClearAsync(_subjectId, _reviewerId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
-        _queue.FlagAsync(_subjectId, _reviewerId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
+        _queue.ClearAsync(_subjectId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
+        _queue.FlagAsync(_subjectId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
         _onboarding.RejectSignupAsync(_subjectId, _reviewerId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
         var controller = BuildSut();
 

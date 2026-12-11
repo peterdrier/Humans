@@ -75,6 +75,7 @@ public sealed class Section :
         services.AddSectionDbContext<LegalDbContext>(sentinelTable: "legal_documents");
 
         services.AddSingleton<ILegalDocumentRepository, LegalDocumentRepository>();
+        services.AddScoped<ConsentCaller>();
         services.AddScoped<IGitHubLegalDocumentConnector, GitHubLegalDocumentConnector>();
 
         // LegalDocumentSyncService is the sole writer and serves IAdminLegalDocumentService from the same keyed
