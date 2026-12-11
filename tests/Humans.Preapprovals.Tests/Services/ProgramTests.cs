@@ -39,8 +39,8 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var save = Save(name: "Changed", managers: [valid, unavailable]);
 
         var result = update
-            ? await NewService().UpdateProgramAsync(program!.Id, save, actor)
-            : await NewService().CreateProgramAsync(save, actor);
+            ? await NewService().As(Caller, actor).UpdateProgramAsync(program!.Id, save)
+            : await NewService().As(Caller, actor).CreateProgramAsync(save);
 
         result.Refusal.Should().NotBeNull();
         await using var db = OpenContext();
@@ -70,8 +70,8 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var save = Save(managers: [archived, survivor]);
 
         var result = update
-            ? await NewService().UpdateProgramAsync(program!.Id, save, actor)
-            : await NewService().CreateProgramAsync(save, actor);
+            ? await NewService().As(Caller, actor).UpdateProgramAsync(program!.Id, save)
+            : await NewService().As(Caller, actor).CreateProgramAsync(save);
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
@@ -87,7 +87,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var actor = SeedUser("Board");
         var manager = SeedUser("Manager");
 
-        var result = await NewService().CreateProgramAsync(Save(managers: manager), actor);
+        var result = await NewService().As(Caller, actor).CreateProgramAsync(Save(managers: manager));
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
@@ -105,7 +105,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
     [Xunit.InlineData(-5)]
     public async Task Create_ZeroOrNegativePerPersonAmount_Refused(int amount)
     {
-        var result = await NewService().CreateProgramAsync(Save(perPerson: amount), SeedUser());
+        var result = await NewService().As(Caller, SeedUser()).CreateProgramAsync(Save(perPerson: amount));
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.AmountPositive);
     }
 
@@ -113,16 +113,16 @@ public sealed class ProgramTests : PreapprovalsTestHarness
     public async Task Create_FixedWithoutPerPerson_IsRefused()
     {
         var service = NewService();
-        (await service.CreateProgramAsync(Save(perPerson: null), SeedUser())).Refusal!.Key
+        (await service.As(Caller, SeedUser()).CreateProgramAsync(Save(perPerson: null))).Refusal!.Key
             .Should().Be(PreapprovalErrorKeys.PerPersonAmountRequired);
-        (await service.CreateProgramAsync(Save(kind: ProgramKind.PerGrantAmount, perPerson: 10), SeedUser())).Refusal!.Key
+        (await service.As(Caller, SeedUser()).CreateProgramAsync(Save(kind: ProgramKind.PerGrantAmount, perPerson: 10))).Refusal!.Key
             .Should().Be(PreapprovalErrorKeys.PerPersonAmountNotAllowed);
     }
 
     [HumansFact]
     public async Task Create_UnknownAccount_Refused()
     {
-        var result = await NewService().CreateProgramAsync(Save(account: 1), SeedUser());
+        var result = await NewService().As(Caller, SeedUser()).CreateProgramAsync(Save(account: 1));
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.AccountNotFound);
     }
 
@@ -134,7 +134,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await SeedGrantAsync(program);
 
         (await NewService().GetProgramAsync(program.Id))!.KindLocked.Should().BeTrue();
-        var result = await NewService().UpdateProgramAsync(program.Id, Save(kind: ProgramKind.PerGrantAmount, perPerson: null), SeedUser());
+        var result = await NewService().As(Caller, SeedUser()).UpdateProgramAsync(program.Id, Save(kind: ProgramKind.PerGrantAmount, perPerson: null));
 
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.KindLocked);
     }
@@ -149,8 +149,8 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(kind: before, perPerson: toFixed ? null : 300m);
         var actor = SeedUser("Board");
 
-        var result = await NewService().UpdateProgramAsync(program.Id,
-            Save(kind: after, perPerson: toFixed ? 300m : null), actor);
+        var result = await NewService().As(Caller, actor).UpdateProgramAsync(program.Id,
+            Save(kind: after, perPerson: toFixed ? 300m : null));
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
@@ -167,7 +167,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await SeedGrantAsync(program, amount: 300m, status: GrantStatus.Consumed);
         await SeedGrantAsync(program, amount: 300m, status: GrantStatus.Revoked); // not committed
 
-        var result = await NewService().UpdateProgramAsync(program.Id, Save(ceiling: 500m), SeedUser());
+        var result = await NewService().As(Caller, SeedUser()).UpdateProgramAsync(program.Id, Save(ceiling: 500m));
 
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingBelowCommitted);
         result.Refusal.Args[0].Should().Be("600.00 €");
@@ -180,7 +180,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(managers: [old, kept]);
         var actor = SeedUser("Board");
 
-        var result = await NewService().UpdateProgramAsync(program.Id, Save(managers: [kept, added]), actor);
+        var result = await NewService().As(Caller, actor).UpdateProgramAsync(program.Id, Save(managers: [kept, added]));
 
         result.Refusal.Should().BeNull();
         await using var db = OpenContext();
@@ -204,10 +204,10 @@ public sealed class ProgramTests : PreapprovalsTestHarness
             .Options;
         var service = new PreapprovalService(
             FixedOrgTimeZone.Madrid, new PreapprovalRepository(new TestDbContextFactory<PreapprovalsDbContext>(options)),
-            Users, Finance, NewNotices(), AuditLog, Clock, Logger);
+            Users, Finance, NewNotices(), NewCaller(), AuditLog, Clock, Logger);
 
-        Func<Task> update = () => service.UpdateProgramAsync(program.Id,
-            Save(name: "Renamed", claimBy: program.ClaimBy.PlusDays(10), managers: newManager), actor);
+        Func<Task> update = () => service.As(Caller, actor).UpdateProgramAsync(program.Id,
+            Save(name: "Renamed", claimBy: program.ClaimBy.PlusDays(10), managers: newManager));
 
         await update.Should().ThrowAsync<IOException>();
         await using var db = OpenContext();
@@ -239,7 +239,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var program = await SeedProgramAsync(ceiling: 1000m);
         var actor = SeedUser("Board");
 
-        await NewService().UpdateProgramAsync(program.Id, Save(ceiling: 2000m), actor);
+        await NewService().As(Caller, actor).UpdateProgramAsync(program.Id, Save(ceiling: 2000m));
 
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramEdited, PreapprovalsAuditSubjectTypes.Program, program.Id,
             Arg.Is<string>(s => s.Contains("ceiling 1,000.00 € → 2,000.00 €")), actor);
@@ -252,7 +252,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var grant = await SeedGrantAsync(program, amount: 300m);
         var actor = SeedUser("Board");
 
-        await NewService().UpdateProgramAsync(program.Id, Save(status: ProgramStatus.Closed), actor);
+        await NewService().As(Caller, actor).UpdateProgramAsync(program.Id, Save(status: ProgramStatus.Closed));
 
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramClosed, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor);
         var after = await ReadGrantAsync(grant.Id);
@@ -279,7 +279,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         Email.SendAsync(Arg.Any<Humans.Email.Contracts.EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });
 
-        await NewService().UpdateProgramAsync(program.Id, Save(claimBy: newDate), actor, request.Token);
+        await NewService().As(Caller, actor).UpdateProgramAsync(program.Id, Save(claimBy: newDate), request.Token);
 
         request.IsCancellationRequested.Should().Be(cancelAfterSave);
         await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(open.Id), actor, CancellationToken.None);
@@ -303,7 +303,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
             await db.SaveChangesAsync();
         }
 
-        var result = await NewService().UpdateProgramAsync(program.Id, Save(account: 99), SeedUser());
+        var result = await NewService().As(Caller, SeedUser()).UpdateProgramAsync(program.Id, Save(account: 99));
 
         result.Refusal.Should().BeNull();
         (await OpenContext().Programs.SingleAsync()).HoldedAccountId.Should().Be("acc-retired");

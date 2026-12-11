@@ -230,6 +230,7 @@ graph LR
     Onboarding -.-> Users
     Permissions --> Auth
     Pleo -.-> Finance
+    Preapprovals --> Auth
     Preapprovals --> Email
     Preapprovals -.-> Finance
     Preapprovals -.-> Notifications

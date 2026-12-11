@@ -59,7 +59,7 @@ public sealed class GdprTests : PreapprovalsTestHarness
         var service = NewService();
         Guid applicationId;
         await using (var db = OpenContext()) applicationId = (await db.Grants.SingleAsync()).Id;
-        (await service.ApproveAsync(program.Id, applicationId, null, manager)).Refusal.Should().BeNull();
+        (await service.As(Caller, manager).ApproveAsync(program.Id, applicationId, null)).Refusal.Should().BeNull();
 
         var slices = await (service).ContributeForUserAsync(manager, CancellationToken.None);
 
