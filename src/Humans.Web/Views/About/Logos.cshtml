@@ -2,7 +2,8 @@
 @{
     ViewData["Title"] = Localizer["About_Logos_Title"].Value;
     static string Month(NodaTime.YearMonth month) => month.ToMonthYear();
-    var families = Model.Museum.GroupBy(r => r.Family).Select(g => (Name: g.Key, Count: g.Count())).ToList();
+    var families = Model.Museum.GroupBy(r => r.Family).Select(g => (Name: g.Key, Count: g.Count(),
+        Models: g.GroupBy(r => r.Model).Select(m => (Name: m.Key, Count: m.Count())).ToList())).ToList();
 }
 
 <page-header title="@(Localizer["About_Logos_Title"].Value)" subtitle="Every model that helped build Humans drew its own Vitruvian Man. First the ones the site has worn, then the museum: each model at low, medium and high effort, from the same brief." />
@@ -10,11 +11,11 @@
 @if (Model.Brief is { } brief)
 {
     <div class="card mb-5">
-        <div class="card-body">
-            <h2 class="h5 card-title"><i class="fa-solid fa-scroll me-2"></i>The prompt</h2>
-            <p class="small text-muted">Every museum drawing started from exactly this text, word for word. The logos the site has worn were drawn against looser briefs that changed between rounds.</p>
+        <details class="card-body">
+            <summary><h2 class="h5 d-inline mb-0"><i class="fa-solid fa-scroll me-2"></i>The prompt</h2></summary>
+            <p class="small text-muted mt-3">Every museum drawing started from exactly this text, word for word. The logos the site has worn were drawn against looser briefs that changed between rounds.</p>
             <div class="logo-brief" tabindex="0">@Html.SanitizedMarkdown(brief)</div>
-        </div>
+        </details>
     </div>
 }
 
@@ -44,19 +45,36 @@
     }
     else
     {
-        <div class="logo-filter d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-label="Show families">
-            <span class="small text-muted me-1">Show</span>
-            @foreach (var family in families)
+        <div class="mb-4">
+            <div class="logo-filter d-flex flex-wrap align-items-center gap-2 mb-2" role="group" aria-label="Show families">
+                <span class="small text-muted me-1">Show</span>
+                @foreach (var family in families)
+                {
+                    var id = "logo-family-" + family.Name.ToLowerInvariant();
+                    <input type="checkbox" class="btn-check" id="@id" value="@family.Name" autocomplete="off" checked />
+                    <label class="btn btn-sm btn-outline-secondary" for="@id">@family.Name <span class="opacity-75 ms-1">@family.Count</span></label>
+                }
+            </div>
+            @foreach (var family in families.Where(f => f.Models.Count > 1))
             {
-                var id = "logo-family-" + family.Name.ToLowerInvariant();
-                <input type="checkbox" class="btn-check" id="@id" value="@family.Name" autocomplete="off" checked />
-                <label class="btn btn-sm btn-outline-secondary" for="@id">@family.Name <span class="opacity-75 ms-1">@family.Count</span></label>
+                var name = "logo-model-" + family.Name.ToLowerInvariant();
+                <div class="logo-models d-flex flex-wrap align-items-center gap-2 mb-2" data-family="@family.Name" role="radiogroup" aria-label="@family.Name models">
+                    <span class="small text-muted me-1">@family.Name</span>
+                    <input type="radio" class="btn-check" name="@name" id="@(name)-all" value="" autocomplete="off" checked />
+                    <label class="btn btn-sm btn-outline-secondary" for="@(name)-all">All</label>
+                    @foreach (var member in family.Models)
+                    {
+                        var id = name + "-" + member.Name.ToLowerInvariant();
+                        <input type="radio" class="btn-check" name="@name" id="@id" value="@member.Name" autocomplete="off" />
+                        <label class="btn btn-sm btn-outline-secondary" for="@id">@member.Name <span class="opacity-75 ms-1">@member.Count</span></label>
+                    }
+                </div>
             }
         </div>
 
         @foreach (var row in Model.Museum)
         {
-            <div class="logo-row" data-family="@row.Family">
+            <div class="logo-row" data-family="@row.Family" data-model="@row.Model">
                 <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
                     <h3 class="h5 mb-0">@row.Family @row.Model @row.Version</h3>
                     <span class="small text-muted">@(row.Released is { } released ? "released " + released.ToDate() : "release date not recorded")</span>
@@ -76,14 +94,21 @@
 
 @section Scripts {
     <script>
-        document.querySelectorAll('.logo-filter input').forEach(function (box) {
-            box.addEventListener('change', function () {
-                document.querySelectorAll('.logo-row').forEach(function (row) {
-                    if (row.dataset.family === box.value) {
-                        row.hidden = !box.checked;
-                    }
-                });
+        function applyLogoFilter() {
+            var shown = {};
+            document.querySelectorAll('.logo-filter input').forEach(function (box) { shown[box.value] = box.checked; });
+            var picked = {};
+            document.querySelectorAll('.logo-models').forEach(function (group) {
+                group.hidden = !shown[group.dataset.family];
+                picked[group.dataset.family] = group.querySelector('input:checked').value;
             });
+            document.querySelectorAll('.logo-row').forEach(function (row) {
+                var model = picked[row.dataset.family];
+                row.hidden = !shown[row.dataset.family] || (!!model && model !== row.dataset.model);
+            });
+        }
+        document.querySelectorAll('.logo-filter input, .logo-models input').forEach(function (input) {
+            input.addEventListener('change', applyLogoFilter);
         });
     </script>
 }
