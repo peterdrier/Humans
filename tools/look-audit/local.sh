@@ -55,5 +55,5 @@ echo "App up after $((SECONDS - start))s; seeding and shooting"
 
 # Git Bash rewrites "name=/path" arguments into Windows paths; the routes must reach node as typed.
 cd "$here"
-MSYS_NO_PATHCONV=1 LOOK_AUDIT_BASE_URL="http://localhost:$app_port" node shoot.mjs --seed "$@"
+MSYS_NO_PATHCONV=1 LOOK_AUDIT_BASE_URL="http://localhost:$app_port" LOOK_AUDIT_THROWAWAY_DB="$db" node shoot.mjs --seed "$@"
 echo "Done in $((SECONDS - start))s: $here/out/$1/index.md"
