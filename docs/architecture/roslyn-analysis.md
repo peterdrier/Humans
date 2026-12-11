@@ -160,21 +160,14 @@ assertion families that are plausible analyzer candidates:
   in PR #222) is exactly the regression this catches at the keystroke level.
 - Current coverage: none.
 
-### `Bootstrap Icons` (`bi bi-*`) class strings forbidden
+### HUM0055 — `Bootstrap Icons` (`bi bi-*`) class strings forbidden (SHIPPED)
 
-- Rule: a string literal in any `.cshtml` / `.cs` file that matches the
-  pattern `\bbi bi-[a-z0-9-]+` is a violation.
-- Source: [`memory/code/icons-fa6-only.md`](../../memory/code/icons-fa6-only.md)
-  (Bootstrap Icons CSS is not loaded; renders as invisible).
-- Call-site shape: literal string operation, regex on text. Analyzers can
-  walk `ILiteralOperation` and inspect `ConstantValue.Value`. For `.cshtml`
-  this needs the Razor source generator output — landed in .NET 8+, so the
-  generated C# is in the compilation and the analyzer sees the literal.
-- Why analyzer, not ratchet: silent-failure rule (no exception, just invisible
-  icons in prod). In-editor feedback at the moment someone pastes a
-  Bootstrap snippet is the entire value proposition.
-- Current coverage: none. Today this is caught by review or by the user
-  noticing missing icons.
+- Rule: a `.cshtml` file whose text matches `\bbi bi-[a-z0-9-]+` is a
+  violation (Bootstrap Icons CSS is not loaded; the icon renders as nothing).
+- Call-site shape: the analyzer reads the view text, which the Razor SDK hands
+  to the compilation as an additional file. Markup literals in the generated
+  C# carry no line mapping, so the text is the only way to report the view line.
+- Current coverage: `HUM0055`.
 
 ### `TempData["SuccessMessage"]` / `["ErrorMessage"]` / `["InfoMessage"]` forbidden in controllers
 
