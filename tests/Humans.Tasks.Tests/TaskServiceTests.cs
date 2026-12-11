@@ -387,7 +387,7 @@ public sealed class TaskServiceTests
         await _kit.Service.DeleteAsync(Guid.NewGuid(), _kit.Actor);
 
         await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid), default, default);
+            default!, default!, default, default!, default(Guid));
     }
 
     [HumansFact]

@@ -48,7 +48,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly ILogger<CityPlanningApiController> _logger = Substitute.For<ILogger<CityPlanningApiController>>();
     private readonly IClientProxy _allClients = Substitute.For<IClientProxy>();
-    private readonly ISettingsService _settings = ActiveEvent(2026);
+    private readonly ISettingsService _settings = ActiveEvent();
     private CityPlanningService _service;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _campSeasonId = Guid.NewGuid();

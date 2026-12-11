@@ -827,7 +827,7 @@ public class CampControllerTests
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampIndexViewModel>()
             .Which.Camps.Single().LeadPositionPills.Should().BeEmpty();
-        await _roles.DidNotReceiveWithAnyArgs().GetDirectoryRoleSummariesAsync(default, default);
+        await _roles.DidNotReceiveWithAnyArgs().GetDirectoryRoleSummariesAsync(default);
     }
 
     [HumansFact]

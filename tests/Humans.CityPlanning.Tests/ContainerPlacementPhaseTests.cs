@@ -33,7 +33,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
             Substitute.For<ITeamService>(),
             Substitute.For<IUserService>(),
             Substitute.For<IAuditLogService>(),
-            ActiveEvent(2026), Substitute.For<IContainerService>());
+            ActiveEvent(), Substitute.For<IContainerService>());
     }
 
     [HumansFact]

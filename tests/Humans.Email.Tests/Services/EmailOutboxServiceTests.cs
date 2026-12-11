@@ -275,7 +275,7 @@ public sealed class EmailOutboxServiceTests
                 new EmailDailySendCount { Date = day, TemplateName = "reminder", SentCount = 2, FailedCount = 0 },
             ]);
 
-        var result = await _service.GetDailySendCountsAsync(90);
+        var result = await _service.GetDailySendCountsAsync();
 
         var byDay = result.ByDay.Should().ContainSingle().Subject;
         byDay.Date.Should().Be(day);
@@ -293,7 +293,7 @@ public sealed class EmailOutboxServiceTests
                 new EmailDailySendCount { Date = day, TemplateName = "big", SentCount = 100, FailedCount = 0 },
             ]);
 
-        var result = await _service.GetDailySendCountsAsync(90);
+        var result = await _service.GetDailySendCountsAsync();
 
         result.TopTemplates.First().TemplateName.Should().Be("big");
     }

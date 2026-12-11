@@ -57,7 +57,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
             new TeamRepository(TeamsDbFactory), AuditLog, Notifier, AdminAuthorization,
             TestTeamPermissions.Create(systemRoleService, () => _service!), serviceProvider, Clock,
             NullLogger<TeamService>.Instance);
-        _roleWrite.ImportAsync(default!, default!, default, default).ReturnsForAnyArgs((string?)null);
+        _roleWrite.ImportAsync(default!, default!, default).ReturnsForAnyArgs((string?)null);
     }
 
     private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
@@ -120,7 +120,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var moved = await _service.MoveRolesAsync(_actor, Ct);
 
         moved.Should().Be(1);
-        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default, default);
+        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default);
         (await TeamsDb.TeamRoleDefinitions.AnyAsync(Ct)).Should().BeFalse();
     }
 
@@ -130,7 +130,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var team = SeedTeam("Kitchen");
         SeedRole(team, "Dishwasher");
         await SaveAllAsync(Ct);
-        _roleWrite.ImportAsync(default!, default!, default, default).ReturnsForAnyArgs("no");
+        _roleWrite.ImportAsync(default!, default!, default).ReturnsForAnyArgs("no");
 
         var moved = await _service.MoveRolesAsync(_actor, Ct);
 
@@ -166,7 +166,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
         var moved = await _service.MoveRolesAsync(_actor, Ct);
 
         moved.Should().Be(0);
-        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default, default);
+        await _roleWrite.DidNotReceiveWithAnyArgs().ImportAsync(default!, default!, default);
         (await _service.GetRoleMoveRowsAsync(Ct)).Should().NotBeEmpty().And.OnlyContain(r => r.Note.Length > 0);
     }
 

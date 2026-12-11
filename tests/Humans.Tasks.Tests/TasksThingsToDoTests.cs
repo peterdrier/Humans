@@ -92,7 +92,7 @@ public sealed class TasksThingsToDoTests
         await RequestAsync(Production, "Bar");
 
         (await EntriesAsync(userId: null, Production)).Should().BeEmpty();
-        await _permissions.DidNotReceiveWithAnyArgs().GetOwnersAsync(default, default!, default);
+        await _permissions.DidNotReceiveWithAnyArgs().GetOwnersAsync(default, default!);
     }
 
     [HumansFact]
