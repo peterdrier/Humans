@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Base.Hosting;
+using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -115,6 +116,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
 
     [DbContext(typeof(ChainDbContext))]
     [Migration(Created)]
+    [UsedImplicitly]
     private sealed class CreatedMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => CreateTable(migrationBuilder, "chain_created");
@@ -124,6 +126,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
 
     [DbContext(typeof(ChainDbContext))]
     [Migration(LatePlain)]
+    [UsedImplicitly]
     private sealed class LatePlainMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => CreateTable(migrationBuilder, "chain_late");
@@ -133,6 +136,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
 
     [DbContext(typeof(ChainDbContext))]
     [Migration(LateDrop)]
+    [UsedImplicitly]
     private sealed class LateDropMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.DropTable("chain_created");
@@ -142,6 +146,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
 
     [DbContext(typeof(ChainDbContext))]
     [Migration(AlreadyApplied)]
+    [UsedImplicitly]
     private sealed class AlreadyAppliedMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => CreateTable(migrationBuilder, "chain_applied");
@@ -151,6 +156,7 @@ public sealed class SectionMigrationRunnerStopTests(HumansTestDatabase database)
 
     [DbContext(typeof(ChainDbContext))]
     [Migration(Newest)]
+    [UsedImplicitly]
     private sealed class NewestMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => CreateTable(migrationBuilder, "chain_newest");

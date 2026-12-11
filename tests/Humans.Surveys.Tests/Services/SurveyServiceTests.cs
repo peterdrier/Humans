@@ -1692,7 +1692,7 @@ public class SurveyServiceTests
             {
                 var ids = call.Arg<IEnumerable<Guid>>().ToList();
                 requestedShiftIds.AddRange(ids);
-                return ids.ToDictionary(id => id, id => new ShiftUserSummary([],
+                return ids.ToDictionary(id => id, _ => new ShiftUserSummary([],
                 [new ShiftSignupSummary(Guid.NewGuid(), Guid.NewGuid(), null, SignupStatus.Confirmed,
                     "Rota", null, null, Guid.NewGuid(), Guid.NewGuid(),
                     new LocalDate(2026, 7, 1), ShiftPeriod.Event, false,
