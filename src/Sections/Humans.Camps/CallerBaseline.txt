@@ -1,35 +1,3 @@
 # Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
 # edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
 # fix the code, then delete its line. Never add a line.
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.ApproveSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.CloseSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.DeleteCampAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.OpenSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.ReactivateSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.RejectSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.SetCampSeasonEeSlotCountAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.SetNameLockDateAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampManagement.SetRegistrationInfoAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampRoleService.CreateDefinitionAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampRoleService.DeactivateDefinitionAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampRoleService.ReactivateDefinitionAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampRoleService.SeedSystemRolesAsync
-HUM0049 Humans.Camps.Controllers.CampAdminController: ICampRoleService.UpdateDefinitionAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.AddCampMemberToActiveSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.AddHistoricalNameAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.AddMemberWithRoleAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.ApproveCampMemberAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.CreateCampAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.DeleteImageAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.MarkSeasonFullAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.OptInToSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.RejectCampMemberAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.RemoveCampMemberAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.RemoveHistoricalNameAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.ReorderImagesAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.SetEarlyEntryAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.UpdateCampAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.UploadImageAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampManagement.WithdrawSeasonAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampRoleService.AssignAsync
-HUM0049 Humans.Camps.Controllers.CampController: ICampRoleService.UnassignAsync
