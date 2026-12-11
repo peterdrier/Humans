@@ -300,7 +300,7 @@ public sealed class LLMsServiceTests
         var saved = await CreateService().SetDefaultAsync(family, effort, Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeFalse();
-        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
         await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, "", Guid.Empty, "", Guid.Empty);
     }
 
@@ -312,7 +312,7 @@ public sealed class LLMsServiceTests
         var saved = await CreateService().SetDefaultAsync("opus", "xhigh", Guid.NewGuid(), Xunit.TestContext.Current.CancellationToken);
 
         saved.Should().BeTrue();
-        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
     }
 
     private sealed class ScriptedClient(IReadOnlyList<LLMStreamEvent> events, Action<LLMRequest>? onRequest = null) : IAnthropicClient

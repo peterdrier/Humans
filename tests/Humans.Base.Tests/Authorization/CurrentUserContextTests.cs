@@ -23,7 +23,7 @@ public sealed class CurrentUserContextTests
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
         await using var app = builder.Build();
         app.UseAuthentication();
-        app.MapGet("/sign-in", (HttpContext http) => http.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity(
+        app.MapGet("/sign-in", http => http.SignInAsync(new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, owner.ToString())], CookieAuthenticationDefaults.AuthenticationScheme))));
         app.MapGet("/caller", (CurrentUserContext caller) => caller.UserId?.ToString() ?? "none");
         await app.StartAsync();

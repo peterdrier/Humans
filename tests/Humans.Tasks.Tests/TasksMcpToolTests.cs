@@ -552,7 +552,7 @@ public sealed class TasksMcpToolTests
         var act = () => Managers().ManageAsync(Human(), TaskManageAction.Assign, task.Id, "Sam");
 
         (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
-        await _kit.Users.DidNotReceiveWithAnyArgs().SearchUsersAsync(default!, default, default, default);
+        await _kit.Users.DidNotReceiveWithAnyArgs().SearchUsersAsync(default!, default, default);
     }
 
     [HumansFact]

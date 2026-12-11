@@ -1,7 +1,7 @@
 // Camera barcode decode: the native BarcodeDetector API where shipped (Chrome/Edge/most
-// Android), else @zxing/browser from CDN (iOS Safari). Nothing leaves the browser.
+// Android), else @zxing/browser (iOS Safari). Nothing leaves the browser.
 
-const ZXING_CDN_URL = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm';
+const ZXING_URL = '/lib/zxing-browser/0.1.5/zxing-browser@0.1.5.js';
 const DEDUPE_WINDOW_MS = 1500;
 
 export function initBarcodeScanner(refs) {
@@ -151,7 +151,7 @@ export function initBarcodeScanner(refs) {
             return;
         }
 
-        console.info('Scanner: falling back to @zxing/browser via CDN');
+        console.info('Scanner: falling back to @zxing/browser');
         setStatus(`${labels.running} (${labels.pathZxing})`);
         try {
             await startZxing(session);
@@ -204,7 +204,7 @@ export function initBarcodeScanner(refs) {
     async function startZxing(session) {
         const stream = mediaStream;
         const startup = (async () => {
-            const mod = await import(ZXING_CDN_URL);
+            const mod = await import(ZXING_URL);
             if (session !== currentSession) return;
             const BrowserMultiFormatReader = mod.BrowserMultiFormatReader ?? mod.default?.BrowserMultiFormatReader;
             const barcodeFormats = mod.BarcodeFormat ?? mod.default?.BarcodeFormat;

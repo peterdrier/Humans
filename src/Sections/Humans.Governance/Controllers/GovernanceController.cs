@@ -136,7 +136,7 @@ internal sealed class GovernanceController(
 
     [HttpPost("{body:regex(^(Asociados|Colaboradores|Board)$)}/Files/Add")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> AddFile(string body, string url, DrivePermissionLevel level) =>
+    public Task<IActionResult> AddFile(string body, string? url, DrivePermissionLevel level) =>
         ManageLinksAsync(body, (parsed, actorId) => bodyLinks.AddFileAsync(parsed, url ?? string.Empty, level, actorId),
             "Governance_Manage_FileAdded");
 

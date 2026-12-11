@@ -827,7 +827,7 @@ public class CampControllerTests
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampIndexViewModel>()
             .Which.Camps.Single().LeadPositionPills.Should().BeEmpty();
-        await _roles.DidNotReceiveWithAnyArgs().GetDirectoryRoleSummariesAsync(default, default);
+        await _roles.DidNotReceiveWithAnyArgs().GetDirectoryRoleSummariesAsync(default);
     }
 
     [HumansFact]
@@ -1227,7 +1227,7 @@ public class CampControllerTests
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
         _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => new CampRolesPanelData([]));
+            .Returns(_ => new CampRolesPanelData([]));
 
         var result = await BuildController(leadId).Members(camp.Slug, selected.EventSettingsId);
 
@@ -1369,7 +1369,7 @@ public class CampControllerTests
         _users.GetUserInfoAsync(leadUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(leadUserId)));
         _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new CampRolesPanelData([])));
+            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
         _authorization.AuthorizeAsync(
                 Arg.Any<ClaimsPrincipal>(),
                 Arg.Any<object?>(),
@@ -1397,7 +1397,7 @@ public class CampControllerTests
         _users.GetUserInfoAsync(leadUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(leadUserId)));
         _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new CampRolesPanelData([])));
+            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
         // Succeed only for the loaded CampInfo resource — mirrors the real handler, which
         // sees the lead assignment on the camp itself but not through the id lookup.
         _authorization.AuthorizeAsync(
@@ -1441,7 +1441,7 @@ public class CampControllerTests
         _users.GetUserInfoAsync(leadUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(leadUserId)));
         _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => Task.FromResult(new CampRolesPanelData([])));
+            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
         // Succeed only for the slug-loaded camp — the year projection cannot answer the
         // lead check, exactly as the real handler behaves.
         _authorization.AuthorizeAsync(

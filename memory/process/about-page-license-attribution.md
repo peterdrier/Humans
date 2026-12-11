@@ -3,7 +3,7 @@ name: Update About page after NuGet package updates
 description: After any NuGet package update, add new package versions + licenses to `Views/About/Index.cshtml`.
 ---
 
-The About page (`Views/About/Index.cshtml`) lists all production NuGet packages and frontend CDN dependencies with versions and licenses.
+The About page (`Views/About/Index.cshtml`) lists all production NuGet packages and vendored frontend libraries with versions and licenses.
 
 **Rule:** After any NuGet package update, add the new package versions to the About page.
 
@@ -13,5 +13,5 @@ The About page (`Views/About/Index.cshtml`) lists all production NuGet packages 
 
 - After bumping NuGet versions, edit `src/Humans.Web/Views/About/Index.cshtml` to reflect the new versions and any added/removed packages.
 - License field: copy from the package's NuGet metadata or repository.
-- Frontend CDN deps (Bootstrap, Font Awesome, etc.) live in the same view — update those when their CDN URLs change too.
+- Frontend libraries (`wwwroot/lib`) live in the same view — update those when their vendored versions change too.
 - Tracked as a monthly maintenance task in `docs/architecture/maintenance-log.md`.

@@ -95,7 +95,7 @@ public sealed class TeamResourceAuthorizationHandlerTests
     {
         var survivor = Guid.NewGuid();
         var team = Team(Guid.NewGuid(), null);
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(call =>
+        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(_ =>
         {
             return new ValueTask<UserInfo?>(account == AccountScenario.Missing ? null :
                 UserInfo.Create(new User { Id = survivor }, [], [], null));

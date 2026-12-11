@@ -72,7 +72,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
             Substitute.For<Humans.Google.Contracts.ITeamResourceService>(),
             _systemRoleService,
             TestTeamPermissions.Create(_systemRoleService, () => _service),
-            Infrastructure.TestRoles.With());
+            TestRoles.With());
     }
 
     [HumansFact]

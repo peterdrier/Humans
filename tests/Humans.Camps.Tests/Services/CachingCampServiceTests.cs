@@ -93,7 +93,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         async Task<CampSettingsInfo> LoadSettingsAsync(CancellationToken ct)
         {
-            var settings = await repo.GetSettingsReadOnlyAsync(ct);
+            await repo.GetSettingsReadOnlyAsync(ct);
             var publicYear = Clock.GetCurrentInstant().InUtc().Year;
             var openYears = _openSeasons;
             return new CampSettingsInfo(publicYear, openYears)

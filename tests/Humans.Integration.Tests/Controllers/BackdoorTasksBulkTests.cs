@@ -19,18 +19,16 @@ public class BackdoorTasksBulkTests(HumansTestDatabase database) : IntegrationTe
         var adminId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         var key = await CreateKeyAsync(adminId);
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/backdoor/tasks/bulk")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/backdoor/tasks/bulk");
+        request.Content = JsonContent.Create(new
         {
-            Content = JsonContent.Create(new
+            tasks = new object[]
             {
-                tasks = new object[]
-                {
-                    new { key = "no-title", team = "volunteers" },
-                    new { key = "", team = "volunteers", title = "No key" },
-                    new { key = "loud", team = "volunteers", title = "Too loud", priority = 99 },
-                },
-            }),
-        };
+                new { key = "no-title", team = "volunteers" },
+                new { key = "", team = "volunteers", title = "No key" },
+                new { key = "loud", team = "volunteers", title = "Too loud", priority = 99 },
+            },
+        });
         request.Headers.Add("X-Api-Key", key);
 
         // A separate client: the admin's session cookie must not stand in for the key.

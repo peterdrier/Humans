@@ -50,7 +50,7 @@ internal sealed class SettingsAdminController(
 
     [HttpPost("TimeZone")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> TimeZone(string timeZoneId)
+    public async Task<IActionResult> TimeZone(string? timeZoneId)
     {
         if (GetCurrentUserId() is not { } actorId) return Challenge();
 

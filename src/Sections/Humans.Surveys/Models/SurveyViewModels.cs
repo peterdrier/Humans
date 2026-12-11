@@ -53,7 +53,7 @@ internal sealed record SurveyTranslateField(
 internal sealed class SurveyWordingCheckResultViewModel
 {
     public Guid Id { get; init; }
-    public required Humans.Surveys.Services.WordingCheck.WordingCheckResult Result { get; init; }
+    public required Services.WordingCheck.WordingCheckResult Result { get; init; }
     public bool CanAccept { get; init; }
 }
 

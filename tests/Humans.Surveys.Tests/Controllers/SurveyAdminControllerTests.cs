@@ -1294,7 +1294,7 @@ public sealed class SurveyAdminControllerTests
         var result = await sut.CheckResult(surveyId);
 
         result.Should().BeOfType<ForbidResult>();
-        await wordingCheck.DidNotReceiveWithAnyArgs().RunAsync(default!, default!, default);
+        await wordingCheck.DidNotReceiveWithAnyArgs().RunAsync(default!, default!);
     }
 
     [HumansFact]
@@ -1311,7 +1311,7 @@ public sealed class SurveyAdminControllerTests
         var result = await sut.CheckResult(surveyId);
 
         result.Should().BeOfType<PartialViewResult>();
-        await wordingCheck.ReceivedWithAnyArgs(1).RunAsync(default!, default!, default);
+        await wordingCheck.ReceivedWithAnyArgs(1).RunAsync(default!, default!);
     }
 
     [HumansFact]

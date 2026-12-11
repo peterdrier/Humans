@@ -24,7 +24,6 @@ namespace Humans.Camps.Tests.Controllers;
 
 public class CampAdminControllerTests
 {
-    private static readonly Guid ActiveEventId = Guid.NewGuid();
 
     [HumansFact]
     public async Task Approve_Write_DetachesRequest()
@@ -258,7 +257,7 @@ public class CampAdminControllerTests
         var lockDate = new LocalDate(2026, 3, 1);
         var eventId = Guid.NewGuid();
 
-        var result = action switch
+        _ = action switch
         {
             "Open" => await controller.OpenSeason(eventId),
             "Close" => await controller.CloseSeason(eventId),

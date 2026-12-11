@@ -1692,7 +1692,7 @@ public class SurveyServiceTests
             {
                 var ids = call.Arg<IEnumerable<Guid>>().ToList();
                 requestedShiftIds.AddRange(ids);
-                return ids.ToDictionary(id => id, id => new ShiftUserSummary([],
+                return ids.ToDictionary(id => id, _ => new ShiftUserSummary([],
                 [new ShiftSignupSummary(Guid.NewGuid(), Guid.NewGuid(), null, SignupStatus.Confirmed,
                     "Rota", null, null, Guid.NewGuid(), Guid.NewGuid(),
                     new LocalDate(2026, 7, 1), ShiftPeriod.Event, false,
@@ -1823,7 +1823,7 @@ public class SurveyServiceTests
 
         result.InvitationsProcessed.Should().Be(0);
         result.EmailsQueued.Should().Be(0);
-        await _repo.DidNotReceiveWithAnyArgs().AddInvitationAsync(default!, default);
+        await _repo.DidNotReceiveWithAnyArgs().AddInvitationAsync(default!);
         _emailService.ReceivedCalls().Should().BeEmpty();
         _tokenProvider.ReceivedCalls().Should().BeEmpty();
     }
@@ -1880,7 +1880,7 @@ public class SurveyServiceTests
         (await CreateReminderSender().SendDueRemindersAsync()).Should().Be(0);
 
         _emailService.ReceivedCalls().Should().BeEmpty();
-        await _repo.DidNotReceiveWithAnyArgs().SetReminderSentAsync(default, default, default);
+        await _repo.DidNotReceiveWithAnyArgs().SetReminderSentAsync(default, default);
         invitation.ReminderSentAt.Should().BeNull();
     }
 
@@ -3408,7 +3408,7 @@ public class SurveyServiceTests
         start.Should().NotBeNull();
         start.ParticipationId.Should().BeNull();
         await _repo.Received(1).IncrementPublicStartedAsync(surveyId);
-        await _repo.DidNotReceiveWithAnyArgs().GetOrCreateParticipationAsync(default, default, default, default);
+        await _repo.DidNotReceiveWithAnyArgs().GetOrCreateParticipationAsync(default, default, default);
     }
 
     [HumansFact]
@@ -3509,7 +3509,7 @@ public class SurveyServiceTests
         result.Should().BeNull();
         await _repo.DidNotReceive().AddResponseAsync(
             Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
-        await _repo.DidNotReceiveWithAnyArgs().IncrementPublicStartedAsync(default, default);
+        await _repo.DidNotReceiveWithAnyArgs().IncrementPublicStartedAsync(default);
     }
 
     [HumansTheory]

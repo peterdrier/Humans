@@ -88,7 +88,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(Payload(false, "production", "art", "production"));
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]
@@ -97,7 +97,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(Payload(true, "art"));
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]
@@ -120,7 +120,7 @@ public sealed class BackdoorTasksControllerTests
         unmanagedBody.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         JsonSerializer.Serialize(unknownBody.Value).Replace("nowhere", "art", StringComparison.Ordinal)
             .Should().Be(JsonSerializer.Serialize(unmanagedBody.Value));
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]
@@ -143,7 +143,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(model);
 
         result.Should().BeOfType<BadRequestObjectResult>();
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
     }
 
     [HumansFact]

@@ -30,7 +30,7 @@ internal sealed class AgentController(
 
     [HttpPost("Ask")]
     [ValidateAntiForgeryToken]
-    public async Task Ask([FromBody] AgentAskRequest body)
+    public async Task Ask([FromBody] AgentAskRequest? body)
     {
         if (await GetCurrentUserInfoAsync() is not { } user)
         {

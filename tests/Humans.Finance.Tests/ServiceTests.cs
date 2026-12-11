@@ -1050,12 +1050,12 @@ public class HoldedFinanceServiceTests
                 SupplierAccountNum = 40000004,
                 Source = CreditorContactSource.Auto,
             });
-        _auditViewer.GetFilteredAsync(default, default, default, default, default, default, default)
+        _auditViewer.GetFilteredAsync(default, default, default, default, default)
             .ReturnsForAnyArgs(new List<AuditEntry>());
 
         await MakeService(logger).SetCreditorAccountNumAsync(userId, 40000060, "HoldedExpenseOutboxJob");
 
-        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default, default);
+        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default);
         logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error)
             .Which.Message.Should().Contain("40000004").And.Contain("40000060");
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorDriftDetected, "HoldedCreditorAccount", userId,

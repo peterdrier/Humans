@@ -66,7 +66,7 @@ public class DevSeedControllerTests
             _configuration,
             _configRegistry,
             _serviceProvider,
-            Substitute.For<Humans.Base.Interfaces.ICronRunNow>(),
+            Substitute.For<Base.Interfaces.ICronRunNow>(),
             _userService);
 
         // Resolve ILoggerFactory from RequestServices for SetError (unused on

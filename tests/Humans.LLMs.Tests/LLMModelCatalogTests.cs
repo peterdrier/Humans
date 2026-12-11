@@ -85,7 +85,7 @@ public sealed class LLMModelCatalogTests
     [Xunit.InlineData("claude-fable-5-1", 10, 50, "0.25")]
     [Xunit.InlineData("claude-fable-5-2", 8, 40, "0.20")]
     public void GetPrice_Model_IsThePublishedRate(string model, decimal input, decimal output, decimal cacheRead) =>
-        LLMModelCatalog.GetPrice(model).Should().Be(new Humans.LLMs.Contracts.LLMModelPrice(input, output, cacheRead));
+        LLMModelCatalog.GetPrice(model).Should().Be(new Contracts.LLMModelPrice(input, output, cacheRead));
 
     [HumansTheory]
     [Xunit.InlineData("some-future-model")]
