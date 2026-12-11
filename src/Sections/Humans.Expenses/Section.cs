@@ -39,6 +39,7 @@ public sealed class Section :
         services.AddSectionDbContext<ExpensesDbContext>(sentinelTable: "expense_reports");
 
         services.AddSingleton<IExpenseRepository, ExpenseRepository>();
+        services.AddScoped<ExpenseCaller>();
         services.AddScoped<ExpenseReportService>();
         services.AddScoped<IExpenseReportManagement>(sp => sp.GetRequiredService<ExpenseReportService>());
         services.AddScoped<IExpenseReportService>(sp => sp.GetRequiredService<ExpenseReportService>());

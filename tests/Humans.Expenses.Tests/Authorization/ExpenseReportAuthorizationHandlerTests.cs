@@ -7,6 +7,10 @@ using Humans.Expenses.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Base.Constants;
 using Humans.Expenses.Authorization;
+using Humans.Expenses.Services;
+using Humans.Auth.Contracts;
+using Humans.Base.Extensions;
+using Humans.Users.Contracts;
 using Humans.Preapprovals.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using NSubstitute;
@@ -19,6 +23,8 @@ public sealed class ExpenseReportAuthorizationHandlerTests
     private readonly IBudgetService _budgetService = Substitute.For<IBudgetService>();
     private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
     private readonly IPreapprovalService _preapprovals = Substitute.For<IPreapprovalService>();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly FakeCurrentUserContext _caller = new();
     private readonly ExpenseReportAuthorizationHandler _handler;
 
     private static readonly Guid SubmitterId = Guid.NewGuid();
@@ -31,7 +37,15 @@ public sealed class ExpenseReportAuthorizationHandlerTests
 
     public ExpenseReportAuthorizationHandlerTests()
     {
-        _handler = new ExpenseReportAuthorizationHandler(_budgetService, _permissions, _preapprovals);
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+        var permissionService = Substitute.For<IPermissionService>();
+        permissionService.HasAsync(Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(call => _permissions.HoldsAsync(
+                _caller.RequireUserId(), call.ArgAt<string>(0), call.ArgAt<Owner>(1), call.ArgAt<CancellationToken>(2)));
+        _handler = new ExpenseReportAuthorizationHandler(
+            new ExpenseCaller(_caller, users, _roles, _budgetService, permissionService, _preapprovals));
 
         // Category is linked to TeamId
         _budgetService.GetCategoryByIdAsync(CategoryId, Arg.Any<CancellationToken>())
@@ -480,6 +494,21 @@ public sealed class ExpenseReportAuthorizationHandlerTests
         ClaimsPrincipal user,
         ExpenseReportDto resource,
         ExpenseReportOperation op)
+    {
+        // The rules read the caller and their roles, not the principal's claims.
+        if (user.GetUserId() is not { } userId)
+        {
+            _caller.AsNobody();
+            return await HandleAsync(user, resource, op);
+        }
+        _caller.AsUser(userId);
+        _roles.IsUserAdminAsync(userId, Arg.Any<CancellationToken>()).Returns(user.IsInRole(RoleNames.Admin));
+        _roles.HasActiveRoleAsync(userId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>())
+            .Returns(user.IsInRole(FinanceRoles.FinanceAdmin));
+        return await HandleAsync(user, resource, op);
+    }
+
+    private async Task<bool> HandleAsync(ClaimsPrincipal user, ExpenseReportDto resource, ExpenseReportOperation op)
     {
         var requirement = new ExpenseReportOperationRequirement(op);
         var context = new AuthorizationHandlerContext([requirement], user, resource);

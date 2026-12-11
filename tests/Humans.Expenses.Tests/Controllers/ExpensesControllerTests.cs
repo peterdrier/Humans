@@ -1,3 +1,4 @@
+using Humans.Auth.Contracts;
 using Humans.Permissions.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -142,10 +143,12 @@ public sealed class ExpensesControllerTests
         var reports = Substitute.For<IExpenseReportManagement>();
         var review = Substitute.For<IExpenseReview>();
         reports.GetAsync(reportId).Returns(report);
-        reports.WithdrawAsync(reportId, actorId).Returns(ExpenseMutationResult.Success);
-        var handler = new ExpenseReportAuthorizationHandler(
-            Substitute.For<IBudgetService>(), Substitute.For<IPermissionLookup>(),
-            Substitute.For<IPreapprovalService>());
+        reports.WithdrawAsync(reportId).Returns(ExpenseMutationResult.Success);
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.HasActiveRoleAsync(actorId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
+        var handler = new ExpenseReportAuthorizationHandler(new ExpenseCaller(
+            new FakeCurrentUserContext().AsUser(actorId), users, roles, Substitute.For<IBudgetService>(),
+            Substitute.For<IPermissionService>(), Substitute.For<IPreapprovalService>()));
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), report,
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -177,12 +180,12 @@ public sealed class ExpensesControllerTests
         if (allowed)
         {
             result.Should().BeOfType<RedirectToActionResult>();
-            await reports.Received(1).WithdrawAsync(reportId, actorId);
+            await reports.Received(1).WithdrawAsync(reportId);
         }
         else
         {
             result.Should().BeOfType<ForbidResult>();
-            await reports.DidNotReceive().WithdrawAsync(reportId, actorId);
+            await reports.DidNotReceive().WithdrawAsync(reportId);
         }
     }
 
@@ -215,7 +218,7 @@ public sealed class ExpensesControllerTests
             UpdatedAt = default,
             Lines = []
         });
-        reports.SaveSubmitterIbanAsync(reportId, actorId, Arg.Any<string?>())
+        reports.SaveSubmitterIbanAsync(reportId, Arg.Any<string?>())
             .Returns(new ExpenseIbanSaveResult(succeeded, validationError, messageKey));
         var localizer = Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting();
         localizer[messageKey].Returns(new LocalizedString(messageKey, translated));
@@ -280,7 +283,7 @@ public sealed class ExpensesControllerTests
             Lines = [],
         });
         const string messageKey = "Expenses_Iban_InvalidFormat";
-        reports.SaveSubmitterIbanAsync(reportId, actorId, Arg.Any<string?>())
+        reports.SaveSubmitterIbanAsync(reportId, Arg.Any<string?>())
             .Returns(new ExpenseIbanSaveResult(false, true, messageKey));
         var localizer = Substitute.For<IStringLocalizer<ExpensesResource>>().AddFormatting();
         localizer[messageKey].Returns(new LocalizedString(messageKey, "Invalid IBAN"));
@@ -318,7 +321,7 @@ public sealed class ExpensesControllerTests
         var reports = Substitute.For<IExpenseReportManagement>();
         var review = Substitute.For<IExpenseReview>();
         reports.GetForSubmitterAsync(actorId, Arg.Any<CancellationToken>()).Returns([]);
-        review.GetCoordinatorQueueAsync(actorId, Arg.Any<CancellationToken>()).Returns([new ExpenseReportDto
+        review.GetCoordinatorQueueAsync(Arg.Any<CancellationToken>()).Returns([new ExpenseReportDto
         {
             Id = Guid.NewGuid(),
             SubmitterUserId = Guid.NewGuid(),
@@ -385,7 +388,7 @@ public sealed class ExpensesControllerTests
         var reports = Substitute.For<IExpenseReportManagement>();
         var review = Substitute.For<IExpenseReview>();
         reports.GetForSubmitterAsync(actorId, Arg.Any<CancellationToken>()).Returns([first, second]);
-        review.GetCoordinatorQueueAsync(actorId, Arg.Any<CancellationToken>()).Returns([]);
+        review.GetCoordinatorQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
         var budget = Substitute.For<IBudgetService>();
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>())
             .Returns(new BudgetYearDetail(Guid.NewGuid(), "2026", "Current", BudgetYearStatus.Active, false, []));
