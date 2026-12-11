@@ -40,3 +40,5 @@ second constructor is added.
 **Why:** `System.Text.Json` skips properties without public setters by default unless `[JsonInclude]` opts them in. Polymorphic deserialization needs explicit `[JsonDerivedType]` registrations on the base class to know which concrete type to instantiate.
 
 **Related:** [`no-rename-serialized-fields`](no-rename-serialized-fields.md) — never rename properties on serialized classes.
+
+**Kept (not derivable, no analyzer):** which types are persisted as JSON isn't visible at the declaration, and the record-constructor trap isn't obvious.

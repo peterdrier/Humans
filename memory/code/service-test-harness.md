@@ -32,3 +32,5 @@ The harness disposes `Db` and `Cache`; write a `Dispose` only for extra resource
 
 **Why:** dozens of test classes each open-coded the same 100+ line constructor and redeclared the same
 seeders with subtly different signatures.
+
+**Kept (not derivable, no analyzer):** the section harnesses cite it as their shared member-name contract.

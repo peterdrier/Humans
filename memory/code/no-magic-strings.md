@@ -29,3 +29,5 @@ await _auditLog.LogAsync(AuditSubjectTypes.Team, ...);
 **Auth-specific:**
 - Never hardcode role names in controllers, views, or authorization helpers
 - Use `RoleNames` (Admin, Board only), the owning section's `<Section>Roles` constants, or `PolicyNames`
+
+**Kept (not derivable, no analyzer):** the rule spans many call shapes, and cross-section `RedirectToAction` literals are legitimate, so no single analyzer fits.

@@ -25,3 +25,5 @@ serviceProvider.GetService(typeof(IUserService)).Returns(userService);
 **How to apply:** Any time you write `.Returns(<expression that creates or mutates an NSubstitute mock>)`, lift the expression to a local. This applies to harness helpers like `NewDbBackedUserService()`, `UserInfoStubHelpers.StubGetUserInfosFromDb`, and any custom factory that wraps `Substitute.For<T>()` + `.Returns(...)` chaining.
 
 **Related:** [[service-test-harness]] — the harness's `NewDbBackedUserService()` is the most common trigger.
+
+**Kept (not derivable, no analyzer):** the runtime exception doesn't name the cause, and the repo has no NSubstitute analyzer.

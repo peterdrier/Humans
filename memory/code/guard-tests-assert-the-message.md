@@ -14,3 +14,5 @@ A test that pins a guard must fail when that guard is deleted. Assert the guard'
 - Reviewing: for every `Assert.Throws<T>` on a guard, ask which other line in the method also throws `T`. If any does, the test is not discriminating.
 
 **Related:** [`no-tests-for-absences`](../architecture/no-tests-for-absences.md) — what is worth pinning in the first place.
+
+**Kept (not derivable, no analyzer):** a non-discriminating guard test stays green, so nothing surfaces the gap.

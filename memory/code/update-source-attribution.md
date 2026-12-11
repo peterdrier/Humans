@@ -30,3 +30,5 @@ be challenged.
   the service returns early on a no-op and the row stays `"Default"`.
 
 **Related:** [`Email.md`](../../src/Sections/Humans.Email/Docs/Email.md)
+
+**Kept (not derivable, no analyzer):** the audit-dispute reason isn't in the code, and `Email.md` links it.

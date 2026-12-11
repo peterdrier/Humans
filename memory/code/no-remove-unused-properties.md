@@ -18,3 +18,5 @@ Properties/methods appearing "unused" may be used dynamically via reflection:
 - Is it on an EF entity? Likely scanned by EF's change tracker.
 - Is it on a class registered with a framework (DI options, Razor model binding, MVC view model)? Possibly reflection-bound.
 - Grep for the property name as a string literal — it may be referenced via `nameof(X)` or as a magic string somewhere.
+
+**Kept (not derivable, no analyzer):** reflection use is invisible to Find References.

@@ -24,4 +24,3 @@ For a starting point on the most-cited rules:
 - [`memory/code/no-magic-strings.md`](../../memory/code/no-magic-strings.md)
 - [`memory/architecture/no-hand-edited-migrations.md`](../../memory/architecture/no-hand-edited-migrations.md)
 - [`memory/code/view-components-vs-partials.md`](../../memory/code/view-components-vs-partials.md)
-- [`memory/code/lsp-integration.md`](../../memory/code/lsp-integration.md)
