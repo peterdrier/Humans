@@ -1,0 +1,15 @@
+@model RuleExampleSide
+@{
+    Model.Framed = false;
+    if (!Model.Do)
+    {
+        Model.Why = "Text touches the card's edge, and a placeholder was left in.";
+    }
+}
+<div class="card">
+    <div class="@(Model.Do ? "card-body" : null)">
+        <div class="h5 mb-2">Kitchen</div>
+        <p class="mb-3">@(Model.Do ? "Cooks breakfast and dinner for the build crew." : "Description goes here.")</p>
+        <button type="button" class="btn btn-outline-secondary">Join team</button>
+    </div>
+</div>

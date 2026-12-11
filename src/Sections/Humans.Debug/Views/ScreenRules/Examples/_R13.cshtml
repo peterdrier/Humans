@@ -1,0 +1,27 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "A box round every field and even gaps: nothing shows which fields belong together.";
+    }
+    var group = Model.Do ? "mb-4" : "mb-3";
+    var field = Model.Do ? "mb-3" : "border rounded p-2 mb-3";
+}
+<div class="@group">
+    <div class="h6 mb-2">You</div>
+    <div class="@field">
+        <label class="form-label" for="@Model.Id("r13-phone")">Phone</label>
+        <input type="tel" class="form-control" id="@Model.Id("r13-phone")" value="+34 600 000 000" />
+    </div>
+</div>
+<div>
+    <div class="h6 mb-2">Emergency contact</div>
+    <div class="@field">
+        <label class="form-label" for="@Model.Id("r13-contact")">Who to call</label>
+        <input type="text" class="form-control" id="@Model.Id("r13-contact")" value="My sister" />
+    </div>
+    <div class="@(Model.Do ? null : "border rounded p-2")">
+        <label class="form-label" for="@Model.Id("r13-contact-phone")">Their phone</label>
+        <input type="tel" class="form-control" id="@Model.Id("r13-contact-phone")" value="+34 600 000 001" />
+    </div>
+</div>

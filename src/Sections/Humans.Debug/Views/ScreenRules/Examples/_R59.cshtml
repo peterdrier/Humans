@@ -1,0 +1,19 @@
+@model RuleExampleSide
+@using Humans.Base.Enums
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "A red dot alone: a colour-blind reader or a screen reader gets nothing from it.";
+    }
+}
+<div class="d-flex justify-content-between align-items-center">
+    <span>Welcome email</span>
+    @if (Model.Do)
+    {
+        <status-badge value="@EmailOutboxStatus.Failed" />
+    }
+    else
+    {
+        <i class="fa-solid fa-circle text-danger" aria-hidden="true"></i>
+    }
+</div>

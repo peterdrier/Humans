@@ -1,0 +1,15 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Two filled buttons: nothing says which one the page is for.";
+    }
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="h5 mb-0">Fire safety</div>
+    <button type="button" class="btn btn-sm @(Model.Do ? "btn-outline-secondary" : "btn-primary")">Add member</button>
+</div>
+<label class="form-label" for="@Model.Id("r24-name")">Team name</label>
+<input type="text" class="form-control mb-3" id="@Model.Id("r24-name")" value="Fire safety" />
+<button type="button" class="btn btn-primary">Save changes</button>
+<a href="#" class="ms-2">Cancel</a>

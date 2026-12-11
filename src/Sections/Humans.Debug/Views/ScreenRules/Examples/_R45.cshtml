@@ -1,0 +1,10 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "An error in a calm info note: it reads as a remark, not as a problem to fix.";
+    }
+}
+<div class="alert @(Model.Do ? "alert-danger" : "alert-info") mb-0" role="@(Model.Do ? "alert" : "status")">
+    The file could not be read. Upload a CSV file with one email address per line.
+</div>

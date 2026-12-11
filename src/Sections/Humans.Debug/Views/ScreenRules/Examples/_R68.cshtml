@@ -1,0 +1,13 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "An enum name and a resource key on screen: words for the code, not for the reader.";
+    }
+}
+<dl class="row mb-0">
+    <dt class="col-5">Payment</dt>
+    <dd class="col-7">@(Model.Do ? "Waiting for the bank transfer" : "AwaitingBankTransfer")</dd>
+    <dt class="col-5">Ticket</dt>
+    <dd class="col-7 mb-0">@(Model.Do ? "Standard" : "Ticket_Type_Standard")</dd>
+</dl>

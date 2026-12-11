@@ -59,6 +59,8 @@ WORKDIR /src
 # G5 (nobodies-collective/Humans#866) peels sections into their own projects.
 COPY .editorconfig Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
+# Embedded by Humans.Debug for /Debug/ScreenRules.
+COPY docs/design/screen-rules.md docs/design/
 
 # Restore packages
 RUN dotnet restore src/Humans.Web/Humans.Web.csproj

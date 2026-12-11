@@ -1,0 +1,11 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "\"Submit\" says nothing about what happens, and \"Add Member\" is in title case.";
+    }
+}
+<div class="d-flex gap-2">
+    <button type="button" class="btn btn-primary">@(Model.Do ? "Save changes" : "Submit")</button>
+    <button type="button" class="btn btn-outline-secondary">@(Model.Do ? "Add member" : "Add Member")</button>
+</div>

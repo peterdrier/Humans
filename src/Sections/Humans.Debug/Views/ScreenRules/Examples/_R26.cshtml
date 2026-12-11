@@ -1,0 +1,25 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Dialog order on a page form: at the right, Cancel first, away from the fields' left edge.";
+    }
+}
+<label class="form-label" for="@Model.Id("r26-name")">Team name</label>
+<input type="text" class="form-control mb-3" id="@Model.Id("r26-name")" value="Fire safety" />
+<label class="form-label" for="@Model.Id("r26-email")">Team email</label>
+<input type="email" class="form-control mb-3" id="@Model.Id("r26-email")" value="fire@example.org" />
+@if (Model.Do)
+{
+    <div>
+        <button type="button" class="btn btn-primary">Save changes</button>
+        <a href="#" class="ms-2">Cancel</a>
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary">Cancel</button>
+        <button type="button" class="btn btn-primary">Save changes</button>
+    </div>
+}

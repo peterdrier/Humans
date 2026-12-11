@@ -1,0 +1,36 @@
+@model RuleExampleSide
+@functions {
+    private sealed record Team(string Name, int Members, int Open);
+
+    private static readonly Team[] Teams = [new("Bar", 24, 3), new("Gate", 18, 7), new("Kitchen", 31, 0)];
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Comparing teams in cards: the eye jumps from box to box to line up the numbers.";
+    }
+}
+@if (Model.Do)
+{
+    var table = TableModel.For(Teams)
+        .Column("Team", t => t.Name, c => c.NoSort())
+        .Column("Members", t => t.Members, c => c.NoSort().Number().End())
+        .Column("Open shifts", t => t.Open, c => c.NoSort().Number().End())
+        .Build();
+    <partial name="_Table" model="table" />
+}
+else
+{
+    <div class="row g-2">
+        @foreach (var team in Teams)
+        {
+            <div class="col-4">
+                <div class="card card-body p-2">
+                    <div class="fw-semibold">@team.Name</div>
+                    <div class="small">@team.Members members</div>
+                    <div class="small">@team.Open open shifts</div>
+                </div>
+            </div>
+        }
+    </div>
+}

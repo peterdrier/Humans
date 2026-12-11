@@ -1,0 +1,17 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "The only way back is a link at the bottom, and its words do not name the page it opens.";
+    }
+}
+@if (Model.Do)
+{
+    <vc:breadcrumb trail='new HtmlString("<a href=\"#\">Teams</a><span>Fire safety</span>")' />
+}
+<div class="h5 mb-2">Fire safety</div>
+<p class="mb-0">24 members, 3 open shifts.</p>
+@if (!Model.Do)
+{
+    <a href="#" class="d-inline-block mt-3"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back</a>
+}

@@ -1,0 +1,20 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "The total is a bold line in a paragraph, and the pay button is an ordinary size.";
+    }
+    var total = 240m.ToEuro();
+}
+<p class="mb-2">2 &times; standard ticket</p>
+@if (Model.Do)
+{
+    <div class="stats mb-3" style="--stats-cols: 1">
+        <partial name="_StatTile" model='new StatTileViewModel("Total", total)' />
+    </div>
+}
+else
+{
+    <p class="fw-bold mb-3">Total: @total</p>
+}
+<button type="button" class="btn btn-primary @(Model.Do ? "btn-lg w-100" : null)">Pay @total</button>

@@ -1,0 +1,25 @@
+@model RuleExampleSide
+@functions {
+    private sealed record Expense(string Item, decimal Amount);
+
+    private static readonly Expense[] Expenses = [new("Gaffer tape", 42m), new("Rope", 8.5m)];
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "A run of four text links: hard to hit, hard to tell apart.";
+    }
+    Func<Expense, IHtmlContent> buttons = @<div class="d-flex justify-content-end gap-1">
+        <button type="button" class="btn btn-sm btn-outline-secondary">Approve</button>
+        <button type="button" class="btn btn-sm btn-outline-danger">Reject</button>
+    </div>;
+    Func<Expense, IHtmlContent> links = @<span class="text-nowrap">
+        <a href="#">View</a> | <a href="#">Edit</a> | <a href="#">Approve</a> | <a href="#">Reject</a>
+    </span>;
+    var table = TableModel.For(Expenses)
+        .Column("Item", e => e.Item, c => c.NoSort())
+        .Column("Amount (€)", e => e.Amount, c => c.NoSort().Currency().End())
+        .Template("", Model.Do ? buttons : links, c => c.NoSort().End())
+        .Build();
+}
+<partial name="_Table" model="table" />

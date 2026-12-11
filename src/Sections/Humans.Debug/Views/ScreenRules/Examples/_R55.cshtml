@@ -1,0 +1,27 @@
+@model RuleExampleSide
+@functions {
+    private sealed record Team(string Name, int Members);
+
+    private static readonly Team[] Teams = [new("Bar", 24), new("Gate", 18), new("Kitchen", 31)];
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "The name is plain text, and the way in is an Open link at the far end of the row.";
+    }
+    var builder = TableModel.For(Teams);
+    if (Model.Do)
+    {
+        builder.Link("Team", t => t.Name, _ => "#", c => c.NoSort());
+    }
+    else
+    {
+        builder.Column("Team", t => t.Name, c => c.NoSort());
+    }
+    builder.Column("Members", t => t.Members, c => c.NoSort().Number().End());
+    if (!Model.Do)
+    {
+        builder.Link("", _ => "Open", _ => "#", c => c.NoSort().End());
+    }
+}
+<partial name="_Table" model="builder.Build()" />

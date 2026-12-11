@@ -1,0 +1,13 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "One message for three situations: the reader cannot tell empty from filtered from broken.";
+    }
+}
+<div class="small text-muted mb-1">No expenses at all</div>
+<empty-state class="border rounded py-2">@(Model.Do ? "No expenses yet." : "Nothing to show.")</empty-state>
+<div class="small text-muted mb-1">A search for "tape" finds none</div>
+<empty-state class="border rounded py-2">@(Model.Do ? "No expenses match \"tape\"." : "Nothing to show.")</empty-state>
+<div class="small text-muted mb-1">The list could not load</div>
+<empty-state class="border rounded py-2 mb-0">@(Model.Do ? "The expenses could not be loaded. Try again in a minute." : "Nothing to show.")</empty-state>

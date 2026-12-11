@@ -1,0 +1,20 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "What is finished comes first and pushes what is left to do down the page.";
+    }
+    var open = new[] { "Sign the volunteer agreement", "Add an emergency contact" };
+    var done = new[] { "Fill in your profile", "Add a photo" };
+    var groups = Model.Do ? new[] { ("To do", open), ("Done", done) } : new[] { ("Done", done), ("To do", open) };
+}
+@foreach (var (heading, items) in groups)
+{
+    <div class="h6 mb-2">@heading</div>
+    <ul class="mb-3">
+        @foreach (var item in items)
+        {
+            <li>@item</li>
+        }
+    </ul>
+}

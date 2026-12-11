@@ -1,0 +1,12 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "System internals and no next step: the reader cannot tell what went wrong or what to do.";
+    }
+}
+<div class="alert alert-danger mb-0" role="alert">
+    @(Model.Do
+        ? "The team was not saved: another team is already called Fire safety. Pick another name."
+        : "An error occurred: DbUpdateException 23505 duplicate key value violates unique constraint.")
+</div>

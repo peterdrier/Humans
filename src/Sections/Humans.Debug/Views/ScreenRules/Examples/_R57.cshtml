@@ -1,0 +1,25 @@
+@model RuleExampleSide
+@using NodaTime
+@functions {
+    private sealed record Entry(LocalDate When, string What);
+
+    private static readonly Entry[] Entries =
+    [
+        new(new LocalDate(2026, 11, 2), "Team created"),
+        new(new LocalDate(2026, 11, 9), "Three members added"),
+        new(new LocalDate(2026, 11, 14), "Shift times changed"),
+    ];
+}
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "A log oldest first: what just happened is at the bottom.";
+    }
+    var rows = Model.Do ? Entries.OrderByDescending(e => e.When).ToList() : Entries.ToList();
+    var table = TableModel.For(rows)
+        .Column("When", e => e.When, c => c.Date().Sort("when"))
+        .Column("What", e => e.What)
+        .ServerMode("when", sortDesc: Model.Do)
+        .Build();
+}
+<partial name="_Table" model="table" />

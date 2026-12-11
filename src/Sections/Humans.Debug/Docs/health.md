@@ -33,7 +33,7 @@ ticket, shift and marketing opt-in. A row-by-row view of the user cache rounds i
 | "What does the database server look like?" | operator, reading; deployment tooling, anonymous | `DebugController.Database`; `DebugController.DbVersion` (JSON, migration names and counts) |
 | "What was the app composed from?" | operator, reading | `DebugController.Sections`, the DI-published catalog rendered as-is |
 | "Which legacy copies are still pending, and run one" | operator reading, admin acting; other deployments, anonymous | `DataMigrationsController.Index` / `Apply` over `DataMigrationService`; `/api/data-migrations` (`Section.WriteStatusAsync`) |
-| "What does the design system contain?" | designer, developer | `ColorPaletteController.Index` (anonymous), `WidgetGalleryController.Index`, `DebugController.FormatGallery`, `DebugController.Translations` |
+| "What does the design system contain?" | designer, developer | `ColorPaletteController.Index` (anonymous), `WidgetGalleryController.Index`, `ScreenRulesController.Index` (admin only), `DebugController.FormatGallery`, `DebugController.Translations` |
 | "What does the user cache hold, row by row?" | operator, reading | `UsersDebugController.Index` |
 | "How does the member base overlap?" | the admin dashboard, through a chrome slot | `UserSetMembershipCardViewComponent` over `UserSetMembershipCalculator` |
 
@@ -43,13 +43,15 @@ Vocabulary: none crosses the boundary. Every type here is `internal` except `Sec
 
 - **Controllers by audience**, all `internal sealed`, routed by Shell's feature provider:
   `DebugController` (diagnostics and the two reflection galleries), `DataMigrationsController`,
-  `UsersDebugController`, `WidgetGalleryController` and `ColorPaletteController`.
+  `UsersDebugController`, `WidgetGalleryController`, `ScreenRulesController` and `ColorPaletteController`.
 - **View models per page**, built in the controller from Base singletons' snapshots. No service
   layer for the read-outs: there is no rule to enforce, only projection.
 - **One service, `DataMigrationService`**, because applying a migration is a sequence (find by
   key, run the owner's delegate, audit) that a test must pin. Scoped, since each delegate
   resolves the request's own services.
 - **One MCP tool, `LogsTool`**, the grouped read of the log buffer.
+- **The screen rules guide**: `ScreenRulesFile` parses the embedded rules file, `ScreenRulesGuide`
+  finds the example views and holds the not-shown reasons; the examples are views, one per rule.
 - **One static calculator** (`UserSetMembershipCalculator`) and its view component: the
   dashboard card's mask maths is the one piece of read-side logic worth a unit test.
 - **Contribution seams on `Section`**: admin nav, the dashboard chrome card, the
@@ -59,7 +61,8 @@ Vocabulary: none crosses the boundary. Every type here is `internal` except `Sec
 
 ## 4. Invariants
 
-- **Board and Admin read; only Admin acts.** Every controller but the colour palette carries a
+- **Board and Admin read; only Admin acts.** Every controller but the colour palette and the
+  screen rules guide (Admin only, `ScreenRulesController.cs#ScreenRulesController`) carries a
   class-level Board-or-Admin policy (`DebugController.cs#DebugController`,
   `DataMigrationsController.cs#DataMigrationsController`,
   `UsersDebugController.cs#UsersDebugController`,

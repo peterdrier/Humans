@@ -1,0 +1,18 @@
+@model RuleExampleSide
+@{
+    if (!Model.Do)
+    {
+        Model.Why = "Eight tabs with long labels wrap to a second row; which row is the page on?";
+    }
+    var tabs = Model.Do
+        ? new[] { "Overview", "Members", "Shifts" }
+        : new[] { "Overview", "Members", "Shifts", "Manage team settings", "Emails", "Documents", "Budget", "History" };
+}
+<ul class="nav nav-tabs">
+    @foreach (var tab in tabs)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(tab == "Overview" ? "active" : null)" aria-current="@(tab == "Overview" ? "page" : null)" href="#">@tab</a>
+        </li>
+    }
+</ul>

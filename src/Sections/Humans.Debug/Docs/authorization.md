@@ -14,3 +14,4 @@
 | `WidgetGalleryController.ApproveTableDemoRow` | Action | `Admin` | `PolicyNames.AdminOnly` (the table-demo POST) |
 | `ColorPaletteController` | Class | `AllowAnonymous` | — (design reference page: palette, controls, typography; linked from the admin sidebar "Debug" group) |
 | `WidgetGalleryController` | Class | `Board`, `Admin` | `PolicyNames.BoardOrAdmin` (Board-or-Admin catalog of reusable UI widgets; companion to `/ColorPalette`) |
+| `ScreenRulesController` | Class | `Admin` | `PolicyNames.AdminOnly` (`/Debug/ScreenRules`, the screen rules guide; Board does not see it) |
