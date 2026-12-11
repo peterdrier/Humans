@@ -11,7 +11,7 @@ const script = view.slice(view.indexOf('    // Chip toggle'), view.indexOf('    
 function chip(value, text) {
     const handlers = {};
     const checkbox = { value, checked: false };
-    const field = { style: { display: 'none' } };
+    const field = { hidden: true };
     const selected = new Set();
     const attributes = {};
     const element = {
@@ -31,12 +31,12 @@ for (const label of ['Other', 'Otro', 'Sonstiges', 'Altro', 'Autre', 'Altres']) 
     test(`Other free text follows selection with label ${label}`, () => {
         const item = chip('Other', `🌐 ${label}`);
         item.trigger('click');
-        assert.equal(item.field.style.display, 'block');
+        assert.equal(item.field.hidden, false);
         assert.equal(item.checkbox.checked, true);
         assert.equal(item.attributes['aria-checked'], 'true');
         assert.equal(item.selected.has('selected'), true);
         item.trigger('keydown', ' ');
-        assert.equal(item.field.style.display, 'none');
+        assert.equal(item.field.hidden, true);
         assert.equal(item.checkbox.checked, false);
         assert.equal(item.attributes['aria-checked'], 'false');
     });
@@ -46,5 +46,5 @@ test('a regular option cannot change the Other free-text field', () => {
     const item = chip('Driving', 'Other');
     item.trigger('keydown', 'Enter');
     assert.equal(item.checkbox.checked, true);
-    assert.equal(item.field.style.display, 'none');
+    assert.equal(item.field.hidden, true);
 });
