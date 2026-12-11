@@ -1,7 +1,5 @@
 using Humans.Google.Contracts;
-using Humans.Base.Extensions;
 using System.Globalization;
-using System.Security.Claims;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -297,9 +295,9 @@ public sealed class Section :
     ];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId
             || !await HasSignupsAsync(services, userId, ct)
             || !await NeedsShiftInfoAsync(services, userId, ct))
         {

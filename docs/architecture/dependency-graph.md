@@ -144,6 +144,7 @@ graph LR
     Containers --> Settings
     Containers -.-> Camps
     Containers -.-> CityPlanning
+    Cron --> Auth
     Debug --> Consent
     Debug --> Email
     Debug --> Settings
@@ -216,6 +217,7 @@ graph LR
     Issues --> Auth
     Issues --> Email
     Issues -.-> Notifications
+    LLMs --> Auth
     LLMs --> Settings
     LowIncome --> Grants
     MailerLite --> Auth
@@ -227,6 +229,7 @@ graph LR
     Monitor --> Settings
     Notifications --> Auth
     Notifications --> Email
+    Onboarding --> Auth
     Onboarding --> Consent
     Onboarding --> Email
     Onboarding --> Governance

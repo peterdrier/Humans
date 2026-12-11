@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Security.Claims;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -112,9 +110,9 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
     }
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
-        IServiceProvider services, ClaimsPrincipal user, CancellationToken ct)
+        IServiceProvider services, CancellationToken ct)
     {
-        if (user.GetUserId() is not { } userId)
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
         {
             return [];
         }

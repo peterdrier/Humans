@@ -113,18 +113,6 @@ public class ConsentReviewQueueControllerTests
         ctrl.TempData[slot].Should().Be(expectedKey);
     }
 
-    [HumansFact]
-    public async Task Reject_NoSignedInUser_SkipsService()
-    {
-        var ctrl = BuildSut(signedIn: false);
-
-        var result = await ctrl.Reject(_subjectId, reason: "spam");
-
-        result.Should().BeOfType<NotFoundResult>();
-        await _onboarding.DidNotReceiveWithAnyArgs()
-            .RejectSignupAsync(default, default, default);
-    }
-
     [HumansTheory]
     [InlineData("clear")]
     [InlineData("flag")]
@@ -134,7 +122,7 @@ public class ConsentReviewQueueControllerTests
         var refusal = new OnboardingResult(false, "ReviewTextTooLong");
         _queue.ClearAsync(_subjectId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
         _queue.FlagAsync(_subjectId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
-        _onboarding.RejectSignupAsync(_subjectId, _reviewerId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
+        _onboarding.RejectSignupAsync(_subjectId, "text", Arg.Any<CancellationToken>()).Returns(refusal);
         var controller = BuildSut();
 
         var result = action switch

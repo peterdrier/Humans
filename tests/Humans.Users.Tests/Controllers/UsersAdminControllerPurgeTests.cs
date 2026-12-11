@@ -167,24 +167,24 @@ public class UsersAdminControllerPurgeTests
     }
 
     [HumansFact]
-    public async Task RejectSignup_Valid_ForwardsActorReason()
+    public async Task RejectSignup_Valid_ForwardsReason()
     {
         var target = Guid.NewGuid();
-        _onboarding.RejectSignupAsync(target, _adminUserId, "Duplicate signup", Arg.Any<CancellationToken>())
+        _onboarding.RejectSignupAsync(target, "Duplicate signup", Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(true));
 
         var result = await BuildController().RejectSignup(target, "Duplicate signup");
 
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
-        await _onboarding.Received(1).RejectSignupAsync(target, _adminUserId, "Duplicate signup", Arg.Any<CancellationToken>());
+        await _onboarding.Received(1).RejectSignupAsync(target, "Duplicate signup", Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task RejectSignup_OversizedReasonReturnsToDetailWithFeedback()
     {
         var target = Guid.NewGuid();
-        _onboarding.RejectSignupAsync(target, _adminUserId, "text", Arg.Any<CancellationToken>())
+        _onboarding.RejectSignupAsync(target, "text", Arg.Any<CancellationToken>())
             .Returns(new OnboardingResult(false, "ReviewTextTooLong"));
         var controller = BuildController();
 

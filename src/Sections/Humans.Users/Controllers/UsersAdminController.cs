@@ -143,10 +143,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RejectSignup(Guid id, string? reason)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return Unauthorized();
-
-        var result = await onboardingService.RejectSignupAsync(id, currentUserId, reason);
+        var result = await onboardingService.RejectSignupAsync(id, reason);
         if (!result.Success)
         {
             if (string.Equals(result.ErrorKey, "ReviewTextTooLong", StringComparison.Ordinal))

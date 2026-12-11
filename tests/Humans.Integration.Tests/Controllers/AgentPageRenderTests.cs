@@ -157,8 +157,14 @@ public class AgentPageRenderTests(HumansTestDatabase database) : IntegrationTest
         using var adminClient = Factory.CreateClient();
         var actorUserId = await Factory.SignInAsFullyOnboardedAsync(adminClient, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>().HttpContext =
+            new Microsoft.AspNetCore.Http.DefaultHttpContext
+            {
+                User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                    [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, actorUserId.ToString())], "test")),
+            };
         var settings = scope.ServiceProvider.GetRequiredService<IAgentSettingsService>();
-        await settings.UpdateAsync(s => s.Enabled = true, actorUserId, CancellationToken.None);
+        await settings.UpdateAsync(s => s.Enabled = true, CancellationToken.None);
     }
 
     private async Task<Guid> SeedConversationAsync(Guid userId)

@@ -144,11 +144,7 @@ internal sealed class ConsentReviewQueueController(
     [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
     public async Task<IActionResult> Reject(Guid userId, string? reason)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var result = await onboarding.RejectSignupAsync(
-            userId, currentUserId, reason);
+        var result = await onboarding.RejectSignupAsync(userId, reason);
 
         SetRejectSignupResultMessage(result);
         return RedirectToAction(nameof(Index));

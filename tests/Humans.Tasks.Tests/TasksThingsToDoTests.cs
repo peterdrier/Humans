@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
@@ -30,12 +29,12 @@ public sealed class TasksThingsToDoTests
             .AddSingleton(_permissions)
             .AddSingleton<Humans.Tasks.Services.ITaskService>(_kit.Service)
             .AddSingleton<IStringLocalizer<TasksResource>>(new TaskTestKit.ResourceLocalizer())
+            .AddSingleton<ICurrentUserContext>(userId is { } id
+                ? new FakeCurrentUserContext().AsUser(id)
+                : new FakeCurrentUserContext().AsNobody())
             .BuildServiceProvider();
-        var principal = userId is { } id
-            ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test"))
-            : new ClaimsPrincipal(new ClaimsIdentity());
 
-        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services, principal)).ToList();
+        return (await ((ISectionThingsToDo)new Section()).EntriesAsync(services)).ToList();
     }
 
     private async Task<Guid> RequestAsync(Guid team, string title, bool hidden = false)
