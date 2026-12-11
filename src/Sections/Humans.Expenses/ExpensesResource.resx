@@ -328,4 +328,22 @@
   <data name="Expenses_Permission_Endorse_Title" xml:space="preserve"><value>Endorse expense claims</value></data>
   <data name="Expenses_Permission_Endorse_Blurb" xml:space="preserve"><value>Endorse, reject and decline lines on expense claims against the team's budget.</value></data>
   <data name="Expenses_Validation_SubmitterUnavailable" xml:space="preserve"><value>The submitter is no longer available.</value></data>
+  <data name="Expenses_HoldedSync_Title" xml:space="preserve"><value>Holded sync</value></data>
+  <data name="Expenses_HoldedSync_NotQueued" xml:space="preserve"><value>Not queued</value></data>
+  <data name="Expenses_HoldedSync_NotQueuedHint" xml:space="preserve"><value>Queued when the report is approved.</value></data>
+  <data name="Expenses_HoldedSync_Queued" xml:space="preserve"><value>Queued</value></data>
+  <data name="Expenses_HoldedSync_QueuedHint" xml:space="preserve"><value>Waiting for the next push run.</value></data>
+  <data name="Expenses_HoldedSync_Retrying" xml:space="preserve"><value>Retrying</value></data>
+  <data name="Expenses_HoldedSync_RetryingHint" xml:space="preserve"><value>Attempt {0} of {1} failed.</value></data>
+  <data name="Expenses_HoldedSync_NextTry" xml:space="preserve"><value>Next try {0}.</value></data>
+  <data name="Expenses_HoldedSync_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Expenses_HoldedSync_FailedHint" xml:space="preserve"><value>Given up after {0} attempts.</value></data>
+  <data name="Expenses_HoldedSync_NotInHolded" xml:space="preserve"><value>This report is not in Holded.</value></data>
+  <data name="Expenses_HoldedSync_PartlyInHolded" xml:space="preserve"><value>Holded already holds {0}, but the push did not finish: receipts or further documents may be missing.</value></data>
+  <data name="Expenses_HoldedSync_Pushed" xml:space="preserve"><value>Pushed</value></data>
+  <data name="Expenses_HoldedSync_Documents" xml:space="preserve"><value>Documents: {0}</value></data>
+  <data name="Expenses_HoldedSync_NotConfigured" xml:space="preserve"><value>Not configured</value></data>
+  <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>Queued, but this environment has no Holded API key, so nothing is pushed.</value></data>
+  <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Queued {0}.</value></data>
+  <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Last error:</value></data>
 </root>
