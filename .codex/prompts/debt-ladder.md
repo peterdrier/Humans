@@ -3,7 +3,9 @@
 A standing, top-down list of **work types**, not a nightly checklist. Open
 ledger rows come first: the rungs order and explain the work on them, and
 their Finds commands look for new debt only once no ledger row is actionable.
-Rung 12 (one section of discovery) runs right after the ledger rows, before rungs 9 to 11.
+Rung 14 (score hotspots) runs right after the ledger rows, and no later than half-way through
+the window, until the night's score target is met.
+Rung 12 (one section of discovery) follows it, before rungs 9 to 11.
 Rung 13 (delete or merge code) comes last and may use whatever time is left.
 The ledger must end every run smaller than it started (`daily-debt.md`). Make a
 brief rung-1 hygiene pass, then work substantive rungs top-down. After every
@@ -370,6 +372,80 @@ grep -rn 'Obsolete\|SuppressMessage\|#pragma warning disable' src/Sections/<Sect
 
 ---
 
+## Rung 14 — Score hotspots
+
+**What:** remove a smell that `reforge surface-score` prices, so the total falls toward **Tonight's score
+target** — the section the wrapper appends to `daily-debt.md` after measuring the base commit. The target and
+the ceiling are the wrapper's settings (`SCORE_TARGET_PERCENT`, `SCORE_CEILING_PERCENT`). A target, not a
+quota: a miss is reported and nothing else happens.
+
+**Sources — the only things this rung may work:**
+- **Smell rules**, the ones Tonight's score target lists with their points (`SMELL_RULES` in
+  `.codex/cron/score-target.py`): a member wider than its use, a flag or mode parameter steering a method, a
+  dispatcher, a parameter bag or overflow, a write-capable interface injected where only reads are used, a
+  mutual section dependency.
+- **God methods:** `methodComplexity` entries whose detail reads CC 20 or more. Split along the steps the
+  method already has, into private methods of the same class.
+- **`classSize`:** only by deleting or merging code under rung 13's rules. Never by splitting a service or
+  adding a helper class or partial file (D14,
+  [`one-service-class-no-helpers`](../../memory/architecture/one-service-class-no-helpers.md)): a
+  `classSize` charge alone is not a finding. A split with a natural line is a **Needs Peter** proposal.
+- **`sectionSize`:** never here. See **Permanently off the ladder**.
+
+Everything else in the score is floor: `methodCount`, `methodComplexity` under CC 20,
+`crossSectionReadInterface`, `exportedReadMethod`, `exportedWriteMethod`, the `dto*` rules,
+`projectReference` and the rest price code for existing, not for being wrong. Never change code because one
+of them is large.
+
+**When:** as soon as no ledger row is actionable, or once half the work window has passed, whichever comes
+first; ahead of rung 12. Measure first: if tonight's commits already meet the target, skip the rung. Stop
+taking new batches once the total is down by the target, then return to the ledger rows and the rest of the
+ladder. This rung's own commits never move more than the ceiling in one night: plan each batch to fit, and
+defer one that would not. Skip the rung when Tonight's score target says the score was not measured.
+
+**Finds:** the start baseline the wrapper names holds `groups[].topEntries[]` (rule, points, symbol, file,
+line, detail) for every section. Take the sources above, largest points first;
+`reforge surface-score --explain` describes each rule. After ten candidates that turn out not to be workable,
+stop: the rung is drained for tonight.
+
+**The bar** — what makes a lower score a fix and not "moving code around" (`daily-debt.md`, **What is worth
+a commit**). All four, every commit:
+1. **Named.** The commit message carries `Score: <rule> — <the smell removed, in plain words>`, one source
+   rule per commit.
+2. **Measured.** Run reforge on the finished batch against the score file from before it (the command is in
+   Tonight's score target). The total fell by at least 10 points (less is noise: batch it with its siblings
+   or leave it), the named rule fell, the verdict is `improved`, never `traded` or `regressed`, and
+   `suspiciousImprovements` is empty. A batch that fails is reverted, not committed, and listed in the report.
+3. **Worth making with reforge switched off.** You can say what is simpler or safer for the next reader. If
+   the number is the only thing to say, it is gaming.
+4. **Inside every other rule.** No behaviour change. No new interface, service, endpoint or interface
+   member ([`interface-method-additions-are-debt`](../../memory/architecture/interface-method-additions-are-debt.md)):
+   a smell that needs one is not a candidate tonight. Propose at most three of those a night under
+   **Needs Peter** (D3 format), largest first. Section ownership and D1, D2 and D14 apply as everywhere.
+
+**Gaming — never, whatever the number says:**
+- inlining a small clean helper to cut `methodCount`, or merging methods that do different jobs;
+- merging sections, projects or assemblies, or moving code into a shared or helper assembly to shrink a section;
+- renaming a type, interface, parameter or file so a rule stops matching it (`I*Repository` to `I*Store`,
+  a dropped `*Dto` suffix, a "generated" file name), or editing `reforge.surface-score.json`;
+- hiding what a rule looks for: a selector copied into a local, a request object or a `bool?`; a `bool`
+  swapped for a two-value enum; a dependency taken through `Lazy<>`, `IServiceProvider` or a method
+  parameter; a method republished as a property or delegate; a `Validate()` bolted onto a bag;
+- copying another section's rule or logic to stop referencing it;
+- shattering a method into single-use helpers of one branch each;
+- splitting a class into a base and a derived class, or moving code to where reforge does not score it
+  (tests, views, generated files);
+- widening visibility, or deleting something that is used, to move a number;
+- anything else that lowers the score without removing a real smell.
+
+**Drained when:** ten candidates were not workable tonight; or Tonight's score target says the smell rules
+are below their floor and no `classSize` or CC 20+ hotspot is workable. A drained rung makes the night
+ledger-only. That is the target switching itself off, not a failure.
+
+**Done-check:** the touched sections' tests, after the reforge measurement in the bar.
+
+---
+
 ## Permanently off the ladder
 
 - **Not debt (policy D6–D9) — close such rows, never add them:** tests that
@@ -411,6 +487,9 @@ future run doesn't re-derive it:
 - **`HUM0010`/`HUM0011`** in `WarningsNotAsErrors`. The `[ExpiresOn]` staged
   escalation depends on these staying warnings pre-deadline — do not remove
   alongside rung 2's ids.
+- **Section splits (`sectionSize`).** A new project, `DbContext` and migrations, and a new public face
+  between the halves: Peter's design call, never an unattended change. When a section has a seam you can
+  name, propose it under **Needs Peter** (D3 format), at most one a night.
 - **`HUM0031`'s thresholds** and anything under a `parked:` key in
   `debt-ledger.yml`. The 40/15 numbers are fixed permanently (Peter,
   2026-10-21); controller intent is section-doctor's call. Never move them.

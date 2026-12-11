@@ -163,6 +163,13 @@ main() {
   LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
   GATE_REPAIR_ATTEMPTS="${GATE_REPAIR_ATTEMPTS:-2}"            # cap on TOTAL Codex repair passes across the build and test gates
   GATE_REPAIR_BUDGET="${GATE_REPAIR_BUDGET:-15m}"              # work window for each repair pass
+  # Nightly reforge surface-score target (debt-ladder.md rung 14); score-target.py reads the exported ones.
+  SCORE_TARGET_PERCENT="${SCORE_TARGET_PERCENT:-0.25}"         # target drop, % of the run's start total; 0 = no target
+  SCORE_CEILING_PERCENT="${SCORE_CEILING_PERCENT:-0.5}"        # most that score-motivated commits may move in one night
+  SCORE_SMELL_FLOOR="${SCORE_SMELL_FLOOR:-750}"                # smell-rule points below which the target switches itself off
+  REFORGE_BIN="${REFORGE_BIN:-reforge}"                        # dotnet tool install --global reforge
+  export SCORE_TARGET_PERCENT SCORE_CEILING_PERCENT SCORE_SMELL_FLOOR REFORGE_BIN
+  SCORE_TIMEOUT="${SCORE_TIMEOUT:-30m}"                        # cap on one reforge scoring run
   # Applies to the wrapper and dotnet test commands launched by Codex.
   # Integration tests are outside nightly runs and manual runner trials.
   export VSTestTestCaseFilter='FullyQualifiedName!~Humans.Integration.Tests'
@@ -240,12 +247,19 @@ main() {
   # binary actually ran. Log resolved path + version for every tool this
   # script depends on, so a future PATH regression shows up in the log
   # instead of silently running the wrong binary.
-  for tool in codex dotnet git gh; do
+  for tool in codex dotnet git gh "$REFORGE_BIN"; do
     local tool_path tool_version
     tool_path="$(command -v "$tool" 2>/dev/null || echo "NOT FOUND")"
     tool_version="$("$tool" --version 2>&1 | head -n1 || true)"
     log "tool: $tool -> $tool_path ($tool_version)"
   done
+  # Reforge is the one optional tool: without it the night runs ledger-only and
+  # the PR says the score was not measured. It is last in the loop above, so
+  # `tool_version` still holds its answer.
+  local reforge_version="unknown"
+  if command -v "$REFORGE_BIN" >/dev/null 2>&1; then
+    reforge_version="${tool_version%%+*}"
+  fi
 
   # ---- preflight: fail fast, before spending any money -------------------
   if ! command -v codex >/dev/null 2>&1; then
@@ -455,6 +469,20 @@ main() {
   git checkout --quiet -B "$branch" "origin/$GH_BASE_BRANCH"
   log "working on branch $branch"
 
+  # ---- surface score at the base commit ------------------------------------
+  # Measured before the work window opens, so it costs the worker no time. The
+  # same tree is scored again after the gate: same base before and after, so
+  # feature growth on main never counts against the run.
+  local score_start="$LOG_DIR/score-start-$run_date.json" score_brief
+  if ! { measure_score "$score_start" "" "$log_file" \
+      && score_brief="$(python3 "$script_dir/score-target.py" brief "$score_start" "$reforge_version" 2>>"$log_file")"; }; then
+    rm -f "$score_start"
+    score_brief="## Tonight's score target
+
+Off tonight: the wrapper could not measure the surface score. Skip rung 14."
+    log "WARNING: no score target tonight; see $log_file"
+  fi
+
   # ---- run Codex with a persistent timed goal -------------------------------------
   local head_before
   head_before="$(git rev-parse HEAD)"
@@ -473,6 +501,7 @@ main() {
     -e "s/__WORK_DEADLINE_UTC__/$(date -u -d "@$work_deadline" +%FT%TZ)/g" \
     -e "s/__WORK_DEADLINE_EPOCH__/$work_deadline/g" \
     "$prompt_file" >"$rendered_prompt_file"
+  printf '\n%s\n' "$score_brief" >>"$rendered_prompt_file"
   prompt_file="$rendered_prompt_file"
 
   log "starting one Codex session, work deadline $work_deadline, dangerous mode $CODEX_DANGEROUS"
@@ -627,6 +656,7 @@ main() {
   done
   log "build and test both passed"
   append_ledger_count "$head_before" "$last_message_file"
+  append_score_report "$head_before" "$last_message_file" "$log_file"
   # Wrapper timestamps, not the agent's estimate. Save this with the report
   # so a retry of PR creation preserves the original run's timing.
   local timing="Goal time: $TIME_BUDGET; actual worker time: $(format_duration "$work_elapsed"); total run through validation: $(format_duration "$(( $(date -u +%s) - run_started ))")."
@@ -819,7 +849,7 @@ write_summary() {
 }
 
 prune_old_logs() {
-  find "$LOG_DIR" -maxdepth 1 -type f -name 'debt-*.log' -mtime "+$LOG_RETENTION_DAYS" -delete 2>/dev/null || true
+  find "$LOG_DIR" -maxdepth 1 -type f \( -name 'debt-*.log' -o -name 'score-*.json' \) -mtime "+$LOG_RETENTION_DAYS" -delete 2>/dev/null || true
 }
 
 # Whole-second work windows; reject typos rather than silently using the default.
@@ -850,6 +880,52 @@ append_ledger_count() {
   printf '\n\n## Ledger\n\nOpen rows: %s → %s (net %+d).\n' \
     "$before" "$after" "$(( after - before ))" >>"$2"
   log "ledger open rows: $before → $after"
+}
+
+# Start → end surface score, measured here and never taken from the agent's
+# report. Best effort, like the spend comment: a missing, slow or failing
+# reforge costs the PR its numbers, never its fixes.
+append_score_report() {
+  local head_before="$1" report_file="$2" log_file="$3"
+  local score_end="$LOG_DIR/score-end-$run_date.json" section
+  if [[ -s "$score_start" ]] && measure_score "$score_end" "$score_start" "$log_file" \
+      && section="$(python3 "$script_dir/score-target.py" report "$score_start" "$score_end" "$reforge_version" 2>>"$log_file")"; then
+    printf '\n\n%s\n\nScore-motivated commits (a `Score:` line): %s.\n' "$section" \
+      "$(git log --format=%h --grep='^Score:' "$head_before..HEAD" | wc -l)" >>"$report_file"
+    log "surface score: $(sed -n 's/^- Total: //p' <<<"$section")"
+  else
+    printf '\n\n## Surface score\n\nNot measured: reforge was unavailable or failed on this run. See the runner log.\n' >>"$report_file"
+    log "WARNING: surface score not reported; see $log_file"
+  fi
+}
+
+# Scores the checked-out tree into $1, against baseline $2 when given. Returns
+# non-zero, with the reason logged, when reforge is missing, slow or failing, or
+# the tree does not compile (reforge refuses to score a degraded build).
+measure_score() {
+  local out="$1" baseline="$2" log_file="$3"
+  # --top 200 keeps enough entries per section for the worker's rung-14 Finds.
+  local -a args=(surface-score --solution Humans.slnx --format Json --top 200)
+  rm -f "$out"
+  if ! command -v "$REFORGE_BIN" >/dev/null 2>&1; then
+    log "WARNING: '$REFORGE_BIN' not found — surface score not measured. See .codex/cron/README.md"
+    return 1
+  fi
+  if [[ -f reforge.surface-score.json ]]; then
+    args+=(--config reforge.surface-score.json)
+  fi
+  if [[ -n "$baseline" ]]; then
+    args+=(--baseline "$baseline")
+  fi
+  log "scoring $(git rev-parse --short HEAD) with $REFORGE_BIN $reforge_version"
+  "$REFORGE_BIN" stop >>"$log_file" 2>&1 || true
+  if dotnet restore Humans.slnx -v quiet >>"$log_file" 2>&1 \
+      && timeout -k 30s "$SCORE_TIMEOUT" "$REFORGE_BIN" "${args[@]}" >"$out" 2>>"$log_file"; then
+    return 0
+  fi
+  rm -f "$out"
+  log "WARNING: reforge scoring failed or ran past $SCORE_TIMEOUT — surface score not measured"
+  return 1
 }
 
 # Open debt-ledger rows at a revision: inbox entries carry `<PREFIX>-<n>` ids

@@ -58,6 +58,9 @@ commit shas, their PR-body lines, and this brief:
 >   or admin actually runs into;
 > - a rung-13 removal that adds more lines than it removes, changes behaviour, or removes
 >   something a person uses, a GDPR path, an audit entry or an authorization check;
+> - a rung-14 commit (a `Score:` line) that games the score instead of removing the smell it
+>   names (`.codex/prompts/debt-ladder.md`, rung 14, lists the shapes), that would not be
+>   worth making with reforge switched off, or that splits a service or adds interface surface;
 > - a test that proves 2 + 2 = 4 (`.codex/prompts/daily-debt.md`, **What is worth a commit**,
 >   lists the made-up shapes from past nights).
 > A commit that closes a ledger row, plainly and correctly, is GOOD; style is not a
@@ -91,6 +94,14 @@ same defect as a REPAIR verdict is fixed by that repair. Print the /fix triage t
 Check that the run worked already-found rows before new finds, and that each row it added
 says why it could not be fixed tonight — if you can fix one here, do. A row that was only
 reworded or moved is not a close.
+
+**Score claims.** The runner prints `## Surface score`, measured by the wrapper from the same
+base: start → end total, target hit or missed, reforge's gate verdict, the rules that moved.
+A missed target is not a defect: never add score work in review to reach it. The verdict
+covers the whole night, and a ledger fix may fairly raise the score, so hold only the `Score:`
+commits to it: when the verdict is `traded` or `regressed`, or a suspicious improvement is
+flagged, find the `Score:` commit behind it and judge it under §2. The commits' own point
+claims are Codex's; the wrapper's table is the evidence.
 
 **Re-check Needs-Peter rows, then elevate.** Codex's **Needs Peter** list is a claim, not
 a verdict — something Codex couldn't fix may be fixable here. Take the list in order and
@@ -151,6 +162,7 @@ One PR comment, starting `## Debt review`:
 - the /fix triage table
 - issues filed, owner-qualified, and the rows they replaced; the `db:Destructive` issue each kept retirement went to
 - the ledger line: open rows before → after this review
+- the score line from the runner's `## Surface score`, and any `Score:` commit reverted
 - `Rounds spent: 1 of 3` and the pushed sha
 - a one-line recommendation: **merge**, **merge after steward rounds**, or **close**
   (more than half the substantive commits reverted)

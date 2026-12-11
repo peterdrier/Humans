@@ -1,6 +1,6 @@
 ---
 name: Nightly debt runs stop when drained, or at time or quota boundaries
-description: "Nightly debt runs: 12-hour window, stop early once the ledger and the ladder's Finds are drained, weekly quota checked between rounds, model routing."
+description: "Nightly debt runs: 12-hour window, stop early once the ledger and the ladder's Finds are drained, weekly quota checked between rounds, model routing, reforge score target."
 ---
 
 Work in validated, committed rounds for at most 12 hours, finishing the active
@@ -39,6 +39,14 @@ Carry deferred candidates forward and record split reasons in the report.
 Freeze membership before editing and stop adding candidates at the
 deadline. Run the full non-integration suite once in the final wrapper gate,
 not repeatedly per commit. Test work that shrinks the suite (renames, split theories) does qualify.
+
+**Score target:** The wrapper scores the base commit with `reforge surface-score` before the
+window opens and the final commit after the gate, and prints start → end, the per-rule moves and
+hit or miss in the PR; the worker never reports its own score. Ladder rung 14 works toward the
+target (`SCORE_TARGET_PERCENT`, default 0.25% a night; ceiling `SCORE_CEILING_PERCENT`) from smell
+rules, CC 20+ methods and `classSize` deletions only. A miss is reported, never a failure and never
+a reason to make up work; gaming the number is a revert. Below `SCORE_SMELL_FLOOR` the target
+switches itself off. A reforge failure never blocks publishing.
 
 **Model routing:** Require Codex CLI 0.159.2 or newer. Default to
 `gpt-6.1-sol` / medium for the coordinator.
