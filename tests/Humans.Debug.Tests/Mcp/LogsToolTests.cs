@@ -63,6 +63,20 @@ public class LogsToolTests
         whole.Error.Should().Contain(new string('y', 400));
     }
 
+    [HumansFact]
+    public void List_AtSharedSecond_ReturnsEachEvent()
+    {
+        var second = new DateTimeOffset(2026, 12, 11, 3, 0, 0, TimeSpan.Zero);
+        foreach (var team in new[] { "Kitchen", "Gate" })
+            _sink.Emit(new LogEvent(second, LogEventLevel.Warning, null,
+                new MessageTemplateParser().Parse("Sync failed for {Team}"),
+                [new LogEventProperty("Team", new ScalarValue(team))]));
+
+        var rows = new LogsTool(_sink).List(at: "2026-12-11T03:00:00Z").Groups;
+
+        rows.Select(r => r.Message).Should().BeEquivalentTo("Sync failed for \"Kitchen\"", "Sync failed for \"Gate\"");
+    }
+
     private void Emit(LogEventLevel level, string template, int second, Exception? error = null) =>
         _sink.Emit(new LogEvent(DateTimeOffset.UtcNow.AddSeconds(second), level, error,
             new MessageTemplateParser().Parse(template),

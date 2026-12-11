@@ -32,7 +32,7 @@ Controllers: `DebugController` (`/Debug/*`, diagnostics and the reflection galle
 | Route | Method | Auth | Purpose |
 |-------|--------|------|---------|
 | `/Debug/Logs` | GET | Board, Admin | In-memory warning/error log buffer; optional `minLevel` query param filters to `Warning`, `Error`, or `Fatal` |
-| `logs` (MCP tool) | call | Board, Admin | The same buffer, one row per message template and exception type with a count and first and last time, newest first; process start and lifetime counts on top; `errorsOnly`, `search`, `limit` 1..50, `stack` adds the newest trace's top 8 lines; text cut at 300 characters. `at`, a row's last time, returns only that second's events with the message uncut and the whole exception text, trace and inner exceptions included |
+| `logs` (MCP tool) | call | Board, Admin | The same buffer, one row per message template and exception type with a count and first and last time, newest first; process start and lifetime counts on top; `errorsOnly`, `search`, `limit` 1..50, `stack` adds the newest trace's top 8 lines; text cut at 300 characters. `at`, a row's last time, returns only that second's events, ungrouped, each with the message uncut and the whole exception text, trace and inner exceptions included |
 | `/Debug/HttpErrors` | GET | Board, Admin | Rolling buffer of the last 1000 error responses (status > 399); per-request detail with timestamp, code, method, URL, IP, user, and classified client label |
 | `/Debug/Configuration` | GET | Board, Admin | Auto-discovered configuration status; sensitive values masked |
 | `/Debug/DbVersion` | GET | Anonymous | Migration status JSON for deployment tooling |

@@ -13,7 +13,7 @@ namespace Humans.Debug.Mcp;
 /// <summary>
 /// What <c>/Debug/Logs</c> shows, grouped: one row per message template and exception type, so a warning repeated a
 /// thousand times costs one row. The buffer is process-local and empties on every deploy, hence <c>Since</c>.
-/// Rows are cut to stay small; <c>at</c> asks for one moment's events whole.
+/// Rows are cut to stay small; <c>at</c> asks for one moment's events whole, each on its own row.
 /// </summary>
 [McpServerToolType]
 [Authorize(Policy = PolicyNames.BoardOrAdmin)]
@@ -37,7 +37,7 @@ internal sealed class LogsTool(InMemoryLogSink sink)
         var groups = sink.GetEvents(int.MaxValue, errorsOnly ? LogEventLevel.Error : null)
             .Where(e => string.IsNullOrWhiteSpace(search) || Matches(e, search))
             .Where(e => !whole || string.Equals(At(e), at!.Trim(), StringComparison.Ordinal))
-            .GroupBy(e => (e.Level, e.MessageTemplate.Text, Error: e.Exception?.GetType().FullName))
+            .GroupBy(e => (e.Level, e.MessageTemplate.Text, Error: e.Exception?.GetType().FullName, Alone: whole ? e : null))
             .Select(g => (Newest: g.First(), Oldest: g.Last(), Count: g.Count()))
             .OrderByDescending(g => g.Newest.Timestamp)
             .Take(Math.Clamp(limit, 1, MaxGroups));
