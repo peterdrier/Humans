@@ -105,6 +105,8 @@ public class TicketNoShiftsAudienceTests
             });
 
         var users = Substitute.For<IUserService>();
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo>());
         users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new List<UserInfo>());
 
         return new TicketNoShiftsAudience(tickets, shiftView, users, MarketingPreferenceStubs.For());
