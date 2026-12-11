@@ -40,7 +40,7 @@ public class AttendeeContactImportServiceSquatterTests
         var service = harness.Service;
         var plan = await service.BuildPlanAsync();
 
-        var result = await service.ApplyAsync(plan, attendees.Select(a => a.Id).ToHashSet(), Guid.NewGuid());
+        var result = await service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, attendees.Select(a => a.Id).ToHashSet());
 
         result.Errors.Should().Be(0);
         result.TotalAttempted.Should().Be(1);
@@ -84,7 +84,7 @@ public class AttendeeContactImportServiceSquatterTests
                     null, squatterRowId, squatterUserId, null)
         ], 1);
 
-        var result = await harness.Service.ApplyAsync(plan, new HashSet<Guid> { attendeeId }, Guid.NewGuid());
+        var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { attendeeId });
 
         attendee.MatchedUserId.Should().Be(fails ? null : newVictimUserId);
         result.Errors.Should().Be(fails ? 1 : 0);

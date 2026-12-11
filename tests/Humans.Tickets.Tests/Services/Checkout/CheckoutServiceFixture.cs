@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Base.Configuration;
 using Humans.Email.Contracts;
 using Humans.Grants.Contracts;
@@ -24,6 +25,9 @@ namespace Humans.Tickets.Tests.Services.Checkout;
 /// <summary>The checkout service over a fake repository and one test platform, shared by the checkout lane's service tests.</summary>
 public abstract class CheckoutServiceFixture
 {
+    private protected FakeCurrentUserContext Caller { get; } = new();
+    private protected readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
+
     private protected static readonly Instant Now = Instant.FromUtc(2027, 1, 10, 12, 0);
     private protected static readonly Guid LowIncomeProgram = Guid.NewGuid();
     private protected static readonly Guid DiscountProgram = Guid.NewGuid();
@@ -62,6 +66,7 @@ public abstract class CheckoutServiceFixture
 
     protected CheckoutServiceFixture()
     {
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _event = new EventSettingsInfo(Guid.NewGuid(), "Nowhere 2027", 2027, "Europe/Madrid", new LocalDate(2027, 6, 1),
             -7, 5, 8, new Dictionary<int, int>(), null, null);
         _settings.GetActiveEventSettings().Returns(_event);
@@ -137,7 +142,7 @@ public abstract class CheckoutServiceFixture
             _participations, participationReads, NullLogger<TicketHolderParticipation>.Instance);
         _service = new TicketCheckoutService(_repo, [_platform], _grants, _settings, _users, _provisioning, _userEmails,
             _preferenceReads, _preferences, _email, emails, [_delivery], _gate, _rules, localizer, _audit,
-            _clock, _holdings, participation, NullLogger<TicketCheckoutService>.Instance);
+            _clock, _holdings, participation, TestTicketsCaller.Create(Caller, _callerRoles), NullLogger<TicketCheckoutService>.Instance);
     }
 
     private async Task<IReadOnlyList<EventParticipationInfo>> ReadParticipationsAsync() =>
@@ -214,7 +219,7 @@ public abstract class CheckoutServiceFixture
         {
             Switches = new TicketingSwitches { Resale = ResaleScheme.Off },
         };
-        (await _service.SaveTicketingSettingsAsync(save, _buyerId)).Refusal.Should().BeNull();
+        (await _service.As(Caller, _buyerId).SaveTicketingSettingsAsync(save)).Refusal.Should().BeNull();
     }
 
     private protected readonly Guid _adminId = Guid.NewGuid();
@@ -232,8 +237,8 @@ public abstract class CheckoutServiceFixture
         if (reader == OrderRead.Admin)
             await _service.RefreshOrderAsync(order.Id, ct);
         else
-            await _service.GetBuyOrderAsync(order.Id, reader == OrderRead.Buyer ? order.BuyerUserId
-                : order.Lines.First(l => l.HolderUserId is not null && l.HolderUserId != order.BuyerUserId).HolderUserId!.Value, ct);
+            await _service.As(Caller, reader == OrderRead.Buyer ? order.BuyerUserId
+                : order.Lines.First(l => l.HolderUserId is not null && l.HolderUserId != order.BuyerUserId).HolderUserId!.Value).GetBuyOrderAsync(order.Id, ct);
     }
 
     private protected TicketCheckoutTicket AddTicket(

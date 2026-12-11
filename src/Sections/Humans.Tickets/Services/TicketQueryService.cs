@@ -35,7 +35,8 @@ internal sealed class TicketQueryService(
     IAuditLogService auditLog,
     IClock clock,
     IEventParticipationRepository participations,
-    ITicketCheckoutService checkout) : ITicketManagement
+    ITicketCheckoutService checkout,
+    TicketsCaller ticketsCaller) : ITicketManagement
 {
     public async Task<IReadOnlyList<EventParticipationInfo>> GetParticipationsAsync(
         Guid userId, CancellationToken ct = default)
@@ -174,24 +175,27 @@ internal sealed class TicketQueryService(
         return new AttendeesPageResult { Rows = rows.ToList(), TotalCount = totalCount };
     }
 
-    public async Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(Guid actorUserId, CancellationToken ct = default)
+    public async Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         var rows = await ticketRepository.GetAttendeeExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketAttendeesExported, "Tickets", Guid.Empty,
             $"Attendee list exported: {rows.Count} rows", actorUserId);
         return rows.ToList();
     }
 
-    public async Task<List<OrderExportRow>> GetOrderExportDataAsync(Guid actorUserId, CancellationToken ct = default)
+    public async Task<List<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         var rows = await ticketRepository.GetOrderExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketOrdersExported, "Tickets", Guid.Empty,
             $"Order list exported: {rows.Count} rows", actorUserId);
         return rows.ToList();
     }
 
-    public async Task<List<DonationExportRow>> GetDonationExportDataAsync(Guid actorUserId, CancellationToken ct = default)
+    public async Task<List<DonationExportRow>> GetDonationExportDataAsync(CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
         var orders = (await ticketRepository.GetOrderExportDataAsync(ct))
             .Where(o => string.Equals(o.PaymentStatus, nameof(TicketPaymentStatus.Paid), StringComparison.Ordinal));
 

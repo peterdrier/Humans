@@ -24,6 +24,8 @@ namespace Humans.Tickets.Tests.Services;
 /// </summary>
 public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly ITicketVendorService _vendorService;
     private readonly TicketSyncService _service;
 
@@ -57,7 +59,7 @@ public sealed class TicketSyncServiceNullOrderTests : TicketsTestHarness
             Substitute.For<IEventParticipationManagement>(),
             Substitute.For<ITicketService>(),
             campaignService,
-            shiftManagementService, Substitute.For<IAuditLogService>(), Substitute.For<ITicketCheckoutRepository>());
+            shiftManagementService, Substitute.For<IAuditLogService>(), Substitute.For<ITicketCheckoutRepository>(), TestTicketsCaller.Create(Caller));
 
         // Seed the singleton TicketSyncState row (required by the service)
         TicketsDb.TicketSyncStates.Add(new TicketSyncState
