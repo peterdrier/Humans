@@ -209,6 +209,7 @@ internal sealed class ExpensesController(
                 HasIban = iban.HasIban,
                 MaskedIban = iban.MaskedIban,
                 HoldedTimeline = timeline,
+                CanRequeueHoldedPush = await AllowsAsync(report, ExpenseReportOperation.RequeueHoldedPush),
                 CanBindCreditor = isFinanceAdmin,
                 BoundAccountNum = creditor.BoundAccountNum,
                 BoundAccountName = creditor.BoundAccountName,

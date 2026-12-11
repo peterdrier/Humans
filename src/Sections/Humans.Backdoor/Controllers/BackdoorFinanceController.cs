@@ -63,7 +63,7 @@ internal sealed class BackdoorFinanceController(
         {
             var timeline = await expenses.GetHoldedTimelineAsync(r.Id);
             var yearDetail = r.BudgetYearId is { } reportYearId ? years.GetValueOrDefault(reportYearId) : null;
-            rows.Add(ProjectReportSummary(r, yearDetail, names.GetValueOrDefault(r.SubmitterUserId), timeline?.Push));
+            rows.Add(ProjectReportSummary(r, yearDetail, names.GetValueOrDefault(r.SubmitterUserId), timeline));
         }
 
         return Ok(rows);
@@ -413,10 +413,9 @@ internal sealed class BackdoorFinanceController(
     private static string? CategoryName(BudgetYearDetail? year, Guid? categoryId) =>
         year?.Groups.SelectMany(g => g.Categories).FirstOrDefault(c => c.Id == categoryId)?.Name;
 
-    /// <summary>The report as Expenses gave it: the Holded ids and <paramref name="push"/> are already null for
-    /// anyone but a finance admin.</summary>
+    /// <summary>The whole report, as for every viewer of <c>/Expenses/{id}</c>; only the raw IBAN stays masked.</summary>
     private static object ProjectReportSummary(
-        ExpenseReportDto r, BudgetYearDetail? year, string? submitterName, ExpenseHoldedPush? push)
+        ExpenseReportDto r, BudgetYearDetail? year, string? submitterName, ExpenseHoldedTimeline? timeline)
     {
         return new
         {
@@ -446,13 +445,13 @@ internal sealed class BackdoorFinanceController(
             holdedContactId = r.HoldedContactId,
             holdedSupplierAccountNum = r.HoldedSupplierAccountNum,
             holdedDocIds = r.HoldedDocIds,
-            syncState = push?.SyncState.ToString(),
-            queuedAt = push?.QueuedAt?.ToIso8601(),
-            settledAt = push?.SettledAt?.ToIso8601(),
-            retryCount = push?.RetryCount,
-            maxRetries = push?.MaxRetries,
-            lastError = push?.LastError,
-            nextRetryAt = push?.NextRetryAt?.ToIso8601(),
+            syncState = timeline?.SyncState.ToString(),
+            queuedAt = timeline?.QueuedAt?.ToIso8601(),
+            settledAt = timeline?.SettledAt?.ToIso8601(),
+            retryCount = timeline?.RetryCount,
+            maxRetries = timeline?.MaxRetries,
+            lastError = timeline?.LastError,
+            nextRetryAt = timeline?.NextRetryAt?.ToIso8601(),
         };
     }
 
@@ -461,7 +460,6 @@ internal sealed class BackdoorFinanceController(
     private static object ProjectReportDetail(
         ExpenseReportDto r, BudgetYearDetail? year, string? submitterName, ExpenseHoldedTimeline? timeline)
     {
-        var push = timeline?.Push;
         return new
         {
             id = r.Id,
@@ -490,13 +488,13 @@ internal sealed class BackdoorFinanceController(
             holdedContactId = r.HoldedContactId,
             holdedSupplierAccountNum = r.HoldedSupplierAccountNum,
             holdedDocIds = r.HoldedDocIds,
-            syncState = push?.SyncState.ToString(),
-            queuedAt = push?.QueuedAt?.ToIso8601(),
-            settledAt = push?.SettledAt?.ToIso8601(),
-            retryCount = push?.RetryCount,
-            maxRetries = push?.MaxRetries,
-            lastError = push?.LastError,
-            nextRetryAt = push?.NextRetryAt?.ToIso8601(),
+            syncState = timeline?.SyncState.ToString(),
+            queuedAt = timeline?.QueuedAt?.ToIso8601(),
+            settledAt = timeline?.SettledAt?.ToIso8601(),
+            retryCount = timeline?.RetryCount,
+            maxRetries = timeline?.MaxRetries,
+            lastError = timeline?.LastError,
+            nextRetryAt = timeline?.NextRetryAt?.ToIso8601(),
             registeredInHolded = timeline?.RegisteredInHolded,
             owedToMember = timeline?.OwedToMember,
             memberRegisteredTotal = timeline?.MemberRegisteredTotal,

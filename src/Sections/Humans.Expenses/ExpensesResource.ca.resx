@@ -315,4 +315,22 @@
   <data name="Expenses_Permission_Endorse_Title" xml:space="preserve"><value>Avalar despeses</value></data>
   <data name="Expenses_Permission_Endorse_Blurb" xml:space="preserve"><value>Avalar, rebutjar i denegar línies de les sol·licituds de despeses amb càrrec al pressupost de l’equip.</value></data>
   <data name="Expenses_Validation_SubmitterUnavailable" xml:space="preserve"><value>La persona sol·licitant ja no està disponible.</value></data>
+  <data name="Expenses_HoldedSync_Title" xml:space="preserve"><value>Sincronització amb Holded</value></data>
+  <data name="Expenses_HoldedSync_NotQueued" xml:space="preserve"><value>Sense encuar</value></data>
+  <data name="Expenses_HoldedSync_NotQueuedHint" xml:space="preserve"><value>S'encua quan s'aprova la sol·licitud.</value></data>
+  <data name="Expenses_HoldedSync_Queued" xml:space="preserve"><value>A la cua</value></data>
+  <data name="Expenses_HoldedSync_QueuedHint" xml:space="preserve"><value>Esperant el proper enviament.</value></data>
+  <data name="Expenses_HoldedSync_Retrying" xml:space="preserve"><value>Reintentant</value></data>
+  <data name="Expenses_HoldedSync_RetryingHint" xml:space="preserve"><value>Ha fallat l'intent {0} de {1}.</value></data>
+  <data name="Expenses_HoldedSync_NextTry" xml:space="preserve"><value>Proper intent: {0}.</value></data>
+  <data name="Expenses_HoldedSync_Failed" xml:space="preserve"><value>Fallit</value></data>
+  <data name="Expenses_HoldedSync_FailedHint" xml:space="preserve"><value>Abandonat després de {0} intents.</value></data>
+  <data name="Expenses_HoldedSync_NotInHolded" xml:space="preserve"><value>Aquesta sol·licitud no és a Holded.</value></data>
+  <data name="Expenses_HoldedSync_PartlyInHolded" xml:space="preserve"><value>Holded ja té {0}, però l'enviament no va acabar: poden faltar justificants o altres documents.</value></data>
+  <data name="Expenses_HoldedSync_Pushed" xml:space="preserve"><value>Enviat</value></data>
+  <data name="Expenses_HoldedSync_Documents" xml:space="preserve"><value>Documents: {0}</value></data>
+  <data name="Expenses_HoldedSync_NotConfigured" xml:space="preserve"><value>Sense configurar</value></data>
+  <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>A la cua, però aquest entorn no té clau d'API de Holded, així que no s'envia res.</value></data>
+  <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Encuat el {0}.</value></data>
+  <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Darrer error:</value></data>
 </root>

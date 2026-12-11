@@ -78,27 +78,18 @@ internal sealed class ExpenseReportService(
                 && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))
                 continue;
             if (await expenseCaller.CanAsync(report, ExpenseReportOperation.View, ct))
-                visible.Add(WithoutHoldedIds(report));
+                visible.Add(report);
         }
         return visible;
     }
 
-    /// <summary>The caller's view of <paramref name="report"/>; throws when they may not view it.</summary>
+    /// <summary><paramref name="report"/> whole, when the caller may view it; throws when they may not.</summary>
     private async Task<ExpenseReportDto?> ViewAsync(ExpenseReportDto? report, CancellationToken ct)
     {
         if (report is null) return null;
         await expenseCaller.RequireAsync(report, ExpenseReportOperation.View, ct);
-        return await expenseCaller.IsFinanceAdminAsync(ct) ? report : WithoutHoldedIds(report);
+        return report;
     }
-
-    /// <summary>The Holded ids are finance-admin tooling, the one part of a report a viewer does not see.</summary>
-    private static ExpenseReportDto WithoutHoldedIds(ExpenseReportDto report) => report with
-    {
-        HoldedDocId = null,
-        HoldedContactId = null,
-        HoldedSupplierAccountNum = null,
-        Lines = [.. report.Lines.Select(l => l with { HoldedDocId = null })],
-    };
 
     public Task<IReadOnlyList<ExpenseReportDto>> GetAllAsync(CancellationToken ct = default)
         => repo.GetAllAsync(ct);
@@ -581,6 +572,7 @@ internal sealed class ExpenseReportService(
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null) return null;
         await expenseCaller.RequireAsync(report, ExpenseReportOperation.View, ct);
+        var outboxEvent = await repo.GetLatestOutboxForReportAsync(reportId, ct);
 
         decimal owed = 0m, totalPaid = 0m, memberRegisteredTotal = 0m;
         var paid = false;
@@ -614,15 +606,6 @@ internal sealed class ExpenseReportService(
             Paid = paid,
             PaidOn = paidOn,
             TotalPaid = totalPaid,
-            Push = await expenseCaller.IsFinanceAdminAsync(ct) ? await GetHoldedPushAsync(reportId, ct) : null,
-        };
-    }
-
-    private async Task<ExpenseHoldedPush> GetHoldedPushAsync(Guid reportId, CancellationToken ct)
-    {
-        var outboxEvent = await repo.GetLatestOutboxForReportAsync(reportId, ct);
-        return new ExpenseHoldedPush
-        {
             SyncState = ResolveSyncState(outboxEvent, holded.IsConfigured),
             QueuedAt = outboxEvent?.OccurredAt,
             SettledAt = outboxEvent?.ProcessedAt,

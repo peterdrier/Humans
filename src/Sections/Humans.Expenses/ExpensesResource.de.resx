@@ -315,4 +315,22 @@
   <data name="Expenses_Permission_Endorse_Title" xml:space="preserve"><value>Spesen befürworten</value></data>
   <data name="Expenses_Permission_Endorse_Blurb" xml:space="preserve"><value>Spesenabrechnungen zum Budget des Teams befürworten, ablehnen und einzelne Posten ablehnen.</value></data>
   <data name="Expenses_Validation_SubmitterUnavailable" xml:space="preserve"><value>Die einreichende Person ist nicht mehr verfügbar.</value></data>
+  <data name="Expenses_HoldedSync_Title" xml:space="preserve"><value>Holded-Synchronisierung</value></data>
+  <data name="Expenses_HoldedSync_NotQueued" xml:space="preserve"><value>Nicht eingereiht</value></data>
+  <data name="Expenses_HoldedSync_NotQueuedHint" xml:space="preserve"><value>Wird eingereiht, sobald die Abrechnung genehmigt ist.</value></data>
+  <data name="Expenses_HoldedSync_Queued" xml:space="preserve"><value>Eingereiht</value></data>
+  <data name="Expenses_HoldedSync_QueuedHint" xml:space="preserve"><value>Wartet auf den nächsten Übertragungslauf.</value></data>
+  <data name="Expenses_HoldedSync_Retrying" xml:space="preserve"><value>Neuer Versuch</value></data>
+  <data name="Expenses_HoldedSync_RetryingHint" xml:space="preserve"><value>Versuch {0} von {1} fehlgeschlagen.</value></data>
+  <data name="Expenses_HoldedSync_NextTry" xml:space="preserve"><value>Nächster Versuch: {0}.</value></data>
+  <data name="Expenses_HoldedSync_Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
+  <data name="Expenses_HoldedSync_FailedHint" xml:space="preserve"><value>Nach {0} Versuchen aufgegeben.</value></data>
+  <data name="Expenses_HoldedSync_NotInHolded" xml:space="preserve"><value>Diese Abrechnung ist nicht in Holded.</value></data>
+  <data name="Expenses_HoldedSync_PartlyInHolded" xml:space="preserve"><value>Holded enthält bereits {0}, aber die Übertragung wurde nicht abgeschlossen: Belege oder weitere Dokumente können fehlen.</value></data>
+  <data name="Expenses_HoldedSync_Pushed" xml:space="preserve"><value>Übertragen</value></data>
+  <data name="Expenses_HoldedSync_Documents" xml:space="preserve"><value>Dokumente: {0}</value></data>
+  <data name="Expenses_HoldedSync_NotConfigured" xml:space="preserve"><value>Nicht eingerichtet</value></data>
+  <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>Eingereiht, aber diese Umgebung hat keinen Holded-API-Schlüssel, daher wird nichts übertragen.</value></data>
+  <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Eingereiht am {0}.</value></data>
+  <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Letzter Fehler:</value></data>
 </root>

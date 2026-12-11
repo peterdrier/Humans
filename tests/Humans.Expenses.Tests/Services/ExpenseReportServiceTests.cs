@@ -4925,7 +4925,7 @@ public sealed class ExpenseReportServiceTests
     }
 
     [HumansFact]
-    public async Task GetAsync_Submitter_GetsNoHoldedIds()
+    public async Task GetAsync_Submitter_GetsWholeReport()
     {
         var submitter = Guid.NewGuid();
         var (reportId, _, _) = await SeedSubmittedReportAsync(submitter);
@@ -4935,26 +4935,13 @@ public sealed class ExpenseReportServiceTests
         var report = await _sut.As(Caller, submitter).GetAsync(reportId);
 
         report!.PayeeName.Should().Be("Ana Torres");
-        report.HoldedContactId.Should().BeNull();
-        report.HoldedSupplierAccountNum.Should().BeNull();
-        report.HoldedDocIds.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task GetAsync_FinanceAdmin_GetsHoldedIds()
-    {
-        var (reportId, _, _) = await SeedSubmittedReportAsync();
-        await MarkPushedAsync(reportId);
-
-        var report = await _sut.As(Caller, AsFinanceAdmin()).GetAsync(reportId);
-
-        report!.HoldedContactId.Should().Be("c-ana");
+        report.HoldedContactId.Should().Be("c-ana");
         report.HoldedSupplierAccountNum.Should().Be(40000060);
         report.HoldedDocIds.Should().Equal("d-1");
     }
 
     [HumansFact]
-    public async Task GetHoldedTimelineAsync_Submitter_GetsNoPushHalf()
+    public async Task GetHoldedTimelineAsync_Submitter_GetsPushState()
     {
         var submitter = Guid.NewGuid();
         var (reportId, _, _) = await SeedSubmittedReportAsync(submitter);
@@ -4964,17 +4951,7 @@ public sealed class ExpenseReportServiceTests
         var timeline = await _sut.As(Caller, submitter).GetHoldedTimelineAsync(reportId);
 
         timeline!.RegisteredInHolded.Should().BeTrue();
-        timeline.Push.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task GetHoldedTimelineAsync_FinanceAdmin_GetsPushHalf()
-    {
-        var (reportId, _, _) = await SeedSubmittedReportAsync();
-
-        var timeline = await _sut.As(Caller, AsFinanceAdmin()).GetHoldedTimelineAsync(reportId);
-
-        timeline!.Push!.SyncState.Should().Be(ExpenseHoldedSyncState.NotQueued);
+        timeline.SyncState.Should().Be(ExpenseHoldedSyncState.NotQueued);
     }
 
     [HumansFact]

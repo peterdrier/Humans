@@ -44,12 +44,11 @@ public class ExpenseReportServiceHoldedOutboxTests
     private readonly Humans.Auth.Contracts.ISystemRoleService _callerRoles = Substitute.For<Humans.Auth.Contracts.ISystemRoleService>();
     private static readonly Guid FinanceAdminId = Guid.NewGuid();
 
-    /// <summary>The push half, read by a finance admin: the only caller it goes to.</summary>
-    private async Task<ExpenseHoldedPush> ReadPushAsync(ExpenseReportDto report)
+    /// <summary>Read by a finance admin, who may view every report.</summary>
+    private async Task<ExpenseHoldedTimeline> ReadTimelineAsync(ExpenseReportDto report)
     {
         _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        var timeline = await _sut.As(Caller, FinanceAdminId).GetHoldedTimelineAsync(report.Id);
-        return timeline!.Push!;
+        return (await _sut.As(Caller, FinanceAdminId).GetHoldedTimelineAsync(report.Id))!;
     }
     private readonly ExpenseReportBackgroundProcessor _backgroundProcessor;
 
@@ -1420,7 +1419,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>())
             .Returns(MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc));
 
-        var timeline = await ReadPushAsync(report);
+        var timeline = await ReadTimelineAsync(report);
 
         timeline.SyncState.Should().Be(ExpenseHoldedSyncState.Queued);
         timeline.CanRetry.Should().BeFalse();
@@ -1436,7 +1435,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         ev.NextRetryAt = Now + Duration.FromMinutes(16);
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>()).Returns(ev);
 
-        var timeline = await ReadPushAsync(report);
+        var timeline = await ReadTimelineAsync(report);
 
         timeline.SyncState.Should().Be(ExpenseHoldedSyncState.Retrying);
         timeline.RetryCount.Should().Be(3);
@@ -1456,7 +1455,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         ev.LastError = "400 Bad Request";
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>()).Returns(ev);
 
-        var timeline = await ReadPushAsync(report);
+        var timeline = await ReadTimelineAsync(report);
 
         timeline.SyncState.Should().Be(ExpenseHoldedSyncState.Failed);
         timeline.CanRetry.Should().BeTrue();
@@ -1471,7 +1470,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>())
             .Returns(MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc));
 
-        var timeline = await ReadPushAsync(report);
+        var timeline = await ReadTimelineAsync(report);
 
         timeline.SyncState.Should().Be(ExpenseHoldedSyncState.NotConfigured);
     }
@@ -1479,7 +1478,7 @@ public class ExpenseReportServiceHoldedOutboxTests
     [HumansFact]
     public async Task GetHoldedTimelineAsync_NoPush_ReportsNotQueued()
     {
-        var timeline = await ReadPushAsync(MakeReport());
+        var timeline = await ReadTimelineAsync(MakeReport());
 
         timeline.SyncState.Should().Be(ExpenseHoldedSyncState.NotQueued);
         timeline.CanRetry.Should().BeFalse();

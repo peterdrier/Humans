@@ -97,8 +97,8 @@ public class BackdoorFinanceControllerTests
         _auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
             .Returns(isFinanceAdmin ? AuthorizationResult.Success() : AuthorizationResult.Failed());
 
-    private void SetTimeline(ExpenseReportDto report, ExpenseHoldedPush? push) =>
-        _expenses.GetHoldedTimelineAsync(report.Id, Arg.Any<CancellationToken>()).Returns(Timeline(push));
+    private void SetTimeline(ExpenseReportDto report, ExpenseHoldedTimeline? timeline = null) =>
+        _expenses.GetHoldedTimelineAsync(report.Id, Arg.Any<CancellationToken>()).Returns(timeline ?? Timeline());
 
     private static ExpenseReportDto Report(
         Guid? id = null, Guid? submitterUserId = null, string iban = "ES7921000813610123456789",
@@ -119,9 +119,7 @@ public class BackdoorFinanceControllerTests
             Lines = [],
         };
 
-    private static ExpenseHoldedPush Pushed() => new() { SyncState = ExpenseHoldedSyncState.Pushed };
-
-    private static ExpenseHoldedTimeline Timeline(ExpenseHoldedPush? push = null) => new()
+    private static ExpenseHoldedTimeline Timeline() => new()
     {
         RegisteredInHolded = true,
         OwedToMember = 100m,
@@ -129,22 +127,8 @@ public class BackdoorFinanceControllerTests
         OtherAmount = 0m,
         Paid = false,
         TotalPaid = 0m,
-        Push = push,
+        SyncState = ExpenseHoldedSyncState.Pushed,
     };
-
-    [HumansFact]
-    public async Task ExpenseReports_NoPushHalf_EmitsNullSyncState()
-    {
-        SetPrincipal(Guid.NewGuid());
-        var report = Report();
-        _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        SetTimeline(report, push: null);
-
-        var json = Emitted(await _sut.ExpenseReports(null, null));
-
-        json.Should().Contain(@"""payeeIbanMasked"":""ES79****789""");
-        json.Should().Contain(@"""syncState"":null");
-    }
 
     [HumansFact]
     public async Task ExpenseReports_Draft_CarriesCreatedAt()
@@ -165,7 +149,7 @@ public class BackdoorFinanceControllerTests
         SetPrincipal(Guid.NewGuid());
         var report = Report(status: ExpenseReportStatus.Draft) with { SubmittedAt = null };
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetTimeline(report, push: null);
+        SetTimeline(report);
 
         var result = await _sut.ExpenseReport(report.Id);
 
@@ -173,12 +157,12 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task ExpenseReports_PushHalf_MasksIban()
+    public async Task ExpenseReports_Always_MasksIban()
     {
         SetPrincipal(Guid.NewGuid());
         var report = Report() with { Note = "Van hire, refund to ES79 2100 0813 6101 2345 6789" };
         _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
-        SetTimeline(report, Pushed());
+        SetTimeline(report);
 
         var json = Emitted(await _sut.ExpenseReports(null, null));
 
@@ -246,7 +230,7 @@ public class BackdoorFinanceControllerTests
     }
 
     [HumansFact]
-    public async Task ExpenseReport_NoPushHalf_SeesPaymentHalf()
+    public async Task ExpenseReport_Always_EmitsWholeReport()
     {
         SetPrincipal(Guid.NewGuid());
         var report = Report() with
@@ -262,7 +246,7 @@ public class BackdoorFinanceControllerTests
             ],
         };
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetTimeline(report, push: null);
+        SetTimeline(report);
 
         var json = Emitted(await _sut.ExpenseReport(report.Id));
 
@@ -273,23 +257,8 @@ public class BackdoorFinanceControllerTests
         json.Should().Contain(@"""owedToMember"":100").And.Contain(@"""paid"":false");
         json.Should().Contain(@"""description"":""Taxi""");
         json.Should().Contain(@"""lineType"":""Receipt""");
-        json.Should().Contain(@"""syncState"":null");
-        json.Should().Contain(@"""holdedContactId"":null");
-        json.Should().Contain(@"""note"":""Taxi to the site""");
-    }
-
-    [HumansFact]
-    public async Task ExpenseReport_PushHalf_IsEmitted()
-    {
-        SetPrincipal(Guid.NewGuid());
-        var report = Report();
-        _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetTimeline(report, Pushed());
-
-        var json = Emitted(await _sut.ExpenseReport(report.Id));
-
         json.Should().Contain(@"""syncState"":""Pushed""");
-        json.Should().Contain(@"""registeredInHolded"":true").And.Contain(@"""paid"":false");
+        json.Should().Contain(@"""note"":""Taxi to the site""");
     }
 
     private static ExpenseLineDto LineWithHoldedDoc(string docId) => new()
@@ -314,7 +283,7 @@ public class BackdoorFinanceControllerTests
             Lines = [LineWithHoldedDoc("d2")],
         };
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetTimeline(report, Pushed());
+        SetTimeline(report);
 
         var json = Emitted(await _sut.ExpenseReport(report.Id));
 
@@ -641,7 +610,7 @@ public class BackdoorFinanceControllerTests
         };
         _expenses.GetVisibleReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([report]);
         _expenses.GetAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
-        SetTimeline(report, Pushed() with { LastError = Tainted });
+        SetTimeline(report, Timeline() with { LastError = Tainted });
         _expenses.GetReportOwningAttachmentAsync(attachmentId, Arg.Any<CancellationToken>()).Returns(report);
         _expenses.TryReadAttachmentAsync(report, attachmentId, Arg.Any<CancellationToken>())
             .Returns(new ExpenseAttachmentDownload([1, 2, 3], "application/pdf", CompactIban + ".pdf"));

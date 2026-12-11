@@ -36,7 +36,7 @@ Every question the section answers, and how it answers it.
 | What is waiting on me? | member, coordinator, finance — one queue, scoped | `/Expenses/Review` |
 | Move the claim along | submitter / coordinator / finance | Submit, Withdraw, Endorse, Approve, both Rejects |
 | Was my claim approved, and for how much? | member | the `expense_approved` email (`ExpensesEmails`) |
-| Did this claim reach the accounting system? | finance | Holded sync card + `HoldedRetry` |
+| Did this claim reach the accounting system? | anyone who may see it; finance re-queues | Holded sync card + `HoldedRetry` |
 | Push approved claims into accounting | nobody — the clock | `HoldedExpenseOutboxJob` → outbox drain |
 | Everything this member's claims hold | GDPR export | `IUserDataContributor` |
 | A claim, its files and its push state, read by an API client | Backdoor's finance read API | `IExpenseReportService`, which applies the caller's view rule |

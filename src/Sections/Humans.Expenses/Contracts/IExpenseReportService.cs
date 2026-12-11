@@ -4,16 +4,15 @@ namespace Humans.Expenses.Contracts;
 
 /// <summary>
 /// The reads behind <c>/Expenses</c> and the Backdoor API. Each one reads the signed-in caller and applies the one view
-/// rule: whoever may view a report sees all of it, except the Holded ids and push state, which go to finance admins
-/// only. A report the caller may not view throws <see cref="Humans.Base.Authorization.AccessDeniedException"/>.
+/// rule: whoever may view a report sees all of it. A report the caller may not view throws
+/// <see cref="Humans.Base.Authorization.AccessDeniedException"/>. The raw IBAN is the caller's to mask.
 /// </summary>
 public interface IExpenseReportService : IApplicationService
 {
     /// <summary>Null when there is no such report.</summary>
     Task<ExpenseReportDto?> GetAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>Null when there is no such report. <see cref="ExpenseHoldedTimeline.Push"/> is null unless the
-    /// caller is a finance admin.</summary>
+    /// <summary>Null when there is no such report.</summary>
     Task<ExpenseHoldedTimeline?> GetHoldedTimelineAsync(Guid reportId, CancellationToken ct = default);
 
     /// <summary>With lines. Null when no line holds the attachment or the report is gone.</summary>
