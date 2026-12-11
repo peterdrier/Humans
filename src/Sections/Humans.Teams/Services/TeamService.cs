@@ -553,13 +553,8 @@ internal sealed class TeamService(
     }
 
     /// <summary>The caller must load each grant's <see cref="TeamEarlyEntryGrant.Team"/>.</summary>
-    internal static IReadOnlyList<EarlyEntryGrant> Project(IReadOnlyList<TeamEarlyEntryGrant> grants)
-    {
-        var result = new List<EarlyEntryGrant>(grants.Count);
-        foreach (var g in grants)
-            result.Add(new EarlyEntryGrant(g.UserId, g.EntryDate, $"{g.Team.Name}: {g.ProjectName}"));
-        return result;
-    }
+    internal static IReadOnlyList<EarlyEntryGrant> Project(IReadOnlyList<TeamEarlyEntryGrant> grants) =>
+        grants.Select(g => new EarlyEntryGrant(g.UserId, g.EntryDate, $"{g.Team.Name}: {g.ProjectName}")).ToList();
 
     public async Task<Dictionary<string, Guid[]>> GetExpectedAsync(
         string? groupKey = null,

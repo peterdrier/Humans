@@ -31,33 +31,36 @@ internal sealed class SurveysEmails(
         string? customSubject = null,
         string? customMessage = null,
         string? publicSlug = null)
-        => Localized(culture, () =>
-        {
-            var subject = string.IsNullOrWhiteSpace(customSubject)
-                ? localizer["Surveys_Email_SurveyInvitation_Subject", surveyTitle]
-                : customSubject.Trim();
-            var messageHtml = string.IsNullOrWhiteSpace(customMessage)
-                ? $"<p>{localizer["Surveys_Email_SurveyInvitation_DefaultMessage", WebUtility.HtmlEncode(surveyTitle)]}</p>"
-                : SanitizedMarkdownRenderer.Render(customMessage.Trim());
+    {
+        using var cultureScope = new CultureScope(culture, logger);
+        var subject = string.IsNullOrWhiteSpace(customSubject)
+            ? localizer["Surveys_Email_SurveyInvitation_Subject", surveyTitle]
+            : customSubject.Trim();
+        var messageHtml = string.IsNullOrWhiteSpace(customMessage)
+            ? $"<p>{localizer["Surveys_Email_SurveyInvitation_DefaultMessage", WebUtility.HtmlEncode(surveyTitle)]}</p>"
+            : SanitizedMarkdownRenderer.Render(customMessage.Trim());
 
-            return new EmailMessage(userEmail, userName, userId,
-                subject,
-                localizer["Surveys_Email_SurveyInvitation_Body",
-                    WebUtility.HtmlEncode(userName),
-                    WebUtility.HtmlEncode(surveyTitle),
-                    AnswerUrl(answerToken),
-                    messageHtml,
-                    PersonalLinkNotice(publicSlug)],
-                "survey_invitation", MessageCategory.System);
-        });
+        return new EmailMessage(userEmail, userName, userId,
+            subject,
+            localizer["Surveys_Email_SurveyInvitation_Body",
+                WebUtility.HtmlEncode(userName),
+                WebUtility.HtmlEncode(surveyTitle),
+                AnswerUrl(answerToken),
+                messageHtml,
+                PersonalLinkNotice(publicSlug)],
+            "survey_invitation", MessageCategory.System);
+    }
 
     /// <summary>Survey reminder — single nudge for an unfinished invitation (System category).</summary>
     public EmailMessage SurveyReminder(Guid userId, string userEmail, string userName, string surveyTitle, string answerToken, string? culture = null, string? publicSlug = null)
-        => Localized(culture, () => new EmailMessage(userEmail, userName, userId,
+    {
+        using var cultureScope = new CultureScope(culture, logger);
+        return new EmailMessage(userEmail, userName, userId,
             localizer["Surveys_Email_SurveyReminder_Subject", surveyTitle],
             localizer["Surveys_Email_SurveyReminder_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(surveyTitle), AnswerUrl(answerToken),
                 PersonalLinkNotice(publicSlug)],
-            "survey_reminder", MessageCategory.System));
+            "survey_reminder", MessageCategory.System);
+    }
 
     /// <summary>
     /// Webmail has no Humans origin, so the answering wizard is linked absolutely; the token
@@ -81,11 +84,4 @@ internal sealed class SurveysEmails(
         return $"<p><small>{notice}</small></p>";
     }
 
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
-    {
-        using (new CultureScope(culture, logger))
-        {
-            return build();
-        }
-    }
 }

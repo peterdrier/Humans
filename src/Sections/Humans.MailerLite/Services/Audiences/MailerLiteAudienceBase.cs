@@ -4,8 +4,8 @@ using Humans.Users.Contracts;
 namespace Humans.MailerLite.Services.Audiences;
 
 /// <summary>
-/// Removes anyone who explicitly opted out of Marketing: MailerLite rejects them. No preference, or opted in,
-/// is kept.
+/// Removes anyone who explicitly opted out of Marketing (MailerLite rejects them) or is waiting out their deletion
+/// grace period (they asked to leave). No preference, or opted in, is kept.
 /// </summary>
 internal abstract class MailerLiteAudienceBase(IUserService users, ICommunicationPreferenceService prefs)
     : IMailerLiteAudience
@@ -27,16 +27,19 @@ internal abstract class MailerLiteAudienceBase(IUserService users, ICommunicatio
         var raw = await ComputeRawMemberUserIdsAsync(ct);
         if (raw.Count == 0) return raw;
 
-        var optedOut = (await MarketingPreferencesAsync(ct))
+        var excluded = (await MarketingPreferencesAsync(ct))
             .Where(kv => kv.Value.OptedOut)
             .Select(kv => kv.Key)
             .ToHashSet();
+        excluded.UnionWith((await Users.GetUserInfosAsync(raw, ct))
+            .Where(kv => kv.Value.IsDeletionPending)
+            .Select(kv => kv.Key));
 
-        return optedOut.Count == 0
+        return excluded.Count == 0
             ? raw
-            : raw.Where(id => !optedOut.Contains(id)).ToHashSet();
+            : raw.Where(id => !excluded.Contains(id)).ToHashSet();
     }
 
-    /// <summary>Before the Marketing opt-out exclusion.</summary>
+    /// <summary>Before the Marketing opt-out and pending-deletion exclusions.</summary>
     protected abstract Task<IReadOnlySet<Guid>> ComputeRawMemberUserIdsAsync(CancellationToken ct);
 }

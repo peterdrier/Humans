@@ -18,12 +18,9 @@ internal static class CalendarGridLayout
         var lastOfMonth = month.OnDayOfMonth(
             firstOfMonth.Calendar.GetDaysInMonth(month.Year, month.Month));
 
-        return (firstOfMonth.PlusDays(-LeadOffset(firstOfMonth)),
-                lastOfMonth.PlusDays(6 - LeadOffset(lastOfMonth)));
+        return (firstOfMonth.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday)),
+                lastOfMonth.With(DateAdjusters.NextOrSame(IsoDayOfWeek.Sunday)));
     }
-
-    /// <summary><c>IsoDayOfWeek.Monday</c> is 1, Sunday 7.</summary>
-    private static int LeadOffset(LocalDate d) => ((int)d.DayOfWeek + 6) % 7;
 
     public static WeekLayout BuildWeekLayout(
         LocalDate weekStart,

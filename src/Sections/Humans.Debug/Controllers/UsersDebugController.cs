@@ -28,7 +28,7 @@ internal sealed class UsersDebugController(
 
     [HttpGet("")]
     public async Task<IActionResult> Index(int page = 1, int pageSize = DefaultPageSize,
-                               string sortBy = "displayName", bool sortDesc = false)
+                               string sortBy = "burnerName", bool sortDesc = false)
     {
         pageSize = pageSize.ClampPageSize(MinPageSize, MaxPageSize);
         if (page < 1) page = 1;

@@ -322,23 +322,17 @@ internal sealed class AnthropicClient : IAnthropicClient
 
             if (msg.AssistantContent is null && msg.ToolCalls is not null)
             {
-                foreach (var tc in msg.ToolCalls)
-                {
-                    contentBlocks.Add(MapToolUse(tc));
-                }
+                contentBlocks.AddRange(msg.ToolCalls.Select(MapToolUse));
             }
 
             if (msg.ToolResults is not null)
             {
-                foreach (var tr in msg.ToolResults)
-                {
-                    contentBlocks.Add(new ContentBlockParam(
+                contentBlocks.AddRange(msg.ToolResults.Select(tr => new ContentBlockParam(
                         new ToolResultBlockParam(tr.ToolCallId)
                         {
                             Content = (ToolResultBlockParamContent)tr.Content,
                             IsError = tr.IsError,
-                        }));
-                }
+                        })));
             }
 
             result.Add(string.Equals(msg.Role, "assistant", StringComparison.OrdinalIgnoreCase)

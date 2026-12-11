@@ -869,16 +869,15 @@ internal sealed class Service(
                 orders.Where(o => o.IssuedInvoiceId is not null).Select(o => o.Id).ToList(), ct))
             .ToDictionary(i => i.OrderId, i => i.HoldedDocNumber);
 
-        var rows = new List<AccountingOrderLineDto>();
-        foreach (var o in orders)
+        return orders.SelectMany(o =>
         {
             var (counterpartyType, label) = CounterpartyOf(o, context);
             var totalsByLine = totalsByOrder[o.Id].Lines.ToDictionary(t => t.LineId);
-            foreach (var l in o.Lines)
+            return o.Lines.Select(l =>
             {
                 var t = totalsByLine[l.Id];
                 products.TryGetValue(l.ProductId, out var product);
-                rows.Add(new AccountingOrderLineDto(
+                return new AccountingOrderLineDto(
                     year,
                     o.Id,
                     counterpartyType,
@@ -903,10 +902,9 @@ internal sealed class Service(
                     t.SubtotalEur,
                     t.VatEur,
                     t.DepositEur,
-                    l.AddedAt));
-            }
-        }
-        return rows;
+                    l.AddedAt);
+            });
+        }).ToList();
     }
 
     public async Task<IReadOnlyList<AccountingPaymentDto>> GetPaymentsAsync(int year, CancellationToken ct = default)
@@ -914,13 +912,11 @@ internal sealed class Service(
         // Team orders never carry payments; the Paid filter below is what selects.
         var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
 
-        var rows = new List<AccountingPaymentDto>();
-        foreach (var o in orders)
+        return orders.SelectMany(o =>
         {
             var (counterpartyType, label) = CounterpartyOf(o, context);
-            foreach (var p in o.Payments.Where(p => p.Status == PaymentStatus.Paid))
-            {
-                rows.Add(new AccountingPaymentDto(
+            return o.Payments.Where(p => p.Status == PaymentStatus.Paid)
+                .Select(p => new AccountingPaymentDto(
                     year,
                     o.Id,
                     counterpartyType,
@@ -931,9 +927,7 @@ internal sealed class Service(
                     p.StripePaymentIntentId,
                     p.ExternalRef,
                     p.ReceivedAt));
-            }
-        }
-        return rows;
+        }).ToList();
     }
 
     /// <summary>Far above any real order's trail; a cap only so a runaway writer can't make the export unbounded.</summary>
@@ -1052,15 +1046,14 @@ internal sealed class Service(
             if (order is not null) orders[id] = order;
         }
 
-        var rows = new List<StripeReconciliationRow>(sessions.Count);
-        foreach (var s in sessions)
+        var rows = sessions.Select(s =>
         {
             OrderDto? order = s.OrderId is { } oid && orders.TryGetValue(oid, out var o) ? o : null;
-            rows.Add(new StripeReconciliationRow(
+            return new StripeReconciliationRow(
                 s.PaymentIntentId, s.AmountEur, s.CreatedAt,
                 s.OrderId, order?.CounterpartyDisplayName,
-                ClassifyStripeSession(s, order, recordedByPi)));
-        }
+                ClassifyStripeSession(s, order, recordedByPi));
+        }).ToList();
 
         // Orphans only when Stripe was actually queried: an unreadable Stripe yields an empty session list, which
         // does not make every recorded payment an orphan.
