@@ -21,7 +21,7 @@
   <ItemGroup>
     <!-- Base for QueryStatistics, InMemoryLogSink and the dashboard card's UserInfo. -->
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
-    <!-- The user grid's Marketing column reads ICommunicationPreferenceService (Users decomposition commit 14). -->
+    <!-- The users grid's Marketing column and the dashboard card's marketing bit read ICommunicationPreferenceService. -->
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
   </ItemGroup>
 
@@ -52,7 +52,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Keep the section's docs visible in Solution Explorer. -->
     <None Include="**\*.md" />
   </ItemGroup>
 

@@ -1,9 +1,6 @@
 @model Humans.Debug.Controllers.WidgetGalleryViewModel
 @using Humans.Base.Authorization
 @using Humans.Base.Enums
-@* This page catalogs Base and Shell widgets only. Every section-owned widget renders through the
-   ChromeSlots.WidgetGallery chrome slot: the section contributes its own gallery view component
-   from its Section (ISectionChrome), so Debug references no section for this page. *@
 @{
     ViewData["Title"] = "Widget Gallery";
 }
@@ -83,7 +80,6 @@
         margin-bottom: 0.75rem;
     }
 
-    /* Parameters table */
     .wg-params {
         display: grid;
         grid-template-columns: max-content 1fr;
@@ -132,7 +128,6 @@
         content: "🔒 ";
     }
 
-    /* Single example block (no variants) */
     .wg-card-example {
         padding: 0.75rem;
         background: var(--h-bg-page, #fafafa);
@@ -144,7 +139,6 @@
         color: var(--h-sepia-light);
     }
 
-    /* Two-column variant grid */
     .wg-variants {
         display: grid;
         grid-template-columns: minmax(160px, 240px) 1fr;

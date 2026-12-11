@@ -32,6 +32,23 @@ public class LogsToolTests
         new LogsTool(_sink).List(search: "BOUNCED").Groups.Should().ContainSingle(g => g.Message == "Mail bounced");
     }
 
+    [HumansFact]
+    public void List_LimitAboveFifty_ReturnsFifty()
+    {
+        for (var i = 0; i < 60; i++)
+            Emit(LogEventLevel.Warning, $"Failure {i}", i);
+
+        new LogsTool(_sink).List(limit: 500).Groups.Should().HaveCount(50);
+    }
+
+    [HumansFact]
+    public void List_LongMessage_CutsAt300Characters()
+    {
+        Emit(LogEventLevel.Error, new string('x', 400), 0);
+
+        new LogsTool(_sink).List().Groups.Single().Message.Should().Be(new string('x', 300) + "…");
+    }
+
     private void Emit(LogEventLevel level, string template, int second) =>
         _sink.Emit(new LogEvent(DateTimeOffset.UtcNow.AddSeconds(second), level, null,
             new MessageTemplateParser().Parse(template),
