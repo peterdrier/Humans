@@ -648,7 +648,7 @@ Email Problems remediation buttons use the shared `data-confirm` handler: each c
 - Profile summaries and duplicate-account cards derive active/pending status from the account state, never consent-review approval. The member profile does not present Board approval as a prerequisite for Volunteer access.
 
 - The medical things-to-do reuses Cantina’s shared `Todo_DietaryMedical_Action` label, translated into all supported cultures.
-- `/Search`'s Humans category is Users' `ISearchContributor`: `SearchUsersAsync(query, PersonSearchFields.PublicAll, int.MaxValue)` mapped to `SearchHit`s (burner name as sort key, match field and snippet as context), each rendered by `UserSearchResultViewComponent` (`key` = user id). Label `Users_Search_Category`.
+- `/Search`'s Humans category is Users' `ISearchContributor`: `SearchUsersAsync(query, fields, int.MaxValue)`, where fields is `AdminAll` for a caller holding Users Admin, Board or Admin and `PublicAll` for everyone else, anonymous included, mapped to `SearchHit`s (burner name as sort key, match field and snippet as context), each rendered by `UserSearchResultViewComponent` (`key` = user id). Label `Users_Search_Category`.
 - The section’s things-to-do contribution forwards caller cancellation through all data reads. Aborted reads propagate instead of being logged or converted into missing prompts.
 
 - The `UserEmails` GDPR export includes each owned address’s Google-selection flag, Google sync status, and UTC creation, update and nullable last-verification-email timestamps. Existing export keys retain their names; other users’ addresses are excluded.

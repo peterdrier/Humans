@@ -33,6 +33,7 @@ using Microsoft.Extensions.Localization;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Users.Controllers;
 
 [assembly: Humans.Base.Demo.NoDemoStory("The demo cast is created through Users by Development's cast story.")]
@@ -439,9 +440,21 @@ public sealed class Section :
             "fa-solid fa-user", typeof(UserSearchResultViewComponent), SearchHumansAsync, Weight: 0),
     ];
 
-    // Public surface only: admin fields never reach /Search, whatever the viewer's role.
+    // The caller's view: the Users.Read roles also match emails, legal names and private contact fields, as the
+    // admin human list does; everyone else matches the public surface only.
     private static async Task<IReadOnlyList<SearchHit>> SearchHumansAsync(
-        IServiceProvider sp, string query, CancellationToken ct) =>
-        [.. (await sp.GetRequiredService<IUserService>().SearchUsersAsync(query, PersonSearchFields.PublicAll, int.MaxValue, ct))
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        var fields = await CanSearchPrivateFieldsAsync(sp, ct) ? PersonSearchFields.AdminAll : PersonSearchFields.PublicAll;
+        return [.. (await sp.GetRequiredService<IUserService>().SearchUsersAsync(query, fields, int.MaxValue, ct))
             .Select(h => new SearchHit(h.UserId, h.BurnerName, h.Score, h.MatchField, h.MatchSnippet))];
+    }
+
+    private static async Task<bool> CanSearchPrivateFieldsAsync(IServiceProvider sp, CancellationToken ct)
+    {
+        if (sp.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
+            return false;
+        var roles = await sp.GetRequiredService<ISystemRoleService>().GetActiveForUserAsync(userId, ct);
+        return roles.Any(r => r.RoleName is UsersRoles.UsersAdmin or RoleNames.Board or RoleNames.Admin);
+    }
 }
