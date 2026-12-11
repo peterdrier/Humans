@@ -79,7 +79,6 @@ internal sealed class IssuesService(
     }
 
     public async Task<IssueSubmissionResult> SubmitIssueAsync(
-        Guid reporterUserId,
         IssueCategory category,
         string title,
         string description,
@@ -89,8 +88,26 @@ internal sealed class IssuesService(
         string? additionalContext,
         IFormFile? screenshot,
         LocalDate? dueDate = null,
-        IReadOnlyList<string>? reporterRoles = null,
         CancellationToken ct = default)
+    {
+        var reporter = await caller.RequireAsync(ct);
+        return await SubmitAsync(reporter.UserId, category, title, description, section, pageUrl, userAgent,
+            additionalContext, screenshot, dueDate, reporter.Roles, ct);
+    }
+
+    private async Task<IssueSubmissionResult> SubmitAsync(
+        Guid reporterUserId,
+        IssueCategory category,
+        string title,
+        string description,
+        string? section,
+        string? pageUrl,
+        string? userAgent,
+        string? additionalContext,
+        IFormFile? screenshot,
+        LocalDate? dueDate,
+        IReadOnlyList<string>? reporterRoles,
+        CancellationToken ct)
     {
         if (!Enum.IsDefined(category))
             throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown issue category.");
@@ -284,10 +301,10 @@ internal sealed class IssuesService(
         if (reporterUserId == Guid.Empty || await users.GetUserInfoAsync(reporterUserId, ct) is null)
             return null;
 
-        var submission = await SubmitIssueAsync(
+        var submission = await SubmitAsync(
             reporterUserId, category, title, description, section,
             pageUrl: null, userAgent: null, additionalContext: null, screenshot: null,
-            dueDate: dueDate, ct: ct);
+            dueDate: dueDate, reporterRoles: null, ct: ct);
         var issue = submission.Issue!;
 
         // In-app the reporter is their own actor, so creation goes unaudited. Here the two can differ, and the audit
@@ -1044,6 +1061,7 @@ internal sealed class IssuesService(
     public async Task<IReadOnlyList<DistinctReporterRow>> GetDistinctReportersAsync(
         CancellationToken ct = default)
     {
+        if (await caller.GetAsync(ct) is not { IsAdmin: true }) return [];
         var rows = await repo.GetReporterCountsAsync(ct);
         if (rows.Count == 0) return [];
 
