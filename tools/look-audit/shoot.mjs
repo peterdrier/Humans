@@ -125,7 +125,9 @@ async function runDemo(page) {
     await page.reload({ waitUntil: 'load' });
   }
   const lines = await page.locator('.card-body li').allTextContents();
-  if (!lines.length || lines.some(l => /^(Failed|Refused)/.test(l))) throw new Error(`Demo seed failed: ${lines.join(' | ')}`);
+  // The runner's last line is "Generation N is up to date" only when every story told; a refusal, a failed job
+  // or a story that threw ("Stopped here.") ends without it.
+  if (!lines.some(l => /^Generation \d+ is up to date/.test(l.trim()))) throw new Error(`Demo seed did not finish: ${lines.join(' | ')}`);
   return lines;
 }
 
