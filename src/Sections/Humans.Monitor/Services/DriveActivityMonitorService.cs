@@ -214,31 +214,12 @@ internal sealed class DriveActivityMonitorService(
     }
 
     private static bool IsInitiatedByServiceAccount(
-        DriveActivityEvent activity, string serviceAccountEmail, string? serviceAccountClientId)
-    {
-        foreach (var actor in activity.Actors)
-        {
-            if (actor.KnownUserPersonName is null)
-            {
-                continue;
-            }
-
-            if (string.Equals(actor.KnownUserPersonName, serviceAccountEmail, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            // Drive Activity API often returns "people/{client_id}" instead of the email
-            // for service accounts.
-            if (serviceAccountClientId is not null &&
-                string.Equals(actor.KnownUserPersonName, $"people/{serviceAccountClientId}", StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        DriveActivityEvent activity, string serviceAccountEmail, string? serviceAccountClientId) =>
+        activity.Actors.Any(actor => actor.KnownUserPersonName is { } personName &&
+            (string.Equals(personName, serviceAccountEmail, StringComparison.OrdinalIgnoreCase) ||
+             // Drive Activity API often returns "people/{client_id}" instead of the email.
+             serviceAccountClientId is not null &&
+             string.Equals(personName, $"people/{serviceAccountClientId}", StringComparison.Ordinal)));
 
     private async Task<string?> GetActorEmailAsync(
         DriveActivityEvent activity,
