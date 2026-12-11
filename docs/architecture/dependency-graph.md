@@ -198,6 +198,7 @@ graph LR
     Governance --> Google
     Governance -.-> Notifications
     Governance -.-> Teams
+    Grants --> Auth
     Grants --> Email
     Grants --> Settings
     Grants -.-> Notifications
