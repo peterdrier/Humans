@@ -42,6 +42,8 @@ internal sealed class CachingWorkgroupService(
     /// Only Board-registered groups (Active, and Dormant once finished) are owners, so nothing is held on an
     /// application. Groups are flat.
     /// </summary>
+    public long Version => Generation;
+
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
         (await GetRegisterAsync(ct))
             .Where(w => w.Status is WorkgroupStatus.Active or WorkgroupStatus.Dormant)

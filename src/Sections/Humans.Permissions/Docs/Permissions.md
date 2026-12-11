@@ -28,7 +28,7 @@ Permissions is the one place that decides whether a person may act on a team, a 
 
 ## Data Model
 
-None. Nothing is stored: every answer is worked out from Auth's system roles and the sources' cached data.
+None. Nothing is stored in the database. `PermissionHolders` (singleton) keeps, per owner, who holds each permission there, with holdings on a parent already reaching every active owner below; a check is one owner lookup. It is built from the owner kinds and sources and built again when any of their `Version`s moves (each is its caching singleton's `TrackedCache.Generation`). Admin and the permission's admin roles come from Auth's per-person role cache on each check.
 
 ## Actors & Roles
 
@@ -80,8 +80,8 @@ None. Permissions writes nothing; audit happens where a holding changes (Roles, 
 | `IPermissionService` | 3 | `HasAsync`, `GetOwnersAsync`, `RequireAsync` (throws `AccessDeniedException`); all about the caller |
 | `IPermissionLookup` | 2 | `HoldsAsync`, `GetOwnersOfAsync`: what a given person holds. Internal contract |
 | `PermissionsPolicies` | — | `Read`: the policy name for `/Permissions/Admin` (Admin, Board, RolesAdmin; registered in Shell's `AuthorizationPolicyExtensions` because Roles depends on Permissions) |
-| `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections (`IPermissionSource.GetHoldingsAsync()` returns every active holding with `UserId` and `Source`) |
+| `ISectionPermissions`, `IOwnerKind`, `IPermissionSource` | — | Implemented by other sections (`IPermissionSource.GetHoldingsAsync()` returns every active holding with `UserId` and `Source`; `Version` moves when what they serve may have changed) |
 | `PermissionRequirement` | — | Resource-based requirement; the resource is the `Owner`. Its handler resolves the cookie id to the surviving account first, so a merged-away id still works and a missing account is denied |
 
-- No caching decorator: each check reads the sources' and Auth's caches.
+- No caching decorator: `PermissionHolders` is the index, and "which owners may I ..." still walks every owner in it (cache that per person only if it gets called a lot).
 - Tests: `tests/Humans.Permissions.Tests/PermissionServiceTests.cs` (the rules, table-driven).

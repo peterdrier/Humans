@@ -167,10 +167,28 @@ public sealed class PermissionServiceTests
     }
 
     [HumansFact]
+    public async Task HasAsync_SourceVersionMoves_Rebuilds()
+    {
+        var source = new ChangingSource();
+        var service = new PermissionService(
+            new PermissionHolders([new Declares(ShiftsManage)], [new Teams()], [source]),
+            Substitute.For<ISystemRoleService>(),
+            SignedIn());
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeFalse();
+
+        source.Holdings = [new Holding(_userId, new Owner(Team, Production), IsCoordinator: true, [], "Role: Coordinator")];
+        source.Version++;
+
+        (await service.HasAsync("Shifts.Manage", new Owner(Team, Cantina))).Should().BeTrue();
+    }
+
+    [HumansFact]
     public async Task HasAsync_KeyDeclaredTwice_Throws()
     {
         var service = new PermissionService(
-            [new Declares(ShiftsManage), new Declares(ShiftsManage)], [], [], Substitute.For<ISystemRoleService>(), SignedIn());
+            new PermissionHolders([new Declares(ShiftsManage), new Declares(ShiftsManage)], [], []),
+            Substitute.For<ISystemRoleService>(),
+            SignedIn());
 
         var act = () => service.HasAsync("Shifts.Manage", new Owner(Team, Cantina));
 
@@ -264,9 +282,7 @@ public sealed class PermissionServiceTests
             holdings.Add(new Holding(_userId, new Owner(Team, Id(parts[1])), IsCoordinator: false, [parts[0]], "Role: Custom"));
 
         return new PermissionService(
-            [new Declares(ShiftsManage, TeamsManage, BudgetEdit)],
-            [new Teams()],
-            [new Source(holdings)],
+            new PermissionHolders([new Declares(ShiftsManage, TeamsManage, BudgetEdit)], [new Teams()], [new Source(holdings)]),
             roles,
             caller ?? SignedIn());
     }
@@ -317,12 +333,25 @@ public sealed class PermissionServiceTests
     {
         public string Kind => Team;
 
+        public long Version => 0;
+
         public Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<OwnerNode>>(Tree);
     }
 
+    private sealed class ChangingSource : IPermissionSource
+    {
+        public long Version { get; set; }
+
+        public IReadOnlyList<Holding> Holdings { get; set; } = [];
+
+        public Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) => Task.FromResult(Holdings);
+    }
+
     private sealed class Source(IReadOnlyList<Holding> holdings) : IPermissionSource
     {
+        public long Version => 0;
+
         public Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
             Task.FromResult(holdings);
     }

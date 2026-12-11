@@ -10,6 +10,9 @@ namespace Humans.Permissions.Contracts;
 [InternalContract]
 public interface IPermissionSource
 {
+    /// <summary>Moves whenever the holdings served may have changed: the caching singleton's <c>Generation</c>.</summary>
+    long Version { get; }
+
     /// <summary>Every active holding from this source, served from the section's cache.</summary>
     Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default);
 }

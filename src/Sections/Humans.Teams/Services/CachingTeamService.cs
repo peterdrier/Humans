@@ -122,6 +122,8 @@ internal sealed class CachingTeamService(
 
     string IRoleOwner.Kind => TeamOwner.Kind;
 
+    public long Version => Generation;
+
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
         (await GetTeamSnapshotsAsync(ct)).Values
             .Select(s => new OwnerNode(s.Team.Id, s.Team.ParentTeamId, s.Team.IsActive, s.Team.IsSystemTeam))

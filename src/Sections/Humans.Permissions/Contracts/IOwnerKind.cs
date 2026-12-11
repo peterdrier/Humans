@@ -12,6 +12,9 @@ public interface IOwnerKind
 {
     string Kind { get; }
 
+    /// <summary>Moves whenever the owners served may have changed: the caching singleton's <c>Generation</c>.</summary>
+    long Version { get; }
+
     /// <summary>Every owner of this kind, served from the section's cache.</summary>
     Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default);
 }

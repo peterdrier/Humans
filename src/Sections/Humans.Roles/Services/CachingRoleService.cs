@@ -27,6 +27,8 @@ internal sealed class CachingRoleService(
         return [.. AsReadOnlyDictionary.Values];
     }
 
+    public long Version => Generation;
+
     public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
         (await GetRolesAsync(ct))
             .SelectMany(r => r.Holders.Select(h =>
