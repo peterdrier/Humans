@@ -230,6 +230,21 @@ themes:
       Not in the build, so agents never see them. Tooling, traps and per-PR
       counts on the issue. AccessToDisposedClosure is off under tests/ only
       (Peter, 2026-12-11); every other rule stays on.
+  - id: screen-rules-suggestions
+    title: "Screen-rule suggestions HUM0057-HUM0070, warnings from 2027-01-22 (peterdrier/Humans#3092)"
+    detect: "dotnet build Humans.slnx -v quiet --no-incremental -p:ScreenRulesAsWarnings=true 2>&1 | grep -E ': warning HUM00(5[7-9]|6[0-9]|70):' | sed 's/ \\[.*//' | sort -u | wc -l"
+    review: panel
+    last_swept: never
+    remaining: 1528
+    notes: >-
+      Info today, so a plain build hides them; the switch lists them. Sites
+      on 2026-12-12: R76 580, R59 361, R45 229, R47 117, R69 103, R53 66,
+      R82 31, R11 26, R35 14, R19 1; R49, R72, R86, R87 none. The section
+      doctor burns them down, under the kinds and cap in
+      docs/maintenance/section-doctor/threads/screen-rules.md; a sweep that
+      picks this theme follows the same file. Sites in Humans.Base and
+      Humans.Web belong to no section. On 2027-01-22 they become warnings
+      and what is left gets fixed (the issue lists the steps).
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"

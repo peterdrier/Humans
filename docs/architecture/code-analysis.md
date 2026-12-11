@@ -136,8 +136,10 @@ from the build (see *How it ships*), not from where the context lives.
 
 The checks a machine can make for [`docs/design/screen-rules.md`](../design/screen-rules.md), named in each message
 ("Screen rule R76: …"). They are **suggestions** (Info): the IDE shows them, `dotnet build` does not, and the build
-never fails on them. Old screens are debt the section-doctor routine burns down; around 2027-01-22 they become
-warnings. R85 (Bootstrap Icons) is HUM0055, already an error.
+never fails on them. Old screens are debt the section doctor burns down, one section a run
+([`threads/screen-rules.md`](../maintenance/section-doctor/threads/screen-rules.md)); on 2027-01-22 they become
+warnings and what is left gets fixed ([peterdrier/Humans#3092](https://github.com/peterdrier/Humans/issues/3092)).
+R85 (Bootstrap Icons) is HUM0055, already an error.
 
 - **Two analyzers.** `ScreenRulesAnalyzer` reads the `.cshtml` text (the Razor SDK passes every view as an additional
   file) and the neutral `.resx` files (`src/Directory.Build.props` adds them). `ScreenRulesCodeAnalyzer` needs types,
@@ -150,7 +152,8 @@ warnings. R85 (Bootstrap Icons) is HUM0055, already an error.
   ```
 
   The switch adds `src/ScreenRulesAsWarnings.globalconfig` (one line per id) and lists the ids in
-  `WarningsNotAsErrors`, so the build lists them and still passes. A project's own views and resx report under it.
+  `WarningsNotAsErrors`, so the build lists them and still passes. A project's own views and resx report under it,
+  beside those of every project it references. A project already built prints nothing: add `--no-incremental`.
 - **Exempt a view** that shows a bad example on purpose (the screen-rules guide under
   `src/Sections/Humans.Debug/Views/ScreenRules/`) or that is not an app screen (a print document outside the
   layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. No other allowlist, no baseline.
