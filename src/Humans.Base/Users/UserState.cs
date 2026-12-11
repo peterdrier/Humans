@@ -1,9 +1,8 @@
 namespace Humans.Users.Contracts;
 
 /// <summary>
-/// Stored by name and written at each transition; nothing derives it on read. Only <see cref="Active"/> reaches the
-/// full app. Precedence (most final wins): <c>Merged &gt; Deleted &gt; Rejected &gt; AdminSuspended/Suspended &gt;
-/// DeletePending &gt; Bare &gt; Active</c>.
+/// Stored by name and changed only by a named transition in the Users section, which refuses a move it has no edge
+/// for; nothing derives it from other columns. Only <see cref="Active"/> reaches the full app.
 /// </summary>
 public enum UserState
 {

@@ -123,6 +123,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             MergedAt = Instant.FromUtc(2026, 2, 1, 0, 0),
             MergedToUserId = Guid.NewGuid(),
+            State = UserState.Merged,
         };
         AddInfo(UserInfoStubHelpers.FromEntities(
             mergedUser,
@@ -136,9 +137,8 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
             DisplayName = "Deleted User",
             PreferredLanguage = "en",
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            // The minted tombstone email is what marks IsTombstone; the DisplayName sentinel alone
-            // is user-editable and not enough.
             Email = $"deleted-{deletedId:N}@deleted.local",
+            State = UserState.Deleted,
         };
         AddInfo(UserInfoStubHelpers.FromEntities(
             deletedUser,
@@ -577,13 +577,14 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
-    public async Task BackfillLegacyIdentityEmails_MergedSentinelColumn_SkipsUser()
+    public async Task BackfillLegacyIdentityEmails_MergeTombstone_SkipsUser()
     {
         var userId = Guid.NewGuid();
-        AddInfo(MakeInfo(userId, identityEmailColumn: $"{userId:N}@merged.local", emails:
+        var merged = MakeInfo(userId, identityEmailColumn: $"{userId:N}@merged.local", emails:
         [
             Email(userId, "real@x.com", isVerified: true, isPrimary: true)
-        ]));
+        ]);
+        AddInfo(merged with { State = UserState.Merged });
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 

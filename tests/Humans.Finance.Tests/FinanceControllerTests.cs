@@ -1275,7 +1275,6 @@ public class FinanceControllerTests
     private static UserInfo MakeUserInfo(Guid id, string burnerName) => new(
         Id: id,
         BurnerName: burnerName,
-        IsGdprAnonymized: false,
         PreferredLanguage: "en",
         CreatedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
         LastSignInAt: null,

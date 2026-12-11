@@ -55,7 +55,7 @@ public class SepaWithdrawTests
             .Returns(new Dictionary<Guid, UserInfo>
             {
                 [UserId] = new(
-                    Id: UserId, BurnerName: "Paul", IsGdprAnonymized: false, PreferredLanguage: "fr",
+                    Id: UserId, BurnerName: "Paul", PreferredLanguage: "fr",
                     CreatedAt: FixedNow, LastSignInAt: null,
                     DeletionRequestedAt: null, DeletionScheduledFor: null,
                     DeletionEligibleAfter: null,

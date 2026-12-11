@@ -1511,7 +1511,7 @@ public class CachingUserServiceTests
         var sut = CreateSut();
 
         (await sut.GetUserInfoAsync(d)).Should().BeNull();
-        (await sut.GetRawUserInfoAsync(d))!.IsGdprAnonymized.Should().BeTrue();
+        (await sut.GetRawUserInfoAsync(d))!.State.Should().Be(UserState.Deleted);
     }
 
     [HumansFact]
@@ -1524,15 +1524,12 @@ public class CachingUserServiceTests
         var infos = await sut.GetUserInfosAsync([d]);
 
         infos[d].State.Should().Be(UserState.Deleted);
-        infos[d].IsGdprAnonymized.Should().BeTrue();
     }
 
     [HumansFact]
     public async Task GetUserInfoAsync_MemberNamedDeletedUser_IsNotErased()
     {
-        // A burner/display name a member typed themselves
-        // ("Deleted User") must never read as GDPR-erased — only the minted tombstone email
-        // or the complete legacy name tombstone does.
+        // A burner/display name a member typed themselves ("Deleted User") must never read as GDPR-erased.
         var userId = Guid.NewGuid();
         var user = new User
         {
@@ -1554,8 +1551,7 @@ public class CachingUserServiceTests
 
         var live = await sut.GetUserInfoAsync(userId);
 
-        live!.IsGdprAnonymized.Should().BeFalse();
-        live.IsTombstone.Should().BeFalse();
+        live!.IsTombstone.Should().BeFalse();
     }
 
     [HumansFact]
@@ -1686,6 +1682,7 @@ public class CachingUserServiceTests
         {
             MergedToUserId = survivorId,
             MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            State = UserState.Merged,
         });
 
         var results = await sut.SearchUsersAsync("Twin", PersonSearchFields.PublicAll);
@@ -1695,7 +1692,6 @@ public class CachingUserServiceTests
 
     [HumansTheory]
     [InlineData("erased")]
-    [InlineData("legacy")]
     [InlineData("merged-to-erased")]
     [InlineData("dangling")]
     public async Task SearchUsersAsync_ByExactId_DoesNotReturnTerminalAccounts(string kind)
@@ -1707,8 +1703,6 @@ public class CachingUserServiceTests
         {
             Profile = SampleUserInfo(erasedId).Profile,
         };
-        if (string.Equals(kind, "legacy", StringComparison.Ordinal))
-            erased = erased with { MergedAt = null, State = UserState.Bare, IsGdprAnonymized = false };
         await PrimeAsync(sut, erased);
         if (kind is "merged-to-erased" or "dangling")
         {
@@ -1717,6 +1711,7 @@ public class CachingUserServiceTests
             {
                 MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
                 MergedToUserId = string.Equals(kind, "dangling", StringComparison.Ordinal) ? Guid.NewGuid() : erasedId,
+                State = UserState.Merged,
             });
         }
 
@@ -1737,6 +1732,7 @@ public class CachingUserServiceTests
         {
             MergedToUserId = survivorId,
             MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
+            State = UserState.Merged,
         });
 
         var results = await sut.SearchUsersAsync(archivedId.ToString(), PersonSearchFields.PublicAll);

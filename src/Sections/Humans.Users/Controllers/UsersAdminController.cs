@@ -118,6 +118,12 @@ internal sealed class UsersAdminController(
     public async Task<IActionResult> SuspendHuman(Guid id, string? notes)
     {
         var result = await humanLifecycleService.SuspendAsync(id, notes);
+        if (string.Equals(result.ErrorKey, Services.UserService.TransitionRefused, StringComparison.Ordinal))
+        {
+            SetError("This human can't be suspended in their current state.");
+            return RedirectToAction(nameof(AdminDetail), new { id });
+        }
+
         if (!result.Success)
             return NotFound();
 
@@ -131,6 +137,12 @@ internal sealed class UsersAdminController(
     public async Task<IActionResult> UnsuspendHuman(Guid id)
     {
         var result = await humanLifecycleService.UnsuspendAsync(id);
+        if (string.Equals(result.ErrorKey, Services.UserService.TransitionRefused, StringComparison.Ordinal))
+        {
+            SetError("This human isn't suspended.");
+            return RedirectToAction(nameof(AdminDetail), new { id });
+        }
+
         if (!result.Success)
             return NotFound();
 

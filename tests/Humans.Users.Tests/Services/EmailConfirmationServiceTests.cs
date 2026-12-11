@@ -111,7 +111,7 @@ public class EmailConfirmationServiceTests
         if (kind == BadLink.GoogleRow) _pending.Provider = "Google";
         if (kind == BadLink.AskingAccountMerged)
             _userService.GetRawUserInfoAsync(_me, Arg.Any<CancellationToken>())
-                .Returns(UserInfoFixtures.FromUser(new User { Id = _me, MergedToUserId = _other }));
+                .Returns(UserInfoFixtures.FromUser(new User { Id = _me, MergedToUserId = _other, State = UserState.Merged }));
 
         (await _service.As(Caller, _me).ReadAsync(token)).State.Should().Be(EmailConfirmationState.Invalid);
         (await _service.As(Caller, _me).ConfirmAsync(token)).State.Should().Be(EmailConfirmationState.Invalid);

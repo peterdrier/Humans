@@ -241,13 +241,14 @@ public class AccountMergeServiceMergeTests
 
     private void SetupUsers(Guid sourceId, Guid targetId, bool sourceTombstoned = false)
     {
-        // A real tombstone sets both MergedToUserId and MergedAt; IsMerged keys off MergedAt.
+        // A real tombstone sets State, MergedToUserId and MergedAt together.
         _userService.GetRawUserInfoAsync(sourceId, Arg.Any<CancellationToken>())
             .Returns(UserInfoFixtures.FromUser(new User
             {
                 Id = sourceId,
                 MergedToUserId = sourceTombstoned ? targetId : null,
                 MergedAt = sourceTombstoned ? _clock.GetCurrentInstant() : null,
+                State = sourceTombstoned ? UserState.Merged : UserState.Bare,
             }));
         _userService.GetRawUserInfoAsync(targetId, Arg.Any<CancellationToken>())
             .Returns(UserInfoFixtures.FromUser(new User { Id = targetId }));

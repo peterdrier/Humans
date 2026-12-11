@@ -70,7 +70,6 @@ public sealed record ProfileInfo(
 public sealed record UserInfo(
     Guid Id,
     string BurnerName,
-    bool IsGdprAnonymized,
     string PreferredLanguage,
     Instant CreatedAt,
     Instant? LastSignInAt,
@@ -152,24 +151,13 @@ public sealed record UserInfo(
 
     public bool IsMerged => MergedAt is not null;
 
-    public const string GdprAnonymizedBurnerName = UserStateClassifier.GdprAnonymizedDisplayName;
+    public const string GdprAnonymizedBurnerName = "Deleted User";
 
     /// <summary>
-    /// A merge source, a GDPR-erased row, or a legacy tombstone whose address still ends in <c>.local</c> (older
-    /// merges and purges). Callers that create per-user rows (Stub Profile and the like) must short-circuit on it so
-    /// they don't resurrect the tombstone. Must cover every row <c>UserStateEvaluator.IsTombstone</c> does, or a
-    /// caller passes this check and the write is refused as an unavailable account.
+    /// Erased or merged. Callers that create per-user rows (Stub Profile and the like) must short-circuit on it so
+    /// they don't resurrect the tombstone.
     /// </summary>
-    public bool IsTombstone =>
-        MergedAt is not null
-        || MergedToUserId is not null
-        || State is UserState.Deleted or UserState.Merged
-        || IsGdprAnonymized
-        || IsLocalSentinel(IdentityEmailColumn)
-        || IsLocalSentinel(Email);
-
-    private static bool IsLocalSentinel(string? email) =>
-        email is not null && email.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
+    public bool IsTombstone => State is UserState.Deleted or UserState.Merged;
 
     public string? PrimaryEmail => UserEmails
         .Where(e => e.IsPrimary && e.IsVerified)
@@ -246,16 +234,14 @@ public sealed record UserInfo(
             .Select(l => new UserExternalLoginInfo(l.Provider, l.ProviderKey))
             .ToList();
 
-        var isGdprAnonymized = IsGdprTombstone(user);
-        // Some erased rows carry the minted email with a blank BurnerName.
+        // Some erased rows carry a blank BurnerName.
         var burnerName = !string.IsNullOrWhiteSpace(user.BurnerName) ? user.BurnerName
-            : isGdprAnonymized ? GdprAnonymizedBurnerName
+            : user.State == UserState.Deleted ? GdprAnonymizedBurnerName
             : string.Empty;
 
         var info = new UserInfo(
             Id: user.Id,
             BurnerName: burnerName,
-            IsGdprAnonymized: isGdprAnonymized,
             PreferredLanguage: user.PreferredLanguage,
             CreatedAt: user.CreatedAt,
             LastSignInAt: user.LastSignInAt,
@@ -280,13 +266,4 @@ public sealed record UserInfo(
 
         return info;
     }
-
-    /// <summary>
-    /// Keyed on the <c>deleted-&lt;id&gt;@deleted.local</c> address erasure mints, never on a name a member can type.
-    /// Reads <see cref="User.IdentityEmailColumn"/>: erasure removes the <c>UserEmail</c> rows first. Twin of
-    /// <c>UserStateEvaluator.IsGdprTombstoned</c>, which is internal to the section: change both together.
-    /// </summary>
-    private static bool IsGdprTombstone(User user) =>
-        user.IdentityEmailColumn is { } email
-        && email.EndsWith("@deleted.local", StringComparison.OrdinalIgnoreCase);
 }

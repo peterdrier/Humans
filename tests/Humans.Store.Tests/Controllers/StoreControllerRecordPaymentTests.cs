@@ -117,7 +117,7 @@ public sealed class StoreControllerRecordPaymentTests
     }
 
     private static UserInfo MakeUserInfo(Guid id) => new(
-        id, "Tester", false, "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
+        id, "Tester", "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
         null, null, null, null, null, [], [], null);
 
     [HumansTheory]

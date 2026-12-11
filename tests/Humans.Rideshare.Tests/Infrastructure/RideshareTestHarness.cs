@@ -259,7 +259,7 @@ public abstract class RideshareTestHarness : IDisposable
             .ToList();
 
     private static UserInfo UserInfoFor(Guid id, string burnerName) => new(
-        id, burnerName, false, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
+        id, burnerName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
         null, null, null, null, null, null,
         null, null, null, [], [], null);
 

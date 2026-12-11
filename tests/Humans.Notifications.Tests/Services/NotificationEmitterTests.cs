@@ -48,18 +48,16 @@ public class NotificationEmitterTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData(null, null)]
-    [InlineData(UserState.Deleted, null)]
-    [InlineData(UserState.Merged, null)]
-    [InlineData(UserState.Bare, "erased@gdpr.local")]
-    [InlineData(UserState.Bare, "erased@deleted.local")]
-    public async Task Send_UnavailableRecipients_SkipsThem(UserState? state, string? identityEmail)
+    [InlineData(null)]
+    [InlineData(UserState.Deleted)]
+    [InlineData(UserState.Merged)]
+    public async Task Send_UnavailableRecipients_SkipsThem(UserState? state)
     {
         var availableId = Guid.NewGuid();
         var unavailableId = Guid.NewGuid();
         var people = new Dictionary<Guid, UserInfo> { [availableId] = UserFixtures.MakeUserInfo(availableId) };
         if (state is not null)
-            people[unavailableId] = UserFixtures.MakeUserInfo(unavailableId) with { State = state.Value, IdentityEmailColumn = identityEmail };
+            people[unavailableId] = UserFixtures.MakeUserInfo(unavailableId) with { State = state.Value };
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns(people);
 
         await _emitter.SendAsync(TestSources.TeamUpdate, NotificationClass.Informational, NotificationPriority.Normal,

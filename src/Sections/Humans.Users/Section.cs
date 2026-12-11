@@ -49,6 +49,7 @@ public sealed class Section :
     ISectionChrome,
     ISectionConfiguration,
     ISectionDataMigrations,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
@@ -257,6 +258,10 @@ public sealed class Section :
 
     internal const string LeftoverMergeRequestsKey = "users.leftover-merge-requests";
 
+    internal const string ProfilePicturesByUserIdKey = "users.profile-pictures-by-user-id";
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
+
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
     [
         new(LegacyIdentityEmailsKey, SectionName,
@@ -267,7 +272,26 @@ public sealed class Section :
             "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
             "The leftover-request listing and dismiss code in AccountMergeService",
             LeftoverMergeRequestsStatusAsync, ApplyLeftoverMergeRequestsAsync),
+        new(ProfilePicturesByUserIdKey, SectionName,
+            "Copy each profile picture to a file named by its user id, so the profile id can go; the old file is deleted once the profile points at the copy. Moves nothing while any file is missing",
+            "The profile-id fallback in ProfilePictureKeys.Resolve, ahead of dropping Profile.Id",
+            ProfilePicturesStatusAsync, ApplyProfilePicturesAsync),
     ];
+
+    private static async Task<DataMigrationStatus> ProfilePicturesStatusAsync(IServiceProvider sp, CancellationToken ct) =>
+        new(["User", "Current file", "File on disk"],
+            [.. (await sp.GetRequiredService<UserService>().GetProfileKeyedPicturesAsync(ct))
+                .Select(p => (IReadOnlyList<string>)
+                [
+                    p.UserId.ToString(), p.Key, p.Stored ? "present" : "MISSING: nothing moves until this file is restored",
+                ])]);
+
+    private static Task<int> ApplyProfilePicturesAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct)
+    {
+        var cache = sp.GetRequiredService<IUserInfoSliceRefresher>();
+        return sp.GetRequiredService<UserService>().RekeyProfilePicturesAsync(
+            actorUserId, userId => cache.RefreshAsync(userId, CancellationToken.None), ct);
+    }
 
     private static async Task<DataMigrationStatus> LeftoverMergeRequestsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
         new(["Address", "Asked by", "Already on", "Asked"],

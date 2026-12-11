@@ -21,6 +21,9 @@ internal sealed class UserService(
     ILogger<UserService> logger,
     IAuditLogService audit) : IUserManagement, IUserDataContributor
 {
+    /// <summary>The account's state has no edge to the one asked for.</summary>
+    internal const string TransitionRefused = "TransitionRefused";
+
     /// <summary>
     /// Only <c>CachingUserService</c> sees the whole graph, so here raw and redirecting reads are
     /// the same; the redirect is tested through the decorator.
@@ -121,8 +124,9 @@ internal sealed class UserService(
             return new OnboardingResult(false, "NotFound");
 
         // users.State alone: the reason goes to the audit log and the notification, not the row.
-        await repo.SetSuspensionAsync(userId, suspended, adminSuspension, ct);
-        return new OnboardingResult(true);
+        return await repo.SetSuspensionAsync(userId, suspended, adminSuspension, ct)
+            ? new OnboardingResult(true)
+            : new OnboardingResult(false, TransitionRefused);
     }
 
     public async Task<OnboardingResult> SetRejectedAsync(Guid userId, CancellationToken ct = default)
@@ -131,8 +135,9 @@ internal sealed class UserService(
             return new OnboardingResult(false, "NotFound");
 
         // users.State alone: the reason, time and reviewer are Consent's review.
-        await repo.SetRejectedAsync(userId, ct);
-        return new OnboardingResult(true);
+        return await repo.SetRejectedAsync(userId, ct)
+            ? new OnboardingResult(true)
+            : new OnboardingResult(false, TransitionRefused);
     }
 
     internal async Task<UserProfileAnonymizeResult> AnonymizeProfileForDeletionAsync(
@@ -154,9 +159,9 @@ internal sealed class UserService(
     {
         var user = await repo.GetByIdAsync(userId, ct)
             ?? throw new InvalidOperationException("User not found.");
-        if (UserStateEvaluator.IsTombstone(user))
+        if (UserStateTransitions.IsTombstone(user))
             throw new InvalidOperationException(
-                $"Cannot reconcile email addresses for a {(UserStateEvaluator.IsMergeTombstone(user) ? "merged" : "deleted")} account.");
+                $"Cannot reconcile email addresses for a {(user.State == UserState.Merged ? "merged" : "deleted")} account.");
 
         await repo.ApplyUserEmailReconcilePlanAsync(
             rowToDelete: command.RowToDelete,
@@ -526,7 +531,7 @@ internal sealed class UserService(
             return Refuse("Users_Profile_EmailVerifiedOnAnotherAccount");
 
         var user = await repo.GetByIdAsync(userId, ct);
-        if (user is null || UserStateEvaluator.IsTombstone(user))
+        if (user is null || UserStateTransitions.IsTombstone(user))
             return Refuse("Users_EmailUpdate_AccountUnavailable");
 
         var now = clock.GetCurrentInstant();
@@ -857,7 +862,7 @@ internal sealed class UserService(
         {
             try
             {
-                newPictureKey = ProfilePictureKeys.NewVersioned(profile.Id, command.ProfilePictureContentType);
+                newPictureKey = ProfilePictureKeys.NewVersioned(profile.UserId, command.ProfilePictureContentType);
                 await fileStorage.SaveAsync(newPictureKey, profilePictureData, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -921,6 +926,109 @@ internal sealed class UserService(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Failed to verify profile picture references for {ProfileId}; retaining files", profileId);
+        }
+    }
+
+    /// <summary>
+    /// Every picture whose file is still named by a profile id (<c>users.profile-pictures-by-user-id</c>);
+    /// <c>Stored</c> is false when the file is missing.
+    /// </summary>
+    internal async Task<IReadOnlyList<(Guid UserId, string Key, bool Stored)>> GetProfileKeyedPicturesAsync(
+        CancellationToken ct)
+    {
+        var profiles = await repo.GetAllProfilesAsync(ct);
+        var stored = (await fileStorage.ListAsync(ProfilePictureKeys.Prefix, ct))
+            .Select(f => f.Key).ToHashSet(StringComparer.Ordinal);
+        return [.. ProfileKeyed(profiles).Select(p => (p.Profile.UserId, p.Key, stored.Contains(p.Key)))];
+    }
+
+    /// <summary>
+    /// Copies each profile-keyed picture to a fresh user-id key and points the profile at it. Moves
+    /// nothing while any of their files is missing: a missing file means the storage needs looking at
+    /// first. The old files go once every move has committed and nothing references them.
+    /// <paramref name="refreshCache"/> runs for each moved user once its profile row commits. Returns
+    /// the pictures moved.
+    /// </summary>
+    internal async Task<int> RekeyProfilePicturesAsync(
+        Guid actorUserId, Func<Guid, Task> refreshCache, CancellationToken ct)
+    {
+        var pending = await GetProfileKeyedPicturesAsync(ct);
+        if (pending.Count(p => !p.Stored) is var missing and > 0)
+        {
+            logger.LogWarning("Profile pictures not moved: {Missing} picture file(s) missing", missing);
+            return 0;
+        }
+
+        var movedFrom = new List<string>();
+        try
+        {
+            foreach (var (userId, oldKey, _) in pending)
+            {
+                var profile = await repo.GetByUserIdAsync(userId, ct);
+                if (profile?.ProfilePictureContentType is not { } contentType
+                    || !string.Equals(oldKey, ProfilePictureKeys.Resolve(
+                        profile.Id, contentType, profile.ProfilePictureStorageKey), StringComparison.Ordinal))
+                    continue; // Changed since the scan; the status shows what is still pending.
+
+                var bytes = await fileStorage.TryReadAsync(oldKey, ct)
+                    ?? throw new InvalidOperationException($"Profile picture file {oldKey} disappeared during the move");
+                var newKey = ProfilePictureKeys.NewVersioned(profile.UserId, contentType);
+                await fileStorage.SaveAsync(newKey, bytes, ct);
+                profile.ProfilePictureStorageKey = newKey;
+                // Whichever key the row committed survives: the cleanup below and the one at the end
+                // each delete only a key no profile references.
+                movedFrom.Add(oldKey);
+                try
+                {
+                    await repo.UpdateAsync(profile, ct);
+                }
+                finally
+                {
+                    await DeleteSupersededPictureAsync(profile.Id, newKey);
+                    await refreshCache(profile.UserId);
+                }
+
+                await audit.LogAsync(UsersAuditActions.ProfilePictureRekeyed, AuditSubjectTypes.User, profile.UserId,
+                    $"Profile picture moved from {oldKey} to {newKey}", actorUserId);
+            }
+        }
+        finally
+        {
+            await DeleteUnreferencedPicturesAsync(movedFrom);
+        }
+
+        return movedFrom.Count;
+    }
+
+    private async Task DeleteUnreferencedPicturesAsync(IReadOnlyList<string> keys)
+    {
+        if (keys.Count == 0) return;
+        var referenced = (await repo.GetAllProfilesAsync(CancellationToken.None))
+            .Select(p => ProfilePictureKeys.Resolve(p.Id, p.ProfilePictureContentType, p.ProfilePictureStorageKey))
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
+        foreach (var key in keys.Distinct(StringComparer.Ordinal).Where(k => !referenced.Contains(k)))
+        {
+            try
+            {
+                await fileStorage.DeleteAsync(key, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to delete moved profile picture {Key}", key);
+            }
+        }
+    }
+
+    // A merged profile can point at another user's picture; only a file named by a profile id is legacy.
+    private static IEnumerable<(Profile Profile, string Key)> ProfileKeyed(IReadOnlyList<Profile> profiles)
+    {
+        var profileIds = profiles.Select(p => p.Id).ToHashSet();
+        foreach (var profile in profiles)
+        {
+            if (ProfilePictureKeys.Resolve(profile.Id, profile.ProfilePictureContentType, profile.ProfilePictureStorageKey)
+                    is { } key
+                && ProfilePictureKeys.NamedId(key) is { } id && id != profile.UserId && profileIds.Contains(id))
+                yield return (profile, key);
         }
     }
 

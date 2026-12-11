@@ -49,11 +49,11 @@ internal sealed class AccountMergeService(
         if (survivor is null) return new(Refusal: $"Survivor user {survivorUserId} not found.");
         var archived = await userService.GetRawUserInfoAsync(archivedUserId, ct);
         if (archived is null) return new(Refusal: $"Archived user {archivedUserId} not found.");
-        if (survivor.State == UserState.Deleted || survivor.IsGdprAnonymized)
+        if (survivor.State == UserState.Deleted)
             return new(Refusal: $"Survivor user {survivorUserId} is deleted and cannot be merged.");
         if (survivor.IsTombstone)
             return new(Refusal: $"Survivor user {survivorUserId} is already tombstoned.");
-        if (archived.State == UserState.Deleted || archived.IsGdprAnonymized)
+        if (archived.State == UserState.Deleted)
             return new(Refusal: $"Archived user {archivedUserId} is deleted and cannot be merged.");
         if (archived.IsTombstone)
             return new(Refusal: archived.MergedToUserId is { } mergedTo

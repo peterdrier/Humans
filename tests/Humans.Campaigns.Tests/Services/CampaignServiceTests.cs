@@ -1188,14 +1188,13 @@ public sealed class CampaignServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted, false)]
-    [Xunit.InlineData(UserState.Merged, false)]
-    [Xunit.InlineData(UserState.Active, true)]
-    public async Task SendWaveAsync_TombstoneMember_SkipsAllocation(UserState state, bool legacy)
+    [Xunit.InlineData(UserState.Deleted)]
+    [Xunit.InlineData(UserState.Merged)]
+    public async Task SendWaveAsync_TombstoneMember_SkipsAllocation(UserState state)
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["AVAILABLE"]);
         var user = SeedUser();
-        _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
+        _people[user.Id] = user with { State = state };
         var team = SeedTeam("Unavailable recipient");
         SeedTeamMember(team.Id, user.Id);
 
@@ -1275,10 +1274,9 @@ public sealed class CampaignServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(UserState.Deleted, false)]
-    [Xunit.InlineData(UserState.Merged, false)]
-    [Xunit.InlineData(UserState.Active, true)]
-    public async Task ResendToGrantAsync_TombstoneRecipient_RefusesEnqueue(UserState state, bool legacy)
+    [Xunit.InlineData(UserState.Deleted)]
+    [Xunit.InlineData(UserState.Merged)]
+    public async Task ResendToGrantAsync_TombstoneRecipient_RefusesEnqueue(UserState state)
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["GRANTED"]);
         var user = SeedUser();
@@ -1287,7 +1285,7 @@ public sealed class CampaignServiceTests
         await _service.SendWaveAsync(campaign.Id, team.Id);
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         _emailService.ClearReceivedCalls();
-        _people[user.Id] = user with { State = state, IdentityEmailColumn = legacy ? "archived@deleted.local" : user.Email };
+        _people[user.Id] = user with { State = state };
 
         var act = () => _service.ResendToGrantAsync(grant.Id);
 

@@ -87,15 +87,12 @@ public sealed class TeamServiceTests : TeamsTestHarness
             ? new[] { live, other } : [live]);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SendAddedToTeamEmail_Tombstone_SkipsWelcome(bool legacy)
+    [HumansFact]
+    public async Task SendAddedToTeamEmail_Tombstone_SkipsWelcome()
     {
         var id = Guid.NewGuid();
-        var user = UserInfo.Create(new User { Id = id, Email = legacy ? "erased@deleted.local" : "member@example.org" },
+        var user = UserInfo.Create(new User { Id = id, Email = "member@example.org", State = UserState.Deleted },
             [new UserEmail { UserId = id, Email = "member@example.org", IsVerified = true, IsPrimary = true }], [], null);
-        if (!legacy) user = user with { State = UserState.Deleted };
         var users = Substitute.For<IUserService>();
         users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo> { [id] = user });

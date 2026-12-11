@@ -103,7 +103,7 @@ public sealed class TeamMessageControllerTests
     }
 
     private static UserInfo Info(Guid id, string name, string email, string language = "en") =>
-        new(id, name, false, language, Instant.FromUnixTimeSeconds(0),
+        new(id, name, language, Instant.FromUnixTimeSeconds(0),
             null, null, null, null, null, null,
             null, null, email, [], [], null);
 

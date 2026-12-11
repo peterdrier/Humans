@@ -383,4 +383,6 @@
   <data name="Consent_Dashboard_AgreementPlural" xml:space="preserve">
     <value>overeenkomsten om door te nemen</value>
   </data>
+  <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Statuten</value></data>
+  <data name="Consent_LegalDocument_AgentChat" xml:space="preserve"><value>Voorwaarden AI-chat</value></data>
 </root>
