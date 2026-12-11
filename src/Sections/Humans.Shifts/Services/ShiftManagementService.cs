@@ -390,6 +390,9 @@ internal sealed class ShiftManagementService(
             });
         }
 
+        if (input.Preview)
+            return ShiftGenerationResult.Success($"Would create {toInsert.Count} shifts for '{rota.Name}'.");
+
         if (toInsert.Count > 0)
         {
             await repo.AddShiftsAsync(toInsert);
@@ -452,6 +455,9 @@ internal sealed class ShiftManagementService(
                 toInsert.Add(shift);
             }
         }
+
+        if (input.Preview)
+            return ShiftGenerationResult.Success($"Would create {toInsert.Count} shifts for '{rota.Name}'.");
 
         if (toInsert.Count > 0)
         {

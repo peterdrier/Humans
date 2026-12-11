@@ -39,6 +39,9 @@ internal sealed class CachingRoleService(
     public Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetOwnersAsync(ct));
 
+    public Task<IReadOnlyList<OwnerView>> GetManagedOwnersAsync(Guid userId, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetManagedOwnersAsync(userId, ct));
+
     public Task<IReadOnlyList<RoleInfo>> GetVisibleRolesAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetVisibleRolesAsync(userId, ct));
 

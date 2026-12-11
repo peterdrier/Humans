@@ -17,6 +17,7 @@ using Humans.Teams.Authorization;
 using Humans.Teams.Contracts;
 using Humans.Teams.Data;
 using Humans.Teams.Services;
+using Humans.Teams.Mcp;
 using Humans.Teams.Services.Demo;
 using Humans.Base.Demo;
 using Humans.Teams.ViewComponents;
@@ -109,6 +110,8 @@ public sealed class Section :
         services.AddHostedService(sp => sp.GetRequiredService<CachingTeamService>());
 
         services.AddScoped<ITeamPageService, TeamPageService>();
+        services.AddScoped<IAuthorizationHandler, TeamsManagerHandler>();
+        services.AddMcpServer().WithTools<TeamsTool>().WithTools<TeamManagerTool>();
 
         services.AddDemoStory<TeamsDemoStory>(configuration);
 
@@ -204,6 +207,9 @@ public sealed class Section :
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
+        options.AddPolicy(TeamsManagerPolicy.Name, policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new TeamsManagerRequirement()));
+
         options.AddPolicy(TeamsPolicies.Read, policy =>
             policy.RequireRole(TeamsRoles.TeamsAdmin, RoleNames.Board, RoleNames.Admin));
 

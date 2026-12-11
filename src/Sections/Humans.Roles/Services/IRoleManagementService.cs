@@ -25,6 +25,9 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// <summary>Every owner of every registered kind, with its place in the tree.</summary>
     Task<IReadOnlyList<OwnerView>> GetOwnersAsync(CancellationToken ct = default);
 
+    /// <summary>Active owners where this person may plan roles, including those without roles yet.</summary>
+    Task<IReadOnlyList<OwnerView>> GetManagedOwnersAsync(Guid userId, CancellationToken ct = default);
+
     /// <summary>
     /// The roles this person may see: public roles on active, visible owners, plus private roles and hidden owners'
     /// roles where they manage the roles, or are Board. Never an inactive owner's roles.

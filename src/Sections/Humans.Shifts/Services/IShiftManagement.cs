@@ -197,14 +197,16 @@ internal sealed record GenerateEventShiftsInput(
     int EndDayOffset,
     IReadOnlyList<ShiftTimeSlotInput> TimeSlots,
     int MinVolunteers,
-    int MaxVolunteers);
+    int MaxVolunteers,
+    bool Preview = false);
 
 internal sealed record ShiftTimeSlotInput(LocalTime StartTime, double DurationHours);
 
 internal sealed record ConfigureBuildStrikeStaffingInput(
     Guid RotaId,
     Guid TeamId,
-    IReadOnlyList<DayStaffingInput> Days);
+    IReadOnlyList<DayStaffingInput> Days,
+    bool Preview = false);
 
 internal sealed record DayStaffingInput(int DayOffset, int MinVolunteers, int MaxVolunteers);
 
