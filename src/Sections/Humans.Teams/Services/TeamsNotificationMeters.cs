@@ -1,5 +1,4 @@
-using System.Security.Claims;
-using Humans.Base.Constants;
+using Humans.Auth.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Teams.Contracts;
 using Microsoft.Extensions.Localization;
@@ -12,12 +11,13 @@ namespace Humans.Teams.Services;
 /// </summary>
 internal sealed class TeamsNotificationMeters(
     ITeamService teamService,
-    IStringLocalizer<TeamsResource> localizer) : INotificationMeterContributor
+    IStringLocalizer<TeamsResource> localizer,
+    ISystemRoleService roles) : INotificationMeterContributor
 {
     public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(
-        ClaimsPrincipal viewer, Guid viewerId, CancellationToken ct = default)
+        Guid viewerId, CancellationToken ct = default)
     {
-        if (!viewer.IsInRole(RoleNames.Admin))
+        if (!await roles.IsUserAdminAsync(viewerId, ct))
             return [];
 
         var count = (await teamService.GetTeamsAsync(ct)).Values.Sum(t => t.PendingRequestCount);

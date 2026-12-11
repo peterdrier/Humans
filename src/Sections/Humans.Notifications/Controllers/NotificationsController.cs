@@ -26,7 +26,7 @@ internal sealed class NotificationsController(
 
         var result = await inboxService.GetInboxAsync(userId, search, filter, tab);
 
-        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: userId);
+        var meters = await meterProvider.GetMetersAsync();
 
         return View(new NotificationInboxViewModel
         {
@@ -51,7 +51,7 @@ internal sealed class NotificationsController(
 
         var result = await inboxService.GetPopupAsync(userId);
 
-        var meters = await meterProvider.GetMetersForUserAsync(User, resolvedUserId: userId);
+        var meters = await meterProvider.GetMetersAsync();
 
         return PartialView("_NotificationPopup", new NotificationPopupViewModel
         {
