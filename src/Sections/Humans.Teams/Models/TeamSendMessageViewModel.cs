@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Humans.Teams.Models;
@@ -18,6 +19,7 @@ internal sealed class TeamSendMessageViewModel
     // counted.
     [Required(ErrorMessage = "Validation_Required")]
     [StringLength(2000, ErrorMessage = "Validation_MaxLength")]
+    [AllowNull]
     public string Message
     {
         get => _message;

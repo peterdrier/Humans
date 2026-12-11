@@ -1,4 +1,3 @@
-using Humans.Teams.Contracts;
 using Humans.Camps.Contracts;
 using Humans.Store.Contracts;
 using Humans.Store.Domain;
@@ -34,14 +33,9 @@ internal sealed class StoreController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         // TeamsAdmins read every counterparty but edit only team orders, so per-row affordances go through the order
         // authorization handler.
-        var isPrivilegedReader = StoreRoles.CanAdministerStore(User) || TeamsRoles.IsTeamsAdmin(User);
-        var pageData = isPrivilegedReader
-            ? await storeService.GetAllCounterpartiesIndexDataAsync()
-            : await storeService.GetIndexDataAsync(userId);
+        var pageData = await storeService.GetIndexDataAsync();
 
         var canManage = new Dictionary<Guid, bool>(pageData.Counterparties.Count);
         foreach (var cp in pageData.Counterparties)
@@ -68,7 +62,7 @@ internal sealed class StoreController(
     [HttpGet("Order/{id:guid}")]
     public async Task<IActionResult> Order(Guid id)
     {
-        var (errorResult, _, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         var view = await authService.AuthorizeAsync(User, order, OrderOperationRequirement.View);
@@ -111,12 +105,10 @@ internal sealed class StoreController(
         return View(model);
     }
 
-    private async Task<(IActionResult? Error, Guid UserId, OrderDto Order)> RequireOrderAsync(
-        Guid id)
+    private async Task<(IActionResult? Error, OrderDto Order)> RequireOrderAsync(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return (NotFound(), default, null!);
         var order = await storeService.GetOrderAsync(id);
-        return order is null ? (NotFound(), default, null!) : (null, userId, order);
+        return order is null ? (NotFound(), null!) : (null, order);
     }
 
     /// <summary>Past a product's deadline only Store admins may add or remove its lines.</summary>
@@ -158,7 +150,7 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Pay(Guid id, string? amountEur)
     {
-        var (errorResult, _, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         var auth = await authService.AuthorizeAsync(User, order, OrderOperationRequirement.Pay);
@@ -198,7 +190,7 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> IssueInvoice(Guid id)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         var auth = await authService.AuthorizeAsync(User, order, OrderOperationRequirement.IssueInvoice);
@@ -206,7 +198,7 @@ internal sealed class StoreController(
 
         try
         {
-            var result = await invoiceService.IssueInvoiceAsync(id, userId);
+            var result = await invoiceService.IssueInvoiceAsync(id);
             if (result.Succeeded) SetSuccess(localizer["Store_InvoiceIssued"].Value);
             else SetError(result.Refusal ?? localizer["Store_InvoiceFailed"].Value);
         }
@@ -229,13 +221,13 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BookInvoice(Guid id)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
         if (!(await authService.AuthorizeAsync(User, order, OrderOperationRequirement.RecordFinancePayment)).Succeeded)
             return Forbid();
         if (order.IssuedInvoiceId is null) return NotFound();
 
-        var state = await invoiceService.BookAsync(id, userId);
+        var state = await invoiceService.BookAsync(id);
         if (state == InvoiceBookingState.Booked) SetSuccess("The invoice is booked in Holded.");
         else SetError("The invoice is not booked yet; see the invoice box for why.");
         return RedirectToAction(nameof(Order), new { id });
@@ -246,12 +238,12 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResendInvoice(Guid id)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
         if (!(await authService.AuthorizeAsync(User, order, OrderOperationRequirement.RecordFinancePayment)).Succeeded)
             return Forbid();
 
-        var result = await invoiceService.ResendInvoiceAsync(id, userId);
+        var result = await invoiceService.ResendInvoiceAsync(id);
         if (result.Succeeded) SetSuccess("The invoice was sent again.");
         else SetError(result.Refusal!);
         return RedirectToAction(nameof(Order), new { id });
@@ -261,7 +253,7 @@ internal sealed class StoreController(
     [HttpGet("Order/{id:guid}/Invoice")]
     public async Task<IActionResult> InvoicePdf(Guid id)
     {
-        var (errorResult, _, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
         if (!(await authService.AuthorizeAsync(User, order, OrderOperationRequirement.View)).Succeeded)
             return Forbid();
@@ -277,7 +269,7 @@ internal sealed class StoreController(
         Guid id, PaymentMethod method, string? amountEur, string? externalRef, string? notes, LocalDate? valueDate,
         Guid? productId)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         var auth = await authService.AuthorizeAsync(
@@ -287,12 +279,12 @@ internal sealed class StoreController(
             ModelState.AddModelError(nameof(amountEur), localizer["Store_PaymentPositive"].Value);
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed Store payment form for order {OrderId} by {UserId}", id, userId);
+            logger.LogWarning("Rejected malformed Store payment form for order {OrderId} by {UserId}", id, GetCurrentUserId());
             return BadRequest(ModelState);
         }
 
         var result = await storeService.RecordAdminPaymentAsync(
-            id, method, amount, externalRef, notes, valueDate, userId, productId: productId);
+            id, method, amount, externalRef, notes, valueDate, productId: productId);
         if (result.Succeeded) SetSuccess(localizer["Store_PaymentRecorded"].Value);
         else SetError(result.Refusal!);
         return RedirectToAction(nameof(Order), new { id });
@@ -306,7 +298,7 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckStripeRefunds(Guid id)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         if (!(await authService.AuthorizeAsync(User, order, OrderOperationRequirement.RecordPayment)).Succeeded
@@ -314,7 +306,7 @@ internal sealed class StoreController(
             return Forbid();
 
         // FinanceAdmin-only control: plain strings, exempt from localization.
-        var result = await storeService.RecordStripeRefundsAsync(id, userId);
+        var result = await storeService.RecordStripeRefundsAsync(id);
         if (result.Refusal is { } refusal)
             SetError(refusal);
         else
@@ -340,13 +332,13 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeletePayment(Guid id, Guid paymentId)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         var auth = await authService.AuthorizeAsync(User, order, OrderOperationRequirement.DeletePayment);
         if (!auth.Succeeded) return Forbid();
 
-        var result = await storeService.DeletePaymentAsync(id, paymentId, userId);
+        var result = await storeService.DeletePaymentAsync(id, paymentId);
         if (result.Succeeded) SetSuccess("Payment deleted."); // Admin-only action: exempt from localization.
         else SetError(result.Refusal!);
         return RedirectToAction(nameof(Order), new { id });
@@ -356,8 +348,6 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Guid campSeasonId)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var season = await campService.GetCampSeasonByIdAsync(campSeasonId);
         if (season is null) return NotFound();
 
@@ -367,7 +357,7 @@ internal sealed class StoreController(
             OrderOperationRequirement.Create);
         if (!auth.Succeeded) return Forbid();
 
-        var result = await storeService.CreateOrderAsync(campSeasonId, userId);
+        var result = await storeService.CreateOrderAsync(campSeasonId);
         if (!result.Succeeded)
         {
             SetError(localizer[result.ErrorKey ?? "Store_CreateOrderFailed"].Value);
@@ -381,15 +371,13 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateTeamOrder(Guid teamId)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         var auth = await authService.AuthorizeAsync(
             User,
             new OrderCreateContext(CampSeasonId: null, TeamId: teamId),
             OrderOperationRequirement.Create);
         if (!auth.Succeeded) return Forbid();
 
-        var result = await storeService.CreateTeamOrderAsync(teamId, userId);
+        var result = await storeService.CreateTeamOrderAsync(teamId);
         if (!result.Succeeded)
         {
             SetError(localizer[result.ErrorKey ?? "Store_CreateOrderFailed"].Value);
@@ -403,13 +391,13 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         var auth = await authService.AuthorizeAsync(User, order, OrderOperationRequirement.Delete);
         if (!auth.Succeeded) return Forbid();
 
-        var result = await storeService.DeleteOrderAsync(id, userId);
+        var result = await storeService.DeleteOrderAsync(id);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -423,7 +411,7 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddLine(Guid id, Guid productId, int qty)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         // Unknown product: fall back to the plain order resource; the service rejects it as not found.
@@ -432,7 +420,7 @@ internal sealed class StoreController(
         var auth = await authService.AuthorizeAsync(User, resource, OrderOperationRequirement.AddLine);
         if (!auth.Succeeded) return Forbid();
 
-        var result = await storeService.AddLineAsync(id, productId, qty, userId);
+        var result = await storeService.AddLineAsync(id, productId, qty);
         if (!result.Succeeded)
             SetError(result.ErrorKey is { } key
                 ? localizer[key].Value
@@ -447,7 +435,7 @@ internal sealed class StoreController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveLine(Guid id, Guid lineId)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         // Unknown line or product: fall back to the plain order resource; the service rejects it.
@@ -457,7 +445,7 @@ internal sealed class StoreController(
         var auth = await authService.AuthorizeAsync(User, resource, OrderOperationRequirement.RemoveLine);
         if (!auth.Succeeded) return Forbid();
 
-        var result = await storeService.RemoveLineAsync(id, lineId, userId);
+        var result = await storeService.RemoveLineAsync(id, lineId);
         if (!result.Succeeded)
             SetError(localizer[result.ErrorKey ?? "Store_RemoveLineFailed"].Value);
         else
@@ -472,13 +460,13 @@ internal sealed class StoreController(
         Guid id,
         OrderCounterpartyInput input)
     {
-        var (errorResult, userId, order) = await RequireOrderAsync(id);
+        var (errorResult, order) = await RequireOrderAsync(id);
         if (errorResult is not null) return errorResult;
 
         var auth = await authService.AuthorizeAsync(User, order, OrderOperationRequirement.EditCounterparty);
         if (!auth.Succeeded) return Forbid();
 
-        var result = await storeService.UpdateCounterpartyAsync(id, input, userId);
+        var result = await storeService.UpdateCounterpartyAsync(id, input);
         if (!result.Succeeded)
             SetError(localizer[result.ErrorKey ?? "Store_UpdateCounterpartyFailed"].Value);
         else

@@ -1,4 +1,3 @@
-using Humans.Containers.Contracts;
 using AwesomeAssertions;
 using Humans.CityPlanning.Contracts;
 using Humans.Audit.Contracts;
@@ -28,12 +27,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
         var repo = new CityPlanningRepository(CityPlanningDbFactory);
         var options = new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" };
         _sut = new CityPlanningService(
-            repo, Clock, Options.Create(options),
-            campService,
-            Substitute.For<ITeamService>(),
-            Substitute.For<IUserService>(),
-            Substitute.For<IAuditLogService>(),
-            ActiveEvent(2026), Substitute.For<IContainerService>());
+            repo, Clock, campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), ActiveEvent(2026), NewCaller(Substitute.For<ITeamService>(), Options.Create(options)));
     }
 
     [HumansFact]

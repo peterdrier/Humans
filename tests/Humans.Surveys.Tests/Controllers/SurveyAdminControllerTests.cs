@@ -1,4 +1,5 @@
 using Humans.Permissions.Contracts;
+using Humans.Auth.Contracts;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,9 +64,9 @@ public sealed class SurveyAdminControllerTests
         var actorId = Guid.NewGuid();
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
-        surveys.CreateAsync(Arg.Any<SurveyEditInput>(), actorId, Arg.Any<CancellationToken>())
+        surveys.CreateAsync(Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>())
             .Returns(new SurveySaveResult(surveyId));
-        surveys.UpdateAsync(surveyId, Arg.Any<SurveyEditInput>(), Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+        surveys.UpdateAsync(surveyId, Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>())
             .Returns(new SurveySaveResult(surveyId));
         var definition = Editable("Existing", allowAnonymous: string.Equals(missingField, "AllowAnonymous", StringComparison.Ordinal))
             with
@@ -111,10 +112,10 @@ public sealed class SurveyAdminControllerTests
             result.Should().BeOfType<RedirectToActionResult>();
             if (existing)
                 await surveys.Received(1).UpdateAsync(surveyId,
-                    Arg.Is<SurveyEditInput>(input => !input.AllowAnonymous && !input.IsAsociadoVote), Arg.Any<SurveyViewer>());
+                    Arg.Is<SurveyEditInput>(input => !input.AllowAnonymous && !input.IsAsociadoVote));
             else
                 await surveys.Received(1).CreateAsync(
-                    Arg.Is<SurveyEditInput>(input => !input.AllowAnonymous && !input.IsAsociadoVote), actorId);
+                    Arg.Is<SurveyEditInput>(input => !input.AllowAnonymous && !input.IsAsociadoVote));
         }
     }
 
@@ -141,8 +142,8 @@ public sealed class SurveyAdminControllerTests
         var surveyId = Guid.NewGuid();
         var sourceId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
-        surveys.CreateAsync(Arg.Any<SurveyEditInput>(), actorId, Arg.Any<CancellationToken>()).Returns(new SurveySaveResult(surveyId));
-        surveys.UpdateAsync(surveyId, Arg.Any<SurveyEditInput>(), Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+        surveys.CreateAsync(Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>()).Returns(new SurveySaveResult(surveyId));
+        surveys.UpdateAsync(surveyId, Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>())
             .Returns(new SurveySaveResult(surveyId));
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, Editable("Existing"), actorId));
@@ -231,7 +232,7 @@ public sealed class SurveyAdminControllerTests
         var results = Substitute.For<ISurveyResults>();
         surveys.GetForEditAsync(surveyId).Returns(new SurveyDetail(
             surveyId, SurveyStatus.Closed, Editable("Mine"), authorized ? actor : Guid.NewGuid()));
-        results.GetResponseExportAsync(surveyId, actor)
+        results.GetResponseExportAsync(surveyId)
             .Returns(new SurveyResponseExport(surveyId, "Mine", "en", [], []));
         var sut = CreateController(surveys, results: results, authorizationService: RealAuthorizationService(), userId: actor);
 
@@ -240,12 +241,12 @@ public sealed class SurveyAdminControllerTests
         if (authorized)
         {
             result.Should().BeOfType<FileContentResult>();
-            await results.Received(1).GetResponseExportAsync(surveyId, actor);
+            await results.Received(1).GetResponseExportAsync(surveyId);
         }
         else
         {
             result.Should().BeOfType<ForbidResult>();
-            await results.DidNotReceiveWithAnyArgs().GetResponseExportAsync(default, default);
+            await results.DidNotReceiveWithAnyArgs().GetResponseExportAsync(default);
         }
     }
 
@@ -257,8 +258,8 @@ public sealed class SurveyAdminControllerTests
         var authorId = Guid.NewGuid();
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
-        surveys.CreateAsync(Arg.Any<SurveyEditInput>(), authorId, Arg.Any<CancellationToken>()).Returns(new SurveySaveResult(surveyId));
-        surveys.UpdateAsync(surveyId, Arg.Any<SurveyEditInput>(), Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+        surveys.CreateAsync(Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>()).Returns(new SurveySaveResult(surveyId));
+        surveys.UpdateAsync(surveyId, Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>())
             .Returns(new SurveySaveResult(surveyId));
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, Editable("Mine"), authorId));
@@ -284,12 +285,12 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         if (dependencyFailure)
         {
-            surveys.CreateAsync(Arg.Any<SurveyEditInput>(), actor, Arg.Any<CancellationToken>())
+            surveys.CreateAsync(Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>())
                 .Returns<SurveySaveResult>(_ => throw new InvalidOperationException("Private storage diagnostic"));
         }
         else
         {
-            surveys.CreateAsync(Arg.Any<SurveyEditInput>(), actor, Arg.Any<CancellationToken>())
+            surveys.CreateAsync(Arg.Any<SurveyEditInput>(), Arg.Any<CancellationToken>())
                 .Returns(new SurveySaveResult(Error: new("Surveys_Validation_SubjectLength", "English diagnostic", 200, "ca")));
         }
         var localizer = SpanishLocalizer();
@@ -337,7 +338,7 @@ public sealed class SurveyAdminControllerTests
             "provider-cancellation" => new OperationCanceledException("Private translation diagnostic"),
             _ => new InvalidOperationException("Private translation diagnostic")
         };
-        surveys.PreFillTranslationsAsync(id, Arg.Any<IReadOnlyList<string>>(), Arg.Any<SurveyViewer>())
+        surveys.PreFillTranslationsAsync(id, Arg.Any<IReadOnlyList<string>>())
             .Returns<int>(_ => throw failure);
         var localizer = SpanishLocalizer();
         var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actor,
@@ -357,7 +358,7 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         surveys.GetForEditAsync(id, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(id, SurveyStatus.Draft, Editable("Mine"), actor));
-        surveys.SaveTranslationsAsync(id, "es", Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<SurveyViewer>())
+        surveys.SaveTranslationsAsync(id, "es", Arg.Any<IReadOnlyDictionary<string, string>>())
             .Returns(new SurveySaveResult(Error: new("Surveys_Validation_SubjectLength", "Too long", 200, "es")));
         var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: actor);
 
@@ -415,10 +416,10 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var failure = new InvalidOperationException("Unexpected persistence failure.");
         if (approve)
-            surveys.ApproveAsync(id, Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+            surveys.ApproveAsync(id, Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<SurveyReviewResult>(failure));
         else
-            surveys.RejectAsync(id, Arg.Any<SurveyViewer>(), "note", Arg.Any<CancellationToken>())
+            surveys.RejectAsync(id, "note", Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<SurveyReviewResult>(failure));
         var sut = CreateController(surveys, role: SurveysRoles.SurveysAdmin);
 
@@ -439,7 +440,7 @@ public sealed class SurveyAdminControllerTests
         var id = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
         const string reason = "A closed Asociado vote cannot be reopened.";
-        surveys.OpenAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        surveys.OpenAsync(id, Arg.Any<CancellationToken>())
             .Returns(succeeded ? new SurveyReviewResult() : new SurveyReviewResult(Refusal: reason));
         var sut = CreateController(surveys, role: SurveysRoles.SurveysAdmin);
 
@@ -466,10 +467,10 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var failure = new InvalidOperationException("Unexpected status persistence failure.");
         if (open)
-            surveys.OpenAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            surveys.OpenAsync(id, Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<SurveyReviewResult>(failure));
         else
-            surveys.CloseAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            surveys.CloseAsync(id, Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<SurveyReviewResult>(failure));
         var sut = CreateController(surveys, role: SurveysRoles.SurveysAdmin);
 
@@ -491,7 +492,7 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var invitations = Substitute.For<ISurveyInvitations>();
         const string reason = "Invitations can only be sent for an Open survey.";
-        invitations.SendInvitesAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        invitations.SendInvitesAsync(id, Arg.Any<CancellationToken>())
             .Returns(refused ? new SendResult(0, 0, 0, reason) : new SendResult(3, 3 - failed, failed));
         var sut = CreateController(surveys, invitations: invitations, role: SurveysRoles.SurveysAdmin);
 
@@ -521,7 +522,7 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var invitations = Substitute.For<ISurveyInvitations>();
         var failure = new InvalidOperationException("Unexpected invitation persistence failure.");
-        invitations.SendInvitesAsync(id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        invitations.SendInvitesAsync(id, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<SendResult>(failure));
         var sut = CreateController(surveys, invitations: invitations, role: SurveysRoles.SurveysAdmin);
 
@@ -538,7 +539,7 @@ public sealed class SurveyAdminControllerTests
     {
         var id = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
-        surveys.ApproveAsync(id, Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+        surveys.ApproveAsync(id, Arg.Any<CancellationToken>())
             .Returns(new SurveyReviewResult(new SendResult(3, 3 - failed, failed)));
         var localizer = SpanishLocalizer();
         var sut = CreateController(surveys, role: SurveysRoles.SurveysAdmin, localizer: localizer);
@@ -557,7 +558,7 @@ public sealed class SurveyAdminControllerTests
     {
         var id = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
-        surveys.ApproveAsync(id, Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+        surveys.ApproveAsync(id, Arg.Any<CancellationToken>())
             .Returns(new SurveyReviewResult(new SendResult(1, 1, 0)));
         var sut = CreateController(surveys, role: SurveysRoles.SurveysAdmin);
         sut.Url = Substitute.For<IUrlHelper>();
@@ -575,7 +576,7 @@ public sealed class SurveyAdminControllerTests
         var id = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
         const string reason = "This survey's audience resolves to nobody to invite.";
-        surveys.ApproveAsync(id, Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+        surveys.ApproveAsync(id, Arg.Any<CancellationToken>())
             .Returns(new SurveyReviewResult(Refusal: reason));
         var sut = CreateController(surveys, role: SurveysRoles.SurveysAdmin);
 
@@ -600,7 +601,7 @@ public sealed class SurveyAdminControllerTests
                 new SurveyPendingApprovalItem(olderId, "Older", Guid.NewGuid(), Instant.FromUtc(2026, 1, 1, 0, 0)),
                 new SurveyPendingApprovalItem(undatedId, "Undated", Guid.NewGuid(), null),
             ]);
-        surveys.RejectAsync(surveyId, Arg.Any<SurveyViewer>(), note, Arg.Any<CancellationToken>())
+        surveys.RejectAsync(surveyId, note, Arg.Any<CancellationToken>())
             .Returns(new SurveyReviewResult(Refusal: "A rejection note must be 4000 characters or fewer."));
         var sut = CreateController(surveys, role: SurveysRoles.SurveysAdmin);
 
@@ -762,7 +763,6 @@ public sealed class SurveyAdminControllerTests
                 surveyId,
                 questionId,
                 Arg.Any<IReadOnlyList<string>>(),
-                Arg.Is<SurveyViewer>(v => v.UserId == actorId),
                 Arg.Any<CancellationToken>())
             .Returns(_ => dependencyFailure
                 ? throw new InvalidOperationException("The vote is still open.")
@@ -970,7 +970,7 @@ public sealed class SurveyAdminControllerTests
     {
         var authorId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
-        surveys.GetAdminSummariesAsync(Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>())
+        surveys.GetAdminSummariesAsync(Arg.Any<CancellationToken>())
             .Returns(new List<SurveyAdminSummary>
             {
                 new(Guid.NewGuid(), "Mine", SurveyStatus.Draft, 0, 0, authorId, null, false, null),
@@ -982,9 +982,6 @@ public sealed class SurveyAdminControllerTests
         var model = result.Should().BeOfType<ViewResult>().Subject.Model
             .Should().BeOfType<SurveyAdminIndexViewModel>().Subject;
         model.SeesEverySurvey.Should().BeFalse();
-        await surveys.Received(1).GetAdminSummariesAsync(
-            Arg.Is<SurveyViewer>(v => v.UserId == authorId && !v.SeesEverySurvey && !v.ManagesEverySurvey),
-            Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1088,7 +1085,7 @@ public sealed class SurveyAdminControllerTests
         var result = await sut.Submit(surveyId);
 
         result.Should().BeOfType<ForbidResult>();
-        await surveys.DidNotReceive().SubmitForApprovalAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await surveys.DidNotReceive().SubmitForApprovalAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1100,7 +1097,7 @@ public sealed class SurveyAdminControllerTests
         var results = Substitute.For<ISurveyResults>();
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, Editable("Mine"), authorId));
-        surveys.SubmitForApprovalAsync(surveyId, authorId, Arg.Any<CancellationToken>())
+        surveys.SubmitForApprovalAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveySubmitResult(true));
         var sut = CreateController(surveys, results: results, authorizationService: RealAuthorizationService(), userId: authorId);
 
@@ -1110,7 +1107,7 @@ public sealed class SurveyAdminControllerTests
         // handler no longer lets an ordinary author edit — an Edit redirect would land on a 403.
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(SurveyAdminController.Index));
-        await surveys.Received(1).SubmitForApprovalAsync(surveyId, authorId, Arg.Any<CancellationToken>());
+        await surveys.Received(1).SubmitForApprovalAsync(surveyId, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1121,7 +1118,7 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, Editable("Mine"), authorId));
-        surveys.SubmitForApprovalAsync(surveyId, authorId, Arg.Any<CancellationToken>())
+        surveys.SubmitForApprovalAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(Task.FromException<SurveySubmitResult>(new InvalidOperationException("Private provider diagnostic")));
         var localizer = SpanishLocalizer();
         var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: authorId,
@@ -1143,7 +1140,7 @@ public sealed class SurveyAdminControllerTests
         var surveys = Substitute.For<ISurveyService>();
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Draft, Editable("Mine"), authorId));
-        surveys.SubmitForApprovalAsync(surveyId, authorId, Arg.Any<CancellationToken>())
+        surveys.SubmitForApprovalAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveySubmitResult(false, errorKey));
         var localizer = SpanishLocalizer();
         var sut = CreateController(surveys, authorizationService: RealAuthorizationService(), userId: authorId,
@@ -1244,7 +1241,7 @@ public sealed class SurveyAdminControllerTests
         var surveyId = Guid.NewGuid();
         var surveys = Substitute.For<ISurveyService>();
         var invitations = Substitute.For<ISurveyInvitations>();
-        surveys.GetAdminSummariesAsync(Arg.Any<SurveyViewer>(), Arg.Any<CancellationToken>()).Returns([]);
+        surveys.GetAdminSummariesAsync(Arg.Any<CancellationToken>()).Returns([]);
         surveys.GetForEditAsync(surveyId, Arg.Any<CancellationToken>())
             .Returns(new SurveyDetail(surveyId, SurveyStatus.Open, Editable("Survey"), Guid.NewGuid()));
         invitations.GetInviteStatusesAsync(surveyId, Arg.Any<CancellationToken>()).Returns([]);
@@ -1256,8 +1253,6 @@ public sealed class SurveyAdminControllerTests
         index.SeesEverySurvey.Should().BeTrue();
         index.ManagesEverySurvey.Should().BeFalse();
         send.CanManage.Should().BeFalse();
-        await surveys.Received(1).GetAdminSummariesAsync(
-            Arg.Is<SurveyViewer>(v => v.SeesEverySurvey && !v.ManagesEverySurvey), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1294,7 +1289,7 @@ public sealed class SurveyAdminControllerTests
         var result = await sut.CheckResult(surveyId);
 
         result.Should().BeOfType<ForbidResult>();
-        await wordingCheck.DidNotReceiveWithAnyArgs().RunAsync(default!, default!, default);
+        await wordingCheck.DidNotReceiveWithAnyArgs().RunAsync(default!, default!);
     }
 
     [HumansFact]
@@ -1311,7 +1306,7 @@ public sealed class SurveyAdminControllerTests
         var result = await sut.CheckResult(surveyId);
 
         result.Should().BeOfType<PartialViewResult>();
-        await wordingCheck.ReceivedWithAnyArgs(1).RunAsync(default!, default!, default);
+        await wordingCheck.ReceivedWithAnyArgs(1).RunAsync(default!, default!);
     }
 
     [HumansFact]
@@ -1339,23 +1334,29 @@ public sealed class SurveyAdminControllerTests
     /// </summary>
     private static IAuthorizationService RealAuthorizationService() => new FakeSurveyAuthorizationService();
 
+    /// <summary>The survey caller the principal stands for: its id, and its role claims as held roles.</summary>
+    private static SurveysCaller CallerFor(ClaimsPrincipal user)
+    {
+        var caller = new FakeCurrentUserContext();
+        if (Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) caller.AsUser(userId);
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(user.IsInRole(RoleNames.Admin));
+        roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(user.IsInRole(RoleNames.Board));
+        roles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => user.IsInRole(call.ArgAt<string>(1)));
+        return new SurveysCaller(caller, users, roles, Substitute.For<IPermissionService>(), []);
+    }
+
     private sealed class FakeSurveyAuthorizationService : IAuthorizationService
     {
-        private readonly SurveyAuthorizationHandler _handler;
-
-        public FakeSurveyAuthorizationService()
-        {
-            var users = Substitute.For<IUserService>();
-            users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-                .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-            _handler = new SurveyAuthorizationHandler(users, new SurveyAccess(Substitute.For<IPermissionService>(), []));
-        }
-
         public async Task<AuthorizationResult> AuthorizeAsync(
             ClaimsPrincipal user, object? resource, IEnumerable<IAuthorizationRequirement> requirements)
         {
             var context = new AuthorizationHandlerContext(requirements, user, resource);
-            await _handler.HandleAsync(context);
+            await new SurveyAuthorizationHandler(CallerFor(user)).HandleAsync(context);
             return context.HasSucceeded ? AuthorizationResult.Success() : AuthorizationResult.Failed();
         }
 

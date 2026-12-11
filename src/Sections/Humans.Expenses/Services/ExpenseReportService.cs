@@ -18,11 +18,14 @@ using Humans.Users.Contracts;
 using System.Globalization;
 using System.Transactions;
 using Humans.Base.Threading;
+using Humans.Base.Authorization;
+using Humans.Expenses.Authorization;
 
 namespace Humans.Expenses.Services;
 
 internal sealed class ExpenseReportService(
     IExpenseRepository repo,
+    ExpenseCaller expenseCaller,
     IFileStorage fileStorage,
     IBudgetService budgetService,
     IUserService userService,
@@ -52,6 +55,9 @@ internal sealed class ExpenseReportService(
 
     private readonly TravelReimbursementConfig _travel = travelConfig.Value;
 
+    private async Task<Guid> RequireAsync(Guid reportId, ExpenseReportOperation op, CancellationToken ct) =>
+        await expenseCaller.RequireAsync(await repo.GetByIdAsync(reportId, ct), op, ct);
+
     public Task<ExpenseReportDto?> GetAsync(Guid id, CancellationToken ct = default)
         => repo.GetByIdAsync(id, ct);
 
@@ -66,10 +72,13 @@ internal sealed class ExpenseReportService(
         repo.GetForReviewQueueAsync(ct);
 
     public async Task<ExpenseCreateDraftResult> CreateDraftAsync(
-        Guid submitterUserId, Guid actorUserId, int holdedAccountNumber, string? note,
+        Guid submitterUserId, int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId = null,
         CancellationToken ct = default)
     {
+        var actorUserId = await expenseCaller.RequireUserIdAsync(ct);
+        if (submitterUserId != actorUserId && !await expenseCaller.IsFinanceAdminAsync(ct))
+            throw new AccessDeniedException("Only Finance Admin or Admin files a report for someone else.");
         Guid? reportId = null;
         Guid? attemptedId = null;
         var result = await RunMutationAsync(logger, ct, async () =>
@@ -140,20 +149,26 @@ internal sealed class ExpenseReportService(
         return new ExpenseCreateDraftResult(result.Succeeded, result.Error, reportId) { OutcomeUncertain = uncertain };
     }
 
-    public Task<ExpenseMutationResult> UpdateHeaderAsync(
-        Guid reportId, Guid actorUserId,
+    public async Task<ExpenseMutationResult> UpdateHeaderAsync(
+        Guid reportId,
         int holdedAccountNumber, string? note,
         Guid? preapprovalGrantId = null,
-        CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, async () => await UpdateHeaderCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), holdedAccountNumber, note, preapprovalGrantId, ct),
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await RunMutationAsync(logger, ct, async () => await UpdateHeaderCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), holdedAccountNumber, note, preapprovalGrantId, ct),
             "Error updating expense report {ReportId}", reportId);
+    }
 
     public async Task<ExpenseAddLineResult> AddLineAsync(
-        Guid reportId, Guid actorUserId,
+        Guid reportId,
         string description, decimal amount, ExpenseLineType lineType = ExpenseLineType.Receipt,
-        Guid? parentLineId = null, ExpenseFileUpload? file = null, CancellationToken ct = default) =>
-        await AddLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct),
+        Guid? parentLineId = null, ExpenseFileUpload? file = null, CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await AddLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct),
             description, amount, lineType, parentLineId, file, ct);
+    }
 
     public Task<ExpenseMutationResult> AddMileageLineAsync(
         Guid reportId, Guid submitterUserId,
@@ -169,50 +184,66 @@ internal sealed class ExpenseReportService(
         RunMutationAsync(logger, ct, () => AddPerDiemLineCoreAsync(reportId, submitterUserId, kind, days, note, ct),
             "Error adding per-diem line to report {ReportId}", reportId);
 
-    public Task<ExpenseMutationResult> UpdateLineAsync(
-        Guid reportId, Guid actorUserId,
+    public async Task<ExpenseMutationResult> UpdateLineAsync(
+        Guid reportId,
         Guid lineId, string description, decimal amount,
-        CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, async () => await UpdateLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, description, amount, ct),
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await RunMutationAsync(logger, ct, async () => await UpdateLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, description, amount, ct),
             "Error updating line {LineId} on report {ReportId}", lineId, reportId);
+    }
 
-    public Task<ExpenseMutationResult> RemoveLineAsync(
-        Guid reportId, Guid actorUserId, Guid lineId,
-        CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, async () => await RemoveLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, ct),
+    public async Task<ExpenseMutationResult> RemoveLineAsync(
+        Guid reportId, Guid lineId,
+        CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await RunMutationAsync(logger, ct, async () => await RemoveLineCoreAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, ct),
             "Error removing line {LineId} from report {ReportId}", lineId, reportId);
+    }
 
-    public Task<ExpenseMutationResult> AttachFileToLineAsync(
-        Guid reportId, Guid actorUserId,
+    public async Task<ExpenseMutationResult> AttachFileToLineAsync(
+        Guid reportId,
         Guid lineId, string originalFileName, string contentType,
-        Stream content, CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, async () =>
+        Stream content, CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await RunMutationAsync(logger, ct, async () =>
         {
             var refusal = await StoreAttachmentAsync(
                 reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, originalFileName, contentType, content, ct);
             return refusal is null ? ExpenseMutationResult.Success : new(false, refusal);
         }, "Error uploading attachment to line {LineId} on report {ReportId}", lineId, reportId);
+    }
 
-    public Task<ExpenseMutationResult> RemoveAttachmentFromLineAsync(
-        Guid reportId, Guid actorUserId,
-        Guid lineId, CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct,
+    public async Task<ExpenseMutationResult> RemoveAttachmentFromLineAsync(
+        Guid reportId,
+        Guid lineId, CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Edit, ct);
+        return await RunMutationAsync(logger, ct,
             async () => await RemoveAsync(reportId, actorUserId, await EditStatusesAsync(actorUserId, ct), lineId, ct),
             "Error removing attachment from line {LineId} on report {ReportId}", lineId, reportId);
+    }
 
-    public Task<ExpenseMutationResult> SubmitAsync(
-        Guid reportId, Guid actorUserId, CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, () => SubmitCoreAsync(reportId, actorUserId, ct),
+    public async Task<ExpenseMutationResult> SubmitAsync(Guid reportId, CancellationToken ct = default)
+    {
+        var actorUserId = await RequireAsync(reportId, ExpenseReportOperation.Submit, ct);
+        return await RunMutationAsync(logger, ct, () => SubmitCoreAsync(reportId, actorUserId, ct),
             "Error submitting expense report {ReportId}", reportId);
+    }
 
     /// <summary>
     /// A member-facing refusal, or null when the claim should be attempted. Mirrors
     /// <see cref="IPreapprovalWrite.ClaimAsync"/>: the report already holding the grant resubmits past the deadline.
     /// </summary>
-    public Task<ExpenseMutationResult> WithdrawAsync(
-        Guid reportId, Guid submitterUserId, CancellationToken ct = default) =>
-        RunMutationAsync(logger, ct, () => WithdrawCoreAsync(reportId, submitterUserId, ct),
+    public async Task<ExpenseMutationResult> WithdrawAsync(Guid reportId, CancellationToken ct = default)
+    {
+        var submitterUserId = await expenseCaller.RequireUserIdAsync(ct);
+        return await RunMutationAsync(logger, ct, () => WithdrawCoreAsync(reportId, submitterUserId, ct),
             "Error withdrawing expense report {ReportId}", reportId);
+    }
 
     /// <summary>Logs a refusal or an unexpected failure; the controller supplies the localized fallback.</summary>
     internal static async Task<ExpenseMutationResult> RunMutationAsync(
@@ -573,11 +604,14 @@ internal sealed class ExpenseReportService(
     }
 
     public async Task<ExpenseIbanSaveResult> SaveSubmitterIbanAsync(
-        Guid reportId, Guid actorUserId, string? iban, CancellationToken ct = default)
+        Guid reportId, string? iban, CancellationToken ct = default)
     {
+        var actorUserId = await expenseCaller.RequireUserIdAsync(ct);
         var report = await repo.GetByIdAsync(reportId, ct);
         if (report is null)
             return IbanFailure("Expenses_Iban_ReportNotFound", isValidationError: false);
+        if (actorUserId != report.SubmitterUserId && !await expenseCaller.CanAsync(report, ExpenseReportOperation.Edit, ct))
+            throw new AccessDeniedException("Only the submitter, or whoever may edit the report, sets its IBAN.");
         var submitterUserId = report.SubmitterUserId;
 
         var ibanValue = string.IsNullOrWhiteSpace(iban) ? null : iban.Trim();

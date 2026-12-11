@@ -51,7 +51,7 @@ internal sealed class TeamAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await _teamService.ApproveJoinRequestAsync(requestId, userId, model.Notes);
+        var result = await _teamService.ApproveJoinRequestAsync(requestId, model.Notes);
         if (result.Succeeded)
         {
             SetSuccess(localizer["Teams_TeamAdmin_RequestApproved"].Value);
@@ -83,7 +83,7 @@ internal sealed class TeamAdminController(
             return BadRequest(ModelState);
         }
 
-        var result = await _teamService.RejectJoinRequestAsync(requestId, userId, model.Notes);
+        var result = await _teamService.RejectJoinRequestAsync(requestId, model.Notes);
         if (result.Succeeded)
         {
             SetSuccess(localizer["Teams_TeamAdmin_RequestRejected"].Value);
@@ -154,7 +154,7 @@ internal sealed class TeamAdminController(
             return teamError;
         }
 
-        var result = await _teamService.RemoveMemberAsync(team.Id, userId, actorId);
+        var result = await _teamService.RemoveMemberAsync(team.Id, userId);
         if (result.ErrorKey is { } errorKey)
         {
             logger.LogWarning("Refused member removal {MemberUserId} from team {TeamId} by user {UserId}: {ErrorKey}", userId, team.Id, actorId, errorKey);
@@ -183,7 +183,7 @@ internal sealed class TeamAdminController(
             return RedirectToAction(nameof(Members), new { slug });
         }
 
-        var result = await _teamService.AddMemberToTeamAsync(team.Id, model.UserId, userId);
+        var result = await _teamService.AddMemberToTeamAsync(team.Id, model.UserId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Refused member addition {MemberUserId} to team {TeamId} by user {UserId}: {Reason}", model.UserId, team.Id, userId, refusal);
@@ -212,7 +212,7 @@ internal sealed class TeamAdminController(
         }
 
         var result = await emailProvisioningService.ProvisionNobodiesEmailAsync(
-            userId, emailPrefix, actorId, team.Id);
+            userId, emailPrefix, team.Id);
 
         if (!result.Success)
         {
@@ -344,7 +344,7 @@ internal sealed class TeamAdminController(
             ? new TeamRoleDefinitionMutationResult(Refusal: "Each slot priority must be a defined priority value")
             : await _teamService.CreateRoleDefinitionAsync(
                 team.Id, model.Name, model.Description, model.SlotCount,
-                priorities, model.SortOrder, model.Period, userId, model.IsPublic,
+                priorities, model.SortOrder, model.Period, model.IsPublic,
                 model.EstimatedHours);
 
         if (result.Refusal is { } refusal)
@@ -385,7 +385,7 @@ internal sealed class TeamAdminController(
             ? new TeamRoleDefinitionMutationResult(Refusal: "Each slot priority must be a defined priority value")
             : await _teamService.UpdateRoleDefinitionAsync(
                 roleId, model.Name, model.Description, model.SlotCount,
-                priorities, model.SortOrder, managementChange, model.Period, userId,
+                priorities, model.SortOrder, managementChange, model.Period,
                 model.IsPublic, model.EstimatedHours);
 
         if (result.Refusal is { } refusal)
@@ -417,7 +417,7 @@ internal sealed class TeamAdminController(
             return teamError;
         }
 
-        var result = await _teamService.DeleteRoleDefinitionAsync(roleId, userId);
+        var result = await _teamService.DeleteRoleDefinitionAsync(roleId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Role deletion refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
@@ -447,7 +447,7 @@ internal sealed class TeamAdminController(
             return Forbid();
         }
 
-        var result = await _teamService.ToggleRoleIsManagementAsync(roleId, userId);
+        var result = await _teamService.ToggleRoleIsManagementAsync(roleId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Management-role toggle refused for role {RoleId} in team {TeamId} by user {UserId}: {Reason}",
@@ -475,7 +475,7 @@ internal sealed class TeamAdminController(
             return teamError;
         }
 
-        var result = await _teamService.AssignToRoleAsync(roleId, model.UserId, userId);
+        var result = await _teamService.AssignToRoleAsync(roleId, model.UserId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Role assignment refused for member {MemberUserId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", model.UserId, roleId, team.Id, userId, refusal);
@@ -497,7 +497,7 @@ internal sealed class TeamAdminController(
             return teamError;
         }
 
-        var result = await _teamService.UnassignFromRoleAsync(roleId, memberId, userId);
+        var result = await _teamService.UnassignFromRoleAsync(roleId, memberId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Role unassignment refused for member {MemberId}, role {RoleId}, team {TeamId} by user {UserId}: {Reason}", memberId, roleId, team.Id, userId, refusal);
@@ -559,8 +559,7 @@ internal sealed class TeamAdminController(
                 .Select(c => new TeamPageCallToActionInput(c.Text, c.Url, c.Style))
                 .ToList(),
             model.IsPublicPage,
-            model.ShowCoordinatorsOnPublicPage,
-            userId);
+            model.ShowCoordinatorsOnPublicPage);
 
         if (result.Succeeded)
         {
@@ -617,7 +616,7 @@ internal sealed class TeamAdminController(
         }
 
         var result = await _teamService.AddEarlyEntryGrantAsync(
-            team.Id, input.UserId, parsed.Value, input.ProjectName, userId, input.EventSettingsId.GetValueOrDefault());
+            team.Id, input.UserId, parsed.Value, input.ProjectName, input.EventSettingsId.GetValueOrDefault());
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Early entry grant refused for team {TeamId} by user {UserId}: {Reason}", team.Id, userId, refusal);
@@ -655,7 +654,7 @@ internal sealed class TeamAdminController(
         }
 
         var result = await _teamService.EditEarlyEntryGrantAsync(
-            team.Id, input.GrantId, parsed.Value, input.ProjectName, userId, input.EventSettingsId.GetValueOrDefault());
+            team.Id, input.GrantId, parsed.Value, input.ProjectName, input.EventSettingsId.GetValueOrDefault());
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Early entry update refused for grant {GrantId} in team {TeamId} by user {UserId}: {Reason}", input.GrantId, team.Id, userId, refusal);
@@ -682,7 +681,7 @@ internal sealed class TeamAdminController(
             return NotFound();
         }
 
-        var result = await _teamService.RemoveEarlyEntryGrantAsync(team.Id, grantId, userId);
+        var result = await _teamService.RemoveEarlyEntryGrantAsync(team.Id, grantId);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Early entry removal refused for grant {GrantId} in team {TeamId} by user {UserId}: {Reason}", grantId, team.Id, userId, refusal);

@@ -1,8 +1,8 @@
-using System.Security.Claims;
 
 namespace Humans.Guide.Services;
 
 internal interface IGuideRoleResolver
 {
-    Task<GuideRoleContext> ResolveAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default);
+    /// <summary>The signed-in caller's roles as the guide sees them; anonymous for nobody and system callers.</summary>
+    Task<GuideRoleContext> ResolveAsync(CancellationToken cancellationToken = default);
 }

@@ -1,3 +1,6 @@
+using Humans.Users.Contracts;
+using Humans.Base.Authorization;
+using Humans.Auth.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using NSubstitute;
@@ -30,7 +33,8 @@ public class AgentSettingsServiceTests
         repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<AgentSettings?>(failure));
         var store = new AgentSettingsStore();
         var service = new AgentSettingsService(repo, store, new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0)),
-            Substitute.For<IAuditLogService>());
+            Substitute.For<IAuditLogService>(), new FakeCurrentUserContext(), Substitute.For<IUserService>(),
+            Substitute.For<ISystemRoleService>());
         var logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<AgentSettingsStoreWarmupHostedService>>();
         using var services = new ServiceCollection().AddSingleton<IAgentSettingsService>(service)
             .AddSingleton(logger).AddHostedService<AgentSettingsStoreWarmupHostedService>().BuildServiceProvider();
@@ -70,15 +74,18 @@ public class AgentSettingsServiceTests
         var clock = new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0));
         var repo = new AgentRepository(db, clock);
         var audit = Substitute.For<IAuditLogService>();
-        var service = new AgentSettingsService(repo, store, clock, audit);
+        var actorId = Guid.NewGuid();
+        var roles = Substitute.For<ISystemRoleService>();
+        roles.IsUserAdminAsync(actorId, Arg.Any<CancellationToken>()).Returns(true);
+        var service = new AgentSettingsService(repo, store, clock, audit,
+            new FakeCurrentUserContext().AsUser(actorId), Substitute.For<IUserService>(), roles);
         await service.LoadAsync(CancellationToken.None);
 
-        var actorId = Guid.NewGuid();
         await service.UpdateAsync(s =>
         {
             s.Enabled = true;
             s.DailyMessageCap = 60;
-        }, actorId);
+        });
 
         store.Current.Enabled.Should().BeTrue();
         store.Current.DailyMessageCap.Should().Be(60);
@@ -92,6 +99,20 @@ public class AgentSettingsServiceTests
         entry[4].Should().Be(actorId);
         entry[2].Should().Be(Guid.Empty);
         entry[3]!.ToString().Should().Contain("DailyMessageCap=60").And.Contain("SettingsId=1");
+    }
+
+    [HumansFact]
+    public async Task Update_NonAdmin_IsDenied()
+    {
+        var repo = Substitute.For<IAgentRepository>();
+        var service = new AgentSettingsService(repo, new AgentSettingsStore(),
+            new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0)), Substitute.For<IAuditLogService>(),
+            new FakeCurrentUserContext().AsUser(Guid.NewGuid()), Substitute.For<IUserService>(),
+            Substitute.For<ISystemRoleService>());
+
+        await FluentActions.Awaiting(() => service.UpdateAsync(s => s.Enabled = true))
+            .Should().ThrowAsync<AccessDeniedException>();
+        repo.ReceivedCalls().Should().BeEmpty();
     }
 
     private static AgentDbContext CreateDb()

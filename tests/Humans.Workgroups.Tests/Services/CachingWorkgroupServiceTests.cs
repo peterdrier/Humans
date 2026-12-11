@@ -55,9 +55,9 @@ public sealed class CachingWorkgroupServiceTests
         var read = _service.GetRegisterAsync();
 
         if (returnsId)
-            await _service.AddCommentAsync(Guid.NewGuid(), Guid.NewGuid(), "Clarification", "Comment");
+            await _service.AddCommentAsync(Guid.NewGuid(), "Clarification", "Comment");
         else
-            await _service.JoinAsync(Guid.NewGuid(), Guid.NewGuid());
+            await _service.JoinAsync(Guid.NewGuid());
 
         pending.SetResult([]);
         await read;
@@ -74,24 +74,24 @@ public sealed class CachingWorkgroupServiceTests
         var workgroupId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var expected = new WorkgroupMutationResult(refused ? new(WorkgroupErrorKeys.AlreadyAMember) : null);
-        _inner.JoinAsync(workgroupId, userId).Returns(expected);
+        _inner.JoinAsync(workgroupId).Returns(expected);
         await _service.GetRegisterAsync();
 
-        (await _service.JoinAsync(workgroupId, userId)).Should().BeSameAs(expected);
+        (await _service.JoinAsync(workgroupId)).Should().BeSameAs(expected);
         await _service.GetRegisterAsync();
 
-        await _inner.Received(1).JoinAsync(workgroupId, userId, Arg.Any<CancellationToken>());
+        await _inner.Received(1).JoinAsync(workgroupId, Arg.Any<CancellationToken>());
         await _inner.Received(2).GetRegisterAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task Join_WhenInnerThrows_StillClearsTheRegisterCache()
     {
-        _inner.JoinAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _inner.JoinAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<WorkgroupMutationResult>(new InvalidOperationException("write failed")));
         await _service.GetRegisterAsync();
 
-        var act = () => _service.JoinAsync(Guid.NewGuid(), Guid.NewGuid());
+        var act = () => _service.JoinAsync(Guid.NewGuid());
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         await _service.GetRegisterAsync();

@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Data;
 using Humans.Base.Hosting;
+using JetBrains.Annotations;
 using Humans.Base.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -286,6 +287,7 @@ public sealed class HandoverTests(HumansTestDatabase database)
 
     [DbContext(typeof(EarlyChainDbContext))]
     [Migration(CreateNew)]
+    [UsedImplicitly]
     private sealed class CreateNewMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => CreateTable(migrationBuilder, "early_new");
@@ -293,6 +295,7 @@ public sealed class HandoverTests(HumansTestDatabase database)
 
     [DbContext(typeof(LateChainDbContext))]
     [Migration(CreateOld)]
+    [UsedImplicitly]
     private sealed class CreateOldMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => CreateTable(migrationBuilder, "late_old");
@@ -300,6 +303,7 @@ public sealed class HandoverTests(HumansTestDatabase database)
 
     [DbContext(typeof(LateChainDbContext))]
     [Migration(DropOld)]
+    [UsedImplicitly]
     private sealed class DropOldMigration : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.DropTable("late_old");

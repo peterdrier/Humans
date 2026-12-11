@@ -29,13 +29,13 @@ internal sealed class CachingSyncSettingsService(
     }
 
     public async Task UpdateModeAsync(
-        SyncServiceType serviceType, SyncMode mode, Guid actorUserId, CancellationToken ct = default)
+        SyncServiceType serviceType, SyncMode mode, CancellationToken ct = default)
     {
         try
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var inner = scope.ServiceProvider.GetRequiredKeyedService<ISyncSettingsService>(InnerServiceKey);
-            await inner.UpdateModeAsync(serviceType, mode, actorUserId, ct);
+            await inner.UpdateModeAsync(serviceType, mode, ct);
         }
         finally
         {

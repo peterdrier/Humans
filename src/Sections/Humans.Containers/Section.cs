@@ -22,6 +22,7 @@ public sealed class Section : SectionBase, ISectionDataMigrations
         services.AddSectionDbContext<ContainersDbContext>(sentinelTable: "containers");
 
         services.AddSingleton<IContainerRepository, Repository>();
+        services.AddScoped<ContainersCaller>();
         services.AddScoped<Service>();
         services.AddScoped<IContainerService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IAuthorizationHandler, ContainerAuthorizationHandler>();

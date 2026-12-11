@@ -137,7 +137,7 @@ public sealed class ShiftsControllerSettingsTests
         {
             controller.ModelState.IsValid.Should().BeTrue();
             await _shiftMgmt.Received(1).SaveKnobsAsync(ActiveEvent.Id, !clear,
-                new BuildSubPeriodStarts(-28, -20, -10, -3), Arg.Any<Guid>());
+                new BuildSubPeriodStarts(-28, -20, -10, -3));
         }
     }
 
@@ -154,7 +154,7 @@ public sealed class ShiftsControllerSettingsTests
         var result = await ctrl.Settings(model);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#shifts");
-        await _shiftMgmt.Received(1).SaveKnobsAsync(ActiveEvent.Id, true, new BuildSubPeriodStarts(-25, -16, -9, -4), Arg.Any<Guid>());
+        await _shiftMgmt.Received(1).SaveKnobsAsync(ActiveEvent.Id, true, new BuildSubPeriodStarts(-25, -16, -9, -4));
     }
 
     [HumansFact]
@@ -168,7 +168,7 @@ public sealed class ShiftsControllerSettingsTests
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#shifts");
         await _shiftMgmt.DidNotReceive().SaveKnobsAsync(
-            Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<BuildSubPeriodStarts>(), Arg.Any<Guid>());
+            Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<BuildSubPeriodStarts>());
     }
 
     [HumansFact]
@@ -183,6 +183,6 @@ public sealed class ShiftsControllerSettingsTests
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#shifts");
         ctrl.TempData[TempDataKeys.ErrorMessage].Should().Be("First crew start is invalid.");
         await _shiftMgmt.DidNotReceive().SaveKnobsAsync(
-            Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<BuildSubPeriodStarts>(), Arg.Any<Guid>());
+            Arg.Any<Guid>(), Arg.Any<bool>(), Arg.Any<BuildSubPeriodStarts>());
     }
 }

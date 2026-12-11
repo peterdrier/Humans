@@ -18,6 +18,7 @@ public class HiEventsWebhookControllerTests
     private const string OrderBody = """{"event_type":"order.updated","payload":{"id":42,"event_id":7}}""";
 
     private readonly ITicketingPlatformEvents _events = Substitute.For<ITicketingPlatformEvents>();
+    private readonly TestCallerContext _caller = new(new HttpContextAccessor());
 
     [HumansFact]
     public async Task SignedOrderEvent_NudgesTicketsWithThePlatformOrderId()
@@ -26,6 +27,18 @@ public class HiEventsWebhookControllerTests
 
         result.Should().BeOfType<OkResult>();
         await _events.Received(1).PlatformOrderChangedAsync("hievents", "7:42", Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Receive_SignedOrderEvent_NudgesAsSystem()
+    {
+        string? seen = null;
+        _events.When(e => e.PlatformOrderChangedAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
+            .Do(_ => seen = _caller.SystemName);
+
+        await Controller(OrderBody, Sign(OrderBody)).Receive();
+
+        seen.Should().Be(nameof(HiEventsWebhookController));
     }
 
     [HumansFact]
@@ -66,6 +79,7 @@ public class HiEventsWebhookControllerTests
         return new HiEventsWebhookController(
             Options.Create(new HiEventsSettings { WebhookSecret = secret }),
             _events,
+            _caller,
             NullLogger<HiEventsWebhookController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = context },

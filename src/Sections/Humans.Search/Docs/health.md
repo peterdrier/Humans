@@ -53,9 +53,9 @@ The shapes imply today's layout:
   `src/Sections/Humans.Search/Services/SearchService.cs:33`.
 - Display order is the controller's: categories by weight then ordinal key, hits by score
   descending then sort key case-insensitive — `src/Sections/Humans.Search/Controllers/SearchController.cs:51`.
-- Text queries reach only each owner's public surface; people are matched on
-  `PersonSearchFields.PublicAll`, a constant, so no viewer, admin included, gets more here —
-  `src/Sections/Humans.Users/Section.cs:424`.
+- Text queries reach each owner's public surface; people are matched on `PersonSearchFields.PublicAll`,
+  except that Users Admin, Board and Admin callers match `AdminAll`, as on the admin human list —
+  `src/Sections/Humans.Users/Section.cs` (`CanSearchPrivateFieldsAsync`).
 - Every match is returned: each contributor passes `int.MaxValue` —
   `src/Sections/Humans.Teams/Section.cs:228`.
 - An id query skips the text-visibility filters (Teams shown here; Camps and Shifts the same),

@@ -139,7 +139,7 @@ internal sealed class ScheduleItemViewModel
     public int DurationMinutes { get; set; }
     public int DayOffset { get; set; }
     public string DayLabel { get; set; } = string.Empty;
-    public NodaTime.Instant StartInstant { get; set; }
+    public Instant StartInstant { get; set; }
 
     /// <summary>Null = whole-event favourite.</summary>
     public int? FavouriteDayOffset { get; set; }

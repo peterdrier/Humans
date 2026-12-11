@@ -223,18 +223,18 @@ internal sealed class CachingEventService(
             _eventCache.Invalidate(eventId);
         }, ct);
 
-    public Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid actorUserId, CancellationToken ct = default) =>
+    public Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
-            var withdrawn = await WithInnerAsync(inner => inner.ModeratorWithdrawAsync(eventId, actorUserId, ct));
+            var withdrawn = await WithInnerAsync(inner => inner.ModeratorWithdrawAsync(eventId, ct));
             _eventCache.Invalidate(eventId);
             return withdrawn;
         }, ct);
 
-    public Task AdminUpdateAsync(Guid eventId, EventEdit edit, Guid actorUserId, string? note, CancellationToken ct = default) =>
+    public Task AdminUpdateAsync(Guid eventId, EventEdit edit, string? note, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
-            await WithInnerAsync(inner => inner.AdminUpdateAsync(eventId, edit, actorUserId, note, ct));
+            await WithInnerAsync(inner => inner.AdminUpdateAsync(eventId, edit, note, ct));
             // Status is preserved, so an edited Approved event stays approved with changed flattened fields.
             await RefreshEventEntryAsync(eventId, ct);
         }, ct);
@@ -356,11 +356,11 @@ internal sealed class CachingEventService(
         WithInnerAsync(inner => inner.GetEventForModerationAsync(eventId, ct));
 
     public Task<ModerationOutcome> ApplyModerationAsync(
-        Guid eventId, Guid actorUserId, EventModerationActionType actionType, string? reason,
+        Guid eventId, EventModerationActionType actionType, string? reason,
         string? submitterEditUrl = null, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
-            var outcome = await WithInnerAsync(inner => inner.ApplyModerationAsync(eventId, actorUserId, actionType, reason, submitterEditUrl, ct));
+            var outcome = await WithInnerAsync(inner => inner.ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, ct));
             if (outcome is not ModerationOutcome.Applied)
                 return outcome;
             // Every moderation action can change approved-ness; reload the one entry from the database.
@@ -372,9 +372,9 @@ internal sealed class CachingEventService(
         // Stays on the database: the approved-only cache cannot answer pending/rejected counts.
         WithInnerAsync(inner => inner.GetAllEventsForDashboardAsync(ct));
 
-    public Task<byte[]> GetApprovedEventsForExportAsync(Guid actorUserId, CancellationToken ct = default) =>
+    public Task<byte[]> GetApprovedEventsForExportAsync(CancellationToken ct = default) =>
         // Every CSV disclosure must audit, including repeated downloads of unchanged data.
-        WithInnerAsync(inner => inner.GetApprovedEventsForExportAsync(actorUserId, ct));
+        WithInnerAsync(inner => inner.GetApprovedEventsForExportAsync(ct));
 
     /// <summary>
     /// Marks the projection stale rather than refreshing inline: the seam is a synchronous void, and the next read

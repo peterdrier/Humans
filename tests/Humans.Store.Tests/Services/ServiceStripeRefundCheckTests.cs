@@ -19,6 +19,8 @@ namespace Humans.Store.Tests.Services;
 
 public class ServiceStripeRefundCheckTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Instant RefundedAt = Instant.FromUtc(2026, 9, 1, 10, 0);
     private readonly IStoreRepository _repo = Substitute.For<IStoreRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
@@ -33,8 +35,8 @@ public class ServiceStripeRefundCheckTests
         settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), Substitute.For<ICampService>(), Substitute.For<ITeamService>(), Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), settings, _stripe,
-            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), Substitute.For<IHoldedService>(), new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<CatalogService>.Instance),
-            new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0)), Substitute.For<IHoldedService>(), new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), TestStoreCaller.Create(Caller), NullLogger<CatalogService>.Instance),
+            new StoreEvents(settings, new FakeClock(Instant.FromUtc(2026, 9, 2, 12, 0))), TestStoreCaller.Create(Caller), NullLogger<Service>.Instance);
     }
 
     private Order OrderWith(params Payment[] payments)
@@ -85,7 +87,7 @@ public class ServiceStripeRefundCheckTests
             Refund("re_failed", "pi_a", 5m, "failed"),
         });
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, actor);
+        var result = await _service.As(Caller, actor).RecordStripeRefundsAsync(order.Id);
 
         result.Should().Be(new StripeRefundCheckResult(2, 130.50m, 1, 0, 0, 0));
         await _repo.Received(2).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -126,7 +128,7 @@ public class ServiceStripeRefundCheckTests
             Refund("re_stale", "pi_a", 50m, "pending"),
         });
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordStripeRefundsAsync(order.Id);
 
         result.Should().Be(new StripeRefundCheckResult(0, 0m, 0, 1, 1, 1));
         await _repo.Received(1).UpdatePaymentStatusAsync(settles.Id, PaymentStatus.Paid, Arg.Any<CancellationToken>());
@@ -144,7 +146,7 @@ public class ServiceStripeRefundCheckTests
             .Returns(new List<StoreRefundData> { Refund("re_a", "pi_a", 50m) });
         _stripe.ListStoreRefundsAsync("pi_b", Arg.Any<CancellationToken>()).Returns((IReadOnlyList<StoreRefundData>?)null);
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordStripeRefundsAsync(order.Id);
 
         result.Refusal.Should().NotBeNull();
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
@@ -157,7 +159,7 @@ public class ServiceStripeRefundCheckTests
         pending.Status = PaymentStatus.Pending;
         var order = OrderWith(pending);
 
-        var result = await _service.RecordStripeRefundsAsync(order.Id, Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordStripeRefundsAsync(order.Id);
 
         result.Refusal.Should().NotBeNull();
         await _stripe.DidNotReceive().ListStoreRefundsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());

@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
 using Humans.Base.Attributes;
 using Humans.Base.Extensions;
@@ -16,7 +17,8 @@ namespace Humans.Teams.Services;
 /// </summary>
 internal interface ITeamMessageOptionsProvider : IApplicationService
 {
-    Task<TeamMessageContext> GetContextAsync(Guid viewerId, Guid recipientId, CancellationToken ct = default);
+    /// <summary>The caller writing to <paramref name="recipientId"/>, and the teams they may write as.</summary>
+    Task<TeamMessageContext> GetContextAsync(Guid recipientId, CancellationToken ct = default);
     /// <summary>Queues and audits a message using the resolved participants and a team authorized by the caller.</summary>
     [ExternalWrite]
     Task<bool> SendAsync(TeamMessageContext context, TeamMessageOption team, string message, bool includeContactInfo);
@@ -37,11 +39,12 @@ internal sealed class TeamMessageOptionsProvider(
     IEmailService emailService,
     IEmailMessageFactory emailMessages,
     IAuditLogService auditLogService,
+    ICurrentUserContext caller,
     ILogger<TeamMessageOptionsProvider> logger) : ITeamMessageOptionsProvider
 {
-    public async Task<TeamMessageContext> GetContextAsync(Guid viewerId, Guid recipientId, CancellationToken ct = default)
+    public async Task<TeamMessageContext> GetContextAsync(Guid recipientId, CancellationToken ct = default)
     {
-        var sender = await users.GetUserInfoAsync(viewerId, ct);
+        var sender = caller.UserId is { } senderId ? await users.GetUserInfoAsync(senderId, ct) : null;
         if (sender is null)
             return new(null, null, [], TeamMessageRefusal.MissingUser);
         if (sender.Id == recipientId || sender.AllUserIds.Contains(recipientId))

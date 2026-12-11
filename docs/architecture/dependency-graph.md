@@ -32,6 +32,7 @@ graph LR
     Cron
     Debug
     Development
+    Didit
     EarlyEntry
     Email
     Events
@@ -49,6 +50,7 @@ graph LR
     LLMs
     LowIncome
     MailerLite
+    MailingList
     Monitor
     Notifications
     Onboarding
@@ -72,6 +74,7 @@ graph LR
     Tour
     Users
     Workgroups
+    YoungAdult
     Agent --> Audit
     Agent --> Auth
     Agent --> Consent
@@ -102,6 +105,7 @@ graph LR
     BoxOffice --> Stripe
     BoxOffice -.-> Tickets
     Budget --> Audit
+    Budget --> Auth
     Budget --> Permissions
     Budget --> Settings
     Budget -.-> Camps
@@ -110,11 +114,13 @@ graph LR
     Budget -.-> Tickets
     Calendar --> Audit
     Calendar -.-> Teams
+    Campaigns --> Auth
     Campaigns --> Email
     Campaigns -.-> Notifications
     Campaigns -.-> Teams
     Campaigns -.-> Tickets
     Campaigns -.-> Users
+    Camps --> Auth
     Camps --> EarlyEntry
     Camps --> Email
     Camps --> Google
@@ -126,6 +132,7 @@ graph LR
     Camps -.-> Tickets
     Cantina --> Settings
     Cantina --> Shifts
+    CityPlanning --> Auth
     CityPlanning --> Containers
     CityPlanning --> Settings
     CityPlanning -.-> Camps
@@ -136,9 +143,11 @@ graph LR
     Consent -.-> Onboarding
     Consent -.-> Teams
     Consent -.-> Users
+    Containers --> Auth
     Containers --> Settings
     Containers -.-> Camps
     Containers -.-> CityPlanning
+    Cron --> Auth
     Debug --> Consent
     Debug --> Email
     Debug --> Settings
@@ -154,6 +163,7 @@ graph LR
     Development -.-> Users
     Email --> Settings
     Email -.-> Users
+    Events --> Auth
     Events --> Calendar
     Events --> Camps
     Events --> Email
@@ -175,6 +185,7 @@ graph LR
     Finance --> Settings
     Finance --> Stripe
     Finance -.-> Tickets
+    Gate --> Auth
     Gate --> EarlyEntry
     Gate --> Settings
     Gate -.-> Tickets
@@ -193,6 +204,7 @@ graph LR
     Governance --> Google
     Governance -.-> Notifications
     Governance -.-> Teams
+    Grants --> Auth
     Grants --> Email
     Grants --> Settings
     Grants -.-> Notifications
@@ -208,16 +220,22 @@ graph LR
     Issues --> Auth
     Issues --> Email
     Issues -.-> Notifications
+    LLMs --> Auth
     LLMs --> Settings
+    LowIncome --> Auth
     LowIncome --> Grants
+    MailerLite --> Auth
     MailerLite --> Email
-    MailerLite --> Shifts
-    MailerLite -.-> Tickets
+    MailerLite --> MailingList
     MailerLite -.-> Users
+    MailingList --> Email
+    MailingList --> Shifts
+    MailingList -.-> Tickets
     Monitor --> Google
     Monitor --> Settings
     Notifications --> Auth
     Notifications --> Email
+    Onboarding --> Auth
     Onboarding --> Consent
     Onboarding --> Email
     Onboarding --> Governance
@@ -228,11 +246,13 @@ graph LR
     Onboarding -.-> Users
     Permissions --> Auth
     Pleo -.-> Finance
+    Preapprovals --> Auth
     Preapprovals --> Email
     Preapprovals -.-> Finance
     Preapprovals -.-> Notifications
     Pretix --> Stripe
     Pretix -.-> Tickets
+    Rideshare --> Auth
     Rideshare --> Settings
     Rideshare -.-> Notifications
     Roles --> Auth
@@ -258,6 +278,7 @@ graph LR
     Shifts -.-> Onboarding
     Shifts -.-> Tickets
     Store --> Audit
+    Store --> Auth
     Store --> Budget
     Store --> Holded
     Store --> Permissions
@@ -332,6 +353,10 @@ graph LR
     Workgroups --> Surveys
     Workgroups -.-> Finance
     Workgroups -.-> Notifications
+    YoungAdult --> Didit
+    YoungAdult --> Grants
+    YoungAdult --> Settings
+    YoungAdult -.-> Tickets
 ```
 
 <!-- END GENERATED -->

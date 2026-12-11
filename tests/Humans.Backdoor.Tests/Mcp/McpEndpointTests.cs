@@ -15,6 +15,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Backdoor.Authentication;
 using Humans.Backdoor.Controllers;
 using Humans.Backdoor.Data;
@@ -209,7 +210,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var text = Text(await CallAsync(client, "describe_tool", ("tool", "echo")));
+        var text = ResultText(await CallAsync(client, "describe_tool", ("tool", "echo")));
 
         text.Should().StartWith("**echo** (write): Any member.").And.Contain("| text | string | yes | What to echo. |");
     }
@@ -233,7 +234,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var result = await ReadAsync(client, "whoami");
 
         result.IsError.Should().NotBe(true);
-        Text(result).Should().Be(_tasksManager.ToString());
+        ResultText(result).Should().Be(_tasksManager.ToString());
     }
 
     [HumansFact]
@@ -243,7 +244,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var result = await ReadAsync(client, "caller");
 
-        Text(result).Should().Be(_tasksManager.ToString());
+        ResultText(result).Should().Be(_tasksManager.ToString());
     }
 
     [HumansFact]
@@ -255,7 +256,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var result = await ReadAsync(client, "caller");
 
-        Text(result).Should().Be(BrowserSession.UserId.ToString());
+        ResultText(result).Should().Be(BrowserSession.UserId.ToString());
     }
 
     [HumansFact]
@@ -318,7 +319,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         var result = await CallAsync(client, "write", ("tool", "echo"), ("args", Args("a|b")));
 
-        Text(result).Should().Be("| text | length |\n| --- | --- |\n| a\\|b | 3 |");
+        ResultText(result).Should().Be("| text | length |\n| --- | --- |\n| a\\|b | 3 |");
     }
 
     [HumansFact]
@@ -386,11 +387,16 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var baseUri = await StartAsync();
         var tokens = await SignInAsync(baseUri);
 
+        _users.GetUserInfoAsync(BrowserSession.UserId, Arg.Any<CancellationToken>())
+            .Returns(UserFixtures.MakeUserInfo(BrowserSession.UserId));
         var connections = _app!.Services.CreateScope().ServiceProvider.GetRequiredService<IBackdoorConnectionService>();
         var viewer = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, BrowserSession.UserId.ToString())], BrowserSession.SchemeName));
-        var connection = (await connections.ListAsync(viewer)).Single();
-        (await connections.RevokeAsync(connection.Id, viewer)).Should().BeTrue();
+        var request = _app.Services.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+        request.HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext { User = viewer };
+        var connection = (await connections.ListAsync()).Single();
+        (await connections.RevokeAsync(connection.Id)).Should().BeTrue();
+        request.HttpContext = null;
 
         using var http = new HttpClient();
         http.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
@@ -494,11 +500,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
     // initialize fallback then sends a stale MCP-Protocol-Version header.
     private static McpClientOptions ProbeWithoutTimeout => new() { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
 
-    private static string Text(ModelContextProtocol.Protocol.CallToolResult result) =>
+    private static string ResultText(ModelContextProtocol.Protocol.CallToolResult result) =>
         result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
 
     private static Dictionary<string, string> Lines(ModelContextProtocol.Protocol.CallToolResult result) =>
-        Text(result).Split('\n').Select(l => l.Split(": ", 2)).Where(p => p.Length == 2)
+        ResultText(result).Split('\n').Select(l => l.Split(": ", 2)).Where(p => p.Length == 2)
             .ToDictionary(p => p[0], p => p[1], StringComparer.Ordinal);
 
     private static Dictionary<string, object?> Args(string text) => new(StringComparer.Ordinal) { ["text"] = text };
@@ -511,7 +517,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         CallAsync(client, "read", ("tool", tool));
 
     private static async Task<string> FindAsync(McpClient client, string? query = null) =>
-        Text(await CallAsync(client, "find_tools", ("query", query)));
+        ResultText(await CallAsync(client, "find_tools", ("query", query)));
 
     private static async Task<McpProtocolException> RefusalAsync(Func<Task> call) =>
         (await call.Should().ThrowAsync<McpProtocolException>()).Which;
@@ -551,6 +557,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         builder.Services.AddSingleton<ICurrentUserContext, CurrentUserContext>();
         builder.Services.AddSingleton(Substitute.For<INotificationEmitter>());
         builder.Services.AddSingleton(Substitute.For<IAuditLogService>());
+        builder.Services.AddSingleton(Substitute.For<ISystemRoleService>());
         builder.Services.AddLocalization();
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(Section).Assembly)

@@ -77,7 +77,7 @@ public class ProfileControllerEditTests
             localizer,
             sharedLocalizer,
             _consentService,
-            new MedicalConditionsService(_userRepository, _userService, Substitute.For<IAuditLogService>()));
+            new MedicalConditionsService(_userRepository, _userService, Substitute.For<IAuditLogService>(), TestUsersCaller.Create(new FakeCurrentUserContext())));
 
         var identity = new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, _userId.ToString())

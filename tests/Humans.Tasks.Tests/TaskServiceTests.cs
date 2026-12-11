@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Tasks.Contracts;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Services;
 using Humans.Users.Contracts;
@@ -387,7 +388,7 @@ public sealed class TaskServiceTests
         await _kit.Service.DeleteAsync(Guid.NewGuid(), _kit.Actor);
 
         await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid), default, default);
+            default!, default!, default, default!, default(Guid));
     }
 
     [HumansFact]
@@ -426,6 +427,7 @@ public sealed class TaskServiceTests
     [HumansFact]
     public async Task AdminSummary_CountsTheListedSetPerTeam_AndListsEveryBlockedTask()
     {
+        _kit.SignIn(Guid.NewGuid(), [], TasksSystemRoles.TasksAdmin);
         await _kit.CreateAsync(Input(title: "One", team: Production, slots: 3));
         var two = await _kit.CreateAsync(Input(title: "Two", team: Production, slots: 2));
         await _kit.Service.AssignAsync(two.Id, Guid.NewGuid(), _kit.Actor);

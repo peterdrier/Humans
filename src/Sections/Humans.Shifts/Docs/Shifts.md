@@ -258,7 +258,7 @@ A team's coordinator role holds both, and a holding reaches every sub-team below
 
 - The department admin index reuses the complete team snapshot returned by department authorization when composing its page; it does not reload the same team by id. Its access decision and page controls share the same two permission checks.
 
-- `IsAnyTeamManagerOrCoordinatorHandler` resolves the cookie identity through `IUserService` before checking the surviving account's permissions. Missing accounts and holdings held only by a stale alias grant no access.
+- The services read the signed-in caller themselves through the internal `ShiftsCaller` (no actor parameter). Deleting a rota or shift needs `Shifts.Manage` on its department; approving, refusing, marking a no-show or removing a signup needs `Shifts.Approve` there; a bail needs the signup's owner or an approver; saving the event knobs needs Admin. Refusals throw `AccessDeniedException`. `IShiftService.CanManageOrApproveAnyShiftsAsync` and `IShiftManagement.CanApproveSignupsAsync` answer for the caller; the surviving account of a merged-away cookie is resolved by Permissions. The demo story's bail, refuse and rota delete use the `[InternalContract]` overloads that take the actor. Auto-confirm reads the volunteer's own approval right through `IPermissionLookup`, whoever enrols them.
 
 - The section’s things-to-do contribution forwards caller cancellation through all data reads. Aborted reads propagate instead of being logged or converted into missing prompts.
 

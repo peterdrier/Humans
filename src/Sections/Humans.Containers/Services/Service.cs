@@ -17,6 +17,7 @@ internal sealed class Service(
     ISettingsService settingsService,
     IAuditLogService auditLog,
     IClock clock,
+    ContainersCaller caller,
     ILogger<Service> logger) : IContainerService
 {
     // Names travel into JS string templates and HTML on the map pages; ban the characters
@@ -32,8 +33,9 @@ internal sealed class Service(
     private const int MaxImageFileNameLength = 256;
     private const int MaxPlacementNotesLength = 5000;
 
-    public async Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, Guid actorUserId, CancellationToken ct = default)
+    public async Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireAsync(data.CampId, null, ContainerOperation.Manage, ct);
         if (ValidateName(data.Name) is { } nameError) return nameError.ToResult<ContainerDto>();
 
         var uploads = data.NewImages ?? [];
@@ -78,7 +80,7 @@ internal sealed class Service(
         return new(ToDto(created, await repo.GetImagesAsync([id], CancellationToken.None)));
     }
 
-    public async Task<ContainerMutationResult<ContainerDto>> UpdateAsync(Guid id, ContainerData data, Guid actorUserId, CancellationToken ct = default)
+    public async Task<ContainerMutationResult<ContainerDto>> UpdateAsync(Guid id, ContainerData data, CancellationToken ct = default)
     {
         if (ValidateName(data.Name) is { } nameError) return nameError.ToResult<ContainerDto>();
 
@@ -90,6 +92,7 @@ internal sealed class Service(
 
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
+        var actorUserId = await caller.RequireAsync(container.CampId, null, ContainerOperation.Manage, ct);
 
         var now = clock.GetCurrentInstant();
         var removeIds = data.RemoveImageIds ?? [];
@@ -133,10 +136,11 @@ internal sealed class Service(
         }
     }
 
-    public async Task DeleteAsync(Guid id, Guid actorUserId, CancellationToken ct = default)
+    public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
+        var actorUserId = await caller.RequireAsync(container.CampId, null, ContainerOperation.Manage, ct);
         var candidates = (await repo.GetImagesAsync([id], ct)).Select(image => image.StoragePath)
             .Concat((await repo.GetPlacementsAsync(null, ct)).Where(p => p.ContainerId == id)
                 .Select(p => p.PlacementImageStoragePath).OfType<string>()).ToList();
@@ -204,8 +208,9 @@ internal sealed class Service(
     }
 
     public async Task<ContainerMutationResult<ContainerPlacementDto>> SavePlacementAsync(
-        Guid containerId, Guid eventSettingsId, string geoJson, Guid actorUserId, CancellationToken ct = default)
+        Guid containerId, Guid eventSettingsId, string geoJson, CancellationToken ct = default)
     {
+        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
         if (!IsValidContainerPlacementGeoJson(geoJson))
             return new(null, "Containers_Error_InvalidPlacementGeoJson");
 
@@ -218,6 +223,13 @@ internal sealed class Service(
             actorUserId,
             targetId: containerId, targetType: ContainersAuditSubjectTypes.Container);
         return new(ToPlacementDto(placement, eventSettingsId));
+    }
+
+    private async Task<Guid> RequirePlacerAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct)
+    {
+        var container = await repo.GetByIdAsync(containerId, ct)
+            ?? throw new InvalidOperationException("Container not found.");
+        return await caller.RequireAsync(container.CampId, eventSettingsId, ContainerOperation.Place, ct);
     }
 
     private static bool IsValidContainerPlacementGeoJson(string json)
@@ -261,8 +273,9 @@ internal sealed class Service(
             value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && double.IsFinite(number);
     }
 
-    public async Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, Guid actorUserId, CancellationToken ct = default)
+    public async Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default)
     {
+        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
         var (evt, key) = await ResolveEventAsync(eventSettingsId, ct);
         var existing = await repo.GetPlacementAsync(containerId, key, ct);
         if (existing is null) return;
@@ -295,9 +308,9 @@ internal sealed class Service(
         string? notes,
         ContainerImageUpload? image,
         bool removeImage,
-        Guid actorUserId,
         CancellationToken ct = default)
     {
+        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
         if (notes is { Length: > MaxPlacementNotesLength } && !string.IsNullOrWhiteSpace(notes))
             return new(null, "Containers_Error_PlacementNotesLength", [MaxPlacementNotesLength]);
 
@@ -457,6 +470,40 @@ internal sealed class Service(
         var (_, key) = await ResolveEventAsync(eventSettingsId, ct);
         var placements = await repo.GetPlacementsAsync(key, ct);
         return placements.Select(p => ToPlacementDto(p, eventSettingsId)).ToList();
+    }
+
+    public async Task<string?> ExportPlacementsAsGeoJsonAsync(Guid eventSettingsId, CancellationToken ct = default)
+    {
+        var seesEveryCamp = await caller.SeesEveryCampAsync(ct);
+        var leadCampIds = seesEveryCamp ? null : await caller.GetLeadCampIdsAsync(eventSettingsId, ct);
+        if (leadCampIds is { Count: 0 }) return null;
+
+        var containersById = (await GetAllAsync(ct)).ToDictionary(c => c.Id, c => c);
+        var features = (await GetPlacementsForEventAsync(eventSettingsId, ct))
+            .Where(p => p.LocationGeoJson is not null)
+            .Where(p => containersById.ContainsKey(p.ContainerId))
+            .Select(p => (Placement: p, Container: containersById[p.ContainerId]))
+            .Where(t => leadCampIds is null || leadCampIds.Contains(t.Container.CampId))
+            .Select(t =>
+            {
+                var f = JsonSerializer.Deserialize<System.Text.Json.Nodes.JsonObject>(t.Placement.LocationGeoJson!);
+                var props = f?["properties"]?.AsObject();
+                if (props != null)
+                {
+                    props["containerId"] = t.Container.Id.ToString();
+                    props["containerName"] = t.Container.Name;
+                    props["type"] = "Container";
+                }
+                return (System.Text.Json.Nodes.JsonNode?)f;
+            });
+
+        var collection = new System.Text.Json.Nodes.JsonObject
+        {
+            ["type"] = "FeatureCollection",
+            ["features"] = new System.Text.Json.Nodes.JsonArray(features.ToArray()),
+        };
+
+        return collection.ToJsonString();
     }
 
     public async Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(

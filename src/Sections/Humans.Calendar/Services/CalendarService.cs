@@ -2,6 +2,7 @@ using Humans.Calendar.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Calendar.Services.Dtos;
 using Humans.Base.Extensions;
+using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
 using Humans.Calendar.Data;
 using Humans.Calendar.Domain;
@@ -19,6 +20,7 @@ internal sealed class CalendarService(
     ITeamService teams,
     IClock clock,
     IAuditLogService audit,
+    ICurrentUserContext caller,
     ILogger<CalendarService> logger,
     IServiceScopeFactory scopeFactory) : ICalendarService
 {
@@ -114,9 +116,9 @@ internal sealed class CalendarService(
 
     public async Task<CalendarEventMutationResult> CreateEventWithResultAsync(
         CreateCalendarEventDto dto,
-        Guid createdByUserId,
         CancellationToken ct = default)
     {
+        var createdByUserId = caller.RequireUserId();
         try
         {
             var prepared = PrepareEvent(dto, createdByUserId);
@@ -143,9 +145,9 @@ internal sealed class CalendarService(
     public async Task<CalendarEventMutationResult> UpdateEventWithResultAsync(
         Guid id,
         CreateCalendarEventDto dto,
-        Guid updatedByUserId,
         CancellationToken ct = default)
     {
+        var updatedByUserId = caller.RequireUserId();
         try
         {
             var prepared = PrepareEvent(dto, updatedByUserId);
@@ -228,8 +230,9 @@ internal sealed class CalendarService(
         }
     }
 
-    public async Task DeleteEventAsync(Guid id, Guid deletedByUserId, CancellationToken ct = default)
+    public async Task DeleteEventAsync(Guid id, CancellationToken ct = default)
     {
+        var deletedByUserId = caller.RequireUserId();
         var now = clock.GetCurrentInstant();
         var result = await repo.SoftDeleteAsync(id, now, ct);
         if (result is null) return;
@@ -336,15 +339,15 @@ internal sealed class CalendarService(
             .ToDictionary(id => id, id => teamsById[id].Name);
     }
 
-    public Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null) =>
-        UpsertExceptionAsync(eventId, originalOccurrenceStartUtc, userId,
+    public Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, CancellationToken ct = default, LocalDate? originalDate = null) =>
+        UpsertExceptionAsync(eventId, originalOccurrenceStartUtc,
             apply: x => x.IsCancelled = true,
             auditAction: CalendarAuditActions.CalendarOccurrenceCancelled,
             auditDescription: $"Cancelled occurrence {(originalDate is { } date ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : originalOccurrenceStartUtc.ToIso8601())}",
             ct, originalDate);
 
-    public Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, Guid userId, CancellationToken ct = default, LocalDate? originalDate = null) =>
-        UpsertExceptionAsync(eventId, originalOccurrenceStartUtc, userId,
+    public Task<bool> OverrideOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, OverrideOccurrenceDto dto, CancellationToken ct = default, LocalDate? originalDate = null) =>
+        UpsertExceptionAsync(eventId, originalOccurrenceStartUtc,
             apply: x =>
             {
                 x.IsCancelled = false;
@@ -362,11 +365,12 @@ internal sealed class CalendarService(
             ct, originalDate, dto);
 
     private async Task<bool> UpsertExceptionAsync(
-        Guid eventId, Instant? originalUtc, Guid userId,
+        Guid eventId, Instant? originalUtc,
         Action<CalendarEventException> apply,
         AuditActionDefinition auditAction, string auditDescription,
         CancellationToken ct, LocalDate? originalDate, OverrideOccurrenceDto? overrideDto = null)
     {
+        var userId = caller.RequireUserId();
         var now = clock.GetCurrentInstant();
         var ev = await repo.GetEventByIdAsync(eventId, ct);
         if (ev is null) return Refuse("Calendar event not found.");

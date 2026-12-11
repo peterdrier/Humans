@@ -22,7 +22,7 @@ public class ThingsToDoViewComponent(
         {
             try
             {
-                var contributed = await contributor.EntriesAsync(services, UserClaimsPrincipal);
+                var contributed = await contributor.EntriesAsync(services);
                 entries.AddRange(contributed.ToList());
             }
             catch (Exception ex)

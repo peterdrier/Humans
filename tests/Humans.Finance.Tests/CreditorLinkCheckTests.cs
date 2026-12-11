@@ -40,7 +40,7 @@ public sealed class CreditorLinkCheckTests
     {
         _holded.IsConfigured.Returns(true);
         _holded.SyncContactsAsync(Arg.Any<CancellationToken>()).Returns(true);
-        _auditViewer.GetFilteredAsync(default, default, default, default, default, default, default)
+        _auditViewer.GetFilteredAsync(default, default, default, default, default)
             .ReturnsForAnyArgs(new List<AuditEntry>());
         _users.GetUserInfoAsync(_member, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = _member, FirstName = "Ana", LastName = "García" }, [], [], null));
@@ -54,7 +54,7 @@ public sealed class CreditorLinkCheckTests
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>(
             "Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        _paymentDetails, NullLogger<Service>.Instance);
+        _paymentDetails, TestFinanceCaller.Create(new()), NullLogger<Service>.Instance);
 
     private readonly List<HoldedCreditorContact> _bindings = [];
 
@@ -80,7 +80,7 @@ public sealed class CreditorLinkCheckTests
         new() { Id = id, SupplierAccountNum = num, Name = name, Iban = iban };
 
     private Task NoContactUpdateAsync() =>
-        _write.DidNotReceiveWithAnyArgs().UpdateContactIdentityAsync(default!, default, default, default, default);
+        _write.DidNotReceiveWithAnyArgs().UpdateContactIdentityAsync(default!, default, default, default);
 
     [HumansFact]
     public async Task CheckCreditorLinks_ContactOnOtherAccount_FlagsWithoutRebind()
@@ -90,7 +90,7 @@ public sealed class CreditorLinkCheckTests
         var result = await MakeService().CheckCreditorLinksAsync();
 
         result.Drifted.Should().Be(1);
-        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default, default);
+        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default);
         await NoContactUpdateAsync();
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorDriftDetected, "HoldedCreditorAccount",
             _member, Arg.Is<string>(d => d.Contains("40000060") && d.Contains("40000004") && d.Contains("c1")),
@@ -148,7 +148,7 @@ public sealed class CreditorLinkCheckTests
             _member,
             Arg.Is<string>(d => d.Contains("Ana Old") && d.Contains("Ana García") && !d.Contains(Iban) && !d.Contains(OtherIban)),
             Service.CreditorLinkCheckJobName, _member, nameof(User));
-        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default, default);
+        await _repo.DidNotReceiveWithAnyArgs().UpsertCreditorContactAsync(default!, default);
     }
 
     [HumansFact]
@@ -205,7 +205,7 @@ public sealed class CreditorLinkCheckTests
     public async Task CheckCreditorLinks_UpdateRefused_CountsFailureWithoutAudit()
     {
         Contacts(Contact("c1", 40000004, name: "Ana Old"));
-        _write.UpdateContactIdentityAsync(default!, default, default, default, default)
+        _write.UpdateContactIdentityAsync(default!, default, default, default)
             .ThrowsAsyncForAnyArgs(new HoldedPermanentException("supplier_record moved"));
 
         var result = await MakeService().CheckCreditorLinksAsync();
@@ -222,7 +222,7 @@ public sealed class CreditorLinkCheckTests
         var result = await MakeService().CheckCreditorLinksAsync();
 
         result.SkippedReason.Should().NotBeNull();
-        await _holded.DidNotReceiveWithAnyArgs().SyncContactsAsync(default);
+        await _holded.DidNotReceiveWithAnyArgs().SyncContactsAsync();
         await NoContactUpdateAsync();
     }
 }

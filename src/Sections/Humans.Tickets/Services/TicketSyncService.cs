@@ -29,7 +29,8 @@ internal sealed class TicketSyncService(
     ICampaignWrite campaignService,
     ISettingsService settingsService,
     IAuditLogService auditLog,
-    ITicketCheckoutRepository checkoutRepository) : ITicketSyncService
+    ITicketCheckoutRepository checkoutRepository,
+    TicketsCaller ticketsCaller) : ITicketSyncService
 {
     private readonly TicketVendorSettings _settings = settings.Value;
 
@@ -216,8 +217,9 @@ internal sealed class TicketSyncService(
     public Task<bool> IsScheduledSyncEnabledAsync(CancellationToken ct = default) =>
         ticketRepository.IsScheduledSyncEnabledAsync(ct);
 
-    public async Task SetScheduledSyncEnabledAsync(bool enabled, Guid actorUserId, CancellationToken ct = default)
+    public async Task SetScheduledSyncEnabledAsync(bool enabled, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         await ticketRepository.SetScheduledSyncEnabledAsync(enabled, ct);
         await auditLog.LogAsync(
             enabled ? TicketsAuditActions.TicketScheduledSyncEnabled : TicketsAuditActions.TicketScheduledSyncDisabled,
@@ -229,8 +231,9 @@ internal sealed class TicketSyncService(
     public Task<int> GetPostEventHoldDaysAsync(CancellationToken ct = default) =>
         ticketRepository.GetPostEventHoldDaysAsync(ct);
 
-    public async Task SetPostEventHoldDaysAsync(int days, Guid actorUserId, CancellationToken ct = default)
+    public async Task SetPostEventHoldDaysAsync(int days, CancellationToken ct = default)
     {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         await ticketRepository.SetPostEventHoldDaysAsync(days, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketPostEventHoldSet, "TicketSettings", Guid.Empty,
             $"Set the post-event hold to {days} day(s).", actorUserId);

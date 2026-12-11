@@ -21,6 +21,8 @@ namespace Humans.Store.Tests.Services;
 /// </summary>
 public class AccountingReadTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private static readonly Guid SeasonId = Guid.NewGuid();
     private static readonly Guid DeptId = Guid.NewGuid();
     private static readonly Guid IceId = Guid.NewGuid();
@@ -40,8 +42,8 @@ public class AccountingReadTests
     {
         _reader = new Service(
             _repo, _audit, _auditViewer, _camps, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), _settings, Substitute.For<Humans.Stripe.Contracts.IStripeService>(),
-            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), Substitute.For<Humans.Holded.Contracts.IHoldedService>(), new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), Microsoft.Extensions.Logging.Abstractions.NullLogger<CatalogService>.Instance),
-            new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
+            new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), Substitute.For<Humans.Holded.Contracts.IHoldedService>(), new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), TestStoreCaller.Create(Caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<CatalogService>.Instance),
+            new StoreEvents(_settings, new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0))), TestStoreCaller.Create(Caller), Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
         var burn = BurnFixtures.Burn(year: 2026);
         _settings.GetActiveEventSettings().Returns(burn);
@@ -282,7 +284,7 @@ public class AccountingReadTests
             .Returns([palletRepriced]);
 
         var actor = Guid.NewGuid();
-        var history = await _reader.GetOrderHistoryAsync(2026, actor);
+        var history = await _reader.As(Caller, actor).GetOrderHistoryAsync(2026);
 
         history.Where(h => h.OrderId == CampOrderId).Select(h => h.Description).Should().Equal(
             "StoreLineAdded", "StoreProductPriceChanged", "StoreLineRemoved", "StoreProductPriceChanged");

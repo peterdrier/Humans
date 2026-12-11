@@ -24,6 +24,8 @@ namespace Humans.Google.Tests;
 /// </summary>
 public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHarness
 {
+    private FakeCurrentUserContext Caller { get; } = new();
+
     private readonly StubGoogleDrivePermissionsClient _drivePermissions =
         new(NullLogger<StubGoogleDrivePermissionsClient>.Instance);
 
@@ -68,10 +70,8 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             repository,
             googleClient: Substitute.For<ITeamResourceGoogleClient>(),
             drivePermissions: _drivePermissions,
-            systemRoleService: Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
-            permissions: Substitute.For<Humans.Permissions.Contracts.IPermissionService>(),
             auditLogService: AuditLog,
-            resourceOptions: new TeamResourceManagementOptions(),
+            caller: TestGoogleCaller.Create(Caller),
             clock: Clock,
             logger: NullLogger<TeamResourceService>.Instance);
 
@@ -104,6 +104,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Substitute.For<IGoogleDriveAccessSyncScheduler>(),
             options,
             Clock,
+            TestGoogleCaller.Create(Caller),
             NullLogger<GoogleWorkspaceSyncService>.Instance);
     }
 
@@ -218,7 +219,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
         await SaveAllAsync(ct);
         StubTeams();
 
-        await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder, GoogleSyncSource.ScheduledSync);
+        await _driveSync.ReconcileAllAsync(SyncAction.Execute, ct, GoogleResourceType.DriveFolder);
 
         (await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId, ct)).IsActive.Should().BeFalse();
     }

@@ -11,3 +11,6 @@
 *.woff2 binary
 *.ttf binary
 *.eot binary
+
+# Vendored libraries stay byte-for-byte as published.
+src/Humans.Web/wwwroot/lib/** -text linguist-vendored

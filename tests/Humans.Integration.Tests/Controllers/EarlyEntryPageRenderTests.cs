@@ -1,8 +1,10 @@
 using System.Net;
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Integration.Tests.Infrastructure;
 using Humans.Settings.Contracts;
 using Humans.Teams.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 
@@ -69,6 +71,11 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
         Guid userId, LocalDate entryDate, string projectName)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
+        // Teams reads the caller itself; the grant is added as the signed-in Admin, as the page would.
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+        };
         var write = scope.ServiceProvider.GetRequiredService<ITeamManagementService>();
         var eventId = Guid.NewGuid();
         await scope.ServiceProvider.GetRequiredService<IEventSettingsSeeding>().CreateActiveEventAsync(
@@ -95,7 +102,7 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
             team.Id, team.Name, team.Description, team.RequiresApproval, isActive: true,
             earlyEntryEnabled: true, cancellationToken: CancellationToken.None);
 
-        var result = await write.AddEarlyEntryGrantAsync(team.Id, userId, entryDate, projectName, userId, eventId, CancellationToken.None);
+        var result = await write.AddEarlyEntryGrantAsync(team.Id, userId, entryDate, projectName, eventId, CancellationToken.None);
         result.Refusal.Should().BeNull();
     }
 }

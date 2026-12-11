@@ -45,6 +45,8 @@ dotnet_analyzer_diagnostic.category-Humans.Architecture.severity = none
 # Web requests carry no cancel signal, so tests pass no token.
 dotnet_diagnostic.xUnit1051.severity = none
 dotnet_diagnostic.xUnit1069.severity = none
+# Test-local token sources outlive every lambda that captures them; Peter, peterdrier/Humans#2582.
+resharper_access_to_disposed_closure_highlighting = none
 
 [*.csproj]
 indent_style = tab

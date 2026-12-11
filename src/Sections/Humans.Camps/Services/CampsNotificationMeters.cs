@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Humans.Notifications.Contracts;
 using Microsoft.Extensions.Localization;
 
@@ -14,7 +13,7 @@ internal sealed class CampsNotificationMeters(
     IStringLocalizer<CampsResource> localizer) : INotificationMeterContributor
 {
     public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(
-        ClaimsPrincipal viewer, Guid viewerId, CancellationToken ct = default)
+        Guid viewerId, CancellationToken ct = default)
     {
         var settings = await campService.GetSettingsAsync(ct);
         var eventIds = settings.Events

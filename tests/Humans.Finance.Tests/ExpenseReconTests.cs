@@ -257,7 +257,7 @@ public class ExpenseReconTests
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), NullLogger<Service>.Instance);
+        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(new()), NullLogger<Service>.Instance);
 
     [HumansFact]
     public async Task GetExpenseRecon_BoundContact_UsesItsLiveAccount()

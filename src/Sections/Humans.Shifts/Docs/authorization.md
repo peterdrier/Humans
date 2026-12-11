@@ -24,4 +24,4 @@
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `IsAnyTeamManagerOrCoordinatorHandler` | `IsAnyTeamManagerOrCoordinatorRequirement` | none (role + coordinator-team-ids claims check) | `Authorization/IsAnyTeamManagerOrCoordinatorHandler.cs` (registered in the section's own `Section.cs` DI; backs `ShiftsPolicies.DepartmentRead`) |
+| `IsAnyTeamManagerOrCoordinatorHandler` | `IsAnyTeamManagerOrCoordinatorRequirement` | none (role claims, then `IShiftService.CanManageOrApproveAnyShiftsAsync` for the caller) | `Authorization/IsAnyTeamManagerOrCoordinatorHandler.cs` (registered in the section's own `Section.cs` DI; backs `ShiftsPolicies.DepartmentRead`) |

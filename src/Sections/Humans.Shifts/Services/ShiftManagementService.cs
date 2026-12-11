@@ -12,8 +12,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Shifts.Data;
 using Humans.Users.Contracts;
-using Humans.Permissions.Contracts;
-using Humans.Base.Authorization;
 
 using Humans.Shifts.Models;
 
@@ -25,7 +23,7 @@ namespace Humans.Shifts.Services;
 internal sealed class ShiftManagementService(
     IShiftManagementRepository repo,
     IAuditLogService auditLogService,
-    IPermissionService permissions,
+    ShiftsCaller shiftsCaller,
     IServiceProvider serviceProvider,
     EventCalendarResolver calendarResolver,
     IClock clock,
@@ -41,12 +39,11 @@ internal sealed class ShiftManagementService(
         return ShiftStaffingAggregation.IncludeParents(teamsById, teamIds);
     }
 
-    public Task<bool> CanApproveSignupsAsync(Guid userId, Guid departmentTeamId, CancellationToken ct = default) =>
-        permissions.HasAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, departmentTeamId), ct);
+    public Task<bool> CanApproveSignupsAsync(Guid departmentTeamId, CancellationToken ct = default) =>
+        shiftsCaller.CanApproveAsync(departmentTeamId, ct);
 
-    public async Task<bool> CanManageOrApproveAnyShiftsAsync(Guid userId, CancellationToken ct = default) =>
-        (await permissions.GetOwnersAsync(userId, ShiftsPermissions.Manage, ct)).Count > 0
-        || (await permissions.GetOwnersAsync(userId, ShiftsPermissions.Approve, ct)).Count > 0;
+    public Task<bool> CanManageOrApproveAnyShiftsAsync(CancellationToken ct = default) =>
+        shiftsCaller.CanManageOrApproveAnyAsync(ct);
 
     public async Task<ShiftEventKnobs?> GetKnobsAsync(Guid eventSettingsId, CancellationToken ct = default)
     {
@@ -56,9 +53,9 @@ internal sealed class ShiftManagementService(
             : new ShiftEventKnobs(entity.IsShiftBrowsingOpen);
     }
 
-    public async Task SaveKnobsAsync(
-        Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods, Guid actorUserId)
+    public async Task SaveKnobsAsync(Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods)
     {
+        var actorUserId = await shiftsCaller.RequireAdminAsync();
         var entity = await EnsureKnobsRowAsync(eventSettingsId);
         entity.IsShiftBrowsingOpen = isShiftBrowsingOpen;
         SetSubPeriods(entity, subPeriods);
@@ -169,10 +166,16 @@ internal sealed class ShiftManagementService(
         return RotaMoveResult.Success($"Rota '{rota.Name}' moved to {targetTeam.Name}.", targetTeam.Slug);
     }
 
-    public async Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId)
+    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId) => DeleteRotaCoreAsync(rotaId, actorUserId: null);
+
+    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) => DeleteRotaCoreAsync(rotaId, actorUserId);
+
+    // A null actor means the caller, who must manage the rota's department.
+    private async Task<ShiftDeletionResult> DeleteRotaCoreAsync(Guid rotaId, Guid? actorUserId)
     {
         var rota = await repo.GetRotaAsync(rotaId, RotaReadShape.ShiftsWithSignups);
         if (rota is null) return RefuseDeletion(rotaId, "Shifts_Signup_RotaNotFound");
+        var actor = actorUserId ?? await shiftsCaller.RequireManagerAsync(rota.TeamId);
 
         var confirmedCount = rota.Shifts
             .SelectMany(s => s.ShiftSignups)
@@ -185,7 +188,7 @@ internal sealed class ShiftManagementService(
         var removedSignups = rota.Shifts.SelectMany(s => s.ShiftSignups).ToList();
 
         await repo.DeleteRotaCascadeAsync(rotaId);
-        await AuditDeletedPendingSignupsAsync(removedSignups, actorUserId, $"rota '{rota.Name}' was deleted");
+        await AuditDeletedPendingSignupsAsync(removedSignups, actor, $"rota '{rota.Name}' was deleted");
         return new ShiftDeletionResult();
     }
 
@@ -536,10 +539,11 @@ internal sealed class ShiftManagementService(
         return ShiftMutationResult.Success("Shift updated.", shift.Id);
     }
 
-    public async Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId, Guid actorUserId)
+    public async Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId)
     {
         var shift = await repo.GetShiftAsync(shiftId, ShiftReadShape.Rota | ShiftReadShape.ShiftSignups);
         if (shift is null) return RefuseDeletion(shiftId, "Shifts_Signup_ShiftNotFound");
+        var actorUserId = await shiftsCaller.RequireManagerAsync(shift.Rota.TeamId);
 
         var confirmedCount = shift.ShiftSignups.Count(d => d.Status == SignupStatus.Confirmed);
         if (confirmedCount > 0)
@@ -646,7 +650,7 @@ internal sealed class ShiftManagementService(
         var lockedTeams = new HashSet<Guid>();
         if (es.IsEarlyEntryClosed(clock.GetCurrentInstant()))
             foreach (var teamId in teamIds)
-                if (query.ViewerUserId is not { } viewerId || !await CanApproveSignupsAsync(viewerId, teamId, ct))
+                if (query.ViewerUserId is null || !await CanApproveSignupsAsync(teamId, ct))
                     lockedTeams.Add(teamId);
 
         IReadOnlyDictionary<Guid, UserInfo>? userLookup = null;

@@ -24,6 +24,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Humans.Audit\Humans.Audit.csproj" />
+    <!-- Auth: the Finance Admin and Admin checks on the caller. -->
+    <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\Humans.Camps.Contracts\Humans.Camps.Contracts.csproj" />
     <!-- Settings: the retention period, for the temporary budget_audit_logs copy. -->
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />

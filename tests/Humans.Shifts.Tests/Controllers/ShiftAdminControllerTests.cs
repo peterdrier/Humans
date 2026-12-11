@@ -88,15 +88,15 @@ public class ShiftAdminControllerTests
 
     public ShiftAdminControllerTests()
     {
-        _shiftMgmt.DeleteRotaAsync(Arg.Any<Guid>(), Arg.Any<Guid>()).Returns(new ShiftDeletionResult());
+        _shiftMgmt.DeleteRotaAsync(Arg.Any<Guid>()).Returns(new ShiftDeletionResult());
         _shiftMgmt.UpdateRotaAsync(Arg.Any<UpdateRotaInput>()).Returns(true);
-        _shiftMgmt.DeleteShiftAsync(Arg.Any<Guid>(), Arg.Any<Guid>()).Returns(new ShiftDeletionResult());
+        _shiftMgmt.DeleteShiftAsync(Arg.Any<Guid>()).Returns(new ShiftDeletionResult());
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         _userService.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(UserId));
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(
             new Dictionary<Guid, TeamInfo> { [TeamId] = MakeTeam(TeamId, Slug) });
         // The caller manages and approves on the URL's department and nothing else.
-        _permissions.HasAsync(UserId, Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(true);
+        _permissions.HasAsync(Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(true);
         _burnSettings.GetActiveAsync(Arg.Any<CancellationToken>()).Returns(Event);
         _teamService.GetTeamAsync(TeamId, Arg.Any<CancellationToken>()).Returns(MakeTeam(TeamId, Slug));
         _shiftMgmt.GetTagsAsync().Returns([]);
@@ -113,8 +113,8 @@ public class ShiftAdminControllerTests
     public async Task Index_ControlsFollowThePermissionsOnTheTeam(
         bool manage, bool approve, bool canRead, bool? canManage, bool? canApprove)
     {
-        _permissions.HasAsync(UserId, ShiftsPermissions.Manage, Team(TeamId), Arg.Any<CancellationToken>()).Returns(manage);
-        _permissions.HasAsync(UserId, ShiftsPermissions.Approve, Team(TeamId), Arg.Any<CancellationToken>()).Returns(approve);
+        _permissions.HasAsync(ShiftsPermissions.Manage, Team(TeamId), Arg.Any<CancellationToken>()).Returns(manage);
+        _permissions.HasAsync(ShiftsPermissions.Approve, Team(TeamId), Arg.Any<CancellationToken>()).Returns(approve);
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), ShiftsPolicies.Read)
             .Returns(canRead ? AuthorizationResult.Success() : AuthorizationResult.Failed());
@@ -252,7 +252,7 @@ public class ShiftAdminControllerTests
     public async Task BulkShiftForms_IncompleteInput_IsRejected(bool staffing, string omitted, bool zero, bool allowed)
     {
         var rotaId = Guid.NewGuid();
-        _permissions.HasAsync(UserId, Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(allowed);
+        _permissions.HasAsync(Arg.Any<string>(), Team(TeamId), Arg.Any<CancellationToken>()).Returns(allowed);
         _shiftMgmt.CreateBuildStrikeShiftsAsync(Arg.Any<ConfigureBuildStrikeStaffingInput>())
             .Returns(ShiftGenerationResult.Success("Created"));
         _shiftMgmt.GenerateEventShiftsAsync(Arg.Any<GenerateEventShiftsInput>())
@@ -386,11 +386,11 @@ public class ShiftAdminControllerTests
         _shiftMgmt.GenerateEventShiftsAsync(Arg.Any<GenerateEventShiftsInput>()).Returns(ShiftGenerationResult.Failure(reason));
         _shiftMgmt.CreateShiftAsync(Arg.Any<CreateShiftInput>()).Returns(ShiftMutationResult.Failure(reason));
         _shiftMgmt.MoveRotaToTeamAsync(Arg.Any<MoveRotaInput>()).Returns(RotaMoveResult.Failure(reason));
-        _shiftMgmt.DeleteRotaAsync(rota.Id, UserId).Returns(new ShiftDeletionResult("Shifts_Delete_ConfirmedSignups", 2));
+        _shiftMgmt.DeleteRotaAsync(rota.Id).Returns(new ShiftDeletionResult("Shifts_Delete_ConfirmedSignups", 2));
         _localizer["Shifts_Delete_ConfirmedSignups", Arg.Any<object[]>()]
             .Returns(new LocalizedString("Shifts_Delete_ConfirmedSignups", reason));
         var signupBlockId = Guid.NewGuid();
-        _signupService.BailRangeAsync(signupBlockId, UserId)
+        _signupService.BailRangeAsync(signupBlockId)
             .Returns(new BailRangeResult("Shifts_BailRange_NotAuthorized"));
         _localizer["Shifts_BailRange_NotAuthorized"].Returns(new LocalizedString("Shifts_BailRange_NotAuthorized", reason));
         var ctrl = BuildSut();
@@ -454,7 +454,7 @@ public class ShiftAdminControllerTests
         var result = await BuildSut().DeleteRota(Slug, rota.Id);
 
         result.Should().BeOfType<NotFoundResult>();
-        await _shiftMgmt.DidNotReceive().DeleteRotaAsync(Arg.Any<Guid>(), Arg.Any<Guid>());
+        await _shiftMgmt.DidNotReceive().DeleteRotaAsync(Arg.Any<Guid>());
     }
 
     [HumansFact]
@@ -466,7 +466,7 @@ public class ShiftAdminControllerTests
         var result = await BuildSut().DeleteRota(Slug, rota.Id);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        await _shiftMgmt.Received(1).DeleteRotaAsync(rota.Id, UserId);
+        await _shiftMgmt.Received(1).DeleteRotaAsync(rota.Id);
     }
 
     [HumansFact]
@@ -478,7 +478,7 @@ public class ShiftAdminControllerTests
         var result = await BuildSut().DeleteShift(Slug, shift.Id);
 
         result.Should().BeOfType<NotFoundResult>();
-        await _shiftMgmt.DidNotReceive().DeleteShiftAsync(Arg.Any<Guid>(), Arg.Any<Guid>());
+        await _shiftMgmt.DidNotReceive().DeleteShiftAsync(Arg.Any<Guid>());
     }
 
     [HumansFact]
@@ -490,7 +490,7 @@ public class ShiftAdminControllerTests
         var result = await BuildSut().DeleteShift(Slug, shift.Id);
 
         result.Should().BeOfType<RedirectToActionResult>();
-        await _shiftMgmt.Received(1).DeleteShiftAsync(shift.Id, UserId);
+        await _shiftMgmt.Received(1).DeleteShiftAsync(shift.Id);
     }
 
     [HumansTheory]
@@ -871,7 +871,7 @@ public class ShiftAdminControllerTests
     {
         var blockId = Guid.NewGuid();
         var fault = new InvalidOperationException("database diagnostic");
-        _signupService.BailRangeAsync(blockId, UserId)
+        _signupService.BailRangeAsync(blockId)
             .Returns(Task.FromException<BailRangeResult>(fault));
         var controller = BuildSut();
 
@@ -892,8 +892,8 @@ public class ShiftAdminControllerTests
         _shiftMgmt.GetRotaAsync(rota.Id).Returns(_ => ToInfo(rota));
         _shiftMgmt.GetShiftByIdAsync(shift.Id).Returns(_ => ToInfo(shift));
         var failure = new InvalidOperationException("Private cascade delete diagnostic");
-        _shiftMgmt.DeleteRotaAsync(rota.Id, UserId).Returns(Task.FromException<ShiftDeletionResult>(failure));
-        _shiftMgmt.DeleteShiftAsync(shift.Id, UserId).Returns(Task.FromException<ShiftDeletionResult>(failure));
+        _shiftMgmt.DeleteRotaAsync(rota.Id).Returns(Task.FromException<ShiftDeletionResult>(failure));
+        _shiftMgmt.DeleteShiftAsync(shift.Id).Returns(Task.FromException<ShiftDeletionResult>(failure));
         var controller = BuildSut();
         Func<Task<IActionResult>> act = deleteShift
             ? () => controller.DeleteShift(Slug, shift.Id)
@@ -918,8 +918,8 @@ public class ShiftAdminControllerTests
         var shift = MakeShift(rota);
         _shiftMgmt.GetRotaAsync(rota.Id).Returns(_ => ToInfo(rota));
         _shiftMgmt.GetShiftByIdAsync(shift.Id).Returns(_ => ToInfo(shift));
-        _shiftMgmt.DeleteRotaAsync(rota.Id, UserId).Returns(new ShiftDeletionResult("Shifts_Delete_ConfirmedSignups", 3));
-        _shiftMgmt.DeleteShiftAsync(shift.Id, UserId).Returns(new ShiftDeletionResult("Shifts_Delete_ConfirmedSignups", 3));
+        _shiftMgmt.DeleteRotaAsync(rota.Id).Returns(new ShiftDeletionResult("Shifts_Delete_ConfirmedSignups", 3));
+        _shiftMgmt.DeleteShiftAsync(shift.Id).Returns(new ShiftDeletionResult("Shifts_Delete_ConfirmedSignups", 3));
         var controller = BuildSut(localizer);
 
         var result = deleteShift ? await controller.DeleteShift(Slug, shift.Id) : await controller.DeleteRota(Slug, rota.Id);
@@ -1017,8 +1017,8 @@ public class ShiftAdminControllerTests
         foreach (Match form in Regex.Matches(writer.ToString(), "<form\\b[^>]*>.*?</form>", RegexOptions.Singleline | RegexOptions.NonBacktracking))
         {
             var inputs = Regex.Matches(form.Value, "<input\\b[^>]*>", RegexOptions.NonBacktracking)
-                .Cast<Match>().Select(input => Regex.Matches(input.Value, "(?<name>[\\w-]+)=\"(?<value>[^\"]*)\"", RegexOptions.NonBacktracking)
-                    .Cast<Match>().ToDictionary(a => a.Groups["name"].Value, a => a.Groups["value"].Value, StringComparer.Ordinal)).ToList();
+                .Select(input => Regex.Matches(input.Value, "(?<name>[\\w-]+)=\"(?<value>[^\"]*)\"", RegexOptions.NonBacktracking)
+                    .ToDictionary(a => a.Groups["name"].Value, a => a.Groups["value"].Value, StringComparer.Ordinal)).ToList();
             var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal);
             foreach (var input in inputs.Where(i => i.ContainsKey("name")))
             {

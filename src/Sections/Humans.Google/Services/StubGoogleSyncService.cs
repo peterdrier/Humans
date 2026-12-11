@@ -10,7 +10,8 @@ internal sealed class StubGoogleSyncService(
     IGoogleSyncOutboxRepository outboxRepository,
     IGoogleDrivePermissionsClient drivePermissions,
     IGoogleDriveAccessSyncScheduler driveAccessSyncScheduler,
-    IAuditLogService auditLogService) : IGoogleSyncManagement, IGoogleDriveSync
+    IAuditLogService auditLogService,
+    GoogleCaller caller) : IGoogleSyncManagement, IGoogleDriveSync
 {
     public async Task<string> CreateSubfolderAsync(
         string parentFolderId,
@@ -139,22 +140,25 @@ internal sealed class StubGoogleSyncService(
         return Task.FromResult<IReadOnlyList<GoogleSyncOutboxEventSnapshot>>([]);
     }
 
-    public Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<OutboxRequeue> RequeueOutboxEventAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        await caller.RequireAdminAsync(cancellationToken);
         // Nothing is requeued, so nothing is audited (as in the real service).
         logger.LogInformation("[STUB] Would requeue Google sync outbox event {Id}", id);
-        return Task.FromResult(OutboxRequeue.NotFound);
+        return OutboxRequeue.NotFound;
     }
 
-    public async Task<int> RequeueAllFailedOutboxEventsAsync(Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> RequeueAllFailedOutboxEventsAsync(CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         logger.LogInformation("[STUB] Would requeue all permanently-failed Google sync outbox events");
         await GoogleWorkspaceSyncService.AuditRequeueAllAsync(auditLogService, 0, actorUserId);
         return 0;
     }
 
-    public async Task<int> EnqueueUserSyncAsync(Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<int> EnqueueUserSyncAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        var actorUserId = await caller.RequireAdminAsync(cancellationToken);
         logger.LogInformation("[STUB] Would enqueue Google sync re-run for user {UserId}", userId);
         await GoogleWorkspaceSyncService.AuditUserSyncRerunAsync(auditLogService, userId, 0, actorUserId);
         return 0;

@@ -66,7 +66,6 @@ public sealed class Section :
         services.AddSingleton(sp => new RoleCatalog(sp.GetServices<ISectionRoles>()));
 
         services.AddSingleton<ISystemRoleRepository, SystemRoleRepository>();
-        services.AddScoped<IAdminAuthorizationService, AdminAuthorizationService>();
 
         // IUserDataContributor and IUserMerge reach the undecorated inner through the unkeyed concrete, which
         // forwards to this keyed registration, so there is only one inner instance.

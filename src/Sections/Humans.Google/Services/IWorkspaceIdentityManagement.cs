@@ -1,3 +1,4 @@
+using Humans.Base.Attributes;
 using Humans.Google.Contracts;
 
 namespace Humans.Google.Services;
@@ -5,9 +6,13 @@ namespace Humans.Google.Services;
 internal interface IWorkspaceIdentityManagement : IGoogleService
 {
     /// <summary>
-    /// Audited as <c>UserEmailGoogleSet</c>; re-asserting the current address clears a Rejected verdict.
-    /// Returns why it was refused, or null when it was set.
+    /// The person or a Users Admin. Audited as <c>UserEmailGoogleSet</c>; re-asserting the current address clears a
+    /// Rejected verdict. Returns why it was refused, or null when it was set.
     /// </summary>
+    Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, CancellationToken ct = default);
+
+    /// <summary>For a caller that already checked, such as email provisioning; audited to <paramref name="actorUserId"/>.</summary>
+    [InternalContract]
     Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, Guid actorUserId, CancellationToken ct = default);
 
     /// <summary>

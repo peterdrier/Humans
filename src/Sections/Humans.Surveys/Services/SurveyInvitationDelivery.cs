@@ -22,6 +22,7 @@ internal sealed class SurveyInvitationDelivery(
     SurveysEmails emailMessages,
     ISurveyInviteTokenProvider tokenProvider,
     SurveyAudience audience,
+    SurveysCaller caller,
     ILogger<SurveyInvitationDelivery> logger) : ISurveyInvitations
 {
     public async Task<int> PreviewAudienceCountAsync(Guid surveyId, CancellationToken ct = default)
@@ -41,8 +42,9 @@ internal sealed class SurveyInvitationDelivery(
         return (await GetNewRecipientsAsync(recipients, participationRows, surveyId, ct)).Count;
     }
 
-    public async Task<SendResult> SendInvitesAsync(Guid surveyId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<SendResult> SendInvitesAsync(Guid surveyId, CancellationToken ct = default)
     {
+        var actorUserId = await caller.RequireManagerAsync(ct);
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new SendResult(0, 0, 0, "Survey not found.");

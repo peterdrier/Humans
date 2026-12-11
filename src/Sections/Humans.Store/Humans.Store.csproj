@@ -34,6 +34,7 @@
     <!-- Permissions: declares Store.TeamOrders, and checks it on departments. -->
     <ProjectReference Include="..\Humans.Permissions\Humans.Permissions.csproj" />
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
+    <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!-- StoreAdmin/CatalogEdit.cshtml renders <vc:audit-log>, owned by the AuditLog section. -->
     <!--
       Checkout Session creation, webhook signature verification and payment

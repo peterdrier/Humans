@@ -11,7 +11,7 @@ namespace Humans.Permissions.Authorization;
 /// survivor. A missing account grants nothing.
 /// </summary>
 internal sealed class PermissionHandler(
-    IPermissionService permissions,
+    IPermissionLookup permissions,
     IUserService users)
     : AuthorizationHandler<PermissionRequirement, Owner>
 {
@@ -24,7 +24,7 @@ internal sealed class PermissionHandler(
         if (await users.GetUserInfoAsync(cookieId) is not { } user)
             return;
 
-        if (await permissions.HasAsync(user.Id, requirement.Key, resource))
+        if (await permissions.HoldsAsync(user.Id, requirement.Key, resource))
             context.Succeed(requirement);
     }
 }

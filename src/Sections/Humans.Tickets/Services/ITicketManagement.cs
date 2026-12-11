@@ -44,16 +44,16 @@ internal interface ITicketManagement : ITicketService
         int page, int pageSize, CancellationToken ct = default);
 
     /// <summary>Unordered; the export controller orders them.</summary>
-    Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default);
 
     /// <summary>Unordered; the export controller orders them.</summary>
-    Task<List<OrderExportRow>> GetOrderExportDataAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<List<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Unordered and dated in the org time zone; the export controller orders by purchase time.
-    /// Audits the actor: this is a bulk export of buyer identity leaving the system.
+    /// Admin only, and audits the caller: this is a bulk export of buyer identity leaving the system.
     /// </summary>
-    Task<List<DonationExportRow>> GetDonationExportDataAsync(Guid actorUserId, CancellationToken ct = default);
+    Task<List<DonationExportRow>> GetDonationExportDataAsync(CancellationToken ct = default);
 
     Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct);
 

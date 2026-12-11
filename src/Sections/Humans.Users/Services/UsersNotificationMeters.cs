@@ -1,5 +1,4 @@
-using System.Security.Claims;
-using Humans.Base.Constants;
+using Humans.Auth.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
@@ -9,12 +8,13 @@ namespace Humans.Users.Services;
 /// <summary>Admin's pending account deletions, counted from the in-RAM user snapshot.</summary>
 internal sealed class UsersNotificationMeters(
     IUserService userService,
-    IStringLocalizer<UsersResource> localizer) : INotificationMeterContributor
+    IStringLocalizer<UsersResource> localizer,
+    ISystemRoleService roles) : INotificationMeterContributor
 {
     public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(
-        ClaimsPrincipal viewer, Guid viewerId, CancellationToken ct = default)
+        Guid viewerId, CancellationToken ct = default)
     {
-        if (!viewer.IsInRole(RoleNames.Admin))
+        if (!await roles.IsUserAdminAsync(viewerId, ct))
             return [];
 
         var count = (await userService.GetAllUserInfosAsync(ct)).Count(u => u.DeletionRequestedAt != null);

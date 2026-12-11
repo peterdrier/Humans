@@ -118,7 +118,6 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 - [`health-data-audited-reveal`](code/health-data-audited-reveal.md) — Health data (medical conditions, allergy free text) never renders on a page; it opens behind an audited reveal POST.
 - [`holded-contact-put-is-full-replacement`](code/holded-contact-put-is-full-replacement.md) — Never update a Holded contact with a partial body: `PUT /contacts/{id}` resets every omitted field and mints a new creditor account. Use a linked contact as is.
 - [`iban-mask-in-logs`](code/iban-mask-in-logs.md) — All IBAN output to logs/audit/errors must go through `IbanFormatter.Mask`.
-- [`icons-fa6-only`](code/icons-fa6-only.md) — Use `fa-solid fa-*` (or `fa-regular`/`fa-brands`). Never `bi bi-*` — Bootstrap Icons aren't loaded and render invisibly.
 - [`img-alt-is-a-user-facing-string`](code/img-alt-is-a-user-facing-string.md) — An `<img alt>` on a member-facing view needs resx keys in all supported cultures — the admin exemption doesn't cover an ungated modal opened from an admin page.
 - [`isgoogle-user-controlled`](code/isgoogle-user-controlled.md) — The Google Workspace identity (Google `google_workspace_identities`) is user-set — never write it from merges/syncs/dedup; defaults resolve at read time.
 - [`json-serialization`](code/json-serialization.md) — System.Text.Json: `[JsonInclude]` on private setters, `[JsonConstructor]` on new classes/records, `[JsonPolymorphic]`+`[JsonDerivedType]` on polymorphic types.
@@ -151,7 +150,6 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 - [`razor-script-src-at-escape`](code/razor-script-src-at-escape.md) — In `<script src>` URLs use `&#64;` for npm scopes (`@turf`, `@mapbox`) — `@@` gets mangled because `NonceTagHelper` claims every `<script>` tag.
 - [`resource-key-prefix-matches-section`](code/resource-key-prefix-matches-section.md) — A new resx key is prefixed with its section's plural PascalCase name (`Users_`, `Tickets_`) — existing keys are not backfilled.
 - [`resx-edits`](code/resx-edits.md) — Adding, removing or rewording a `.resx` entry: exact-string replacement, once per culture file. Never `sed`, never an XML round-trip.
-- [`sanitized-markdown-rendering`](code/sanitized-markdown-rendering.md) — Use `@Html.SanitizedMarkdown(...)` in Razor — never inline `HtmlSanitizer`, `Markdig.Markdown.ToHtml`, or local `ConvertMarkdownToHtml(...)` helpers.
 - [`search-endpoint-response-shape`](code/search-endpoint-response-shape.md) — Autocomplete/search JSON endpoints use stable typed records. Reuse shared mapping helpers across endpoints feeding the same client interaction.
 - [`service-test-harness`](code/service-test-harness.md) — Users' service tests inherit `ServiceTestHarness` (Db, Clock, Cache, `NewDbBackedUserService`) instead of hand-rolled scaffolding — other sections copy the shape locally.
 - [`split-case-switch-tests`](code/split-case-switch-tests.md) — Writing or reviewing a test whose body branches on a case name to run different checks: with about 3 to 5 cases, write one test per case. Around 50 cases stays one test.
@@ -214,7 +212,7 @@ Atomic rules. Fetch the body when the description's trigger matches your task. T
 - [`name-analyzers-not-numbers`](process/name-analyzers-not-numbers.md) — Never refer to an analyzer by its HUMxxxx id alone — lead with what the rule enforces, in plain words; the id is trailing detail.
 - [`never-update-branch-dependabot-prs`](process/never-update-branch-dependabot-prs.md) — Never run `gh pr update-branch` or push anything on a Dependabot-owned PR branch — Dependabot sees a foreign edit, refuses to rebase, and closes the PR.
 - [`never-use-git-dash-c`](process/never-use-git-dash-c.md) — HARD RULE. Never use `git -C <path>` — cd to the directory in its own Bash call, then run plain git. Reaching for `-C` means you're running from the wrong folder.
-- [`nightly-debt-timed-goal`](process/nightly-debt-timed-goal.md) — Nightly debt runs: 12-hour window, stop early once the ledger and the ladder's Finds are drained, weekly quota checked between rounds, model routing.
+- [`nightly-debt-timed-goal`](process/nightly-debt-timed-goal.md) — Nightly debt runs: 12-hour window, stop early once the ledger and the ladder's Finds are drained, weekly quota checked between rounds, model routing, reforge score target.
 - [`no-analyzer-suppressions`](process/no-analyzer-suppressions.md) — HARD RULE. An architecture analyzer (HUM*) fires: fix the structure, never suppress or allowlist it. `[DontFix]` is Peter-only.
 - [`no-anon-perf-guards`](process/no-anon-perf-guards.md) — At our small scale with no data-leak risk, an auth guard on a cheap `[AllowAnonymous]` DB read is dead defensive code. Don't flag in code review.
 - [`no-askuserquestion`](process/no-askuserquestion.md) — HARD RULE. Never use the AskUserQuestion tool in this project — ask questions inline in regular text instead.

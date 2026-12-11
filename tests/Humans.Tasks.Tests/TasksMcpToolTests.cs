@@ -28,7 +28,7 @@ public sealed class TasksMcpToolTests
     private readonly Guid _me = Guid.NewGuid();
 
     /// <summary>Who may manage which teams, as <c>IPermissionService</c> answers it.</summary>
-    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private IPermissionService _permissions => _kit.Permissions;
 
     public TasksMcpToolTests() =>
         _kit.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -56,13 +56,12 @@ public sealed class TasksMcpToolTests
 
     private RequestContext<CallToolRequestParams> As(Guid[] manages, string[]? roles = null)
     {
-        _permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
+        _kit.SignIn(_me, manages, roles ?? []);
         return Context(Principal(_me, roles ?? []));
     }
 
     private TasksMcpKit NewKit() => new(
-        _kit.Service, _permissions, BuildAuthorization(_permissions), _kit.Teams, _kit.Settings, _kit.Users);
+        _kit.Service, _kit.Teams, _kit.Settings, _kit.Users);
 
     private TasksTool Reads() => new(NewKit(), _kit.Service);
 
@@ -91,7 +90,7 @@ public sealed class TasksMcpToolTests
         return task;
     }
 
-    private async Task<TaskInfo> StoredAsync(Guid id) => (await _kit.Service.GetTaskAsync(id))!;
+    private async Task<TaskInfo> StoredAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
 
     // ---- who sees which tool
 
@@ -110,7 +109,7 @@ public sealed class TasksMcpToolTests
     [HumansFact]
     public async Task ManagerPolicy_PermissionOnANonTeamOwner_Refused()
     {
-        _permissions.GetOwnersAsync(_me, TasksPermissions.Manage, Arg.Any<CancellationToken>()).Returns([new Owner("Camp", Guid.NewGuid())]);
+        _permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>()).Returns([new Owner("Camp", Guid.NewGuid())]);
 
         var result = await BuildAuthorization(_permissions).AuthorizeAsync(Principal(_me), TasksManagerPolicy.Name);
 
@@ -341,7 +340,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => MineAsync(Human(), TaskMineAction.Status, task.Id, TaskItemStatus.Cancelled);
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await StoredAsync(task.Id)).Status.Should().Be(TaskItemStatus.Todo);
     }
 
@@ -352,7 +351,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => MineAsync(Human(), TaskMineAction.Status, task.Id, TaskItemStatus.Done);
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await StoredAsync(task.Id)).Status.Should().Be(TaskItemStatus.Todo);
     }
 
@@ -386,7 +385,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => Managers().ManageAsync(Human(), TaskManageAction.Edit, task.Id, title: "Hijacked");
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await StoredAsync(task.Id)).Title.Should().Be(task.Title);
     }
 
@@ -397,7 +396,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => Managers().ManageAsync(Manager(TaskTestKit.Art), TaskManageAction.Edit, task.Id, title: "Hijacked");
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
     }
 
     [HumansFact]
@@ -464,7 +463,7 @@ public sealed class TasksMcpToolTests
         var refused = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Edit, task.Id, team: "art");
         var moved = AsView(await Managers().ManageAsync(Manager(TaskTestKit.Production, TaskTestKit.Art), TaskManageAction.Edit, task.Id, team: "art"));
 
-        (await refused.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await refused.Should().ThrowAsync<AccessDeniedException>();
         moved.Team.Should().Be("art");
     }
 
@@ -485,7 +484,7 @@ public sealed class TasksMcpToolTests
     {
         var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.Add, team: "art", title: "Paint the gate");
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
     }
 
     [HumansFact]
@@ -493,7 +492,7 @@ public sealed class TasksMcpToolTests
     {
         var act = () => Managers().ManageAsync(Human(), TaskManageAction.Add, team: "production", title: "Paint the gate");
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await _kit.Service.GetTasksAsync()).Should().BeEmpty();
     }
 
@@ -504,7 +503,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => Managers().ManageAsync(Human(), TaskManageAction.Delete, task.Id);
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await _kit.Service.GetTaskAsync(task.Id)).Should().NotBeNull();
     }
 
@@ -545,14 +544,14 @@ public sealed class TasksMcpToolTests
     }
 
     [HumansFact]
-    public async Task Assign_ByNonManager_SkipsPersonLookup()
+    public async Task Assign_ByNonManager_Refused()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
-        var act = () => Managers().ManageAsync(Human(), TaskManageAction.Assign, task.Id, "Sam");
+        var act = () => Managers().ManageAsync(Human(), TaskManageAction.Assign, task.Id, Guid.NewGuid().ToString());
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
-        await _kit.Users.DidNotReceiveWithAnyArgs().SearchUsersAsync(default!, default, default, default);
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        (await StoredAsync(task.Id)).Assignments.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -574,7 +573,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => Managers().ManageAsync(Manager(TaskTestKit.Production), TaskManageAction.WaitAdd, task.Id, waitOn: secret.Id);
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("No such task.");
+        (await act.Should().ThrowAsync<McpException>()).WithMessage("Tasks_Refusal_NoTask");
     }
 
     [HumansFact]
@@ -600,7 +599,7 @@ public sealed class TasksMcpToolTests
 
         var act = () => Managers().ManageAsync(Human(), TaskManageAction.Approve, task.Id, asker.ToString());
 
-        (await act.Should().ThrowAsync<McpException>()).WithMessage("You may not do that.");
+        await act.Should().ThrowAsync<AccessDeniedException>();
         (await StoredAsync(task.Id)).Assignments.Should().ContainSingle(a => !a.IsConfirmed);
     }
 

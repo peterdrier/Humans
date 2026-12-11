@@ -63,6 +63,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
     /// </summary>
     internal static IMcpServerBuilder AddMcp(IServiceCollection services)
     {
+        services.AddScoped<BackdoorCaller>();
         services.AddScoped<BackdoorConnectionService>();
         services.AddScoped<IBackdoorConnectionService>(sp => sp.GetRequiredService<BackdoorConnectionService>());
         AddSignInWithHumans(services);
@@ -122,8 +123,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
                     .SetDefaultTokenEntity<BackdoorOAuthToken>()
                     .ReplaceApplicationStore<BackdoorOAuthClient, BackdoorOAuthClientStore>(ServiceLifetime.Singleton)
                     .ReplaceApplicationManager<BackdoorOAuthClient, BackdoorOAuthClientManager>()
-                    .ReplaceAuthorizationStore<BackdoorOAuthConnection, BackdoorOAuthConnectionStore>(ServiceLifetime.Scoped)
-                    .ReplaceTokenStore<BackdoorOAuthToken, BackdoorOAuthTokenStore>(ServiceLifetime.Scoped)
+                    .ReplaceAuthorizationStore<BackdoorOAuthConnection, BackdoorOAuthConnectionStore>()
+                    .ReplaceTokenStore<BackdoorOAuthToken, BackdoorOAuthTokenStore>()
                     // OpenIddict's own entity cache never expires; the metadata reader's 1-hour cache must win.
                     .DisableEntityCaching();
             })
