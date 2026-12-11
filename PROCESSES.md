@@ -91,7 +91,7 @@ How to use the skills and agents in this project. Ordered by typical workflow. E
 
 **When:** Run by the [maintenance dispatcher](docs/maintenance/dispatcher.md) on weekdays, or on demand.
 
-**What it does:** Picks a section, inventories every file, derives its target shape, and strikes a ranked list of findings on a 2–3h budget. One PR per run; the run report and Needs-Peter queue live in `docs/health/runs/`. `resume` applies Peter's answers later. Procedure: [`docs/maintenance/section-doctor/README.md`](docs/maintenance/section-doctor/README.md).
+**What it does:** Picks a section, inventories every file, derives its target shape, and strikes a ranked list of findings on a 2–3h budget. One PR per run; the run report and Needs-Peter queue live in `docs/health/runs/`. Once the PR's preview is up, it looks at the section's rendered pages and posts proposals on the PR. `resume` applies Peter's answers later. Procedure: [`docs/maintenance/section-doctor/README.md`](docs/maintenance/section-doctor/README.md).
 
 ```
 follow docs/maintenance/section-doctor/README.md
