@@ -29,23 +29,25 @@ suite once at the end. Test-only changes qualify only when they shrink the suite
 The job aims to take `SCORE_TARGET_PERCENT` (default `0.25`) off the Humans
 [`reforge surface-score`](https://github.com/peterdrier/reforge) total each night, through ladder rung 14:
 smell rules, methods of cognitive complexity 20 or more, and `classSize` by deletion only. Section splits and
-service splits always go to **Needs Peter**. It is a target, not a quota: a miss is printed in the PR and
-changes nothing else.
+service splits always go to **Needs Peter**. Ledger rows still come first: rung 14 starts once none is
+actionable. It is a target, not a quota: a miss is printed in the PR and changes nothing else.
 
 The wrapper measures, the worker never self-reports. It scores the base commit before the work window opens
 and appends **Tonight's score target** to the worker's prompt (total, target and ceiling in points, the smell
 rules, the baseline file). After the final gate passes it scores the final commit against that baseline and
 appends `## Surface score` to the PR body: start → end total, target hit or missed, smell rules against their
 floor, reforge's gate verdict, the rules that moved, and how many commits carry a `Score:` line. Both scores
-come from the same base, so feature growth on `main` never counts against a run. Gate-failed drafts carry no
-score section.
+come from the same base, so feature growth on `main` never counts against a run. A hit or miss is printed
+only when reforge itself compared the two reports: same scoring version, the start file untouched, the scoring
+config unchanged by the run, and a clean tree before and after each measurement. Otherwise, and on gate-failed
+drafts, the section reads `Not measured` with the reason.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `SCORE_TARGET_PERCENT` | `0.25` | Nightly target, as a percentage of the start total. `0` switches the target off. |
+| `SCORE_TARGET_PERCENT` | `0.25` | Nightly target, as a percentage of the start total. `0` switches score work off: rung 14 is skipped, the PR still shows the measured delta. |
 | `SCORE_CEILING_PERCENT` | `0.5` | The most rung 14's own commits may move in one night. Ledger fixes and rung-13 removals don't count against it. |
-| `SCORE_SMELL_FLOOR` | `750` | Smell-rule points below which the target switches itself off: no points target, rung 14 takes `classSize` and CC 20+ hotspots only, and a night with none workable is ledger-only. CI's surface report stays the ratchet. |
-| `SCORE_TIMEOUT` | `30m` | Cap on one scoring run (about two minutes on a warm machine). |
+| `SCORE_SMELL_FLOOR` | `750` | Smell-rule points below which the target switches itself off: no points target, rung 14 takes `classSize` and CC 20+ hotspots only, and with none workable the rung is skipped. CI's surface report stays the ratchet. |
+| `SCORE_TIMEOUT` | `30m` | One deadline for a whole scoring run: stopping a stale reforge server, `dotnet restore`, and the score (about two minutes on a warm machine). |
 | `REFORGE_BIN` | `reforge` | The reforge executable. |
 
 Which rules count as smells is `SMELL_RULES` in `score-target.py`.

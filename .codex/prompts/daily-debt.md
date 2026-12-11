@@ -75,8 +75,8 @@ manufacture work, weaken validation, or make cosmetic edits to inflate the repor
    wrong (`Scenario:` in the commit);
 3. it deletes or merges code with no change in behaviour (rung 13), or puts a rule back in the section that owns it;
 4. it shrinks the test suite without losing a rule (rungs 9 and 10);
-5. it removes a smell reforge prices and passes rung 14's bar: a named rule, a drop reforge measured, and a
-   change worth making with the score switched off (`Score:` in the commit).
+5. it removes a smell reforge prices and passes rung 14's bar: a named rule, a drop reforge measured on the
+   changed symbols, and a change worth making with the score switched off (`Score:` in the commit).
 
 Everything else is made up, however correct. Out of 610 changes in seven sweep PRs (2026-11-10 to 11-25),
 about 25 closed a ledger row and about 30 deleted code; most of the rest were these shapes, and none of them
@@ -365,10 +365,9 @@ down it.
    question (D5): code gone; duplicate of a theme/row; the row is itself a
    CI/check/gate proposal; perf concern with no budget at this scale;
    Contracts-folder-vs-leaf preference. Merge symptom rows under `root:`.
-4. Work rung 14 (score hotspots) as soon as no ledger row is actionable, or once half
-   the work window has passed, whichever comes first. Stop taking new rung-14 batches
-   when tonight's target is met or the rung is drained, then go back to any ledger rows left.
-5. Only when no ledger row is actionable, read tonight's rung-12 section, then work the
+4. Only when no ledger row is actionable, work rung 14 (score hotspots) until tonight's
+   target is met, one of its limits is reached, or it is drained.
+5. Then read tonight's rung-12 section and work the
    rungs' Finds commands top-down, with rung 13 (delete or merge) last. One available item
    is not a reason to stop for the night.
 6. When no ledger row is actionable and the Finds return nothing workable,
@@ -389,8 +388,9 @@ validation, and commit. Explain what changed in production code and why;
 do not present coverage additions as debt fixes. List hygiene separately,
 excluded from the substantive fix count. Include total work time, the actual substantive fix count
 (reporting only), and skipped candidates with reasons. There is no target
-count to reach. For each rung-14 commit give its `Score:` rule, the smell removed and the drop reforge
-measured for that batch; list batches you reverted because they failed the bar, with what reforge said.
+count to reach. For each rung-14 commit give its `Score:` rule, the symbols changed with their entry before
+and after, the smell removed and the drop reforge measured against the commit's parent; list batches you
+reverted because they failed the bar, with what reforge said.
 State no nightly score total and no hit or miss: the wrapper measures both. Name the **Discovery section** (rung 12) and the **Removal section** (the last section rung 13
 reached) on lines of their own, so the next night continues from there. Do not include an unfilled PR template or JSON wrapper.
 

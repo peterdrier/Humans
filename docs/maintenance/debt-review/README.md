@@ -59,8 +59,10 @@ commit shas, their PR-body lines, and this brief:
 > - a rung-13 removal that adds more lines than it removes, changes behaviour, or removes
 >   something a person uses, a GDPR path, an audit entry or an authorization check;
 > - a rung-14 commit (a `Score:` line) that games the score instead of removing the smell it
->   names (`.codex/prompts/debt-ladder.md`, rung 14, lists the shapes), that would not be
->   worth making with reforge switched off, or that splits a service or adds interface surface;
+>   names (`.codex/prompts/debt-ladder.md`, rung 14, lists the shapes): read the changed
+>   symbols and ask which branching, coupling, flag or duplication is actually gone. The same
+>   branches in another syntax is a REVERT. So is one that would not be worth making with
+>   reforge switched off, splits a service, or adds interface surface D1 does not pre-approve;
 > - a test that proves 2 + 2 = 4 (`.codex/prompts/daily-debt.md`, **What is worth a commit**,
 >   lists the made-up shapes from past nights).
 > A commit that closes a ledger row, plainly and correctly, is GOOD; style is not a
@@ -96,12 +98,15 @@ says why it could not be fixed tonight — if you can fix one here, do. A row th
 reworded or moved is not a close.
 
 **Score claims.** The runner prints `## Surface score`, measured by the wrapper from the same
-base: start → end total, target hit or missed, reforge's gate verdict, the rules that moved.
-A missed target is not a defect: never add score work in review to reach it. The verdict
-covers the whole night, and a ledger fix may fairly raise the score, so hold only the `Score:`
-commits to it: when the verdict is `traded` or `regressed`, or a suspicious improvement is
-flagged, find the `Score:` commit behind it and judge it under §2. The commits' own point
-claims are Codex's; the wrapper's table is the evidence.
+base: start → end total, target hit or missed, reforge's verdict, the rules that moved, any
+suspicious improvement reforge flagged, and how many commits carry a `Score:` line. A missed
+target is not a defect: never add score work in review to reach it. The section is evidence
+about the night as a whole and nothing finer: a ledger fix may fairly raise the score, and one
+commit can hide another's bad trade. So a `traded` or `regressed` verdict, or a suspicious
+improvement, is a reason to read every `Score:` commit closely, not a verdict on any one of
+them. Each `Score:` commit is judged on its own diff under §2; its point claim is Codex's.
+More than six `Score:` commits, or a `## Surface score` that says `Not measured` beside
+`Score:` commits, means the rung ran outside its limits: say so in the report.
 
 **Re-check Needs-Peter rows, then elevate.** Codex's **Needs Peter** list is a claim, not
 a verdict — something Codex couldn't fix may be fixable here. Take the list in order and
