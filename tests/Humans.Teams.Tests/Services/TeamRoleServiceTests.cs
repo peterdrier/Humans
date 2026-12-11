@@ -34,7 +34,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
     private readonly TeamService _service;
     private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
     private readonly IRoleWrite _roleWrite = Substitute.For<IRoleWrite>();
-    private readonly IRoleService _roles = Infrastructure.TestRoles.With();
+    private readonly IRoleService _roles = TestRoles.With();
 
     public TeamRoleServiceTests() : base(Instant.FromUtc(2026, 3, 11, 12, 0))
     {

@@ -65,9 +65,9 @@ public class CampaignControllerTests
         await result.View!.RenderAsync(new ViewContext(action, result.View!, data,
             new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions()));
         var form = Regex.Matches(writer.ToString(), "<form\\b[^>]*>.*?</form>", RegexOptions.Singleline | RegexOptions.NonBacktracking)
-            .Cast<Match>().Single(f => f.Value.Contains("name=\"discountValue\"", StringComparison.Ordinal)).Value;
+            .Single(f => f.Value.Contains("name=\"discountValue\"", StringComparison.Ordinal)).Value;
         var invariantFields = Regex.Matches(form, "<input[^>]*name=\"__Invariant\"[^>]*value=\"(?<field>[^\"]+)\"[^>]*>", RegexOptions.NonBacktracking)
-            .Cast<Match>().Select(m => m.Groups["field"].Value).ToArray();
+            .Select(m => m.Groups["field"].Value).ToArray();
         foreach (var (text, expected) in new[] { ("12.34", 12.34m), ("10", 10m), ("0", 0m) })
         {
             var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)

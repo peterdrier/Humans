@@ -165,7 +165,7 @@ public class HandoverRegistrationTests
             .Where(t => t is { IsAbstract: false } && t.IsSubclassOf(typeof(Migration)))
             .Select(t => (
                 Type: t,
-                Id: t.GetCustomAttribute<MigrationAttribute>()?.Id,
+                t.GetCustomAttribute<MigrationAttribute>()?.Id,
                 Context: t.GetCustomAttribute<DbContextAttribute>()?.ContextType))
             .Where(m => m.Id is not null && m.Context is not null)
             .Select(m =>

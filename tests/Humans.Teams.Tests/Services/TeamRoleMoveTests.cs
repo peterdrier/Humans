@@ -186,7 +186,7 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
     [Xunit.InlineData(true)]
     public async Task GetRoleMoveRowsAsync_InactiveOrSystemTeam_NotListed(bool system)
     {
-        var team = system ? SeedTeam("Volunteers", Humans.Base.Enums.SystemTeamType.Volunteers) : SeedTeam("Old", isActive: false);
+        var team = system ? SeedTeam("Volunteers", Base.Enums.SystemTeamType.Volunteers) : SeedTeam("Old", isActive: false);
         SeedRole(team, "Lead");
         await SaveAllAsync(Ct);
 
@@ -251,6 +251,6 @@ public sealed class TeamRoleMoveTests : TeamsTestHarness
     }
 
     private static RoleInfo RolesRole(Guid teamId, string name, Guid? id = null) => new(
-        id ?? Guid.NewGuid(), TeamOwner.Of(teamId), name, Humans.Base.Helpers.SlugHelper.GenerateSlug(name), null, null,
+        id ?? Guid.NewGuid(), TeamOwner.Of(teamId), name, Base.Helpers.SlugHelper.GenerateSlug(name), null, null,
         1, [], 0, Humans.Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false, [], []);
 }
