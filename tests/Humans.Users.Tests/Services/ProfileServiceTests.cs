@@ -587,6 +587,25 @@ public sealed class ProfileServiceTests : ServiceTestHarness
     }
 
     [HumansFact]
+    public async Task RekeyProfilePicturesAsync_LostSaveAcknowledgement_KeepsCommittedCopy()
+    {
+        var userId = Guid.NewGuid();
+        var profileId = await SeedUserWithProfileAsync(userId, withPicture: true);
+        var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions)
+            .AddInterceptors(new LoseProfileSaveAcknowledgement()).Options;
+        var service = new UserService(
+            new UserRepository(new TestDbContextFactory(options), Clock),
+            _pictureStorage, Clock, NullLogger<UserService>.Instance, AuditLog);
+
+        var rekey = () => service.RekeyProfilePicturesAsync(Guid.NewGuid(), _ => Task.CompletedTask, CancellationToken.None);
+
+        await rekey.Should().ThrowAsync<InvalidOperationException>().WithMessage("Profile save acknowledgement lost");
+        var saved = await Db.Profiles.AsNoTracking().SingleAsync(p => p.Id == profileId);
+        saved.ProfilePictureStorageKey.Should().StartWith($"uploads/profile-pictures/{userId}-");
+        _fileStorage.Files.Keys.Should().ContainSingle().Which.Should().Be(saved.ProfilePictureStorageKey);
+    }
+
+    [HumansFact]
     public async Task RekeyProfilePicturesAsync_MissingFile_MovesKeyOnly()
     {
         var userId = Guid.NewGuid();

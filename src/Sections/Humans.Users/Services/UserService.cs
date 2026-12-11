@@ -962,19 +962,19 @@ internal sealed class UserService(
                 if (bytes is not null)
                     await fileStorage.SaveAsync(newKey, bytes, ct);
                 profile.ProfilePictureStorageKey = newKey;
+                // Whichever key the row committed survives: the cleanup below and the one at the end
+                // each delete only a key no profile references.
+                movedFrom.Add(oldKey);
                 try
                 {
                     await repo.UpdateAsync(profile, ct);
                 }
-                catch
+                finally
                 {
-                    if (bytes is not null)
-                        await fileStorage.DeleteAsync(newKey, CancellationToken.None);
-                    throw;
+                    await DeleteSupersededPictureAsync(profile.Id, newKey);
+                    await refreshCache(profile.UserId);
                 }
 
-                movedFrom.Add(oldKey);
-                await refreshCache(profile.UserId);
                 await audit.LogAsync(UsersAuditActions.ProfilePictureRekeyed, AuditSubjectTypes.User, profile.UserId,
                     bytes is null
                         ? $"Profile picture key moved from {oldKey} to {newKey}; the file was already missing"
