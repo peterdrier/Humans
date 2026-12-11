@@ -11,7 +11,6 @@
         .Column("HasProfile", r => Tri(r.HasProfile), c => c.Sort("hasProfile").Css("text-center").HeaderCss("text-center"))
         .Column("HasTicket", r => Tri(r.HasTicket), c => c.Sort("hasTicket").Css("text-center").HeaderCss("text-center"))
         .Column("Marketing", r => r.MarketingOptedOut is null ? "—" : r.MarketingOptedOut.Value ? "No" : "Yes", c => c.Sort("marketing").Css("text-center").HeaderCss("text-center"))
-        .Column("Display name", r => r.BurnerName, c => c.Sort("displayName"))
         .Column("Burner name", r => r.BurnerName, c => c.Sort("burnerName"))
         .Column("Legal name", r => r.LegalName, c => c.Sort("legalName"))
         .Column("HasName", r => Tri(r.HasName), c => c.Sort("hasName").Css("text-center").HeaderCss("text-center"))
@@ -24,7 +23,7 @@
 
 <page-header title="All users (debug)" variant="compact">
     <page-header-subtitle>
-        @Model.TotalCount users · page @Model.Page of @Model.TotalPages · all fields read from the in-memory UserInfo cache
+        @Model.TotalCount users · page @Model.Page of @Model.TotalPages · tombstones included
     </page-header-subtitle>
 </page-header>
 
@@ -33,6 +32,3 @@
         <partial name="_Table" model="table" />
     </div>
 </div>
-
-@* Marketing tri-state: "Yes" when subscribed (OptedOut == false), "No" when opted out, "—" when no row exists. *@
-@* TODO: HasShift column — pending IShiftManager caching. *@
