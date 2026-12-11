@@ -18,25 +18,23 @@ internal sealed class AuthEmails(
     internal const string SignInLinkSignupTemplate = "magic_link_signup";
 
     public EmailMessage SignInLink(Guid userId, string toEmail, string displayName, string signInLinkUrl, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+    {
+        using var scope = new CultureScope(culture, logger);
+        return new EmailMessage(
             toEmail, displayName, userId,
             localizer["Auth_Email_SignInLink_Subject"].Value,
             localizer["Auth_Email_SignInLink_Body", WebUtility.HtmlEncode(displayName), signInLinkUrl],
-            SignInLinkTemplate, Urgent: true));
+            SignInLinkTemplate, Urgent: true);
+    }
 
     /// <summary>No account stands behind the address yet, so the message carries no user.</summary>
     public EmailMessage SignInLinkSignup(string toEmail, string signInLinkUrl, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
+    {
+        using var scope = new CultureScope(culture, logger);
+        return new EmailMessage(
             toEmail, toEmail, UserId: null,
             localizer["Auth_Email_SignInLinkSignup_Subject"].Value,
             localizer["Auth_Email_SignInLinkSignup_Body", signInLinkUrl],
-            SignInLinkSignupTemplate, Urgent: true));
-
-    private EmailMessage Localized(string? culture, Func<EmailMessage> build)
-    {
-        using (new CultureScope(culture, logger))
-        {
-            return build();
-        }
+            SignInLinkSignupTemplate, Urgent: true);
     }
 }
