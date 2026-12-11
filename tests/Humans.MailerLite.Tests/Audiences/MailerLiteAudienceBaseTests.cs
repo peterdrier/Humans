@@ -2,6 +2,7 @@ using Humans.Email.Contracts;
 using AwesomeAssertions;
 using Humans.MailerLite.Services.Audiences;
 using Humans.MailerLite.Tests.Infrastructure;
+using NodaTime;
 using NSubstitute;
 using Humans.Users.Contracts;
 
@@ -23,6 +24,26 @@ public class MailerLiteAudienceBaseTests
         var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
 
         members.Should().BeEquivalentTo([optedIn, noPref]);
+    }
+
+    [HumansFact]
+    public async Task ComputeMemberUserIdsAsync_DeletionPending_IsExcluded()
+    {
+        var staying = Guid.NewGuid();
+        var leaving = Guid.NewGuid();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo>
+            {
+                [staying] = UserFixtures.MakeUserInfo(staying),
+                [leaving] = UserFixtures.MakeUserInfo(leaving) with { DeletionRequestedAt = Instant.FromUtc(2026, 12, 1, 0, 0) },
+            });
+
+        var audience = new FakeAudience([staying, leaving], MarketingPreferenceStubs.For(), users);
+
+        var members = await audience.ComputeMemberUserIdsAsync(CancellationToken.None);
+
+        members.Should().BeEquivalentTo([staying]);
     }
 
     // Which ids survive with no opt-outs is already covered by the test above; the branch
@@ -55,8 +76,16 @@ public class MailerLiteAudienceBaseTests
         prefs.ReceivedCalls().Should().BeEmpty();
     }
 
-    private sealed class FakeAudience(HashSet<Guid> raw, ICommunicationPreferenceService prefs)
-        : MailerLiteAudienceBase(Substitute.For<IUserService>(), prefs)
+    private static IUserService NoPendingDeletions()
+    {
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo>());
+        return users;
+    }
+
+    private sealed class FakeAudience(HashSet<Guid> raw, ICommunicationPreferenceService prefs, IUserService? users = null)
+        : MailerLiteAudienceBase(users ?? NoPendingDeletions(), prefs)
     {
         public override string Key => "fake";
         public override string DisplayName => "Fake";

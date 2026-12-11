@@ -52,6 +52,8 @@ public class MarketingNoTicketAudienceTests
         params (Guid UserId, bool OptedOut)[] marketing)
     {
         var userService = Substitute.For<IUserService>();
+        userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo>());
         userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(users);
 
         var ticketService = Substitute.For<ITicketService>();
