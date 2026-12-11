@@ -136,8 +136,8 @@ internal sealed class BackdoorConnectionService(
         foreach (var id in connectionIds)
         {
             var identifier = OAuthStoreValues.FormatId(id)!;
-            if (await authorizations.FindByIdAsync(identifier, ct) is { } authorization)
-                await authorizations.TryRevokeAsync(authorization, ct);
+            if (await authorizations.FindByIdAsync(identifier, ct) is { } existing)
+                await authorizations.TryRevokeAsync(existing, ct);
             await tokens.RevokeByAuthorizationIdAsync(identifier, ct);
         }
     }
