@@ -40,8 +40,7 @@ internal sealed class GoogleGroupSyncService(
     {
         if (string.IsNullOrWhiteSpace(groupKey))
         {
-            logger.LogWarning("RequestSyncAsync called with {Key} group key; skipping",
-                groupKey is null ? "no" : "a blank");
+            logger.LogWarning("RequestSyncAsync called with a blank group key; skipping");
             return Task.CompletedTask;
         }
 

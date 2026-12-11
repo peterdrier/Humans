@@ -16,7 +16,7 @@ internal interface INotificationInboxService
         CancellationToken ct = default);
 
     Task<NotificationInboxResult> GetInboxAsync(
-        Guid userId, string? search, string filter, string tab,
+        Guid userId, string? search, string? filter, string? tab,
         CancellationToken ct = default);
 
     Task<NotificationPopupResult> GetPopupAsync(

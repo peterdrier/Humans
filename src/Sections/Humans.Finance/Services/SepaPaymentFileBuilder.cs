@@ -178,7 +178,7 @@ internal static class SepaPaymentFileBuilder
         }
     }
 
-    private static void RequireId(string value, string what)
+    private static void RequireId(string? value, string what)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > MaxIdLength)
             throw new SepaPaymentFileException(

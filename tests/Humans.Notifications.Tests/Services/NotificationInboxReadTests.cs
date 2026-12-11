@@ -107,6 +107,6 @@ public sealed class NotificationInboxReadTests
         var snapshot = await _sut.GetUnreadInboxAsync();
 
         snapshot.Notifications.Should().BeEmpty();
-        await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default!, default!);
+        await _inbox.DidNotReceiveWithAnyArgs().GetInboxAsync(default, default, default, default);
     }
 }

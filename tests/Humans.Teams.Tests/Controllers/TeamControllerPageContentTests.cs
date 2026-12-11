@@ -433,11 +433,11 @@ public class TeamControllerPageContentTests
         var teams = Substitute.For<ITeamManagementService>();
         var team = new TeamInfo(Guid.NewGuid(), "Alpha", null, "alpha", true, false, SystemTeamType.None,
             false, false, false, false, Instant.MinValue, []);
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
+        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(_ =>
         {
             return new ValueTask<UserInfo?>(UserInfo.Create(new User { Id = userId }, [], [], null));
         });
-        teams.GetTeamBySlugAsync(team.Slug, Arg.Any<CancellationToken>()).Returns(call =>
+        teams.GetTeamBySlugAsync(team.Slug, Arg.Any<CancellationToken>()).Returns(_ =>
         {
             return Task.FromResult<TeamInfo?>(team);
         });

@@ -254,7 +254,7 @@ internal sealed class AnthropicClient : IAnthropicClient
         }
         catch (AnthropicIOException ex)
         {
-            throw new IOException(ex.InnerException?.Message ?? ex.Message, ex);
+            throw new IOException(ex.InnerException.Message, ex);
         }
     }
 

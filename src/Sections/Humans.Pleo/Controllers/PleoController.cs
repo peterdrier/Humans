@@ -104,7 +104,7 @@ internal sealed class PleoController(
     [HttpPost("Categories/Add")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Add(string name, string holdedCode) =>
+    public Task<IActionResult> Add(string? name, string? holdedCode) =>
         CategoryActionAsync(userId => pleo.AddCategoryAsync(name ?? "", holdedCode ?? "", userId),
             "Category added.", onError: new { name, holdedCode });
 

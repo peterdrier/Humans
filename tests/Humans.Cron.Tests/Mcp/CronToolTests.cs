@@ -80,10 +80,10 @@ public sealed class CronToolTests
         var list = await CreateTool().ListAsync(ct);
 
         var prune = list.Jobs.Single(j => string.Equals(j.Id, "cron-runs-prune", StringComparison.Ordinal));
-        prune.Failed7d.Should().Be(2);
+        prune.Failed7Days.Should().Be(2);
         prune.Result.Should().Be(CronRunResult.Failed);
         prune.TookSec.Should().Be(42);
-        list.Jobs.Single(j => string.Equals(j.Id, "issues-cleanup", StringComparison.Ordinal)).Failed7d.Should().Be(0);
+        list.Jobs.Single(j => string.Equals(j.Id, "issues-cleanup", StringComparison.Ordinal)).Failed7Days.Should().Be(0);
     }
 
     [HumansFact]
