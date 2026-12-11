@@ -247,13 +247,8 @@ assertion families that are plausible analyzer candidates:
 Rules that want analyzer enforcement but the analyzer project doesn't yet
 have the supporting machinery. Each notes the missing piece.
 
-- **`Razor boolean attribute foot-gun`** (`disabled="@bool"`, `checked="@bool"`,
-  etc., from [`docs/architecture/code-review-rules.md`](code-review-rules.md)
-  "8+ historical fixes"). Call-site is in Razor markup, not C#. Roslyn sees
-  the generated `WriteAttribute(...)` calls in the source-generated file,
-  but pattern-matching the boolean-attribute case in the generated output is
-  fragile across Razor compiler versions. **Needs:** a Razor-aware analyzer
-  shape, or an MSBuild task that walks `.cshtml` AST directly. Defer.
+- **`Razor boolean attribute foot-gun`**: built as HUM0070 (screen rule R87). A bool value is
+  safe, since Razor drops the attribute for `false`; it flags a string value that renders it either way.
 
 - **`Cross-domain .Include()` calls in Application services** (design-rules.md, *No cross-domain joins*). Call-site shape is clean
   (`IInvocationOperation` on `EntityFrameworkQueryableExtensions.Include`),
