@@ -25,7 +25,6 @@ internal sealed class UsersAdminController(
     IConsentService consentService,
     IHumanLifecycleService humanLifecycleService,
     IOnboardingIntake onboardingService,
-    IUsersAudienceService audienceService,
     IAccountDeletionService accountDeletionService,
     IGoogleService googleIdentities,
     IWebHostEnvironment environment,
@@ -182,27 +181,6 @@ internal sealed class UsersAdminController(
 
         SetSuccess("Signup rejected.");
         return RedirectToAction(nameof(AdminDetail), new { id });
-    }
-
-    // Stricter than the class-level Board-or-Admin gate.
-    [Authorize(Policy = PolicyNames.AdminOnly)]
-    [HttpGet("Audience")]
-    public async Task<IActionResult> Audience(int? year)
-    {
-        var segmentation = await audienceService.GetAudienceSegmentationAsync(year);
-
-        var model = new AudienceSegmentationViewModel
-        {
-            TotalAccounts = segmentation.TotalAccounts,
-            WithTicket = segmentation.WithTicket,
-            WithProfile = segmentation.WithProfile,
-            WithBoth = segmentation.WithBoth,
-            WithNeither = segmentation.WithNeither,
-            AvailableYears = segmentation.AvailableYears.OrderByDescending(availableYear => availableYear).ToList(),
-            SelectedYear = segmentation.SelectedYear,
-        };
-
-        return View(model);
     }
 
     // For a person who asked by email; it starts their own request, with the same grace period and cancel.

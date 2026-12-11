@@ -32,11 +32,11 @@
       interface, all of them public contracts types registered by their owners.
     -->
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
-    <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
-    <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
+    <!-- IMailingListService: the audiences this adapter mirrors into "Humans - " groups. -->
+    <ProjectReference Include="..\Humans.MailingList\Humans.MailingList.csproj" />
     <ProjectReference Include="..\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
     <!-- ICommunicationPreferenceService/Write (Users decomposition commit 14): the Marketing opt-in the
-         audiences, dashboard and import read and write. Email has no reference back to MailerLite. -->
+         dashboard and import read and write. Email has no reference back to MailerLite. -->
     <ProjectReference Include="..\Humans.Email\Humans.Email.csproj" />
   </ItemGroup>
 

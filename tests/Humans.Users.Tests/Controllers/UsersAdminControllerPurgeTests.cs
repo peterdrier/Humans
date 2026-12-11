@@ -32,7 +32,6 @@ public class UsersAdminControllerPurgeTests
     private readonly IAccountDeletionService _deletion = Substitute.For<IAccountDeletionService>();
     private readonly IHumanLifecycleService _lifecycle = Substitute.For<IHumanLifecycleService>();
     private readonly IOnboardingIntake _onboarding = Substitute.For<IOnboardingIntake>();
-    private readonly IUsersAudienceService _audience = Substitute.For<IUsersAudienceService>();
     private readonly IWebHostEnvironment _environment = Substitute.For<IWebHostEnvironment>();
     private readonly IStringLocalizer<SharedResource> _localizer = Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
     private readonly Guid _adminUserId = Guid.NewGuid();
@@ -59,7 +58,6 @@ public class UsersAdminControllerPurgeTests
             Substitute.For<IConsentService>(),
             _lifecycle,
             _onboarding,
-            _audience,
             _deletion,
             Substitute.For<Humans.Google.Contracts.IGoogleService>(),
             _environment,
@@ -193,25 +191,6 @@ public class UsersAdminControllerPurgeTests
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(UsersAdminController.AdminDetail));
         controller.TempData["ErrorMessage"].Should().Be("Rejection reason must be 4,000 characters or fewer.");
-    }
-
-    [HumansFact]
-    public async Task Audience_ProjectsSegmentationForTheSelectedYear()
-    {
-        var segmentation = new AudienceSegmentation(10, 6, 8, 5, 1, [2025, 2026], 2026);
-        _audience.GetAudienceSegmentationAsync(2026, Arg.Any<CancellationToken>()).Returns(segmentation);
-
-        var result = await BuildController().Audience(2026);
-
-        var view = result.Should().BeOfType<ViewResult>().Subject;
-        var model = view.Model.Should().BeOfType<AudienceSegmentationViewModel>().Subject;
-        model.TotalAccounts.Should().Be(10);
-        model.WithTicket.Should().Be(6);
-        model.WithProfile.Should().Be(8);
-        model.WithBoth.Should().Be(5);
-        model.WithNeither.Should().Be(1);
-        model.AvailableYears.Should().Equal(2026, 2025);
-        model.SelectedYear.Should().Be(2026);
     }
 
     [HumansFact]

@@ -8,15 +8,12 @@ using Humans.Gdpr.Contracts;
 using Humans.MailerLite.Data;
 using Humans.MailerLite.Jobs;
 using Humans.MailerLite.Services;
-using Humans.MailerLite.Services.Audiences;
 using Humans.MailerLite.Services.MailerLite;
+using Humans.MailingList.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Humans.Audit.Contracts;
-using Humans.Email.Contracts;
-using Humans.Shifts.Contracts;
-using Humans.Users.Contracts;
 using Humans.MailerLite.Controllers;
 
 [assembly: NoDemoStory("Vendor mirror: demo people must never reach MailerLite.")]
@@ -69,18 +66,13 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
         services.AddScoped<IMailerLiteImportService, MailerLiteImportService>();
 
-        // Audiences are Scoped because their dependencies are.
+        // MailingList owns who is in each audience; this section only maps each one to its group.
         services.AddScoped<IMailerLiteAudienceSyncService, MailerLiteAudienceSyncService>();
-        services.AddScoped<IMailerLiteAudience, TicketNoShiftsAudience>();
-        foreach (var period in new ShiftPeriod?[] { null, ShiftPeriod.Build, ShiftPeriod.Event, ShiftPeriod.Strike })
+        foreach (var (key, groupName) in MailerLiteGroupAudience.Groups)
         {
-            services.AddScoped<IMailerLiteAudience>(sp => new HasShiftAudience(
-                sp.GetRequiredService<IShiftView>(), sp.GetRequiredService<IUserService>(),
-                sp.GetRequiredService<ICommunicationPreferenceService>(), period));
+            services.AddScoped<IMailerLiteAudience>(sp => new MailerLiteGroupAudience(
+                sp.GetRequiredService<IMailingListService>(), key, groupName));
         }
-        services.AddScoped<IMailerLiteAudience, HasTicketAudience>();
-        services.AddScoped<IMailerLiteAudience, MarketingAudience>();
-        services.AddScoped<IMailerLiteAudience, MarketingNoTicketAudience>();
 
         services.AddTransient<MailerLiteAudienceSyncJob>();
     }
