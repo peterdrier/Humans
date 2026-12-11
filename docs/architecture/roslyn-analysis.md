@@ -169,30 +169,25 @@ assertion families that are plausible analyzer candidates:
   C# carry no line mapping, so the text is the only way to report the view line.
 - Current coverage: `HUM0055`.
 
-### `TempData["SuccessMessage"]` / `["ErrorMessage"]` / `["InfoMessage"]` forbidden in controllers
+### HUM0072 — `TempData["SuccessMessage"]` / `["ErrorMessage"]` / `["InfoMessage"]` forbidden (SHIPPED)
 
-- Rule: in classes under `Humans.Web.Controllers`, an element-access
-  expression on `TempData` with one of the three magic-string keys is a
+- Rule: outside `HumansControllerBase`, an assignment through
+  `TempData` with one of the three message keys (literal or constant) is a
   violation. The reviewer should use `SetSuccess` / `SetError` / `SetInfo` on
   the controller base instead.
-- Source: [`memory/code/controller-base-conventions.md`](../../memory/code/controller-base-conventions.md)
-  ("Do not write direct `TempData[\"SuccessMessage\"]` … assignments").
 - Call-site shape: `IPropertyReferenceOperation` on `Controller.TempData`
   combined with a constant-string indexer argument. The three keys are a
   fixed allowlist of forbidden literals.
 - Why analyzer, not ratchet: tiny rule, finishes in one operation kind, and
   the diagnostic can include a fixer suggestion in the message body
   ("use SetSuccess(...) from HumansControllerBase"). No baseline — the
-  codebase is already clean per the atom.
-- Current coverage: none — convention-only today.
+  codebase is already clean.
+- Current coverage: `HUM0072` (any class but `HumansControllerBase`; writes only — reading a message key stays legal).
 
-### `System/` namespace shadows forbidden
+### HUM0073 — `System/` namespace shadows forbidden (SHIPPED)
 
 - Rule: no type may live in a namespace whose components include a segment
   literally named `System` (other than the BCL `System` root itself).
-- Source: [`memory/code/no-system-subfolder.md`](../../memory/code/no-system-subfolder.md)
-  (relative-then-absolute resolution shadows BCL `System.X` types, breaks
-  sibling files).
 - Call-site shape: every `INamedTypeSymbol` declared in compilation; walk
   `ContainingNamespace` ancestors and check for a segment named `System`
   that isn't the global root. Trivial.
@@ -200,8 +195,7 @@ assertion families that are plausible analyzer candidates:
   every sibling folder in the 2026-04-23 reorg. An analyzer would have fired
   on the first new file added under `Configurations/System/`, before the
   cascade.
-- Current coverage: none — caught by the resulting compile error far from
-  the cause.
+- Current coverage: `HUM0073` (namespace declarations; the leading segment may be `System`).
 
 ### HUM0015 / HUM0016 — `[SurfaceBudget(N)]` analyzer (SHIPPED)
 
