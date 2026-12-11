@@ -102,6 +102,7 @@ graph LR
     BoxOffice --> Stripe
     BoxOffice -.-> Tickets
     Budget --> Audit
+    Budget --> Auth
     Budget --> Permissions
     Budget --> Settings
     Budget -.-> Camps
@@ -115,6 +116,7 @@ graph LR
     Campaigns -.-> Teams
     Campaigns -.-> Tickets
     Campaigns -.-> Users
+    Camps --> Auth
     Camps --> EarlyEntry
     Camps --> Email
     Camps --> Google
@@ -233,6 +235,7 @@ graph LR
     Preapprovals -.-> Notifications
     Pretix --> Stripe
     Pretix -.-> Tickets
+    Rideshare --> Auth
     Rideshare --> Settings
     Rideshare -.-> Notifications
     Roles --> Auth
