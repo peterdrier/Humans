@@ -30,6 +30,7 @@ internal sealed class AccountDeletionService(
     UsersEmails emailMessages,
     IClock clock,
     IHostEnvironment environment,
+    UsersCaller usersCaller,
     ILogger<AccountDeletionService> logger) : IAccountDeletionService, IOrchestrator
 {
     /// <summary>Purge is a dev/QA tool, never run in production.</summary>
@@ -38,8 +39,10 @@ internal sealed class AccountDeletionService(
     /// <summary>An admin may not purge their own account.</summary>
     internal const string PurgeRefusedSelf = "Self";
 
-    public async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, Guid? actorId = null, CancellationToken ct = default)
+    public async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, CancellationToken ct = default)
     {
+        var caller = await usersCaller.RequireSelfOrAdminAsync(userId, ct);
+        Guid? actorId = caller == userId ? null : caller;
         var user = await userService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
             return new DeletionRequestResult(false, "NotFound");
@@ -148,7 +151,10 @@ internal sealed class AccountDeletionService(
         return new OnboardingResult(true);
     }
 
-    public async Task<OnboardingResult> PurgeAsync(Guid userId, Guid? actorId = null, CancellationToken ct = default)
+    public async Task<OnboardingResult> PurgeAsync(Guid userId, CancellationToken ct = default) =>
+        await PurgeAsync(userId, await usersCaller.RequireAdminAsync(ct), ct);
+
+    public async Task<OnboardingResult> PurgeAsync(Guid userId, Guid actorId, CancellationToken ct = default)
     {
         if (environment.IsProduction())
         {
@@ -171,18 +177,8 @@ internal sealed class AccountDeletionService(
         await EraseEverySectionAsync(userId, ct);
 
         // Must not name the human: the audit log survives erasure.
-        const string description = "Admin-initiated purge: identity collapsed";
-        if (actorId is { } actor)
-        {
-            await auditLogService.LogAsync(
-                UsersAuditActions.AccountPurged, AuditSubjectTypes.User, userId, description, actor);
-        }
-        else
-        {
-            await auditLogService.LogAsync(
-                UsersAuditActions.AccountPurged, AuditSubjectTypes.User, userId, description,
-                jobName: nameof(AccountDeletionService));
-        }
+        await auditLogService.LogAsync(UsersAuditActions.AccountPurged, AuditSubjectTypes.User, userId,
+            "Admin-initiated purge: identity collapsed", actorId);
 
         return new OnboardingResult(true);
     }
@@ -236,7 +232,7 @@ internal sealed class AccountDeletionService(
     /// </summary>
     /// <remarks>
     /// Cache invalidation is interleaved, not batched: a contributor that throws mid-chain still
-    /// leaves every attempted id refreshed or evicted, and a <see cref="PurgeAsync"/> has no daily retry.
+    /// leaves every attempted id refreshed or evicted, and a <see cref="PurgeAsync(Guid, Guid, CancellationToken)"/> has no daily retry.
     /// </remarks>
     private async Task EraseEverySectionAsync(Guid userId, CancellationToken ct)
     {

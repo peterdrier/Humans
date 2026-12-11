@@ -86,7 +86,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         await SeedUserAsync(userId);
         var contacts = new ContactFieldService(_userRepository, _userService,
             Substitute.For<ITeamService>(), Substitute.For<ISystemRoleService>(),
-            Substitute.For<IUserInfoSliceRefresher>(), Clock, NullLogger<ContactFieldService>.Instance,
+            TestUsersCaller.Create(new FakeCurrentUserContext()), Substitute.For<IUserInfoSliceRefresher>(), Clock, NullLogger<ContactFieldService>.Instance,
             Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting());
         var editor = new ProfileEditorService(_userService, contacts, NullLogger<ProfileEditorService>.Instance);
         _userService.SaveProfileLanguagesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<ProfileLanguageInfo>>(), Arg.Any<CancellationToken>())

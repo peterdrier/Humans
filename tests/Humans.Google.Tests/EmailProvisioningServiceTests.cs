@@ -533,7 +533,7 @@ public class EmailProvisioningServiceTests
         f.UserService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(WrapInUserInfo(userId, UserFixtures.Profile(), firstName: "Person", lastName: "Test"));
 
-        // Pre-existing UNVERIFIED row before AdminMarkVerifiedAsync runs;
+        // Pre-existing UNVERIFIED row before MarkVerifiedAsync runs;
         // post-verification the row reads back verified; the workspace identity
         // does not resolve to it yet, so SetAsync designates it.
         var unverifiedRow = new UserEmailEditDto(
@@ -550,7 +550,7 @@ public class EmailProvisioningServiceTests
             {
                 callCount++;
                 // Calls: (1) ResolveRecoveryEmailAsync before provisioning,
-                // (2) post-AddVerifiedEmailAsync row lookup, (3) post-AdminMarkVerifiedAsync re-read.
+                // (2) post-AddVerifiedEmailAsync row lookup, (3) post-MarkVerifiedAsync re-read.
                 return callCount switch
                 {
                     1 => new List<UserEmailEditDto> { unverifiedRow },
@@ -572,7 +572,7 @@ public class EmailProvisioningServiceTests
         result.Success.Should().BeTrue();
 
         // The unverified row must be promoted to verified via the service surface.
-        await f.UserEmailService.Received(1).AdminMarkVerifiedAsync(
+        await f.UserEmailService.Received(1).MarkVerifiedAsync(
             userId, existingRowId, userId, Arg.Any<CancellationToken>());
 
         // And then designated as the workspace identity.

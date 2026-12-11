@@ -126,6 +126,7 @@ public sealed class Section :
         services.AddScoped<IContactFieldService>(sp => sp.GetRequiredService<ContactFieldService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ContactFieldService>());
 
+        services.AddScoped<UsersCaller>();
         services.AddScoped<UserEmailService>();
         services.AddScoped<IUserEmailService>(sp => sp.GetRequiredService<UserEmailService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<UserEmailService>());
@@ -143,7 +144,7 @@ public sealed class Section :
         services.AddScoped<ErasedAddressService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 
-        services.AddSingleton<IAuthorizationHandler, UserEmailAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, UserEmailAuthorizationHandler>();
 
         services.AddScoped<ProfileService>();
         services.AddScoped<MedicalConditionsService>();

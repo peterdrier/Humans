@@ -127,7 +127,7 @@ internal sealed class EmailProvisioningService(
                 string.Equals(r.Email, fullEmail, StringComparison.OrdinalIgnoreCase));
             if (workspaceRow is not null && !workspaceRow.IsVerified)
             {
-                await userEmailService.AdminMarkVerifiedAsync(
+                await userEmailService.MarkVerifiedAsync(
                     userId, workspaceRow.Id, provisionedByUserId);
                 rows = await userEmailService.GetUserEmailsAsync(userId);
                 workspaceRow = rows.FirstOrDefault(r =>

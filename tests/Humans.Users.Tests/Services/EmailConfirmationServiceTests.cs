@@ -25,6 +25,7 @@ public class EmailConfirmationServiceTests
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly EphemeralDataProtectionProvider _dataProtection = new();
     private readonly EmailConfirmationService _service;
+    private FakeCurrentUserContext Caller { get; } = new();
     private readonly Guid _me = Guid.NewGuid();
     private readonly Guid _other = Guid.NewGuid();
     private readonly Guid _emailId = Guid.NewGuid();
@@ -35,6 +36,7 @@ public class EmailConfirmationServiceTests
         _service = new EmailConfirmationService(
             _dataProtection, _repository, _userService, _mergeService,
             new ServiceLocatorBuilder().With(_emailService).With(TestUsersEmails.Create()).Build(),
+            TestUsersCaller.Create(Caller),
             NullLogger<EmailConfirmationService>.Instance);
 
         _pending = new UserEmail { Id = _emailId, UserId = _me, Email = Address };
@@ -111,9 +113,9 @@ public class EmailConfirmationServiceTests
             _userService.GetRawUserInfoAsync(_me, Arg.Any<CancellationToken>())
                 .Returns(UserInfoFixtures.FromUser(new User { Id = _me, MergedToUserId = _other }));
 
-        (await _service.ReadAsync(token, _me)).State.Should().Be(EmailConfirmationState.Invalid);
-        (await _service.ConfirmAsync(token, _me)).State.Should().Be(EmailConfirmationState.Invalid);
-        (await _service.MergeAsync(token, _me, _me)).State.Should().Be(EmailConfirmationState.Invalid);
+        (await _service.As(Caller, _me).ReadAsync(token)).State.Should().Be(EmailConfirmationState.Invalid);
+        (await _service.As(Caller, _me).ConfirmAsync(token)).State.Should().Be(EmailConfirmationState.Invalid);
+        (await _service.As(Caller, _me).MergeAsync(token, _me)).State.Should().Be(EmailConfirmationState.Invalid);
         await AssertNothingChangedAsync();
     }
 
@@ -123,22 +125,22 @@ public class EmailConfirmationServiceTests
         // The account that already has the address opens a link made by somebody else.
         OtherAccountHasTheAddress();
 
-        var read = await _service.ReadAsync(Token, _other);
+        var read = await _service.As(Caller, _other).ReadAsync(Token);
 
         read.Should().Be(new EmailConfirmation(EmailConfirmationState.WrongAccount, _me));
-        (await _service.ConfirmAsync(Token, _other)).State.Should().Be(EmailConfirmationState.WrongAccount);
-        (await _service.MergeAsync(Token, _other, _other)).State.Should().Be(EmailConfirmationState.WrongAccount);
+        (await _service.As(Caller, _other).ConfirmAsync(Token)).State.Should().Be(EmailConfirmationState.WrongAccount);
+        (await _service.As(Caller, _other).MergeAsync(Token, _other)).State.Should().Be(EmailConfirmationState.WrongAccount);
         await AssertNothingChangedAsync();
     }
 
     [HumansFact]
     public async Task AddressOnNoOtherAccount_ConfirmsIt()
     {
-        (await _service.ReadAsync(Token, _me)).Should().Be(
+        (await _service.As(Caller, _me).ReadAsync(Token)).Should().Be(
             new EmailConfirmation(EmailConfirmationState.Confirm, _me, Address));
         await _userService.DidNotReceiveWithAnyArgs().UpdateUserEmailAsync(default, default, default!);
 
-        (await _service.ConfirmAsync(Token, _me)).State.Should().Be(EmailConfirmationState.Confirm);
+        (await _service.As(Caller, _me).ConfirmAsync(Token)).State.Should().Be(EmailConfirmationState.Confirm);
 
         await _userService.Received(1).UpdateUserEmailAsync(
             _me, _emailId, Arg.Is<UserEmailUpdateCommand>(c => c.MarkVerified), Arg.Any<CancellationToken>());
@@ -150,7 +152,7 @@ public class EmailConfirmationServiceTests
     {
         OtherAccountHasTheAddress();
 
-        var result = await _service.ConfirmAsync(Token, _me);
+        var result = await _service.As(Caller, _me).ConfirmAsync(Token);
 
         result.Should().Be(new EmailConfirmation(EmailConfirmationState.Merge, _me, Address, _other, OtherHasNames: true));
         await AssertNothingChangedAsync();
@@ -161,7 +163,7 @@ public class EmailConfirmationServiceTests
     {
         OtherAccountHasTheAddress(filledIn: false);
 
-        var outcome = await _service.MergeAsync(Token, _me, keepUserId: _other);
+        var outcome = await _service.As(Caller, _me).MergeAsync(Token, keepUserId: _other);
 
         outcome.Should().Be(new EmailMergeOutcome(EmailConfirmationState.Merge, _me));
         await _mergeService.Received(1).MergeAsync(
@@ -180,7 +182,7 @@ public class EmailConfirmationServiceTests
         var keep = keepMine ? _me : _other;
         var archive = keepMine ? _other : _me;
 
-        var outcome = await _service.MergeAsync(Token, _me, keep);
+        var outcome = await _service.As(Caller, _me).MergeAsync(Token, keep);
 
         outcome.Should().Be(new EmailMergeOutcome(EmailConfirmationState.Merge, keep));
         // The actor is always the signed-in account. The pending row is only confirmed in place when its
@@ -196,7 +198,7 @@ public class EmailConfirmationServiceTests
     {
         OtherAccountHasTheAddress();
 
-        var outcome = await _service.MergeAsync(Token, _me, strangerPicked ? Guid.NewGuid() : null);
+        var outcome = await _service.As(Caller, _me).MergeAsync(Token, strangerPicked ? Guid.NewGuid() : null);
 
         outcome.Should().Be(new EmailMergeOutcome(EmailConfirmationState.Merge, ChoiceMissing: true));
         await AssertNothingChangedAsync();
@@ -214,8 +216,8 @@ public class EmailConfirmationServiceTests
         OtherAccountHasTheAddress(mine ? UserState.Active : state);
         if (mine) Account(_me, "mine@example.com", state);
 
-        (await _service.ReadAsync(Token, _me)).State.Should().Be(EmailConfirmationState.MergeBlocked);
-        (await _service.MergeAsync(Token, _me, _me)).State.Should().Be(EmailConfirmationState.MergeBlocked);
+        (await _service.As(Caller, _me).ReadAsync(Token)).State.Should().Be(EmailConfirmationState.MergeBlocked);
+        (await _service.As(Caller, _me).MergeAsync(Token, _me)).State.Should().Be(EmailConfirmationState.MergeBlocked);
         await AssertNothingChangedAsync();
     }
 
@@ -224,7 +226,7 @@ public class EmailConfirmationServiceTests
     {
         OtherAccountHasTheAddress(UserState.Suspended);
 
-        (await _service.MergeAsync(Token, _me, _me)).KeptUserId.Should().Be(_me);
+        (await _service.As(Caller, _me).MergeAsync(Token, _me)).KeptUserId.Should().Be(_me);
     }
 
     [HumansFact]
@@ -233,7 +235,7 @@ public class EmailConfirmationServiceTests
         OtherAccountHasTheAddress();
         _mergeService.MergeAsync(default, default, default).ReturnsForAnyArgs(new AccountMergeResult("refused"));
 
-        (await _service.MergeAsync(Token, _me, _me)).Should().Be(new EmailMergeOutcome(EmailConfirmationState.MergeBlocked));
+        (await _service.As(Caller, _me).MergeAsync(Token, _me)).Should().Be(new EmailMergeOutcome(EmailConfirmationState.MergeBlocked));
         _emailService.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -244,6 +246,6 @@ public class EmailConfirmationServiceTests
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new IOException("Email queue unavailable")));
 
-        (await _service.MergeAsync(Token, _me, _me)).KeptUserId.Should().Be(_me);
+        (await _service.As(Caller, _me).MergeAsync(Token, _me)).KeptUserId.Should().Be(_me);
     }
 }

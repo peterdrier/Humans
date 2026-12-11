@@ -13,7 +13,8 @@ namespace Humans.Users.Services;
 internal sealed class MedicalConditionsService(
     IUserRepository repo,
     IUserService userService,
-    IAuditLogService auditLogService) : IApplicationService
+    IAuditLogService auditLogService,
+    UsersCaller usersCaller) : IApplicationService
 {
     public async Task<string?> GetOwnAsync(Guid userId, CancellationToken ct = default) =>
         (await repo.GetByUserIdReadOnlyAsync(userId, ct))?.MedicalConditions;
@@ -25,9 +26,10 @@ internal sealed class MedicalConditionsService(
     public async Task<bool> IsOnFileAsync(Guid userId, CancellationToken ct = default) =>
         !string.IsNullOrEmpty(await GetOwnAsync(userId, ct));
 
-    /// <summary>Null when the member is unknown or nothing is on file; then nothing is audited.</summary>
-    public async Task<string?> RevealAsync(Guid subjectUserId, Guid actorUserId, CancellationToken ct = default)
+    /// <summary>For an Admin or the Board. Null when the member is unknown or nothing is on file; then nothing is audited.</summary>
+    public async Task<string?> RevealAsync(Guid subjectUserId, CancellationToken ct = default)
     {
+        var actorUserId = await usersCaller.RequireAdminOrBoardAsync(ct);
         // A merged-away id resolves to the survivor, whose id is what the member's own page lists.
         var subject = await userService.GetUserInfoAsync(subjectUserId, ct);
         if (subject is null) return null;

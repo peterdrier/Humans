@@ -117,10 +117,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SuspendHuman(Guid id, string? notes)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var result = await humanLifecycleService.SuspendAsync(id, currentUserId, notes);
+        var result = await humanLifecycleService.SuspendAsync(id, notes);
         if (!result.Success)
             return NotFound();
 
@@ -133,10 +130,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnsuspendHuman(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var result = await humanLifecycleService.UnsuspendAsync(id, currentUserId);
+        var result = await humanLifecycleService.UnsuspendAsync(id);
         if (!result.Success)
             return NotFound();
 
@@ -199,10 +193,7 @@ internal sealed class UsersAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestDeletionOnBehalf(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return Unauthorized();
-
-        var result = await accountDeletionService.RequestDeletionAsync(id, currentUserId);
+        var result = await accountDeletionService.RequestDeletionAsync(id);
         if (string.Equals(result.ErrorKey, "AlreadyPending", StringComparison.Ordinal))
         {
             SetError("A deletion is already pending for this human.");
@@ -224,10 +215,8 @@ internal sealed class UsersAdminController(
     {
         // Before the purge collapses the identity.
         var displayName = (await _userService.GetRawUserInfoAsync(id))?.BurnerName;
-        var currentUserId = GetCurrentUserId();
-
         // AccountDeletionService.PurgeAsync owns the production and self-purge refusals.
-        var result = await accountDeletionService.PurgeAsync(id, currentUserId);
+        var result = await accountDeletionService.PurgeAsync(id);
         if (string.Equals(result.ErrorKey, AccountDeletionService.PurgeRefusedSelf, StringComparison.Ordinal))
         {
             SetError("You cannot purge your own account.");
@@ -239,7 +228,7 @@ internal sealed class UsersAdminController(
 
         logger.LogWarning(
             "Admin {AdminId} purged human {HumanId} ({DisplayName}) in {Environment}",
-            currentUserId, id, displayName, environment.EnvironmentName);
+            GetCurrentUserId(), id, displayName, environment.EnvironmentName);
 
         SetSuccess($"Purged {displayName}. They will get a fresh account on next login.");
         return RedirectToAction(nameof(AdminList));

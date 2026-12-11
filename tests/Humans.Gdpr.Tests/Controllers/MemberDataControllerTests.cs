@@ -77,7 +77,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_Success_ShowsEffectiveDate()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 11, 2, 0, 0)));
         var ctrl = Create();
 
@@ -90,7 +90,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_AlreadyPending_FlashesTheSpecificError()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(false, "AlreadyPending"));
         var ctrl = Create();
 
@@ -103,7 +103,7 @@ public class MemberDataControllerTests
     [HumansFact]
     public async Task RequestDeletion_HeldForTicket_ShowsHold()
     {
-        _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+        _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
             .Returns(new DeletionRequestResult(true, EffectiveDeletionDate: Instant.FromUtc(2026, 11, 2, 0, 0), IsHeldForTicket: true));
         var ctrl = Create();
 
@@ -118,10 +118,10 @@ public class MemberDataControllerTests
     public async Task RequestDeletion_OtherFailure_ShowsError(bool throws)
     {
         if (throws)
-            _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
                 .Returns(Task.FromException<DeletionRequestResult>(new InvalidOperationException("boom")));
         else
-            _deletion.RequestDeletionAsync(_userId, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            _deletion.RequestDeletionAsync(_userId, Arg.Any<CancellationToken>())
                 .Returns(new DeletionRequestResult(false, "NotFound"));
         var ctrl = Create();
 

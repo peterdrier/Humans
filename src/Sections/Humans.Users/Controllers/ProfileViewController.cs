@@ -165,11 +165,8 @@ internal sealed class ProfileViewController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevealMedical(Guid id)
     {
-        // Resolved, so a merged-away session audits the survivor and a gone account reads nothing.
-        if (await GetCurrentUserInfoAsync() is not { } actor) return Forbid();
-
         // The page offers the button only when something is on file; null text still answers a stale page.
-        var text = await medicalConditions.RevealAsync(id, actor.Id);
+        var text = await medicalConditions.RevealAsync(id);
         return Json(new { text });
     }
 }

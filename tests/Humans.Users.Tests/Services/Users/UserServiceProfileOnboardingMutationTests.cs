@@ -795,11 +795,13 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             Substitute.For<IUserStore<User>>(), null, null, null, null, null, null, null, null);
         manager.FindByIdAsync(userId.ToString()).Returns(new User { Id = userId });
         var emailService = Substitute.For<IEmailService>();
+        var caller = new FakeCurrentUserContext();
+        caller.AsUser(userId);
         UserEmailService BuildEmailService() => new(
             repository, BuildWithUserRepository(repository), manager, Clock, AuditLog, [], [],
             new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), TestUsersEmails.Create(),
             Options.Create(new EmailSettings { BaseUrl = TestUsersEmails.BaseUrl }), emailService,
-            NullLogger<UserEmailService>.Instance);
+            TestUsersCaller.Create(caller), NullLogger<UserEmailService>.Instance);
 
         var first = BuildEmailService().AddEmailAsync(userId, "same@example.com");
         await firstInsertReached.Task.WaitAsync(TimeSpan.FromSeconds(5));

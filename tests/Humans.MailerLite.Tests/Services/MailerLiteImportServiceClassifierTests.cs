@@ -304,7 +304,7 @@ public class MailerLiteImportServiceClassifierTests
         result.HumansCreated.Should().Be(fails ? 0 : 1);
         result.UnverifiedEmailsReplaced.Should().Be(fails ? 0 : 1);
         result.Errors.Should().Be(fails ? 1 : 0);
-        await harness.UserEmails.DidNotReceiveWithAnyArgs().DeleteEmailAsync(default, default);
+        await harness.UserEmails.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
         await harness.Provisioning.Received(1).ReplaceUnverifiedEmailAsync(
             oldUserId, oldEmailId, "pending@x.com", null, ContactSource.MailerLite);
     }
@@ -338,7 +338,7 @@ public class MailerLiteImportServiceClassifierTests
         result.AmbiguousSkipped.Should().Be(1);
         result.Errors.Should().Be(0);
         result.UnverifiedEmailsReplaced.Should().Be(0);
-        await harness.UserEmails.DidNotReceive().DeleteEmailAsync(
+        await harness.UserEmails.DidNotReceive().DeletePlainEmailAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await harness.Provisioning.DidNotReceive().FindOrCreateUserByEmailAsync(
             Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<ContactSource>(), Arg.Any<CancellationToken>());

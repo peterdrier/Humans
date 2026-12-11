@@ -530,13 +530,13 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, identityEmailColumn: "legacy@x.com", emails: [pending]));
         _userEmailService.AddVerifiedEmailAsync(userId, "legacy@x.com", Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(pending.Id, Added: false, IsConflict: false));
-        _userEmailService.AdminMarkVerifiedAsync(userId, pending.Id, actorId, Arg.Any<CancellationToken>())
+        _userEmailService.MarkVerifiedAsync(userId, pending.Id, actorId, Arg.Any<CancellationToken>())
             .Returns(new VerifyEmailResult("legacy@x.com"));
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(actorId);
 
         result.Should().ContainSingle().Which.Should().Be((userId, "legacy@x.com"));
-        await _userEmailService.Received(1).AdminMarkVerifiedAsync(
+        await _userEmailService.Received(1).MarkVerifiedAsync(
             userId, pending.Id, actorId, Arg.Any<CancellationToken>());
     }
 
@@ -548,7 +548,7 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
         AddInfo(MakeInfo(userId, identityEmailColumn: "legacy@x.com", emails: [pending]));
         _userEmailService.AddVerifiedEmailAsync(userId, "legacy@x.com", Arg.Any<CancellationToken>())
             .Returns(new UserEmailAddResult(pending.Id, Added: false, IsConflict: false));
-        _userEmailService.AdminMarkVerifiedAsync(userId, pending.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _userEmailService.MarkVerifiedAsync(userId, pending.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new VerifyEmailResult(string.Empty, "Users_Profile_EmailVerifiedOnAnotherAccount"));
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());

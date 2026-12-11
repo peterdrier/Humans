@@ -49,7 +49,7 @@ public class AttendeeContactImportServicePlanTests
 
         result.AmbiguousSkipped.Should().Be(1);
         attendee.MatchedUserId.Should().BeNull();
-        await harness.UserEmails.DidNotReceive().DeleteEmailAsync(
+        await harness.UserEmails.DidNotReceive().DeletePlainEmailAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await harness.Provisioning.DidNotReceive().FindOrCreateUserByEmailAsync(
             Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<ContactSource>(), Arg.Any<CancellationToken>());

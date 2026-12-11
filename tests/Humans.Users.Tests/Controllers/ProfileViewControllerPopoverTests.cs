@@ -48,7 +48,7 @@ public class ProfileViewControllerPopoverTests
             _teamService,
             _campService,
             _authorizationService,
-            new MedicalConditionsService(_userRepo, _userService, _audit));
+            new MedicalConditionsService(_userRepo, _userService, _audit, TestUsersCaller.Create(new FakeCurrentUserContext())));
 
         var identity = new ClaimsIdentity([
             new Claim(ClaimTypes.NameIdentifier, _viewerId.ToString()),

@@ -33,7 +33,7 @@ public class ThingsToDoMedicalPromptTests
 
         _services = new ServiceCollection()
             .AddSingleton(_userService)
-            .AddSingleton(new MedicalConditionsService(_repo, _userService, Substitute.For<IAuditLogService>()))
+            .AddSingleton(new MedicalConditionsService(_repo, _userService, Substitute.For<IAuditLogService>(), TestUsersCaller.Create(new FakeCurrentUserContext())))
             .AddSingleton(_cantina)
             .AddSingleton(_shiftView)
             .AddSingleton(_localizer)

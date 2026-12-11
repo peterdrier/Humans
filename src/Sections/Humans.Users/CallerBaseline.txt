@@ -1,26 +1,4 @@
 # Code not yet moved to the caller context (docs/plans/2026-12-08-caller-context.md), one line per
 # edge type and service method (HUM0049, HUM0050) or per type (HUM0051, HUM0054). This list only shrinks:
 # fix the code, then delete its line. Never add a line.
-HUM0049 Humans.Users.Controllers.ProfileAdminController: IUserEmailService.DeleteByIdAsync
-HUM0049 Humans.Users.Controllers.ProfileApiController: IContactFieldService.GetViewerAccessLevelAsync
-HUM0049 Humans.Users.Controllers.ProfileApiController: IContactFieldService.GetVisibleContactFieldsAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.AddEmailAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.AddVerifiedEmailAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.AdminMarkVerifiedAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.ClearPrimaryAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.DeleteEmailAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.SetPrimaryAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.SetVisibilityAsync
-HUM0049 Humans.Users.Controllers.ProfileEmailsController: IUserEmailService.UnlinkAsync
-HUM0049 Humans.Users.Controllers.ProfileViewController: MedicalConditionsService.RevealAsync
-HUM0049 Humans.Users.Controllers.UserEmailConfirmationController: EmailConfirmationService.ConfirmAsync
-HUM0049 Humans.Users.Controllers.UserEmailConfirmationController: EmailConfirmationService.MergeAsync
-HUM0049 Humans.Users.Controllers.UserEmailConfirmationController: EmailConfirmationService.ReadAsync
-HUM0049 Humans.Users.Controllers.UsersAdminAccountMergesController: IAccountMergeService.MergeAsync
-HUM0049 Humans.Users.Controllers.UsersAdminController: IAccountDeletionService.PurgeAsync
-HUM0049 Humans.Users.Controllers.UsersAdminController: IAccountDeletionService.RequestDeletionAsync
-HUM0049 Humans.Users.Controllers.UsersAdminController: IHumanLifecycleService.SuspendAsync
-HUM0049 Humans.Users.Controllers.UsersAdminController: IHumanLifecycleService.UnsuspendAsync
 HUM0049 Humans.Users.Controllers.UsersAdminController: IOnboardingIntake.RejectSignupAsync
-HUM0049 Humans.Users.ViewComponents.ProfileCardViewComponent: IContactFieldService.GetViewerAccessLevelAsync
-HUM0049 Humans.Users.ViewComponents.ProfileCardViewComponent: IContactFieldService.GetVisibleContactFieldsAsync

@@ -93,6 +93,6 @@ public class AttendeeContactImportServiceSquatterTests
         attendee.MatchedUserId.Should().NotBe(squatterUserId);
         await harness.Provisioning.Received(1).ReplaceUnverifiedEmailAsync(
             squatterUserId, squatterRowId, "victim@x.com", "Victim", ContactSource.TicketTailor, Arg.Any<CancellationToken>());
-        await harness.UserEmails.DidNotReceiveWithAnyArgs().DeleteEmailAsync(default, default);
+        await harness.UserEmails.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
     }
 }
