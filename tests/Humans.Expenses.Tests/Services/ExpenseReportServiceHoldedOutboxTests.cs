@@ -41,6 +41,16 @@ public class ExpenseReportServiceHoldedOutboxTests
     private readonly ExpenseReportService _sut;
     private readonly ExpenseReviewService _review;
     private FakeCurrentUserContext Caller { get; } = new();
+    private readonly Humans.Auth.Contracts.ISystemRoleService _callerRoles = Substitute.For<Humans.Auth.Contracts.ISystemRoleService>();
+    private static readonly Guid FinanceAdminId = Guid.NewGuid();
+
+    /// <summary>The push half, read by a finance admin: the only caller it goes to.</summary>
+    private async Task<ExpenseHoldedPush> ReadPushAsync(ExpenseReportDto report)
+    {
+        _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
+        var timeline = await _sut.As(Caller, FinanceAdminId).GetHoldedTimelineAsync(report.Id);
+        return timeline!.Push!;
+    }
     private readonly ExpenseReportBackgroundProcessor _backgroundProcessor;
 
     private static readonly Instant Now = Instant.FromUtc(2026, 5, 10, 12, 0);
@@ -97,7 +107,8 @@ public class ExpenseReportServiceHoldedOutboxTests
         var callerUsers = Substitute.For<IUserService>();
         callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => MinimalUserInfo(new User { Id = call.Arg<Guid>() }));
-        var expenseCaller = new ExpenseCaller(Caller, callerUsers, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(),
+        _callerRoles.IsUserAdminAsync(FinanceAdminId, Arg.Any<CancellationToken>()).Returns(true);
+        var expenseCaller = new ExpenseCaller(Caller, callerUsers, _callerRoles,
             budgetService, Substitute.For<IPermissionService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>());
         _sut = new ExpenseReportService(_repo, expenseCaller, _fileStorage, budgetService, _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, Substitute.For<ILogger<ExpenseReportService>>(), Options.Create(new TravelReimbursementConfig()));
         _review = new ExpenseReviewService(_repo, _sut, expenseCaller, budgetService, Substitute.For<IPermissionService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), Substitute.For<IEmailService>(), TestExpensesEmails.Create(), _auditLog, Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, NullLogger<ExpenseReviewService>.Instance);
@@ -1409,9 +1420,9 @@ public class ExpenseReportServiceHoldedOutboxTests
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>())
             .Returns(MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc));
 
-        var timeline = await _sut.GetHoldedTimelineAsync(report);
+        var timeline = await ReadPushAsync(report);
 
-        timeline!.SyncState.Should().Be(ExpenseHoldedSyncState.Queued);
+        timeline.SyncState.Should().Be(ExpenseHoldedSyncState.Queued);
         timeline.CanRetry.Should().BeFalse();
     }
 
@@ -1425,9 +1436,9 @@ public class ExpenseReportServiceHoldedOutboxTests
         ev.NextRetryAt = Now + Duration.FromMinutes(16);
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>()).Returns(ev);
 
-        var timeline = await _sut.GetHoldedTimelineAsync(report);
+        var timeline = await ReadPushAsync(report);
 
-        timeline!.SyncState.Should().Be(ExpenseHoldedSyncState.Retrying);
+        timeline.SyncState.Should().Be(ExpenseHoldedSyncState.Retrying);
         timeline.RetryCount.Should().Be(3);
         timeline.LastError.Should().Be("timeout");
         timeline.NextRetryAt.Should().Be(Now + Duration.FromMinutes(16));
@@ -1445,9 +1456,9 @@ public class ExpenseReportServiceHoldedOutboxTests
         ev.LastError = "400 Bad Request";
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>()).Returns(ev);
 
-        var timeline = await _sut.GetHoldedTimelineAsync(report);
+        var timeline = await ReadPushAsync(report);
 
-        timeline!.SyncState.Should().Be(ExpenseHoldedSyncState.Failed);
+        timeline.SyncState.Should().Be(ExpenseHoldedSyncState.Failed);
         timeline.CanRetry.Should().BeTrue();
     }
 
@@ -1460,17 +1471,17 @@ public class ExpenseReportServiceHoldedOutboxTests
         _repo.GetLatestOutboxForReportAsync(report.Id, Arg.Any<CancellationToken>())
             .Returns(MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc));
 
-        var timeline = await _sut.GetHoldedTimelineAsync(report);
+        var timeline = await ReadPushAsync(report);
 
-        timeline!.SyncState.Should().Be(ExpenseHoldedSyncState.NotConfigured);
+        timeline.SyncState.Should().Be(ExpenseHoldedSyncState.NotConfigured);
     }
 
     [HumansFact]
     public async Task GetHoldedTimelineAsync_NoPush_ReportsNotQueued()
     {
-        var timeline = await _sut.GetHoldedTimelineAsync(MakeReport());
+        var timeline = await ReadPushAsync(MakeReport());
 
-        timeline!.SyncState.Should().Be(ExpenseHoldedSyncState.NotQueued);
+        timeline.SyncState.Should().Be(ExpenseHoldedSyncState.NotQueued);
         timeline.CanRetry.Should().BeFalse();
     }
 

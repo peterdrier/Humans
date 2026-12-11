@@ -87,7 +87,7 @@ public class ExpenseReportViewTests
                 Paid = true,
                 PaidOn = new LocalDate(2026, 3, 9),
                 TotalPaid = 913m,
-                SyncState = ExpenseHoldedSyncState.Pushed,
+                Push = isFinanceAdmin ? new ExpenseHoldedPush { SyncState = ExpenseHoldedSyncState.Pushed } : null,
             },
         });
 
@@ -117,7 +117,7 @@ public class ExpenseReportViewTests
                 OtherAmount = 0m,
                 Paid = false,
                 TotalPaid = 0m,
-                SyncState = ExpenseHoldedSyncState.Pushed,
+                Push = isFinanceAdmin ? new ExpenseHoldedPush { SyncState = ExpenseHoldedSyncState.Pushed } : null,
             },
         });
 

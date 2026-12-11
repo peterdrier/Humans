@@ -475,7 +475,7 @@
         }
 
         @* Finance admins are the only people who can act on a failed push, so only they are told. *@
-        @if (Model.CanBindCreditor && Model.HoldedTimeline is { } sync)
+        @if (Model.HoldedTimeline?.Push is { } sync)
         {
             <div class="card mb-3">
                 <div class="card-header"><strong><i class="fa-solid fa-right-left me-1"></i>Holded sync</strong> <small class="text-muted">(Finance admin only)</small></div>

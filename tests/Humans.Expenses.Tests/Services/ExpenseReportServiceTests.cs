@@ -208,7 +208,7 @@ public sealed class ExpenseReportServiceTests
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<string>())
             .Returns(AuthorizationResult.Success());
-        var controller = new ExpensesController(Substitute.For<IPermissionService>(), _userService, _sut, _review, _budgetService, _finance, _preapprovals,
+        var controller = new ExpensesController(Substitute.For<IPermissionService>(), _userService, _sut.As(Caller, viewerId), _review, _budgetService, _finance, _preapprovals,
             authorization, _clock, FixedOrgTimeZone.Madrid, NullLogger<ExpensesController>.Instance, _localizer)
         {
             ControllerContext = new ControllerContext
@@ -567,7 +567,7 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var id = (await _sut.As(Caller, submitter).CreateDraftAsync(submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
-        await _sut.AddMileageLineAsync(id, submitter, "Berlin", "Barcelona", 100m);
+        await _sut.AddMileageLineAsync(id, "Berlin", "Barcelona", 100m);
         var line = (await _sut.GetAsync(id))!.Lines[0];
         var originalAmount = line.Amount;
 
@@ -1759,7 +1759,7 @@ public sealed class ExpenseReportServiceTests
         SetupActiveYear();
         var submitter = Guid.NewGuid();
         var id = (await _sut.As(Caller, submitter).CreateDraftAsync(submitter, CategoryAccountNumber, "Project X")).ReportId!.Value;
-        await _sut.AddMileageLineAsync(id, submitter, "Berlin", "Barcelona", 100m);
+        await _sut.AddMileageLineAsync(id, "Berlin", "Barcelona", 100m);
         SetupUser(submitter, "Alice Tester", "ES9121000418450200051332");
 
         var result = await _sut.As(Caller, submitter).SubmitAsync(id);
@@ -2793,7 +2793,7 @@ public sealed class ExpenseReportServiceTests
         var act = () => _review.As(Caller, Guid.NewGuid()).ApproveAsync(reportId, null, null);
 
         await act.Should().ThrowAsync<AccessDeniedException>();
-        (await _sut.GetAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+        (await _expenseRepo.GetByIdAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Submitted);
     }
 
     [HumansTheory]
@@ -3072,7 +3072,7 @@ public sealed class ExpenseReportServiceTests
                 LastPaymentDate: null, TotalPaid: 0m));
 
         var report = await _sut.GetAsync(reportId);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!.Id);
 
         timeline.Should().NotBeNull();
         timeline.RegisteredInHolded.Should().BeTrue();
@@ -3103,7 +3103,7 @@ public sealed class ExpenseReportServiceTests
             await MarkWithdrawnAfterApprovalAsync(reportId);
 
         var report = await _sut.GetAsync(reportId);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!.Id);
 
         report!.Total.Should().Be(50m);
         timeline!.MemberRegisteredTotal.Should().Be(30m);
@@ -3144,7 +3144,7 @@ public sealed class ExpenseReportServiceTests
             await MarkWithdrawnAfterApprovalAsync(reportId);
 
         var report = await _sut.GetAsync(reportId);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!.Id);
 
         timeline!.MemberRegisteredTotal.Should().Be(40m);
         timeline.OtherAmount.Should().Be(0m);
@@ -3166,7 +3166,7 @@ public sealed class ExpenseReportServiceTests
                 LastPaymentDate: new LocalDate(2026, 4, 20), TotalPaid: 50m));
 
         var report = await _sut.GetAsync(reportId);
-        var timeline = await _sut.GetHoldedTimelineAsync(report!);
+        var timeline = await _sut.GetHoldedTimelineAsync(report!.Id);
 
         timeline!.TotalPaid.Should().Be(50m);
         timeline.PaidOn.Should().Be(new LocalDate(2026, 4, 20));
@@ -3179,7 +3179,7 @@ public sealed class ExpenseReportServiceTests
         var userId = Guid.NewGuid();
         var id = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.AddMileageLineAsync(id, userId, "Berlin", "Barcelona", 1281m);
+        var result = await _sut.AddMileageLineAsync(id, "Berlin", "Barcelona", 1281m);
 
         result.Succeeded.Should().BeTrue();
         var line = (await _sut.GetAsync(id))!.Lines.Single();
@@ -3196,7 +3196,7 @@ public sealed class ExpenseReportServiceTests
         var userId = Guid.NewGuid();
         var id = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        var result = await _sut.AddPerDiemLineAsync(id, userId, PerDiemKind.Overnight, 3, "Assembly Madrid");
+        var result = await _sut.AddPerDiemLineAsync(id, PerDiemKind.Overnight, 3, "Assembly Madrid");
 
         result.Succeeded.Should().BeTrue();
         var line = (await _sut.GetAsync(id))!.Lines.Single();
@@ -3213,7 +3213,7 @@ public sealed class ExpenseReportServiceTests
         var userId = Guid.NewGuid();
         var id = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "Project X")).ReportId!.Value;
 
-        await _sut.AddPerDiemLineAsync(id, userId, PerDiemKind.DayTrip, 1, null);
+        await _sut.AddPerDiemLineAsync(id, PerDiemKind.DayTrip, 1, null);
 
         var line = (await _sut.GetAsync(id))!.Lines.Single();
         line.Amount.Should().Be(26.67m);
@@ -3425,13 +3425,13 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.CoordinatorEndorsed, Guid.NewGuid(), null, undo ? 1 : 0, 100m, 50m);
         SetupCoordinatorAuthz(categoryId, teamId, coordinator);
 
-        var before = (await _sut.GetAsync(reportId))!.Total;
+        var before = (await _expenseRepo.GetByIdAsync(reportId))!.Total;
         var result = undo
             ? await _review.As(Caller, coordinator).UndoDeclineLineAsync(reportId, lines[0])
             : await _review.As(Caller, coordinator).DeclineLineAsync(reportId, lines[1], "Too late");
 
         result.Succeeded.Should().BeFalse();
-        (await _sut.GetAsync(reportId))!.Total.Should().Be(before);
+        (await _expenseRepo.GetByIdAsync(reportId))!.Total.Should().Be(before);
     }
 
     [HumansTheory]
@@ -4372,7 +4372,7 @@ public sealed class ExpenseReportServiceTests
             .Returns(UserInfo.Create(new User { Id = otherManager }, [], [], null));
         ManageGrant(otherManager, MakeGrant());
 
-        (await _sut.GetAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+        (await _expenseRepo.GetByIdAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Submitted);
         (await _review.As(Caller, otherManager).GetCoordinatorQueueAsync()).Should().BeEmpty();
     }
 
@@ -4827,5 +4827,244 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeFalse();
         (await _sut.GetAsync(id))!.PreapprovalGrantId.Should().Be(grant.Id);
+    }
+
+    public enum Who { Anonymous, Stranger, System }
+
+    /// <summary>One call against a submitted report with one line, whose file is <c>attachmentId</c>.</summary>
+    internal delegate Task Call(ExpenseReportServiceTests t, Guid reportId, Guid lineId, Guid attachmentId);
+
+    private static readonly Dictionary<string, Call> Reads = new(StringComparer.Ordinal)
+    {
+        ["Get"] = (t, r, _, _) => t._sut.GetAsync(r),
+        ["HoldedTimeline"] = (t, r, _, _) => t._sut.GetHoldedTimelineAsync(r),
+        ["ReportOwningAttachment"] = (t, _, _, a) => t._sut.GetReportOwningAttachmentAsync(a),
+        ["ReadAttachment"] = async (t, r, _, a) =>
+            await t._sut.TryReadAttachmentAsync((await t._expenseRepo.GetByIdAsync(r))!, a),
+        ["VisibleReviewQueue"] = (t, _, _, _) => t._sut.GetVisibleReviewQueueAsync(),
+    };
+
+    private static readonly Dictionary<string, Call> Writes = new(StringComparer.Ordinal)
+    {
+        ["CreateDraftForAnother"] = (t, _, _, _) => t._sut.CreateDraftAsync(Guid.NewGuid(), CategoryAccountNumber, "x"),
+        ["UpdateHeader"] = (t, r, _, _) => t._sut.UpdateHeaderAsync(r, CategoryAccountNumber, "x"),
+        ["AddLine"] = (t, r, _, _) => t._sut.AddLineAsync(r, "x", 1m),
+        ["AddMileageLine"] = (t, r, _, _) => t._sut.AddMileageLineAsync(r, "A", "B", 1m),
+        ["AddPerDiemLine"] = (t, r, _, _) => t._sut.AddPerDiemLineAsync(r, PerDiemKind.DayTrip, 1, null),
+        ["UpdateLine"] = (t, r, l, _) => t._sut.UpdateLineAsync(r, l, "x", 1m),
+        ["RemoveLine"] = (t, r, l, _) => t._sut.RemoveLineAsync(r, l),
+        ["AttachFile"] = (t, r, l, _) =>
+            t._sut.AttachFileToLineAsync(r, l, "receipt.pdf", "application/pdf", new MemoryStream([1])),
+        ["RemoveAttachment"] = (t, r, l, _) => t._sut.RemoveAttachmentFromLineAsync(r, l),
+        ["Submit"] = (t, r, _, _) => t._sut.SubmitAsync(r),
+        ["Withdraw"] = (t, r, _, _) => t._sut.WithdrawAsync(r),
+        ["SaveSubmitterIban"] = (t, r, _, _) => t._sut.SaveSubmitterIbanAsync(r, "ES9121000418450200051332"),
+        ["CoordinatorEndorse"] = (t, r, _, _) => t._review.CoordinatorEndorseAsync(r, null),
+        ["CoordinatorReject"] = (t, r, _, _) => t._review.CoordinatorRejectAsync(r, "No"),
+        ["DeclineLine"] = (t, r, l, _) => t._review.DeclineLineAsync(r, l, "No"),
+        ["UndoDeclineLine"] = (t, r, l, _) => t._review.UndoDeclineLineAsync(r, l),
+        ["Approve"] = (t, r, _, _) => t._review.ApproveAsync(r, null, null),
+        ["FinanceReject"] = (t, r, _, _) => t._review.FinanceRejectAsync(r, "No"),
+        ["RequeueHoldedPush"] = (t, r, _, _) => t._review.RequeueHoldedPushAsync(r),
+    };
+
+    public static TheoryData<Who, string> ReadCases =>
+        [.. Enum.GetValues<Who>().SelectMany(who => Reads.Keys.Select(read => (who, read)))
+            .Where(c => !(c.who == Who.Stranger && string.Equals(c.read, "VisibleReviewQueue", StringComparison.Ordinal)))];
+
+    /// <summary>A signed-in member withdrawing someone else's report is refused with a reason instead; see
+    /// <see cref="WithdrawAsync_NotTheSubmitter_IsRefused"/>.</summary>
+    public static TheoryData<Who, string> WriteCases =>
+        [.. Enum.GetValues<Who>().SelectMany(who => Writes.Keys.Select(write => (who, write)))
+            .Where(c => !(c.who == Who.Stranger && string.Equals(c.write, "Withdraw", StringComparison.Ordinal)))];
+
+    [HumansTheory]
+    [MemberData(nameof(ReadCases))]
+    public async Task Read_NotAViewer_Denied(Who who, string read)
+    {
+        var (reportId, lineId, attachmentId) = await SeedSubmittedReportAsync();
+        As(who);
+
+        var act = () => Reads[read](this, reportId, lineId, attachmentId);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+    }
+
+    [HumansTheory]
+    [MemberData(nameof(WriteCases))]
+    public async Task Write_NoPartInTheReport_Denied(Who who, string write)
+    {
+        var (reportId, lineId, attachmentId) = await SeedSubmittedReportAsync();
+        As(who);
+
+        var act = () => Writes[write](this, reportId, lineId, attachmentId);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+        (await _expenseRepo.GetByIdAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+    }
+
+    [HumansFact]
+    public async Task WithdrawAsync_NotTheSubmitter_IsRefused()
+    {
+        var (reportId, _, _) = await SeedSubmittedReportAsync();
+        As(Who.Stranger);
+
+        var result = await _sut.WithdrawAsync(reportId);
+
+        result.Succeeded.Should().BeFalse();
+        (await _expenseRepo.GetByIdAsync(reportId))!.Status.Should().Be(ExpenseReportStatus.Submitted);
+    }
+
+    [HumansFact]
+    public async Task GetVisibleReviewQueueAsync_Stranger_ListsNothing()
+    {
+        await SeedSubmittedReportAsync();
+        As(Who.Stranger);
+
+        (await _sut.GetVisibleReviewQueueAsync()).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetAsync_Submitter_GetsNoHoldedIds()
+    {
+        var submitter = Guid.NewGuid();
+        var (reportId, _, _) = await SeedSubmittedReportAsync(submitter);
+        await MarkPushedAsync(reportId);
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        var report = await _sut.As(Caller, submitter).GetAsync(reportId);
+
+        report!.PayeeName.Should().Be("Ana Torres");
+        report.HoldedContactId.Should().BeNull();
+        report.HoldedSupplierAccountNum.Should().BeNull();
+        report.HoldedDocIds.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetAsync_FinanceAdmin_GetsHoldedIds()
+    {
+        var (reportId, _, _) = await SeedSubmittedReportAsync();
+        await MarkPushedAsync(reportId);
+
+        var report = await _sut.As(Caller, AsFinanceAdmin()).GetAsync(reportId);
+
+        report!.HoldedContactId.Should().Be("c-ana");
+        report.HoldedSupplierAccountNum.Should().Be(40000060);
+        report.HoldedDocIds.Should().Equal("d-1");
+    }
+
+    [HumansFact]
+    public async Task GetHoldedTimelineAsync_Submitter_GetsNoPushHalf()
+    {
+        var submitter = Guid.NewGuid();
+        var (reportId, _, _) = await SeedSubmittedReportAsync(submitter);
+        await MarkPushedAsync(reportId);
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        var timeline = await _sut.As(Caller, submitter).GetHoldedTimelineAsync(reportId);
+
+        timeline!.RegisteredInHolded.Should().BeTrue();
+        timeline.Push.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetHoldedTimelineAsync_FinanceAdmin_GetsPushHalf()
+    {
+        var (reportId, _, _) = await SeedSubmittedReportAsync();
+
+        var timeline = await _sut.As(Caller, AsFinanceAdmin()).GetHoldedTimelineAsync(reportId);
+
+        timeline!.Push!.SyncState.Should().Be(ExpenseHoldedSyncState.NotQueued);
+    }
+
+    [HumansFact]
+    public async Task GetVisibleReviewQueueAsync_Coordinator_ListsActiveYearOnly()
+    {
+        var me = Guid.NewGuid();
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        var (year, category) = SetupActiveYear();
+        SetupCoordinatorAuthz(category.Id, category.TeamId!.Value, me);
+        var oldCategoryId = Guid.NewGuid();
+        SetupCoordinatorAuthz(oldCategoryId, category.TeamId.Value, me);
+        var managed = MakeGrant();
+        PutGrant(managed);
+        ManageGrant(me, managed);
+        var unmanaged = MakeGrant();
+        PutGrant(unmanaged);
+
+        var own = await SeedQueuedAsync(me, Guid.NewGuid(), year.Id);
+        var current = await SeedQueuedAsync(Guid.NewGuid(), category.Id, year.Id);
+        await SeedQueuedAsync(Guid.NewGuid(), oldCategoryId, Guid.NewGuid());
+        await SeedQueuedAsync(Guid.NewGuid(), Guid.NewGuid(), year.Id);
+        var onManaged = Guid.NewGuid();
+        await SeedGrantReportAsync(onManaged, Guid.NewGuid(), managed.Id, ExpenseReportStatus.Submitted);
+        await SeedGrantReportAsync(Guid.NewGuid(), Guid.NewGuid(), unmanaged.Id, ExpenseReportStatus.Submitted);
+
+        var queue = await _sut.As(Caller, me).GetVisibleReviewQueueAsync();
+
+        queue.Select(r => r.Id).Should().BeEquivalentTo([own, current, onManaged]);
+    }
+
+    [HumansFact]
+    public async Task GetVisibleReviewQueueAsync_FinanceAdmin_ListsEveryCandidate()
+    {
+        var (first, _, _) = await SeedSubmittedReportAsync();
+        await MarkPushedAsync(first);
+        var second = await SeedQueuedAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        var queue = await _sut.As(Caller, AsFinanceAdmin()).GetVisibleReviewQueueAsync();
+
+        queue.Select(r => r.Id).Should().BeEquivalentTo([first, second]);
+        queue.Single(r => r.Id == first).HoldedContactId.Should().Be("c-ana");
+    }
+
+    private void As(Who who)
+    {
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        _ = who switch
+        {
+            Who.Anonymous => Caller.AsNobody(),
+            Who.Stranger => Caller.AsUser(Guid.NewGuid()),
+            _ => Caller.AsSystem("TestJob"),
+        };
+    }
+
+    private Guid AsFinanceAdmin()
+    {
+        var id = Guid.NewGuid();
+        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        _callerRoles.HasActiveRoleAsync(id, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
+        return id;
+    }
+
+    /// <summary>Submitted in the active year's category, one line carrying a file.</summary>
+    private async Task<(Guid ReportId, Guid LineId, Guid AttachmentId)> SeedSubmittedReportAsync(Guid? submitter = null)
+    {
+        var owner = submitter ?? Guid.NewGuid();
+        var (reportId, _, _, lines) = await SeedDeclineReportAsync(ExpenseReportStatus.Submitted, owner, null, 0, 10m);
+        var attachment = MakeAttachment(owner);
+        await _expenseRepo.ReplaceLineAttachmentAsync(reportId, lines[0], attachment);
+        await using var ctx = new ExpensesDbContext(_expensesOptions);
+        var report = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId);
+        report.PayeeName = "Ana Torres";
+        await ctx.SaveChangesAsync();
+        return (reportId, lines[0], attachment.Id);
+    }
+
+    private async Task<Guid> SeedQueuedAsync(Guid submitter, Guid categoryId, Guid yearId)
+    {
+        var id = Guid.NewGuid();
+        await SeedReportWithStatusAsync(id, submitter, categoryId, yearId, ExpenseReportStatus.Submitted);
+        return id;
+    }
+
+    private async Task MarkPushedAsync(Guid reportId)
+    {
+        await using var ctx = new ExpensesDbContext(_expensesOptions);
+        var report = await ctx.ExpenseReports.SingleAsync(r => r.Id == reportId);
+        report.HoldedContactId = "c-ana";
+        report.HoldedSupplierAccountNum = 40000060;
+        report.HoldedDocId = "d-1";
+        await ctx.SaveChangesAsync();
     }
 }

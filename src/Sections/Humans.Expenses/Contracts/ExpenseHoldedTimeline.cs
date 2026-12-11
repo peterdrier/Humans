@@ -8,8 +8,8 @@ public sealed record ExpenseAttachmentDownload(
     string OriginalFileName);
 
 /// <summary>
-/// The payment half (for the submitter) comes from the cached Holded creditor ledger; the push half (for finance
-/// admins) from the report's outbox event.
+/// The payment half, for everyone who may view the report, comes from the cached Holded creditor ledger; the push half,
+/// for finance admins only, from the report's outbox event.
 /// </summary>
 public sealed record ExpenseHoldedTimeline
 {
@@ -23,6 +23,13 @@ public sealed record ExpenseHoldedTimeline
     public LocalDate? PaidOn { get; init; }
     public required decimal TotalPaid { get; init; }
 
+    /// <summary>Null unless the caller is a finance admin.</summary>
+    public ExpenseHoldedPush? Push { get; init; }
+}
+
+/// <summary>The report's push to Holded, which only a finance admin can act on.</summary>
+public sealed record ExpenseHoldedPush
+{
     public required ExpenseHoldedSyncState SyncState { get; init; }
     /// <summary>The report's approval. Null when nothing was ever queued.</summary>
     public Instant? QueuedAt { get; init; }
