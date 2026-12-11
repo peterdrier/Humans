@@ -34,7 +34,7 @@ internal sealed class TicketingBudgetService(
             }
 
             var today = clock.GetCurrentInstant().InUtc().Date;
-            var currentWeekMonday = GetIsoMonday(today);
+            var currentWeekMonday = today.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday));
 
             // Canonical English descriptions whatever the operator's UI language: BudgetRepository matches existing
             // actuals rows by description.
@@ -43,7 +43,7 @@ internal sealed class TicketingBudgetService(
             {
                 weeklyActuals = orders
                     .Where(o => o.IsForEvent(activeYear.PlatformEventId, paidOnly: true))
-                    .GroupBy(o => GetIsoMonday(o.PurchasedAt.InUtc().Date))
+                    .GroupBy(o => o.PurchasedAt.InUtc().Date.With(DateAdjusters.PreviousOrSame(IsoDayOfWeek.Monday)))
                     .Where(g => g.Key < currentWeekMonday)
                     .OrderBy(g => g.Key)
                     .Select(g =>
@@ -109,12 +109,6 @@ internal sealed class TicketingBudgetService(
             actorUserId,
             refreshProjections: true,
             ct);
-    }
-
-    private static LocalDate GetIsoMonday(LocalDate date)
-    {
-        var dayOfWeek = (int)date.DayOfWeek;
-        return date.PlusDays(-(dayOfWeek - 1));
     }
 
 }
