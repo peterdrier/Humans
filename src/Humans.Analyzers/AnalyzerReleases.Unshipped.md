@@ -40,3 +40,4 @@ HUM0047 | Humans.Architecture   | Error    | A view writes a decimal, double, fl
 HUM0048 | Humans.Architecture   | Error    | A field, property, parameter or return type is DateTime, DateTimeOffset, DateOnly or TimeOnly — use NodaTime; locals, implementations of library members outside Humans, and expression-bodied members converting to or from NodaTime are allowed
 HUM0055 | Humans.Architecture   | Error    | A view uses a Bootstrap Icons class (bi bi-*); only Font Awesome 6 is loaded, so it renders nothing; reads the .cshtml text
 HUM0056 | Humans.Architecture   | Error    | A view calls Markdig.Markdown.ToHtml or constructs HtmlSanitizer instead of @Html.SanitizedMarkdown(...); analyzes Razor-generated code mapped to a .cshtml line
+HUM0057 | Humans.Architecture   | Error    | <, >, <= or >= on an enum inside a lambda converted to an expression tree; enums are stored as strings, so SQL compares names, not order

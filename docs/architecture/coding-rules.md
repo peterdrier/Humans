@@ -20,7 +20,6 @@ For a starting point on the most-cited rules:
 - [`memory/code/no-rename-serialized-fields.md`](../../memory/code/no-rename-serialized-fields.md)
 - [`memory/code/json-serialization.md`](../../memory/code/json-serialization.md)
 - [`memory/code/nodatime-for-dates.md`](../../memory/code/nodatime-for-dates.md)
-- [`memory/code/no-enum-compare-in-ef.md`](../../memory/code/no-enum-compare-in-ef.md)
 - [`memory/code/no-magic-strings.md`](../../memory/code/no-magic-strings.md)
 - [`memory/architecture/no-hand-edited-migrations.md`](../../memory/architecture/no-hand-edited-migrations.md)
 - [`memory/code/view-components-vs-partials.md`](../../memory/code/view-components-vs-partials.md)
