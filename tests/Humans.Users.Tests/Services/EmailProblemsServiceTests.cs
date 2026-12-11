@@ -580,10 +580,11 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
     public async Task BackfillLegacyIdentityEmails_MergeTombstone_SkipsUser()
     {
         var userId = Guid.NewGuid();
-        AddInfo(MakeInfo(userId, identityEmailColumn: $"{userId:N}@merged.local", emails:
+        var merged = MakeInfo(userId, identityEmailColumn: $"{userId:N}@merged.local", emails:
         [
             Email(userId, "real@x.com", isVerified: true, isPrimary: true)
-        ]) with { State = UserState.Merged });
+        ]);
+        AddInfo(merged with { State = UserState.Merged });
 
         var result = await Sut.BackfillLegacyIdentityEmailsAsync(Guid.NewGuid());
 
