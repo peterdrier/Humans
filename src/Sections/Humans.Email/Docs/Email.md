@@ -156,7 +156,7 @@ Outbox configuration lives under `Email`: `OutboxBatchSize` and `OutboxMaxRetrie
 | `POST /Email/SendMessage/{id}` | authenticated, anti-forgery | `FacilitatedMessageController.SendMessage` — relays the message through `IEmailMessageFactory.FacilitatedMessage` and `IEmailService`, then audits `FacilitatedMessageSent`. Same guards as the GET, re-checked. |
 | `GET /Email/Admin/{id}/Outbox` | `UsersPolicies.Read` | `MemberOutboxController.AdminOutbox` — another user's outbox history. |
 | `GET /Email/CommunicationPreferences` | authenticated | `CommunicationPreferencesController.Index` — the member's own preferences; takes no user id. Carries `[AllowBeforeActiveMembership]`. |
-| `POST /Email/CommunicationPreferences/Update` | authenticated, anti-forgery | `CommunicationPreferencesController.UpdatePreference` — one category's email flag, carrying the stored inbox flag through (`[BindRequired]`; 400 on malformed binding or an always-on category); source `Profile`, actor the member. |
+| `POST /Email/CommunicationPreferences/Update` | authenticated, anti-forgery | `CommunicationPreferencesController.UpdatePreference` — one category's email flag, carrying the stored inbox flag through (`[BindRequired]`; 400 on malformed binding or an always-on category); source `Profile`, through `UpdateOwnPreferenceAsync`, which reads the member from the caller and audits them. |
 | `GET /Email/Guest/CommunicationPreferences` | `[AllowAnonymous]` | `GuestAccountController.CommunicationPreferences` — the profileless and unsubscribe-link variant; a valid `utoken` stands in for a session. |
 | `POST /Email/Guest/CommunicationPreferences/Update` | `[AllowAnonymous]`, anti-forgery | `GuestAccountController.UpdatePreference` — source `Guest` when signed in, `MagicLink` via token. |
 | `GET /Email/Unsubscribe/{token}`, `POST /Email/Unsubscribe/{token}` | anonymous | `UnsubscribeController` — confirm page (legacy campaign tokens) or redirect to the guest page (category tokens). |
@@ -242,7 +242,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 
 ## Triggers
 
-- Admin outbox backfill confirmation, pause, resume, retry and discard resolve the actor through Users before mutation. Merged sessions use the surviving account ID; missing accounts return 401 without a write.
+- Admin outbox backfill confirmation, pause, resume, retry and discard read their caller in `EmailOutboxService` and resolve it through Users before mutation. Merged sessions use the surviving account ID; anonymous, system and missing callers are denied without a write. Email sits below Auth and cannot read roles, so the Admin check is the route's `AdminOnly` policy.
 
 - **On enqueue (`OutboxEmailService`):** row inserted with `Status = Queued`, `CreatedAt = now`, `RetryCount = 0`, `NextRetryAt = null`, `PickedUpAt = null`. Every message gets a `Feedback-ID` header (`<templateName>:<campaignId-or-none>:<category-or-none>:humans-nobodies`) serialised into `ExtraHeaders`, so Google Postmaster's spam-rate feedback loop can be attributed per template/category/campaign. For categories that are opt-outable and a message that names its user, the row is suppressed entirely if the recipient has opted out; otherwise unsubscribe headers (`List-Unsubscribe`, `List-Unsubscribe-Post`) join `Feedback-ID` in `ExtraHeaders` and a footer link is wrapped into the body. `DoNotPersist` messages get the same `Feedback-ID` on the direct-to-transport path (no outbox row).
 - **On enqueue of an `EmailMessage.Urgent` message:** after the row is added (with `Urgent = true`), `IImmediateOutboxProcessor.TriggerImmediate()` is called to run the processor without waiting for the next minute tick. A trigger failure is logged without failing the successfully queued send; the recurring drain still delivers that row, and callers retain their send cooldowns. The one flag drives both the immediate run and the batch-priority ordering, so the two cannot drift. See the batch-ordering bullet above.
@@ -255,7 +255,7 @@ The communication-preference routes moved from Users in decomposition commit 14 
 - **On admin discard:** row is deleted from `email_outbox_messages`, then audited as `EmailOutboxDiscarded`.
 - **`CleanupEmailOutboxJob` (Cron, weekly Sunday 02:15 UTC — `15 2 * * 0`):** deletes `Status = Sent` rows whose `SentAt` is older than `OutboxRetentionDays` (120 by default). Failures show on its Cron run history.
 
-- Admin retry, discard, pause and resume require a parseable actor ID before mutation. The service audits successful writes as `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused` or `EmailSendingResumed`; missing messages and failed saves emit no success entry. Audit descriptions contain no recipient address or message content.
+- Admin retry, discard, pause and resume require a signed-in caller before mutation. The service audits successful writes as `EmailOutboxRetried`, `EmailOutboxDiscarded`, `EmailSendingPaused` or `EmailSendingResumed`; missing messages and failed saves emit no success entry. Audit descriptions contain no recipient address or message content.
 
 ## Cross-Section Dependencies
 
