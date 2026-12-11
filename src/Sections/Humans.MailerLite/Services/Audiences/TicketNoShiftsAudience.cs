@@ -25,12 +25,8 @@ internal sealed class TicketNoShiftsAudience(
         if (ticketHolders.Count == 0) return new HashSet<Guid>();
 
         var views = await shiftView.GetUsersAsync(ticketHolders, ct);
-        var audience = new HashSet<Guid>();
-        foreach (var uid in ticketHolders)
-        {
-            if (!views.TryGetValue(uid, out var view) || !view.HasShift)
-                audience.Add(uid);
-        }
-        return audience;
+        return ticketHolders
+            .Where(uid => !views.TryGetValue(uid, out var view) || !view.HasShift)
+            .ToHashSet();
     }
 }
