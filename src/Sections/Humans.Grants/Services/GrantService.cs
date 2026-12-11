@@ -201,7 +201,8 @@ internal sealed class GrantService(
     public async Task<IReadOnlyList<GrantProgramSummary>> GetProgramSummariesAsync(CancellationToken ct = default) =>
         (await GetProgramsAsync(ct))
             .OrderByDescending(p => p.Year).ThenBy(p => p.Name, StringComparer.Ordinal)
-            .Select(p => new GrantProgramSummary(p.Id, p.Name, p.EventName))
+            .Select(p => new GrantProgramSummary(
+                p.Id, p.Name, p.EventName, p.EventSettingsId, p.SourceKey, p.Status == GrantProgramStatus.Open))
             .ToList();
 
     private const int NameMax = 200;

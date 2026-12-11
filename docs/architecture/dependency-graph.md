@@ -32,6 +32,7 @@ graph LR
     Cron
     Debug
     Development
+    Didit
     EarlyEntry
     Email
     Events
@@ -73,6 +74,7 @@ graph LR
     Tour
     Users
     Workgroups
+    YoungAdult
     Agent --> Audit
     Agent --> Auth
     Agent --> Consent
@@ -335,6 +337,10 @@ graph LR
     Workgroups --> Surveys
     Workgroups -.-> Finance
     Workgroups -.-> Notifications
+    YoungAdult --> Didit
+    YoungAdult --> Grants
+    YoungAdult --> Settings
+    YoungAdult -.-> Tickets
 ```
 
 <!-- END GENERATED -->
