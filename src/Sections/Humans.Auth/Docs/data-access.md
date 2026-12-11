@@ -11,7 +11,7 @@ directly. Owns `RoleAssignments`.
 `ISystemRoleManagement` all alias the same singleton.
 The inner `ISystemRoleManagement` is wrapped by
 `Humans.Auth.Services.CachingSystemRoleService`
-(Singleton decorator inheriting `TrackedCache<Guid, SystemRoleRow>`).
+(Singleton decorator inheriting `TrackedCache<Guid, HeldRoles>`).
 The full `auth_role_assignments` row set is held in memory so
 every active-role read (`GetActiveCountsByRoleAsync`, `GetActiveForUserAsync`,
 `HasActiveRoleAsync` and its `IsUser*` shorthands, `HasAnyActiveAssignmentAsync`,
@@ -37,7 +37,7 @@ Repository: `ISystemRoleRepository`.
 
 | Cache | Invalidate |
 |-------|------------|
-| `Auth.SystemRoleRow` TrackedCache (`CachingSystemRoleService`, injected concretely) | yes (wholesale `Clear()` right after each repository write) |
+| `Auth.HeldRoles` TrackedCache (`CachingSystemRoleService`, injected concretely) | yes (wholesale `Clear()` right after each repository write) |
 
 Cross-section calls via `IUserService`, `ISystemTeamSync`,
 `IAuditLogService`, `INotificationEmitter`. Implements `IUserDataContributor` for GDPR exports
@@ -47,7 +47,7 @@ and `IUserMerge` for account merges.
 
 | Cache | Type | Read | Write | Invalidate |
 |-------|------|------|-------|------------|
-| `TrackedCache<Guid, SystemRoleRow>` (`Auth.SystemRoleRow`, in-process, no `IMemoryCache`) | Per-Entity (warmed on startup) | yes | yes | yes (wholesale `Clear()`, called by the inner `SystemRoleService`) |
+| `TrackedCache<Guid, HeldRoles>` (`Auth.HeldRoles`, in-process, no `IMemoryCache`) | Per-user (warmed on startup) | yes | yes | yes (wholesale `Clear()`, called by the inner `SystemRoleService`) |
 
 Implements `ISystemRoleManagement` (hence `ISystemRoleService`, `ISystemRoleWrite`).
 Resolves the keyed Scoped inner per-call via `IServiceScopeFactory`.
