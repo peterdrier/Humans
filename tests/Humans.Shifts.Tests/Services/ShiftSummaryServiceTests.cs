@@ -123,7 +123,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             repo,
             AuditLog,
-            Substitute.For<IPermissionLookup>(),
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,

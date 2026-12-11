@@ -24,6 +24,12 @@ namespace Humans.Shifts.Tests.Infrastructure;
 /// </summary>
 public abstract class ShiftsTestHarness : IDisposable
 {
+    /// <summary>Whom the services under test take as the signed-in caller; nobody until a test says.</summary>
+    private protected FakeCurrentUserContext Caller { get; } = new();
+
+    /// <summary>While set, the signed-in caller holds every Shifts permission and Admin; clear it to test a denial.</summary>
+    private protected bool CallerHoldsAll { get; set; } = true;
+
     private static readonly System.Reflection.PropertyInfo LegacyDisplayNameProperty =
         typeof(User).GetProperty("DisplayName")
         ?? throw new InvalidOperationException("User.DisplayName property missing.");

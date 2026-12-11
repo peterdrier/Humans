@@ -12,10 +12,10 @@ namespace Humans.Shifts.Contracts;
 public interface IShiftService : IApplicationService
 {
     /// <summary>
-    /// Holds <see cref="ShiftsPermissions.Manage"/> or <see cref="ShiftsPermissions.Approve"/> on at least one team:
+    /// The caller holds <see cref="ShiftsPermissions.Manage"/> or <see cref="ShiftsPermissions.Approve"/> on at least one team:
     /// the gate for the shift pages that aren't about one team.
     /// </summary>
-    Task<bool> CanManageOrApproveAnyShiftsAsync(Guid userId, CancellationToken ct = default);
+    Task<bool> CanManageOrApproveAnyShiftsAsync(CancellationToken ct = default);
 
     /// <summary>
     /// At most <paramref name="max"/> highest-scoring volunteer-visible rotas in the active event, matched by name.

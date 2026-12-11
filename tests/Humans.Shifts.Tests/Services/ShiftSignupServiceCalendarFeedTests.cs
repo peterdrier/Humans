@@ -40,7 +40,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         var shiftMgmt = new ShiftManagementService(
             repo,
             AuditLog,
-            Substitute.For<IPermissionLookup>(),
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -49,7 +49,6 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
         _service = new ShiftSignupService(
             repo,
             Substitute.For<IVolunteerTrackingRepository>(),
-            shiftMgmt,
             NewCalendarResolver(),
             AuditLog,
             Substitute.For<INotificationEmitter>(),
@@ -57,6 +56,8 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
             Clock,
             NullLogger<ShiftSignupService>.Instance,
             Substitute.For<IUserService>(),
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
+            Substitute.For<IPermissionLookup>(),
             new StringLocalizer<ShiftsResource>(new ResourceManagerStringLocalizerFactory(
                 Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
     }

@@ -61,7 +61,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
         var shiftMgmt = new ShiftManagementService(
             shiftRepo,
             AuditLog,
-            Substitute.For<IPermissionLookup>(),
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
@@ -77,7 +77,6 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
         _service = new ShiftSignupService(
             repo,
             Substitute.For<IVolunteerTrackingRepository>(),
-            shiftMgmt,
             NewCalendarResolver(),
             AuditLog,
             Substitute.For<INotificationEmitter>(),
@@ -85,6 +84,8 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
             Clock,
             NullLogger<ShiftSignupService>.Instance,
             _users,
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
+            Substitute.For<IPermissionLookup>(),
             localizer);
     }
 

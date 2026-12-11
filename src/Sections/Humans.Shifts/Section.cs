@@ -80,6 +80,7 @@ public sealed class Section :
         services.AddScoped<IShiftManagementRepository>(sp => sp.GetRequiredService<ShiftRepository>());
         // Inner services are keyed-only: every write goes through CachingShiftService, which refreshes the rotas it touched.
         const string inner = CachingShiftService.InnerServiceKey;
+        services.AddScoped<ShiftsCaller>();
         services.AddKeyedScoped<ShiftManagementService>(inner);
         services.AddKeyedScoped<IShiftManagement>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));
         services.AddKeyedScoped<IShiftRotaRows>(inner, (sp, k) => sp.GetRequiredKeyedService<ShiftManagementService>(k));

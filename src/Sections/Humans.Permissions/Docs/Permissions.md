@@ -44,7 +44,7 @@ None. Nothing is stored in the database. `PermissionHolders` (singleton) keeps, 
 - An owner kind key is 1 to 50 letters or digits, is registered once (ignoring case), and never changes once owners are stored under it. The architecture test `OwnerKindKeyTests` enforces this at build time; the app itself never refuses to boot over it.
 - Checking an undeclared key throws: it is a programming error.
 - `IPermissionService` checks the caller from `ICurrentUserContext`: nobody signed in holds nothing; a system caller holds every declared permission on every owner of its kinds.
-- What another person holds is read through `IPermissionLookup`, an internal contract only `PermissionHandler` and `BackdoorApiKeyService` may take (HUM0054). Other users of it are debt in their `CallerBaseline.txt`.
+- What another person holds is read through `IPermissionLookup`, an internal contract only `PermissionHandler`, `BackdoorApiKeyService` and `ShiftSignupService` (for auto-confirm on the volunteer's own right) may take (HUM0054). Other users of it are debt in their `CallerBaseline.txt`.
 - Admin, and every system role in a permission's `AdminRoles`, hold it on every owner of its kinds. No other system role does: TeamsAdmin holds only the permissions that list it.
 - The coordinator role on an owner holds every permission that applies to that owner's kind, including ones declared later.
 - A holding reaches the owner and every owner below it, never a parent or a sibling.

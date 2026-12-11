@@ -73,7 +73,7 @@ internal sealed class ProfileViewController(
 
         var isOwnProfile = viewerId == id;
         var viewerRunsShifts = !isOwnProfile
-            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync(viewerId);
+            && await shiftMgmt.CanManageOrApproveAnyShiftsAsync();
 
         var canViewSentMessages = await CanViewSentMessagesAsync(isOwnProfile, viewerRunsShifts);
         bool? hasMedicalConditions = !isOwnProfile

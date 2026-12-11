@@ -74,7 +74,9 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> PermissionLookupAllowList = ImmutableHashSet.Create(
         StringComparer.Ordinal,
         "Humans.Permissions.Authorization.PermissionHandler",
-        "Humans.Backdoor.Services.BackdoorApiKeyService");
+        "Humans.Backdoor.Services.BackdoorApiKeyService",
+        // A signup auto-confirms on the volunteer's own approval right, whoever enrols them.
+        "Humans.Shifts.Services.ShiftSignupService");
 
     private static readonly string[] ActorPrefixes =
         ["actor", "viewer", "caller", "signedin", "admin", "requester", "reviewer", "approver"];

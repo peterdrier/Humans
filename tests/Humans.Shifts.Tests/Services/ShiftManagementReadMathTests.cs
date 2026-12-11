@@ -51,7 +51,7 @@ public sealed class ShiftManagementReadMathTests : ShiftsTestHarness
         _service = new ShiftManagementService(
             new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
             AuditLog,
-            Substitute.For<IPermissionLookup>(),
+            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
             serviceProvider,
             NewCalendarResolver(),
             Clock,
