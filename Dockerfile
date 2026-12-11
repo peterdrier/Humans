@@ -57,7 +57,7 @@ WORKDIR /src
 # granularity (any source edit now re-runs restore) for a Dockerfile that never
 # needs a per-project COPY line — the project count is heading from 9 to ~40 as
 # G5 (nobodies-collective/Humans#866) peels sections into their own projects.
-COPY .editorconfig Directory.Build.props Directory.Packages.props ./
+COPY .editorconfig Directory.Build.props Directory.Packages.props CultureInsensitiveTypes.cs ./
 COPY src/ src/
 # Embedded by Humans.Debug for /Debug/ScreenRules.
 COPY docs/design/screen-rules.md docs/design/
