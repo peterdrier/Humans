@@ -105,7 +105,7 @@ exception preserved. Requested shutdown before the write logs a warning without 
 | Merge | any but `Deleted`, `Merged` | `Merged`, with `MergedToUserId`/`MergedAt`; drops a pending deletion |
 | Erase (GDPR Art. 17) | any | `Deleted`; clears the deletion dates |
 
-Nothing infers erasure or a merge from names, the minted `deleted-<id>@deleted.local` address or `.local` sentinels: `UserInfo.IsTombstone` is `State is Deleted or Merged`, and a blank `BurnerName` on a `Deleted` row resolves to the erasure sentinel. The legacy `DisplayName` column remains scrubbed/exported until its separate approved drop.
+Nothing infers erasure or a merge from names, the minted `deleted-<id>@deleted.local` address or `.local` sentinels (the `users.tombstone-state` handover stores the state once for rows from before): `UserInfo.IsTombstone` is `State is Deleted or Merged`, and a blank `BurnerName` on a `Deleted` row resolves to the erasure sentinel. The legacy `DisplayName` column remains scrubbed/exported until its separate approved drop.
 
 `User` stays public for ASP.NET Identity consumers. `UserEmail`, `User.UserEmails`, the entity-taking `UserInfo.Create` factory, and the email reconcile command/result are internal to Base. Users has friend access as their production owner; test assemblies retain access for entity-backed fixtures. Cross-section domain reads use `IUserService` and `UserInfo`.
 
@@ -638,6 +638,8 @@ Users' one-off copies are **data migrations** (`ISectionDataMigrations`, impleme
 |-----|--------|---------------|
 | `users.legacy-identity-emails` | A verified `UserEmail` row from the legacy `User.Email` Identity column, via `IEmailProblemsService.BackfillLegacyIdentityEmailsAsync` (the Email Problems page still lists these rows and links to the migration); an existing unverified row for the address is verified instead, and one verified on another account is refused (the pair shows as a detected duplicate on Account Merges); a row the add refuses is skipped, logged, and stays listed | `LegacyIdentityEmailBackfilled` |
 | `users.leftover-merge-requests` | Nothing is copied: dismisses each `Pending` `AccountMergeRequest` left from before merges were self-service (`RejectAsync`: the pending email is removed, the accounts are untouched) | `AccountMergeRejected` |
+
+One handover (`ISectionHandovers`, `Data/TombstoneStateHandover.cs`) shows on the same page: `users.tombstone-state` stores `Deleted` or `Merged` on accounts whose columns record that tombstone (the minted `@deleted.local` address, merge columns or `@merged.local`, any other `.local` address raw or resolved) but whose state doesn't, one `TombstoneStateRecorded` audit entry per row, then clears the UserInfo cache. Rows from before every write stored its state; the column checks that used to catch them are gone. Once production reports done it is marked `Retired`, so start-up runs it on other deployments.
 
 The legacy-email scan and migration share the same eligibility selection: a non-tombstone with a nonempty legacy address and no case-insensitive matching verified `UserEmail`. Profile-less accounts remain eligible.
 

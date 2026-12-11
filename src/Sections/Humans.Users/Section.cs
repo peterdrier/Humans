@@ -49,6 +49,7 @@ public sealed class Section :
     ISectionChrome,
     ISectionConfiguration,
     ISectionDataMigrations,
+    ISectionHandovers,
     ISectionHelp,
     ISectionJobs,
     ISectionMemberDashboard,
@@ -255,6 +256,8 @@ public sealed class Section :
     internal const string LegacyIdentityEmailsKey = "users.legacy-identity-emails";
 
     internal const string LeftoverMergeRequestsKey = "users.leftover-merge-requests";
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [TombstoneStateHandover.Handover];
 
     IEnumerable<DataMigration> ISectionDataMigrations.Migrations() =>
     [
