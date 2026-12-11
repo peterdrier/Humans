@@ -3,6 +3,7 @@
   src/Humans.Base/TagHelpers/**
   src/Humans.Base/Views/Shared/**
   tools/look-audit/shoot.mjs
+  tools/look-audit/facts.mjs
   .claude/razor-lint.sh
 -->
 <!-- freshness:flag-on-change
@@ -16,7 +17,7 @@ What every screen passes before it ships. Each rule is yes or no; cite it by num
 - **Where they come from:** the published design guidance of Apple, Microsoft, Google, IBM, GOV.UK and others
   (Sources, below), fitted to this app's look in [`DESIGN.md`](DESIGN.md). Not a list of past mistakes.
 - **See the parts:** `/Debug/WidgetGallery` (every shared component) and `/ColorPalette` (tokens and type).
-- **Look before you ship:** the `look-check` skill.
+- **Look before you ship:** the `screen-review` skill.
 
 When a rule makes a screen worse for its user, break it, say so in the PR, and propose a change to the rule.
 
@@ -45,9 +46,9 @@ up this table as checks get built.
 
 | Tag | Checked by | When |
 |---|---|---|
-| `lint` | an analyzer in the build, or the Razor lint when an agent commits | the build; the commit |
+| `lint` | an analyzer in the build (the screen-rule analyzers are suggestions until 2027-01-22, then warnings), or the Razor lint when an agent commits | the build; the commit |
 | `test` | a unit test | `dotnet test` |
-| `measured` | the capture (`tools/look-audit/shoot.mjs`), as a fact in `report.json` beside the screenshots | looking at the page |
+| `measured` | the capture (`tools/look-audit/local.sh`), as a fact in its `index.md` beside the screenshots; a fact is checked against the image | looking at the page |
 | `look` | a person, from screenshots at 1440px and 390px | looking at the page |
 | `use` | a person, by doing the task as that member or admin | looking at the page, PR review |
 | `read` | a person, from the markup or the plan | PR review |
@@ -80,7 +81,7 @@ up this table as checks get built.
 - R10. Source order equals visual order equals task order: title, then context (status, filters), then content,
   then the actions that commit it. `look` `read`
 - R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. The
-  browser title names the page, and heading levels never skip. `measured` `read`
+  browser title names the page, and heading levels never skip. `lint` `measured` `read`
 - R12. A control sits after, or to the right of, the thing it acts on. A filter goes above the list it filters; a
   Save button never sits above its fields. `look`
 - R13. Group by nearness: more space between groups (`mb-4`) than inside one (`mb-3`). Space before borders,
@@ -100,7 +101,7 @@ up this table as checks get built.
   forward. `use`
 - R19. Every page is reached by a link and has a way back: on a member page below a record, a breadcrumb
   (`@section Crumbs`) above the title, never a back link at the bottom only. A link's text matches the title of
-  the page it opens. `use` `look`
+  the page it opens. `lint` `use` `look`
 - R20. A multi-step form shows the step ("Step 2 of 5"), offers Back, and names the outcome on its last button
   ("Submit application", never "Next"). Then a page says it is done and what happens next. `look`
 - R21. Open before done: what is left to do comes before what is finished. `look`
@@ -130,9 +131,9 @@ up this table as checks get built.
 
 - R33. Every input has a visible label above it, tied to it. A placeholder is never the label, only an example of
   the format. `measured`
-- R34. Radio and checkbox groups sit in a `<fieldset>` with a `<legend>`. `read`
+- R34. Radio and checkbox groups sit in a `<fieldset>` with a `<legend>`. `measured` `read`
 - R35. A field that may be left empty says "(optional)" after its label, in words. Never an asterisk or colour
-  alone. `look`
+  alone. `lint` `look`
 - R36. An error sits at its field, in words, and says what to do; a format error gives the format with an example.
   Everything typed is kept after a failed submit. A form longer than one screen adds a summary at the top. `use`
 - R37. No error before the person has had a chance to answer: validate on submit and on leaving a field, never on
@@ -154,20 +155,20 @@ up this table as checks get built.
 - R44. An error, or anything the person must act on, is never in something that disappears by itself. A toast is
   for a short success on a page a script updates, nothing else. `use`
 - R45. An alert's tone matches its meaning: danger for an error, warning for a risk, info for a note, success for
-  done. Errors carry `role="alert"`, the rest `role="status"`. `look` `read`
+  done. Errors carry `role="alert"`, the rest `role="status"`. `lint` `measured` `look` `read`
 - R46. One alert per region; several problems become one alert with a list. `look`
 
 ## Empty states
 
 - R47. Anything that can be empty says what belongs there and offers the next step, or says who can fill it:
-  `.Empty("...")` on a `_Table`, `<empty-state>` elsewhere. Never a header row over nothing. `look`
+  `.Empty("...")` on a `_Table`, `<empty-state>` elsewhere. Never a header row over nothing. `lint` `look`
 - R48. Nothing yet, no matches for the filter, and could not load are three different messages. `look` `read`
 
 ## Asking first
 
 - R49. Ask first only for what cannot be undone or reaches other people (delete, reject, send to many), once, with
   a `data-confirm` that names the thing and what will happen: "Delete the survey 'Intake 2027' and its 42
-  responses?" `use` `read`
+  responses?" `lint` `use` `read`
 - R50. A reversible action does not ask "Are you sure?": it happens, says so, and shows how to reverse it. `use`
 - R51. A dialog is for a short, focused task: a title that names the task as a statement ("Edit shift"), a Cancel
   path, closes on Escape, never opens a second dialog. More than about eight fields gets a page. `use`
@@ -176,7 +177,7 @@ up this table as checks get built.
 
 ## Tables and lists
 
-- R53. A list of rows is a `_Table`, with its empty message. `read`
+- R53. A list of rows is a `_Table`, with its empty message. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
   Units go in the header, not in every cell. `look`
 - R55. The first column names the thing and is the link that opens it. `look`
@@ -188,7 +189,7 @@ up this table as checks get built.
 
 ## Status
 
-- R59. A state is a `<status-badge>` with a word. Status is never shown by colour alone. `look` `read`
+- R59. A state is a `<status-badge>` with a word. Status is never shown by colour alone. `lint` `look` `read`
 - R60. A tone means the same thing everywhere: sage for done and good, amber for needs attention, rust for failed
   or rejected, plain for not started. Categories, types and counts are not coloured. `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
@@ -196,7 +197,7 @@ up this table as checks get built.
 
 ## Navigation
 
-- R62. The current place is marked in the navigation, by more than colour (`aria-current`). `read`
+- R62. The current place is marked in the navigation, by more than colour (`aria-current`). `measured` `read`
 - R63. Tabs are sibling views of one thing: two to seven, short noun labels, never nested, never wrapping to a
   second row. `look`
 - R64. A page reached from an email link by someone who may not be signed in says who it is from and what it is
@@ -212,7 +213,7 @@ up this table as checks get built.
   `read`
 - R68. No internals on screen: no enum names, ids, resource keys, raw timestamps or encoded characters. Every
   value has a label or reads as a sentence. `look` `read`
-- R69. No "Please", "Sorry", "Oops", "successfully" or exclamation marks: "Team saved". `read`
+- R69. No "Please", "Sorry", "Oops", "successfully" or exclamation marks: "Team saved". `lint` `read`
 - R70. On a member page every word comes from the section's resx, in every culture. Pages only admin or operator
   roles can reach are exempt. `test` `read`
 - R71. A person is shown with `<vc:human>`, link kept; never as a name string. `lint`
@@ -230,7 +231,7 @@ up this table as checks get built.
 - R76. No hand-picked styling in a view. Colours, radii and shadows come from `--h-*` tokens and spacing from
   Bootstrap's scale: no `style=` (a component's own custom property excepted), `fs-*`, `fa-2x` and up, `display-*`
   off a heading, hard colours (`text-white`, `bg-dark`, `*-subtle`) or hex values, and no CSS class added to dress
-  one view. `read`
+  one view. `lint` `read`
 - R77. Text contrast is at least 4.5:1, large text and control boundaries at least 3:1, in normal and high
   contrast. `measured`
 - R78. Motion is short and stops under `prefers-reduced-motion`. No decorative animation. `read`
@@ -241,10 +242,10 @@ up this table as checks get built.
   hidden under a sticky bar. `use`
 - R80. On a member page, buttons and other standalone controls are at least 40px tall (the house `.btn` on a
   phone). Links inside a sentence are exempt; a row whose only purpose is one link or one checkbox is all target.
-  `look`
+  `measured` `look`
 - R81. No information or control that shows only on hover. A tooltip repeats, never replaces. `use`
 - R82. An image has `alt`, a decorative icon is `aria-hidden`, and a button that is only an icon has an accessible
-  name. `measured`
+  name. `lint` `measured`
 - R83. Text zooms to 200% without loss: no fixed height on a container of text. `use`
 
 ## Building blocks
@@ -255,8 +256,8 @@ up this table as checks get built.
 - R85. Icons are Font Awesome 6 (`fa-solid`); `bi bi-*` renders as nothing. `lint`
 - R86. No inline event handlers (`onclick=` and the like): the content security policy blocks them and the control
   does nothing. `lint`
-- R87. A boolean attribute is written `disabled="@(cond ? "disabled" : null)"`, never `disabled="@flag"`, which is
-  always on. `lint`
+- R87. A boolean attribute (`disabled`, `checked`, `selected`, `readonly`, `required`) gets a `bool` or `null`,
+  never a string: `disabled="@flag"` is right, but `"False"` and `""` still switch it on. `lint`
 
 ## Process
 
