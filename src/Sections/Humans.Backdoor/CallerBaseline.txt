@@ -7,4 +7,3 @@ HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.Updat
 HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.UpdateSectionAsync
 HUM0049 Humans.Backdoor.Controllers.BackdoorIssuesController: IIssueTriage.UpdateStatusAsync
 HUM0049 Humans.Backdoor.Controllers.BackdoorNotificationsController: INotificationInboxRead.GetUnreadInboxAsync
-HUM0049 Humans.Backdoor.Controllers.BackdoorSurveysController: ISurveyAnalysisRead.GetResponseExportAsync

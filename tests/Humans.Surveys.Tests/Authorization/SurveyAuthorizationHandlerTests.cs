@@ -8,8 +8,7 @@ using Humans.Surveys.Contracts;
 using Humans.Surveys.Domain;
 using Humans.Surveys.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
+using Humans.Auth.Contracts;
 using Humans.Users.Contracts;
 using NSubstitute;
 
@@ -37,16 +36,33 @@ public sealed class SurveyAuthorizationHandlerTests
         Stranger
     }
 
+    private readonly FakeCurrentUserContext _caller = new();
+    private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
+    private readonly Dictionary<Guid, HashSet<string>> _heldRoles = [];
+    private readonly HashSet<(Guid UserId, string Key, Owner Owner)> _holdings = [];
     private readonly SurveyAuthorizationHandler _handler;
-    private readonly IPermissionLookup _permissions = Substitute.For<IPermissionLookup>();
 
     public SurveyAuthorizationHandlerTests()
     {
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new SurveyAuthorizationHandler(users, new SurveyAccess(_permissions, []));
+        _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Holds(call.Arg<Guid>(), RoleNames.Admin));
+        _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => Holds(call.Arg<Guid>(), RoleNames.Board));
+        _roles.HasActiveRoleAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => Holds(call.ArgAt<Guid>(0), call.ArgAt<string>(1)));
+        _permissions.HasAsync(Arg.Any<string>(), Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(call => _caller.UserId is { } id
+                && _holdings.Contains((id, call.ArgAt<string>(0), call.ArgAt<Owner>(1))));
+        _handler = new SurveyAuthorizationHandler(NewCaller(users));
     }
+
+    private SurveysCaller NewCaller(IUserService users) => new(_caller, users, _roles, _permissions, []);
+
+    private bool Holds(Guid userId, string role) => _heldRoles.TryGetValue(userId, out var held) && held.Contains(role);
 
     private static readonly Guid AuthorId = Guid.NewGuid();
     private static readonly Guid OtherUserId = Guid.NewGuid();
@@ -74,11 +90,7 @@ public sealed class SurveyAuthorizationHandlerTests
             return new ValueTask<UserInfo?>(account == OwnershipAccount.Missing
                 ? null : UserInfo.Create(new User { Id = survivorId }, [], [], null));
         });
-        using var services = new ServiceCollection().AddSingleton(users)
-            .AddSingleton(new SurveyAccess(Substitute.For<IPermissionLookup>(), []))
-            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
-        var handler = ActivatorUtilities.CreateInstance<SurveyAuthorizationHandler>(services);
+        var handler = new SurveyAuthorizationHandler(NewCaller(users));
         var op = operation switch
         {
             OwnershipOperation.Edit => SurveyOperation.Edit,
@@ -94,6 +106,7 @@ public sealed class SurveyAuthorizationHandlerTests
             ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, cookieId.ToString()),
                 new Claim(ClaimTypes.Role, RoleNames.Admin)], "test")) : CreateUser(cookieId);
         var context = new AuthorizationHandlerContext([requirement], user, Detail(status, ownerId));
+        SignIn(user);
         await handler.HandleAsync(context);
         context.HasSucceeded.Should().Be(account == OwnershipAccount.Merged);
     }
@@ -294,8 +307,7 @@ public sealed class SurveyAuthorizationHandlerTests
     }
 
     private void HoldOnGroup(Guid userId, string key, Guid groupId) =>
-        _permissions.HoldsAsync(userId, key, new Owner(SurveysPermissions.WorkgroupKind, groupId), Arg.Any<CancellationToken>())
-            .Returns(true);
+        _holdings.Add((userId, key, new Owner(SurveysPermissions.WorkgroupKind, groupId)));
 
     [HumansFact]
     public async Task Operations_Unauthenticated_AreDenied()
@@ -309,8 +321,21 @@ public sealed class SurveyAuthorizationHandlerTests
     {
         var requirement = new SurveyOperationRequirement(op);
         var context = new AuthorizationHandlerContext([requirement], user, resource);
+        SignIn(user);
         await _handler.HandleAsync(context);
         return context.HasSucceeded;
+    }
+
+    /// <summary>The caller and their held roles come from the test's principal.</summary>
+    private void SignIn(ClaimsPrincipal user)
+    {
+        if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            _caller.AsNobody();
+            return;
+        }
+        _caller.AsUser(userId);
+        _heldRoles[userId] = user.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToHashSet(StringComparer.Ordinal);
     }
 
     private static SurveyDetail Detail(SurveyStatus status, Guid createdByUserId, Guid? madeFor = null) =>

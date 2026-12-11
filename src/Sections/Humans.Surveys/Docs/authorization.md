@@ -8,13 +8,13 @@
 | `SurveyAdminController` | Action | `SurveysAdmin, Admin` | `SurveysPolicies.Manage` (`Approve`, `Reject`, `Open`, `Close`, `Send` POST (`SendInvites`), `RankedAvailability`) |
 | `SurveyAdminController` | Action | Owner of a Draft; Surveys Admin or Admin on a Draft or `PendingApproval` survey | `Check`, `CheckResult` (class policy, then in the action: `SurveyOperation.Submit`, or Manage with the matching status); `AcceptRewrite` needs `SurveyOperation.Edit` |
 | `SurveyAdminController` | Action | Whoever may edit the survey (`SurveyOperation.Edit`); never an Asociado vote out of Draft | `Translate`, `SaveTranslations`, `FillTranslations` |
-| `BackdoorSurveysController` (in `Humans.Backdoor`) | Class | `[AllowAnonymous]` + `[ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]` (personal-key auth) | `BackdoorApiKeyAuthFilter` (key-authed agent read API at `/api/backdoor/surveys` — `List`, `Definition`, `Responses`, `Aggregates`; reads this section through `ISurveyAnalysisRead`) |
+| `BackdoorSurveysController` (in `Humans.Backdoor`) | Class | `[AllowAnonymous]` + `[ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]` (personal-key auth) | `BackdoorApiKeyAuthFilter` (key-authed agent read API at `/api/backdoor/surveys` — `List`, `Definition`, `Responses`, `Aggregates`; reads this section through `ISurveyAnalysisRead`; `Responses` is refused with 403 unless the key's person may export the survey) |
 
 ## Resource-Based Authorization Handler
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `SurveyAuthorizationHandler` | `SurveyOperationRequirement` (`Edit`: Surveys Admin/Admin, or the author while Draft; `Submit`: the author while Draft only; `ViewResults`: Surveys Admin/Board/Admin, or the author once Closed; `ExportResults`: Surveys Admin/Admin, or the author once Closed; `Preview`: Surveys Admin/Board/Admin or the author) | `SurveyDetail` | `Authorization/SurveyAuthorizationHandler.cs` (registered in `Section.cs`; `SurveyService` enforces the same rules independently) |
+| `SurveyAuthorizationHandler` | `SurveyOperationRequirement` (`Edit`: Surveys Admin/Admin, or the author while Draft; `Submit`: the author while Draft only; `ViewResults`: Surveys Admin/Board/Admin, or the author once Closed; `ExportResults`: Surveys Admin/Admin, or the author once Closed; `Preview`: Surveys Admin/Board/Admin or the author) | `SurveyDetail` | `Authorization/SurveyAuthorizationHandler.cs`, an adapter over `SurveysCaller.CanAsync`, the rule the services also enforce |
 
 ## Negative cases
 

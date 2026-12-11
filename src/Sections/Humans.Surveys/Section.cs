@@ -81,8 +81,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddScoped<SurveysEmails>();
         services.AddScoped<IEmailPreviewContributor, SurveysEmailPreviews>();
 
-        // Scoped: it asks the scoped permission service.
-        services.AddScoped<SurveyAccess>();
+        services.AddScoped<SurveysCaller>();
         services.AddScoped<IAuthorizationHandler, SurveyAuthorizationHandler>();
     }
 

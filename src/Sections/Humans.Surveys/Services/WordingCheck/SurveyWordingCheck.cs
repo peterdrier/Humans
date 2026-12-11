@@ -21,7 +21,7 @@ internal interface ISurveyWordingCheck : IApplicationService
     /// it. The rewritten field keeps its default-language text only, so its translations are made again.
     /// </summary>
     Task<SurveySaveResult> AcceptAsync(
-        Guid surveyId, string target, string rewrite, SurveyViewer viewer, CancellationToken ct = default);
+        Guid surveyId, string target, string rewrite, CancellationToken ct = default);
 }
 
 internal sealed class SurveyWordingCheck(
@@ -85,7 +85,7 @@ internal sealed class SurveyWordingCheck(
     }
 
     public async Task<SurveySaveResult> AcceptAsync(
-        Guid surveyId, string target, string rewrite, SurveyViewer viewer, CancellationToken ct = default)
+        Guid surveyId, string target, string rewrite, CancellationToken ct = default)
     {
         var detail = await surveys.GetForEditAsync(surveyId, ct);
         if (detail is null)
@@ -109,7 +109,7 @@ internal sealed class SurveyWordingCheck(
 
         if (changed is null || (target is TitleTarget or IntroTarget && rewrite.Trim().Length == 0))
             return new(Error: new("Surveys_Check_RewriteInvalid", "The rewrite no longer fits this survey."));
-        return await surveys.UpdateAsync(surveyId, changed, viewer, ct, changeSource: "Accepted a wording check rewrite");
+        return await surveys.UpdateAsync(surveyId, changed, ct, changeSource: "Accepted a wording check rewrite");
     }
 
     private static QuestionRewrite? ReadRewrite(string json)
