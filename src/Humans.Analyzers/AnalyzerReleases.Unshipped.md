@@ -48,7 +48,7 @@ HUM0061 | Humans.ScreenRules     | Info     | Screen rule R19: hand-rolled bread
 HUM0062 | Humans.ScreenRules     | Info     | Screen rule R35: field marked by an asterisk alone; reads the .cshtml text
 HUM0063 | Humans.ScreenRules     | Info     | Screen rule R45: alert with no role; reads the .cshtml text
 HUM0064 | Humans.ScreenRules     | Info     | Screen rule R47: TableModel.For(...) builder with no .Empty(...); Razor-generated code mapped to a .cshtml line
-HUM0065 | Humans.ScreenRules     | Info     | Screen rule R49: data-confirm on a form and on a control inside it; reads the .cshtml text
+HUM0065 | Humans.ScreenRules     | Info     | Screen rule R49: data-confirm on a control inside a form that has its own (never asked); reads the .cshtml text
 HUM0066 | Humans.ScreenRules     | Info     | Screen rule R69: "successfully", "please", "oops" or "sorry" in neutral resx text
 HUM0067 | Humans.ScreenRules     | Info     | Screen rule R72: number formatted with the currency specifier ("C") instead of ToEuro()
 HUM0068 | Humans.ScreenRules     | Info     | Screen rule R82: <img> with no alt, or a button with only an icon and no accessible name; reads the .cshtml text

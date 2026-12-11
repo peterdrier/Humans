@@ -105,7 +105,7 @@ HUM0061 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outsi
 HUM0062 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Info
 HUM0063 | Screen rule R45: an `alert alert-*` element with no `role` | Info
 HUM0064 | Screen rule R47: a `TableModel.For(...)` builder never given `.Empty(...)`. Fixed rows, and a table inside an `if` testing the same rows' `Count`/`Any`, are fine. Razor-generated code mapped to a `.cshtml` line | Info
-HUM0065 | Screen rule R49: `data-confirm` on a `<form>` and again on a control inside it | Info
+HUM0065 | Screen rule R49: `data-confirm` on a control inside a `<form>` that has its own. `site.js` asks only the form's question, so the control's is never shown, and a control that does not submit the form asks nothing | Info
 HUM0066 | Screen rule R69: "successfully", "please", "oops" or "sorry" in a neutral `.resx` value. `*_Email_*` keys are emails, not screens | Info
 HUM0067 | Screen rule R72: a number formatted with the currency specifier (`ToString("C")`, `{x:C2}`) instead of `ToEuro()` | Info
 HUM0068 | Screen rule R82: an `<img>` with no `alt`; a `<button>` or `a.btn` holding only an icon, or nothing, with no `aria-label` or `title` | Info
