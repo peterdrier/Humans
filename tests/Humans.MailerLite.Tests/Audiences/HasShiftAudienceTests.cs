@@ -51,6 +51,8 @@ public class HasShiftAudienceTests
     private static HasShiftAudience NewAudience(IReadOnlyDictionary<Guid, ShiftUserSummary> viewsByUser)
     {
         var users = Substitute.For<IUserService>();
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo>());
         users.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
             .Returns(viewsByUser.Keys
                 .Select(id => UserInfoFixtures.FromUser(new User { Id = id }))

@@ -69,6 +69,7 @@ public sealed class CityPlanningHubTests
         var claims = new List<Claim> { new(ClaimTypes.Name, "Session Human") };
         if (identifier is not null) claims.Add(new Claim(ClaimTypes.NameIdentifier, identifier));
         var context = Substitute.For<HubCallerContext>();
+        context.Items.Returns(new Dictionary<object, object?>());
         context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity(claims, "test")));
         // SignalR's default IUserIdProvider derives UserIdentifier from the NameIdentifier claim.
         context.UserIdentifier.Returns(identifier);

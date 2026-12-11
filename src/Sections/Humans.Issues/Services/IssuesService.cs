@@ -360,9 +360,7 @@ internal sealed class IssuesService(
             if (issue.AssigneeUserId == newAssigneeUserId) return IssueMutationResult.Success();
 
             var oldAssigneeId = issue.AssigneeUserId;
-            var idsToResolve = new List<Guid>(2);
-            if (oldAssigneeId.HasValue) idsToResolve.Add(oldAssigneeId.Value);
-            if (newAssigneeUserId.HasValue) idsToResolve.Add(newAssigneeUserId.Value);
+            var idsToResolve = new[] { oldAssigneeId, newAssigneeUserId }.OfType<Guid>().ToList();
 
             var users1 = idsToResolve.Count == 0
                 ? null
@@ -948,13 +946,10 @@ internal sealed class IssuesService(
     {
         if (issues.Count == 0) return [];
 
-        var userIds = new HashSet<Guid>();
-        foreach (var issue in issues)
-        {
-            userIds.Add(issue.ReporterUserId);
-            if (issue.AssigneeUserId.HasValue)
-                userIds.Add(issue.AssigneeUserId.Value);
-        }
+        var userIds = issues
+            .SelectMany(issue => new[] { (Guid?)issue.ReporterUserId, issue.AssigneeUserId })
+            .OfType<Guid>()
+            .ToHashSet();
 
         var users1 = await users.GetUserInfosAsync(userIds, ct);
         return issues.Select(issue => new IssueListSnapshot(

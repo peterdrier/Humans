@@ -74,7 +74,7 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "displayName", sortDesc: false) as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "burnerName", sortDesc: false) as ViewResult;
 
         result.Should().NotBeNull();
         var vm = result.Model.Should().BeOfType<UsersDebugViewModel>().Subject;
@@ -85,7 +85,7 @@ public class UsersDebugControllerTests
     }
 
     [HumansFact]
-    public async Task Index_SortDisplayNameDescending_ReversesOrder()
+    public async Task Index_SortBurnerNameDescending_ReversesOrder()
     {
         var users = new[]
         {
@@ -99,7 +99,7 @@ public class UsersDebugControllerTests
 
         var controller = new UsersDebugController(userService, NoReviews(), _tickets, Substitute.For<ICommunicationPreferenceService>());
 
-        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "displayName", sortDesc: true) as ViewResult;
+        var result = await controller.Index(page: 1, pageSize: 50, sortBy: "burnerName", sortDesc: true) as ViewResult;
 
         var vm = (UsersDebugViewModel)result!.Model!;
         vm.Rows.Select(r => r.BurnerName).Should().Equal("Carol", "Bob", "Alice");

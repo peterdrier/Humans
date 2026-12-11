@@ -11,7 +11,6 @@ using NSubstitute;
 
 namespace Humans.Debug.Tests.Services;
 
-/// <summary>Unit tests for the Venn/UpSet set-membership mask math.</summary>
 public class UserSetMembershipCalculatorTests
 {
     private readonly ISettingsService _burnSettings = Substitute.For<ISettingsService>();
@@ -44,9 +43,9 @@ public class UserSetMembershipCalculatorTests
             snapshot, _burnSettings, _shiftView, _tickets, _preferences);
 
         result.TotalUsers.Should().Be(3);
-        result.CountsByMask[3].Should().Be(1); // Profile | Ticket
-        result.CountsByMask[4].Should().Be(1); // Shift
-        result.CountsByMask[0].Should().Be(1); // none
+        result.CountsByMask[3].Should().Be(1);
+        result.CountsByMask[4].Should().Be(1);
+        result.CountsByMask[0].Should().Be(1);
     }
 
     [HumansFact]

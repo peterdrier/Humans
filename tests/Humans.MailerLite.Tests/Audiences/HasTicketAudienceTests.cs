@@ -48,6 +48,8 @@ public class HasTicketAudienceTests
             .Returns(OrdersForTicketHolders(ticketHolders));
 
         var users = Substitute.For<IUserService>();
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, UserInfo>());
         users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new List<UserInfo>());
 
         return new HasTicketAudience(tickets, users, MarketingPreferenceStubs.For());

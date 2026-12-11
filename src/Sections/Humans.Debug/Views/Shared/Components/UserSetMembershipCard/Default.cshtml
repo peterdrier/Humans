@@ -69,7 +69,6 @@
             window.d3.select('#userVenn').datum(sets).call(chart);
         }
 
-        // ---- UpSet: 4 sets (Profile / Ticket / Shift / Marketing), 16 buckets ----
         var upset = document.getElementById('userUpset');
         if (upset && window.UpSetJS) {
             var buckets = JSON.parse(upset.dataset.buckets);

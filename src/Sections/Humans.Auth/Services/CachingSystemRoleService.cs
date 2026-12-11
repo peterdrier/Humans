@@ -32,21 +32,10 @@ internal sealed class CachingSystemRoleService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default)
-    {
-        await EnsureWarmedAsync(ct);
-        var now = _clock.GetCurrentInstant();
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var row in AsReadOnlyDictionary.Values)
-        {
-            if (row.IsActiveAt(now))
-            {
-                counts.TryGetValue(row.RoleName, out var c);
-                counts[row.RoleName] = c + 1;
-            }
-        }
-        return counts;
-    }
+    public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default) =>
+        (await ActiveRowsAsync(ct))
+            .GroupBy(row => row.RoleName, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
     protected override async Task WarmAllAsync(Action<Guid, SystemRoleRow> publish, CancellationToken ct)
     {
