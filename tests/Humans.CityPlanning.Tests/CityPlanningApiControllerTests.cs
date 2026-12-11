@@ -167,7 +167,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         }
 
         var file = result.Should().BeOfType<FileContentResult>().Which;
-        using var json = System.Text.Json.JsonDocument.Parse(file.FileContents);
+        using var json = JsonDocument.Parse(file.FileContents);
         var exportedIds = json.RootElement.GetProperty("features").EnumerateArray()
             .Select(feature => feature.GetProperty("properties").GetProperty("containerId").GetGuid());
         exportedIds.Should().BeEquivalentTo((isAdmin ? containers : containers.Take(2)).Select(container => container.Id));
@@ -498,7 +498,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     [HumansFact]
     public async Task RestoreCampPolygon_NegativeHistoricArea_IsBadRequest()
     {
-        var history = new Domain.CampPolygonHistory
+        var history = new CampPolygonHistory
         {
             CampSeasonId = _campSeasonId,
             GeoJson = Square,

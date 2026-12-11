@@ -293,7 +293,7 @@ public sealed class TaskBulkLoadTests
     {
         var result = await LoadAsync(true, Item("a", eventId: Spring, start: new(Day: day)), Item("b", eventId: Spring, due: new(Day: day)));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new (string?, string)[] { ("a", "start"), ("b", "due") });
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[] { ("a", "start"), ("b", "due") });
     }
 
     [HumansFact]
@@ -348,7 +348,7 @@ public sealed class TaskBulkLoadTests
             new BulkLoadTask("c", Production, "T", Description: new string('d', 4001)),
             new BulkLoadTask("d", Production, "T", Priority: (SlotPriority)99));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new (string?, string)[]
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[]
         {
             ("a", "slotCount"), ("b", "approvalReason"), ("c", "description"), ("d", "priority"),
         });

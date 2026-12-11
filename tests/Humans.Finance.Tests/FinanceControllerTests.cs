@@ -57,7 +57,7 @@ public class FinanceControllerTests
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
     private readonly IExpenseReportService _expenses = Substitute.For<IExpenseReportService>();
     private readonly IHoldedService _holdedLedger = TestContacts.Holded();
-    private readonly Humans.Base.Interfaces.ICronRunNow _cron = Substitute.For<Humans.Base.Interfaces.ICronRunNow>();
+    private readonly Base.Interfaces.ICronRunNow _cron = Substitute.For<Base.Interfaces.ICronRunNow>();
 
     public FinanceControllerTests()
     {

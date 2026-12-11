@@ -36,7 +36,7 @@ public class SystemTeamSyncJobBarrioLeadsTests
     private readonly IAuditLogService _auditLogService = Substitute.For<IAuditLogService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly TeamsEmails _emailMessages = TestTeamsEmails.Create();
-    private Humans.Roles.Contracts.IRoleService _roles = Infrastructure.TestRoles.With();
+    private Roles.Contracts.IRoleService _roles = TestRoles.With();
 
     private SystemTeamSyncJob CreateJob(IConsentService? consentService = null, ITeamResourceService? resources = null)
     {
@@ -313,9 +313,9 @@ public class SystemTeamSyncJobBarrioLeadsTests
             "Kept", TeamMemberRole.Coordinator, SystemTeamType.None, HasManagementRoleAssignment: false);
         var promoted = kept with { TeamMemberId = Guid.NewGuid(), UserId = Guid.NewGuid(), Role = TeamMemberRole.Member };
         var otherTeam = kept with { TeamMemberId = Guid.NewGuid(), TeamId = Guid.NewGuid() };
-        _roles = Infrastructure.TestRoles.With(new Humans.Roles.Contracts.RoleInfo(
+        _roles = TestRoles.With(new Roles.Contracts.RoleInfo(
             Guid.NewGuid(), TeamOwner.Of(kept.TeamId), "Coordinator", "coordinator", null, null, 2, [], 0,
-            Humans.Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, [],
+            Roles.Contracts.RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, [],
             [new(kept.UserId, 0), new(promoted.UserId, 1)]));
         _teamService.GetActiveMembershipsForRoleReconciliationAsync(Arg.Any<CancellationToken>())
             .Returns(new[] { kept, promoted, otherTeam });

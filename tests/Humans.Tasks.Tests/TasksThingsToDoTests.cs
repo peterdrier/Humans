@@ -26,8 +26,8 @@ public sealed class TasksThingsToDoTests
             .Returns(managedTeams.Select(t => new Owner(TeamOwner.Kind, t)).ToList());
         using var services = new ServiceCollection()
             .AddSingleton(_permissions)
-            .AddSingleton<Humans.Tasks.Services.ITaskService>(_kit.Service)
-            .AddSingleton<IStringLocalizer<TasksResource>>(new TaskTestKit.ResourceLocalizer())
+            .AddSingleton<Services.ITaskService>(_kit.Service)
+            .AddSingleton<IStringLocalizer<TasksResource>>(new ResourceLocalizer())
             .BuildServiceProvider();
         var principal = userId is { } id
             ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test"))
@@ -118,7 +118,7 @@ public sealed class TasksThingsToDoTests
     public async Task Requests_OnDoneTask_StillCounted()
     {
         var done = await RequestAsync(Production, "Old");
-        await _kit.SetStatusAsync(done, Humans.Tasks.Domain.TaskItemStatus.Done);
+        await _kit.SetStatusAsync(done, Domain.TaskItemStatus.Done);
 
         (await EntriesAsync(_manager, Production)).Should().ContainSingle();
     }
