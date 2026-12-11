@@ -220,6 +220,16 @@ themes:
     notes: >-
       Added 2026-12-06 with Chaff 0.3.2. Chaff is new: verify each site before
       fixing; file false positives on peterdrier/chaff, never suppress.
+  - id: resharper-warnings
+    title: ReSharper code-quality warnings (peterdrier/Humans#2582)
+    detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
+    review: light
+    last_swept: 2026-12-11
+    remaining: 560
+    notes: >-
+      Not in the build, so agents never see them. Tooling, traps and per-PR
+      counts on the issue. AccessToDisposedClosure is off under tests/ only
+      (Peter, 2026-12-11); every other rule stays on.
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"
