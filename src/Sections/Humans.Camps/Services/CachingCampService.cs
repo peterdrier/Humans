@@ -404,7 +404,7 @@ internal sealed class CachingCampService(
         });
 
     public Task<CampMembershipMutationResult> ApproveCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, 
+        Guid scopedCampId, Guid campMemberId,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
@@ -414,7 +414,7 @@ internal sealed class CachingCampService(
         });
 
     public Task<CampMembershipMutationResult> RejectCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, 
+        Guid scopedCampId, Guid campMemberId,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
@@ -424,7 +424,7 @@ internal sealed class CachingCampService(
         });
 
     public Task<CampMembershipMutationResult> RemoveCampMemberAsync(
-        Guid scopedCampId, Guid campMemberId, 
+        Guid scopedCampId, Guid campMemberId,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
@@ -434,7 +434,7 @@ internal sealed class CachingCampService(
         });
 
     public Task<AddCampMemberOutcome> AddCampMemberToActiveSeasonAsync(
-        Guid campId, Guid userId, 
+        Guid campId, Guid userId,
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null) =>
         MutateAsync(async () =>
         {
@@ -445,7 +445,7 @@ internal sealed class CachingCampService(
         });
 
     public Task<AssignCampRoleOutcome> AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, 
+        Guid campId, Guid roleDefinitionId, Guid userId,
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null) =>
         MutateAsync(async () =>
         {
@@ -478,7 +478,7 @@ internal sealed class CachingCampService(
         });
 
     public Task<CampAdminMutationResult> SetCampSeasonEeSlotCountAsync(
-        Guid campSeasonId, int slotCount, 
+        Guid campSeasonId, int slotCount,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {
@@ -489,7 +489,7 @@ internal sealed class CachingCampService(
         });
 
     public Task<SetEarlyEntryOutcome> SetEarlyEntryAsync(
-        Guid scopedCampId, Guid campMemberId, bool granted, 
+        Guid scopedCampId, Guid campMemberId, bool granted,
         CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
         {

@@ -164,7 +164,7 @@ internal sealed class EmailOutboxService(
                 .ToList());
     }
 
-    public async Task<int> BackfillDailySendCountsAsync( CancellationToken cancellationToken = default)
+    public async Task<int> BackfillDailySendCountsAsync(CancellationToken cancellationToken = default)
     {
         var actorUserId = await RequireSignedInCallerAsync(cancellationToken);
         var rows = await ComputeMissingBackfillRowsAsync(cancellationToken);
