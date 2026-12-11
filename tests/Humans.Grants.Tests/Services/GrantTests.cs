@@ -73,7 +73,8 @@ public sealed class GrantTests : GrantsTestHarness
 
         if (source)
         {
-            var result = await NewService().IssueAsync("low-income", unavailable, null, actor);
+            ActAs(actor);
+            var result = await NewService().IssueAsync("low-income", unavailable, null);
             result.Succeeded.Should().BeFalse();
             result.Refusal.Should().Be(GrantWriteRefusal.RecipientUnavailable);
             result.GrantId.Should().Be(Guid.Empty);
@@ -145,11 +146,11 @@ public sealed class GrantTests : GrantsTestHarness
 
         ActAs(actor);
         var grantId = source
-            ? (await service.IssueAsync("low-income", person, "app-42", actor)).GrantId
+            ? (await service.IssueAsync("low-income", person, "app-42")).GrantId
             : (await service.IssueToAsync(program.Id, [person], null)).Value!.Single();
         (await service.ResendNoticeAsync(program.Id, grantId)).Refusal.Should().BeNull();
         if (source)
-            (await service.RevokeAsync("low-income", person, "Withdrew", actor)).Succeeded.Should().BeTrue();
+            (await service.RevokeAsync("low-income", person, "Withdrew")).Succeeded.Should().BeTrue();
         else
             (await service.RevokeGrantAsync(program.Id, grantId, "Withdrew")).Refusal.Should().BeNull();
 
@@ -220,16 +221,17 @@ public sealed class GrantTests : GrantsTestHarness
         AliasMergedId(archived, survivor);
         var actor = SeedUser("Admin");
         await SeedProgramAsync(GrantIssuer.Source, "low-income");
+        ActAs(actor);
         var service = NewService();
 
-        var first = await service.IssueAsync("low-income", archived, "app-42", actor);
-        var retry = await service.IssueAsync("low-income", survivor, "app-43", actor);
+        var first = await service.IssueAsync("low-income", archived, "app-42");
+        var retry = await service.IssueAsync("low-income", survivor, "app-43");
 
         first.Succeeded.Should().BeTrue();
         retry.Should().Be(first);
         (await ReadGrantsAsync()).Should().ContainSingle().Which.UserId.Should().Be(survivor);
         await ReceivedNoticeAsync(GrantsNotificationSources.GrantReceived, survivor);
-        (await service.RevokeAsync("low-income", archived, "Withdrew", actor)).Revoked.Should().BeTrue();
+        (await service.RevokeAsync("low-income", archived, "Withdrew")).Revoked.Should().BeTrue();
         (await ReadGrantAsync(first.GrantId)).RevokeReason.Should().Be("Withdrew");
         await ReceivedNoticeAsync(GrantsNotificationSources.GrantRevoked, survivor);
     }
@@ -243,13 +245,14 @@ public sealed class GrantTests : GrantsTestHarness
         var actor = SeedUser("Admin");
         var program = await SeedProgramAsync(GrantIssuer.Source, "low-income");
         var held = await SeedGrantAsync(program, archived);
+        ActAs(actor);
         var service = NewService();
 
-        var issue = await service.IssueAsync("low-income", survivor, null, actor);
+        var issue = await service.IssueAsync("low-income", survivor, null);
 
         issue.GrantId.Should().Be(held.Id);
         Email.ReceivedCalls().Should().BeEmpty();
-        (await service.RevokeAsync("low-income", survivor, "Withdrew", actor)).Revoked.Should().BeTrue();
+        (await service.RevokeAsync("low-income", survivor, "Withdrew")).Revoked.Should().BeTrue();
         (await ReadGrantAsync(held.Id)).RevokeReason.Should().Be("Withdrew");
         (await ReadGrantsAsync()).Should().ContainSingle();
     }
@@ -466,10 +469,11 @@ public sealed class GrantTests : GrantsTestHarness
         var actor = SeedUser("Admin");
         await SeedProgramAsync(GrantIssuer.Source, "low-income", status: GrantProgramStatus.Closed, name: "Last year");
         var program = await SeedProgramAsync(GrantIssuer.Source, "low-income");
+        ActAs(actor);
         var service = NewService();
 
-        var first = await service.IssueAsync("low-income", person, "app-42", actor);
-        var second = await service.IssueAsync("low-income", person, "app-43", actor);
+        var first = await service.IssueAsync("low-income", person, "app-42");
+        var second = await service.IssueAsync("low-income", person, "app-43");
 
         first.Succeeded.Should().BeTrue();
         second.Should().Be(first);
@@ -486,7 +490,8 @@ public sealed class GrantTests : GrantsTestHarness
     {
         await SeedProgramAsync(GrantIssuer.Source, "low-income");
 
-        await NewService().IssueAsync("low-income", SeedUser(), null, SeedUser());
+        ActAs(SeedUser());
+        await NewService().IssueAsync("low-income", SeedUser(), null);
 
         (await ReadGrantsAsync()).Should().ContainSingle().Which.SourceRef.Should().BeNull();
     }
@@ -501,10 +506,10 @@ public sealed class GrantTests : GrantsTestHarness
 
         foreach (var key in new[] { "workers", "nobody" })
         {
-            var issue = await service.IssueAsync(key, SeedUser(), null, SeedUser());
+            var issue = await service.IssueAsync(key, SeedUser(), null);
             issue.Succeeded.Should().BeFalse();
             issue.Refusal.Should().Be(GrantWriteRefusal.NoOpenProgram);
-            var revoke = await service.RevokeAsync(key, SeedUser(), null, SeedUser());
+            var revoke = await service.RevokeAsync(key, SeedUser(), null);
             revoke.Succeeded.Should().BeFalse();
             revoke.Refusal.Should().Be(GrantWriteRefusal.NoOpenProgram);
         }
@@ -517,20 +522,19 @@ public sealed class GrantTests : GrantsTestHarness
     public async Task SourceWrite_OverlongInputReturnsRefusalBeforeMutation(bool revoke)
     {
         var person = SeedUser();
-        var actor = SeedUser();
         var program = await SeedProgramAsync(GrantIssuer.Source, "low-income");
         var grant = await SeedGrantAsync(program, person);
         var service = NewService();
 
         if (revoke)
         {
-            var result = await service.RevokeAsync("low-income", person, new string('x', 501), actor);
+            var result = await service.RevokeAsync("low-income", person, new string('x', 501));
             result.Succeeded.Should().BeFalse();
             result.Refusal.Should().Be(GrantWriteRefusal.ReasonTooLong);
         }
         else
         {
-            var result = await service.IssueAsync("low-income", SeedUser(), new string('x', 129), actor);
+            var result = await service.IssueAsync("low-income", SeedUser(), new string('x', 129));
             result.Succeeded.Should().BeFalse();
             result.Refusal.Should().Be(GrantWriteRefusal.SourceReferenceTooLong);
         }
@@ -549,11 +553,28 @@ public sealed class GrantTests : GrantsTestHarness
         var grant = await SeedGrantAsync(program, person);
         var service = NewService();
 
-        (await service.RevokeAsync("low-income", SeedUser(), null, SeedUser())).Should().Be(new GrantRevokeResult(false));
-        (await service.RevokeAsync("low-income", person, "Withdrew", SeedUser())).Should().Be(new GrantRevokeResult(true));
+        ActAs(SeedUser());
+        (await service.RevokeAsync("low-income", SeedUser(), null)).Should().Be(new GrantRevokeResult(false));
+        (await service.RevokeAsync("low-income", person, "Withdrew")).Should().Be(new GrantRevokeResult(true));
 
         (await ReadGrantAsync(grant.Id)).RevokeReason.Should().Be("Withdrew");
         await ReceivedNoticeAsync(GrantsNotificationSources.GrantRevoked, person);
+    }
+
+    [HumansFact]
+    public async Task SourceWrite_NonManager_IsDenied()
+    {
+        var person = SeedUser();
+        var program = await SeedProgramAsync(GrantIssuer.Source, "low-income");
+        await SeedGrantAsync(program, person);
+        var service = NewService();
+        ActAs(SeedUser(), admin: false);
+
+        await FluentActions.Awaiting(() => service.IssueAsync("low-income", SeedUser(), null))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => service.RevokeAsync("low-income", person, null))
+            .Should().ThrowAsync<AccessDeniedException>();
+        (await ReadGrantsAsync()).Should().ContainSingle().Which.RevokedAt.Should().BeNull();
     }
 
     [HumansFact]

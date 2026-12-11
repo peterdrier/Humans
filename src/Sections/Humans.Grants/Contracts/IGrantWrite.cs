@@ -4,7 +4,8 @@ namespace Humans.Grants.Contracts;
 
 /// <summary>
 /// A source section filling the one open program with its source key. Expected refusals are returned; dependency
-/// failures propagate. Mutations are audited with the actor and the source's reference.
+/// failures propagate. The signed-in caller must manage the program or be a Grants Admin or Admin; mutations are
+/// audited as the caller, with the source's reference.
 /// </summary>
 public interface IGrantWrite : IApplicationService
 {
@@ -14,11 +15,11 @@ public interface IGrantWrite : IApplicationService
     /// Missing or tombstoned recipients are refused before creating a grant or sending notices.
     /// </summary>
     Task<GrantIssueResult> IssueAsync(
-        string sourceKey, Guid userId, string? sourceRef, Guid actorUserId, CancellationToken ct = default);
+        string sourceKey, Guid userId, string? sourceRef, CancellationToken ct = default);
 
     /// <summary>Tells the person, with <paramref name="reason"/>. No live grant is a successful result with Revoked false.</summary>
     Task<GrantRevokeResult> RevokeAsync(
-        string sourceKey, Guid userId, string? reason, Guid actorUserId, CancellationToken ct = default);
+        string sourceKey, Guid userId, string? reason, CancellationToken ct = default);
 }
 
 public enum GrantWriteRefusal

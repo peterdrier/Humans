@@ -46,9 +46,9 @@ public sealed class LowIncomeAdminControllerTests
 
     public LowIncomeAdminControllerTests()
     {
-        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new GrantIssueResult(Guid.NewGuid()));
-        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new GrantRevokeResult(false));
     }
 
@@ -65,7 +65,7 @@ public sealed class LowIncomeAdminControllerTests
     }
 
     [HumansFact]
-    public async Task Grant_IssuesUnderTheLowIncomeKey_AsTheActor()
+    public async Task Grant_Person_IssuesUnderLowIncomeKey()
     {
         var person = Guid.NewGuid();
         var controller = NewController();
@@ -73,7 +73,7 @@ public sealed class LowIncomeAdminControllerTests
         var result = await controller.Grant(person);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(LowIncomeAdminController.Index));
-        await _grants.Received(1).IssueAsync(Section.SourceKey, person, null, _actor, Arg.Any<CancellationToken>());
+        await _grants.Received(1).IssueAsync(Section.SourceKey, person, null, Arg.Any<CancellationToken>());
         Message(controller, TempDataKeys.SuccessMessage).Should().NotBeNull();
     }
 
@@ -83,7 +83,7 @@ public sealed class LowIncomeAdminControllerTests
     public async Task Remove_PassesTheReason_ReportsWhetherAGrantWasHeld(bool held)
     {
         var person = Guid.NewGuid();
-        _grants.RevokeAsync(Section.SourceKey, person, "Moved away", _actor, Arg.Any<CancellationToken>()).Returns(new GrantRevokeResult(held));
+        _grants.RevokeAsync(Section.SourceKey, person, "Moved away", Arg.Any<CancellationToken>()).Returns(new GrantRevokeResult(held));
         var controller = NewController();
 
         await controller.Remove(person, "Moved away");
@@ -97,9 +97,9 @@ public sealed class LowIncomeAdminControllerTests
     [Xunit.InlineData(true)]
     public async Task NoOpenProgram_IsShownAsAnError_NotThrown(bool revoke)
     {
-        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new GrantIssueResult(Guid.Empty, GrantWriteRefusal.NoOpenProgram));
-        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new GrantRevokeResult(false, GrantWriteRefusal.NoOpenProgram));
         var controller = NewController();
 
@@ -112,7 +112,7 @@ public sealed class LowIncomeAdminControllerTests
     [HumansFact]
     public async Task Refuse_UnavailableRecipient_ShowsError()
     {
-        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new GrantIssueResult(Guid.Empty, GrantWriteRefusal.RecipientUnavailable));
         var controller = NewController();
 
@@ -127,7 +127,7 @@ public sealed class LowIncomeAdminControllerTests
     public async Task Refuse_TooLongReason_ShowsError()
     {
         var person = Guid.NewGuid();
-        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new GrantRevokeResult(false, GrantWriteRefusal.ReasonTooLong));
         var controller = NewController();
 
@@ -146,9 +146,9 @@ public sealed class LowIncomeAdminControllerTests
     {
         Exception failure = argumentFailure ? new ArgumentException("Private dependency diagnostic", nameof(argumentFailure))
             : new InvalidOperationException("Private dependency diagnostic");
-        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.IssueAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(failure);
-        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _grants.RevokeAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(failure);
         var controller = NewController();
         Func<Task> act = async () =>
