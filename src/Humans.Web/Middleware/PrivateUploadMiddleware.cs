@@ -1,5 +1,3 @@
-using Humans.Base.Extensions;
-using System.Security.Claims;
 using Humans.Issues.Contracts;
 using Microsoft.AspNetCore.Authentication;
 
@@ -28,12 +26,10 @@ internal sealed class PrivateUploadMiddleware(RequestDelegate next)
             if (authentication.Succeeded && authentication.Principal is { } principal)
             {
                 context.User = principal;
-                if (principal.GetUserId() is { } userId
-                    && Guid.TryParse(remaining.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(), out var issueId))
+                if (Guid.TryParse(remaining.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(), out var issueId))
                 {
-                    var viewer = new IssueViewer(userId, principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList());
                     var detail = await context.RequestServices.GetRequiredService<IIssueTriage>()
-                        .GetIssueByIdAsync(issueId, viewer);
+                        .GetIssueByIdAsync(issueId);
                     allowed = detail is not null && string.Equals(detail.ScreenshotStoragePath, path.Value![1..], StringComparison.Ordinal);
                 }
             }

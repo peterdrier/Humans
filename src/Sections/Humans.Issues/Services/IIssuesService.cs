@@ -12,10 +12,10 @@ internal interface IIssuesService : IIssueTriage
     Task<int> PurgeExpiredAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Open + Triage issues in the viewer's sections, plus their own; all of them for Admin. <c>InProgress</c>
-    /// counts for nobody.
+    /// Open + Triage issues in the caller's sections, plus their own; all of them for Admin; none for system callers.
+    /// <c>InProgress</c> counts for nobody.
     /// </summary>
-    Task<int> GetActionableCountForViewerAsync(IssueViewer viewer, CancellationToken ct = default);
+    Task<int> GetActionableCountAsync(CancellationToken ct = default);
 
     Task<IssueSubmissionResult> SubmitIssueAsync(
         Guid reporterUserId,

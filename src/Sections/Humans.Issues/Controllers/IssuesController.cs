@@ -1,5 +1,6 @@
 using Humans.Base.Attributes;
 using Humans.Base.Controllers;
+using Humans.Base.Authorization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,12 +32,6 @@ internal sealed class IssuesController(
         .Select(c => c.Value)
         .ToList();
 
-    /// <summary>
-    /// The service refuses anything out of reach on its own; the authorization checks below stay because they shape
-    /// the page and answer 403 where the service would answer 404.
-    /// </summary>
-    private IssueViewer ViewerFor(Guid userId) => new(userId, ClaimsRoles());
-
     [HttpGet("")]
     public async Task<IActionResult> Index(
         IssueViewMode? view,
@@ -48,7 +43,8 @@ internal sealed class IssuesController(
     {
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
-        var viewer = ViewerFor(userId);
+        // Page shape only: the service applies the same reach to the rows from the caller's roles.
+        var isAdmin = RoleChecks.IsAdmin(User);
         var viewMode = view ?? IssueViewMode.All;
 
         // "Open" is every non-terminal status: wider than the nav badge, which counts Open + Triage only.
@@ -62,7 +58,7 @@ internal sealed class IssuesController(
         // Non-admin: reporter filter forced to self (Mine button). Admin dropdown is independent.
         Guid? reporterFilter = viewMode == IssueViewMode.Mine
             ? userId
-            : (viewer.IsAdmin ? reporter : null);
+            : (isAdmin ? reporter : null);
 
         var filter = new IssueListFilter(
             Statuses: statuses,
@@ -73,11 +69,11 @@ internal sealed class IssuesController(
             SearchText: !string.IsNullOrWhiteSpace(search) ? search : null,
             Limit: 200);
 
-        var matches = await issues.GetIssueListAsync(filter, viewer);
+        var matches = await issues.GetIssueListAsync(filter);
 
-        var allowedSections = viewer.IsAdmin
+        var allowedSections = isAdmin
             ? routing.AllKnownSections
-            : routing.SectionsForRoles(viewer.Roles).ToList();
+            : routing.SectionsForRoles(ClaimsRoles()).ToList();
 
         var sectionOptions = allowedSections
             .Select(s => new SectionOption { Section = s, Label = AreaLabelMap.LabelFor(s, localizer, routing) })
@@ -85,7 +81,7 @@ internal sealed class IssuesController(
             .ToList();
 
         var reporterOptions = new List<ReporterDropdownItem>();
-        if (viewer.IsAdmin)
+        if (isAdmin)
         {
             var distinct = await issues.GetDistinctReportersAsync();
             reporterOptions = distinct
@@ -105,9 +101,9 @@ internal sealed class IssuesController(
             View = viewMode,
             CategoryFilter = category,
             SectionFilter = section,
-            ReporterFilter = viewer.IsAdmin ? reporter : null,
+            ReporterFilter = isAdmin ? reporter : null,
             SearchText = search,
-            IsAdmin = viewer.IsAdmin,
+            IsAdmin = isAdmin,
             SelectedIssueId = selected,
             SectionOptions = sectionOptions,
             Reporters = reporterOptions,
@@ -194,8 +190,7 @@ internal sealed class IssuesController(
         if (GetCurrentUserId() is not { } userId) return NotFound();
 
         var isPartial = partial || Request.Headers.XRequestedWith == "XMLHttpRequest";
-        var viewer = ViewerFor(userId);
-        var issue = await issues.GetIssueByIdAsync(id, viewer);
+        var issue = await issues.GetIssueByIdAsync(id);
 
         // Not found and no access look the same. Partial → inline notice; full nav → redirect to Index.
         if (issue is null)
@@ -208,7 +203,7 @@ internal sealed class IssuesController(
         var canHandle = (await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)).Succeeded;
         var isReporter = userId == issue.ReporterUserId;
 
-        var thread = await issues.GetThreadAsync(id, viewer);
+        var thread = await issues.GetThreadAsync(id);
         var vm = MapDetailViewModel(issue, thread, isHandler: canHandle, isReporter: isReporter);
 
         if (canHandle)
@@ -228,9 +223,9 @@ internal sealed class IssuesController(
     [HttpGet("{id}/Screenshot")]
     public async Task<IActionResult> Screenshot(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is null) return NotFound();
 
-        var screenshot = await issues.GetScreenshotAsync(id, ViewerFor(userId));
+        var screenshot = await issues.GetScreenshotAsync(id);
         if (screenshot is null) return NotFound();
 
         Response.Headers.CacheControl = "private, no-store";
@@ -280,11 +275,10 @@ internal sealed class IssuesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PostComment(Guid id, PostIssueCommentModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
+        if (GetCurrentUserId() is null) return NotFound();
 
-        var viewer = ViewerFor(userId);
         // Null for gone and for out of reach alike: only a handler or the reporter sees an issue.
-        var issue = await issues.GetIssueByIdAsync(id, viewer);
+        var issue = await issues.GetIssueByIdAsync(id);
         if (issue is null) return NotFound();
 
         var canHandle = (await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)).Succeeded;
@@ -299,8 +293,6 @@ internal sealed class IssuesController(
         {
             var result = await issues.PostCommentAsync(
                 id,
-                viewer,
-                userId,
                 model.Content,
                 resolveOnPost: model.ResolveOnPost && canHandle);
 
@@ -317,33 +309,31 @@ internal sealed class IssuesController(
         return RedirectToAction(nameof(Index), new { selected = id });
     }
 
-    private async Task<(IActionResult? Error, IssueViewer? Viewer)> RequireTriageAsync(Guid id)
+    /// <summary>The service refuses anything out of reach on its own; this answers 403 where it would answer 404.</summary>
+    private async Task<IActionResult?> RequireTriageAsync(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return (NotFound(), null);
+        if (GetCurrentUserId() is null) return NotFound();
 
-        var viewer = ViewerFor(userId);
-        var issue = await issues.GetIssueByIdAsync(id, viewer);
-        if (issue is null) return (NotFound(), null);
+        var issue = await issues.GetIssueByIdAsync(id);
+        if (issue is null) return NotFound();
         var auth = await authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle);
-        if (!auth.Succeeded) return (Forbid(), null);
+        if (!auth.Succeeded) return Forbid();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid issue triage form for {IssueId}", id);
-            return (BadRequest(ModelState), null);
+            return BadRequest(ModelState);
         }
 
-        return (null, viewer);
+        return null;
     }
 
     [HttpPost("{id}/Status")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(Guid id, UpdateIssueStatusModel model)
     {
-        var triage = await RequireTriageAsync(id);
-        if (triage.Error is not null) return triage.Error;
-        var viewer = triage.Viewer!;
+        if (await RequireTriageAsync(id) is { } error) return error;
 
-        var result = await issues.UpdateStatusAsync(id, viewer, model.Status, viewer.UserId);
+        var result = await issues.UpdateStatusAsync(id, model.Status);
         return MutationResult(id, result, "Issue_Status_Updated");
     }
 
@@ -351,11 +341,9 @@ internal sealed class IssuesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateAssignee(Guid id, UpdateIssueAssigneeModel model)
     {
-        var triage = await RequireTriageAsync(id);
-        if (triage.Error is not null) return triage.Error;
-        var viewer = triage.Viewer!;
+        if (await RequireTriageAsync(id) is { } error) return error;
 
-        var result = await issues.UpdateAssigneeAsync(id, viewer, model.AssigneeUserId, viewer.UserId);
+        var result = await issues.UpdateAssigneeAsync(id, model.AssigneeUserId);
         return MutationResult(id, result, "Issue_Assignee_Updated");
     }
 
@@ -363,11 +351,9 @@ internal sealed class IssuesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateSection(Guid id, UpdateIssueSectionModel model)
     {
-        var triage = await RequireTriageAsync(id);
-        if (triage.Error is not null) return triage.Error;
-        var viewer = triage.Viewer!;
+        if (await RequireTriageAsync(id) is { } error) return error;
 
-        var result = await issues.UpdateSectionAsync(id, viewer, model.Section, viewer.UserId);
+        var result = await issues.UpdateSectionAsync(id, model.Section);
         if (result.NotFound) return NotFound();
         if (result.Succeeded)
         {
@@ -387,11 +373,9 @@ internal sealed class IssuesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetGitHubIssue(Guid id, SetIssueGitHubIssueModel model)
     {
-        var triage = await RequireTriageAsync(id);
-        if (triage.Error is not null) return triage.Error;
-        var viewer = triage.Viewer!;
+        if (await RequireTriageAsync(id) is { } error) return error;
 
-        var result = await issues.SetGitHubIssueNumberAsync(id, viewer, model.GitHubIssueNumber, viewer.UserId);
+        var result = await issues.SetGitHubIssueNumberAsync(id, model.GitHubIssueNumber);
         return MutationResult(id, result, "Issue_GitHub_Linked");
     }
 
