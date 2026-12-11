@@ -32,6 +32,7 @@ graph LR
     Cron
     Debug
     Development
+    Didit
     EarlyEntry
     Email
     Events
@@ -70,6 +71,7 @@ graph LR
     TicketTailor
     Tickets
     Tour
+    Under26
     Users
     Workgroups
     Agent --> Audit
@@ -309,6 +311,10 @@ graph LR
     Tickets -.-> Notifications
     Tickets -.-> Teams
     Tickets -.-> Users
+    Under26 --> Didit
+    Under26 --> Grants
+    Under26 --> Settings
+    Under26 -.-> Tickets
     Users --> Audit
     Users --> Auth
     Users --> Cantina

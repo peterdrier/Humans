@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="0" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>1.3</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Under26_Banner_Title" xml:space="preserve"><value>Meno di 26 anni?</value></data>
+  <data name="Under26_Banner_Body" xml:space="preserve"><value>Verifica la tua età per il biglietto più economico. Didit, il nostro partner per la verifica dell'identità, controlla il tuo documento e un selfie; Humans conserva solo il risultato.</value></data>
+  <data name="Under26_Banner_Cta" xml:space="preserve"><value>Verifica la mia età</value></data>
+  <data name="Under26_Result_Title" xml:space="preserve"><value>Verifica under 26</value></data>
+  <data name="Under26_Result_Qualified" xml:space="preserve"><value>Hai i requisiti. Il prezzo under 26 ora compare quando acquisti.</value></data>
+  <data name="Under26_Result_TooYoung" xml:space="preserve"><value>Devi avere almeno 18 anni il primo giorno dell'evento.</value></data>
+  <data name="Under26_Result_TooOld" xml:space="preserve"><value>Il prezzo è per chi oggi ha meno di 26 anni.</value></data>
+  <data name="Under26_Result_NameMismatch" xml:space="preserve"><value>Il nome sul tuo documento non corrisponde al nome legale del tuo profilo. Correggi il profilo o usa un altro documento, poi riprova.</value></data>
+  <data name="Under26_Result_Pending" xml:space="preserve"><value>Didit sta ancora controllando il tuo documento. Ricarica questa pagina tra qualche minuto.</value></data>
+  <data name="Under26_Result_CheckFailed" xml:space="preserve"><value>Didit non è riuscito a confermare il tuo documento. Puoi riprovare.</value></data>
+  <data name="Under26_Result_NotYours" xml:space="preserve"><value>Questa verifica è stata avviata da un altro account. Avviane una nuova dal tuo.</value></data>
+  <data name="Under26_Result_Unavailable" xml:space="preserve"><value>Il prezzo under 26 non è disponibile al momento.</value></data>
+  <data name="Under26_Result_TryAgain" xml:space="preserve"><value>Riprova</value></data>
+  <data name="Under26_Result_BackToTickets" xml:space="preserve"><value>Torna ai biglietti</value></data>
+</root>
