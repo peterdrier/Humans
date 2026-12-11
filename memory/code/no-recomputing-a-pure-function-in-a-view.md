@@ -15,5 +15,3 @@ If a pure function already computes a value, the view renders that value — it 
 - **Authorization is the one exception, and it runs the other way.** Visibility that follows from an authorization policy is resolved *in* the view through `@inject IAuthorizationService`, never handed down as a `Can…` boolean on the view model — see [`auth-in-views-self-resolving`](auth-in-views-self-resolving.md). This rule is about the domain decisions a pure function has already made; that one is about who may see them.
 
 **Related:** [`auth-in-views-self-resolving`](auth-in-views-self-resolving.md) for the authorization carve-out, and `docs/architecture/design-rules.md` on controllers translating rather than deciding — the same reason, one layer up.
-
-**Kept (not derivable, no analyzer):** duplication split across Razor and C# is invisible to the build and the tests.

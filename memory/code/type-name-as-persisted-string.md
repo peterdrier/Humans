@@ -24,5 +24,3 @@ backfill old rows to match a new name; they were never wrong
 
 **Related:** [`no-rename-serialized-fields`](no-rename-serialized-fields.md) covers property names
 inside stored JSON.
-
-**Kept (not derivable, no analyzer):** a rename breaks it with a green build.

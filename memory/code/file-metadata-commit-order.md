@@ -13,5 +13,3 @@ Save new bytes before publishing their storage reference or content type. Keep e
 - Preserve previous metadata when a replacement upload fails.
 - After commit, clean superseded files with `CancellationToken.None`; log cleanup failures without reversing the successful operation.
 - Retain the section's GDPR read gate even when an orphan file remains.
-
-**Kept (not derivable, no analyzer):** the ordering spans repository, service and file storage; no single file shows it.

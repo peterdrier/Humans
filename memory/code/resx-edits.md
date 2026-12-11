@@ -14,5 +14,3 @@ Every `.resx` change is a **targeted exact-string edit**, done once per culture 
 **Why:** a resx has a fragile header and parity-tested culture siblings. Reformatting turns a one-word change into an unreviewable diff, and reviewers stop reading resx diffs after the first one.
 
 **Related:** [`resource-key-prefix-matches-section`](resource-key-prefix-matches-section.md) for what a new key is called.
-
-**Kept (not derivable, no analyzer):** edit discipline for parity-tested files; nothing in the files shows it.

@@ -49,5 +49,3 @@ public class ShiftCardsViewComponent : ViewComponent {
 ```
 
 **Related:** [`viewcomponent-no-cache`](viewcomponent-no-cache.md) — view components must not own caching.
-
-**Kept (not derivable, no analyzer):** two architecture atoms link it as the settled rule.

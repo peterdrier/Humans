@@ -27,5 +27,3 @@ public class User {
 - Adding new properties is safe (old records will use default values)
 
 **Related:** [`json-serialization`](json-serialization.md) — required attributes when adding new serialized types.
-
-**Kept (not derivable, no analyzer):** stored JSON shape isn't visible at the type, and a rename loses data silently.

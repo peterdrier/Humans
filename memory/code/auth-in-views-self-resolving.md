@@ -15,5 +15,3 @@ Reusable views and view components should resolve their own authorization decisi
 - This is parallel to the service rule in [`authorization-conventions`](authorization-conventions.md): services are auth-free (auth happens before the call); views are auth-aware (auth happens in the view via `IAuthorizationService`).
 
 **Not a hard rule** — directional. We improve over time, we haven't backfilled the existing `Can…` bools, and that's fine.
-
-**Kept (not derivable, no analyzer):** legacy `Can…` booleans still dominate the neighbouring views, and a `Can…` bool can be domain state, so no analyzer can tell.

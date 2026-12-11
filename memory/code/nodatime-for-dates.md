@@ -24,5 +24,3 @@ like an event's wall-clock start in the event's zone (`Event:TimeZoneId`). Conve
 **Why:** one time model means no `DateTimeKind` guessing, no double conversions, and the zone is always explicit.
 
 **Related:** [`datetime-format-single-home`](../architecture/datetime-format-single-home.md).
-
-**Kept (not derivable, no analyzer):** HUM0048 covers member types only; the clock, UTC and JSON-converter guidance isn't enforced.

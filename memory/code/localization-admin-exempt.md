@@ -19,5 +19,3 @@ That list is illustrative, not the gate: a new operator-only page is exempt with
 **One named public exception: `/About/Logos`** (the logo library) is exempt by Peter's call (2026-11-27): a side page whose content is model commentary. Entry notes are English only and the page takes no new resx keys; its existing keys can stay.
 
 **Otherwise, a view without that gate is never exempt**, wherever it is routed — including a partial or modal opened from an admin page. The gate on the rendered markup decides, not the page that opened it. An `<img alt>` is a user-facing string too: screen readers read it.
-
-**Kept (not derivable, no analyzer):** Peter's rulings set the exemption, and AGENTS.md links it.
