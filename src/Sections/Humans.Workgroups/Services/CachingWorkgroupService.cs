@@ -83,176 +83,170 @@ internal sealed class CachingWorkgroupService(
         (await GetRegisterAsync(ct)).Where(w => w.IsMember(userId)).ToList();
 
     public Task<WorkgroupMutationResult<Guid>> ApplyAsync(
-        Guid actorUserId, WorkgroupApplication application, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.ApplyAsync(actorUserId, application, ct));
+        WorkgroupApplication application, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ApplyAsync(application, ct));
 
-    public Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, Guid userId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.JoinAsync(workgroupId, userId, ct));
+    public Task<WorkgroupMutationResult> JoinAsync(Guid workgroupId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.JoinAsync(workgroupId, ct));
 
     public Task<WorkgroupMutationResult> ApproveMemberAsync(
-        Guid workgroupId, Guid actorUserId, Guid userId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.ApproveMemberAsync(workgroupId, actorUserId, userId, ct));
+        Guid workgroupId, Guid userId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ApproveMemberAsync(workgroupId, userId, ct));
 
     public Task<WorkgroupMutationResult> DeclineMemberAsync(
-        Guid workgroupId, Guid actorUserId, Guid userId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.DeclineMemberAsync(workgroupId, actorUserId, userId, ct));
+        Guid workgroupId, Guid userId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.DeclineMemberAsync(workgroupId, userId, ct));
 
     public Task<WorkgroupMutationResult> AddMemberAsync(
-        Guid workgroupId, Guid actorUserId, Guid userId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.AddMemberAsync(workgroupId, actorUserId, userId, ct));
+        Guid workgroupId, Guid userId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.AddMemberAsync(workgroupId, userId, ct));
 
     public Task<WorkgroupMutationResult> LeaveAsync(
         Guid workgroupId,
-        Guid userId,
         Guid? replacementCoordinatorUserId,
         CancellationToken ct = default) =>
-        MutateAsync(inner => inner.LeaveAsync(workgroupId, userId, replacementCoordinatorUserId, ct));
+        MutateAsync(inner => inner.LeaveAsync(workgroupId, replacementCoordinatorUserId, ct));
 
     public Task<WorkgroupMutationResult> RequestStatusAsync(
-        Guid workgroupId, Guid actorUserId, string? question, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RequestStatusAsync(workgroupId, actorUserId, question, ct));
+        Guid workgroupId, string? question, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.RequestStatusAsync(workgroupId, question, ct));
 
     public Task<WorkgroupMutationResult> EditRegisterAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupRegisterEdit edit, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.EditRegisterAsync(workgroupId, actorUserId, edit, ct));
+        Guid workgroupId, WorkgroupRegisterEdit edit, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.EditRegisterAsync(workgroupId, edit, ct));
 
     public Task<WorkgroupMutationResult> SetCoordinatorsAsync(
         Guid workgroupId,
-        Guid actorUserId,
         IReadOnlyList<Guid> coordinatorUserIds,
         CancellationToken ct = default) =>
-        MutateAsync(inner => inner.SetCoordinatorsAsync(workgroupId, actorUserId, coordinatorUserIds, ct));
+        MutateAsync(inner => inner.SetCoordinatorsAsync(workgroupId, coordinatorUserIds, ct));
 
     public Task<WorkgroupMutationResult> AppointCoordinatorsAsync(
         Guid workgroupId,
-        Guid actorUserId,
         IReadOnlyList<Guid> coordinatorUserIds,
         CancellationToken ct = default) =>
-        MutateAsync(inner => inner.AppointCoordinatorsAsync(workgroupId, actorUserId, coordinatorUserIds, ct));
+        MutateAsync(inner => inner.AppointCoordinatorsAsync(workgroupId, coordinatorUserIds, ct));
 
     public Task<WorkgroupMutationResult<Guid>> CreateMeetingAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupMeetingSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CreateMeetingAsync(workgroupId, actorUserId, save, ct));
+        Guid workgroupId, WorkgroupMeetingSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CreateMeetingAsync(workgroupId, save, ct));
 
     public Task<WorkgroupMutationResult> UpdateMeetingAsync(
-        Guid meetingId, Guid actorUserId, WorkgroupMeetingSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.UpdateMeetingAsync(meetingId, actorUserId, save, ct));
+        Guid meetingId, WorkgroupMeetingSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.UpdateMeetingAsync(meetingId, save, ct));
 
-    public Task<WorkgroupMutationResult> DeleteMeetingAsync(Guid meetingId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.DeleteMeetingAsync(meetingId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> DeleteMeetingAsync(Guid meetingId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.DeleteMeetingAsync(meetingId, ct));
 
     public Task<WorkgroupMutationResult<Guid>> AddLogEntryAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupLogEntrySave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.AddLogEntryAsync(workgroupId, actorUserId, save, ct));
+        Guid workgroupId, WorkgroupLogEntrySave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.AddLogEntryAsync(workgroupId, save, ct));
 
     public Task<WorkgroupMutationResult> UpdateLogEntryAsync(
-        Guid entryId, Guid actorUserId, WorkgroupLogEntrySave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.UpdateLogEntryAsync(entryId, actorUserId, save, ct));
+        Guid entryId, WorkgroupLogEntrySave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.UpdateLogEntryAsync(entryId, save, ct));
 
-    public Task<WorkgroupMutationResult> DeleteLogEntryAsync(Guid entryId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.DeleteLogEntryAsync(entryId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> DeleteLogEntryAsync(Guid entryId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.DeleteLogEntryAsync(entryId, ct));
 
     public Task<WorkgroupMutationResult> MarkDoneAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupDormantReason reason, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.MarkDoneAsync(workgroupId, actorUserId, reason, ct));
+        Guid workgroupId, WorkgroupDormantReason reason, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.MarkDoneAsync(workgroupId, reason, ct));
 
     public Task<WorkgroupMutationResult<Guid>> CreateDocumentAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupDocumentSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CreateDocumentAsync(workgroupId, actorUserId, save, ct));
+        Guid workgroupId, WorkgroupDocumentSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CreateDocumentAsync(workgroupId, save, ct));
 
     public Task<WorkgroupMutationResult> UpdateDocumentAsync(
-        Guid documentId, Guid actorUserId, WorkgroupDocumentSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.UpdateDocumentAsync(documentId, actorUserId, save, ct));
+        Guid documentId, WorkgroupDocumentSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.UpdateDocumentAsync(documentId, save, ct));
 
-    public Task<WorkgroupMutationResult> PublishDocumentAsync(Guid documentId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.PublishDocumentAsync(documentId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> PublishDocumentAsync(Guid documentId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.PublishDocumentAsync(documentId, ct));
 
     public Task<WorkgroupMutationResult> OpenCommentsAsync(
-        Guid documentId, Guid actorUserId, WorkgroupCommentWindow window, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.OpenCommentsAsync(documentId, actorUserId, window, ct));
+        Guid documentId, WorkgroupCommentWindow window, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.OpenCommentsAsync(documentId, window, ct));
 
-    public Task<WorkgroupMutationResult> CloseCommentsAsync(Guid documentId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CloseCommentsAsync(documentId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> CloseCommentsAsync(Guid documentId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CloseCommentsAsync(documentId, ct));
 
-    public Task<WorkgroupMutationResult> DeliverDocumentAsync(Guid documentId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.DeliverDocumentAsync(documentId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> DeliverDocumentAsync(Guid documentId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.DeliverDocumentAsync(documentId, ct));
 
     public Task<WorkgroupMutationResult<Guid>> AddCommentAsync(
-        Guid documentId, Guid actorUserId, string category, string body, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.AddCommentAsync(documentId, actorUserId, category, body, ct));
+        Guid documentId, string category, string body, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.AddCommentAsync(documentId, category, body, ct));
 
     public Task<WorkgroupMutationResult> RespondToCommentAsync(
         Guid commentId,
-        Guid actorUserId,
         WorkgroupCommentDisposition disposition,
         string? response,
         CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RespondToCommentAsync(commentId, actorUserId, disposition, response, ct));
+        MutateAsync(inner => inner.RespondToCommentAsync(commentId, disposition, response, ct));
 
     public Task<WorkgroupMutationResult> RespondToCategoryAsync(
         Guid documentId,
-        Guid actorUserId,
         string category,
         WorkgroupCommentDisposition disposition,
         string? response,
         CancellationToken ct = default) =>
         MutateAsync(inner =>
-            inner.RespondToCategoryAsync(documentId, actorUserId, category, disposition, response, ct));
+            inner.RespondToCategoryAsync(documentId, category, disposition, response, ct));
 
     public Task<WorkgroupMutationResult> HideCommentAsync(
-        Guid commentId, Guid actorUserId, string reason, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.HideCommentAsync(commentId, actorUserId, reason, ct));
+        Guid commentId, string reason, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.HideCommentAsync(commentId, reason, ct));
 
-    public Task<WorkgroupMutationResult> RegisterAsync(Guid workgroupId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RegisterAsync(workgroupId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> RegisterAsync(Guid workgroupId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.RegisterAsync(workgroupId, ct));
 
     public Task<WorkgroupMutationResult> ReferAsync(
-        Guid workgroupId, Guid actorUserId, string? note, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.ReferAsync(workgroupId, actorUserId, note, ct));
+        Guid workgroupId, string? note, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ReferAsync(workgroupId, note, ct));
 
     public Task<WorkgroupMutationResult> RefuseAsync(
-        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RefuseAsync(workgroupId, actorUserId, reasons, ct));
+        Guid workgroupId, string reasons, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.RefuseAsync(workgroupId, reasons, ct));
 
     public Task<WorkgroupMutationResult> WithdrawAsync(
-        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.WithdrawAsync(workgroupId, actorUserId, reasons, ct));
+        Guid workgroupId, string reasons, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.WithdrawAsync(workgroupId, reasons, ct));
 
     public Task<WorkgroupMutationResult> CloseAsync(
-        Guid workgroupId, Guid actorUserId, string reasons, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.CloseAsync(workgroupId, actorUserId, reasons, ct));
+        Guid workgroupId, string reasons, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.CloseAsync(workgroupId, reasons, ct));
 
-    public Task<WorkgroupMutationResult> ReactivateAsync(Guid workgroupId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.ReactivateAsync(workgroupId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> ReactivateAsync(Guid workgroupId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ReactivateAsync(workgroupId, ct));
 
     public Task<WorkgroupMutationResult<Guid>> RegisterExistingAsync(
-        Guid actorUserId, WorkgroupBootstrap bootstrap, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RegisterExistingAsync(actorUserId, bootstrap, ct));
+        WorkgroupBootstrap bootstrap, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.RegisterExistingAsync(bootstrap, ct));
 
     public Task<WorkgroupMutationResult<ExpenseAccountRef?>> SetBudgetAsync(
-        Guid workgroupId, Guid actorUserId, WorkgroupBudgetSave save, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.SetBudgetAsync(workgroupId, actorUserId, save, ct));
+        Guid workgroupId, WorkgroupBudgetSave save, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.SetBudgetAsync(workgroupId, save, ct));
 
     public Task<WorkgroupMutationResult> SetGoogleGroupAsync(
-        Guid workgroupId, Guid actorUserId, string? prefix, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.SetGoogleGroupAsync(workgroupId, actorUserId, prefix, ct));
+        Guid workgroupId, string? prefix, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.SetGoogleGroupAsync(workgroupId, prefix, ct));
 
     public Task<IReadOnlyList<HoldedChartAccountInfo>> ListExpenseAccountsAsync(CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.ListExpenseAccountsAsync(ct));
 
     public Task<WorkgroupMutationResult> RecordDispositionAsync(
         Guid documentId,
-        Guid actorUserId,
         WorkgroupDisposition disposition,
         string note,
         CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RecordDispositionAsync(documentId, actorUserId, disposition, note, ct));
+        MutateAsync(inner => inner.RecordDispositionAsync(documentId, disposition, note, ct));
 
     public Task<string?> GetRootDriveFolderIdAsync(CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetRootDriveFolderIdAsync(ct));
 
-    public Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, Guid actorUserId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.SetRootDriveFolderIdAsync(folderId, actorUserId, ct));
+    public Task<WorkgroupMutationResult> SetRootDriveFolderIdAsync(string folderId, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.SetRootDriveFolderIdAsync(folderId, ct));
 
     public Task RunDailyRhythmAsync(CancellationToken ct = default) =>
         MutateAsync(inner => inner.RunDailyRhythmAsync(ct));
