@@ -76,7 +76,7 @@ public class DevelopmentPageRenderTests(HumansTestDatabase database) : Integrati
         // Cookie auth redirects an authenticated-but-unauthorized request to AccessDeniedPath: a 302, not a 403.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Volunteer);
 
-        foreach (var url in new[] { "/dev/seed/budget", "/dev/seed/camp-roles", "/dev/seed/demo" })
+        foreach (var url in new[] { "/dev/seed/budget", "/dev/seed/camp-roles", "/dev/seed/demo", "/dev/seed/scrub-contacts" })
         {
             var response = await Client.PostAsync(url, new StringContent(string.Empty));
             response.StatusCode.Should().Be(HttpStatusCode.Found, $"POST {url} must be gated");
