@@ -3,79 +3,58 @@
   src/Humans.Base/Interfaces/ISection*.cs
   src/Humans.Base/Interfaces/IUserPart.cs
   src/Humans.Base/ViewComponents/**
+  src/Sections/Humans.Agent/Services/Preload/AgentPreloadAugmentor.cs
+  src/Sections/Humans.Auth/Contracts/RoleCatalog.cs
+  src/Sections/Humans.Consent/Section.cs
+  src/Sections/Humans.Cron/Section.cs
+  src/Sections/Humans.Debug/Section.cs
+  src/Sections/Humans.Debug/Services/DataMigrationService.cs
+  src/Sections/Humans.Debug/ViewComponents/UserSetMembershipCardViewComponent.cs
+  src/Sections/Humans.Development/Views/Shared/_DevLoginPanel.cshtml
+  src/Sections/Humans.Gdpr/Controllers/UserController.cs
+  src/Sections/Humans.Gdpr/Views/User/Status.cshtml
+  src/Sections/Humans.Settings/Contracts/ISectionSettings.cs
+  src/Sections/Humans.Settings/ViewComponents/SettingsTabComposition.cs
 -->
 <!-- freshness:flag-on-change
-  What the Shell holds and how it composes section contributions. Flag when a seam, a composer, a hosting provider or a platform service is added, moved or removed.
+  Shell ownership, route gates, contribution contracts and their composers. Flag when a listed seam, policy, route or hosting behavior changes.
 -->
 
 # Humans.Web — the Shell
 
-`src/Humans.Web` is the host: chrome, page composition, platform context. Nothing references it. The rules it obeys live in [`design-rules.md`](../../../docs/architecture/design-rules.md) (*Section contributions to the Shell*); this doc says what the Shell holds and how each seam is composed.
+`src/Humans.Web` hosts the application, provides shared chrome, and composes section contributions. Sections own their data and decisions. See [Shell contribution rules](../../../docs/architecture/design-rules.md#section-contributions-to-the-shell) and [operating invariants](health.md).
 
-## What it holds
+## Hosting
 
-Shared background utilities respect Bootstrap’s `bg-opacity-*` on panels, badges and avatar placeholders while retaining their theme colors at full opacity. Explicit text-color utilities take precedence on green badges so count intensities remain readable.
+- `Program.cs` composes persistence, authorization, infrastructure and the request pipeline. MVC feature providers discover internal section controllers and view components. `SystemDbContext` owns the platform's data-protection keys.
+- Section discovery registers active sections and publishes the full inventory through `ISectionCatalog`. `SectionActivation` derives direct consumers from assembly references. It reports unmet dependencies in the startup log and on `/Debug/Sections` without disabling the consumer. See the [startup rules](../../../memory/architecture/no-startup-guards.md).
+- Shared MVC validation resolves translated messages at bind or render time so cached metadata works across cultures.
+- `GatedUploadsFileProvider` excludes private uploads from static lookup and directory listings. The filesystem store treats missing files and directories as read misses. I/O and access errors during file reads and enumeration are logged and propagate. Invalid keys also propagate. Upload statistics surface inventory failures.
 
-- **Compiled section references:** Users and Auth (the identity core) and Issues (`PrivateUploadMiddleware`'s issue-attachment check). `SectionActivation.ShellDependencies` reads them off the assembly; anything else reaches the Shell through a seam. Views sign-in-check with `User.Identity.IsAuthenticated`, never `SignInManager<User>`, which only Users injects.
-- **Composition root.** `Program.cs` builds the app from the discovered sections: `AddHumansPersistence` (the per-section contexts and the migration runner), `AddHumansAuthorizationPolicies`, `AddHumansInfrastructure`, section discovery and contribution registration (`Extensions/SectionDiscoveryExtensions.cs`), `SectionCatalogBuilder` → `ISectionCatalog`, `SectionActivation` (an inactive section that Shell or a running section still consumes is logged at Error at boot and shown on `/Debug/Sections`; the app boots regardless, per [`no-startup-guards`](../../../memory/architecture/no-startup-guards.md)), recurring jobs (`RecurringJobExtensions.UseHumansRecurringJobs`). The one remaining by-name section wiring is `Extensions/Sections/AdminSectionExtensions.cs`. `AddHumansInfrastructure` also registers Base's caller context (`ICurrentUserContext`, `ISystemCallerScope`). The host-owned bindings no one section owns (`EmailSettings`, `GitHubSettings`, telemetry, the configuration inventory) live under `Extensions/Infrastructure/`; a section's own options bind in its `Section.Register` (Google's `GoogleWorkspaceOptions`, Tickets' `TicketVendorSettings`).
-- **Hosting** (`Hosting/`): `SectionControllerFeatureProvider` and `SectionViewComponentFeatureProvider` (route internal section controllers and components), `DevLoginControllerExclusionProvider`, `GatedUploadsFileProvider`, `TempDataCookieValidationMiddleware`.
-- **Chrome:** `_Layout`, `_AdminLayout`, `_LoginPartial`, `_LanguageChooser`, `_AuthorizationPill`, `_VersionInfo`, `_HighContrast` under `Views/Shared/`; the admin composers `AdminSidebar`, `AdminTabs`, `AdminSummary` and the `SignInMethodCard` under `ViewComponents/`; `ShellChrome` is the Shell's own `ISectionChrome` contribution, registered by name because discovery walks section assemblies only.
-- **Clipboard controls:** the shared `data-copy` handler copies field values or element text. Unsupported clipboard APIs, synchronous failures and rejected writes show an error toast; the optional copied notification appears only after success. Diagnostics never contain the copied text. Member-layout errors reuse the translated `Common_Error`; the operator layout supplies plain English.
-- **Browser timezone reporting:** when the session lacks a zone, automatic detection posts the browser zone without blocking the page. HTTP refusals and network failures log a warning without leaving an unhandled promise rejection. A later page load retries while the session still lacks a zone.
-- **Shell frames, not sections:** `/` (Home), `/About` (plus the top-level `/Accessibility` statement), `/Account`, `/Admin/*` and the language and timezone endpoints (`Controllers/`). `/Admin/*` is a nav holder for admin-only actions whose services belong to the sections they act on; new admin pages live at `/<Section>/Admin/*` ([`no-admin-url-section`](../../../memory/architecture/no-admin-url-section.md)).
-- The member dashboard model carries only its rendered identity and display name. Profile images, completion nudges and the tier badge (Governance, via `UserPartSlots.NameBadge`) are rendered by their owning components, without copied dashboard fields. A Rejected account never reaches it: `MembershipRequiredFilter` walls it at `/Gdpr/Status`, where Consent renders the reason.
-- Home dashboard and About staff reads pass request cancellation directly to their user and role reads. Caller cancellation propagates; unrelated staff-load failures retain the existing empty-page fallback.
-- Staff role sections carry only their rendered title, blurb, icon and holders; role keys are used to group assignments before constructing the view model.
-- **Platform context:** `SystemDbContext` + its factory (`Data/`), holding the framework-owned tables no section could plausibly own (today `DataProtectionKeys`); its migrations under `Migrations/System/`. Adding a table to it is Peter's call.
-- **Platform services** (`Services/`): `FileSystemFileStorage` (the one `IFileStorage`), client/HTTP/user-activity stats trackers (the user-activity tracker publishes `humans.active_users`), `TrackingMemoryCache`, the login throttles and previews, `AdminDatabaseDiagnosticsService` with its repository under `Repositories/Admin/`.
-- **Cross-cutting request plumbing:** `Middleware/` (CSP nonce, client stats, private uploads, user activity, view-component tag survival), `ExceptionHandlers/`, `Filters/AuthorizationPillFilter`, `Localization/` (invariant form reading and form-value rendering), `ModelBinders/`, `Health/ConfigurationHealthCheck`, `Authorization/` (policy registration, claims transformation, the membership and name-required filters). No resource authorization handler lives here.
+## Navigation
+
+- `/` serves the public landing page and the member dashboard. Signed-in users pass the name and membership filters before reaching the dashboard. Rejected accounts see `/Gdpr/Status`, where Consent contributes the rejection reason through the AccountStatus slot.
+- `/Account` hosts sign-in and signup. Users and Auth own identity. The Development section supplies the dev login panel when enabled.
+- `/About` links to the logo library and `/Accessibility`. Signed-in visitors also see a link to Staff, which groups active assignments by role name and uses that name for localized blurbs.
+- `/Admin` opens Operations for users who meet `AnyAdminRole`. The sidebar, tabs, row reads and tools apply their respective policies. Section admin pages live under `/<Section>/Admin/*` per the [admin URL rule](../../../memory/architecture/no-admin-url-section.md).
 
 ## Seam catalog
 
-A section contributes to the Shell by implementing a seam on its `Section` class. The seams are the `ISectionContribution`-derived interfaces in `Humans.Base/Interfaces/`; discovery registers every implementation as a singleton against each seam it implements. The composers below are where each contribution is rendered or applied.
+Discovery registers each stateless `ISectionContribution` implementation against its seam interfaces. Section-owned page seams are composed by the owner.
 
-| Seam | Contributes | Composed by |
-|---|---|---|
-| `ISectionNav` | Member top-nav links (and dropdown `Children`) | `SectionNavViewComponent` (base) |
-| `ISectionAdminNav` | Admin sidebar groups and items | `AdminNavComposition.Compose` (base) — merges contributions into shared groups by `AdminNavGroup.Label`; rendered by `AdminSidebarViewComponent`, `AdminTabsViewComponent` (Shell) and `AdminSectionNameViewComponent` (base) |
-| `ISectionAdminTiles` | Operations rows and shortcuts | `AdminSummaryViewComponent` checks the row policy before reading it and authorizes each tool independently. A read returning null omits the row. Community follows Queues through the AdminDashboard chrome slot. |
-| `ISectionChrome` | Layout-embedded view components | `ChromeSlotViewComponent` (base), named slots in `ChromeSlots` |
-| `ISectionMemberDashboard` | Member-dashboard view components | `ChromeSlotViewComponent`, same slots |
-| `ISectionThingsToDo` | Member things-to-do entries | `ThingsToDoViewComponent` (base); returning nothing is the normal case |
-| `IUserPart` | View components on another section's user-facing page, into slots named in `UserPartSlots` | `UserPartsViewComponent` (base) |
-| `ISectionJobs` | Job descriptors (id, type, cron, description) | The Cron section runs them; Shell only discovers the contributions |
-| `ISectionHealthChecks` | Health checks | builder-time, against `IHealthChecksBuilder` in `Program.cs` |
-| `ISectionConfiguration` | The appsettings keys and environment variables the section's code reads | builder-time, into `ConfigurationRegistry` via `AddConfigurationMetadata` — the inventory behind the admin Configuration page |
-| `ISectionEndpoints` | Endpoint mapping (SignalR hubs, hubs routing cannot discover) | endpoint-mapping time, against `IEndpointRouteBuilder` in `Program.cs` — necessarily later than `ISection.Register` |
-| `ISectionPolicies` | Authorization policy registration | `AuthorizationPolicyExtensions` → `Configure<AuthorizationOptions>` (additive; a section's own policy names live on its `<Section>Policies` contracts class, `PolicyNames` keeps the cross-section names, and a cross-section policy is registered by the section its consumers already depend on — Tickets' `ScannerAccess`/`GateAdmit`, Consent's `ReviewQueueAccess`). Every `PolicyNames` constant must resolve to a registered policy |
-| `ISectionRoles` | Grantable roles (`RoleDefinition`) | Auth's `RoleCatalog` singleton — role assignment, the Staff page, Guide headings, dev personas and the `AnyAdminRole` policy |
-| `ISectionAnnotations` | Per-section facts for the published catalog (guide page, agent doc key, issue queue) | `SectionCatalogBuilder` → `ISectionCatalog`, rendered at `/Debug/Sections`; unmatched annotations are logged at startup and shown there |
-| `ISectionSettings` (Settings' `Contracts/`) | `/Settings` tabs (key, label, view component, policy) | Settings' own `SettingsTabComposition` — filters each tab by its `Policy`; rendered by `SettingsTabsViewComponent` |
-| `ISectionAccessMatrix` | Help-widget access-matrix rows | `AccessMatrixViewComponent` (base) and the agent's preloaded corpus; entries carry an explicit `Order` |
-| `ISectionHelp` | Guide/Glossary help content (Markdown in the section's `Docs/help/`, embedded) | `AccessMatrixViewComponent`'s modal and the agent's preloaded glossary corpus; entries carry an explicit `Order` |
-| `ISectionDataMigrations` | Operator-run legacy → new data copies | Debug's `DataMigrationService` — `/Debug/DataMigrations` and the anonymous counts-only `/api/data-migrations` |
-| `ISectionHandovers` | The same copies written as SQL, so start-up can run them on other deployments once retired | Debug's `DataMigrationService` while on the page; `DatabaseMigrationHostedService` once retired |
+| Seam | Composer and contract |
+|---|---|
+| `ISectionNav` | `SectionNavViewComponent` checks visibility and policy on each item and dropdown child. A dropdown with no visible children is omitted. |
+| `ISectionAdminNav` | `AdminNavComposition` merges groups by label and orders groups alphabetically. The Shell sidebar and tabs resolve visible items through `AdminNavItems`. |
+| `ISectionAdminTiles` | `AdminSummaryViewComponent` orders by weight, then ordinal key. It checks the tile policy before reading and checks each tool separately. A read returning null omits the row. A failed read leaves an unavailable row with its authorized tools. |
+| `ISectionChrome`, `ISectionMemberDashboard` | `ChromeSlotViewComponent` renders named slots in layouts and the member dashboard. Operations renders `AdminProblems` before its activity panel and `AdminDashboard` after queues. Debug contributes Community to `AdminDashboard` for Board and Admin. |
+| `ISectionThingsToDo`, `IUserPart` | `ThingsToDoViewComponent` renders member tasks. `UserPartsViewComponent` renders contributions to the host's named user slots. |
+| `ISectionJobs` | Cron owns scheduling and execution of discovered job descriptors. |
+| `ISectionHealthChecks`, `ISectionConfiguration`, `ISectionEndpoints` | The host registers health checks, collects settings in `ConfigurationRegistry`, and maps contributed endpoints. |
+| `ISectionPolicies`, `ISectionRoles` | `AuthorizationPolicyExtensions` registers contributed policies. Auth's `RoleCatalog` collects grantable roles. |
+| `ISectionAnnotations` | `SectionCatalogBuilder` adds section metadata to the published catalog. Unmatched annotations appear in startup logs and on `/Debug/Sections`. |
+| `ISectionSettings` | Settings filters tabs by policy. Authenticated users with no visible tabs still get the empty Settings page. |
+| `ISectionAccessMatrix`, `ISectionHelp` | `AccessMatrixViewComponent` and the Assistant use the matrix and help entries in their explicit order. |
+| `ISectionDataMigrations`, `ISectionHandovers` | Debug composes operator-run copies and their handovers at `/Debug/DataMigrations`. The database migration runner applies retired handovers. |
 
-Section-owned seams that are not Shell composition but follow the same discovery (`ICampPart` on Camps' `.Contracts` leaf, `IIssueQueueOwner` in Base's `Issues/`, `ISearchContributor` in Base's `Interfaces/`, composed by Search's `SearchService`) are documented by their owning sections.
-
-## Composition mechanics
-
-- **Ordering.** The descriptor seams (`ISectionNav`, `ISectionAdminNav` items, `ISectionAdminTiles`, `ISectionChrome`, `ISectionMemberDashboard`, `ISectionThingsToDo`, `ISectionSettings`) carry a `Weight` and sort by it alone, stably, nested lists included; `ISectionHelp` and `ISectionAccessMatrix` order by their entries' explicit `Order`. Admin sidebar groups are the exception: they carry no weight and sort alphabetically by label. The member nav reproduces an editorial order accumulated over time; its weights are not to be re-derived.
-- **Policy on descriptors.** `ISectionSettings` is the descriptor seam whose entries carry a policy. The composer filters: a tab whose policy the user fails is absent from the strip, a tab declaring no policy is offered to every authenticated user (and decides itself whether it renders editable or read-only), and `/Settings` never 404s — a user who passes no policy gets the page with an empty state.
-- **View component slots.** `ChromeComponent`, `SettingsTab` and `UserPart` carry the component as a `Type`; the host names the slot (`ChromeSlots.HeaderRight`, `UserPartSlots.BoardVoteApplicant`) and declares its `TArgs` with `[ViewComponentSlot]`. `ViewComponentSlotContractTests` checks every contributed type against its slot; `ViewComponentTagSurvivalMiddleware` is the dev/QA response scanner that warns when an unresolved `<vc:…>` tag survives into the output.
-- **Which instance a section forwards** to a contributor interface follows where the read is served: forward the caching decorator only when the fan-out read projects from its cached snapshot, otherwise the inner scoped service.
-
-## Behavioural notes
-
-- Outline-primary buttons use umber text so idle labels meet 4.5:1 contrast on vellum card footers. Gold borders and ink-on-gold focus/hover states retain their existing colours.
-
-- Below 600px, buttons, `.form-control` fields and `.form-select` controls have a minimum height of 40px, including compact variants. Desktop sizing stays with Bootstrap.
-
-- Phone table cards reserve space for wrapped labels even when a value is empty.
-
-- The logo museum reads only its displayed run statistics: minutes, output tokens and cost.
-
-- Shared form validation is a Shell concern: `AddHumansInfrastructure` configures MVC's model-binding and numeric client-validation messages through `SharedResource` in all supported cultures, resolved at bind or render time so cached MVC metadata does not freeze the first request's culture. Section annotations use the same resource through the Shell's data-annotation localizer; section-specific business errors stay section-owned.
-- Shell UI fallbacks log unexpected failures at Error with the original exception. Operations keeps a failed row's tools and marks its figure unavailable. Request cancellation propagates. Navigation omits failed pill counts. About omits optional statistics on file lookup, opening and JSON parsing failures, including I/O and access failures.
-- The filesystem store logs unexpected save, non-missing read and temporary-file cleanup failures at Error with their exceptions; cleanup preserves the original save failure or cancellation; a missing file or parent directory is a normal read miss. Other read failures propagate after logging rather than appearing to be missing files.
-- Upload inventories return an empty list only when the requested prefix is absent. Access, traversal and invalid-prefix failures are logged and propagate; the public file-statistics endpoint cannot report them as zero uploads.
+Member links and dropdown children, and admin links within a group, sort stably by weight. A typed component contribution must match the arguments declared on its slot. `ViewComponentSlotContractTests` checks the binding.

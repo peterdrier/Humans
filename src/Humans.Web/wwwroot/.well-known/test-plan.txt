@@ -1,84 +1,24 @@
-# Humans — Browser Test Plan
+# Humans Browser Test Plan
 #
-# This file is served at /.well-known/test-plan.txt and read by the
-# /test-site Claude Code skill before running browser tests.
-# Update this file to add scenarios, flag known issues, or skip tests.
-#
-# Format: plain text, read by an LLM — no strict schema required.
-# Just write clear instructions.
+# Served at /.well-known/test-plan.txt for the /test-site browser workflow.
 
-## Site Info
+## Local setup
 
-- App name: Humans (membership management for Nobodies Collective)
-- Default dev URL: http://localhost:5000
-- Auth: Google OAuth (must be logged in for most pages)
-- Admin role required for /Admin/* pages
-- Scheduled jobs at /Cron (admin only)
+- Start the Humans.Web launch profile with dotnet run --project src/Humans.Web.
+- Open https://localhost:7100 (HTTP listener http://localhost:7101).
+- On /Account/Login, use the Dev login panel. The Development profile enables it by default. Choose Volunteer for member journeys and Admin for operator journeys.
+- Use a local test fixture with an unsigned document for consent checks and a visible team for team checks.
 
-## Known Issues / Skip List
+## Critical paths
 
-# Add items here when a test should be temporarily skipped:
-# - SKIP consent/step-5: Checkbox validation rework in progress
-# (Remove items once the issue is fixed)
+1. Sign in as Volunteer. Confirm that Home opens the member dashboard.
+2. Open /Profile/Me/Edit. Change a field, save, and reopen the form to verify persistence. Make a separate unsaved change and check that leaving prompts before discarding it.
+3. Open an unsigned document from /Consent. Attempt to submit with the consent box unchecked and verify that the validation message matches the selected language. Check the box, submit as the test persona, and verify that the document shows as signed.
+4. Open /Teams and follow a visible team's link. Check that the detail page renders. Check the roster when the persona is permitted to see it.
+5. Sign in as Admin. Open /Admin and follow the Humans link to /Users/Admin. Open a member's detail and check the audit log against an entry in the local fixture.
+6. Verify access boundaries. /Admin requires AnyAdminRole. /Users/Admin and member detail allow Admin, Board and UsersAdmin. /Cron allows Board and Admin to view schedules and reserves manual runs for Admin. Volunteer is denied these destinations.
 
-## Test Credentials
+## Localization
 
-# In development, log in with any Google account.
-# To get Admin access, insert a role_assignment via:
-#   docker exec humans-db-1 psql -U humans -d humans -c \
-#     "INSERT INTO auth_role_assignments (\"Id\", \"UserId\", \"RoleName\", \"ValidFrom\", \"ValidTo\", \"Notes\", \"CreatedAt\", \"CreatedByUserId\") \
-#      VALUES (gen_random_uuid(), '<user-id>', 'Admin', now(), NULL, 'Dev setup', now(), '<user-id>');"
-# Then log out and back in.
-
-## Critical Paths (test these first)
-
-1. Authentication: Can log in and see dashboard
-2. Profile: Can view and edit profile, changes persist
-3. Consent: Can view documents, checkbox validation is localized
-4. Teams: Can browse teams, view details, see members
-5. Admin: Dashboard loads, member list works, audit log shows entries
-
-## Localization Checks
-
-Supported languages: en, es, fr, de, it, ca, nl
-
-When testing i18n:
-- The consent checkbox validation popup must show in the selected language, NOT the browser default
-- Resource keys (like "Profile_SomeKey") must never appear as visible text
-- The language selector should be in the navbar or footer
-
-## Regression Watchlist
-
-These are areas that have had recent bugs. Pay extra attention:
-
-- Consent checkbox validation: must show localized message, not browser default "Please check this box..."
-- Team detail page: Google resources list must not crash (was a StringComparer LINQ translation bug)
-- Profile edit: beforeunload guard should warn about unsaved changes
-
-## Page-Specific Notes
-
-### /Profile/Edit
-- Birthday field is month + day only (no year)
-- Contact fields have per-field visibility (None, LeadsOnly, TeamOnly, Public)
-- Profile picture accepts JPG, PNG, WebP up to 20MB
-- There's a beforeunload guard — navigating away with unsaved changes should prompt
-
-### /Consent/Review/{id}
-- Spanish (Castellano) tab is always first (it's the legally binding version)
-- Other language tabs are alphabetical
-- The consent checkbox uses setCustomValidity for localized validation
-- The "Already Consented" state shows who consented and when
-
-### /Admin/Humans/{id}
-- Shows full audit trail for the member
-- Role assignments show ValidFrom/ValidTo (temporal)
-- "Approve" button only appears for unapproved volunteers
-
-### /Teams/{slug}
-- System teams (Volunteers, Leads, Board, Asociados) exist but may not all be visible
-- Google resources section shows linked Drive folders and Groups
-- Join button behavior depends on team's RequireApproval setting
-
-### /Teams/Map
-- Requires Google Maps API key — will show error without it (this is expected in dev)
-- Only shows members who have shared their city/country
+- Supported languages are en, es, de, it, fr, ca and nl.
+- Use the language chooser and check that member-facing labels and validation update. Flag any resource key displayed as copy.
