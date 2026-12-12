@@ -1658,6 +1658,13 @@ footer {
     border: 2px solid var(--h-border);
 }
 
+/* A signup still waiting for approval: its avatar is ringed in dashes and faded. */
+.avatar-pending {
+    outline: 1px dashed var(--h-aged-ink);
+    outline-offset: 1px;
+    opacity: .5;
+}
+
 .bg-secondary.rounded-circle {
     background-color: color-mix(in srgb, var(--h-sepia) calc(var(--bs-bg-opacity, 1) * 100%), transparent) !important;
     border: 2px solid var(--h-parchment-dark);
