@@ -75,7 +75,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
                     ? BackdoorApiKeyHandler.SchemeName
                     : OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
             // Answers a refused call with the pointer the Claude app follows to find the sign-in.
-            .AddMcp(options =>
+            // Identity lists schemes with a display name on the login and linked-account pages.
+            .AddMcp(McpAuthenticationDefaults.AuthenticationScheme, displayName: string.Empty, options =>
             {
                 options.ForwardAuthenticate = McpCallerScheme;
                 options.Events.OnResourceMetadataRequest = context =>

@@ -64,6 +64,9 @@ internal static class AdminNavItems
             if (item.EnvironmentGate is not null && !item.EnvironmentGate(environment))
                 continue;
 
+            if (item.IsEnabled is not null && !item.IsEnabled(serviceProvider))
+                continue;
+
             if (item.Policy is not null)
             {
                 var auth = await authorization.AuthorizeAsync(user, null, item.Policy);
