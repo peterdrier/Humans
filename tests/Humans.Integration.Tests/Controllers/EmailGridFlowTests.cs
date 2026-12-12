@@ -1,8 +1,10 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -227,6 +229,7 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
             targetUserId = await SeedBareUserAsync(scope, $"verifytarget-{Guid.NewGuid():N}@x.test");
 
             // Added, not verified: the pending state the control exists for.
+            ActAs(scope, targetUserId);
             var userEmailService = scope.ServiceProvider.GetRequiredService<IUserEmailService>();
             var addResult = await userEmailService.AddEmailAsync(targetUserId, pendingEmail);
             emailId = addResult.EmailId;
@@ -288,11 +291,22 @@ public class EmailGridFlowTests(HumansTestDatabase database) : IntegrationTestBa
     private async Task<(string Url, string Token, Guid EmailId)> RequestEmailLinkAsync(Guid userId, string email)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
+        ActAs(scope, userId);
         var added = await scope.ServiceProvider.GetRequiredService<IUserEmailService>()
             .AddEmailAsync(userId, email);
         added.ErrorKey.Should().BeNull();
         return ($"/Users/Emails/Confirm?token={Uri.EscapeDataString(added.Token)}", added.Token, added.EmailId);
     }
+
+    /// <summary>
+    /// Signs <paramref name="userId"/> in as the caller, as their own request would: Users reads who acts itself.
+    /// Not async, so the request set in the accessor's AsyncLocal stays with the calling method.
+    /// </summary>
+    private static void ActAs(IServiceScope scope, Guid userId) =>
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+        };
 
     private async Task<Guid?> MergedToAsync(Guid userId)
     {

@@ -16,7 +16,7 @@ test.describe('Board (09-administration + 18-board-voting)', () => {
     // Views/Home/Error.cshtml *at the original URL*. That view has its own
     // h1 + h2, so `h1, h2` visible + `url contains /Admin` would still pass if
     // board lost AnyAdminRole or /Admin returned any 4xx/5xx.
-    await expect(page.locator('.stats')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Active users', exact: true })).toBeVisible();
     expect(page.url()).toContain('/Admin');
   });
 
