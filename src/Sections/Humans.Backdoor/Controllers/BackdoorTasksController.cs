@@ -77,7 +77,7 @@ internal sealed class BackdoorTasksController(
         {
             var team = await teams.GetTeamBySlugAsync(reference!)
                 ?? (Guid.TryParse(reference, out var id) ? await teams.GetTeamAsync(id) : null);
-            if (team is null || !await permissions.HasAsync(TasksPermissions.Manage, new(TeamOwner.Kind, team.Id)))
+            if (team is null || !await permissions.HasAsync(TasksPermissions.Manage, TeamOwner.Of(team.Id)))
             {
                 denied.Add(reference!);
                 if (team is null)

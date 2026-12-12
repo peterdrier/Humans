@@ -9,6 +9,7 @@
 | `SystemRolesController` | Class | `UsersAdmin, Board, Admin` | `UsersPolicies.Read` (`Roles` roster) |
 | `SystemRolesController.AddRole` (GET/POST) / `RevokeRole` | Action | `UsersAdmin, Admin` | `UsersPolicies.Manage` — Board reads the roster but manages no role (`SystemRoleRules`) |
 | `SystemRolesController.AddRole` (POST) / `RevokeRole` runtime guards | In-method | per target role name | `authorizationService.AuthorizeAsync(User, roleName, PolicyNames.SystemRoleManage)` — resource-based, evaluated by `SystemRoleAuthorizationHandler`. `AddRole` answers `Forbid`, `RevokeRole` answers `404` so a denied actor cannot probe assignment ids |
+| `SystemRolePermissionsController` (`Index`, `Save`) | Class | `Admin` | `PolicyNames.AdminOnly` — a role check, never a permission: whoever could tick role keys could grant themselves anything. Board reads the result on `/Permissions/Admin` |
 | `SystemRolesCardViewComponent` | User part (`AdminDetail`) | `UsersAdmin, Board, Admin` | Renders only in `ProfileCardViewMode.Admin` and when the viewer passes `UsersPolicies.Read`; nothing otherwise |
 
 ## Resource-Based Authorization Handler

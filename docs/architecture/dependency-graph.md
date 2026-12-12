@@ -97,7 +97,6 @@ graph LR
     Backdoor --> Holded
     Backdoor --> Issues
     Backdoor --> Notifications
-    Backdoor --> Permissions
     Backdoor --> Store
     Backdoor --> Surveys
     Backdoor --> Tasks
@@ -107,7 +106,6 @@ graph LR
     BoxOffice -.-> Tickets
     Budget --> Audit
     Budget --> Auth
-    Budget --> Permissions
     Budget --> Settings
     Budget -.-> Camps
     Budget -.-> Finance
@@ -175,7 +173,6 @@ graph LR
     Expenses --> Email
     Expenses --> Holded
     Expenses --> Notifications
-    Expenses --> Permissions
     Expenses --> Preapprovals
     Expenses -.-> Finance
     Expenses -.-> Teams
@@ -195,7 +192,6 @@ graph LR
     Google --> Auth
     Google --> Email
     Google --> Notifications
-    Google --> Permissions
     Google --> Settings
     Google -.-> Teams
     Google -.-> Users
@@ -257,7 +253,6 @@ graph LR
     Rideshare --> Notifications
     Rideshare --> Settings
     Roles --> Auth
-    Roles --> Permissions
     Scanner --> Calendar
     Scanner --> Consent
     Scanner --> EarlyEntry
@@ -271,7 +266,6 @@ graph LR
     Shifts --> Email
     Shifts --> Google
     Shifts --> Notifications
-    Shifts --> Permissions
     Shifts --> Roles
     Shifts --> Settings
     Shifts --> Teams
@@ -282,7 +276,6 @@ graph LR
     Store --> Auth
     Store --> Budget
     Store --> Holded
-    Store --> Permissions
     Store --> Settings
     Store --> Stripe
     Store -.-> Camps
@@ -294,13 +287,12 @@ graph LR
     Surveys --> Google
     Surveys --> Governance
     Surveys --> LLMs
-    Surveys --> Permissions
     Surveys --> Shifts
     Surveys -.-> Teams
     Surveys -.-> Tickets
+    Tasks --> Auth
     Tasks --> Email
     Tasks --> Notifications
-    Tasks --> Permissions
     Tasks --> Settings
     Tasks -.-> Teams
     Teams --> Audit
@@ -310,7 +302,6 @@ graph LR
     Teams --> Email
     Teams --> Google
     Teams --> Notifications
-    Teams --> Permissions
     Teams --> Roles
     Teams --> Settings
     Teams -.-> Camps
@@ -350,7 +341,6 @@ graph LR
     Workgroups --> Google
     Workgroups --> Holded
     Workgroups --> Notifications
-    Workgroups --> Permissions
     Workgroups --> Problems
     Workgroups --> Settings
     Workgroups --> Surveys

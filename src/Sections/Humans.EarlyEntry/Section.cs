@@ -5,6 +5,7 @@ using Humans.EarlyEntry.Contracts;
 using Humans.EarlyEntry.Models;
 using Humans.EarlyEntry.Services;
 using Humans.EarlyEntry.ViewComponents;
+using Humans.Permissions.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,7 @@ using Humans.EarlyEntry.Controllers;
 
 namespace Humans.EarlyEntry;
 
-public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, IUserPart
+public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, IUserPart, ISectionPermissions
 {
     public override string DisplayName => "Early Entry";
 
@@ -32,10 +33,12 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddSingleton<IAuditActionContributor, EarlyEntryAuditActions>();
     }
 
+    IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [EarlyEntryPolicies.RosterPermission];
+
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
         options.AddPolicy(EarlyEntryPolicies.Roster, policy =>
-            policy.RequireRole(RoleNames.Admin, RoleNames.Board, EarlyEntryRoles.EarlyEntryAdmin));
+            policy.AddRequirements(new PermissionRequirement(EarlyEntryPolicies.RosterPermission)));
         options.AddPolicy(EarlyEntryPolicies.Manage, policy =>
             policy.RequireRole(RoleNames.Admin, EarlyEntryRoles.EarlyEntryAdmin));
     }

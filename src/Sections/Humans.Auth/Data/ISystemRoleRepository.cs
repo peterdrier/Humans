@@ -69,6 +69,14 @@ internal interface ISystemRoleRepository : IRepository
 
     Task AddAsync(SystemRole assignment, CancellationToken ct = default);
 
+    Task<IReadOnlyList<SystemRolePermission>> GetRolePermissionsAsync(CancellationToken ct = default);
+
+    /// <summary>One SaveChanges.</summary>
+    Task UpdateRolePermissionsAsync(
+        IReadOnlyList<SystemRolePermission> added,
+        IReadOnlyList<Guid> removedIds,
+        CancellationToken ct = default);
+
     Task UpdateAsync(SystemRole assignment, CancellationToken ct = default);
 
     /// <summary>One transaction. No-op for an empty list.</summary>

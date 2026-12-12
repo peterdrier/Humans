@@ -63,7 +63,7 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
 |-------|--------------|
 | Any authenticated human | Sees their own EE date on their own profile sidebar (`EarlyEntryCardViewComponent`, an `IUserPart` on `UserPartSlots.ProfileSidebar`), ticket or not, and on ticket-stub surfaces (homepage strip, holdings, my-tickets page). The stub and holdings view components answer for the user they are invoked with; an admin profile view shows the profiled user's. |
 | Gate / Scanner staff | Sees the *scanned attendee's* EE on the gate card (`ScannerController`, `GateService`). |
-| `EarlyEntryPolicies.Roster` (Admin, Board, EarlyEntryAdmin) | Reads the full cross-source roster at `/Shifts/Admin/EarlyEntry`. |
+| `EarlyEntryPolicies.Roster` (Admin, Board, EarlyEntryAdmin, and any system role carrying `EarlyEntry.Roster`) | Reads the full cross-source roster at `/Shifts/Admin/EarlyEntry`. |
 | `EarlyEntryPolicies.Manage` (Admin, EarlyEntryAdmin) | Downloads the roster spreadsheet. Board membership alone grants no export access. |
 | `EarlyEntryAdmin` | The grantable role this section declares (`EarlyEntryRoles`): grants, edits and revokes early-entry grants on any team with early entry enabled. Also reads and downloads the roster from the admin shell's Early Entry group. |
 
@@ -83,10 +83,15 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
   It assumes nobody leaves before the gate opens.
 - Per human: earliest date wins, sources are distinct and ordinal-compared in provider order,
   and `HasMultiple` is `Sources.Count > 1`.
-- The roster is gated by the section's own `EarlyEntryPolicies.Roster`. Early entry references no Shifts project.
+- The roster is gated by the section's own `EarlyEntryPolicies.Roster`: the system-wide permission
+  `EarlyEntry.Roster`, declared here through `ISectionPermissions` with `AdminRoles: [Board, EarlyEntryAdmin]`, so
+  Admin, Board and Early Entry Admin hold it in code and any other system role holds it once Admin ticks it onto the
+  role (Auth's `/Auth/Admin/Roles/Permissions`). The spreadsheet download stays role-gated (`EarlyEntryPolicies.Manage`).
+  Early entry references no Shifts or Permissions project; the permission contracts are in Base.
 - The roster is an admin page with inline English
   ([`localization-admin-exempt`](../../../../memory/code/localization-admin-exempt.md)). The member-facing
-  profile card is localized through `EarlyEntryResource` in all seven cultures.
+  profile card and the roster permission's title and blurb are localized through `EarlyEntryResource` in all seven
+  cultures.
 
 ## Negative Access Rules
 
@@ -96,7 +101,8 @@ verbatim; the nav entry is the section's own "Early Entry" group. The route is n
   components answer for the user they are invoked with, so who may see another member's EE
   there is the invoking page's gate, not this section's. The gate card is the deliberate
   staff-facing exception.
-- A human without Admin, Board or EarlyEntryAdmin **cannot** reach `/Shifts/Admin/EarlyEntry`; Shifts Admin alone cannot.
+- A human without Admin, Board, EarlyEntryAdmin or a system role carrying `EarlyEntry.Roster` **cannot** reach
+  `/Shifts/Admin/EarlyEntry`; Shifts Admin alone cannot (`RosterPolicyTests`).
 - The section exposes no write path, so no write **cannot**-clause applies.
 
 ## Triggers

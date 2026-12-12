@@ -74,6 +74,16 @@ Successful provider and sign-in-link sign-ins (including sign-in-link signup) bu
 
 Reached from the Roles item of the Users admin sidebar group and the System Roles card on `/Users/Admin/{id}`; both POSTs redirect back to the member's admin detail.
 
+`SystemRolePermissionsController`, Admin only (`PolicyNames.AdminOnly`, a role check — never a permission), English (admin page):
+
+| Route | Purpose |
+|---|---|
+| `GET /Auth/Admin/Roles/Permissions` | Every system role but Admin and Board, with the permission keys it carries |
+| `GET /Auth/Admin/Roles/Permissions?role={name}` | One role's checklist of every declared permission (key, title, blurb, "System-wide" or the owner kinds it applies to); 404 for Admin, Board or an unknown role |
+| `POST /Auth/Admin/Roles/Permissions` | Saves the ticked keys as exactly the keys the role carries, then back to the checklist; 404 for a role that carries none |
+
+Reached from the "Role permissions" item beside Roles in the Users admin group, shown to Admin only.
+
 ### Adding a sign-in provider
 
 Any provider with an ASP.NET Core authentication handler works (Facebook, Microsoft, Auth0 or Keycloak through OpenID Connect, …). Everything after the handler is provider-neutral: the callback matches the person by the provider's email claim and records the provider name and key on the email row.
@@ -104,6 +114,18 @@ Any provider with an ASP.NET Core authentication handler works (Facebook, Micros
 
 `SystemRole` has no `User` or `CreatedByUser` navigation property; display data stitches via `IUserService.GetUserInfosAsync`.
 
+### SystemRolePermission
+
+**Table:** `auth_role_permissions` — the permission keys a system role carries (peterdrier/Humans#3084). Everyone holding the role holds the key on every owner, and a system-wide permission can be held no other way but Admin and the permission's code-listed `AdminRoles`.
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| Id | Guid | PK |
+| RoleName | string (max 256) | The role, under its name when ticked; read through `RoleCatalog.Canonical` so a renamed role keeps its keys |
+| PermissionKey | string (max 256) | A declared permission key (`<Section>.<Verb>`); a key no section declares any more grants nothing |
+
+No unique index: the save writes only the difference from what the role already carries. No personal data: no export or erasure path.
+
 ### Roles (the catalog)
 
 `RoleNames` (Base) holds only the two system-wide roles, `Admin` and `Board`. Every other role is declared by its owning section through `ISectionRoles` — a `RoleDefinition` with name (`<Section><Role>`), title, blurb, icon, `OpensAdminShell` and `FormerNames` — and lives as a `<Section>Roles` constant in that section's Contracts. Auth composes them into the singleton `RoleCatalog` (`Contracts/RoleCatalog.cs`) at startup, which throws on a duplicate name, a duplicate title, or a former name that still names a role; Auth declares `Admin` and `Board` itself (`Section.cs`). The Staff page shows each blurb from SharedResource (`About_Staff_Blurb_<Name>`, all cultures). The catalog feeds the system-role UI, the Staff page, the authorization pill, the dev personas, the Guide's heading parentheticals (by title) and the Shell's `AnyAdminRole` policy (every role with `OpensAdminShell`). The pill reads each page's policy as registered: a role check shows its role titles, and a requirement that is not a role check implements `IDescribedRequirement` (Base) to say who it admits; `AuthorizationPillFilterTests` fails on a policy it can't read.
@@ -128,6 +150,7 @@ Any provider with an ASP.NET Core authentication handler works (Facebook, Micros
 |-------|--------------|
 | Anyone with a valid email | Request a sign-in-link login or signup |
 | Admin, UsersAdmin | Assign / revoke system roles: Admin any role, UsersAdmin any role but Admin; Board seats through `/Governance/Board`. Board sees the roster and assigns nothing. |
+| Admin | Ticks permission keys onto system roles other than Admin and Board (`/Auth/Admin/Roles/Permissions`). |
 
 ## Invariants
 
@@ -136,6 +159,9 @@ Any provider with an ASP.NET Core authentication handler works (Facebook, Micros
 - Invalid, expired or replayed sign-in-link tokens and throttled login/signup sends log at Warning without exception stacks, making these expected refusals visible in the production log viewer. Successful sends retain their informational logs. Request-cancelled sign-in-link signup also logs Warning without a stack after releasing the token reservation, then propagates cancellation.
 
 - System-role paging computes offsets without integer overflow; extreme pages cannot wrap into earlier assignments.
+
+- Admin and Board carry no permission keys as data (`SystemRoleRules.CarriesPermissionKeys`): Admin holds every permission and Board what each permission lists, both in code. Every other role carries nothing until Admin ticks a key onto it; nothing is seeded, migrated or backfilled.
+- Auth is a permission source: for each active assignment of a role carrying keys it reports one system-wide holding (no owner) with those keys, sourced "System role: <name>". An ended assignment or an unticked key holds nothing from the next read.
 
 - System roles are temporal: a new assignment is always added (never "resurrected" by clearing `ValidTo`). `RevokeAllActiveAsync(userId)` stamps `ValidTo = now` on every currently-active row in one write.
 - `SystemRoleClaimsTransformation` reads only `auth_role_assignments` (not legacy `AspNetUserRoles`). It holds no claims cache: it derives the claims on every request from Auth's in-memory row cache and Users' `UserInfo` cache, so an Auth write shows on the very next request without anyone evicting anything.
@@ -156,6 +182,7 @@ Any provider with an ASP.NET Core authentication handler works (Facebook, Micros
 - Sign-in-link warnings say which failure happened: an unreadable token (malformed, tampered, retired key), an expired one (with how long ago), a userId mismatch, or one already used. A rate-limited send logs how many requests the cooldown has refused so far and whether the address belongs to an account (login path: the user; signup path: an unverified address's owner, or none). Addresses stay masked by the log redactor.
 - `SystemRoleService.AssignRoleAsync` **cannot** create a new assignment when an overlapping active one already exists for the same (user, role) — under the current or a former name — nor one for a role the catalog does not list.
 - `RevokeRoleAsync` **cannot** revoke a system role that is already revoked or not yet active.
+- Only Admin edits role keys: `/Auth/Admin/Roles/Permissions` is `AdminOnly` (a role check), and UsersAdmin and Board **cannot** reach it. It is never a permission, so no tick can grant the right to tick.
 - The roster is `UsersPolicies.Read`-gated; `AddRole` and `RevokeRole` are `UsersPolicies.Manage`-gated (Board **cannot** reach them: 403, and the Add/Revoke buttons are hidden from it), and each assign/revoke additionally passes the per-role `SystemRoleManage` check: a UsersAdmin actor **cannot** assign or revoke `Admin` (assign answers 403, revoke answers 404 and writes nothing).
 
 ## Triggers
@@ -164,13 +191,15 @@ Any provider with an ASP.NET Core authentication handler works (Facebook, Micros
 - **On the `auth.end-retired-roles` data migration:** every active row under a name the catalog doesn't know gets `ValidTo = now` and a `RoleRevoked` audit entry naming the operator, then the row cache is cleared.
 - **On role assigned or revoked:** the row cache is cleared; an in-app `RoleAssignmentChanged`-source notification is sent to the affected human in their supported saved language, with English fallback for missing/unsupported preferences or a lookup failure. Both assignment and ending titles live in all supported cultures; the role name remains the existing identifier. Recipient-language reads and delivery finish independently of request cancellation after the role write; failures remain best effort (logged, not propagated).
 - **On `RevokeAllActiveAsync(userId)`:** every currently-active row for the user has `ValidTo` stamped to now in one batch update, then the row cache is cleared. Deletion requests enlist this write in the pending-deletion/access-revocation transaction owned by Users. (Per-row notifications are intentionally **not** dispatched on this bulk path — it's a privacy/account-deletion code path, not an admin role-management action.)
+- **On role keys saved:** each key added writes `SystemRolePermissionAdded`, each removed `SystemRolePermissionRemoved` (subject type `SystemRole`, no subject id, actor the Admin), and the role-key snapshot is cleared. Saving the same set writes nothing.
 - **On sign-in-link login email sent:** nothing is written. The per-user `ISignInLinkRateLimiter.ReserveUserSendAsync` reservation was taken before preparation and is the whole cooldown; only preparation/send failures release it. Signup-link sends use their separate per-address reservation (also released on send failure).
 - **On a sign-in-link token redeemed:** the token is reserved in the replay cache for the remainder of its 15-minute lifetime via `ISignInLinkRateLimiter.TryConsumeTokenAsync` so it cannot be redeemed twice. `AccountController.SignInLink` stamps `User.LastSignInAt` after the verified sign-in. On the signup path the reservation is taken in `CompleteSignup` *after* field validation, so a re-rendered form does not burn the link; a replay that follows finds the reservation held and gets `SignInLinkError`, unless the caller is the user the first POST created and signed in, who is redirected onward. If provisioning fails, throws, or the request is cancelled, the reservation is released (`ReleaseSignupToken`) so the link survives to be retried; cancellation propagates without being logged as a provisioning error. `SignInLinkError` names its one cause (unreadable, expired, already used, account not found, signup failed): `ISignInLinkUrlBuilder` reports which check an unreadable token failed, and the expiry is checked apart from the signature, so an expired link is never reported as tampered. The reservation itself is exclusive under concurrent requests: `IMemoryCache` has no atomic add, so `MemoryCacheExtensions.TryReserveAsync` takes the read and the write under one lock.
 - **On account merge:** `AccountMergeService.MergeAsync` (Users section) calls every registered `IUserMerge`, including `SystemRoleService.ReassignAsync(archivedId, survivorId, …)`, which re-FKs `auth_role_assignments` rows from the archived user to the survivor and then clears the row cache itself (also when the re-FK throws); the orchestrator no longer evicts Auth's caches. AspNetUserLogins re-FK is Users' own merge step (`UserRepository.ReassignLoginsToUserAsync`).
 
 ## Cross-Section Dependencies
 
-- **Audit actions:** declared on `AuthAuditActions` (`src/Sections/Humans.Auth/AuthAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `RoleAssigned`, `RoleRevoked` (rows written before the rename keep the retired `RoleEnded` name, still declared so they render).
+- **Audit actions:** declared on `AuthAuditActions` (`src/Sections/Humans.Auth/AuthAuditActions.cs`), one `AuditActionDefinition` each, written through `IAuditLogService`: `RoleAssigned`, `RoleRevoked` (rows written before the rename keep the retired `RoleEnded` name, still declared so they render), `SystemRolePermissionAdded`, `SystemRolePermissionRemoved`.
+- **Permissions (Base contracts):** Auth implements `IPermissionSource` on `CachingSystemRoleService` and reads every `ISectionPermissions` for the role keys page; it references no Permissions project (Permissions references Auth). It never injects `IPermissionService` or `IAuthorizationService` into the source.
 - **Users/Identity:** `IUserService.GetUserInfosAsync` — assignee emails for roster summaries; `GetUserInfoAsync` — revocation names and notification languages, stitched in memory (design-rules.md, *No cross-domain joins*). `IUserEmailService.FindByAddressAsync` — verified email → owning user for sign-in-link login.
 - **Email:** Auth owns its two sign-in templates — `AuthEmails` (internal) builds each `EmailMessage` from Auth's own `Auth_Email_*` keys in `AuthResource`, rendered in the recipient's culture via `CultureScope`; `AuthEmailPreviews` (`IEmailPreviewContributor`, registered in `Section.Register`) lists both at `/Email/EmailPreview`. Both set `EmailMessage.Urgent` (template names `magic_link_login`, `magic_link_signup` unchanged) so the outbox drains a sign-in link immediately. Email supplies transport only — `IEmailService.SendAsync` (`memory/architecture/email-templates-live-in-sender.md`, peterdrier/Humans#1651).
 - **Governance:** Tier applications and board voting flows are a separate concern. Governance concerns association-level affairs; Auth concerns who-has-what-role within the running system. `auth_role_assignments` is owned by Auth, not Governance.
@@ -189,7 +218,7 @@ Each section's landing page exposes an info-icon button (`AccessMatrixViewCompon
 ## Architecture
 
 **Owning services:** `SystemRoleService`, `CachingSystemRoleService`, `AuthMetricsService`, `SignInLinkService` (all in the section)
-**Owned tables:** `auth_role_assignments`
+**Owned tables:** `auth_role_assignments`, `auth_role_permissions`
 **Status:** Own project — `src/Sections/Humans.Auth` + `src/Sections/Humans.Auth/Contracts`.
 
 ### What is in the section and what stayed in Shell
@@ -206,6 +235,8 @@ The section's outbound reference set is `Humans.Notifications` (personal deliver
 - `ISystemRoleRepository` (impl `Humans.Auth/Data/SystemRoleRepository.cs`) owns the SQL surface for `auth_role_assignments`, reading/writing through `IDbContextFactory<AuthDbContext>` so the repository is registered Singleton while `AuthDbContext` itself stays Scoped. `auth_role_assignments` lives in its own `AuthDbContext` (own `__EFMigrationsHistory_Auth` table). Same database and connection; the split is code-side only.
 - **Section-only role reads.** `HeldRoles` and `SystemRoleDetailSnapshot` stay internal under `Services/`. `GetByIdAsync` belongs to existing internal `ISystemRoleManagement`; the admin controller reuses that injected interface for its preflight read. Public role reads and management still resolve the same singleton decorator. Cache identity, snapshot fields, active-at boundaries, per-role authorization and mutation/audit behavior are unchanged.
 - **Caching decorator.** `CachingSystemRoleService` (Singleton, `TrackedCache<Guid, HeldRoles>`) wraps the keyed Scoped inner `ISystemRoleManagement` (internal, `: ISystemRoleService, ISystemRoleWrite`; the singleton backs all three faces) and resolves it per call through `IServiceScopeFactory` — the decorator wraps the service interface, never the repository. It holds each person's active roles under their user id, so "has role X" and a user's roles are one lookup; ended and future rows are not held. The load notes the next date a held role ends or a future one starts, and a read past that date reloads, so roles still start and end on their dates with no write; invalidation is wholesale. The inner service still calls `Clear()` immediately after acknowledged writes, before Board-team synchronization reads roles. The decorator additionally evicts after assign, end and bulk-revoke calls succeed or throw, including cancellation and lost save acknowledgements; the next claims/count read reloads persisted rows. Explicit assignment/ending refusals and zero-row revocations preserve the warmed snapshot. Merge and erasure still reach the protected inner directly and retain their existing eviction paths; no fan-out registrations change. Warm-up runs from a hosted service at startup. See `Docs/health.md` §3 for the warm path's known cost.
+- **Permission source.** The same singleton keeps every role's permission keys as a second, lazy snapshot (`Auth.SystemRolePermissions`, cleared after each save) and is Auth's `IPermissionSource`. Its `Version` moves with either snapshot, and once a role has started or ended on its date.
+- **Demo story.** `AuthDemoStory` (non-production only) ticks every system-wide permission onto Teams Admin through the real save, so the role keys page and `/Permissions/Admin` show a role holding keys as data. A key an admin had already ticked is left alone; retiring unticks only the rows the demo made.
 - **Section boundary shape** — only `AuthEmails` localizes (`IStringLocalizer<AuthResource>`); no `DbContext`/store in `Services/`, public surface confined to the `Contracts/` folder. `SignInLinkService` takes no `EmailSettings`/`IDataProtectionProvider` parameter and no repository parameter (URL construction sits behind `ISignInLinkUrlBuilder`). These are documentation, not pinned tests — a test asserting a type lacks a constructor parameter is forbidden by [`no-tests-for-absences`](../../../../memory/architecture/no-tests-for-absences.md).
 - **No cross-domain navs:** `SystemRole` has no `User` or `CreatedByUser` nav property. The repository does not `.Include()` them; the service stitches display data in memory from `IUserService.GetUserInfosAsync` (§6b).
 - `SignInLinkService` owns no tables and writes no other section's; account lookups go through `IUserService`. Token verification checks the exact requested identity with `GetRawUserInfoAsync`, never redirecting a merged ID to its survivor, and propagates cancellation; login links bind to the verified email row's owner ID, and display data resolves through `GetUserInfoAsync`. Verified-email lookup goes through `IUserEmailService.FindByAddressAsync`. Data-Protection token generation/validation and URL construction sit behind `ISignInLinkUrlBuilder`; replay-protection and both rate-limit cooldowns sit behind `ISignInLinkRateLimiter`. That arrangement keeps `SignInLinkService` free of any `DbContext`, `EmailSettings`, `IDataProtectionProvider`, and `IMemoryCache`.
