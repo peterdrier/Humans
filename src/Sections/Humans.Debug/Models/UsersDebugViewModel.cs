@@ -21,11 +21,11 @@ internal sealed record UserDebugRow(
     Guid UserId,
     bool HasProfile,
     bool HasTicket,
-    bool? MarketingOptedOut,
+    bool? MarketingOptedIn,
     string BurnerName,
     string LegalName,
     bool? HasName,
-    bool? HasConsent,
+    bool? ConsentReviewCleared,
     Instant CreatedAt,
     Instant? LastSignInAt)
 {
@@ -33,11 +33,11 @@ internal sealed record UserDebugRow(
         UserId: info.Id,
         HasProfile: info.Profile is not null,
         HasTicket: hasTicket,
-        MarketingOptedOut: marketingOptedOut,
+        MarketingOptedIn: !marketingOptedOut,
         BurnerName: info.BurnerName,
         LegalName: info.FullName,
         HasName: info.Profile is null ? null : info.HasRequiredNameFields,
-        HasConsent: info.Profile is null
+        ConsentReviewCleared: info.Profile is null
             ? null
             : review?.Status == ConsentCheckStatus.Cleared,
         CreatedAt: info.CreatedAt,
