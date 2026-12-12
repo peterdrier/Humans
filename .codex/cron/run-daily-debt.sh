@@ -385,13 +385,13 @@ main() {
 
   # ---- branch: one per calendar day ---------------------------------------
   local branch="$BRANCH_PREFIX/$run_date"
-  # The goal client saves Codex's final run report here. It lives in
-  # LOG_DIR, outside WORK_DIR, so `git clean` never touches it and it
-  # survives for the rest of the day — which is what lets the recovery path
-  # below re-use the report from the run that pushed this branch.
+  # Keep the cumulative report outside WORK_DIR. Publication also requires
+  # the wrapper's write-once validation record for this exact report and head.
   local last_message_file="$LOG_DIR/last-message-$run_date.md"
   export DEBT_SESSION_MANIFEST="$LOG_DIR/sessions-$run_date.jsonl"
-  if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+  local remote_slot remote_head
+  if remote_slot="$(git ls-remote --exit-code --heads origin "refs/heads/$branch")"; then
+    remote_head="${remote_slot%%$'\t'*}"
     # Branch already pushed today. If a PR exists for it in ANY state, today's
     # work is done — a PR Peter closed or merged during the day is finished
     # work, not missing work, and `--state open` alone would have a same-day
@@ -407,20 +407,15 @@ main() {
       write_summary "$run_date" "$exit_reason" "$commits_made" "$build_result" "$test_result" "$pr_url"
       exit 0
     fi
-    log "branch $branch exists on origin but has no open PR — opening one now instead of skipping"
-    # Recover the earlier run's report so the PR this path opens carries the
-    # rung, closed ledger ids and skip reasons that daily-debt.md requires —
-    # a PR opened on retry is no less reviewable than one opened first time.
-    local retry_draft=false
-    if [[ -f "$last_message_file" ]]; then
-      run_report="$(cat "$last_message_file")"
-      log "recovered run report from $last_message_file for the retried PR"
-      if grep -qE '^## Automated (gate|goal) warning$' "$last_message_file"; then
-        retry_draft=true
-        log "recovered report contains an automation warning — reopening as draft"
-      fi
-    fi
-    if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$retry_draft")"; then
+    local retry_draft metadata draft_reason publishing_run
+    metadata="$(debt_evidence read "$remote_head" "$last_message_file" "$gh_repo" "$branch" "$GH_BASE_BRANCH")" \
+      || die "missing or inconsistent publication evidence for $branch at $remote_head; no PR opened"
+    IFS='|' read -r build_result test_result draft_reason publishing_run <<<"$metadata"
+    retry_draft=true
+    if [[ "$draft_reason" == ready ]]; then retry_draft=false; fi
+    run_report="$(cat "$last_message_file")"
+    log "retry for $remote_head from run $publishing_run ($draft_reason)"
+    if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$retry_draft" "$remote_head" "$publishing_run" "$draft_reason")"; then
       exit_reason="pushed"
       log "opened PR for pre-existing branch: $pr_url"
       post_spend_comment "$pr_url" "$gh_repo" "$run_date" "$log_file"
@@ -433,6 +428,8 @@ main() {
     fi
     write_summary "$run_date" "$exit_reason" "$commits_made" "$build_result" "$test_result" "$pr_url"
     exit 0
+  elif [[ $? -ne 2 ]]; then
+    die "could not establish remote branch state"
   fi
   # ---- don't outrun the reviewer -----------------------------------------
   # Every run edits the same ledger files — bumping `next_id` in
@@ -679,6 +676,12 @@ Off tonight: the wrapper could not measure the surface score. Skip rung 14."
     exit 1
   fi
 
+  # Preserve the wrapper's actual results even if PR creation fails after push.
+  local draft_reason=ready publishing_run="$run_started-$$"
+  if [[ "$goal_blocked" == true ]]; then draft_reason=goal-blocked; fi
+  debt_evidence write "$head_after" "$last_message_file" "$gh_repo" "$branch" "$GH_BASE_BRANCH" \
+    "$build_result" "$test_result" "$draft_reason" "$publishing_run" || die "cannot bind publication to validated head"
+
   # ---- push (retry on network failure only) -------------------------------
   if ! push_with_retry "$branch" "$log_file" "$PUSH_RETRIES"; then
     exit_reason="push-failed"
@@ -689,7 +692,7 @@ Off tonight: the wrapper could not measure the surface score. Skip rung 14."
   log "pushed $branch to origin"
 
   # ---- open the PR (blocked work stays draft) -----------------------------
-  if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$goal_blocked")"; then
+  if pr_url="$(open_pr_for_branch "$branch" "$GH_BASE_BRANCH" "$run_date" "$log_file" "$run_report" "$gh_repo" "$goal_blocked" "$head_after" "$publishing_run" "$draft_reason")"; then
     exit_reason="pushed"
     if [[ "$goal_blocked" == true ]]; then
       exit_reason="pushed-draft-goal-blocked"
@@ -733,6 +736,10 @@ Goal time: $TIME_BUDGET; actual worker time: $(format_duration "$work_elapsed").
   append_ledger_count "$head_before" "$last_message_file"
   printf '\n\n## Surface score\n\nNot measured: the final %s gate failed.\n' "$gate" >>"$last_message_file"
   report="$(cat "$last_message_file")"
+  local publishing_run="$run_started-$$"
+  [[ "$(git rev-parse HEAD)" == "$head_after" ]] || die "gate failure belongs to a different head"
+  debt_evidence write "$head_after" "$last_message_file" "$gh_repo" "$branch" "$base_branch" \
+    "$build" "$test" "$gate-failed" "$publishing_run" || die "cannot bind draft to failed head"
 
   if ! push_with_retry "$branch" "$log_file" "$PUSH_RETRIES"; then
     exit_reason="draft-push-failed"
@@ -740,7 +747,7 @@ Goal time: $TIME_BUDGET; actual worker time: $(format_duration "$work_elapsed").
     write_summary "$run_date" "$exit_reason" "$commits" "$build" "$test" "$pr_url"
     exit 1
   fi
-  if pr_url="$(open_pr_for_branch "$branch" "$base_branch" "$run_date" "$log_file" "$report" "$gh_repo" true)"; then
+  if pr_url="$(open_pr_for_branch "$branch" "$base_branch" "$run_date" "$log_file" "$report" "$gh_repo" true "$head_after" "$publishing_run" "$gate-failed")"; then
     exit_reason="pushed-draft-$gate-failed"
     log "opened draft PR for failed $gate gate: $pr_url"
     post_spend_comment "$pr_url" "$gh_repo" "$run_date" "$log_file"
@@ -769,12 +776,52 @@ post_spend_comment() {
   return 0
 }
 
-# Opens the daily-debt PR for an already-pushed branch. Prints the PR URL on
-# success. Shared by the normal push-then-PR flow and by the "branch already
-# exists on origin but has no open PR" recovery path, so a transient
-# `gh pr create` failure never leaves a pushed branch permanently invisible.
+# No inference from timestamps, warning text or the retry process's defaults.
+# Exclusive creation prevents another run rewriting a record for the same head.
+debt_evidence() {
+  python3 - "$@" <<'EVIDENCE'
+import hashlib, json, os, re, sys
+from pathlib import Path
+
+mode, head, filename, repo, branch, base, *values = sys.argv[1:]
+if not re.fullmatch("[0-9a-f]{40}", head):
+    raise SystemExit("invalid head")
+path = Path(filename)
+report = path.read_bytes()
+if not report.strip():
+    raise SystemExit("empty report")
+key = dict(head=head, repo=repo, branch=branch, base=base, report_sha256=hashlib.sha256(report).hexdigest())
+record = path.with_name(f"{path.stem}-{head}.validation.json")
+if mode == "read":
+    data = json.loads(record.read_text(encoding="utf-8"))
+    values = [data[k] for k in ("build", "test", "reason", "run")]
+elif mode != "write":
+    raise SystemExit("invalid mode")
+build, test, reason, run = values
+states = {"ready": ("pass", "pass"), "goal-blocked": ("pass", "pass"),
+          "build-failed": ("fail", "skipped"), "test-failed": ("pass", "fail")}
+if states.get(reason) != (build, test) or not re.fullmatch(r"[0-9]+-[0-9]+", run):
+    raise SystemExit("invalid validation record")
+expected = dict(key, build=build, test=test, reason=reason, run=run)
+if mode == "write":
+    with record.open("x", encoding="utf-8") as out:
+        json.dump(expected, out, sort_keys=True)
+        out.flush()
+        os.fsync(out.fileno())
+elif data != expected:
+    raise SystemExit("report or publication identity changed")
+else:
+    print("|".join(values))
+EVIDENCE
+}
+
+# One final comparison immediately before PR creation. Never replace a
+# missing report with a guessed verdict, even for a draft.
 open_pr_for_branch() {
   local branch="$1" base_branch="$2" run_date="$3" log_file="$4" run_report="${5:-}" gh_repo="${6:-}" draft="${7:-false}"
+  local expected_head="$8" publishing_run="$9" draft_reason="${10}" current_tip checked
+  checked="$(debt_evidence read "$expected_head" "$last_message_file" "$gh_repo" "$branch" "$base_branch")" || return 1
+  [[ "$checked" == "$build_result|$test_result|$draft_reason|$publishing_run" && "$run_report" == "$(cat "$last_message_file")" ]] || return 1
   local pr_title="Daily tech-debt sweep — $run_date"
   local pr_body_file
   pr_body_file="$(mktemp)"
@@ -787,7 +834,7 @@ open_pr_for_branch() {
   # GitHub rejects bodies over 65,536 characters. Bound bytes below that
   # limit too, and preserve automation warnings even when they sit in the
   # omitted middle of an unusually large agent report or recovered log.
-  python3 - "$pr_body_file" "${build_result:-skipped}" "${test_result:-skipped}" <<'PYTHON'
+  python3 - "$pr_body_file" "${build_result:-skipped}" "${test_result:-skipped}" "$expected_head" "$publishing_run" "$draft_reason" <<'PYTHON' || return 1
 from pathlib import Path
 import re
 import sys
@@ -795,6 +842,7 @@ import sys
 path = Path(sys.argv[1])
 report = path.read_text()
 footer = f"\n\nRunner validation: build {sys.argv[2]}, tests {sys.argv[3]}; Humans.Integration.Tests excluded.\n"
+footer += f"Validated head: {sys.argv[4]}. Publishing run: {sys.argv[5]}. Outcome: {sys.argv[6]}.\n"
 budget = 60000 - len(footer.encode("utf-8"))
 encoded = report.encode("utf-8")
 if len(encoded) > budget:
@@ -815,6 +863,12 @@ PYTHON
   local -a draft_args=()
   if [[ "$draft" == "true" ]]; then
     draft_args+=(--draft)
+  fi
+  current_tip="$(git ls-remote --exit-code --heads origin "refs/heads/$branch")" || return 1
+  if [[ "$current_tip" != "$expected_head"$'\t'"refs/heads/$branch" ]]; then
+    echo "Branch changed since validation. No PR opened." >&2
+    rm -f "$pr_body_file"
+    return 1
   fi
   if result="$(gh pr create --repo "$gh_repo" --base "$base_branch" --head "$branch" \
       --title "$pr_title" --body-file "$pr_body_file" "${draft_args[@]}" 2>>"$log_file")"; then

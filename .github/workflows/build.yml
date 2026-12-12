@@ -128,6 +128,7 @@ jobs:
             # ghcr.io only when this matches.
             image:
               - 'src/**'
+              - 'docs/design/screen-rules.md'
               - 'Directory.Build.props'
               - 'Directory.Packages.props'
               - 'global.json'
@@ -146,11 +147,9 @@ jobs:
               - '**'
 
       - name: Decide whether anything needs building
-        # `code` is false only when every changed file is documentation that neither
-        # the build nor a test reads: a root-level *.md, memory/**, or docs/** outside
-        # docs/guide and docs/features. Those two folders are read by tests, as is
-        # every *.md under src/ (embedded help, the Agent's section docs), so they
-        # build. Anything unrecognised builds, and so does an empty file list.
+        # Skip only editorial Markdown, including ordinary policy text. Runtime
+        # and test inputs, executable tooling and unknown paths still build.
+        # The image predicate must also include the embedded screen rules.
         id: code
         env:
           FILES: ${{ steps.changed.outputs.any_files }}
@@ -158,8 +157,8 @@ jobs:
           files=$(jq -r '.[]' <<<"${FILES:-[]}")
           code=true
           if [ -n "$files" ] \
-            && ! grep -qvE '^([^/]+\.md|memory/.*|docs/.*)$' <<<"$files" \
-            && ! grep -qE '^docs/(guide|features)/|^docs/docs\.csproj$' <<<"$files"; then
+            && ! grep -qvE '^([^/]+\.md|memory/.+\.md|docs/.+\.md)$' <<<"$files" \
+            && ! grep -qE '^docs/(guide/|features/|scripts/|maintenance/|design/screen-rules\.md$)' <<<"$files"; then
             code=false
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
