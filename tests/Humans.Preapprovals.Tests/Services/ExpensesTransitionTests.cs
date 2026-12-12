@@ -240,7 +240,7 @@ public sealed class ExpensesTransitionTests : PreapprovalsTestHarness
         var manager = SeedUser("Manager");
         var grant = await SeedGrantAsync(program, status: GrantStatus.Claimed, expenseReportId: Report);
         var service = NewService();
-        (await service.RevokeAsync(program.Id, grant.Id, "budget cut", manager)).Refusal.Should().BeNull();
+        (await service.As(Caller, manager).RevokeAsync(program.Id, grant.Id, "budget cut")).Refusal.Should().BeNull();
 
         (await CommittedAsync(c => service.ClaimAsync(grant.Id, Report, SeedUser(), CancellationToken.None, afterCommit: c))).Refusal.Should().Contain("revoked");
         (await CommittedAsync(c => service.ConsumeAsync(grant.Id, Report, SeedUser(), CancellationToken.None, afterCommit: c))).Refusal.Should().Contain("revoked");

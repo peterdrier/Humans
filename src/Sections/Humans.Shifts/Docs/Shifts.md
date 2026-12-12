@@ -16,6 +16,16 @@ Event shifts, rotas, signups, range blocks, event settings, general availability
 The admin dashboard's staffing card shows overall coverage totals and a placeholder linking to Shifts;
 it does not calculate or render a department breakdown.
 
+## MCP planning
+
+- `shifts` lists the active event calendar and coverage. Supply a team slug or id for its rotas, then a rota or shift id for staffing and event-local times. Needed counts sum each shift's shortfall against its minimum. Extra volunteers on one shift never offset another shift's shortfall.
+- `managed=true` lists the teams whose shifts the caller manages, including those with no schedule. The department planning view includes empty and hidden rotas, practical instructions and admin-only shifts. Browse reads omit instructions. Coverage never includes volunteer identities.
+- `shift_manage` adds or edits one rota or shift at a time. New rotas start hidden. Use `hidden=false` to publish. Rota fields include name, description, practical info (`info`), priority, period, signup policy and existing tags by name. Omitted values remain unchanged. Empty text clears optional text and an empty tag list clears tags.
+- Individual shifts use `rota`, a local ISO date, minimum and maximum staffing, optional description and admin-only flag. Event shifts also use a local start (HH:mm) and decimal hours. Edits require the shift id. The tool refuses a maximum below confirmed attendance.
+- `preview` and `generate` run the same generation checks for one daily slot from `date` through `end` inclusive. An existing Event start in the range blocks generation. Build, Strike and All use all-day staffing and skip populated dates. Preview reports the count without inserting rows or writing an audit entry.
+- Writes use the existing management service and refresh the same caches. Each successful change records the caller and target under `ShiftPlanChanged`. No signup actions, assignments, moves or deletions are exposed.
+- Tests cover visibility, target ownership, omitted fields and date conversion in `ShiftsMcpToolTests`, preview persistence in `ShiftManagementWriteGuardTests` and the OAuth gateway in `BackdoorPlanningMcpTests`.
+
 ## Concepts
 
 - A **Rota** is a named container for shifts, belonging to a department or sub-team and an event. Each rota has a period (Build, Event, Strike, or All) that determines whether its shifts are all-day or time-slotted and the allowed day-offset range for new shifts.
@@ -258,7 +268,7 @@ A team's coordinator role holds both, and a holding reaches every sub-team below
 
 - The department admin index reuses the complete team snapshot returned by department authorization when composing its page; it does not reload the same team by id. Its access decision and page controls share the same two permission checks.
 
-- `IsAnyTeamManagerOrCoordinatorHandler` resolves the cookie identity through `IUserService` before checking the surviving account's permissions. Missing accounts and holdings held only by a stale alias grant no access.
+- The services read the signed-in caller themselves through the internal `ShiftsCaller` (no actor parameter). Deleting a rota or shift needs `Shifts.Manage` on its department; approving, refusing, marking a no-show or removing a signup needs `Shifts.Approve` there; a bail needs the signup's owner or an approver; saving the event knobs needs Admin. Refusals throw `AccessDeniedException`. `IShiftService.CanManageOrApproveAnyShiftsAsync` and `IShiftManagement.CanApproveSignupsAsync` answer for the caller; the surviving account of a merged-away cookie is resolved by Permissions. The demo story's bail, refuse and rota delete use the `[InternalContract]` overloads that take the actor. Auto-confirm reads the volunteer's own approval right through `IPermissionLookup`, whoever enrols them.
 
 - The section’s things-to-do contribution forwards caller cancellation through all data reads. Aborted reads propagate instead of being logged or converted into missing prompts.
 

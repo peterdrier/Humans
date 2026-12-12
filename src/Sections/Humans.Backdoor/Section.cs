@@ -63,6 +63,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
     /// </summary>
     internal static IMcpServerBuilder AddMcp(IServiceCollection services)
     {
+        services.AddScoped<BackdoorCaller>();
         services.AddScoped<BackdoorConnectionService>();
         services.AddScoped<IBackdoorConnectionService>(sp => sp.GetRequiredService<BackdoorConnectionService>());
         AddSignInWithHumans(services);

@@ -107,7 +107,7 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
     {
         var order = await ChargedBackOrderAsync();
         var adult = _repo.Tickets.Single(t => t.OrderId == order.Id);
-        (await _service.VoidTicketAsync(adult.Id, "Stolen card", 0, _adminId)).Refusal.Should().BeNull();
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Stolen card", 0)).Refusal.Should().BeNull();
 
         (await _service.RemindOpenChargebacksAsync()).Should().Be(0);
 

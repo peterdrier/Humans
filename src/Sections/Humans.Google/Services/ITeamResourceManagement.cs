@@ -6,27 +6,24 @@ namespace Humans.Google.Services;
 
 internal interface ITeamResourceManagement : ITeamResourceService
 {
-    /// <summary>TeamsAdmin always can; holders of Google.ManageResources only when AllowCoordinatorsToManageResources is on.</summary>
-    Task<bool> CanManageTeamResourcesAsync(Guid teamId, Guid userId, CancellationToken ct = default);
-
     Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default);
 
     Task<GoogleResourceSnapshot?> GetResourceByIdAsync(Guid resourceId, CancellationToken ct = default);
 
     /// <summary>The item must be on a Shared Drive shared with the service account as Editor.</summary>
-    Task<LinkResourceResult> LinkDriveResourceAsync(Guid teamId, string url, DrivePermissionLevel permissionLevel = DrivePermissionLevel.Contributor, Guid? actorUserId = null, CancellationToken ct = default);
+    Task<LinkResourceResult> LinkDriveResourceAsync(Guid teamId, string url, DrivePermissionLevel permissionLevel = DrivePermissionLevel.Contributor, CancellationToken ct = default);
 
     /// <summary>The service account must be a Group Manager.</summary>
-    Task<LinkResourceResult> LinkGroupAsync(Guid teamId, string groupEmail, Guid? actorUserId = null, CancellationToken ct = default);
+    Task<LinkResourceResult> LinkGroupAsync(Guid teamId, string groupEmail, CancellationToken ct = default);
 
     /// <summary>Soft delete.</summary>
-    Task UnlinkResourceAsync(Guid resourceId, Guid? actorUserId = null, CancellationToken ct = default);
+    Task UnlinkResourceAsync(Guid resourceId, CancellationToken ct = default);
 
-    Task UpdatePermissionLevelAsync(Guid resourceId, DrivePermissionLevel level, Guid? actorUserId = null, CancellationToken ct = default);
+    Task UpdatePermissionLevelAsync(Guid resourceId, DrivePermissionLevel level, CancellationToken ct = default);
 
     /// <summary>Also enforces the setting on Drive at once; the result carries any Drive failure.</summary>
     [ExternalWrite]
-    Task<TeamResourceMutationResult> SetRestrictInheritedAccessWithResultAsync(Guid resourceId, bool restrict, Guid? actorUserId = null, CancellationToken ct = default);
+    Task<TeamResourceMutationResult> SetRestrictInheritedAccessWithResultAsync(Guid resourceId, bool restrict, CancellationToken ct = default);
 
     Task<IReadOnlyDictionary<Guid, int>> GetActiveResourceCountsByTeamAsync(CancellationToken ct = default);
 

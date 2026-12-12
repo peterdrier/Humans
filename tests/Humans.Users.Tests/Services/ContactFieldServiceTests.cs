@@ -28,6 +28,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     private readonly IUserManagement _userService;
     private readonly IUserInfoSliceRefresher _userInfoRefresher = Substitute.For<IUserInfoSliceRefresher>();
     private readonly ContactFieldService _service;
+    private FakeCurrentUserContext Caller { get; } = new();
 
     public ContactFieldServiceTests()
         : base(Instant.FromUtc(2024, 1, 15, 12, 0, 0))
@@ -40,7 +41,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
 
         _service = new ContactFieldService(
             repository, _userService, _teamService, _systemRoleService,
-            _userInfoRefresher,
+            TestUsersCaller.Create(Caller, _systemRoleService), _userInfoRefresher,
             Clock, NullLogger<ContactFieldService>.Instance,
             new StringLocalizer<UsersResource>(new ResourceManagerStringLocalizerFactory(
                 Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
@@ -117,7 +118,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var options = new DbContextOptionsBuilder<UsersDbContext>(DbOptions)
             .AddInterceptors(new ContactSaveCompletion(cancellation, lostAcknowledgement ? failure : null)).Options;
         var service = new ContactFieldService(new UserRepository(new TestDbContextFactory(options), Clock),
-            cache, _teamService, _systemRoleService, cache, Clock, NullLogger<ContactFieldService>.Instance,
+            cache, _teamService, _systemRoleService, TestUsersCaller.Create(Caller, _systemRoleService), cache, Clock, NullLogger<ContactFieldService>.Instance,
             new StringLocalizer<UsersResource>(new ResourceManagerStringLocalizerFactory(
                 Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
         var save = () => service.SaveContactFieldsAsync(profile.UserId,
@@ -184,7 +185,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     {
         var userId = Guid.NewGuid();
 
-        var result = await _service.GetViewerAccessLevelAsync(userId, userId);
+        var result = await _service.As(Caller, userId).GetViewerAccessLevelAsync(userId);
 
         result.Should().Be(ContactFieldVisibility.BoardOnly);
     }
@@ -197,7 +198,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         _systemRoleService.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var result = await _service.GetViewerAccessLevelAsync(ownerId, viewerId);
+        var result = await _service.As(Caller, viewerId).GetViewerAccessLevelAsync(ownerId);
 
         result.Should().Be(ContactFieldVisibility.BoardOnly);
     }
@@ -211,7 +212,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             .Returns(false);
         SetupTeams((viewerId, TeamMemberRole.Coordinator, Guid.NewGuid(), SystemTeamType.None));
 
-        var result = await _service.GetViewerAccessLevelAsync(ownerId, viewerId);
+        var result = await _service.As(Caller, viewerId).GetViewerAccessLevelAsync(ownerId);
 
         result.Should().Be(ContactFieldVisibility.CoordinatorsAndBoard);
     }
@@ -229,7 +230,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             (viewerId, TeamMemberRole.Member, sharedTeamId, SystemTeamType.None),
             (ownerId, TeamMemberRole.Member, sharedTeamId, SystemTeamType.None));
 
-        var result = await _service.GetViewerAccessLevelAsync(ownerId, viewerId);
+        var result = await _service.As(Caller, viewerId).GetViewerAccessLevelAsync(ownerId);
 
         result.Should().Be(ContactFieldVisibility.MyTeams);
     }
@@ -246,7 +247,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             (viewerId, TeamMemberRole.Member, Guid.NewGuid(), SystemTeamType.None),
             (ownerId, TeamMemberRole.Member, Guid.NewGuid(), SystemTeamType.None));
 
-        var result = await _service.GetViewerAccessLevelAsync(ownerId, viewerId);
+        var result = await _service.As(Caller, viewerId).GetViewerAccessLevelAsync(ownerId);
 
         result.Should().Be(ContactFieldVisibility.AllActiveProfiles);
     }
@@ -265,7 +266,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             (viewerId, TeamMemberRole.Member, volunteersTeamId, SystemTeamType.Volunteers),
             (ownerId, TeamMemberRole.Member, volunteersTeamId, SystemTeamType.Volunteers));
 
-        var result = await _service.GetViewerAccessLevelAsync(ownerId, viewerId);
+        var result = await _service.As(Caller, viewerId).GetViewerAccessLevelAsync(ownerId);
 
         // Should NOT return MyTeams since Volunteers doesn't count
         result.Should().Be(ContactFieldVisibility.AllActiveProfiles);
@@ -288,7 +289,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             (ownerId, TeamMemberRole.Member, volunteersTeamId, SystemTeamType.Volunteers),
             (ownerId, TeamMemberRole.Member, sharedTeamId, SystemTeamType.None));
 
-        var result = await _service.GetViewerAccessLevelAsync(ownerId, viewerId);
+        var result = await _service.As(Caller, viewerId).GetViewerAccessLevelAsync(ownerId);
 
         result.Should().Be(ContactFieldVisibility.MyTeams);
     }
@@ -300,7 +301,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
     [HumansFact]
     public async Task GetVisibleContactFields_ProfileNotFound_ReturnsEmpty()
     {
-        var result = await _service.GetVisibleContactFieldsAsync(Guid.NewGuid(), Guid.NewGuid());
+        var result = await _service.As(Caller, Guid.NewGuid()).GetVisibleContactFieldsAsync(Guid.NewGuid());
 
         result.Should().BeEmpty();
     }
@@ -339,10 +340,10 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
 
         var firstViewerId = privilegedFirst ? privilegedViewerId : ordinaryViewerId;
         var secondViewerId = privilegedFirst ? ordinaryViewerId : privilegedViewerId;
-        var firstFields = await _service.GetVisibleContactFieldsAsync(
-            ownerId, firstViewerId);
-        var secondFields = await _service.GetVisibleContactFieldsAsync(
-            ownerId, secondViewerId);
+        var firstFields = await _service.As(Caller, firstViewerId).GetVisibleContactFieldsAsync(
+            ownerId);
+        var secondFields = await _service.As(Caller, secondViewerId).GetVisibleContactFieldsAsync(
+            ownerId);
 
         var privilegedFields = privilegedFirst ? firstFields : secondFields;
         var ordinaryFields = privilegedFirst ? secondFields : firstFields;
@@ -363,7 +364,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
             .Returns(false);
         SetupEmptyTeams();
 
-        var result = await _service.GetVisibleContactFieldsAsync(ownerId, viewerId);
+        var result = await _service.As(Caller, viewerId).GetVisibleContactFieldsAsync(ownerId);
 
         result.Should().HaveCount(1);
         result[0].Label.Should().Be("Phone");
@@ -403,7 +404,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         });
         await Db.SaveChangesAsync();
         StubUserInfo(ownerId, profile);
-        var labels = await _service.GetVisibleContactFieldsAsync(ownerId, ownerId);
+        var labels = await _service.As(Caller, ownerId).GetVisibleContactFieldsAsync(ownerId);
         labels.Single(f => f.FieldType == ContactFieldType.Phone).Label.Should().Be(localizer.EnumDisplay(ContactFieldType.Phone));
         foreach (var field in labels.Where(f => !string.Equals(f.Value, "Custom value", StringComparison.Ordinal)))
         {
@@ -421,7 +422,7 @@ public sealed class ContactFieldServiceTests : ServiceTestHarness
         var profile = await CreateProfileWithFieldsAsync(ownerId);
         StubUserInfo(ownerId, profile);
 
-        var result = await _service.GetVisibleContactFieldsAsync(ownerId, ownerId);
+        var result = await _service.As(Caller, ownerId).GetVisibleContactFieldsAsync(ownerId);
 
         result.Should().HaveCount(4);
         result.ToDictionary(f => f.Id, f => f.DisplayOrder).Should().BeEquivalentTo(

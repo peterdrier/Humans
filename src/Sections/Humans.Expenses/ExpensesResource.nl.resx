@@ -315,4 +315,22 @@
   <data name="Expenses_Permission_Endorse_Title" xml:space="preserve"><value>Declaraties goedkeuren</value></data>
   <data name="Expenses_Permission_Endorse_Blurb" xml:space="preserve"><value>Declaraties op het budget van het team goedkeuren, afwijzen en regels weigeren.</value></data>
   <data name="Expenses_Validation_SubmitterUnavailable" xml:space="preserve"><value>De indiener is niet meer beschikbaar.</value></data>
+  <data name="Expenses_HoldedSync_Title" xml:space="preserve"><value>Holded-synchronisatie</value></data>
+  <data name="Expenses_HoldedSync_NotQueued" xml:space="preserve"><value>Niet in de wachtrij</value></data>
+  <data name="Expenses_HoldedSync_NotQueuedHint" xml:space="preserve"><value>Komt in de wachtrij zodra de declaratie is goedgekeurd.</value></data>
+  <data name="Expenses_HoldedSync_Queued" xml:space="preserve"><value>In de wachtrij</value></data>
+  <data name="Expenses_HoldedSync_QueuedHint" xml:space="preserve"><value>Wacht op de volgende verzendronde.</value></data>
+  <data name="Expenses_HoldedSync_Retrying" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="Expenses_HoldedSync_RetryingHint" xml:space="preserve"><value>Poging {0} van {1} mislukt.</value></data>
+  <data name="Expenses_HoldedSync_NextTry" xml:space="preserve"><value>Volgende poging: {0}.</value></data>
+  <data name="Expenses_HoldedSync_Failed" xml:space="preserve"><value>Mislukt</value></data>
+  <data name="Expenses_HoldedSync_FailedHint" xml:space="preserve"><value>Opgegeven na {0} pogingen.</value></data>
+  <data name="Expenses_HoldedSync_NotInHolded" xml:space="preserve"><value>Deze declaratie staat niet in Holded.</value></data>
+  <data name="Expenses_HoldedSync_PartlyInHolded" xml:space="preserve"><value>Holded bevat al {0}, maar het verzenden is niet afgerond: bonnen of andere documenten kunnen ontbreken.</value></data>
+  <data name="Expenses_HoldedSync_Pushed" xml:space="preserve"><value>Verzonden</value></data>
+  <data name="Expenses_HoldedSync_Documents" xml:space="preserve"><value>Documenten: {0}</value></data>
+  <data name="Expenses_HoldedSync_NotConfigured" xml:space="preserve"><value>Niet ingesteld</value></data>
+  <data name="Expenses_HoldedSync_NotConfiguredHint" xml:space="preserve"><value>In de wachtrij, maar deze omgeving heeft geen Holded-API-sleutel, dus er wordt niets verzonden.</value></data>
+  <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>In de wachtrij sinds {0}.</value></data>
+  <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Laatste fout:</value></data>
 </root>

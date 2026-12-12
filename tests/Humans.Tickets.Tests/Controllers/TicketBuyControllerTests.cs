@@ -75,7 +75,7 @@ public class TicketBuyControllerTests
         var older = new TicketCheckoutTicket { Id = Guid.NewGuid(), Kind = TicketHolderKind.Adult, IssuedAt = Now };
         var newer = new TicketCheckoutTicket { Id = Guid.NewGuid(), Kind = TicketHolderKind.Adult, IssuedAt = Now + Duration.FromDays(1) };
         var child = new TicketCheckoutTicket { Id = Guid.NewGuid(), Kind = TicketHolderKind.Child, IssuedAt = Now - Duration.FromDays(1) };
-        _checkout.GetBuyOrderAsync(order.Id, _userId, Arg.Any<CancellationToken>())
+        _checkout.GetBuyOrderAsync(order.Id, Arg.Any<CancellationToken>())
             .Returns(new BuyOrder(order.Id, order.Reference, order.State, order.IsOpen, true, 0, 0, 0, null, [], [child, newer, older]));
 
         var result = (ViewResult)await Controller().Order(order.Id);
@@ -162,12 +162,12 @@ public class TicketBuyControllerTests
     public async Task Order_AuthorizedRead_ReturnsView()
     {
         var order = new TicketCheckoutOrder { Id = Guid.NewGuid(), BuyerUserId = ViewerId };
-        _checkout.GetBuyOrderAsync(order.Id, ViewerId, Arg.Any<CancellationToken>())
+        _checkout.GetBuyOrderAsync(order.Id, Arg.Any<CancellationToken>())
             .Returns(new BuyOrder(order.Id, order.Reference, order.State, order.IsOpen, true, 0, 0, 0, null, [], []));
 
         var result = await NewController().Order(order.Id);
 
         result.Should().BeOfType<ViewResult>();
-        await _checkout.Received(1).GetBuyOrderAsync(order.Id, ViewerId, Arg.Any<CancellationToken>());
+        await _checkout.Received(1).GetBuyOrderAsync(order.Id, Arg.Any<CancellationToken>());
     }
 }

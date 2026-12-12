@@ -2,20 +2,17 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
-using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Controllers;
 using Humans.CityPlanning.Data;
 using Humans.CityPlanning.Services;
 using Humans.Containers;
 using Humans.Containers.Contracts;
 using Microsoft.Extensions.Localization;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace Humans.CityPlanning.Tests;
@@ -39,19 +36,14 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
             .Returns(new CampSettingsInfo(2026, []));
 
         var service = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock,
-            Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _campService, Substitute.For<ITeamService>(), _userService, Substitute.For<IAuditLogService>(), ActiveEvent(), Substitute.For<IContainerService>());
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _userService, Substitute.For<IAuditLogService>(), ActiveEvent(2026), NewCaller());
 
         _controller = new CityPlanningController(
             service, Substitute.For<IContainerService>(), Substitute.For<IStringLocalizer<ContainersResource>>(), _userService,
-            MapAdminAuthorization(service), NullLogger<CityPlanningController>.Instance);
+            MapAdminAuthorization(), NullLogger<CityPlanningController>.Instance);
 
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, _userId.ToString()),
-            new Claim(ClaimTypes.Role, CampsRoles.CampsAdmin),
-        };
+        ActAs(_userId, CampsRoles.CampsAdmin);
+        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, _userId.ToString()) };
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "Test")),

@@ -268,7 +268,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 
 **Board can see everything and change nothing.** A section with its own admin role owns a `<Section>Policies` class in its Contracts with a `Read` and a `Manage` constant: `Read` (section admin, Board, Admin) gates the GETs, nav items and tiles; `Manage` (section admin, Admin) gates every POST, the create/edit forms and the personal-data exports. `BoardReadsEverythingTests` pins `Read = Manage + Board` for every such class and fails any write endpoint whose role gates all admit Board, outside the writes Board makes by design (Governance, workgroups, legal documents) and the audited reveals.
 
-`PolicyNames` in Base keeps only what no one section owns: `AdminOnly`, `AnyAdminRole`, `BoardOnly`, `BoardOrAdmin`, `AppAccess`, `ScannerAccess`, `GateAdmit`, `ReviewQueueAccess`, `ConsentAdminBoardOrAdmin`, `SystemRoleManage`, plus `CityPlanningMapAdmin` and `ExpenseReportView`, which have not moved yet. Shell's `AuthorizationPolicyExtensions.AddHumansAuthorizationPolicies` registers the platform ones (`AdminOnly`, `AnyAdminRole`, `BoardOnly`, `BoardOrAdmin`, `AppAccess`, `SystemRoleManage`); Tickets registers `ScannerAccess` and `GateAdmit` (Gate, Scanner and the onsite roster all depend on Tickets), and Consent registers `ReviewQueueAccess`; every other policy is registered by its owning section's `ISectionPolicies`, discovered by `SectionDiscoveryExtensions.DiscoverImplementations<ISectionPolicies>()` and applied additively through `services.Configure<AuthorizationOptions>`.
+`PolicyNames` in Base keeps only what no one section owns: `AdminOnly`, `AnyAdminRole`, `BoardOnly`, `BoardOrAdmin`, `AppAccess`, `ScannerAccess`, `GateAdmit`, `ReviewQueueAccess`, `ConsentAdminBoardOrAdmin`, `SystemRoleManage`, plus `CityPlanningMapAdmin`, which has not moved yet. Shell's `AuthorizationPolicyExtensions.AddHumansAuthorizationPolicies` registers the platform ones (`AdminOnly`, `AnyAdminRole`, `BoardOnly`, `BoardOrAdmin`, `AppAccess`, `SystemRoleManage`); Tickets registers `ScannerAccess` and `GateAdmit` (Gate, Scanner and the onsite roster all depend on Tickets), and Consent registers `ReviewQueueAccess`; every other policy is registered by its owning section's `ISectionPolicies`, discovered by `SectionDiscoveryExtensions.DiscoverImplementations<ISectionPolicies>()` and applied additively through `services.Configure<AuthorizationOptions>`.
 
 | Owning section | Policies registered in its `Section.cs` |
 |---|---|
@@ -278,7 +278,6 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | Consent | `ConsentAdminBoardOrAdmin` |
 | Events | `EventsPolicies.Read`, `EventsPolicies.Manage` |
 | EarlyEntry | `EarlyEntryPolicies.Roster` |
-| Expenses | `ExpenseReportView` |
 | Finance | `FinancePolicies.Read`, `FinancePolicies.Manage` (also gate Budget admin, Holded, Pleo, the Stripe mirror and the expense decisions) |
 | Grants | `GrantsPolicies.Read`, `GrantsPolicies.Manage`; `GrantPrograms` — section-local in `GrantProgramsPolicy` |
 | Permissions | `PermissionsPolicies.Read` (cross-section; registered in Shell's `AuthorizationPolicyExtensions`) |
@@ -339,7 +338,6 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | `SystemRoleManage` | Resource-based (target role name) | Wraps Auth's `SystemRoleOperationRequirement.Manage` — see §6 |
 | `PreapprovalsManage` | Admin, Board, FinanceAdmin OR a manager of any program | Section-local, composite (`PreapprovalsPolicyHandler`) |
 | `PreapprovalsAccess` | `PreapprovalsManage` OR anyone with a grant or an open program | Section-local, composite |
-| `ExpenseReportView` | Resource-based (the expense report) | Wraps `ExpenseReportOperationRequirement(View)` — see §6, peterdrier/Humans#1838 |
 
 The per-object handlers (team admin pages, Google team resources, member email edits, the shift admin page, Preapprovals and Grants programs, surveys) deny Board every write and let it read through the section's Read policy or a `View`/`ViewResults`/`Preview` operation. Grants and Surveys each gained a section admin role (`GrantsAdmin`, `SurveysAdmin`) for the writes Board used to make.
 
@@ -386,7 +384,7 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 | `src/Sections/Humans.Auth/Controllers/SystemRolesController.cs` | 110, 164 | `AuthorizeAsync(User, roleName, PolicyNames.SystemRoleManage)` (`AddRole`, `RevokeRole`; goes through the named policy rather than passing `SystemRoleOperationRequirement.Manage` directly; see §5) |
 | `src/Sections/Humans.Auth/ViewComponents/SystemRolesCardViewComponent.cs` | 23 | `AuthorizeAsync(UserClaimsPrincipal, UsersPolicies.Read)` (admin view mode only) |
 | `src/Sections/Humans.Backdoor/Controllers/BackdoorController.cs` | 127, 130 | `AuthorizeAsync(User, PolicyNames.BoardOrAdmin)` (`SeesEveryKeyAsync`) and `AuthorizeAsync(User, PolicyNames.AdminOnly)` (`IsAdminAsync`) |
-| `src/Sections/Humans.Backdoor/Controllers/BackdoorFinanceController.cs` | 387, 390 | `AuthorizeAsync(User, FinancePolicies.Manage)` (finance-wide routes) and `AuthorizeAsync(User, report, PolicyNames.ExpenseReportView)` (report and attachment routes; named policy, same as `SystemRoleManage` above) |
+| `src/Sections/Humans.Backdoor/Controllers/BackdoorFinanceController.cs` | 382 | `AuthorizeAsync(User, FinancePolicies.Manage)` (finance-wide routes; the report and attachment routes ask `IExpenseReportService`, which checks the caller itself) |
 | `src/Sections/Humans.Budget/Controllers/BudgetController.cs` | 36, 96, 117 | `AuthorizeAsync(User, FinancePolicies.Manage)` (`Index`, `Summary` `CanEditBudget` flag, `CategoryDetail`) |
 | `src/Sections/Humans.Budget/Controllers/BudgetController.cs` | 120, 123, 264 | `AuthorizeAsync(User, category, BudgetOperationRequirement.{View, Edit})` (`CategoryDetail` gate and edit flag; `AuthorizeCategoryEditAsync` for line-item writes) |
 | `src/Sections/Humans.Campaigns/ViewComponents/CampaignCodesViewComponent.cs` | 20 | `AuthorizeAsync(UserClaimsPrincipal, UsersPolicies.Read)` (admin view mode only) |
@@ -400,9 +398,8 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 | `src/Sections/Humans.CityPlanning/ViewComponents/CampPlacementPhaseViewComponent.cs` | 37 | `AuthorizeAsync(UserClaimsPrincipal, PolicyNames.CityPlanningMapAdmin)` |
 | `src/Sections/Humans.Containers/Controllers/ContainerController.cs` | 28 | `AuthorizeAsync(User, target, requirement)` (private `AuthorizeAsync` helper, called from every `Manage`/`Place` gate in the controller at 37, 40, 91, 149, including `GetAuthorizedContainerAsync`) |
 | `src/Sections/Humans.Email/ViewComponents/OutboxCardViewComponent.cs` / `CommunicationPreferencesCardViewComponent.cs` | 19 / 14 | `AuthorizeAsync(UserClaimsPrincipal, UsersPolicies.Read)` (admin view mode only) |
-| `src/Sections/Humans.Expenses/Controllers/ExpensesController.cs` | 597 | `AuthorizeAsync(User, owningReport, new ExpenseReportOperationRequirement(ExpenseReportOperation.View))` (attachment stream; 404 on denial) |
-| `src/Sections/Humans.Expenses/Controllers/ExpensesController.cs` | 834 | `AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(operation))` (private `AllowsAsync`: every other report operation, the per-action gate via the report resolver, and the Detail page's affordances) |
-| `src/Sections/Humans.Expenses/Controllers/ExpensesController.cs` | 838 | `AuthorizeAsync(User, FinancePolicies.Manage)` (private `IsFinanceAdminAsync`: finance flag handed to the service, Review queue scope, New-report member picker) |
+| `src/Sections/Humans.Expenses/Controllers/ExpensesController.cs` | 805 | `AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(operation))` (private `AllowsAsync`: every report write, the per-action gate via the report resolver, and the Detail page's affordances; `View` itself is enforced by `IExpenseReportService`'s reads) |
+| `src/Sections/Humans.Expenses/Controllers/ExpensesController.cs` | 809 | `AuthorizeAsync(User, FinancePolicies.Manage)` (private `IsFinanceAdminAsync`: the Review page's finance columns, the creditor card, New-report member picker) |
 | `src/Sections/Humans.Finance/ViewComponents/PaymentDetailsViewComponent.cs` | 23 | `AuthorizeAsync(UserClaimsPrincipal, PolicyNames.AdminOnly)` (admin view mode only; renders nothing for Board and UsersAdmin) |
 | `src/Sections/Humans.Gate/Controllers/GateReportController.cs` | 36 | `AuthorizeAsync(User, TicketsPolicies.Manage)` (`Index`: whether the Undo control shows) |
 | `src/Sections/Humans.Google/Controllers/TeamResourcesController.cs` | 36, 265 | `AuthorizeAsync(User, team, TeamResourceManageRequirement.Instance)` (resource-based team-resource management gate) |

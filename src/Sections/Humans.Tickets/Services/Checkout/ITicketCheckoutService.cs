@@ -6,8 +6,9 @@ using NodaTime;
 namespace Humans.Tickets.Services.Checkout;
 
 /// <summary>
-/// The checkout lane: Humans prices the order, the event's ticketing platform takes the money. Controllers enforce
-/// role policies; the service enforces buyer and holder access to individual orders and tickets.
+/// The checkout lane: Humans prices the order, the event's ticketing platform takes the money. The team's commands read
+/// the caller and require Tickets Admin or Admin (overrides and cancelling an event: Admin), throwing
+/// AccessDeniedException; the service also enforces buyer and holder access to individual orders and tickets.
 /// </summary>
 internal interface ITicketCheckoutService : ITicketingPlatformEvents
 {
@@ -15,10 +16,10 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
 
     Task<TicketingSettings?> GetTicketingSettingsAsync(Guid id, CancellationToken ct = default);
 
-    Task<CheckoutMutationResult> SaveTicketingSettingsAsync(TicketingSettingsSave save, Guid actorUserId, CancellationToken ct = default);
+    Task<CheckoutMutationResult> SaveTicketingSettingsAsync(TicketingSettingsSave save, CancellationToken ct = default);
 
     /// <summary>The ticketing team opens or pauses resale by hand; resale offers wait in the queue while it is paused.</summary>
-    Task<CheckoutMutationResult> SetResaleOpenAsync(Guid settingsId, bool open, Guid actorUserId, CancellationToken ct = default);
+    Task<CheckoutMutationResult> SetResaleOpenAsync(Guid settingsId, bool open, CancellationToken ct = default);
 
     /// <summary>One page per event selling through Humans (not Closed); several events may sell at once.</summary>
     Task<IReadOnlyList<BuyPage>> GetBuyPagesAsync(Guid userId, CancellationToken ct = default);
@@ -36,8 +37,8 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
 
     Task<OrderDetail?> GetOrderDetailAsync(Guid orderId, CancellationToken ct = default);
 
-    /// <summary>Reads platform status only for the buyer or a holder, returning only what that viewer may see. Never cancels or replays refunds.</summary>
-    Task<BuyOrder?> GetBuyOrderAsync(Guid orderId, Guid viewerId, CancellationToken ct = default);
+    /// <summary>Reads platform status only for a caller who is the buyer or a holder, returning only what they may see. Never cancels or replays refunds.</summary>
+    Task<BuyOrder?> GetBuyOrderAsync(Guid orderId, CancellationToken ct = default);
 
     /// <summary>Reads and applies platform status without cancelling or replaying refunds. Null when the order does not exist.</summary>
     Task<TicketCheckoutOrder?> RefreshOrderAsync(Guid orderId, CancellationToken ct = default);
@@ -48,7 +49,7 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     /// </summary>
     [ExternalWrite]
     Task<CheckoutMutationResult> RefundAsync(
-        Guid orderId, long amountMinor, string reason, Guid actorUserId, CancellationToken ct = default);
+        Guid orderId, long amountMinor, string reason, CancellationToken ct = default);
 
     /// <summary>The buyer abandons an unpaid order.</summary>
     [ExternalWrite]
@@ -102,7 +103,7 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     /// price or discount ticket may move too.
     /// </summary>
     Task<CheckoutMutationResult> RenameTicketAsync(
-        Guid ticketId, string holderName, string holderEmail, string reason, bool overrideRules, Guid actorUserId, CancellationToken ct = default);
+        Guid ticketId, string holderName, string holderEmail, string reason, bool overrideRules, CancellationToken ct = default);
 
     /// <summary>
     /// Voids a valid ticket or one in resale, and its dependents, withdrawing any open offer, and refunds
@@ -111,19 +112,19 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     /// </summary>
     [ExternalWrite]
     Task<CheckoutMutationResult> VoidTicketAsync(
-        Guid ticketId, string reason, long refundMinor, Guid actorUserId, CancellationToken ct = default);
+        Guid ticketId, string reason, long refundMinor, CancellationToken ct = default);
 
     /// <summary>Admin override: a voided ticket works again, unless its holder holds another or the event is cancelled.</summary>
-    Task<CheckoutMutationResult> RestoreTicketAsync(Guid ticketId, string reason, Guid actorUserId, CancellationToken ct = default);
+    Task<CheckoutMutationResult> RestoreTicketAsync(Guid ticketId, string reason, CancellationToken ct = default);
 
     /// <summary>The ticketing team takes a holder's ticket out of the resale queue; the holder keeps it.</summary>
-    Task<CheckoutMutationResult> WithdrawOfferForHolderAsync(Guid offerId, string reason, Guid actorUserId, CancellationToken ct = default);
+    Task<CheckoutMutationResult> WithdrawOfferForHolderAsync(Guid offerId, string reason, CancellationToken ct = default);
 
     /// <summary>
     /// Super admin only, never undone: closes sales for good; the reconcile job then voids every ticket, refunds every
     /// paid order what its tickets cost (donations stay) and emails each buyer.
     /// </summary>
-    Task<CheckoutMutationResult> CancelEventAsync(Guid settingsId, string reason, Guid actorUserId, CancellationToken ct = default);
+    Task<CheckoutMutationResult> CancelEventAsync(Guid settingsId, string reason, CancellationToken ct = default);
 
     /// <summary>A cancellation's progress and money, or what cancelling now would do; null for unknown ticketing settings.</summary>
     Task<CancellationProgress?> GetCancellationProgressAsync(Guid settingsId, CancellationToken ct = default);
@@ -134,7 +135,7 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     /// companion without one holds no account.
     /// </summary>
     Task<CheckoutMutationResult> IssueCompanionAsync(
-        Guid parentTicketId, string holderName, string? holderEmail, string reason, bool overrideCapacity, Guid actorUserId,
+        Guid parentTicketId, string holderName, string? holderEmail, string reason, bool overrideCapacity,
         CancellationToken ct = default);
 
     /// <summary>
@@ -155,7 +156,7 @@ internal interface ITicketCheckoutService : ITicketingPlatformEvents
     /// companion's own account), declining tells the holder why. Audited either way.
     /// </summary>
     Task<CheckoutMutationResult> DecideCompanionRequestAsync(
-        Guid requestId, bool approve, string? note, Guid actorUserId, CancellationToken ct = default);
+        Guid requestId, bool approve, string? note, CancellationToken ct = default);
 
     /// <summary>Refreshes every open order and sweeps the resale queue; returns how many changed.</summary>
     [ExternalWrite]

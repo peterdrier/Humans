@@ -21,6 +21,7 @@ namespace Humans.Google.Tests;
 
 public sealed class GoogleWorkspaceSyncServiceTests
 {
+    private FakeCurrentUserContext Caller { get; } = new();
     private readonly IGoogleGroupProvisioningClient _groupProvisioning =
         Substitute.For<IGoogleGroupProvisioningClient>();
 
@@ -122,6 +123,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             _driveAccessSyncScheduler,
             options,
             clock,
+            TestGoogleCaller.Create(Caller),
             _logger);
     }
 
@@ -1579,7 +1581,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         var actor = Guid.NewGuid();
         _googleSyncOutboxRepository.RequeueAsync(id, Arg.Any<CancellationToken>()).Returns(requeue);
 
-        (await _syncService.RequeueOutboxEventAsync(id, actor))
+        (await _syncService.As(Caller, actor).RequeueOutboxEventAsync(id))
             .Should().Be(requeue);
 
         await _auditLogService.Received(requeue == OutboxRequeue.Requeued ? 1 : 0).LogAsync(
@@ -1593,7 +1595,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         var actor = Guid.NewGuid();
         _googleSyncOutboxRepository.RequeueAllFailedAsync(Arg.Any<CancellationToken>()).Returns(3);
 
-        (await _syncService.RequeueAllFailedOutboxEventsAsync(actor))
+        (await _syncService.As(Caller, actor).RequeueAllFailedOutboxEventsAsync())
             .Should().Be(3);
 
         await _auditLogService.Received(1).LogAsync(
@@ -1609,7 +1611,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         _teamService.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>())
             .Returns(Array.Empty<UserTeamMembershipInfo>());
 
-        (await _syncService.EnqueueUserSyncAsync(userId, actor))
+        (await _syncService.As(Caller, actor).EnqueueUserSyncAsync(userId))
             .Should().Be(0);
 
         await _auditLogService.Received(1).LogAsync(

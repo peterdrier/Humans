@@ -32,6 +32,7 @@
       interface, all of them public contracts types registered by their owners.
     -->
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
+    <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
     <!-- IMailingListService: the audiences this adapter mirrors into "Humans - " groups. -->
     <ProjectReference Include="..\Humans.MailingList\Humans.MailingList.csproj" />
     <ProjectReference Include="..\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />

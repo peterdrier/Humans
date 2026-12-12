@@ -33,7 +33,7 @@ public class MailerLiteAdminControllerAudienceSyncTests
         audience.DisplayName.Returns("Ticket holders without a shift");
         audience.MailerLiteGroupName.Returns("Humans - Ticket no Shifts");
 
-        _audienceSync.SyncAsync(audience, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+        _audienceSync.SyncAsync(audience, Arg.Any<CancellationToken>())
             .Returns(new AudienceSyncResult(
                 "ticket-no-shifts", "g1", "Humans - Ticket no Shifts",
                 Candidates: 10, ExcludedUnsubscribed: 1,
@@ -66,7 +66,7 @@ public class MailerLiteAdminControllerAudienceSyncTests
         audience.Key.Returns("bad-audience");
         audience.DisplayName.Returns("Bad");
         audience.MailerLiteGroupName.Returns("Bad");
-        _audienceSync.SyncAsync(audience, Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+        _audienceSync.SyncAsync(audience, Arg.Any<CancellationToken>())
             .Returns<Task<AudienceSyncResult>>(_ => throw new InvalidOperationException("prefix violation"));
 
         var ctrl = BuildSut([audience]);
@@ -80,7 +80,7 @@ public class MailerLiteAdminControllerAudienceSyncTests
     [HumansFact]
     public async Task SyncAll_OneAudienceFails_ReportsFailure()
     {
-        _audienceSync.SyncAllAsync(Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(
+        _audienceSync.SyncAllAsync(Arg.Any<CancellationToken>()).Returns(
         [
             new AudienceSyncResult("a", "ga", "A", 100, 0, 1, 2, 0, 3, 4),
             new AudienceSyncResult("b", "gb", "B", 100, 0, 5, 6, 0, 7, 8),

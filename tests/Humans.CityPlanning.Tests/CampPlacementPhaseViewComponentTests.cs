@@ -1,15 +1,12 @@
-using Humans.Containers.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Enums;
 using Humans.Camps.Contracts;
-using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Data;
 using Humans.CityPlanning.Services;
 using Humans.CityPlanning.ViewComponents;
-using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +14,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using Xunit;
 
@@ -66,9 +62,7 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
     private CampPlacementPhaseViewComponent BuildSut(Humans.Settings.Contracts.ISettingsService settings)
     {
         var service = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock,
-            Options.Create(new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" }),
-            _camps, Substitute.For<ITeamService>(), _users, Substitute.For<IAuditLogService>(), settings, Substitute.For<IContainerService>());
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _camps, _users, Substitute.For<IAuditLogService>(), settings, NewCaller());
         var component = new CampPlacementPhaseViewComponent(service, _users, _authorization);
         component.ViewComponentContext = new ViewComponentContext
         {

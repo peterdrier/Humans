@@ -41,7 +41,7 @@ public class AccountMergeServiceMergeTests
         new(
             mergeRepository ?? _mergeRepo, _userEmailRepo, _audit, _userInfoRefresher,
             NullLogger<AccountMergeService>.Instance, _clock,
-            _userMerges, _userService);
+            _userMerges, _userService, TestUsersCaller.Create(new FakeCurrentUserContext()));
 
     [HumansFact]
     public async Task RejectAsync_Rollback_RestoresThePendingEmailInTheCache()
@@ -91,7 +91,8 @@ public class AccountMergeServiceMergeTests
         var failure = new IOException("Metadata unavailable");
         _mergeRepo.UpdateAsync(request, Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
         var service = new AccountMergeService(_mergeRepo, _userEmailRepo, _audit, cache,
-            NullLogger<AccountMergeService>.Instance, _clock, _userMerges, _userService);
+            NullLogger<AccountMergeService>.Instance, _clock, _userMerges, _userService,
+            TestUsersCaller.Create(new FakeCurrentUserContext()));
 
         var reject = () => service.RejectAsync(request.Id, Guid.NewGuid());
         (await reject.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
@@ -185,13 +186,15 @@ public class AccountMergeServiceMergeTests
         var writeOptions = new DbContextOptionsBuilder<UsersDbContext>(options);
         if (lostAcknowledgement) writeOptions.AddInterceptors(new LostContactMergeAcknowledgement(failure));
         var contacts = new ContactFieldService(new UserRepository(new TestDbContextFactory(writeOptions.Options), _clock),
-            cache, Substitute.For<ITeamService>(), Substitute.For<ISystemRoleService>(), cache,
+            cache, Substitute.For<ITeamService>(), Substitute.For<ISystemRoleService>(),
+            TestUsersCaller.Create(new FakeCurrentUserContext()), cache,
             _clock, NullLogger<ContactFieldService>.Instance, Substitute.For<IStringLocalizer<UsersResource>>().AddFormatting());
         var later = Substitute.For<IUserMerge>();
         later.ReassignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<NodaTime.Instant>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(failure));
         var service = new AccountMergeService(_mergeRepo, new UserRepository(new TestDbContextFactory(options), _clock),
-            _audit, cache, NullLogger<AccountMergeService>.Instance, _clock, [contacts, later], cache);
+            _audit, cache, NullLogger<AccountMergeService>.Instance, _clock, [contacts, later], cache,
+            TestUsersCaller.Create(new FakeCurrentUserContext()));
 
         var actor = Guid.NewGuid();
         var merge = () => service.MergeAsync(target.Id, source.Id, actor);

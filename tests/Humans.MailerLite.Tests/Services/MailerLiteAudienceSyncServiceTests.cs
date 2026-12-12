@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
 using Humans.MailerLite.Data;
 using Humans.MailerLite.Domain;
 using Humans.MailerLite.Services.Dtos;
@@ -59,7 +60,7 @@ public class MailerLiteAudienceSyncServiceTests
                 throw timeout;
             });
         var service = new MailerLiteAudienceSyncService(_ml, _emails, _audit, repository, new FakeClock(SyncedAt),
-            [audience], NullLogger<MailerLiteAudienceSyncService>.Instance);
+            [audience], TestCaller.System(), NullLogger<MailerLiteAudienceSyncService>.Instance);
 
         var error = await Record.ExceptionAsync(() => service.SyncAsync(audience, ct: shutdown.Token));
         if (shutdownRequested)
@@ -213,6 +214,18 @@ public class MailerLiteAudienceSyncServiceTests
 
         results.Should().ContainSingle().Which.Key.Should().Be(next.Key);
         await next.Received(1).ComputeMemberUserIdsAsync(lifetime.Token);
+    }
+
+    [HumansFact]
+    public async Task Sync_NonAdmin_IsDenied()
+    {
+        var audience = NewAudience("a-aud", "Humans - A", []);
+        var service = new MailerLiteAudienceSyncService(_ml, _emails, _audit, _repository, new FakeClock(SyncedAt),
+            [audience], TestCaller.Member(), NullLogger<MailerLiteAudienceSyncService>.Instance);
+
+        await FluentActions.Awaiting(() => service.SyncAsync(audience)).Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => service.SyncAllAsync()).Should().ThrowAsync<AccessDeniedException>();
+        await audience.DidNotReceive().ComputeMemberUserIdsAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -476,7 +489,7 @@ public class MailerLiteAudienceSyncServiceTests
 
     private MailerLiteAudienceSyncService NewService(params IMailerLiteAudience[] audiences) => new(
         _ml, _emails, _audit, _repository, new FakeClock(SyncedAt), audiences,
-        NullLogger<MailerLiteAudienceSyncService>.Instance);
+        TestCaller.System(), NullLogger<MailerLiteAudienceSyncService>.Instance);
 
     private static IMailerLiteAudience NewAudience(
         string key, string groupName, IEnumerable<Guid> members)

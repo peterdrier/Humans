@@ -53,8 +53,6 @@ internal sealed class RideshareController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Offer(OfferFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         if (!ModelState.IsValid) return View(model);
         var save = model.ToSave();
         if (save is null)
@@ -65,8 +63,8 @@ internal sealed class RideshareController(
 
         return await SaveFormAsync(model, async () =>
         {
-            if (model.Id is { } id) return await rideshare.UpdateOfferAsync(id, userId, save);
-            else return await rideshare.CreateOfferAsync(userId, settingsService.GetActiveEventSettings()?.Id, save);
+            if (model.Id is { } id) return await rideshare.UpdateOfferAsync(id, save);
+            else return await rideshare.CreateOfferAsync(settingsService.GetActiveEventSettings()?.Id, save);
         }, "Rideshare_OfferSaved");
     }
 
@@ -74,8 +72,7 @@ internal sealed class RideshareController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelOffer(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-        return await RunThenMineAsync(() => rideshare.CancelOfferAsync(id, userId), "Rideshare_OfferCancelled");
+        return await RunThenMineAsync(() => rideshare.CancelOfferAsync(id), "Rideshare_OfferCancelled");
     }
 
     // Named RideRequest rather than Request: ControllerBase.Request is the HTTP request.
@@ -98,8 +95,6 @@ internal sealed class RideshareController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RideRequest(RequestFormViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         if (!ModelState.IsValid) return View(model);
         var save = model.ToSave();
         if (save is null)
@@ -110,8 +105,8 @@ internal sealed class RideshareController(
 
         return await SaveFormAsync(model, async () =>
         {
-            if (model.Id is { } id) return await rideshare.UpdateRequestAsync(id, userId, save);
-            else return await rideshare.CreateRequestAsync(userId, settingsService.GetActiveEventSettings()?.Id, save);
+            if (model.Id is { } id) return await rideshare.UpdateRequestAsync(id, save);
+            else return await rideshare.CreateRequestAsync(settingsService.GetActiveEventSettings()?.Id, save);
         }, "Rideshare_RequestSaved");
     }
 
@@ -119,8 +114,7 @@ internal sealed class RideshareController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelRequest(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-        return await RunThenMineAsync(() => rideshare.CancelRequestAsync(id, userId), "Rideshare_RequestCancelled");
+        return await RunThenMineAsync(() => rideshare.CancelRequestAsync(id), "Rideshare_RequestCancelled");
     }
 
     [HttpGet("Mine")]
@@ -137,12 +131,10 @@ internal sealed class RideshareController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Interest(Guid tripId, Guid? requestId, int? seats, string? message)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         // A cleared seats box posts "seats=", which binds to null and takes the party-size default below.
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed rideshare interest form for user {UserId}", userId);
+            logger.LogWarning("Rejected malformed rideshare interest form for user {UserId}", GetCurrentUserId());
             return BadRequest(ModelState);
         }
 
@@ -153,7 +145,7 @@ internal sealed class RideshareController(
         }
 
         return await RunThenMineAsync(
-            () => rideshare.ExpressInterestAsync(userId, tripId, requestId, seats ?? 0, message),
+            () => rideshare.ExpressInterestAsync(tripId, requestId, seats ?? 0, message),
             "Rideshare_InterestSent");
     }
 
@@ -161,24 +153,21 @@ internal sealed class RideshareController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Accept(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-        return await RunThenMineAsync(() => rideshare.AcceptInterestAsync(id, userId), "Rideshare_InterestAccepted");
+        return await RunThenMineAsync(() => rideshare.AcceptInterestAsync(id), "Rideshare_InterestAccepted");
     }
 
     [HttpPost("Interest/{id:guid}/Decline")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decline(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-        return await RunThenMineAsync(() => rideshare.DeclineInterestAsync(id, userId), "Rideshare_InterestDeclined");
+        return await RunThenMineAsync(() => rideshare.DeclineInterestAsync(id), "Rideshare_InterestDeclined");
     }
 
     [HttpPost("Interest/{id:guid}/Withdraw")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-        return await RunThenMineAsync(() => rideshare.WithdrawInterestAsync(id, userId), "Rideshare_InterestWithdrawn");
+        return await RunThenMineAsync(() => rideshare.WithdrawInterestAsync(id), "Rideshare_InterestWithdrawn");
     }
 
     /// <summary>Redirect-style actions: access failures become 404 / 403, a rule becomes a localized error toast on Mine.</summary>

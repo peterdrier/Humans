@@ -23,7 +23,7 @@
 | `TeamController.DeleteTeam` / `EraseMembers` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `TeamController.GetTeamGoogleResources` | Action | `TeamsAdmin, Board, Admin` | `TeamsPolicies.Read` |
 | `TeamController.EditTeam` (POST) runtime guard | In-method | `authorizationService.AuthorizeAsync(User, PolicyNames.AdminOnly)` — non-Admin editors post no `IsSensitive` value (checkbox is `authorize-policy="AdminOnly"`-suppressed), so the flag is passed as leave-unchanged unless the editor is a global Admin. View-model hygiene, not the gate: it keeps a suppressed checkbox from reading as "set it to false" | `PolicyNames.AdminOnly` |
-| `TeamService.UpdateTeamAsync` `IsSensitive` write | In-method | `adminAuthorization.RequireCurrentUserIsAdminAsync()` when the call changes the flag — the enforcement point for the invariant, so no caller can set `IsSensitive` around Edit Team. A call passing the flag's current value is not a write and is not gated | `RoleNames.Admin` via `IAdminAuthorizationService` |
+| `TeamService.UpdateTeamAsync` `IsSensitive` write | In-method | `RequireAdminAsync()` (the caller must be an Admin in Auth's role cache) when the call changes the flag — the enforcement point for the invariant, so no caller can set `IsSensitive` around Edit Team. A call passing the flag's current value is not a write and is not gated | `RoleNames.Admin` via `ISystemRoleService.IsUserAdminAsync` |
 | `TeamMessageController` | Class | `[Authorize]` (authenticated); `GET`/`POST /Teams/{teamId}/SendMessage/{id}`. In-method: the team must be in `ITeamMessageOptionsProvider`'s list for the viewer (coordinator of an active team with a linked, synced group) or 403 — Admin and TeamsAdmin get no bypass; an opted-out recipient or self-send redirects to the profile. POST carries an anti-forgery token. | `[Authorize]` on the class, `[ValidateAntiForgeryToken]` on the POST |
 | `TeamMessageButtonsViewComponent` | `Profile` user part | Any authenticated viewer on another member's profile; renders nothing on the viewer's own profile, for an opted-out recipient, or when the viewer may send as no team. `TeamMessageController` re-checks. | — |
 | `TeamAdminController` | Class | `[Authorize]` (authenticated) | Coordinator checks at runtime via `HumansTeamControllerBase` |
@@ -32,6 +32,11 @@
 | `TeamAdminController` runtime guards (most actions) | In-method | `authorizationService.AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.Manage)` via `ResolveTeamManagementAsync` | Permission (see below) |
 | `TeamAdminController.Members` (GET) | In-method | The team's managers, or `TeamsPolicies.Read` (Board) via `ResolveTeamViewAsync`; Board gets `CanManage = false`, so no approve, reject, add, remove or email controls | Resource-based, then `TeamsPolicies.Read` |
 | `TeamAdminController.EarlyEntry` / `EarlyEntry/Add` / `EarlyEntry/Edit` / `EarlyEntry/Remove` / `EarlyEntry/LookupTicket` | In-method | `authorizationService.AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` via `ResolveEarlyEntryManagementAsync` (Admin/TeamsAdmin any team; EarlyEntryAdmin any team; holder on the team or its department; Board reads the Early Entry roster instead) | Permission (see below) |
+
+## MCP
+
+- `teams` uses browser directory and detail visibility. `managed=true` returns the caller's readable teams with `Teams.Manage`.
+- `team_manage` is visible to Admin, TeamsAdmin or a holder of `Teams.Manage`. The add and edit actions require `TeamsPolicies.Manage`. The page action checks `Teams.Manage` for the target on every call. Board alone has no write access.
 
 ## Permissions
 

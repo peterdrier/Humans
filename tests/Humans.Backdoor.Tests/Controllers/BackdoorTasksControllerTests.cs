@@ -38,11 +38,11 @@ public sealed class BackdoorTasksControllerTests
         _teams.GetTeamBySlugAsync("production", Arg.Any<CancellationToken>()).Returns(Team(Production, "production"));
         _teams.GetTeamBySlugAsync("art", Arg.Any<CancellationToken>()).Returns(Team(Art, "art"));
         _teams.GetTeamAsync(Art, Arg.Any<CancellationToken>()).Returns(Team(Art, "art"));
-        _permissions.HasAsync(KeyOwnerId, TasksPermissions.Manage, new Owner(TeamOwner.Kind, Production), Arg.Any<CancellationToken>())
+        _permissions.HasAsync(TasksPermissions.Manage, new Owner(TeamOwner.Kind, Production), Arg.Any<CancellationToken>())
             .Returns(true);
-        _permissions.HasAsync(KeyOwnerId, TasksPermissions.Manage, new Owner(TeamOwner.Kind, Art), Arg.Any<CancellationToken>())
+        _permissions.HasAsync(TasksPermissions.Manage, new Owner(TeamOwner.Kind, Art), Arg.Any<CancellationToken>())
             .Returns(false);
-        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<CancellationToken>())
             .Returns(call => new BulkLoadResult(
                 [], [.. call.Arg<BulkLoadRequest>().Tasks.Select(t => new BulkLoadedTask(t.Key, Guid.NewGuid()))], call.Arg<BulkLoadRequest>().DryRun));
 
@@ -79,7 +79,7 @@ public sealed class BackdoorTasksControllerTests
         result.Should().BeOfType<OkObjectResult>();
         await _tasks.Received(1).BulkLoadAsync(
             Arg.Is<BulkLoadRequest>(r => r.Tasks.Count == 2 && !r.DryRun && r.Tasks.All(t => t.TeamId == Production)),
-            KeyOwnerId, Arg.Any<CancellationToken>());
+            Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -126,7 +126,7 @@ public sealed class BackdoorTasksControllerTests
     [HumansFact]
     public async Task Bulk_AnswersProblemsAs422()
     {
-        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+        _tasks.BulkLoadAsync(Arg.Any<BulkLoadRequest>(), Arg.Any<CancellationToken>())
             .Returns(new BulkLoadResult([new BulkLoadProblem(0, "k0", "title", "Give the task a title.")], [], DryRun: false));
 
         var result = await _sut.Bulk(Payload(false, "production"));

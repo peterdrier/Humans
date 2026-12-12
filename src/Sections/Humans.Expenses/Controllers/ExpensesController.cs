@@ -1,4 +1,5 @@
 using Humans.Permissions.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Base.Extensions;
 using Humans.Budget.Contracts;
@@ -118,7 +119,7 @@ internal sealed class ExpensesController(
         try
         {
             var result = await service.CreateDraftAsync(
-                submitterUserId, userId, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
+                submitterUserId, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
             if (result.Succeeded)
             {
                 SetSuccess(localizer["Expenses_Flash_DraftCreated"]);
@@ -180,7 +181,7 @@ internal sealed class ExpensesController(
             var isFinanceAdmin = await IsFinanceAdminAsync();
             var decisions = await ResolveDecisionsAsync(report);
             // Anyone who may view the report sees all of it, payment state included; only the raw IBAN is withheld.
-            var timeline = await service.GetHoldedTimelineAsync(report);
+            var timeline = await service.GetHoldedTimelineAsync(report.Id);
             var creditor = await GetCreditorBindingViewAsync(report.SubmitterUserId, isFinanceAdmin);
             var grant = report.PreapprovalGrantId is { } grantId
                 ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId)
@@ -208,6 +209,7 @@ internal sealed class ExpensesController(
                 HasIban = iban.HasIban,
                 MaskedIban = iban.MaskedIban,
                 HoldedTimeline = timeline,
+                CanRequeueHoldedPush = await AllowsAsync(report, ExpenseReportOperation.RequeueHoldedPush),
                 CanBindCreditor = isFinanceAdmin,
                 BoundAccountNum = creditor.BoundAccountNum,
                 BoundAccountName = creditor.BoundAccountName,
@@ -279,7 +281,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await service.UpdateHeaderAsync(
-            id, userId, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
+            id, model.HoldedAccountNumber, model.Note, model.PreapprovalGrantId);
         if (result.Succeeded)
         {
             SetSuccess(localizer["Expenses_Flash_ReportUpdated"]);
@@ -338,7 +340,7 @@ internal sealed class ExpensesController(
             : new ExpenseFileUpload(file.FileName, file.ContentType, stream);
 
         var result = await service.AddLineAsync(
-            id, userId, input.Description, input.Amount, input.LineType, input.ParentLineId, upload);
+            id, input.Description, input.Amount, input.LineType, input.ParentLineId, upload);
 
         if (!result.Succeeded)
         {
@@ -419,7 +421,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await service.UpdateLineAsync(
-            id, userId, input.LineId, input.Description, input.Amount);
+            id, input.LineId, input.Description, input.Amount);
         SetMutationResultWithDetails(result, localizer["Expenses_Flash_LineUpdated"], localizer["Expenses_Flash_UpdateLineFailed"]);
 
         return RedirectToAction(nameof(LineEdit), new { id, lineId = input.LineId });
@@ -436,7 +438,7 @@ internal sealed class ExpensesController(
         var parentLineId = report.Lines.FirstOrDefault(l => l.Id == lineId)?.ParentLineId;
 
         var result = await service.RemoveLineAsync(
-            id, userId, lineId);
+            id, lineId);
         SetMutationResultWithDetails(result, localizer["Expenses_Flash_LineRemoved"], localizer["Expenses_Flash_RemoveLineFailed"]);
 
         return parentLineId is { } parent
@@ -460,7 +462,7 @@ internal sealed class ExpensesController(
 
         await using var stream = file.OpenReadStream();
         var result = await service.AttachFileToLineAsync(
-            id, userId, lineId, file.FileName, file.ContentType, stream);
+            id, lineId, file.FileName, file.ContentType, stream);
 
         SetMutationResult(result, localizer["Expenses_Flash_AttachmentUploaded"], localizer["Expenses_Flash_UploadAttachmentFailed"]);
 
@@ -475,7 +477,7 @@ internal sealed class ExpensesController(
         if (errorResult is not null) return errorResult;
 
         var result = await service.RemoveAttachmentFromLineAsync(
-            id, userId, lineId);
+            id, lineId);
         SetMutationResult(result, localizer["Expenses_Flash_AttachmentRemoved"], localizer["Expenses_Flash_RemoveAttachmentFailed"]);
         return RedirectToAction(nameof(LineEdit), new { id, lineId });
     }
@@ -487,7 +489,7 @@ internal sealed class ExpensesController(
         var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Submit);
         if (errorResult is not null) return errorResult;
 
-        var result = await service.SubmitAsync(id, userId);
+        var result = await service.SubmitAsync(id);
         SetMutationResult(result, localizer["Expenses_Flash_ReportSubmitted"], localizer["Expenses_Flash_SubmitFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -500,7 +502,7 @@ internal sealed class ExpensesController(
         var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.Withdraw);
         if (errorResult is not null) return errorResult;
 
-        var result = await service.WithdrawAsync(id, userId);
+        var result = await service.WithdrawAsync(id);
         SetMutationResult(result, localizer["Expenses_Flash_ReportWithdrawn"], localizer["Expenses_Flash_WithdrawFailed"]);
         return RedirectToAction(nameof(Detail), new { id });
     }
@@ -544,7 +546,7 @@ internal sealed class ExpensesController(
         if (!await CanSetReportIbanAsync(report, userId)) return Forbid();
 
         var result = await service.SaveSubmitterIbanAsync(
-            id, userId, model.Iban);
+            id, model.Iban);
         if (result.Succeeded)
         {
             SetSuccess(localizer[result.MessageKey]);
@@ -581,13 +583,8 @@ internal sealed class ExpensesController(
         {
             if (GetCurrentUserId() is null) return NotFound();
 
-            // NotFound for both a miss and a denial, so nothing leaks.
             var owningReport = await service.GetReportOwningAttachmentAsync(attachmentId);
             if (owningReport is null) return NotFound();
-
-            var authResult = await authService.AuthorizeAsync(User, owningReport,
-                new ExpenseReportOperationRequirement(ExpenseReportOperation.View));
-            if (!authResult.Succeeded) return NotFound();
 
             var attachment = await service.TryReadAttachmentAsync(owningReport, attachmentId);
             if (attachment is null) return NotFound();
@@ -597,6 +594,11 @@ internal sealed class ExpensesController(
                 return File(attachment.Bytes, attachment.ContentType);
 
             return File(attachment.Bytes, attachment.ContentType, attachment.OriginalFileName);
+        }
+        catch (AccessDeniedException)
+        {
+            // NotFound for both a miss and a denial, so nothing leaks.
+            return NotFound();
         }
         catch (Exception ex)
         {
@@ -619,7 +621,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.CoordinatorEndorseAsync(
-            id, userId, input.MaxAmount, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
+            id, input.MaxAmount, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
         SetMutationResult(result, localizer["Expenses_Flash_ReportEndorsed"], localizer["Expenses_Flash_EndorseFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -639,7 +641,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.CoordinatorRejectAsync(
-            id, userId, input.Reason, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
+            id, input.Reason, auditReviewerLabel: await IsFinanceAdminAsync() ? "Finance admin" : null);
         SetMutationResult(result, localizer["Expenses_Flash_ReportRejected"], localizer["Expenses_Flash_RejectFailed"]);
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -660,7 +662,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.DeclineLineAsync(
-            id, userId, lineId, input.Reason);
+            id, lineId, input.Reason);
         SetMutationResult(result, "Line declined.", "Could not decline the line.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -674,7 +676,7 @@ internal sealed class ExpensesController(
         if (errorResult is not null) return errorResult;
 
         var result = await review.UndoDeclineLineAsync(
-            id, userId, lineId);
+            id, lineId);
         SetMutationResult(result, "Decline undone.", "Could not undo the decline.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -686,27 +688,10 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
+            if (GetCurrentUserId() is null) return NotFound();
 
-            var isFinanceAdmin = await IsFinanceAdminAsync();
-            var reports = await service.GetReviewQueueAsync();
-            if (!isFinanceAdmin)
-            {
-                var year = await budgetService.GetActiveYearAsync();
-                var categoryIds = year?.Groups.SelectMany(g => g.Categories).Select(c => c.Id).ToHashSet() ?? [];
-                var visible = new List<ExpenseReportDto>();
-                foreach (var report in reports)
-                {
-                    if (userId != report.SubmitterUserId
-                        && report.PreapprovalGrantId is null
-                        && !(report.BudgetCategoryId is { } categoryId && categoryIds.Contains(categoryId)))
-                        continue;
-                    if (await AllowsAsync(report, ExpenseReportOperation.View))
-                        visible.Add(report);
-                }
-                reports = visible;
-            }
-            return View(await _pageBuilder.BuildReviewAsync(reports, isFinanceAdmin));
+            var reports = await service.GetVisibleReviewQueueAsync();
+            return View(await _pageBuilder.BuildReviewAsync(reports, await IsFinanceAdminAsync()));
         }
         catch (Exception ex)
         {
@@ -731,7 +716,7 @@ internal sealed class ExpensesController(
         }
 
         var result = await review.ApproveAsync(
-            id, userId, input.OverrideAccountNumber, input.MaxAmount);
+            id, input.OverrideAccountNumber, input.MaxAmount);
         SetMutationResult(result, "Report approved.", "Could not approve the report.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -751,7 +736,7 @@ internal sealed class ExpensesController(
             return RedirectToAction(nameof(Detail), new { id });
         }
 
-        var result = await review.FinanceRejectAsync(id, userId, input.Reason);
+        var result = await review.FinanceRejectAsync(id, input.Reason);
         SetMutationResult(result, "Report rejected.", "Could not reject the report.");
 
         return RedirectToAction(nameof(Detail), new { id });
@@ -765,7 +750,7 @@ internal sealed class ExpensesController(
         var (errorResult, userId, _) = await RequireReportAsync(id, ExpenseReportOperation.RequeueHoldedPush);
         if (errorResult is not null) return errorResult;
 
-        var result = await review.RequeueHoldedPushAsync(id, userId);
+        var result = await review.RequeueHoldedPushAsync(id);
         SetMutationResult(result,
             "Holded push re-queued — it runs on the next drain pass.",
             "Could not re-queue the Holded push.");

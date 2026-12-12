@@ -1,5 +1,9 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
+using Humans.Base.Authorization;
+using Humans.Permissions.Contracts;
+using Humans.Tasks.Contracts;
 using Humans.Base.Configuration;
 using Humans.Base.Enums;
 using Humans.Email.Contracts;
@@ -41,6 +45,21 @@ internal sealed class TaskTestKit
     public FakeTaskRepository Repository { get; } = new();
 
     public IAuditLogService Audit { get; } = Substitute.For<IAuditLogService>();
+
+    /// <summary>Nobody, until a test signs someone in.</summary>
+    public FakeCurrentUserContext Caller { get; } = new();
+
+    /// <summary>
+    /// Answers <c>GetOwnersAsync</c> as a test sets it; <c>HasAsync</c> and <c>RequireAsync</c> on
+    /// <see cref="TasksPermissions.Manage"/> follow that answer, as the real service's do for the caller.
+    /// </summary>
+    public IPermissionService Permissions { get; } = Substitute.For<IPermissionService>();
+
+    /// <summary>No roles for anyone, until <see cref="SignIn"/> gives some.</summary>
+    public ISystemRoleService SystemRoles { get; } = Substitute.For<ISystemRoleService>();
+
+    /// <summary>Every person's stored state.</summary>
+    public UserState State { get; set; } = UserState.Active;
 
     public ITeamService Teams { get; } = Substitute.For<ITeamService>();
 
@@ -98,13 +117,38 @@ internal sealed class TaskTestKit
 
         Users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
+        Users.GetRawUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.Arg<Guid>()) with { State = State }));
+        SystemRoles.GetActiveForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+
+        Permissions.HasAsync(TasksPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(call => ManagesAsync(call.Arg<Owner>()));
+        Permissions.RequireAsync(TasksPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                if (!await ManagesAsync(call.Arg<Owner>()))
+                    throw new AccessDeniedException();
+            });
 
         Service = new TaskService(
-            Repository, Teams, Settings, Users, Audit, Email, Emails,
+            Repository, Teams, Settings, Users, Audit, Caller, Permissions, SystemRoles, Email, Emails,
             new FakeClock(Instant.FromUtc(2027, 1, 5, 12, 0)),
             new KeyLocalizer(),
             NullLogger<TaskService>.Instance);
     }
+
+    /// <summary>Signs <paramref name="userId"/> in as a manager of <paramref name="manages"/> holding <paramref name="roles"/>.</summary>
+    public void SignIn(Guid userId, IEnumerable<Guid> manages, params string[] roles)
+    {
+        Caller.AsUser(userId);
+        Permissions.GetOwnersAsync(TasksPermissions.Manage, Arg.Any<CancellationToken>())
+            .Returns([.. manages.Select(id => new Owner(TeamOwner.Kind, id))]);
+        SystemRoles.GetActiveForUserAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([.. roles.Select(role => new SystemRoleSnapshot(role, null))]);
+    }
+
+    private async Task<bool> ManagesAsync(Owner owner) =>
+        Caller.UserId is not null && (await Permissions.GetOwnersAsync(TasksPermissions.Manage)).Contains(owner);
 
     public static TaskInput Input(
         Guid? team = null,

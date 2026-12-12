@@ -149,8 +149,7 @@ python docs/maintenance/section-doctor/select-section.py --prs "$RUNDIR/prs.json
 exit "${PIPESTATUS[0]}"
 ```
 
-(Without `gh`, write the same `[{number, headRefName, title}]` shape from the GitHub MCP tools;
-the script reads each PR's files from git itself.) The script needs only git — no build, no
+The script reads each PR's files from git itself and needs only git — no build, no
 reforge — and computes the blocked set (sections with an open `section-doctor/` PR or a recent
 pushed branch), the feature-active soft penalty (ignoring wide cross-cutting PRs), and the pick:
 the section with the highest age-plus-non-sweep-churn priority (with small-section LOC floored,
@@ -479,7 +478,7 @@ test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
   an unanswered item, add the `question` label to the PR
   (`memory/process/questions-for-peter.md`) so the morning thread asks it.
 - Cost: `python docs/maintenance/section-doctor/cost-report.py`, posted as one PR comment right
-  after creation (`gh pr comment --body-file`, or the MCP comment tool), never into the body or the
+  after creation (`gh pr comment --body-file`), never into the body or the
   run file, never compared to another run. On failure it prints `Cost: unmeasured (<error>)`;
   post that line all the same.
 - Backfill the PR number over every `pending` reference, commit, push. That is the last

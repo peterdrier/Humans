@@ -1,17 +1,13 @@
-using System.Security.Claims;
 using Humans.Base.Interfaces;
 using NodaTime;
 
 namespace Humans.Notifications.Contracts;
 
 /// <summary>For <c>/api/backdoor/notifications</c>. Polling never marks a row read, dismisses or resolves it.</summary>
-/// <remarks>Takes the principal, not a user id: the meters are gated on its role and name-identifier claims.</remarks>
 public interface INotificationInboxRead : IApplicationService
 {
-    /// <summary>
-    /// Unread rows and visible meters. A principal without a user id gets no rows.
-    /// </summary>
-    Task<NotificationInboxSnapshot> GetUnreadInboxAsync(ClaimsPrincipal user, CancellationToken ct = default);
+    /// <summary>The signed-in caller's unread rows and visible meters; nobody and system callers get none.</summary>
+    Task<NotificationInboxSnapshot> GetUnreadInboxAsync(CancellationToken ct = default);
 }
 
 public sealed record NotificationInboxSnapshot(

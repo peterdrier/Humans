@@ -82,7 +82,7 @@ Board voting is Governance's: `/Governance/BoardVoting`. Onboarding does not con
 | Authenticated human (pre-approval) | Complete profile, sign legal documents, submit a tier application (optional), file an issue (the Help widget renders pre-approval, so `Issues` is exempt from the membership gate) |
 | ConsentAdmin | Reject signups from Consent's review queue, which calls `IOnboardingIntake.RejectSignupAsync` (`PolicyNames.ConsentAdminBoardOrAdmin`) |
 | Board, Admin | All ConsentAdmin capabilities. Board voting on Colaborador/Asociado tier applications is Board+Admin only (`PolicyNames.BoardOrAdmin` / `PolicyNames.BoardOnly`). |
-| UsersAdmin | No review-queue access; can reject a signup from the human admin page (`UsersPolicies.Manage`). |
+| UsersAdmin | No review-queue access; can reject a signup from the human admin page (`UsersPolicies.Manage`). `RejectSignupAsync` itself reads the signed-in caller and accepts Consent Admin, Users Admin, Board or Admin, whichever page called it. |
 
 ## Invariants
 

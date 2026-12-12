@@ -276,6 +276,7 @@ The admin summary projection supplies total reported members, joined members, gr
 
 ## Negative Access Rules
 
+- `CampService` and `CampRoleService` read the caller themselves (`ICurrentUserContext`); no write takes an actor id. A camp's leads, or CampsAdmin/Admin, manage that camp (edits, seasons, names, images, members, roles, early entry). CampsAdmin or Admin run season review, open/close, registration settings and the role catalogue; only Admin deletes a camp. Any signed-in person may register a camp and request, withdraw or leave membership. Anyone else, including nobody and a system caller, gets `AccessDeniedException`. Seeding goes through `ICampSeeding` / `ICampRoleSeeding`, and `ReassignAsync` (account merge) keeps its actor argument.
 - Regular humans **cannot** edit camps they do not lead.
 - Camp leads **cannot** approve or reject season registrations — that requires CampsAdmin or Admin.
 - CampsAdmin **cannot** delete camps. Only Admin can delete a camp.

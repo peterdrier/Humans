@@ -112,13 +112,13 @@ internal sealed record TeamPageDetailResult(
 
 internal interface ITeamPageService : IApplicationService
 {
-    Task<TeamDirectoryResult> GetTeamDirectoryAsync(Guid? userId, CancellationToken cancellationToken = default);
+    /// <summary>As the caller sees it; a signed-in person without a profile sees the public directory.</summary>
+    Task<TeamDirectoryResult> GetTeamDirectoryAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Global team search. A pasted id of a hidden team resolves only for Admin, Board and TeamsAdmin.
     /// </summary>
-    Task<IReadOnlyList<TeamSearchHit>> SearchAsync(
-        Guid? userId, string query, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TeamSearchHit>> SearchAsync(string query, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<TeamRosterSlotSummary>> GetRosterAsync(
         string? priority,
@@ -126,13 +126,9 @@ internal interface ITeamPageService : IApplicationService
         string? period,
         CancellationToken cancellationToken = default);
 
-    /// <summary>With viewer-specific pending-request counts.</summary>
-    Task<IReadOnlyList<MyTeamMembershipSummary>> GetMyTeamMembershipsAsync(
-        Guid userId,
-        CancellationToken cancellationToken = default);
+    /// <summary>The caller's teams, with the pending requests they may act on.</summary>
+    Task<IReadOnlyList<MyTeamMembershipSummary>> GetMyTeamMembershipsAsync(CancellationToken cancellationToken = default);
 
-    Task<TeamPageDetailResult?> GetTeamPageDetailAsync(
-        string slug,
-        Guid? userId,
-        CancellationToken cancellationToken = default);
+    /// <summary>As the caller sees it, as <see cref="GetTeamDirectoryAsync"/> does.</summary>
+    Task<TeamPageDetailResult?> GetTeamPageDetailAsync(string slug, CancellationToken cancellationToken = default);
 }

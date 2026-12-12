@@ -1,11 +1,9 @@
 using System.ComponentModel;
-using System.Security.Claims;
 using Humans.Base.Extensions;
 using Humans.Users.Contracts;
 using Humans.Issues.Contracts;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
-using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using NodaTime.Text;
 
@@ -24,7 +22,6 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
     [McpServerTool(Name = "issues", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Issues you may see: your own reports, plus your queue if you handle issues. Unfinished only unless a status or includeClosed is given; most recently updated first.")]
     public async Task<IReadOnlyList<IssueRow>> ListAsync(
-        RequestContext<CallToolRequestParams> context,
         [Description("Only this status.")] IssueStatus? status = null,
         [Description("Also Resolved, WontFix and Duplicate.")] bool includeClosed = false,
         [Description("Only this area.")] string? section = null,
@@ -38,7 +35,7 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
             SearchText: string.IsNullOrWhiteSpace(search) ? null : search,
             Limit: Math.Clamp(limit, 1, MaxItems));
 
-        var rows = await issues.GetIssueListAsync(filter, Viewer(context), ct);
+        var rows = await issues.GetIssueListAsync(filter, ct);
         return [.. rows.Select(r => new IssueRow(
             r.Id, r.Status, r.Category, r.Section, r.Title, r.ReporterDisplayName, r.AssigneeDisplayName,
             r.CreatedAt.ToIso8601(), r.UpdatedAt.ToIso8601(), r.CommentCount, r.GitHubIssueNumber))];
@@ -47,15 +44,13 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
     [McpServerTool(Name = "issue", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("One issue with its conversation and history. Missing if it is not yours to see.")]
     public async Task<IssueView?> GetAsync(
-        RequestContext<CallToolRequestParams> context,
         [Description("The issue id.")] Guid id,
         CancellationToken ct = default)
     {
-        var viewer = Viewer(context);
-        var issue = await issues.GetIssueByIdAsync(id, viewer, ct);
+        var issue = await issues.GetIssueByIdAsync(id, ct);
         if (issue is null) return null;
 
-        var thread = await issues.GetThreadAsync(id, viewer, ct);
+        var thread = await issues.GetThreadAsync(id, ct);
         var names = await users.GetUserInfosAsync(
             issue.AssigneeUserId is { } a ? [issue.ReporterUserId, a] : [issue.ReporterUserId], ct);
 
@@ -71,13 +66,6 @@ internal sealed class IssuesTool(IIssueTriage issues, IUserService users)
                 IssueAuditEvent h => new ThreadEntry(h.At.ToIso8601(), h.ActorDisplayName, false, h.Description),
                 _ => throw new InvalidOperationException($"Unknown issue thread event {e.GetType().Name}."),
             })]);
-    }
-
-    private static IssueViewer Viewer(RequestContext<CallToolRequestParams> context)
-    {
-        var user = context.User ?? throw new InvalidOperationException("The MCP endpoint let an anonymous call through.");
-        var userId = user.GetUserId() ?? throw new InvalidOperationException("The MCP caller has no user id.");
-        return new IssueViewer(userId, [.. user.FindAll(ClaimTypes.Role).Select(c => c.Value)]);
     }
 }
 

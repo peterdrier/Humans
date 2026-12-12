@@ -12,7 +12,7 @@ internal sealed class TicketingBudgetService(
     ILogger<TicketingBudgetService> logger) : ITicketingBudgetService
 {
     public async Task<int> SyncActualsAsync(
-        Guid budgetYearId, Guid? actorUserId, CancellationToken ct = default)
+        Guid budgetYearId, CancellationToken ct = default)
     {
         var activeYear = await budgetService.GetActiveYearAsync(ct);
         if (activeYear is null || activeYear.Id != budgetYearId)
@@ -68,7 +68,7 @@ internal sealed class TicketingBudgetService(
             }
 
             return await budgetService.SyncTicketingActualsAsync(
-                budgetYearId, weeklyActuals, actorUserId, ct);
+                budgetYearId, weeklyActuals, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -84,7 +84,6 @@ internal sealed class TicketingBudgetService(
 
     public async Task<TicketingProjectionSaveResult?> UpdateProjectionAsync(
         TicketingProjectionUpdateCommand command,
-        Guid actorUserId,
         CancellationToken ct = default)
     {
         var year = await budgetService.GetYearByIdAsync(command.BudgetYearId, ct);
@@ -106,7 +105,6 @@ internal sealed class TicketingBudgetService(
             command.StripeFeePercent,
             command.StripeFeeFixed,
             command.PlatformFeePercent,
-            actorUserId,
             refreshProjections: true,
             ct);
     }

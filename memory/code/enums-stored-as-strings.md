@@ -7,6 +7,6 @@ Every enum column is stored as its member name: `b.Property(x => x.Status).HasCo
 
 **Why:** a stored number means whatever member sits at that position today: reordering or inserting a member silently changes old rows, and raw rows are unreadable. Peter, 2026-12-04: "Enum should always go in as strings."
 
-**How to apply:** set the conversion when you add the property. Comparisons on these columns then follow [[no-enum-compare-in-ef]]. An existing int enum column moves by adding a nullable string twin, dual-writing it, backfilling it through a repair screen (never a migration, see [[no-data-backfills]]), switching reads, then dropping the int column with Peter's OK per drop ([[destructive-drops-need-approval]]).
+**How to apply:** set the conversion when you add the property. Ordering comparisons on these columns are a build error (HUM0057). An existing int enum column moves by adding a nullable string twin, dual-writing it, backfilling it through a repair screen (never a migration, see [[no-data-backfills]]), switching reads, then dropping the int column with Peter's OK per drop ([[destructive-drops-need-approval]]).
 
 **Debt:** as of 2026-12-04 only Store's `store_orders.State` and `store_payments.Method` are int, both mid-move under peterdrier/Humans#1925.

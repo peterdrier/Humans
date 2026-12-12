@@ -1,6 +1,8 @@
 using System.Net;
+using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Integration.Tests.Controllers;
@@ -42,8 +44,13 @@ public class CampsPageRenderTests(HumansTestDatabase database) : IntegrationTest
         // /Camps/Register redirects to the directory until an event has registration open.
         using (var scope = Factory.Services.CreateScope())
         {
+            // Camps reads the caller itself; the season is opened as the signed-in Admin, as the page would.
+            scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, adminId.ToString())], "test")),
+            };
             await scope.ServiceProvider.GetRequiredService<Humans.Camps.Services.ICampManagement>()
-                .OpenSeasonAsync(eventId, adminId);
+                .OpenSeasonAsync(eventId);
         }
 
         foreach (var url in Pages)

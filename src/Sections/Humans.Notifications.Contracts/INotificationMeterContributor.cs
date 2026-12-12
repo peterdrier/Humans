@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Humans.Base.Interfaces;
 
 namespace Humans.Notifications.Contracts;
@@ -10,6 +9,9 @@ namespace Humans.Notifications.Contracts;
 /// </summary>
 public interface INotificationMeterContributor : IFanout
 {
-    Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(
-        ClaimsPrincipal viewer, Guid viewerId, CancellationToken ct = default);
+    /// <summary>The viewer's meters with a count above zero.</summary>
+    /// <param name="viewerId">The signed-in caller's account (the survivor for a merged one), read by Notifications.
+    /// Check the viewer's roles through Auth, never through claims.</param>
+    /// <param name="ct">Cancels the read.</param>
+    Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(Guid viewerId, CancellationToken ct = default);
 }

@@ -75,9 +75,11 @@ internal sealed class GuestAccountController(
             if (category.IsAlwaysOn())
                 return BadRequest(localizer["Email_CommPrefs_AlwaysOnCategoryCannotChange"].Value);
 
-            var outcome = await commPrefService.UpdatePreferenceAsync(
-                userId.Value, category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, fromToken ? "MagicLink" : "Guest",
-                actorUserId: fromToken ? null : userId);
+            var outcome = fromToken
+                ? await commPrefService.UpdatePreferenceAsync(
+                    userId.Value, category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, "MagicLink")
+                : await commPrefService.UpdateOwnPreferenceAsync(
+                    category, optedOut: !emailEnabled, inboxEnabled: alertEnabled, "Guest");
             if (outcome == PreferenceUpdateOutcome.UserUnavailable) return Unauthorized();
             if (outcome == PreferenceUpdateOutcome.Locked)
                 return BadRequest(localizer["Email_CommPrefs_TicketingLockedCannotChange"].Value);
