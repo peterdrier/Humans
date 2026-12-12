@@ -36,6 +36,75 @@ internal sealed class FinanceOverviewService(
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
 
+    public async Task<FinancialStatementsVm> GetStatementsAsync(
+        LocalDate? from, LocalDate? to, StatementMode mode, StatementReport report, CancellationToken ct = default)
+    {
+        var now = clock.GetCurrentInstant();
+        var today = now.InZone(OrgZone).Date;
+        var sync = await holded.GetLedgerSyncedAtAsync(ct);
+        var through = sync?.InZone(OrgZone).Date ?? today;
+        var end = to ?? through;
+        var start = from ?? new LocalDate(end.Year, 1, 1);
+        var issues = new List<StatementIssue>();
+        FinancialStatementsVm Unavailable(string reason) =>
+            new(start, end, today, sync, mode, report, null, null, reason, null, issues);
+
+        if (start > end) return Unavailable("Choose a start date on or before the end date.");
+        if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
+        if (sync is null) return Unavailable("No ledger sweep has finished. Ask a Finance admin to sync Holded.");
+        if (end > through) return Unavailable("The last ledger sweep predates the end date. Choose an earlier date or ask a Finance admin to sync Holded.");
+        if (now - sync.Value > Duration.FromHours(36))
+            issues.Add(new("The nightly ledger sweep is overdue. These are last known amounts. Check the Holded sync before using them."));
+
+        // The totals enumerate every posted account, including archived, zero-net and chartless accounts.
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        if (balances.Count == 0) return Unavailable("The ledger mirror contains no entries. Ask a Finance admin to check the full sync.");
+        var chart = (await holded.GetChartAsync(ct)).ToDictionary(a => a.Number);
+        var lines = new List<HoldedLedgerLineInfo>();
+        foreach (var (number, balance) in balances)
+        {
+            var account = await holded.GetLedgerLinesAsync(number, ct);
+            if (account.Count == 0 || account.Sum(l => l.Debit - l.Credit) != balance)
+                return Unavailable($"The lines for account {number} disagree with the ledger totals. Retry after the sweep finishes.");
+            lines.AddRange(account);
+            if (!chart.ContainsKey(number))
+                issues.Add(new("Missing from the chart. The journal amounts use the account number alone.", number));
+        }
+        foreach (var account in chart.Values)
+        {
+            var difference = balances.GetValueOrDefault(account.Number) - account.HoldedBalance;
+            if (difference != 0m)
+                issues.Add(new("Whole ledger less Holded chart. Check for missing or unconfirmed postings.", account.Number, Difference: difference));
+        }
+        if (sync != await holded.GetLedgerSyncedAtAsync(ct))
+            return Unavailable("Holded finished a sweep during this read. Reload the statement.");
+
+        var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
+            .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
+        var firstDay = firstByYear.Values.Min();
+        var firstYear = firstDay.Year;
+        if (end < firstDay) return Unavailable("There are no mirrored postings through this date. Choose a later end date.");
+        if (start.Year < firstYear)
+            return Unavailable($"The first mirrored postings are in {firstYear}. Choose a period starting in that year or later.");
+        // An earlier opening supports a quiet month. A wholly absent year cannot establish a zero.
+        int MissingYear(LocalDate begin, LocalDate finish) =>
+            Enumerable.Range(begin.Year, finish.Year - begin.Year + 1)
+                .FirstOrDefault(y => !firstByYear.TryGetValue(y, out var first) || first > finish);
+        var gap = MissingYear(start, end);
+        if (gap != 0) return Unavailable($"No mirrored postings in {gap} through the end date. Check ledger coverage in Holded.");
+        var current = StatementLedger.Build(lines, chart, OrgZone, start, end, mode, report);
+        var previousStart = start.PlusYears(-1);
+        var previousEnd = end.PlusYears(-1);
+        var missing = MissingYear(previousStart, previousEnd);
+        var prior = missing == 0
+            ? StatementLedger.Build(lines, chart, OrgZone, previousStart, previousEnd, mode, report)
+            : null;
+        return new(start, end, today, sync, mode, report, current, prior, null,
+            prior is not null ? null : missing < firstYear
+                ? $"No prior-year comparison. Mirrored entries start in {firstYear}."
+                : $"No prior-year comparison. No entries in {missing} through the comparison date.", issues);
+    }
+
     public async Task<FinanceOverviewVm> GetAsync(CancellationToken ct = default)
     {
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;

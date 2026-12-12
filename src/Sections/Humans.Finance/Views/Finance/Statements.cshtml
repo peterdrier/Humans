@@ -1,0 +1,229 @@
+@model FinancialStatementsVm
+@{
+    ViewData["Title"] = "Financial statements";
+    var es = Model.Mode == StatementMode.Spain;
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var tabs = new List<(StatementReport Report, string Label)>
+    {
+        (StatementReport.Balance, es ? "Balance" : "Balance sheet"),
+        (StatementReport.Income, es ? "Cuenta de resultados" : "Income statement"),
+        (StatementReport.Cash, es ? "Memoria" : "Cash flows")
+    };
+    if (!es) tabs.Add((StatementReport.NetAssets, "Net assets"));
+    var title = tabs.Single(t => t.Report == Model.Report).Label;
+    var sync = Model.SyncedAt is { } time ? $"Last sweep {time.ToDateTime()}" : "Not synced";
+    var issues = Model.MirrorIssues.Concat(Model.Current?.Issues ?? []).ToList();
+    var priorIssues = Model.Prior?.Issues ?? [];
+    string Amount(decimal? amount) => amount?.ToEuro() ?? "—";
+
+    Func<StatementIssue, IHtmlContent> issueText = @<text>
+        @item.Message
+        @if (item.Account is { } account)
+        {
+            <a class="text-body" href="/Holded/Accounts/@account.ToString(invariant)">Account @account</a>
+        }
+        @if (item.Entry is { } entry)
+        {
+            <a class="text-body" href="/Holded/Entries/@entry.ToString(invariant)">Entry @entry</a>
+        }
+        @if (item.Difference is { } difference)
+        {
+            <strong>@difference.ToEuro()</strong>
+        }
+    </text>;
+    Func<IReadOnlyList<StatementSource>, IHtmlContent> sources = @<ul class="list-unstyled mb-0">
+        @foreach (var source in item.OrderBy(s => s.Account).ThenBy(s => s.Entry))
+        {
+            <li class="d-flex flex-wrap justify-content-between gap-2">
+                <span>
+                    @if (source.Entry is null)
+                    {
+                        <a class="text-body" href="/Holded/Accounts/@source.Account.ToString(invariant)">@source.Account · @(source.Name ?? "Missing from chart")</a>
+                    }
+                    @if (source.Entry is { } entry)
+                    {
+                        <a class="text-body" href="/Holded/Entries/@entry.ToString(invariant)">Entry @entry</a>
+                    }
+                </span>
+                <span class="text-nowrap">@source.Amount.ToEuro()</span>
+            </li>
+        }
+    </ul>;
+    Func<StatementComparison, IHtmlContent> breakdown = @<div class="row g-3">
+        <div class="col-md">
+            @if (item.Prior != null) { <strong>Selected period</strong> }
+            @sources(item.Current.Sources)
+        </div>
+        @if (item.Prior != null)
+        {
+            <div class="col-md">
+                <strong>Prior year</strong>
+                @sources(item.Prior.Sources)
+            </div>
+        }
+    </div>;
+}
+
+<page-header title="Financial statements" subtitle="Holded ledger · @sync" />
+
+<form method="get" asp-action="Statements" class="row gx-3 gy-2 align-items-start mb-3">
+    <fieldset class="col-12 col-md-auto">
+        <legend class="form-label fs-6">Presentation</legend>
+        <div class="d-flex gap-3 pt-2">
+            <label class="form-check">
+                <input class="form-check-input" type="radio" name="mode" value="@StatementMode.Standard" checked="@(!es)" /> Standard
+            </label>
+            <label class="form-check">
+                <input class="form-check-input" type="radio" name="mode" value="@StatementMode.Spain" checked="@es" /> España
+            </label>
+        </div>
+    </fieldset>
+    <div class="col-6 col-md-auto">
+        <label for="from" class="form-label">From</label>
+        <input type="date" class="form-control" id="from" name="from" required value="@Model.From.ToInvariantDate()" max="@Model.Today.ToInvariantDate()" />
+    </div>
+    <div class="col-6 col-md-auto">
+        <label for="to" class="form-label">Through</label>
+        <input type="date" class="form-control" id="to" name="to" required value="@Model.To.ToInvariantDate()" max="@Model.Today.ToInvariantDate()" />
+    </div>
+    <fieldset class="col-12 col-xl-auto">
+        <legend class="form-label fs-6">Statement</legend>
+        <div class="d-flex flex-wrap column-gap-3 pt-2">
+            @foreach (var tab in tabs)
+            {
+                <label class="form-check">
+                    <input class="form-check-input" type="radio" name="report" value="@tab.Report" checked="@(tab.Report == Model.Report)" />
+                    @tab.Label
+                </label>
+            }
+        </div>
+    </fieldset>
+    <div class="col-auto align-self-end">
+        <button type="submit" class="btn btn-primary">Show report</button>
+    </div>
+</form>
+
+<h2 class="h4 mb-1">@title</h2>
+<p class="text-muted">
+    @if (Model.Report != StatementReport.Balance)
+    {
+        <span class="text-nowrap">@Model.From.ToDate() –</span>
+    }
+    <span class="text-nowrap">@Model.To.ToDate()</span>
+</p>
+@if (Model.Report == StatementReport.Cash)
+{
+    <p class="small">For planned receipts and payments, see the <a asp-action="CashFlow" class="text-body">cash forecast</a>.</p>
+}
+@if (Model.Report == StatementReport.NetAssets)
+{
+    <p class="small">In España, net asset movements appear in Cuenta de resultados.</p>
+}
+@if (Model.Unavailable is { } reason)
+{
+    <div class="col-lg-8 pe-5" role="status">
+        <strong>@reason</strong>
+        <p class="mt-2"><a class="text-body" href="/Holded">Check Holded</a></p>
+    </div>
+}
+@if (es)
+{
+    <div class="alert alert-warning pe-5" role="status" lang="es">
+        <strong>Borrador · Modelo normal ESFL</strong>. Asociación Nobodies Collective.
+        @if (!Model.Annual)
+        {
+            <span>El período no corresponde a un ejercicio anual completo.</span>
+        }
+        Falta confirmar el régimen aplicable y completar la memoria. <strong>No presentar.</strong>
+    </div>
+}
+@if (Model.Current is { } current)
+{
+    var table = TableModel.For(Model.Comparisons)
+        .Column(es ? "Partida" : "Line", p => p.Current.Label, o => o.Phone(PhonePriority.Primary))
+        .Column(es ? "Período" : "Selected period", p => Amount(p.Current.Amount), o => o.End().Css("text-nowrap"))
+        .RowCss(p => p.Current.Total ? "fw-semibold" : null)
+        .GroupBy(p => p.Current.Group)
+        .Detail(p => p.Current.Sources.Count > 0 || p.Prior?.Sources.Count > 0 ? breakdown(p) : null)
+        .Empty("No ledger activity for this period. Choose another period.");
+    if (Model.Prior is { } previous)
+    {
+        table.Column(es ? "Anterior" : "Prior year", p => Amount(p.Prior?.Amount), o => o.End().Css("text-nowrap"));
+        <p class="small text-muted">Prior year · @previous.From.ToDate() – @previous.To.ToDate()</p>
+    }
+    else
+    {
+        <p class="small text-muted">@Model.ComparisonUnavailable</p>
+    }
+    @if (issues.Count > 0 || priorIssues.Count > 0)
+    {
+        <div class="alert alert-warning" role="status">
+            <strong>Incomplete figures.</strong> Review the ledger before relying on these totals.
+            <details open="@(issues.Count + priorIssues.Count <= 3)">
+                <summary>Review ledger checks (@(issues.Count + priorIssues.Count))</summary>
+                <ul class="mb-1">
+                    @foreach (var issue in issues)
+                    {
+                        <li>@issueText(issue)</li>
+                    }
+                    @foreach (var issue in priorIssues)
+                    {
+                        <li>Prior year · @issueText(issue)</li>
+                    }
+                </ul>
+                <a class="alert-link" href="/Holded">Check Holded sync</a>
+            </details>
+        </div>
+    }
+    <partial name="_Table" model="table.Build()" />
+    <p class="small text-muted mt-2">Expand a line to trace signed amounts in Holded. A dash means unavailable.
+        Same-day figures cover the last sweep only. Check opening balances and late postings against the journal.</p>
+
+    @if (Model.Report == StatementReport.Income && current.Products.Count > 0)
+    {
+        var products = TableModel.For(current.Products)
+            .Column("Product", p => p.Product, o => o.Phone(PhonePriority.Primary))
+            .Column("Income", p => Amount(p.Income), o => o.End().Css("text-nowrap"))
+            .Column("Team recharges", p => Amount(p.Recharged), o => o.End().Css("text-nowrap"))
+            .Column("Cost", p => Amount(p.Cost), o => o.End().Css("text-nowrap"))
+            .Column("Contribution", p => Amount(p.Margin), o => o.End().Css("text-nowrap"))
+            .Detail(p => sources(p.Sources))
+            .Empty("No mapped product postings in the selected period.").Build();
+        <h3 class="h5 mt-4">Product breakdown · @current.From.Year</h3>
+        <p class="col-lg-8">Contribution is income plus team recharges less matched costs. Recharges offset department spending within expenses.
+            Shared costs cover the full account. Cost is shown as spending here and as a signed posting in the detail.
+            A missing match or an unposted cost leaves contribution unknown. These figures are already in the statement.</p>
+        <partial name="_Table" model="products" />
+    }
+}
+
+@if (es && Model.Report == StatementReport.Cash)
+{
+    <div class="col-lg-8 mt-4" lang="es">
+        <h3 class="h5">Memoria · Información pendiente</h3>
+        <p>Los saldos anteriores, si están disponibles, son solo un punto de partida. La nota 30 contrasta el cálculo indirecto con los movimientos de tesorería. Revisar cualquier diferencia y completar los desgloses.</p>
+        <ul>
+            <li>Identificar la entidad, sus fines, las actividades, los recursos, los beneficiarios y el cumplimiento de objetivos.</li>
+            <li>Explicar las bases de presentación, criterios de valoración, comparabilidad, cambios, errores y propuesta de aplicación del excedente.</li>
+            <li>Documentar inmovilizado, deudas y vencimientos, restricciones, subvenciones y donaciones, fiscalidad y contingencias.</li>
+            <li>Completar operaciones vinculadas, órgano de gobierno, personal, hechos posteriores y demás notas aplicables.</li>
+            <li>Conciliar intereses, impuestos, financiación, efectivo restringido y operaciones de inversión o financiación sin movimiento de efectivo.</li>
+        </ul>
+    </div>
+}
+<details class="col-lg-8 mt-4">
+    <summary>Accounting basis and limits</summary>
+    <p class="mt-2">The balance sheet uses postings through the end date. Other statements use both dates, inclusive, in the organisation’s time zone.
+        The mirror cannot certify historical completeness. Check year-end journals, reversals and unconfirmed entries against <a href="/Holded/Accounts">Holded accounts</a>.</p>
+    <p>Cash includes 570–576. Stripe clearing (441) is receivable until paid out. Confirm restrictions and cash equivalents.
+        VAT stays in the tax accounts. Only booked taxes and reserves appear. Review grants, deferred amounts and shared product costs.</p>
+    @if (es)
+    {
+        <p lang="es">Se usa el modelo normal como referencia. Confirmar la declaración de utilidad pública y la normativa aplicable.
+            No se ha verificado el acceso a los modelos abreviados, PYMES ni microentidades.
+            Revisar la clasificación de las actividades propias y mercantiles, los traspasos al excedente, ajustes y operaciones interrumpidas.</p>
+        <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2013-3781">Plan ESFL</a>
+        <span> · </span><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2011-18458">RD 1491/2011</a>
+        <span> · </span><a href="https://www.icac.gob.es/node/416">ICAC · Ámbito de aplicación</a>
+    }
+</details>
