@@ -39,15 +39,15 @@ Ticket data syncs automatically. Attendees are auto-matched to humans by email, 
 
 ### See whether you have a ticket
 
-Your home dashboard (`/`) shows a Ticket Status card. If at least one valid attendee record is matched to you, it confirms you have a ticket and shows the count when you have more than one. If nothing is matched, it shows a buy button: to the Humans buy page (`/Tickets/Buy`) while an event is on sale in Humans, otherwise out to the vendor's purchase page (and a "Different email?" link to your profile emails). Tickets bought in Humans are listed with their QR codes at `/Tickets/Buy/Mine`, linked from the card. If ticketing is not configured at all, you see a warning instead, and if your ticket status can't be loaded the card says so rather than claiming you have no ticket. Between events, while the event is marked off season, the card is hidden.
+Check the Ticket Status card on your home dashboard (`/`). When sales are open, use `/Tickets/Buy`. To find the QR codes for tickets you hold in Humans, go to `/Tickets/Buy/Mine`. Between events the card can be hidden even though your past orders are still on record.
 
-For imported tickets, matching is by **attendee email**, not buyer email. The sync compares each attendee email against every **verified** email on every user, normalized so gmail/googlemail aliases collide. If you bought tickets for other people but not one for yourself, you do not count as having a ticket — buyer-only matches don't earn coverage.
+Imported tickets were matched by the **attendee email** against verified profile addresses. Buying tickets for other people does not make you a named holder.
 
 ![TODO: screenshot — Dashboard Ticket Status card in the "has ticket" state]
 
 ### Get your ticket matched
 
-For a ticket bought in Humans, check the named holder and the payment status on your order. For a past imported ticket, check the event and the attendee email on the order. You can verify that address at `/Profile/Me/Emails`. If the order is still missing, contact the ticket team. The Dashboard ticket card links to where you can buy when you do not already have one matched.
+For a ticket bought in Humans, check the named holder and the payment status on your order. For a past imported ticket, check the event and the attendee email on the order. You can verify that address at `/Profile/Me/Emails`. If the order is still missing, contact the ticket team.
 
 ### Buy a ticket
 
