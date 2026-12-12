@@ -10,7 +10,7 @@
                     <i class="fa-solid fa-qrcode me-2"></i>@Localizer["GateSignIn_Title"]
                 </h2>
                 <p class="text-muted mb-4">@Localizer["GateSignIn_Description"]</p>
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4"></div>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4" role="alert"></div>
 
                 <form asp-controller="Account" asp-action="GateSignIn" method="post"
                       class="d-flex flex-column gap-3 align-items-center">
