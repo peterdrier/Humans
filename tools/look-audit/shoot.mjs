@@ -14,6 +14,7 @@ const { chromium } = require('playwright');
 const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const BASE = (process.env.LOOK_AUDIT_BASE_URL || 'http://localhost:5080').replace(/\/$/, '');
+const SEED = '/Development/Seed';
 const args = process.argv.slice(2);
 const seed = args[0] === '--seed' && args.shift();
 const [outName, ...rest] = args;
@@ -103,8 +104,8 @@ async function runSeeds() {
   }
   const single = { event };
   for (const what of ['budget', 'camp-roles']) {
-    await page.goto(`${BASE}/dev/seed`, { waitUntil: 'load' });
-    await page.locator(`form[action="/dev/seed/${what}"] button`).click();
+    await page.goto(`${BASE}${SEED}`, { waitUntil: 'load' });
+    await page.locator(`form[action="${SEED}/${what}"] button`).click();
     await page.waitForLoadState('load');
     single[what] = (await page.locator('.alert').allTextContents()).map(t => t.trim()).filter(Boolean);
   }
@@ -115,8 +116,8 @@ async function runSeeds() {
 
 // The demo build runs as a background job; wait for its report.
 async function runDemo(page) {
-  await page.goto(`${BASE}/dev/seed`, { waitUntil: 'load' });
-  await page.locator('form[action="/dev/seed/demo"]:not(:has(input[name=reset])) button').click();
+  await page.goto(`${BASE}${SEED}`, { waitUntil: 'load' });
+  await page.locator(`form[action="${SEED}/demo"]:not(:has(input[name=reset])) button`).click();
   await page.waitForLoadState('load');
   const deadline = Date.now() + 15 * 60 * 1000;
   while (await page.getByText('Running. Reload for progress.').count()) {

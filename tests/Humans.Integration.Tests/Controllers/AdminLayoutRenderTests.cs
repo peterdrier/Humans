@@ -124,7 +124,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         var groups = AdminNavComposition.Compose(
             Factory.Services.GetRequiredService<IEnumerable<ISectionAdminNav>>());
 
-        // A group whose every item is gated to another environment (Development's seed tools) has no row here.
+        // A group whose every item is gated to another environment has no row here.
         var environment = Factory.Services.GetRequiredService<IWebHostEnvironment>();
         foreach (var group in groups.Where(g => g.Items.Any(i => i.EnvironmentGate?.Invoke(environment) ?? true)))
         {

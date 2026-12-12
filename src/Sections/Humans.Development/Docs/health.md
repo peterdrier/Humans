@@ -4,7 +4,7 @@
 
 ### 1. What the section does
 
-Signed-in users can open `/Development` in every environment. The reference tabs stay out of site navigation.
+Signed-in users can open `/Development` in every environment. Admins also reach it from the admin sidebar.
 
 Outside Production the section also provides the following tools.
 
@@ -21,10 +21,10 @@ Outside Production the section also provides the following tools.
 | Reference | `DevelopmentController` | Signed in, including before name entry | Design reference, sample widgets, date formats and translations |
 | Dev-login sign-in | `SignIn(persona)`, `SignInAsUser(id)` | dev-auth on, host non-Production; Admin persona/impersonation also needs `AdminSignInAllowed` | Seeder writes idempotently, then `IUserSignInService.SignInAsync` |
 | Dev-login chooser | `Users()` | dev-auth on, host non-Production | Read via `DevPersonaSeeder.GetUsersForChooserAsync` |
-| Dev-seed page | `Index()` | `AdminOnly` + dev-auth on, host non-Production | Renders the budget and camp-role seed buttons |
+| Dev-seed page | `Index()` | `AdminOnly` + dev-auth on, host non-Production | Renders the Seed data tab |
 | Dev-seed request (default) | `SeedBudget`, `SeedCampRoles` | `[Authorize(policy)]` + dev-auth on, host non-Production | Seeder call, redirect to `/Admin` |
 | Section boot | `Section.Register` | All environments | Registers the screen rule badges. Seed services require a known non-Production environment |
-| Nav contribution | `ISectionAdminNav.Groups` | Environment gate: `env.IsDevelopment()` | Renders the "Development" admin group (one item, `/dev/seed`) |
+| Nav contribution | `ISectionAdminNav.Groups` | `AdminOnly` | Opens `/Development`. Seed data comes last when the dev-auth gate is open |
 
 Everything else in the section is a helper reachable from one of these shapes.
 
@@ -44,7 +44,7 @@ Humans.Development/
 ├── Views/
 │   ├── Development/                 # Reference tabs
 │   ├── DevLogin/Users.cshtml
-│   ├── DevSeed/Index.cshtml          # The seed page the admin nav links to
+│   ├── DevSeed/Index.cshtml          # Seed data tab
 │   ├── Shared/_DevLoginPanel.cshtml  # Rendered by Shell's /Account/Login
 │   └── _ViewImports.cshtml
 ├── Contracts/                 # Intentionally empty (no external consumers)
@@ -106,9 +106,6 @@ Humans.Development/
   chooser separately checks `IsUserAdminAsync`, and the panel enumerates through the same
   `PersonasFor` predicate. Deliberate belt-and-braces: the failure mode is anonymous Admin
   against real Google Workspace data.
-- **The seed page answers on QA and previews, its nav link does not.** `/dev/seed` opens
-  wherever dev-auth is on, but the "Development" admin nav group shows only on `Development`
-  (Peter's choice in the admin-nav rework). On QA and previews the page is reached by URL.
 - **`docker-entrypoint.sh` (Ops) is the only place that can distinguish a per-PR preview from
   QA.** Both run `Staging`; the entrypoint sets `DevAuth__AllowAdmin=true` inside the same block
   that switches the connection string to the throwaway per-PR database.

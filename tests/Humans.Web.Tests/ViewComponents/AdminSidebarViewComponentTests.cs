@@ -34,8 +34,8 @@ public class AdminSidebarViewComponentTests
                 new("Logs",     "Debug", "Logs",    null, null, "icon", PolicyNames.AdminOnly),
                 new("DB stats", "Debug", "DbStats", null, null, "icon", PolicyNames.AdminOnly)
             ]),
-            new("Development", [
-                new("Seed data", "DevSeed", "Index", null, null, "icon", PolicyNames.AdminOnly,
+            new("Sandbox", [
+                new("Fixtures", "Sandbox", "Index", null, null, "icon", PolicyNames.AdminOnly,
                      EnvironmentGate: env => !env.IsProduction())
             ])
         ];
@@ -106,7 +106,7 @@ public class AdminSidebarViewComponentTests
         var sut = MakeSut(AlwaysAllow(), "Home", "Index");
         var result = await sut.InvokeAsync() as ViewViewComponentResult;
         var model = result!.ViewData!.Model as AdminSidebarViewModel;
-        model!.Groups.Select(g => g.Label).Should().Equal("Debug", "Development", "Tickets");
+        model!.Groups.Select(g => g.Label).Should().Equal("Debug", "Sandbox", "Tickets");
         model.Groups.Single(g => string.Equals(g.Label, "Debug", StringComparison.Ordinal)).First.Action.Should().Be("Logs");
     }
 
@@ -121,14 +121,14 @@ public class AdminSidebarViewComponentTests
     }
 
     [HumansFact]
-    public async Task Invoke_Production_HidesDevelopmentGroup()
+    public async Task Invoke_Production_HidesEnvironmentGatedGroup()
     {
         var env = Substitute.For<IWebHostEnvironment>();
         env.EnvironmentName.Returns("Production");
         var sut = MakeSut(AlwaysAllow(), "Home", "Index", env);
         var result = await sut.InvokeAsync() as ViewViewComponentResult;
         var model = result!.ViewData!.Model as AdminSidebarViewModel;
-        model!.Groups.Should().NotContain(g => g.Label == "Development");
+        model!.Groups.Should().NotContain(g => g.Label == "Sandbox");
     }
 
     [HumansFact]

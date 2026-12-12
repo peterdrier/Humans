@@ -9,14 +9,12 @@
 @if (!Model.IsRunning)
 {
     <div class="d-flex flex-wrap gap-2 mb-2">
-        <form method="post" action="/dev/seed/demo" class="m-0">
-            @Html.AntiForgeryToken()
+        <form method="post" asp-action="@nameof(DevSeedController.RunDemo)" class="m-0">
             <button type="submit" class="btn btn-primary">
                 <i class="fa-solid fa-seedling me-1"></i>Build or top up demo world
             </button>
         </form>
-        <form method="post" action="/dev/seed/demo" class="m-0">
-            @Html.AntiForgeryToken()
+        <form method="post" asp-action="@nameof(DevSeedController.RunDemo)" class="m-0">
             <input type="hidden" name="reset" value="true" />
             <button type="submit" class="btn btn-outline-danger">
                 <i class="fa-solid fa-rotate me-1"></i>Reset demo world
@@ -41,14 +39,12 @@
 
 <h2 class="h5">Single seeds</h2>
 <div class="d-flex flex-wrap gap-2">
-    <form method="post" action="/dev/seed/budget" class="m-0">
-        @Html.AntiForgeryToken()
+    <form method="post" asp-action="@nameof(DevSeedController.SeedBudget)" class="m-0">
         <button type="submit" class="btn btn-outline-primary">
             <i class="fa-solid fa-coins me-1"></i>Seed budget
         </button>
     </form>
-    <form method="post" action="/dev/seed/camp-roles" class="m-0">
-        @Html.AntiForgeryToken()
+    <form method="post" asp-action="@nameof(DevSeedController.SeedCampRoles)" class="m-0">
         <button type="submit" class="btn btn-outline-primary">
             <i class="fa-solid fa-user-tag me-1"></i>Seed camp roles
         </button>
@@ -60,9 +56,8 @@
     Blanks the contact fields and emergency contact of every account that is not a persona or demo cast member.
     Accounts, names and sign-in emails stay.
 </p>
-<form method="post" action="/dev/seed/scrub-contacts" class="m-0"
+<form method="post" asp-action="@nameof(DevSeedController.ScrubContacts)" class="m-0"
       data-confirm="Blank the contact fields and emergency contact of every real account on this host? This cannot be undone.">
-    @Html.AntiForgeryToken()
     <button type="submit" class="btn btn-outline-danger">
         <i class="fa-solid fa-eraser me-1"></i>Blank real contact details
     </button>
