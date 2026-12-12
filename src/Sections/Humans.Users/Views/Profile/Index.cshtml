@@ -41,7 +41,7 @@
             @* Art. 9: the text is not in the page. Each click is one audited reveal, listed to the member;
                an empty record shows as such, so nobody opens it to find out. *@
             <div class="card mb-4">
-                <div class="card-header"><i class="fa-solid fa-notes-medical me-1"></i> @Localizer["Users_Profile_DietaryMedical_MedicalConditions_Title"]</div>
+                <h2 class="card-header h6 mb-0"><i class="fa-solid fa-notes-medical me-1"></i> @Localizer["Users_Profile_DietaryMedical_MedicalConditions_Title"]</h2>
                 <div class="card-body">
                     @if (hasMedical)
                     {
@@ -81,7 +81,7 @@
             <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.ProfileSidebar" user-id="@Model.UserId" view-mode="@cardViewMode" />
 
             <div class="card mb-4">
-                <div class="card-header">@Localizer["Users_Profile_QuickActions"]</div>
+                <h2 class="card-header h6 mb-0">@Localizer["Users_Profile_QuickActions"]</h2>
                 <div class="list-group list-group-flush">
                     <a asp-controller="Profile" asp-action="Edit" class="list-group-item list-group-item-action">@SharedLocalizer["Common_EditProfile"]</a>
                     <a asp-controller="Consent" asp-action="Index" class="list-group-item list-group-item-action">

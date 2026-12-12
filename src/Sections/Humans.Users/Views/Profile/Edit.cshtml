@@ -29,7 +29,7 @@
 
             <div class="card mb-4">
                 <div class="card-body">
-                    <h3>@Localizer["Users_ProfileEdit_SectionGeneral"]</h3>
+                    <h2 class="h3">@Localizer["Users_ProfileEdit_SectionGeneral"]</h2>
 
                     <label asp-for="ProfilePictureUpload" class="h6 d-block">@Localizer["Users_Profile_ProfilePicture"]</label>
                     <div class="mb-3">
@@ -75,7 +75,7 @@
                     </div>
 
                     <hr />
-                    <h6>@SharedLocalizer["Profile_Location"]</h6>
+                    <h3 class="h6">@SharedLocalizer["Profile_Location"]</h3>
 
                     <div class="mb-3">
                         <label for="locationSearch" class="form-label">@Localizer["Users_ProfileEdit_City"]</label>
@@ -106,7 +106,7 @@
                     }
 
                     <hr />
-                    <h6>@Localizer["Users_Profile_DateOfBirth"]</h6>
+                    <h3 class="h6">@Localizer["Users_Profile_DateOfBirth"]</h3>
                     <div class="row mb-3">
                         <div class="col-md-3">
                             <label asp-for="BirthdayMonth" class="form-label">@Localizer["Users_Profile_Month"]</label>
@@ -131,7 +131,7 @@
                     </div>
 
                     <hr />
-                    <h6>@Localizer["Users_Profile_ContactInformation"]</h6>
+                    <h3 class="h6">@Localizer["Users_Profile_ContactInformation"]</h3>
                     <p class="text-muted small mb-3">
                         @Localizer["Users_ProfileEdit_ContactInfoHelp"]
                     </p>
@@ -258,7 +258,7 @@
                     </div>
 
                     <hr />
-                    <h6>@Localizer["Users_Profile_Languages"]</h6>
+                    <h3 class="h6">@Localizer["Users_Profile_Languages"]</h3>
                     <p class="text-muted small mb-3">
                         @Localizer["Users_ProfileEdit_LanguagesHelp"]
                     </p>
@@ -321,9 +321,9 @@
 
             <div class="card mb-4">
                 <div class="card-body">
-                    <h3>@Localizer["Users_ProfileEdit_SectionContributor"]</h3>
+                    <h2 class="h3">@Localizer["Users_ProfileEdit_SectionContributor"]</h2>
 
-                    <h6>@Localizer["Users_Profile_BurnerCV"]</h6>
+                    <h3 class="h6">@Localizer["Users_Profile_BurnerCV"]</h3>
                     <p class="text-muted small mb-3">
                         @Localizer["Users_ProfileEdit_BurnerCVHelp"]
                     </p>
@@ -385,7 +385,7 @@
 
                     <hr />
                     <div class="mb-3">
-                        <h6>@Localizer["Users_ProfileEdit_ShiftPreferences"]</h6>
+                        <h3 class="h6">@Localizer["Users_ProfileEdit_ShiftPreferences"]</h3>
                         <p class="text-muted small mb-2">@Localizer["Users_ProfileEdit_ShiftPreferencesHelp"] <i class="fa-solid fa-star text-warning"></i></p>
                         <a asp-controller="ShiftProfile" asp-action="ShiftInfo" class="btn btn-outline-primary btn-sm">@Localizer["Users_Profile_ShiftInfo"]</a>
                     </div>

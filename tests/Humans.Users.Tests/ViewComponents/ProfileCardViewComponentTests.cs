@@ -245,7 +245,7 @@ public sealed class ProfileCardViewComponentTests
 
         var html = await RenderAsync(model, users);
 
-        var heading = Regex.Match(html, "<h4>(?<heading>.*?)</h4>", RegexOptions.Singleline | RegexOptions.NonBacktracking).Groups["heading"].Value;
+        var heading = Regex.Match(html, "<h3[^>]*>(?<heading>.*?)</h3>", RegexOptions.Singleline | RegexOptions.NonBacktracking).Groups["heading"].Value;
         WebUtility.HtmlDecode(Regex.Replace(heading, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking)).Trim()
             .Should().Be(name);
         html.Should().Contain(HtmlEncoder.Default.Encode(name)).And.NotContain("Stale profile name")
