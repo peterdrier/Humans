@@ -514,7 +514,9 @@ body.page-wide .main-content {
 }
 
 @media (max-width: 599px) {
-    .btn {
+    .btn,
+    .form-control,
+    .form-select {
         min-height: 40px;
     }
 }
