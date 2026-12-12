@@ -67,6 +67,8 @@ Section-owned seams that are not Shell composition but follow the same discovery
 
 ## Behavioural notes
 
+- Outline-primary buttons use umber text so idle labels meet 4.5:1 contrast on vellum card footers. Gold borders and ink-on-gold focus/hover states retain their existing colours.
+
 - Below 600px, buttons, `.form-control` fields and `.form-select` controls have a minimum height of 40px, including compact variants. Desktop sizing stays with Bootstrap.
 
 - Admin navigation exposes its active destination through `aria-current`: Dashboard is the current page; a sidebar section is the current location because its link opens the section’s first tab. Inactive links omit the attribute.

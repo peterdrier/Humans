@@ -540,11 +540,11 @@ body.page-wide .main-content {
 }
 
 .btn-outline-primary {
-    color: var(--h-gold-dark);
+    color: var(--h-umber);
     border-color: var(--h-gold);
     --bs-btn-disabled-bg: transparent;
     --bs-btn-disabled-border-color: var(--h-gold);
-    --bs-btn-disabled-color: var(--h-gold-dark);
+    --bs-btn-disabled-color: var(--h-umber);
 }
 
 .btn-outline-primary:hover,
