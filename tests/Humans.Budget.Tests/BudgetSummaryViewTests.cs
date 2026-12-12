@@ -186,9 +186,51 @@ public class BudgetSummaryViewTests
         var table = document.QuerySelector("table")!;
 
         table.ClassList.Contains("table-cards").Should().BeTrue();
-        table.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain(category.Name);
+        table.QuerySelector("td[data-phone=primary] a")!.TextContent.Should().Be(category.Name);
         table.QuerySelector("td[data-phone=key] .badge")!.TextContent.Should().Contain("Capital expenditure");
         table.QuerySelector("td[data-phone=action] a")!.TextContent.Should().Contain("Manage");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(false, false)]
+    [Xunit.InlineData(true, true)]
+    public async Task Index_ViewableCategory_LinksName(bool restricted, bool financeAdmin)
+    {
+        var yearId = Guid.NewGuid();
+        var category = new BudgetCategoryDetail(Guid.NewGuid(), "Infrastructure", 100m,
+            ExpenditureType.CapEx, null, 0, []);
+        var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, restricted, false, false, null, [category]);
+        var html = await RenderAsync("Index", new DepartmentBudgetViewModel
+        {
+            Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
+            EditableTeamIds = [], IsFinanceAdmin = financeAdmin,
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var nameLink = document.QuerySelector("td[data-phone=primary] a")!;
+
+        nameLink.Should().NotBeNull();
+        nameLink.TextContent.Should().Be(category.Name);
+        nameLink.GetAttribute("href").Should().Be($"/Budget/CategoryDetail/{category.Id}");
+        nameLink.GetAttribute("href").Should().Be(document.QuerySelector("td[data-phone=action] a")!.GetAttribute("href"));
+    }
+
+    [HumansFact]
+    public async Task Index_RestrictedCategory_HasNoDrillIn()
+    {
+        var yearId = Guid.NewGuid();
+        var category = new BudgetCategoryDetail(Guid.NewGuid(), "Restricted category", 100m,
+            ExpenditureType.OpEx, null, 0, []);
+        var group = new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, true, false, false, null, [category]);
+        var html = await RenderAsync("Index", new DepartmentBudgetViewModel
+        {
+            Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
+            EditableTeamIds = [],
+        });
+        var document = await new HtmlParser().ParseDocumentAsync(html);
+        var table = document.QuerySelector("table")!;
+
+        table.QuerySelector("td[data-phone=primary]")!.TextContent.Should().Contain(category.Name);
+        table.QuerySelectorAll("a").Should().BeEmpty();
     }
 
     [HumansFact]

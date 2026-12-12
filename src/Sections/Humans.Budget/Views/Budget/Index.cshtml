@@ -94,7 +94,14 @@
                 @if (group.Categories.Any())
                 {
                     Func<BudgetCategoryDetail, IHtmlContent> categoryNameCell = @<text>
-                        @item.Name
+                        @if (group.IsRestricted && !Model.IsFinanceAdmin)
+                        {
+                            @item.Name
+                        }
+                        else
+                        {
+                            <a asp-action="CategoryDetail" asp-route-id="@item.Id">@item.Name</a>
+                        }
                         @if (item.TeamId.HasValue && Model.EditableTeamIds.Contains(item.TeamId.Value))
                         {
                             <span class="badge bg-success ms-1">@Localizer["Budget_YourDepartment"]</span>
