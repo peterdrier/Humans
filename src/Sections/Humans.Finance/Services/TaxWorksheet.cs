@@ -1,0 +1,246 @@
+using Humans.Finance.Models;
+using Humans.Holded.Contracts;
+using NodaTime;
+
+namespace Humans.Finance.Services;
+
+/// <summary>Reconciliation of journal taxes to return boxes. Box hints describe possible treatment.
+/// They never determine whether a booked amount belongs in the return.</summary>
+internal static class TaxWorksheet
+{
+    private enum Part { Output, Input, Withholding, Pending, Excluded }
+    private sealed record Line(Part Part, string Boxes, string Label, TaxPosting Posting);
+
+    internal static bool IsTax(int account) => account / 100000 is 472 or 477 || account / 10000 == 4751;
+
+    internal static IReadOnlyList<TaxBox> Boxes(decimal? output, decimal? input, decimal? withheld) =>
+    [
+        new("303", "27", "IVA devengado · Output VAT", output),
+        new("303", "45", "IVA a deducir · Input VAT before eligibility checks", input),
+        new("303", "46", "Régimen general · Book VAT before adjustments", output - input),
+        new("111", "28", "Retenciones · Paid withholding candidates", withheld)
+    ];
+
+    internal static TaxFormsVm Build(TaxFormsVm period, IReadOnlyList<HoldedLedgerLineInfo> journal,
+        IEnumerable<int> chart, DateTimeZone zone)
+    {
+        var warnings = period.Warnings.ToList();
+        var rows = new List<Line>();
+        var invalidVat = new HashSet<int>();
+        var invalidWithholding = new HashSet<int>();
+        var active = new HashSet<int>();
+        var grossSales = new HashSet<(int Month, int Account)>();
+        var salesVat = new HashSet<(int Month, int Account)>();
+        foreach (var group in journal.GroupBy(l => (Day: l.Date.InZone(zone).Date, l.EntryNumber)))
+        {
+            var (day, number) = group.Key;
+            int quarter = Quarter(day);
+            active.Add(quarter);
+            var entry = group.ToList();
+            if (day.Year == 2026)
+            {
+                foreach (var line in entry.Where(l => l.AccountNum is 72100001 or 75900001))
+                {
+                    if (line.Credit > line.Debit) grossSales.Add((day.Month, line.AccountNum));
+                    if (entry.Any(l => l.AccountNum / 100000 == 477 && l.Debit != l.Credit))
+                        salesVat.Add((day.Month, line.AccountNum));
+                }
+            }
+            if (!entry.Any(l => IsTax(l.AccountNum)))
+            {
+                if (entry.Sum(l => l.Debit - l.Credit) != 0m)
+                {
+                    warnings.Add($"Entry {number} is out of balance. Check for missing tax or other lines.");
+                    invalidVat.Add(quarter);
+                    invalidWithholding.Add(quarter);
+                }
+                continue;
+            }
+            if (entry.Sum(l => l.Debit - l.Credit) != 0m || entry.Any(l => l.Debit != 0 && l.Credit != 0) ||
+                entry.Select(l => l.Line).Distinct().Count() != entry.Count ||
+                entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
+            {
+                warnings.Add($"Check entry {number}. Missing or conflicting legs make the quarter totals unreliable.");
+                if (entry.Any(l => l.AccountNum / 100000 is 472 or 477)) invalidVat.Add(quarter);
+                if (entry.Any(l => l.AccountNum / 10000 == 4751)) invalidWithholding.Add(quarter);
+            }
+            if (!Classify(day, entry, rows))
+            {
+                warnings.Add($"Check entry {number}. Confirm if this is a VAT settlement or a reverse charge.");
+                invalidVat.Add(quarter);
+            }
+        }
+
+        foreach (var (month, account) in grossSales.Except(salesVat).Order())
+        {
+            warnings.Add($"Month {month} · {account} has sales but no related 477 posting. Check the monthly VAT split. Output VAT may be understated.");
+        }
+        var accounts = chart.ToHashSet();
+        var hasOutput = accounts.Any(n => n / 100000 == 477);
+        var hasInput = accounts.Any(n => n / 100000 == 472);
+        var hasWithheld = accounts.Any(n => n / 10000 == 4751);
+        if (!hasOutput || !hasInput || !hasWithheld)
+            warnings.Add("A tax account is missing. Check 477, 472 and 4751 before interpreting blank boxes.");
+        var quarters = new List<TaxQuarter>();
+        for (var q = Quarter(period.From); q <= Quarter(period.Through!.Value); q++)
+        {
+            if (!active.Contains(q)) warnings.Add($"No mirrored entries in Q{q}. The year totals cannot be established.");
+            var postings = rows.Where(r => Quarter(r.Posting.Day) == q).ToList();
+            if (postings.Any(r => r.Part == Part.Pending))
+            {
+                invalidWithholding.Add(q);
+                warnings.Add($"Q{q} · Check payment dates and return type for unresolved 4751 entries. Box 28 is unavailable.");
+            }
+            decimal? Sum(Part part, bool available) =>
+                active.Contains(q) && available ? postings.Where(r => r.Part == part).Sum(r => r.Posting.Tax) : null;
+            quarters.Add(new(q, Sum(Part.Output, hasOutput && !invalidVat.Contains(q)),
+                Sum(Part.Input, hasInput && !invalidVat.Contains(q)),
+                Sum(Part.Withholding, hasWithheld && !invalidWithholding.Contains(q))));
+        }
+
+        var detail = rows.GroupBy(r => (r.Part, r.Boxes, r.Label))
+            .OrderBy(g => g.Key.Part).ThenBy(g => g.Key.Boxes, StringComparer.Ordinal)
+            .Select(g =>
+            {
+                var postings = g.Select(r => r.Posting).OrderBy(p => p.Day).ThenBy(p => p.Entry).ToList();
+                var heading = g.Key.Part switch
+                {
+                    Part.Output => "303 · IVA devengado",
+                    Part.Input => "303 · IVA soportado",
+                    Part.Withholding => "111 · Retenciones",
+                    Part.Pending => "Unresolved withholding · verify before including",
+                    _ => "Excluded movements"
+                };
+                return new TaxBreakdown(heading, g.Key.Boxes, g.Key.Label,
+                    postings.All(p => p.Basis.HasValue) ? postings.Sum(p => p.Basis) : null,
+                    postings.Sum(p => p.Tax), postings);
+            }).ToList();
+        if (rows.All(r => r.Part == Part.Excluded))
+            warnings.Add("No tax activity identified. Check the registers, including zero-rated operations and payments without retention.");
+        decimal? Total(Func<TaxQuarter, decimal?> select) => quarters.All(q => select(q).HasValue) ? quarters.Sum(select) : null;
+        return period with
+        {
+            Warnings = warnings,
+            Boxes = Boxes(Total(q => q.Output), Total(q => q.Input), Total(q => q.Retained)),
+            Breakdown = detail,
+            Quarters = quarters
+        };
+    }
+
+    private static int Quarter(LocalDate day) => (day.Month - 1) / 3 + 1;
+
+    private static bool Classify(LocalDate day, List<HoldedLedgerLineInfo> entry, List<Line> rows)
+    {
+        var posted = entry.Where(l => l.Credit != l.Debit).ToList();
+        var taxes = posted.Where(l => IsTax(l.AccountNum)).ToList();
+        var boundary = IsBoundary(day, posted);
+        var clearing = posted.Any(l => l.AccountNum / 10000 is 4700 or 4750);
+        var settlement = clearing && posted.All(l => l.AccountNum / 100000 is 472 or 477 || l.AccountNum / 10000 is 4700 or 4750);
+        var paired = taxes.Any(l => l.AccountNum / 100000 == 477) && taxes.Any(l => l.AccountNum / 100000 == 472);
+        var costs = posted.Where(l => l.AccountNum / 1000000 is >= 20 and <= 23 or 60 or 62).ToList();
+        var cost = costs.Sum(l => l.Debit - l.Credit);
+        foreach (var line in taxes)
+        {
+            var prefix = line.AccountNum / 100000;
+            var amount = prefix == 472 ? line.Debit - line.Credit : line.Credit - line.Debit;
+            void Add(Part part, string boxes, string label, decimal? basis = null) =>
+                rows.Add(new(part, boxes, label, new(day, line.EntryNumber, line.AccountNum, basis, amount)));
+
+            if (boundary)
+            {
+                Add(Part.Excluded, "—", "Opening or closing balance");
+                continue;
+            }
+            if (line.AccountNum / 10000 == 4751)
+            {
+                var payment = amount < 0 && posted.Any(l => Bank(l) && l.Credit > l.Debit)
+                    && posted.All(l => Bank(l) || l.AccountNum / 10000 == 4751);
+                var wages = posted.Any(l => l.AccountNum / 100000 == 640);
+                var professional = posted.Any(l => l.AccountNum / 100000 == 623);
+                var rent = posted.Any(l => l.AccountNum / 100000 == 621);
+                if (payment)
+                    Add(Part.Excluded, "—", "Withholding payment via bank");
+                else if (rent && !wages && !professional)
+                    Add(Part.Excluded, "115?", "Rent withholding · review separately");
+                else if (amount < 0)
+                    Add(Part.Pending, "28?", "Correction · verify payment period");
+                else if (wages != professional && !rent && posted.Any(l => Bank(l) && l.Credit > l.Debit)
+                    && !posted.Any(l => l.AccountNum / 100000 is 400 or 410 or 465))
+                    Add(Part.Withholding, wages ? "02 / 03" : "08 / 09", wages ? "Payroll candidate" : "Professional fee candidate",
+                        taxes.Count(t => t.AccountNum / 10000 == 4751) == 1 ? Basis(posted, wages ? 640 : 623) : null);
+                else
+                    Add(Part.Pending, "28?", "Other or accrued · check payment date and form");
+                continue;
+            }
+            if (settlement)
+            {
+                Add(Part.Excluded, "—", prefix == 477 ? "Output VAT clearing" : "Input VAT clearing");
+                continue;
+            }
+            if (paired)
+            {
+                decimal? estimate = costs.Count == 1 && taxes.Count == 2 && taxes.Sum(l => l.Debit - l.Credit) == 0m
+                    && Rate(cost, amount) != null ? cost : null;
+                if (prefix == 477) Add(Part.Output, "10/11 or 12/13", "Paired VAT · check EU acquisition or other reverse charge", estimate);
+                else Add(Part.Input, "28/29, 30/31, 36/37 or 38/39", "Paired VAT · check origin, asset and deduction", estimate);
+                continue;
+            }
+            if (prefix == 477)
+            {
+                if (amount < 0)
+                    Add(Part.Output, "14 / 15", "Output adjustment · verify credit note");
+                else if (day.Year == 2026 && posted.Any(l => l.AccountNum is 72100001 or 75900001 && l.Debit > l.Credit)
+                    && posted.All(l => l.AccountNum is 72100001 or 75900001 or 74700000 || l.AccountNum / 100000 == 477))
+                    Add(Part.Output, "04 / 06", "Ticket or bus VAT split · expected 10%, verify base");
+                else
+                {
+                    var sale = posted.Where(l => l.AccountNum / 100000 is >= 700 and <= 705 or 721 or 759).ToList();
+                    var basis = sale.Sum(l => l.Credit - l.Debit);
+                    var rate = taxes.Count == 1 && sale.Count == 1 && basis > 0m ? Rate(basis, amount) : null;
+                    if (rate is { } percent)
+                    {
+                        var boxes = percent switch { 4 => "01 / 03", 10 => "04 / 06", _ => "07 / 09" };
+                        Add(Part.Output, boxes, $"Sale · inferred {percent}%", basis);
+                    }
+                    else Add(Part.Output, "27", "Other output · check base and rate");
+                }
+            }
+            else if (amount < 0)
+                Add(Part.Input, "40 / 41", "Input adjustment · verify correction");
+            else
+            {
+                if (costs.Count == 1 && taxes.Count(t => t.AccountNum / 100000 == 472) == 1 && Rate(cost, amount) != null)
+                {
+                    if (costs[0].AccountNum < 60000000) Add(Part.Input, "30 / 31", "Asset · confirm capital goods treatment", cost);
+                    else Add(Part.Input, "28 / 29", "Current purchase · confirm domestic origin", cost);
+                }
+                else Add(Part.Input, "45", "Other input · verify imports and deductibility");
+            }
+        }
+        // A two-sided tax-only entry can be a zero settlement, or a separately booked self-charge.
+        return boundary || settlement || (!clearing && !(paired && posted.Count == taxes.Count));
+    }
+
+    private static bool Bank(HoldedLedgerLineInfo line) => line.AccountNum / 100000 is >= 570 and <= 576;
+
+    private static decimal Basis(IEnumerable<HoldedLedgerLineInfo> lines, int prefix) =>
+        lines.Where(l => l.AccountNum / 100000 == prefix).Sum(l => l.Debit - l.Credit);
+
+    private static int? Rate(decimal basis, decimal tax)
+    {
+        var matches = new[] { 4, 10, 21 }.Where(p => Math.Round(basis * p / 100m, 2, MidpointRounding.AwayFromZero) == tax).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
+    private static bool IsBoundary(LocalDate day, List<HoldedLedgerLineInfo> lines)
+    {
+        if (day.DayOfYear != 1 && (day.Month != 12 || day.Day != 31)) return false;
+        if (lines.Any(l => l.AccountNum >= 60000000)) return false;
+        var marks = lines.SelectMany(l => new[] { l.Type, l.Description }).OfType<string>()
+            .Select(s => s.Trim().ToLowerInvariant()).Select(s => s.EndsWith($" {day.Year}", StringComparison.Ordinal) ? s[..^5] : s)
+            .ToHashSet(StringComparer.Ordinal);
+        return day.DayOfYear == 1
+            ? marks.Overlaps(["opening", "apertura", "asiento de apertura", "opening entry", "opening balance"])
+            : marks.Overlaps(["closing", "cierre", "asiento de cierre", "closing entry"]);
+    }
+}

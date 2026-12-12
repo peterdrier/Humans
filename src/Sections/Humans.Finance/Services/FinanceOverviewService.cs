@@ -301,6 +301,62 @@ internal sealed class FinanceOverviewService(
             filings);
     }
 
+    public async Task<TaxFormsVm> GetTaxFormsAsync(int? year, int? quarter, CancellationToken ct = default)
+    {
+        var now = clock.GetCurrentInstant();
+        var today = now.InZone(OrgZone).Date;
+        var previous = today.PlusMonths(-3);
+        var selectedYear = year ?? Math.Max(2026, previous.Year);
+        var selectedQuarter = quarter ?? (selectedYear < previous.Year ? 4 :
+            selectedYear > previous.Year ? 1 : (previous.Month - 1) / 3 + 1);
+        var from = new LocalDate(selectedYear, selectedQuarter == 0 ? 1 : selectedQuarter * 3 - 2, 1);
+        var to = from.PlusMonths(selectedQuarter == 0 ? 12 : 3).PlusDays(-1);
+        var sync = await holded.GetLedgerSyncedAtAsync(ct);
+        var warnings = new List<string>();
+        TaxFormsVm Unavailable(string reason) => new(selectedYear, selectedQuarter, today.Year, from, to, null, sync,
+            reason, warnings, TaxWorksheet.Boxes(null, null, null), [], []);
+
+        if (from > today) return Unavailable("This period has not started. Choose an earlier period.");
+        if (sync is null) return Unavailable("No ledger sweep has finished. Ask a Finance admin to sync Holded.");
+        var lastDay = sync.Value.InZone(OrgZone).Date;
+        if (lastDay < from || (to < today && lastDay <= to))
+            return Unavailable("The last sweep does not cover this period. Check Holded or choose an earlier period.");
+        var through = LocalDate.Min(to, LocalDate.Min(today, lastDay));
+        if (through == today || through < to)
+            warnings.Add("The period is still open. Figures cover only the last sweep.");
+        if (now - sync.Value > Duration.FromHours(36))
+            warnings.Add("The nightly ledger sweep is overdue. These are last known amounts.");
+
+        // Account totals include archived, zero-net and chartless postings. The other legs distinguish
+        // a tax remittance from an expense, a reverse charge or a credit note.
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        if (balances.Count == 0) return Unavailable("No entries in the ledger mirror. Check the full Holded sync.");
+        var chart = (await holded.GetChartAsync(ct)).ToDictionary(a => a.Number);
+        var lines = new List<HoldedLedgerLineInfo>();
+        foreach (var (account, balance) in balances)
+        {
+            var postings = await holded.GetLedgerLinesAsync(account, ct);
+            if (postings.Count == 0 || postings.Any(l => l.AccountNum != account) || postings.Sum(l => l.Debit - l.Credit) != balance)
+                return Unavailable($"Ledger lines for {account} disagree with the mirror totals. Retry after the sweep.");
+            lines.AddRange(postings.Where(l => l.Date.InZone(OrgZone).Date >= from && l.Date.InZone(OrgZone).Date <= through));
+        }
+        if (sync != await holded.GetLedgerSyncedAtAsync(ct))
+            return Unavailable("The ledger changed during this read. Reload the period.");
+        if (lines.Count == 0) return Unavailable("No postings in this period. Check coverage before treating it as inactive.");
+
+        foreach (var account in balances.Keys.Union(chart.Keys).Where(TaxWorksheet.IsTax))
+        {
+            if (!chart.TryGetValue(account, out var item))
+                warnings.Add($"Account {account} is missing from the chart. Its journal lines are included.");
+            else if (!balances.ContainsKey(account) && item.HoldedBalance != 0m)
+                return Unavailable($"Account {account} has a Holded balance but no ledger lines. Check the full sync.");
+            else if (balances.GetValueOrDefault(account) != item.HoldedBalance)
+                warnings.Add($"Account {account} differs from the Holded chart across the whole ledger. Check missing or unconfirmed lines.");
+        }
+        var vm = new TaxFormsVm(selectedYear, selectedQuarter, today.Year, from, to, through, sync, null, warnings, [], [], []);
+        return TaxWorksheet.Build(vm, lines, chart.Keys.Union(balances.Keys), OrgZone);
+    }
+
     /// <summary>The return each model files next: last quarter's while its deadline has not passed, else the running
     /// quarter's so far.</summary>
     private async Task<IReadOnlyList<FinanceTaxFilingVm>> TaxFilingsAsync(

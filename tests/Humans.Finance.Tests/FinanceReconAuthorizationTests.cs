@@ -32,6 +32,7 @@ public class FinanceReconAuthorizationTests
 
     [HumansTheory]
     [InlineData(nameof(FinanceController.SupplierRecon))]
+    [InlineData(nameof(FinanceController.TaxForms))]
     [InlineData(nameof(FinanceController.StripeRecon))]
     public void ReconActions_GetOnly_UnderFinanceRead(string action)
     {

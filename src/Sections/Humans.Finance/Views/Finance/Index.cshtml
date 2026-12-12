@@ -269,7 +269,10 @@
 
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header">Tax calendar</div>
+            <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center" id="tax-calendar">
+                Tax calendar
+                <a asp-action="TaxForms" class="text-body">Spanish tax forms</a>
+            </div>
             @if (ledger is null)
             {
                 <div class="card-body text-muted">The Holded ledger mirror has never synced.</div>
@@ -277,7 +280,9 @@
             else
             {
                 Func<FinanceTaxFilingVm, IHtmlContent> taxFilingCell = @<text>
-                    @item.Name, Q@(item.Quarter) @item.Year (Modelo @item.Model)
+                    <a class="text-body" asp-action="TaxForms" asp-route-year="@item.Year" asp-route-quarter="@item.Quarter">
+                        @item.Name, Q@(item.Quarter) @item.Year (Modelo @item.Model)
+                    </a>
                     <div class="small text-muted">due @item.DueDate.ToDate()@(item.IsComplete ? "" : " · quarter so far")</div>
                 </text>;
                 var taxTable = TableModel.For(ledger.TaxFilings)
