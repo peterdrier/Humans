@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Base.Enums;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
@@ -6,6 +7,7 @@ using Humans.Containers.Contracts;
 using Humans.Containers.Data;
 using Humans.Containers.Domain;
 using Humans.Containers.Services;
+using Humans.Teams.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Localization;
@@ -22,6 +24,7 @@ namespace Humans.Containers.Tests.Services;
 public sealed class ServiceImageTests
 {
     private readonly IFileStorage _fileStorage;
+    private readonly ITeamService _teams = Substitute.For<ITeamService>();
     private readonly ICampService _camps = Substitute.For<ICampService>();
     private readonly Microsoft.Extensions.Logging.ILogger<Service> _logger = Substitute.For<Microsoft.Extensions.Logging.ILogger<Service>>();
     private readonly IAuditLogService _auditLog = Substitute.For<IAuditLogService>();
@@ -46,6 +49,7 @@ public sealed class ServiceImageTests
             repo,
             _fileStorage,
             _camps,
+            _teams,
             TestEvents.Settings(),
             _auditLog,
             new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
@@ -105,6 +109,74 @@ public sealed class ServiceImageTests
         (await ctx.ContainerImages.AnyAsync()).Should().BeFalse();
         _fileStorage.ReceivedCalls().Should().BeEmpty();
         _auditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_ExistingContainerKeepsIdentityAcrossInventoryEdits()
+    {
+        var existing = await SeedContainerAsync(legacyImagePath: "uploads/containers/old.jpg", galleryImages: 1);
+        var inventory = new ContainerData(CampId, "Kitchen", null) { Inventory = new(null, " bb73 ") };
+
+        var saved = await _sut.UpdateAsync(existing.Id, inventory);
+        saved.Value!.RegistrationNumber.Should().Be("BB73");
+        var campEdit = await _sut.UpdateAsync(existing.Id, new ContainerData(CampId, "Kitchen gear", null));
+        campEdit.Value!.RegistrationNumber.Should().Be("BB73");
+        var roster = await _sut.GetAllAsync();
+        var row = roster.Should().ContainSingle().Which;
+        row.Id.Should().Be(existing.Id);
+        row.OwnerName.Should().Be("camp");
+        row.Images.Should().HaveCount(2);
+        row.RegistrationNumber.Should().Be("BB73");
+    }
+
+    [HumansFact]
+    public async Task CreateAsync_DuplicateNumber_RefusesBeforeUpload()
+    {
+        var first = new ContainerData(CampId, "One", null) { Inventory = new(null, "BB73") };
+        var created = (await _sut.CreateAsync(first)).Value!;
+        (await _sut.UpdateAsync(created.Id, first)).ErrorKey.Should().BeNull();
+
+        var duplicate = await _sut.CreateAsync(new ContainerData(CampId, "Two", null, FakeImages(1))
+        { Inventory = new(null, " bb73 ") });
+
+        duplicate.ErrorKey.Should().Contain("already");
+        duplicate.ErrorField.Should().Be(nameof(ContainerDto.RegistrationNumber));
+        (await _sut.GetAllAsync()).Should().ContainSingle();
+        _fileStorage.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_TransferToDepartment_ReplacesCampOwner()
+    {
+        var container = await SeedContainerAsync();
+        var department = new TeamInfo(Guid.NewGuid(), "Site", null, "site", true, false,
+            SystemTeamType.None, false, false, false, false, StartTime, []);
+        _teams.GetTeamAsync(department.Id, Arg.Any<CancellationToken>()).Returns(department);
+        _teams.GetTeamsWithParentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, TeamInfo> { [department.Id] = department });
+
+        var moved = await _sut.UpdateAsync(container.Id, new ContainerData(null, "Tools", null)
+        { Inventory = new(department.Id, "DP04") });
+
+        moved.Value!.CampId.Should().BeNull();
+        moved.Value.DepartmentId.Should().Be(department.Id);
+        (await _sut.GetByCampAsync(CampId)).Should().BeEmpty();
+        (await _sut.GetAllAsync()).Single().OwnerName.Should().Be("Site");
+        await _auditLog.Received().LogAsync(ContainersAuditActions.ContainerUpdated, "Container", container.Id,
+            Arg.Is<string>(s => s.Contains("DP04") && s.Contains(CampId.ToString())), Arg.Any<Guid>(), department.Id, "Team");
+    }
+
+    [HumansTheory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task CreateAsync_InvalidOwner_Refuses(bool camp, bool department)
+    {
+        var data = new ContainerData(camp ? CampId : null, "Kitchen", null)
+        { Inventory = new(department ? Guid.NewGuid() : null, null) };
+
+        (await _sut.CreateAsync(data)).ErrorKey.Should().NotBeNull();
+        (await _sut.GetAllAsync()).Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -331,7 +403,7 @@ public sealed class ServiceImageTests
         var options = new DbContextOptionsBuilder<ContainersDbContext>(_containersOptions)
             .AddInterceptors(new FailImageMetadataSave(afterCommit, failure)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<ContainersDbContext>(options)),
-            _fileStorage, _camps, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
+            _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
         var data = new ContainerData(CampId, "Changed", "New description", NewImages: FakeImages(2),
             RemoveImageIds: before?.Images.Select(image => image.Id).ToList());
 
@@ -379,7 +451,7 @@ public sealed class ServiceImageTests
             _ => Task.FromException<ContainerPlacement?>(new IOException("Verification unavailable")));
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>()).ThrowsAsync(failure);
         repo.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(new Container { Id = id, CampId = CampId, Name = "Container" });
-        var service = new Service(repo, _fileStorage, _camps, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
+        var service = new Service(repo, _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
         Func<Task> save = placement
             ? () => service.UpdatePlacementNotesAsync(id, TestEvents.Event.Id, null, FakeImage(), false)
@@ -556,7 +628,7 @@ public sealed class ServiceImageTests
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
             _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
-        var service = new Service(repo, _fileStorage, _camps, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
+        var service = new Service(repo, _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
         Func<Task> action = async () =>
         {
@@ -593,7 +665,7 @@ public sealed class ServiceImageTests
         repo.GetPlacementsAsync(null, Arg.Any<CancellationToken>()).Returns([]);
         var original = new IOException("Database delete failed");
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<string>>(original));
-        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
+        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), Substitute.For<ITeamService>(), TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
         var act = () => service.DeleteAsync(container.Id);
 

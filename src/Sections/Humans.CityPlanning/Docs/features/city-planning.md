@@ -37,6 +37,8 @@ City Planning gives humans a view of the event layout and lets camp leads and ma
 
 ## Containers
 
+The inventory at `/Containers/Admin` covers all events. The placement sidebar shows the number and cover photo for each editable container. Map admins can print the selected event's planned deliveries from its Containers page. Each placed container gets one A4 sheet with its identification, planned coordinates and a local map drawn from the event's saved features. Unplaced containers stay off the delivery sheets.
+
 - **US-38.17 — Manage containers across camps:** As a map admin, I want to manage the event's containers so I can maintain the shared inventory.
 - **US-38.18 — Manage my camp's containers:** As a camp lead, I want to maintain my own camp's containers across seasons so their records stay current.
 - **US-38.19 — Identify containers by photo:** As an authorized container editor, I want to maintain container photos so people can recognize the physical units.

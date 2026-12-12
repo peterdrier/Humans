@@ -21,11 +21,11 @@ internal sealed class ContainersCaller(
     ISettingsService settings)
 {
     public async Task<bool> CanAsync(
-        Guid campId, Guid? eventSettingsId, ContainerOperation operation, CancellationToken ct = default) =>
+        Guid? campId, Guid? eventSettingsId, ContainerOperation operation, CancellationToken ct = default) =>
         await GetUserIdAsync(ct) is { } userId && await AllowsAsync(userId, campId, eventSettingsId, operation, ct);
 
     public async Task<Guid> RequireAsync(
-        Guid campId, Guid? eventSettingsId, ContainerOperation operation, CancellationToken ct = default)
+        Guid? campId, Guid? eventSettingsId, ContainerOperation operation, CancellationToken ct = default)
     {
         var userId = await GetUserIdAsync(ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
         if (!await AllowsAsync(userId, campId, eventSettingsId, operation, ct))
@@ -45,9 +45,10 @@ internal sealed class ContainersCaller(
         await GetUserIdAsync(ct) is { } userId && await SeesEveryCampAsync(userId, ct);
 
     private async Task<bool> AllowsAsync(
-        Guid userId, Guid campId, Guid? eventSettingsId, ContainerOperation operation, CancellationToken ct)
+        Guid userId, Guid? campId, Guid? eventSettingsId, ContainerOperation operation, CancellationToken ct)
     {
         if (await SeesEveryCampAsync(userId, ct)) return true;
+        if (campId is null) return false;
 
         // No event and no active event: nothing to authorize.
         if ((eventSettingsId ?? settings.GetActiveEventSettings()?.Id) is not { } eventId) return false;

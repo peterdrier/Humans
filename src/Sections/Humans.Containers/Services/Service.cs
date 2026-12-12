@@ -6,6 +6,7 @@ using Humans.Containers.Contracts;
 using Humans.Containers.Data;
 using Humans.Containers.Domain;
 using Humans.Settings.Contracts;
+using Humans.Teams.Contracts;
 using NodaTime;
 
 namespace Humans.Containers.Services;
@@ -14,6 +15,7 @@ internal sealed class Service(
     IContainerRepository repo,
     IFileStorage fileStorage,
     ICampService campService,
+    ITeamService teams,
     ISettingsService settingsService,
     IAuditLogService auditLog,
     IClock clock,
@@ -35,7 +37,7 @@ internal sealed class Service(
 
     public async Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAsync(data.CampId, null, ContainerOperation.Manage, ct);
+        var actorUserId = await caller.RequireAsync(data.Inventory is null ? data.CampId : null, null, ContainerOperation.Manage, ct);
         if (ValidateName(data.Name) is { } nameError) return nameError.ToResult<ContainerDto>();
 
         var uploads = data.NewImages ?? [];
@@ -45,20 +47,18 @@ internal sealed class Service(
         }
         if (ValidateImageCount(uploads.Count) is { } countError) return countError.ToResult<ContainerDto>();
 
-        if (await campService.GetCampByIdAsync(data.CampId, ct) is null)
-            return new(null, "Containers_Error_CampNotFound");
-
         var now = clock.GetCurrentInstant();
         var id = Guid.NewGuid();
         var container = new Container
         {
             Id = id,
-            CampId = data.CampId,
             Name = data.Name,
             Description = data.Description,
             CreatedAt = now,
             UpdatedAt = now
         };
+
+        if (await SetInventoryAsync(container, data, ct) is { } refusal) return refusal.ToResult<ContainerDto>();
 
         var images = await SaveImagesAsync(id, uploads, firstSortOrder: 0, now, ct);
         Container created;
@@ -74,10 +74,10 @@ internal sealed class Service(
 
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerCreated, ContainersAuditSubjectTypes.Container, created.Id,
-            $"Created container '{created.Name}'",
+            $"Created container '{created.Name}' ({InventoryLabel(created)})",
             actorUserId,
-            targetId: created.CampId, targetType: ContainersAuditSubjectTypes.Camp);
-        return new(ToDto(created, await repo.GetImagesAsync([id], CancellationToken.None)));
+            targetId: created.CampId ?? created.DepartmentId, targetType: OwnerType(created));
+        return new((await ToDtosAsync([created], CancellationToken.None)).Single());
     }
 
     public async Task<ContainerMutationResult<ContainerDto>> UpdateAsync(Guid id, ContainerData data, CancellationToken ct = default)
@@ -92,7 +92,10 @@ internal sealed class Service(
 
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
-        var actorUserId = await caller.RequireAsync(container.CampId, null, ContainerOperation.Manage, ct);
+        var actorUserId = await caller.RequireAsync(data.Inventory is null ? container.CampId : null, null, ContainerOperation.Manage, ct);
+        var before = InventoryLabel(container);
+        if (data.Inventory is not null && await SetInventoryAsync(container, data, ct) is { } refusal)
+            return refusal.ToResult<ContainerDto>();
 
         var now = clock.GetCurrentInstant();
         var removeIds = data.RemoveImageIds ?? [];
@@ -123,12 +126,14 @@ internal sealed class Service(
         try
         {
             var updated = await repo.UpdateAsync(container, images, removed.Select(i => i.Id).ToList(), ct);
+            var after = InventoryLabel(updated);
+            var change = string.Equals(before, after, StringComparison.Ordinal) ? "" : $" ({before} → {after})";
             await auditLog.LogAsync(
                 ContainersAuditActions.ContainerUpdated, ContainersAuditSubjectTypes.Container, updated.Id,
-                $"Updated container '{updated.Name}'",
+                $"Updated container '{updated.Name}'{change}",
                 actorUserId,
-                targetId: updated.CampId, targetType: ContainersAuditSubjectTypes.Camp);
-            return new(ToDto(updated, await repo.GetImagesAsync([id], CancellationToken.None)));
+                targetId: updated.CampId ?? updated.DepartmentId, targetType: OwnerType(updated));
+            return new((await ToDtosAsync([updated], CancellationToken.None)).Single());
         }
         finally
         {
@@ -154,7 +159,7 @@ internal sealed class Service(
                 ContainersAuditActions.ContainerDeleted, ContainersAuditSubjectTypes.Container, container.Id,
                 $"Deleted container '{container.Name}'",
                 actorUserId,
-                targetId: container.CampId, targetType: ContainersAuditSubjectTypes.Camp);
+                targetId: container.CampId ?? container.DepartmentId, targetType: OwnerType(container));
         }
         finally
         {
@@ -372,30 +377,66 @@ internal sealed class Service(
         }
     }
 
+    private static string OwnerType(Container container) => container.CampId is null
+        ? ContainersAuditSubjectTypes.Team : ContainersAuditSubjectTypes.Camp;
+
+    private static string InventoryLabel(Container c) =>
+        $"{c.RegistrationNumber ?? "unnumbered"}, {OwnerType(c)} {c.CampId ?? c.DepartmentId}";
+
+    private async Task<ValidationError?> SetInventoryAsync(Container container, ContainerData data, CancellationToken ct)
+    {
+        var departmentId = data.Inventory?.DepartmentId;
+        if (data.CampId.HasValue == departmentId.HasValue)
+            return new("Choose one camp or department.");
+        if (data.CampId is { } campId && await campService.GetCampByIdAsync(campId, ct) is null)
+            return new("Containers_Error_CampNotFound");
+        if (departmentId is { } id && departmentId != container.DepartmentId
+            && await teams.GetTeamAsync(id, ct) is not { IsActive: true, IsSystemTeam: false, ParentTeamId: null })
+            return new("Choose an active department.");
+
+        var number = data.Inventory?.RegistrationNumber?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(number)) number = null;
+        if (number is not null)
+        {
+            if (number.Length > 32 || !number.All(char.IsAsciiLetterOrDigit))
+                return new("Use up to 32 letters and digits, for example BB73.") { Field = nameof(ContainerDto.RegistrationNumber) };
+            if ((await repo.GetAllAsync(ct)).Any(c => c.Id != container.Id &&
+                string.Equals(c.RegistrationNumber, number, StringComparison.OrdinalIgnoreCase)))
+                return new("Another container already has that registration number.") { Field = nameof(ContainerDto.RegistrationNumber) };
+        }
+
+        container.CampId = data.CampId;
+        container.DepartmentId = departmentId;
+        container.RegistrationNumber = number;
+        return null;
+    }
+
     private static ValidationError? ValidateName(string name) => name.IndexOfAny(InvalidNameChars) >= 0
-        ? new("Containers_Error_InvalidName") : null;
+        ? new("Containers_Error_InvalidName") { Field = nameof(ContainerDto.Name) } : null;
 
     private static ValidationError? ValidateImageCount(int total) => total > MaxImagesPerContainer
-        ? new("Containers_Error_TooManyImages", MaxImagesPerContainer) : null;
+        ? new("Containers_Error_TooManyImages", MaxImagesPerContainer) { Field = nameof(ContainerDto.Images) } : null;
 
     private static ValidationError? ValidateImage(ContainerImageUpload? image)
     {
         if (image is null) return null;
         if (!AllowedContentTypes.Contains(image.ContentType))
-            return new("Containers_Error_ImageType");
+            return new("Containers_Error_ImageType") { Field = nameof(ContainerDto.Images) };
         if (image.Length > MaxImageBytes)
-            return new("Containers_Error_ImageTooLarge");
+            return new("Containers_Error_ImageTooLarge") { Field = nameof(ContainerDto.Images) };
         var fileName = DisplayFileName(image.FileName);
         if (fileName.Length > MaxImageFileNameLength)
-            return new("Containers_Error_ImageFileNameLength", MaxImageFileNameLength);
+            return new("Containers_Error_ImageFileNameLength", MaxImageFileNameLength) { Field = nameof(ContainerDto.Images) };
         // Security: extension whitelist prevents image/jpeg + .html from being served as HTML.
         return !AllowedImageExtensions.Contains(Path.GetExtension(fileName))
-            ? new("Containers_Error_ImageExtension") : null;
+            ? new("Containers_Error_ImageExtension") { Field = nameof(ContainerDto.Images) } : null;
     }
 
     private sealed record ValidationError(string Key, params object[] Args)
     {
-        public ContainerMutationResult<T> ToResult<T>() where T : class => new(null, Key, Args);
+        public string? Field { get; init; }
+
+        public ContainerMutationResult<T> ToResult<T>() where T : class => new(null, Key, Args) { ErrorField = Field };
     }
 
     private async Task<string> SaveImageAsync(Guid containerId, ContainerImageUpload image, CancellationToken ct)
@@ -457,11 +498,31 @@ internal sealed class Service(
         return await ToDtosAsync(containers, ct);
     }
 
+    internal async Task<IReadOnlyList<InventoryOwner>> GetOwnersAsync(ContainerDto? current, CancellationToken ct = default)
+    {
+        await caller.RequireAsync(null, null, ContainerOperation.Manage, ct);
+        var camps = new Dictionary<Guid, CampInfo>();
+        var events = await settingsService.GetAllEventSettingsAsync(ct);
+        foreach (var year in events.Select(e => e.Year).Distinct().OrderDescending())
+            foreach (var camp in await campService.GetCampsForYearAsync(year, ct))
+                camps.TryAdd(camp.Id, camp);
+        if (current?.CampId is { } campId && !camps.ContainsKey(campId)
+            && await campService.GetCampByIdAsync(campId, ct) is { } owner)
+            camps.Add(campId, owner);
+
+        var departments = (await teams.GetTeamsAsync(ct)).Values
+            .Where(t => t.Id == current?.DepartmentId || (t.IsActive && !t.IsSystemTeam && t.ParentTeamId is null));
+        return [
+            .. camps.Values.Select(c => new InventoryOwner(c.Id, false, c.Active?.Name ?? c.Slug, c.Slug)),
+            .. departments.Select(t => new InventoryOwner(t.Id, true, t.Name, t.Slug))
+        ];
+    }
+
     public async Task<ContainerDto?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         var container = await repo.GetByIdAsync(id, ct);
         if (container is null) return null;
-        return ToDto(container, await repo.GetImagesAsync([id], ct));
+        return (await ToDtosAsync([container], ct)).Single();
     }
 
     public async Task<IReadOnlyList<ContainerPlacementDto>> GetPlacementsForEventAsync(
@@ -483,7 +544,7 @@ internal sealed class Service(
             .Where(p => p.LocationGeoJson is not null)
             .Where(p => containersById.ContainsKey(p.ContainerId))
             .Select(p => (Placement: p, Container: containersById[p.ContainerId]))
-            .Where(t => leadCampIds is null || leadCampIds.Contains(t.Container.CampId))
+            .Where(t => leadCampIds is null || t.Container.CampId is { } campId && leadCampIds.Contains(campId))
             .Select(t =>
             {
                 var f = JsonSerializer.Deserialize<System.Text.Json.Nodes.JsonObject>(t.Placement.LocationGeoJson!);
@@ -510,19 +571,18 @@ internal sealed class Service(
         Guid eventSettingsId, CancellationToken ct = default)
     {
         var (_, key) = await ResolveEventAsync(eventSettingsId, ct);
-        var allContainers = await repo.GetAllAsync(ct);
+        var allContainers = await GetAllAsync(ct);
         var placements = await repo.GetPlacementsAsync(key, ct);
         var placementByContainerId = placements.ToDictionary(p => p.ContainerId, p => p);
-        var imagesByContainerId = await LoadImagesAsync(allContainers, ct);
-
         var camps = await campService.GetCampsForEventAsync(eventSettingsId, ct);
 
-        ContainerWithPlacement Compose(Container c) => new(
-            ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])),
+        ContainerWithPlacement Compose(ContainerDto c) => new(
+            c,
             placementByContainerId.TryGetValue(c.Id, out var p) ? ToPlacementDto(p, eventSettingsId) : null);
 
         var byCampId = allContainers
-            .GroupBy(c => c.CampId)
+            .Where(c => c.CampId.HasValue)
+            .GroupBy(c => c.CampId!.Value)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         return camps
@@ -539,9 +599,21 @@ internal sealed class Service(
         IReadOnlyList<Container> containers, CancellationToken ct)
     {
         var imagesByContainerId = await LoadImagesAsync(containers, ct);
-        return containers
-            .Select(c => ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])))
-            .ToList();
+        var names = new Dictionary<Guid, string?>();
+        foreach (var campId in containers.Select(c => c.CampId).OfType<Guid>().Distinct())
+        {
+            var camp = await campService.GetCampByIdAsync(campId, ct);
+            names[campId] = camp?.Active?.Name ?? camp?.Slug;
+        }
+        var departments = containers.Select(c => c.DepartmentId).OfType<Guid>().Distinct().ToList();
+        if (departments.Count > 0)
+            foreach (var team in (await teams.GetTeamsWithParentsAsync(departments, ct)).Values)
+                names[team.Id] = team.Name;
+
+        return containers.Select(c => ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])) with
+        {
+            OwnerName = (c.CampId ?? c.DepartmentId) is { } id ? names.GetValueOrDefault(id) : null,
+        }).ToList();
     }
 
     private async Task<Dictionary<Guid, List<ContainerImage>>> LoadImagesAsync(
@@ -566,7 +638,11 @@ internal sealed class Service(
         gallery.AddRange(images
             .Select(i => new ContainerImageDto(i.Id, $"/{i.StoragePath}", i.FileName) { SortOrder = i.SortOrder }));
 
-        return new ContainerDto(c.Id, c.CampId, c.Name, c.Description, gallery);
+        return new ContainerDto(c.Id, c.CampId, c.Name, c.Description, gallery)
+        {
+            RegistrationNumber = c.RegistrationNumber,
+            DepartmentId = c.DepartmentId,
+        };
     }
 
     /// <summary>
@@ -622,3 +698,5 @@ internal sealed class Service(
         p.PlacementImageFileName,
         p.UpdatedAt);
 }
+
+internal sealed record InventoryOwner(Guid Id, bool IsDepartment, string Name, string Slug);
