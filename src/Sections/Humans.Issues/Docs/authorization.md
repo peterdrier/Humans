@@ -5,6 +5,7 @@
 | `IssuesController` | Class | `[Authorize]` (authenticated) | `[AllowBeforeActiveMembership]` — reachable before Active membership |
 | `IssuesController` runtime guards | In-method | `authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)` on every mutating endpoint; `Detail` and `PostComment` also ask it, to shape the page and decide whether a comment may resolve | Resource-based (see handler below) |
 | `BackdoorIssuesController` (in `Humans.Backdoor`) | Class | `[AllowAnonymous]` + `[ServiceFilter(typeof(BackdoorApiKeyAuthFilter))]` (personal-key auth) | `BackdoorApiKeyAuthFilter` (key-authed agent API at `/api/backdoor/issues` — list, get, create, comment, status, assignee, section, GitHub link; reaches this section through `IIssueTriage`, whose members read the key owner from the caller context and their roles from Auth's role cache, so the service applies the same handle/reporter rule it applies to a browsing session; nothing about the caller is a parameter) |
+| `IssuesTool` (MCP `issues`, `issue`, `issue_update`) | Class | `[Authorize]` (authenticated) | No check of its own: `IIssueTriage` reads the caller from the caller context, lets a reporter read and comment on their own issue and only a handler change it |
 
 ## Resource-Based Authorization Handler
 
