@@ -36,13 +36,8 @@ internal sealed class Service(
     public async Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireAsync(data.CampId, null, ContainerOperation.Manage, ct);
-        if (ValidateName(data.Name) is { } nameError) return nameError.ToResult<ContainerDto>();
-
         var uploads = data.NewImages ?? [];
-        foreach (var upload in uploads)
-        {
-            if (ValidateImage(upload) is { } imageError) return imageError.ToResult<ContainerDto>();
-        }
+        if (ValidateContainer(data.Name, uploads) is { } error) return error.ToResult<ContainerDto>();
         if (ValidateImageCount(uploads.Count) is { } countError) return countError.ToResult<ContainerDto>();
 
         if (await campService.GetCampByIdAsync(data.CampId, ct) is null)
@@ -82,13 +77,8 @@ internal sealed class Service(
 
     public async Task<ContainerMutationResult<ContainerDto>> UpdateAsync(Guid id, ContainerData data, CancellationToken ct = default)
     {
-        if (ValidateName(data.Name) is { } nameError) return nameError.ToResult<ContainerDto>();
-
         var uploads = data.NewImages ?? [];
-        foreach (var upload in uploads)
-        {
-            if (ValidateImage(upload) is { } imageError) return imageError.ToResult<ContainerDto>();
-        }
+        if (ValidateContainer(data.Name, uploads) is { } error) return error.ToResult<ContainerDto>();
 
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
@@ -372,8 +362,15 @@ internal sealed class Service(
         }
     }
 
-    private static ValidationError? ValidateName(string name) => name.IndexOfAny(InvalidNameChars) >= 0
-        ? new("Containers_Error_InvalidName") : null;
+    private static ValidationError? ValidateContainer(string name, IReadOnlyList<ContainerImageUpload> uploads)
+    {
+        if (name.IndexOfAny(InvalidNameChars) >= 0) return new("Containers_Error_InvalidName");
+        foreach (var upload in uploads)
+        {
+            if (ValidateImage(upload) is { } error) return error;
+        }
+        return null;
+    }
 
     private static ValidationError? ValidateImageCount(int total) => total > MaxImagesPerContainer
         ? new("Containers_Error_TooManyImages", MaxImagesPerContainer) : null;
