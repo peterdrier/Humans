@@ -1,3 +1,12 @@
+using AngleSharp.Html.Parser;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.DependencyInjection;
 using Humans.Tickets.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -158,6 +167,69 @@ public class AdminSidebarViewComponentTests
 
         ((IReadOnlyList<AdminSidebarItemViewModel>)result!.ViewData!.Model!).Select(t => t.Label).Should().Equal("Logs", "DB stats");
         await auth.Received(1).AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), TicketsPolicies.Read);
+    }
+
+    [HumansFact]
+    public async Task Render_Dashboard_AnnouncesCurrentPage()
+    {
+        var document = await RenderAsync("Admin", false);
+
+        var current = document.QuerySelectorAll("nav a[aria-current]");
+        current.Should().ContainSingle();
+        current[0].TextContent.Trim().Should().Be("Dashboard");
+        current[0].GetAttribute("aria-current").Should().Be("page");
+    }
+
+    [HumansFact]
+    public async Task Render_ActiveGroup_AnnouncesCurrentLocation()
+    {
+        var document = await RenderAsync("Debug", true);
+
+        var current = document.QuerySelectorAll("nav a[aria-current]");
+        current.Should().ContainSingle();
+        current[0].GetAttribute("data-group").Should().Be("Debug");
+        current[0].GetAttribute("aria-current").Should().Be("location");
+    }
+
+    private static async Task<AngleSharp.Dom.IDocument> RenderAsync(string controller, bool debugActive)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ApplicationName = typeof(AdminSidebarViewModel).Assembly.GetName().Name,
+            EnvironmentName = "Testing",
+        });
+        builder.Services.AddLocalization();
+        builder.Services.AddControllersWithViews();
+        var url = Substitute.For<IUrlHelper>();
+        url.Action(Arg.Any<UrlActionContext>()).Returns("/Admin");
+        var urls = Substitute.For<IUrlHelperFactory>();
+        urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
+        builder.Services.AddSingleton(urls);
+        await using var app = builder.Build();
+        using var scope = app.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var view = services.GetRequiredService<IRazorViewEngine>()
+            .GetView(null, "/Views/Shared/Components/AdminSidebar/Default.cshtml", isMainPage: false).View!;
+        var http = new DefaultHttpContext { RequestServices = services };
+        var route = new RouteData();
+        route.Values["controller"] = controller;
+        var action = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
+        var model = new AdminSidebarViewModel(true,
+        [
+            new("Debug", [
+                new("Logs", null, null, null, "/Debug/Logs", "icon", false, null),
+                new("DB stats", null, null, null, "/Debug/DbStats", "icon", debugActive, null),
+            ], debugActive),
+            new("Tickets", [new("Tickets", null, null, null, "/Tickets/Admin", "icon", false, null)], false),
+        ]);
+        var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary()) { Model = model };
+        using var writer = new StringWriter();
+        var context = new ViewContext(action, view, data,
+            new TempDataDictionary(http, Substitute.For<ITempDataProvider>()), writer, new HtmlHelperOptions());
+
+        await view.RenderAsync(context);
+
+        return await new HtmlParser().ParseDocumentAsync(writer.ToString());
     }
 
     private static IAuthorizationService AlwaysAllow()

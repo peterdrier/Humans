@@ -67,6 +67,8 @@ Section-owned seams that are not Shell composition but follow the same discovery
 
 ## Behavioural notes
 
+- Admin navigation exposes its active destination through `aria-current`: Dashboard is the current page; a sidebar section is the current location because its link opens the section’s first tab. Inactive links omit the attribute.
+
 - The logo museum reads only its displayed run statistics: minutes, output tokens and cost.
 
 - Shared form validation is a Shell concern: `AddHumansInfrastructure` configures MVC's model-binding and numeric client-validation messages through `SharedResource` in all supported cultures, resolved at bind or render time so cached MVC metadata does not freeze the first request's culture. Section annotations use the same resource through the Shell's data-annotation localizer; section-specific business errors stay section-owned.

@@ -6,7 +6,8 @@
     <nav class="sidebar-rows" aria-label="Admin sections">
         @if (Model.ShowDashboard)
         {
-            <a class="@(string.Equals(ViewContext.RouteData.Values["controller"] as string, AdminNavComposition.DashboardController, StringComparison.OrdinalIgnoreCase) ? "active" : null)"
+            var dashboardActive = string.Equals(ViewContext.RouteData.Values["controller"] as string, AdminNavComposition.DashboardController, StringComparison.OrdinalIgnoreCase);
+            <a class="@(dashboardActive ? "active" : null)" aria-current="@(dashboardActive ? "page" : null)"
                asp-controller="@AdminNavComposition.DashboardController" asp-action="Index">
                 <i class="fa-solid fa-house" aria-hidden="true"></i>
                 <span>Dashboard</span>
@@ -15,7 +16,7 @@
         @foreach (var group in Model.Groups)
         {
             var first = group.First;
-            <a class="@(group.IsActive ? "active" : null)" data-group="@group.Label" href="@(first.RawHref ?? Url.Action(first.Action, first.Controller, first.RouteValues))">
+            <a class="@(group.IsActive ? "active" : null)" aria-current="@(group.IsActive ? "location" : null)" data-group="@group.Label" href="@(first.RawHref ?? Url.Action(first.Action, first.Controller, first.RouteValues))">
                 <i class="@first.IconCssClass" aria-hidden="true"></i>
                 <span>@group.Label</span>
                 @if (group.PillSum.HasValue)
